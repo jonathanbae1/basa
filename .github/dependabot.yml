@@ -1,4 +1,6 @@
-# Weekly dependency updates, one pull request per ecosystem.
+# Weekly dependency updates. GitHub Actions are grouped into one pull request. For Cargo and npm only patch updates
+# are grouped: Dependabot counts 0.10 -> 0.11 as a minor update, but for a crate below 1.0 that is a breaking change,
+# so every minor and major update comes as a pull request of its own and is checked (format freeze included) alone.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -15,6 +17,7 @@ updates:
     groups:
       cargo:
         patterns: ["*"]
+        update-types: ["patch"]
   - package-ecosystem: npm
     directory: /editor
     schedule:
@@ -22,3 +25,4 @@ updates:
     groups:
       editor:
         patterns: ["*"]
+        update-types: ["patch"]

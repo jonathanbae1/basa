@@ -12,7 +12,10 @@
 
 </div>
 
-![Basa on macOS: a page with a job-search database shown as a board grouped by status](docs/images/database-board.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+  <img src="docs/images/board-light.png" alt="Basa on macOS: a page with a job-search database shown as a board grouped by status">
+</picture>
 
 ## What Basa is
 
