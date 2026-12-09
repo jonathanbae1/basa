@@ -1,7 +1,9 @@
 include!("common_read.rs.inc");
-#[allow(unused)] fn unused() { let _ = (json!(1), Value::Null, 1 as usize); }
+#[allow(unused)]
+fn unused() {
+    let _ = (json!(1), Value::Null, 1 as usize);
+}
 fn main() {
-
     cp("cover empty", "---\ncover: \"\"\n---\n");
     cp("cover blank", "---\ncover: \"   \"\n---\n");
     cp("cover trimmed", "---\ncover: \"  a.png  \"\n---\n");
@@ -26,8 +28,14 @@ fn main() {
     cp("order valid", "---\norder: i\n---\n");
     cp("order i0 invalid", "---\norder: i0\n---\n");
     cp("order uppercase", "---\norder: I\n---\n");
-    cp("order 24", &format!("---\norder: {}\n---\n", "a".repeat(24)));
-    cp("order 25", &format!("---\norder: {}\n---\n", "a".repeat(25)));
+    cp(
+        "order 24",
+        &format!("---\norder: {}\n---\n", "a".repeat(24)),
+    );
+    cp(
+        "order 25",
+        &format!("---\norder: {}\n---\n", "a".repeat(25)),
+    );
     cp("order number", "---\norder: 5\n---\n");
     cp("order quoted number", "---\norder: \"5\"\n---\n");
     cp("order empty", "---\norder: \"\"\n---\n");
@@ -49,7 +57,12 @@ fn main() {
     cp("hide null", "---\nhideTasks:\n---\n");
     cp("hide lowercase key", "---\nhidetasks: true\n---\n");
     cp("hide Cap key", "---\nHideTasks: true\n---\n");
-    cp("all invalid", "---\nid: 5\norder: I\nfavorite: true\nhideTasks: 1\n---\n");
-    cp("invalid id twice duplicate keys", "---\nid: 5\nid: abc\n---\n");
-
+    cp(
+        "all invalid",
+        "---\nid: 5\norder: I\nfavorite: true\nhideTasks: 1\n---\n",
+    );
+    cp(
+        "invalid id twice duplicate keys",
+        "---\nid: 5\nid: abc\n---\n",
+    );
 }
