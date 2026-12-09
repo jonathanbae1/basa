@@ -75,9 +75,20 @@ fn can_rename(root: &Path, older: &Path) -> io::Result<bool> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
         Err(e) => return Err(e),
     }
+    // The first check runs before the lock, so another process may rename the folder while it is listed here: gone
+    // is then the outcome this one wanted, not a failure.
+    let entries = match fs::read_dir(older) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(e),
+    };
     let mut names = Vec::new();
-    for entry in fs::read_dir(older)? {
-        names.push(entry?.file_name());
+    for entry in entries {
+        match entry {
+            Ok(entry) => names.push(entry.file_name()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
+            Err(e) => return Err(e),
+        }
     }
     Ok(legacy_layout::can_adopt(
         names.iter().map(|name| name.to_str().unwrap_or("")),
