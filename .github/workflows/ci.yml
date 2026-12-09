@@ -170,15 +170,23 @@ jobs:
       - name: Lints (clippy, cargo deny, cargo machete)
         run: scripts/check/lints.sh rust
 
-      # Rust files a change writes are rustfmt-clean; the files it does not touch are not checked. rustfmt also reads the
-      # modules a file declares, so only the reports about the changed files count.
+      # Rust files a change writes are rustfmt-clean; the files it does not touch are not checked. When there is no
+      # usable base commit (a nightly or manual run), every tracked Rust file is checked instead. rustfmt also reads
+      # the modules a file declares, so only the reports about the checked files count.
       - name: rustfmt (changed files)
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then BASE=HEAD~1; fi
-          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.rs')
-          if [ "${#files[@]}" -eq 0 ]; then echo "no Rust files changed"; exit 0; fi
+          set -eo pipefail
+          if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] \
+              && git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
+            files_text="$(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.rs')"
+          else
+            echo "no usable base commit; checking every tracked Rust file"
+            files_text="$(git ls-files -- '*.rs')"
+          fi
+          if [ -z "$files_text" ]; then echo "no Rust files changed"; exit 0; fi
+          mapfile -t files <<<"$files_text"
           status=0
           report="$(rustfmt --check --edition 2024 "${files[@]}" 2>&1)" || status=$?
           printf '%s\n' "$report"
