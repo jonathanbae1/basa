@@ -27,9 +27,9 @@ Basa is a note-taking and knowledge app in the spirit of Notion, with two differ
 
 ## Why Basa
 
-Notion is a lovely place to organize things, but a few parts of it get in the way. Large databases get slow. Working
-offline means downloading pages one at a time. Your notes live on Notion's servers. And when you want an AI agent to
-update a page, there's no safe way to let it write.
+Notion is a lovely place to organize things, but a few parts of it get in the way. Large databases get slow. Offline,
+you still have to think about which pages you'll have. Your notes live on Notion's servers. And letting an AI agent
+edit your pages means trusting it not to write over a change it never saw.
 
 Basa keeps what works about Notion: pages made of blocks, and databases you can view as a table, a board, a calendar
 or a timeline. Underneath, every page is a plain Markdown file on your own disk. You can open it in any editor, it
@@ -41,9 +41,9 @@ you own. If it suits you, it's a great choice. Basa is for you if you want somet
 - **Notion's way of working.** You edit in blocks, and databases come with relations, rollups, formulas and
   templates, set up the way you would set them up in Notion.
 - **Agents that can't overwrite you.** Agents can reach an Obsidian vault too, through its command-line tools,
-  connectors or plugins. In Basa, every agent edit names the version it read and goes through the same lock and
-  merge as your own typing. If you changed the page in the meantime, Basa merges the two, and when the edits really clash it keeps both. Each
-  agent edit then lands in an Inbox, where you can see the diff and undo it.
+  connectors or plugins. In Basa, every agent edit names the version it read and goes through the same lock and merge
+  as your own typing. If you changed the page in the meantime, Basa merges the two, and when the edits really clash it
+  keeps both. Each agent edit then lands in an Inbox, where you can see the diff and undo it.
 - **Open source, all of it.** Obsidian's app is closed source, and its sync is a paid add-on. Basa is Apache-2.0,
   sync server included, and you can run every part of it yourself.
 
