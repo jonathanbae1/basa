@@ -14,7 +14,7 @@ basa-core = { path = "crates/core" }
 basa-vault = { path = "crates/vault" }
 basa-sync = { path = "crates/sync" }
 markdown-it = { version = "=0.6.1", default-features = false }
-saphyr-parser = "=0.3.4"
+saphyr-parser = "=0.4.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.10"
