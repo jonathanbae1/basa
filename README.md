@@ -75,7 +75,10 @@ answers automatically is the next stage and is not built yet.
 - **Sync** through a small server you run yourself (`basa serve`).
 
 Basa is early and built by one person. The macOS app is used daily; the iPhone app syncs through `basa serve`.
-There are no prebuilt releases yet, so you build it from source.
+
+**Download:** the [latest release](https://github.com/jonathanbae1/basa/releases/latest) has the Mac app for Apple
+silicon (a signed and notarized DMG) and the `basa` command-line tool for macOS and Linux. The iPhone app is built
+from source for now.
 
 ## Getting started
 
