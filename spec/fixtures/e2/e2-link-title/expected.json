@@ -1,0 +1,40 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://x.com",
+                "title": "t"
+              }
+            }
+          ],
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://x.org",
+                "title": "say \"hi\""
+              }
+            }
+          ],
+          "text": "b"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+{
+ "paragraph": {
+  "kind": {
+   "kind": "paragraph",
+   "level": null
+  },
+  "linkable": true
+ },
+ "emptyParagraph": {
+  "kind": {
+   "kind": "paragraph",
+   "level": null
+  },
+  "linkable": false
+ },
+ "heading1": {
+  "kind": {
+   "kind": "heading",
+   "level": 1
+  },
+  "linkable": true
+ },
+ "heading2": {
+  "kind": {
+   "kind": "heading",
+   "level": 2
+  },
+  "linkable": true
+ },
+ "heading6": {
+  "kind": {
+   "kind": "heading",
+   "level": 6
+  },
+  "linkable": true
+ },
+ "bulletList": {
+  "kind": {
+   "kind": "bulletList",
+   "level": null
+  },
+  "linkable": false
+ },
+ "orderedList": {
+  "kind": {
+   "kind": "orderedList",
+   "level": null
+  },
+  "linkable": false
+ },
+ "taskList": {
+  "kind": {
+   "kind": "taskList",
+   "level": null
+  },
+  "linkable": false
+ },
+ "blockquote": {
+  "kind": {
+   "kind": "blockquote",
+   "level": null
+  },
+  "linkable": false
+ },
+ "codeBlock": {
+  "kind": {
+   "kind": "codeBlock",
+   "level": null
+  },
+  "linkable": false
+ },
+ "codeBlockJs": {
+  "kind": {
+   "kind": "codeBlock",
+   "level": null
+  },
+  "linkable": false
+ },
+ "codeBlockMermaid": {
+  "kind": {
+   "kind": "codeBlock",
+   "level": null
+  },
+  "linkable": false
+ },
+ "horizontalRule": {
+  "kind": {
+   "kind": "horizontalRule",
+   "level": null
+  },
+  "linkable": false
+ },
+ "calloutNote": {
+  "kind": {
+   "kind": "callout",
+   "level": null
+  },
+  "linkable": false
+ },
+ "calloutTip": {
+  "kind": {
+   "kind": "callout",
+   "level": null
+  },
+  "linkable": false
+ },
+ "calloutWarning": {
+  "kind": {
+   "kind": "callout",
+   "level": null
+  },
+  "linkable": false
+ },
+ "calloutDanger": {
+  "kind": {
+   "kind": "callout",
+   "level": null
+  },
+  "linkable": false
+ },
+ "toggle": {
+  "kind": {
+   "kind": "toggle",
+   "level": null
+  },
+  "linkable": false
+ },
+ "toggleH2": {
+  "kind": {
+   "kind": "toggle",
+   "level": 2
+  },
+  "linkable": false
+ },
+ "image": {
+  "kind": {
+   "kind": "image",
+   "level": null
+  },
+  "linkable": false
+ },
+ "imageFile": {
+  "kind": {
+   "kind": "image",
+   "level": null
+  },
+  "linkable": false
+ },
+ "figure": {
+  "kind": {
+   "kind": "figure",
+   "level": null
+  },
+  "linkable": false
+ },
+ "table": {
+  "kind": {
+   "kind": "table",
+   "level": null
+  },
+  "linkable": false
+ },
+ "blockMath": {
+  "kind": {
+   "kind": "blockMath",
+   "level": null
+  },
+  "linkable": false
+ },
+ "htmlEmbed": {
+  "kind": {
+   "kind": "htmlEmbed",
+   "level": null
+  },
+  "linkable": false
+ },
+ "button": {
+  "kind": {
+   "kind": "button",
+   "level": null
+  },
+  "linkable": false
+ },
+ "rawBlock": {
+  "kind": {
+   "kind": "rawBlock",
+   "level": null
+  },
+  "linkable": false
+ },
+ "filePdf": {
+  "kind": {
+   "kind": "fileAttachment",
+   "level": null
+  },
+  "linkable": false
+ },
+ "fileHtml": {
+  "kind": {
+   "kind": "fileAttachment",
+   "level": null
+  },
+  "linkable": false
+ },
+ "fileOther": {
+  "kind": {
+   "kind": "fileAttachment",
+   "level": null
+  },
+  "linkable": false
+ },
+ "columns": {
+  "kind": {
+   "kind": "columns",
+   "level": null
+  },
+  "linkable": false
+ },
+ "tableOfContents": {
+  "kind": {
+   "kind": "tableOfContents",
+   "level": null
+  },
+  "linkable": false
+ },
+ "pageLinkOnly": {
+  "kind": {
+   "kind": "paragraph",
+   "level": null
+  },
+  "linkable": false
+ },
+ "pageEmbed": {
+  "kind": {
+   "kind": "paragraph",
+   "level": null
+  },
+  "linkable": false
+ },
+ "marked": {
+  "kind": {
+   "kind": "paragraph",
+   "level": null
+  },
+  "linkable": true
+ },
+ "withBreak": {
+  "kind": {
+   "kind": "paragraph",
+   "level": null
+  },
+  "linkable": true
+ },
+ "heading2Marked": {
+  "kind": {
+   "kind": "heading",
+   "level": 2
+  },
+  "linkable": true
+ },
+ "quoteTwo": {
+  "kind": {
+   "kind": "blockquote",
+   "level": null
+  },
+  "linkable": false
+ },
+ "quoteList": {
+  "kind": {
+   "kind": "blockquote",
+   "level": null
+  },
+  "linkable": false
+ },
+ "codeMulti": {
+  "kind": {
+   "kind": "codeBlock",
+   "level": null
+  },
+  "linkable": false
+ },
+ "toggleTwo": {
+  "kind": {
+   "kind": "toggle",
+   "level": null
+  },
+  "linkable": false
+ },
+ "toggleEmptyContent": {
+  "kind": {
+   "kind": "toggle",
+   "level": null
+  },
+  "linkable": false
+ },
+ "bulletNested": {
+  "kind": {
+   "kind": "bulletList",
+   "level": null
+  },
+  "linkable": false
+ },
+ "taskChecked": {
+  "kind": {
+   "kind": "taskList",
+   "level": null
+  },
+  "linkable": false
+ },
+ "taskState": {
+  "kind": {
+   "kind": "taskList",
+   "level": null
+  },
+  "linkable": false
+ },
+ "headingBlockId": {
+  "kind": {
+   "kind": "heading",
+   "level": 1
+  },
+  "linkable": true
+ },
+ "paragraphBlockId": {
+  "kind": {
+   "kind": "paragraph",
+   "level": null
+  },
+  "linkable": true
+ }
+}

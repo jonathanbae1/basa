@@ -1,0 +1,4 @@
+{
+  "test": "treats empty folders as pages, except the attachments folder",
+  "commands": []
+}

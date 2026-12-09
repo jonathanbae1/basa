@@ -1,0 +1,52 @@
+{
+  "test": "creates files for new pages and suffixes duplicate names",
+  "commands": [
+    {
+      "type": "page.create",
+      "id": "a",
+      "parentId": null,
+      "now": 1,
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "one"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "page.create",
+      "id": "b",
+      "parentId": null,
+      "now": 2,
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "two"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "page.create",
+      "id": "c",
+      "parentId": "a",
+      "now": 3,
+      "title": "Child"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "test": "keeps trashed pages in .trash and puts them back on restore",
+  "commands": [
+    {
+      "type": "page.trash",
+      "id": "id34",
+      "now": 99
+    },
+    {
+      "type": "page.restore",
+      "id": "id34"
+    },
+    {
+      "type": "page.trash",
+      "id": "id34",
+      "now": 100
+    },
+    {
+      "type": "page.deleteForever",
+      "id": "id34"
+    }
+  ]
+}

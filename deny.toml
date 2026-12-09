@@ -1,0 +1,58 @@
+# `cargo deny check`: the licences Basa may ship under Apache-2.0, known advisories, and the sources of crates.
+
+[graph]
+# Every target Basa builds for, so the Windows-only and iOS-only dependency edges are checked too.
+all-features = true
+
+[licenses]
+# Permissive licences, which Apache-2.0 can include as they are.
+# MPL-2.0 is the one weak-copyleft licence in the tree (UniFFI): file-level, so it combines with Apache-2.0; its
+# notices travel with the crate.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "MPL-2.0",
+    # `finl_unicode` ((MIT OR Apache-2.0) AND Unicode-DFS-2016, the Unicode data tables) and `webpki-roots`
+    # (CDLA-Permissive-2.0, the root certificate list): permissive data licences that allow redistribution with notice.
+    "Unicode-DFS-2016",
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.9
+
+[advisories]
+# A new advisory fails the check; an accepted one is listed here with the reason (accepted 2026-12-08).
+ignore = [
+    # zip 8.6.0, whose fix is zip 9 (a major version that renames the metadata `import_apply.rs` reads for the
+    # UTF-8 name flag, so the Notion import changes with it). Basa reads archives with `ZipArchive::by_index` and
+    # `by_index_raw` only: it never calls `extract`, never uses `ZipStreamReader`, and does not enable `aes-crypto`
+    # or `legacy-zip`, so none of the vulnerable code is compiled in. Upgrade with the next import change.
+    { id = "RUSTSEC-2026-0367", reason = "SUID/SGID kept by `extract`, which Basa does not call" },
+    { id = "RUSTSEC-2026-0368", reason = "symlinks made by `extract`, which Basa does not call" },
+    { id = "RUSTSEC-2026-0369", reason = "permissions applied by `extract` and `ZipStreamReader`, neither used" },
+    { id = "RUSTSEC-2026-0429", reason = "`extract` on a symlink entry, which Basa does not call" },
+    { id = "RUSTSEC-2026-0545", reason = "AES entries; the `aes-crypto` feature is off" },
+    { id = "RUSTSEC-2026-0546", reason = "`extract` through symlink targets, which Basa does not call" },
+    { id = "RUSTSEC-2026-0547", reason = "legacy Shrink/Reduce/Implode decoders; the `legacy-zip` feature is off" },
+    { id = "RUSTSEC-2026-0548", reason = "`ZipStreamReader`, which Basa does not use" },
+    # idna 0.3.0 comes through `mdurl` from the pinned `markdown-it =0.6.1` (the parser the format freeze fixes). The
+    # flaw matters where a host name is compared in a privilege check; Basa only normalises link URLs in the parser
+    # and never resolves or compares a host with the result.
+    { id = "RUSTSEC-2024-0421", reason = "idna in mdurl, which the pinned markdown-it uses for link URLs only" },
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

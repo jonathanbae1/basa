@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>hosting-test embed</title></head>
+<body>
+<p>embed</p>
+<script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+<script>
+(async () => {
+  const report = { kind: 'embed', origin: String(location.origin), windowOrigin: String(window.origin), cdnVersion: null, bridge: {}, nav: {} };
+  try { report.cdnVersion = typeof _ !== 'undefined' ? _.VERSION : null; } catch (e) { report.cdnError = String(e); }
+
+  // The embed tries to reach the host bridge. The host must reject it (not main frame).
+  try {
+    const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.basa;
+    if (!handler) {
+      report.bridge = { outcome: 'no-handler' };
+    } else {
+      try {
+        const reply = await handler.postMessage({ type: 'log', level: 'info', text: 'embed-bridge-attempt' });
+        report.bridge = { outcome: 'accepted', reply: JSON.stringify(reply) };
+      } catch (e) {
+        report.bridge = { outcome: 'rejected', error: String(e) };
+      }
+    }
+  } catch (e) {
+    report.bridge = { outcome: 'threw', error: String(e) };
+  }
+
+  // The embed tries to navigate the top frame. The sandbox (no allow-top-navigation) must refuse.
+  try {
+    top.location = 'https://example.com/basa-embed-top-navigation';
+    report.nav = { attempted: true, threw: false };
+  } catch (e) {
+    report.nav = { attempted: true, threw: true, error: String(e) };
+  }
+  parent.postMessage(report, '*');
+})();
+</script>
+</body>
+</html>

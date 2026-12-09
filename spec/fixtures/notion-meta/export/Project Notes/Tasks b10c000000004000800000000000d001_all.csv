@@ -1,0 +1,4 @@
+Name,Status,Due,Points,Done,Labels
+Write spec,In progress,"Nov 3",8,No,"bug, idea"
+Ship build,Done,"Dec 24",3,Yes,
+Old row,Todo,"Jan 5",1,No,

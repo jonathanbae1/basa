@@ -1,0 +1,36 @@
+[package]
+name = "basa"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "basa"
+path = "src/main.rs"
+
+[dependencies]
+basa-core.workspace = true
+basa-vault.workspace = true
+basa-sync.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "fs", "io-util", "time", "signal", "sync"] }
+tokio-util = { version = "0.7", features = ["io"] }
+http-body-util = "0.1"
+futures-util = { version = "0.3", default-features = false }
+unicode-width = "0.2"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+jsonschema = { version = "0.40", default-features = false }
+# The tests build `basa-vault` with its test-only fault hook (`BASA_BATCH_FAULT`, `batch::fault`), so the `basa` binary
+# they run can be aborted between the file commits of a batch. A `cargo build` has no dev-dependencies: no release build
+# has the hook.
+basa-vault = { workspace = true, features = ["fault-injection"] }
+tower = { version = "0.5", features = ["util"] }

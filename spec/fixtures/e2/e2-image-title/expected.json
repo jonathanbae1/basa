@@ -1,0 +1,24 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "image",
+      "attrs": {
+        "fileId": null,
+        "src": "img.png",
+        "alt": "alt",
+        "title": "caption"
+      }
+    },
+    {
+      "type": "image",
+      "attrs": {
+        "fileId": null,
+        "src": "b.png",
+        "alt": "a",
+        "width": 300,
+        "title": "wide"
+      }
+    }
+  ]
+}

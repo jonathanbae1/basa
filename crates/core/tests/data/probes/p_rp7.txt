@@ -1,0 +1,54 @@
+tags only: tags=["a", "b"] extra={}
+tag only: tags=["x"] extra={}
+tags+tag: tags=["a"] extra={}
+tag+tags: tags=["a"] extra={}
+Tags cap: tags=[] extra={"Tags":["a"]}
+TAGS upper+tags: tags=["a"] extra={"TAGS":["x"]}
+tags empty: tags=[] extra={}
+tags null + tag: tags=["b"] extra={}
+tags invalid items + tag: tags=[] extra={}
+tags string: tags=["a", "b", "c"] extra={}
+tag Tag cap: tags=[] extra={"Tag":"x"}
+tags number + tag: tags=[] extra={}
+tags map + tag: tags=[] extra={}
+tags all invalid + tag: tags=[] extra={}
+## bom crlf: "\u{feff}---\r\ntitle: A\r\n---\r\nbody"
+    title=Some("A") icon=None cover=None kind=None tags=[] id=None order_key=None favorite_key=None hide_tasks=false
+    database=None
+    data={"title":"A"}
+    extra={}
+    source: key_order=["title"] raw_data={"title":"A"} raw_head="---\r\ntitle: A\r\n---\r\n" raw_yaml="title: A" body=Some("body") aliases=[]
+    body="body" error=None
+    reports=[]
+## dup keys: "---\nb: 1\na: 2\nb: 3\n---\n"
+    title=None icon=None cover=None kind=None tags=[] id=None order_key=None favorite_key=None hide_tasks=false
+    database=None
+    data={"b":3,"a":2}
+    extra={"b":3,"a":2}
+    source: key_order=["b", "a"] raw_data={"b":3,"a":2} raw_head="---\nb: 1\na: 2\nb: 3\n---\n" raw_yaml="b: 1\na: 2\nb: 3" body=Some("") aliases=[]
+    body="" error=None
+    reports=[]
+## numeric-like keys: "---\n10: a\n2: b\nx: c\n---\n"
+    title=None icon=None cover=None kind=None tags=[] id=None order_key=None favorite_key=None hide_tasks=false
+    database=None
+    data={"10":"a","2":"b","x":"c"}
+    extra={"10":"a","2":"b","x":"c"}
+    source: key_order=["10", "2", "x"] raw_data={"10":"a","2":"b","x":"c"} raw_head="---\n10: a\n2: b\nx: c\n---\n" raw_yaml="10: a\n2: b\nx: c" body=Some("") aliases=[]
+    body="" error=None
+    reports=[]
+## null key: "---\n~: a\nb: 1\n---\n"
+    title=None icon=None cover=None kind=None tags=[] id=None order_key=None favorite_key=None hide_tasks=false
+    database=None
+    data={"":"a","b":1}
+    extra={"":"a","b":1}
+    source: key_order=["", "b"] raw_data={"":"a","b":1} raw_head="---\n~: a\nb: 1\n---\n" raw_yaml="~: a\nb: 1" body=Some("") aliases=[]
+    body="" error=None
+    reports=[]
+## empty yaml but spaces: "---\n   \n---\nbody"
+    title=None icon=None cover=None kind=None tags=[] id=None order_key=None favorite_key=None hide_tasks=false
+    database=None
+    data={}
+    extra={}
+    source: key_order=[] raw_data={} raw_head="---\n   \n---\n" raw_yaml="   " body=Some("body") aliases=[]
+    body="body" error=None
+    reports=[]

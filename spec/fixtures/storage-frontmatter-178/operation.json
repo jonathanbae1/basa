@@ -1,0 +1,117 @@
+{
+  "test": "turns a folder of notes into a database with columns from their frontmatter",
+  "commands": [
+    {
+      "type": "page.setKind",
+      "id": "id36",
+      "kind": "database",
+      "now": 2
+    },
+    {
+      "type": "database.set",
+      "id": "id36",
+      "database": {
+        "properties": [
+          {
+            "id": "id40",
+            "name": "status",
+            "type": "select",
+            "options": [
+              {
+                "id": "id44",
+                "name": "Read",
+                "color": "gray"
+              },
+              {
+                "id": "id46",
+                "name": "Reading",
+                "color": "brown"
+              }
+            ]
+          },
+          {
+            "id": "id41",
+            "name": "year",
+            "type": "number",
+            "options": []
+          },
+          {
+            "id": "id42",
+            "name": "genre",
+            "type": "multiSelect",
+            "options": [
+              {
+                "id": "id45",
+                "name": "sci-fi",
+                "color": "gray"
+              }
+            ]
+          },
+          {
+            "id": "id43",
+            "name": "url",
+            "type": "url",
+            "options": []
+          }
+        ],
+        "views": [
+          {
+            "id": "id47",
+            "name": "Table",
+            "type": "table",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id48",
+            "name": "Board",
+            "type": "board",
+            "filters": [],
+            "sorts": [],
+            "groupBy": "id40",
+            "dateProp": null,
+            "hidden": []
+          }
+        ]
+      },
+      "now": 2
+    },
+    {
+      "type": "page.setFields",
+      "id": "id37",
+      "properties": {
+        "id40": "id44",
+        "id41": 1965,
+        "id42": [
+          "id45"
+        ]
+      },
+      "extra": {},
+      "now": 2
+    },
+    {
+      "type": "page.setFields",
+      "id": "id38",
+      "properties": {
+        "id40": "id46",
+        "id41": 1815
+      },
+      "extra": {},
+      "now": 2
+    },
+    {
+      "type": "page.setFields",
+      "id": "id39",
+      "properties": {
+        "id40": "id44",
+        "id41": 1979,
+        "id43": "https://example.com"
+      },
+      "extra": {},
+      "now": 2
+    }
+  ]
+}

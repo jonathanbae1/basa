@@ -1,0 +1,12 @@
+/* Print (spec 2): the page flows over the sheet instead of scrolling inside the window. The app prints through
+   this (apple/Mac/PagePDFExport.swift). Floating controls are hidden, since the sheet has no pointer. */
+
+@media print {
+  html, body, #root { height: auto; }
+  body { print-color-adjust: exact; }
+  .view { display: block; height: auto; background: var(--surface-page); }
+  .page-scroll { overflow: visible; background: var(--surface-page); }
+  .page:is(.width-comfortable, .width-wide, .width-full) { max-width: none; margin: 0; padding: 0; background: var(--surface-page); }
+  .page-cover { border-radius: var(--r-8); }
+  div.toc, .block-handle, .table-grip, .table-add, .page-cover-actions, .page-header-actions, .find-bar, .floating-layer, .menu-layer, .select-layer, .combobox-layer, .popover-layer { display: none; }
+}

@@ -1,0 +1,101 @@
+display bar on text: {"id":"p","name":"P","type":"text","display":"bar"}
+display bar on relation: {"id":"p","name":"P","type":"relation","display":"bar"}
+display bar on rollup: {"id":"p","name":"P","type":"rollup","display":"bar"}
+display bar on button: {"id":"p","name":"P","type":"button","display":"bar"}
+display bar max 0 on text: {"id":"p","name":"P","type":"text","display":"bar"}
+display bar max 0 on relation: {"id":"p","name":"P","type":"relation","display":"bar"}
+display bar max 0 on rollup: {"id":"p","name":"P","type":"rollup","display":"bar"}
+display bar max 0 on button: {"id":"p","name":"P","type":"button","display":"bar"}
+display bar max 5 on text: {"id":"p","name":"P","type":"text","display":"bar","max":5}
+display bar max 5 on relation: {"id":"p","name":"P","type":"relation","display":"bar","max":5}
+display bar max 5 on rollup: {"id":"p","name":"P","type":"rollup","display":"bar","max":5}
+display bar max 5 on button: {"id":"p","name":"P","type":"button","display":"bar","max":5}
+display bar max 2.5 on text: {"id":"p","name":"P","type":"text","display":"bar","max":2.5}
+display bar max 2.5 on relation: {"id":"p","name":"P","type":"relation","display":"bar","max":2.5}
+display bar max 2.5 on rollup: {"id":"p","name":"P","type":"rollup","display":"bar","max":2.5}
+display bar max 2.5 on button: {"id":"p","name":"P","type":"button","display":"bar","max":2.5}
+display bar max neg on text: {"id":"p","name":"P","type":"text","display":"bar","max":-3}
+display bar max neg on relation: {"id":"p","name":"P","type":"relation","display":"bar","max":-3}
+display bar max neg on rollup: {"id":"p","name":"P","type":"rollup","display":"bar","max":-3}
+display bar max neg on button: {"id":"p","name":"P","type":"button","display":"bar","max":-3}
+display bar max big on text: {"id":"p","name":"P","type":"text","display":"bar","max":1e+21}
+display bar max big on relation: {"id":"p","name":"P","type":"relation","display":"bar","max":1e+21}
+display bar max big on rollup: {"id":"p","name":"P","type":"rollup","display":"bar","max":1e+21}
+display bar max big on button: {"id":"p","name":"P","type":"button","display":"bar","max":1e+21}
+description on text: {"id":"p","name":"P","type":"text","description":"d"}
+description on relation: {"id":"p","name":"P","type":"relation","description":"d"}
+description on rollup: {"id":"p","name":"P","type":"rollup","description":"d"}
+description on button: {"id":"p","name":"P","type":"button","description":"d"}
+description spaces on text: {"id":"p","name":"P","type":"text","description":"  "}
+description spaces on relation: {"id":"p","name":"P","type":"relation","description":"  "}
+description spaces on rollup: {"id":"p","name":"P","type":"rollup","description":"  "}
+description spaces on button: {"id":"p","name":"P","type":"button","description":"  "}
+dateFormat on text: {"id":"p","name":"P","type":"text","dateFormat":"YYYY"}
+dateFormat on relation: {"id":"p","name":"P","type":"relation","dateFormat":"YYYY"}
+dateFormat on rollup: {"id":"p","name":"P","type":"rollup","dateFormat":"YYYY"}
+dateFormat on button: {"id":"p","name":"P","type":"button","dateFormat":"YYYY"}
+options empty color on text: {"id":"p","name":"P","type":"text","options":[{"id":"a","name":"A","color":""}]}
+options empty color on relation: {"id":"p","name":"P","type":"relation","options":[{"id":"a","name":"A","color":""}]}
+options empty color on rollup: {"id":"p","name":"P","type":"rollup","options":[{"id":"a","name":"A","color":""}]}
+options empty color on button: {"id":"p","name":"P","type":"button","options":[{"id":"a","name":"A","color":""}]}
+option id empty on text: {"id":"p","name":"P","type":"text","options":[{"id":"","name":"A","color":"red"}]}
+option id empty on relation: {"id":"p","name":"P","type":"relation","options":[{"id":"","name":"A","color":"red"}]}
+option id empty on rollup: {"id":"p","name":"P","type":"rollup","options":[{"id":"","name":"A","color":"red"}]}
+option id empty on button: {"id":"p","name":"P","type":"button","options":[{"id":"","name":"A","color":"red"}]}
+relation db only on relation: {"id":"p","name":"P","type":"relation","relation":{"database":"d"}}
+relation reverse only on relation: {"id":"p","name":"P","type":"relation","relation":{"reverseOf":"r"}}
+relation limit only on relation: {"id":"p","name":"P","type":"relation","relation":{"limit":1}}
+relation empty strings on relation: {"id":"p","name":"P","type":"relation","relation":{"database":"","reverseOf":""}}
+rollup empty on rollup: {"id":"p","name":"P","type":"rollup","rollup":{"relation":"","property":"","function":""}}
+button empty obj on button: {"id":"p","name":"P","type":"button","button":{}}
+button list on button: {"id":"p","name":"P","type":"button","button":[1]}
+button string on button: {"id":"p","name":"P","type":"button","button":"x"}
+## filters
+value string: [{"id":"f","prop":"p","op":"is","value":"x"}]
+no value: [{"id":"f","prop":"p","op":"empty","value":null}]
+relative: [{"id":"f","prop":"p","op":"is","relative":"today"}]
+relative + value: [{"id":"f","prop":"p","op":"is","relative":"today"}]
+relative empty string: [{"id":"f","prop":"p","op":"is","relative":""}]
+value 3: [{"id":"f","prop":"p","op":"gt","value":3.0}]
+value 2.5: [{"id":"f","prop":"p","op":"gt","value":2.5}]
+value true: [{"id":"f","prop":"p","op":"is","value":true}]
+value list: [{"id":"f","prop":"p","op":"is","value":["a"]}]
+value big: [{"id":"f","prop":"p","op":"gt","value":1e+21}]
+value neg zero: [{"id":"f","prop":"p","op":"gt","value":-0.0}]
+## sorts / hidden / properties ordering and dup
+{"properties":[],"views":[{"id":"v","name":"V","type":"table","sorts":[{"prop":"a","dir":"asc"},{"prop":"b","dir":"zzz"}],"hidden":["z","a"],"properties":["z","a"]}]}
+## emitted YAML for a whole database page via render
+---
+kind: database
+database:
+  description: A db
+  properties:
+    - id: s
+      name: Status
+      type: select
+      options:
+        - id: a
+          name: A
+          color: red
+    - id: n
+      name: Count
+      type: number
+      numberFormat: commas
+  views:
+    - id: v
+      name: All
+      type: table
+      filters:
+        - id: f
+          prop: s
+          op: is
+          value: a
+      sorts:
+        - prop: n
+          dir: desc
+      widths:
+        s: 120
+      wrap: true
+---
+body
+

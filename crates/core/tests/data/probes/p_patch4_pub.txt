@@ -1,0 +1,190 @@
+## insert after content, blank lines after
+  in : "---\na: 1\n\n\n---\n"
+  set: {"b":2}
+  out: "---\na: 1\nb: 2\n---\n"
+  whole=false
+## insert after content, trailing col0 comment
+  in : "---\na: 1\n# end\n---\n"
+  set: {"b":2}
+  out: "---\na: 1\nb: 2\n\n# end\n---\n"
+  whole=false
+## insert after content, trailing indented comment
+  in : "---\na: 1\n  # end\n---\n"
+  set: {"b":2}
+  out: "---\na: 1\n  # end\nb: 2\n---\n"
+  whole=false
+## insert after multi-line entry
+  in : "---\na:\n  - x\n---\n"
+  set: {"b":2}
+  out: "---\na:\n  - x\nb: 2\n---\n"
+  whole=false
+## insert nested map
+  in : "---\na: 1\n---\n"
+  set: {"b":{"c":{"d":[1,{"e":2}]}}}
+  out: "---\na: 1\nb:\n  c:\n    d:\n      - 1\n      - e: 2\n---\n"
+  whole=false
+## insert list of lists
+  in : "---\na: 1\n---\n"
+  set: {"b":[[1,2],[3]]}
+  out: "---\na: 1\nb:\n  - - 1\n    - 2\n  - - 3\n---\n"
+  whole=false
+## insert list of maps
+  in : "---\na: 1\n---\n"
+  set: {"b":[{"x":1,"y":2},{"z":3}]}
+  out: "---\na: 1\nb:\n  - x: 1\n    y: 2\n  - z: 3\n---\n"
+  whole=false
+## insert empty list/map
+  in : "---\na: 1\n---\n"
+  set: {"b":[],"c":{}}
+  out: "---\na: 1\nb: []\nc: {}\n---\n"
+  whole=false
+## insert multi-line string
+  in : "---\na: 1\n---\n"
+  set: {"b":"l1\nl2\n"}
+  out: "---\na: 1\nb: |\n  l1\n  l2\n---\n"
+  whole=false
+## insert string with leading space
+  in : "---\na: 1\n---\n"
+  set: {"b":" x"}
+  out: "---\na: 1\nb: \" x\"\n---\n"
+  whole=false
+## insert key needing quotes
+  in : "---\na: 1\n---\n"
+  set: {"b: c":"v"}
+  out: "---\na: 1\n\"b: c\": v\n---\n"
+  whole=false
+## insert empty key
+  in : "---\na: 1\n---\n"
+  set: {"":"v"}
+  out: "---\na: 1\n\"\": v\n---\n"
+  whole=false
+## insert key with newline
+  in : "---\na: 1\n---\n"
+  set: {"k\nl":"v"}
+  out: "---\na: 1\n\"k\\nl\": v\n---\n"
+  whole=false
+## insert numbers
+  in : "---\na: 1\n---\n"
+  set: {"i":3,"f":1.5,"neg":-2,"big":12345678901234567890,"exp":1e+21,"small":1e-7,"zero":0,"nz":-0.0}
+  out: "---\na: 1\ni: 3\nf: 1.5\nneg: -2\nbig: 12345678901234567000\nexp: 1e+21\nsmall: 1e-7\nzero: 0\nnz: -0\n---\n"
+  whole=false
+## insert bool/null
+  in : "---\na: 1\n---\n"
+  set: {"t":true,"f":false}
+  out: "---\na: 1\nt: true\nf: false\n---\n"
+  whole=false
+## insert after file with CRLF terminators
+  in : "---\r\na: 1\r\n---\r\n"
+  set: {"b":"x\ny","c":[1]}
+  out: "---\r\na: 1\r\nb: |-\r\n  x\r\n  y\r\nc:\r\n  - 1\r\n---\r\n"
+  whole=false
+## insert special keys order
+  in : "---\na: 1\n---\n"
+  set: {"zz":1,"favorite":"i","hideTasks":true,"id":"x","order":"o","title":"T","tags":["a"]}
+  out: "---\na: 1\nzz: 1\nfavorite: \"i\"\nhideTasks: true\nid: \"x\"\norder: \"o\"\ntitle: T\ntags:\n  - a\n---\n"
+  whole=false
+## insert id only first
+  in : "---\na: 1\n---\n"
+  set: {"b":1,"id":"x"}
+  out: "---\na: 1\nb: 1\nid: \"x\"\n---\n"
+  whole=false
+## insert order only
+  in : "---\na: 1\n---\n"
+  set: {"b":1,"order":"x"}
+  out: "---\na: 1\nb: 1\norder: \"x\"\n---\n"
+  whole=false
+## insert favorite
+  in : "---\na: 1\n---\n"
+  set: {"b":1,"favorite":"x"}
+  out: "---\na: 1\nb: 1\nfavorite: \"x\"\n---\n"
+  whole=false
+## insert Id uppercase
+  in : "---\na: 1\n---\n"
+  set: {"b":1,"Id":"x"}
+  out: "---\na: 1\nb: 1\nId: x\n---\n"
+  whole=false
+## insert into empty block with comments and blank lines
+  in : "---\n\n# c1\n\n# c2\n---\n"
+  set: {"b":1}
+  out: "---\n# c1\n\n# c2\nb: 1\n---\n"
+  whole=false
+## insert into empty block crlf
+  in : "---\r\n# c\r\n---\r\n"
+  set: {"b":1}
+  out: "---\r\n# c\r\nb: 1\r\n---\r\n"
+  whole=false
+## insert, closer at eof without newline
+  in : "---\na: 1\n---"
+  set: {"b":1}
+  out: "---\na: 1\nb: 1\n---"
+  whole=false
+## insert, closer dots
+  in : "---\na: 1\n...\nbody"
+  set: {"b":1}
+  out: "---\na: 1\nb: 1\n...\nbody"
+  whole=false
+## insert no body
+  in : "---\na: 1\n---\n"
+  set: {"b":1}
+  out: "---\na: 1\nb: 1\n---\n"
+  whole=false
+## no fm: several keys
+  in : "body"
+  set: {"b":1,"id":"x","order":"y"}
+  out: "---\nb: 1\nid: \"x\"\norder: \"y\"\n---\nbody"
+  whole=false
+## no fm: all null
+  in : "body"
+  set: {"b":null}
+  out: "body"
+  whole=false
+## no fm: mixed null and value
+  in : "body"
+  set: {"a":null,"b":2}
+  out: "---\nb: 2\n---\nbody"
+  whole=false
+## no fm: empty set
+  in : "body"
+  set: {}
+  out: "body"
+  whole=false
+## no fm: bom + crlf first terminator
+  in : "\u{feff}line1\r\nline2\n"
+  set: {"id":"x"}
+  out: "\u{feff}---\r\nid: \"x\"\r\n---\r\nline1\r\nline2\n"
+  whole=false
+## no fm: first terminator is lf, later crlf
+  in : "line1\nline2\r\n"
+  set: {"id":"x"}
+  out: "---\nid: \"x\"\n---\nline1\nline2\r\n"
+  whole=false
+## no fm: lone CR first
+  in : "line1\rline2\r\n"
+  set: {"id":"x"}
+  out: "---\nid: \"x\"\n---\nline1\rline2\r\n"
+  whole=false
+## no fm: no terminator at all
+  in : "text only"
+  set: {"id":"x"}
+  out: "---\nid: \"x\"\n---\ntext only"
+  whole=false
+## no fm: starts with --- but unclosed
+  in : "---\ntext"
+  set: {"id":"x"}
+  out: "---\nid: \"x\"\n---\n---\ntext"
+  whole=false
+## no fm: starts with --- unclosed crlf
+  in : "---\r\ntext"
+  set: {"id":"x"}
+  out: "---\r\nid: \"x\"\r\n---\r\n---\r\ntext"
+  whole=false
+## no fm: file is empty with bom
+  in : "\u{feff}"
+  set: {"id":"x"}
+  out: "\u{feff}---\nid: \"x\"\n---\n"
+  whole=false
+## no fm: leading blank line
+  in : "\nbody"
+  set: {"id":"x"}
+  out: "---\nid: \"x\"\n---\n\nbody"
+  whole=false

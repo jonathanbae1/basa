@@ -1,0 +1,32 @@
+[
+  {
+    "path": "Alpha.md",
+    "title": "Alpha",
+    "parent": null,
+    "id": "m-alpha"
+  },
+  {
+    "path": "Middle.md",
+    "title": "Middle",
+    "parent": null,
+    "id": "m-middle"
+  },
+  {
+    "path": "Middle/First.md",
+    "title": "First",
+    "parent": "Middle.md",
+    "id": "m-first"
+  },
+  {
+    "path": "Middle/Second.md",
+    "title": "Second",
+    "parent": "Middle.md",
+    "id": "m-second"
+  },
+  {
+    "path": "Zebra.md",
+    "title": "Zebra",
+    "parent": null,
+    "id": "m-zebra"
+  }
+]

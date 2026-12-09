@@ -1,0 +1,67 @@
+Basa
+Copyright 2026 Jonathan Bae
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Portions of the editor and of the test fixtures under spec/fixtures derive from Morrow
+(https://github.com/Aarav2709/Morrow), licensed under the Apache License, Version 2.0.
+
+The agent-facing patterns of the Inbox and Tasks screens (the cards, the chips, the tight radii, the hairline borders and the
+progress meter) are taken from Beautiful UI (https://github.com/slev12397/beautiful-ui), distributed under the MIT License
+below. Only the look was ported, into SwiftUI (apple/Shell/CardLook.swift); no code of the library is included.
+
+MIT License
+
+Copyright (c) 2026 Shane Levine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The colour themes of the app (apple/Resources/Themes, written by scripts/themes/build_themes.py; docs/themes.md) use the published
+palettes of the projects below. Each project's colours are used under its MIT License, the text of which follows the list; the
+copyright line of each project is kept here as its licence asks. Only colour values are used, no code or other files.
+
+- Catppuccin Latte, Frappé, Macchiato and Mocha: https://github.com/catppuccin/catppuccin
+  Copyright (c) 2021 Catppuccin
+- Nord: https://github.com/nordtheme/nord
+  Copyright (c) 2016-present Sven Greb <development@svengreb.de> (https://www.svengreb.de)
+- Rosé Pine, Rosé Pine Moon and Rosé Pine Dawn: https://github.com/rose-pine/rose-pine-theme (palette: https://github.com/rose-pine/palette)
+  Copyright (c) 2023 Rosé Pine
+- Gruvbox Light and Gruvbox Dark: https://github.com/morhetz/gruvbox, which names the MIT/X11 licence in its README and package.json
+  and keeps no licence file; the copyright line is that of the maintained fork https://github.com/gruvbox-community/gruvbox
+  Copyright (c) 2018 Pavel Pertsev
+- Tokyo Night, Tokyo Night Storm and Tokyo Night Light: https://github.com/tokyo-night/tokyo-night-vscode-theme
+  Copyright (c) 2018-present Enkia
+- Dracula and Dracula Alucard: https://github.com/dracula/dracula-theme
+  Copyright (c) 2023 Dracula Theme
+- Solarized Light and Solarized Dark: https://github.com/altercation/solarized
+  Copyright (c) 2011 Ethan Schoonover
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of these palettes and associated documentation files
+(the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notices and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

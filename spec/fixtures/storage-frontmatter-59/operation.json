@@ -1,0 +1,16 @@
+{
+  "test": "shows obsidian properties on the page and saves edits to them in place",
+  "commands": [
+    {
+      "type": "page.setFields",
+      "id": "id1",
+      "extra": {
+        "date": "2024-05-01",
+        "author": "Ursula K. Le Guin",
+        "rating": 4,
+        "read": true
+      },
+      "now": 2
+    }
+  ]
+}

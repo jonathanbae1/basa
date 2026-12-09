@@ -1,0 +1,108 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Press "
+        },
+        {
+          "type": "htmlInline",
+          "attrs": {
+            "html": "<kbd>"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Cmd"
+        },
+        {
+          "type": "htmlInline",
+          "attrs": {
+            "html": "</kbd>"
+          }
+        },
+        {
+          "type": "text",
+          "text": " and H"
+        },
+        {
+          "type": "htmlInline",
+          "attrs": {
+            "html": "<sub>"
+          }
+        },
+        {
+          "type": "text",
+          "text": "2"
+        },
+        {
+          "type": "htmlInline",
+          "attrs": {
+            "html": "</sub>"
+          }
+        },
+        {
+          "type": "text",
+          "text": "O"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "htmlInline",
+          "attrs": {
+            "html": "<kbd>"
+          },
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "b"
+        },
+        {
+          "type": "htmlInline",
+          "attrs": {
+            "html": "</kbd>"
+          },
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " c"
+        }
+      ]
+    }
+  ]
+}

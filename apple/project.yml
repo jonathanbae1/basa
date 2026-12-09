@@ -1,0 +1,192 @@
+name: Basa
+options:
+  bundleIdPrefix: dev.basa
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "26.0"
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    GENERATE_INFOPLIST_FILE: YES
+    # Mac and simulator builds are ad-hoc ("Sign to Run Locally"). Real iPhone builds sign with the team below (set
+    # here, not in Xcode: regenerating with xcodegen drops edits made in Xcode).
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: 865F99989X
+
+targets:
+  BasaMac:
+    type: application
+    platform: macOS
+    sources:
+      # Every Swift file in a directory is compiled; nothing is listed one by one.
+      - path: Shared
+      - path: Shell
+      - path: Mac
+      - path: Generated
+      - path: TestContent
+        type: folder
+        buildPhase: resources
+      # the starters of the template gallery: one folder each (root page, sample rows, row templates, starter.json), copied into the vault when used
+      - path: Resources/Starters
+        type: folder
+        buildPhase: resources
+      # the colour themes (docs/themes.md), one JSON file each
+      - path: Resources/Themes
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - framework: Frameworks/BasaFFI.xcframework
+        embed: false
+    settings:
+      base:
+        # The app is Basa.app with the executable Basa; the target and scheme keep the name BasaMac (iOS is BasaiOS).
+        PRODUCT_NAME: Basa
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.mac
+        INFOPLIST_KEY_CFBundleDisplayName: Basa
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        # EventKit (Calendar route, Home, Settings). macOS ends the process at the first calendar request without this key.
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Basa shows your calendar events in the Calendar and on Home, and creates or changes events only when you ask it to."
+        # No entitlements file: with the sandbox and the hardened runtime off below, calendar access needs none. The day
+        # either is turned on, add com.apple.security.personal-information.calendars (a CODE_SIGN_ENTITLEMENTS file).
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: NO
+    postCompileScripts:
+      - name: Copy EditorBundle
+        script: |
+          set -euo pipefail
+          SRC="$SRCROOT/../editor/dist"
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/EditorBundle"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          if [ -f "$SRC/index.html" ]; then
+            rsync -a "$SRC/" "$DEST/"
+          else
+            echo "note: editor/dist not built, bundling TestContent/editor-fallback"
+            rsync -a "$SRCROOT/TestContent/editor-fallback/" "$DEST/"
+          fi
+        basedOnDependencyAnalysis: false
+
+  BasaiOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Shared
+      # the shell shared with the Mac; the Mac-only parts are in Mac/
+      - path: Shell
+      - path: iOS
+      - path: Generated
+      - path: TestContent
+        type: folder
+        buildPhase: resources
+      - path: Resources/Themes
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - framework: Frameworks/BasaFFI.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios
+        INFOPLIST_KEY_CFBundleDisplayName: Basa
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # the `-m0-device` harness writes its result files to Documents; this shows them in the Files app
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        # the Calendar route and Home, shared with the Mac, read EventKit; iOS ends the app at the first request without it
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Basa shows your calendar events in the Calendar and on Home, and creates or changes events only when you ask it to."
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # Device builds only (the simulator keeps the ad-hoc identity above): automatic signing with the
+        # team in DEVELOPMENT_TEAM.
+        "CODE_SIGN_STYLE[sdk=iphoneos*]": Automatic
+        "CODE_SIGN_IDENTITY[sdk=iphoneos*]": "Apple Development"
+    postCompileScripts:
+      - name: Copy EditorBundle
+        script: |
+          set -euo pipefail
+          SRC="$SRCROOT/../editor/dist"
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/EditorBundle"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          if [ -f "$SRC/index.html" ]; then
+            rsync -a "$SRC/" "$DEST/"
+          else
+            echo "note: editor/dist not built, bundling TestContent/editor-fallback"
+            rsync -a "$SRCROOT/TestContent/editor-fallback/" "$DEST/"
+          fi
+        basedOnDependencyAnalysis: false
+
+  BasaiOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: iOSUITests
+    dependencies:
+      - target: BasaiOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios.uitests
+        TEST_TARGET_NAME: BasaiOS
+
+  BasaMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+      # copied into the test bundle, which is built under ~/Library/Caches: read from there, the tests do not
+      # touch ~/Documents and macOS does not ask for access after each rebuild
+      - path: ../spec/fixtures/vaults/m4b-layout/Attack.md
+        buildPhase: resources
+      - path: ../spec/fixtures/vaults/m4b-layout/secret.txt
+        buildPhase: resources
+    dependencies:
+      - target: BasaMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.mac.tests
+        # xcodegen derives the host from the target name; the app's product is Basa (PRODUCT_NAME above)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Basa.app/Contents/MacOS/Basa
+
+  MacUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: MacUITests
+    dependencies:
+      - target: BasaMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.mac.uitests
+        TEST_TARGET_NAME: BasaMac
+
+schemes:
+  BasaMac:
+    build:
+      targets:
+        BasaMac: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - BasaMacTests
+        - MacUITests
+  BasaiOS:
+    build:
+      targets:
+        BasaiOS: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - BasaiOSUITests

@@ -1,0 +1,46 @@
+{
+  "Atlas.md": [
+    "Atlas/Field.md",
+    "Beacon.md",
+    "Journal.md"
+  ],
+  "Atlas/Field.md": [
+    "Atlas/Map.md"
+  ],
+  "Atlas/Map.md": [],
+  "Beacon.md": [
+    "Atlas.md",
+    "Island.md"
+  ],
+  "Cedar.md": [
+    "Atlas.md",
+    "Garden.md"
+  ],
+  "Delta.md": [
+    "Atlas.md",
+    "Cedar.md"
+  ],
+  "Echo.md": [
+    "Atlas.md",
+    "Delta.md"
+  ],
+  "Foxtrot.md": [
+    "Echo.md"
+  ],
+  "Garden.md": [
+    "Foxtrot.md"
+  ],
+  "Harbor.md": [
+    "Foxtrot.md",
+    "River.md"
+  ],
+  "Island.md": [
+    "Harbor.md"
+  ],
+  "Journal.md": [
+    "Notebook.md"
+  ],
+  "Notebook.md": [],
+  "Quiet.md": [],
+  "River.md": []
+}

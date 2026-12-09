@@ -1,0 +1,240 @@
+{
+  "pages": [
+    {
+      "id": "oracle-1",
+      "path": "Opportunities.md",
+      "title": "Opportunities",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-2",
+      "path": "Opportunities/Fictional Company 01.md",
+      "title": "Fictional Company 01",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-3",
+      "path": "Opportunities/Fictional Company 02.md",
+      "title": "Fictional Company 02",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-4",
+      "path": "Opportunities/Fictional Company 03.md",
+      "title": "Fictional Company 03",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-5",
+      "path": "Opportunities/Fictional Company 04.md",
+      "title": "Fictional Company 04",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-6",
+      "path": "Opportunities/Fictional Company 05.md",
+      "title": "Fictional Company 05",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-7",
+      "path": "Opportunities/Fictional Company 06.md",
+      "title": "Fictional Company 06",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-8",
+      "path": "Opportunities/Fictional Company 07.md",
+      "title": "Fictional Company 07",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-9",
+      "path": "Opportunities/Fictional Company 08.md",
+      "title": "Fictional Company 08",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-10",
+      "path": "Opportunities/Fictional Company 09.md",
+      "title": "Fictional Company 09",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-11",
+      "path": "Opportunities/Fictional Company 10.md",
+      "title": "Fictional Company 10",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-12",
+      "path": "Opportunities/Fictional Company 11.md",
+      "title": "Fictional Company 11",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-13",
+      "path": "Opportunities/Fictional Company 12.md",
+      "title": "Fictional Company 12",
+      "parent": "oracle-1",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    }
+  ],
+  "tags": [],
+  "graph": {
+    "orphans": {
+      "nodes": [
+        {
+          "id": "oracle-1",
+          "label": "Opportunities",
+          "kind": "page",
+          "pageId": "oracle-1",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-2",
+          "label": "Fictional Company 01",
+          "kind": "page",
+          "pageId": "oracle-2",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-3",
+          "label": "Fictional Company 02",
+          "kind": "page",
+          "pageId": "oracle-3",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-4",
+          "label": "Fictional Company 03",
+          "kind": "page",
+          "pageId": "oracle-4",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-5",
+          "label": "Fictional Company 04",
+          "kind": "page",
+          "pageId": "oracle-5",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-6",
+          "label": "Fictional Company 05",
+          "kind": "page",
+          "pageId": "oracle-6",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-7",
+          "label": "Fictional Company 06",
+          "kind": "page",
+          "pageId": "oracle-7",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-8",
+          "label": "Fictional Company 07",
+          "kind": "page",
+          "pageId": "oracle-8",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-9",
+          "label": "Fictional Company 08",
+          "kind": "page",
+          "pageId": "oracle-9",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-10",
+          "label": "Fictional Company 09",
+          "kind": "page",
+          "pageId": "oracle-10",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-11",
+          "label": "Fictional Company 10",
+          "kind": "page",
+          "pageId": "oracle-11",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-12",
+          "label": "Fictional Company 11",
+          "kind": "page",
+          "pageId": "oracle-12",
+          "degree": 0,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-13",
+          "label": "Fictional Company 12",
+          "kind": "page",
+          "pageId": "oracle-13",
+          "degree": 0,
+          "group": "oracle-1"
+        }
+      ],
+      "links": []
+    },
+    "noOrphans": {
+      "nodes": [],
+      "links": []
+    }
+  },
+  "search": {},
+  "problems": [],
+  "unreadable": []
+}

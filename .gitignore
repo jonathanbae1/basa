@@ -1,0 +1,11 @@
+target/
+node_modules/
+__pycache__/
+/editor/dist/
+/apple/*.xcodeproj/
+/apple/Frameworks/
+/apple/Generated/
+/apple/build/
+.DS_Store
+/editor/public/basa_wasm.wasm
+.omp

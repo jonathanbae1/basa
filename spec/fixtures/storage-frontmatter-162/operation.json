@@ -1,0 +1,186 @@
+{
+  "test": "keeps the spelling of a key added in the app when it later fills a column",
+  "commands": [
+    {
+      "type": "page.setFields",
+      "id": "id26",
+      "extra": {
+        "status": ""
+      },
+      "now": 2
+    },
+    {
+      "type": "page.setFields",
+      "id": "id26",
+      "extra": {
+        "status": "Finished"
+      },
+      "now": 2
+    },
+    {
+      "type": "page.create",
+      "id": "db",
+      "parentId": null,
+      "now": 3,
+      "title": "Books",
+      "kind": "database"
+    },
+    {
+      "type": "database.set",
+      "id": "db",
+      "database": {
+        "properties": [
+          {
+            "id": "id27",
+            "name": "Status",
+            "type": "select",
+            "options": [
+              {
+                "id": "id28",
+                "name": "To do",
+                "color": "gray"
+              },
+              {
+                "id": "id29",
+                "name": "Doing",
+                "color": "blue"
+              },
+              {
+                "id": "id30",
+                "name": "Done",
+                "color": "green"
+              }
+            ]
+          },
+          {
+            "id": "id31",
+            "name": "Date",
+            "type": "date",
+            "options": []
+          }
+        ],
+        "views": [
+          {
+            "id": "id32",
+            "name": "Table",
+            "type": "table",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id33",
+            "name": "Board",
+            "type": "board",
+            "filters": [],
+            "sorts": [],
+            "groupBy": "id27",
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id34",
+            "name": "Calendar",
+            "type": "calendar",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": "id31",
+            "hidden": []
+          }
+        ]
+      },
+      "now": 3
+    },
+    {
+      "type": "database.set",
+      "id": "db",
+      "database": {
+        "properties": [
+          {
+            "id": "id27",
+            "name": "Status",
+            "type": "select",
+            "options": [
+              {
+                "id": "id28",
+                "name": "To do",
+                "color": "gray"
+              },
+              {
+                "id": "id29",
+                "name": "Doing",
+                "color": "blue"
+              },
+              {
+                "id": "id30",
+                "name": "Done",
+                "color": "green"
+              },
+              {
+                "id": "id35",
+                "name": "Finished",
+                "color": "yellow"
+              }
+            ]
+          },
+          {
+            "id": "id31",
+            "name": "Date",
+            "type": "date",
+            "options": []
+          }
+        ],
+        "views": [
+          {
+            "id": "id32",
+            "name": "Table",
+            "type": "table",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id33",
+            "name": "Board",
+            "type": "board",
+            "filters": [],
+            "sorts": [],
+            "groupBy": "id27",
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id34",
+            "name": "Calendar",
+            "type": "calendar",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": "id31",
+            "hidden": []
+          }
+        ]
+      },
+      "now": 5
+    },
+    {
+      "type": "page.setFields",
+      "id": "id26",
+      "properties": {
+        "id27": "id35"
+      },
+      "extra": {},
+      "now": 5
+    },
+    {
+      "type": "page.move",
+      "id": "id26",
+      "parentId": "db"
+    }
+  ]
+}

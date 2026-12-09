@@ -1,0 +1,10 @@
+{
+  "id": "storage-vault-277",
+  "source": "src/storage/vault.test.ts:277",
+  "input": "storage-vault-277/input.json",
+  "operation": "storage-vault-277/operation.json",
+  "inputTree": "storage-vault-277/input",
+  "expectedTree": "storage-vault-277/expected",
+  "tag": "kept",
+  "reason": "The asserted file paths and explicitly edited bytes remain applicable; E1 and E2 do not change the tested operation."
+}

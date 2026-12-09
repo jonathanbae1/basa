@@ -1,0 +1,25 @@
+no id: ERR missing field `id`
+no prop: ERR missing field `prop`
+no op: ERR missing field `op`
+no prop: ERR missing field `prop`
+no id: ERR missing field `id`
+no name: ERR missing field `name`
+no relation: ERR missing field `relation`
+no function: ERR missing field `function`
+no kind: ERR missing field `kind`
+no x: ERR missing field `x`
+no y: ERR missing field `y`
+sort empty explicit: OK {"kind":"bar","x":"s","y":{"function":"countAll"}}
+no function: ERR missing field `function`
+no id: ERR missing field `id`
+no name: ERR missing field `name`
+no name: ERR missing field `name`
+props not list: ERR invalid type: integer `5`, expected a sequence
+no type: ERR missing field `type`
+negative number: OK -3.0
+huge: OK 1e+300
+u64 max: OK 1.8446744073709552e+19
+null
+null
+-0.0
+{"id":"","name":"","type":"","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[],"widths":{"a":120.0}}

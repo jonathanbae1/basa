@@ -1,0 +1,23 @@
+basa_core::model::DocNode: Debug Clone PartialEq Serialize Deserialize 
+basa_core::model::DocMark: Debug Clone PartialEq Serialize Deserialize 
+basa_core::model::PageKind: Debug Clone Copy PartialEq Eq Hash Serialize Deserialize 
+basa_core::model::PropType: Debug Clone Copy PartialEq Eq Default Hash Serialize Deserialize 
+basa_core::model::RelationDef: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::RollupDef: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::ChartY: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::ChartDef: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::SelectOption: Debug Clone PartialEq Serialize Deserialize 
+basa_core::model::PropDef: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::FilterRule: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::SortRule: Debug Clone PartialEq Serialize Deserialize 
+basa_core::model::ViewDef: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::DatabaseDef: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::PropValue: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::model::PageMeta: Debug Clone PartialEq Serialize Deserialize 
+basa_core::model::WorkspaceState: Debug Clone PartialEq Default Serialize Deserialize 
+basa_core::doc::DocError: Debug Clone PartialEq Eq 
+basa_core::frontmatter::SplitFile: Debug Clone PartialEq 
+basa_core::frontmatter_patch::Patched: Debug Clone PartialEq Eq 
+basa_core::page_file::PageSource: Debug Clone PartialEq Default 
+basa_core::page_file::ReadPage: Debug Clone PartialEq 
+basa_core::page_file::ReadProperty: Debug Clone PartialEq 

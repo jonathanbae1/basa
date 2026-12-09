@@ -1,0 +1,76 @@
+gradient: "linear-gradient(red, blue)" -> Some("linear-gradient(red, blue)")
+gradient no paren: "linear-gradient" -> Some("linear-gradient")
+gradient open only: "linear-gradient(" -> Some("linear-gradient(")
+gradient unclosed: "linear-gradient(red" -> Some("linear-gradient(red")
+gradient text after: "linear-gradient(red) x" -> Some("linear-gradient(red) x")
+repeating: "repeating-linear-gradient(red, blue)" -> Some("repeating-linear-gradient(red, blue)")
+conic: "conic-gradient(red, blue)" -> Some("conic-gradient(red, blue)")
+radial: "radial-gradient(red, blue)" -> Some("radial-gradient(red, blue)")
+gradient only: "gradient(red)" -> Some("gradient(red)")
+css expression: "expression(alert(1))" -> Some("expression(alert(1))")
+gradient mixed case: "Linear-Gradient(red, blue)" -> Some("Linear-Gradient(red, blue)")
+gradient leading space: "  linear-gradient(red, blue)  " -> Some("linear-gradient(red, blue)")
+gradient nbsp: "\u{a0}linear-gradient(red, blue)" -> Some("linear-gradient(red, blue)")
+gradient 4096: "linear-gradient(rrrrrrrrrrrrrr…[4096]" -> None
+gradient 4097: "linear-gradient(rrrrrrrrrrrrrr…[4097]" -> None
+gradient with ;: "linear-gradient(red, blue);x" -> Some("linear-gradient(red, blue);x")
+gradient with {: "linear-gradient(red, blue){" -> Some("linear-gradient(red, blue){")
+gradient with url: "linear-gradient(url(x))" -> Some("linear-gradient(url(x))")
+gradient with newline: "linear-gradient(red,\nblue)" -> Some("linear-gradient(red,\nblue)")
+path a.png: "a.png" -> Some("a.png")
+path a/b.png: "a/b.png" -> Some("a/b.png")
+path leading slash: "/a.png" -> Some("/a.png")
+path ./a: "./a.png" -> Some("./a.png")
+path ../a: "../a.png" -> None
+path a/../b: "a/../b.png" -> None
+path a/..: "a/.." -> None
+path ..: ".." -> None
+path a..b: "a..b.png" -> None
+path ...: "...." -> None
+path .: "." -> Some(".")
+path colon: "a:b.png" -> None
+path colon later: "a/b:c.png" -> Some("a/b:c.png")
+path C:: "C:/x.png" -> None
+scheme http: "http://x" -> None
+scheme HTTPS: "HTTPS://x" -> None
+scheme ftp: "ftp://x" -> None
+scheme mailto: "mailto:x@y" -> None
+scheme data: "data:image/png;base64,AA" -> None
+scheme javascript: "javascript:alert(1)" -> None
+scheme file: "file:///x" -> None
+scheme basa: "basa://files/x" -> None
+scheme blob: "blob:x" -> None
+scheme custom x-y: "x-y:z" -> None
+protocol relative: "//x/y.png" -> Some("//x/y.png")
+path with spaces edges: "  a.png  " -> Some("a.png")
+path empty: "" -> Some("")
+path spaces: "   " -> Some("")
+path 1024: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[1024]" -> None
+path 2048: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[2048]" -> None
+path 4096: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[4096]" -> None
+path 4097: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[4097]" -> None
+path 100: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[100]" -> Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[100]")
+path 300: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[300]" -> Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[300]")
+path 500: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[500]" -> Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[500]")
+path 501: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[501]" -> None
+path 1000: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[1000]" -> None
+path 1001: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[1001]" -> None
+path 1500: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…[1500]" -> None
+path backslash: "a\\b.png" -> Some("a\\b.png")
+path newline: "a\nb.png" -> Some("a\nb.png")
+path tab: "a\tb.png" -> Some("a\tb.png")
+path nul: "a\0b" -> Some("a\0b")
+path control: "a\u{1}b" -> Some("a\u{1}b")
+path url-encoded: "a%20b.png" -> Some("a%20b.png")
+path query: "a.png?x=1" -> Some("a.png?x=1")
+path hash: "a.png#x" -> Some("a.png#x")
+path double slash: "a//b.png" -> Some("a//b.png")
+path trailing slash: "a/" -> Some("a/")
+path dot hidden: ".hidden/x.png" -> Some(".hidden/x.png")
+path leading dot: ".a.png" -> Some(".a.png")
+path hangul: "표지.png" -> Some("표지.png")
+null: None
+5: None
+true: None
+["a"]: None
+{"a":1}: None

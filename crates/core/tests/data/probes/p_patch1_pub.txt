@@ -1,0 +1,320 @@
+## id appended
+  in : "---\ntitle: A\n---\nbody\n"
+  set: {"id":"x1"}
+  out: "---\ntitle: A\nid: \"x1\"\n---\nbody\n"
+  whole=false
+## id appended after comment-keep
+  in : "---\n# note\ntitle: A # keep\n---\n"
+  set: {"id":"Qk3_x9Lm-0aBcD2e"}
+  out: "---\n# note\ntitle: A # keep\nid: \"Qk3_x9Lm-0aBcD2e\"\n---\n"
+  whole=false
+## flow root declined
+  in : "---\n{a: 1, b: 2}\n---\nbody\n"
+  set: {"id":"Qk3_x9Lm-0aBcD2e"}
+  out: "---\na: 1\nb: 2\nid: \"Qk3_x9Lm-0aBcD2e\"\n---\nbody\n"
+  whole=true
+## replace id keeps comment
+  in : "---\nid: abc # c\ntitle: T\n---\n"
+  set: {"id":"new1"}
+  out: "---\nid: \"new1\" # c\ntitle: T\n---\n"
+  whole=false
+## replace id numeric old
+  in : "---\nid: 12345\n---\n"
+  set: {"id":"new1"}
+  out: "---\nid: \"new1\"\n---\n"
+  whole=false
+## scalar style kept double
+  in : "---\ntitle: \"Old\"\n---\n"
+  set: {"title":"New"}
+  out: "---\ntitle: \"New\"\n---\n"
+  whole=false
+## scalar style kept single
+  in : "---\ntitle: 'Old'\n---\n"
+  set: {"title":"New"}
+  out: "---\ntitle: 'New'\n---\n"
+  whole=false
+## scalar style plain
+  in : "---\ntitle: Old\n---\n"
+  set: {"title":"New"}
+  out: "---\ntitle: New\n---\n"
+  whole=false
+## plain needs quotes
+  in : "---\ntitle: Old\n---\n"
+  set: {"title":"a: b"}
+  out: "---\ntitle: \"a: b\"\n---\n"
+  whole=false
+## plain needs quotes 2
+  in : "---\ntitle: Old\n---\n"
+  set: {"title":"true"}
+  out: "---\ntitle: \"true\"\n---\n"
+  whole=false
+## plain newline
+  in : "---\ntitle: Old\n---\n"
+  set: {"title":"a\nb"}
+  out: "---\ntitle: a\n\n  b\n---\n"
+  whole=false
+## single needs double
+  in : "---\ntitle: 'Old'\n---\n"
+  set: {"title":"a\nb"}
+  out: "---\ntitle: 'a\n\n  b'\n---\n"
+  whole=false
+## single with quote
+  in : "---\ntitle: 'Old'\n---\n"
+  set: {"title":"it's"}
+  out: "---\ntitle: 'it''s'\n---\n"
+  whole=false
+## double with quote
+  in : "---\ntitle: \"Old\"\n---\n"
+  set: {"title":"say \"x\""}
+  out: "---\ntitle: \"say \\\"x\\\"\"\n---\n"
+  whole=false
+## null removes with comments
+  in : "---\n# before a\na: 1\n# before b\nb: 2 # trailing\nc: 3\n---\nbody"
+  set: {"b":null}
+  out: "---\n# before a\na: 1\nc: 3\n---\nbody"
+  whole=false
+## null removes last
+  in : "---\na: 1\nb: 2\n---\nbody"
+  set: {"b":null}
+  out: "---\na: 1\n---\nbody"
+  whole=false
+## remove all keys
+  in : "---\na: 1\nb: 2\n---\nbody"
+  set: {"a":null,"b":null}
+  out: "body"
+  whole=false
+## remove all keys bom crlf
+  in : "\u{feff}---\r\na: 1\r\n---\r\nbody"
+  set: {"a":null}
+  out: "\u{feff}body"
+  whole=false
+## unchanged
+  in : "---\na: 1   # c\nb:    x\n---\nbody"
+  set: {"a":1}
+  out: "---\na: 1   # c\nb:    x\n---\nbody"
+  whole=false
+## unchanged empty set
+  in : "---\na: 1   # c\nb:    x\n---\nbody"
+  set: {}
+  out: "---\na: 1   # c\nb:    x\n---\nbody"
+  whole=false
+## untouched lines kept
+  in : "---\na:   1\nb: [ x,y ]\nc:\n    - p\n    - q\nd: |\n  text\n---\nbody"
+  set: {"a":2}
+  out: "---\na:   2\nb: [ x,y ]\nc:\n    - p\n    - q\nd: |\n  text\n---\nbody"
+  whole=false
+## crlf + bom
+  in : "\u{feff}---\r\ntitle: A\r\nb: 1\r\n---\r\nbody\r\n"
+  set: {"title":"B","new":"v"}
+  out: "\u{feff}---\r\ntitle: B\r\nb: 1\r\nnew: v\r\n---\r\nbody\r\n"
+  whole=false
+## declined keeps bom and terminator
+  in : "\u{feff}---\r\n{a: 1}\r\n---\r\nbody"
+  set: {"a":2}
+  out: "\u{feff}---\r\na: 2\r\n---\r\nbody"
+  whole=true
+## mixed terminators
+  in : "---\r\na: 1\nb: 2\r\n---\nbody"
+  set: {"c":3}
+  out: "---\r\na: 1\nb: 2\r\nc: 3\r\n---\nbody"
+  whole=false
+## opener closer trailing spaces
+  in : "---  \na: 1\n---\t\nbody"
+  set: {"a":2}
+  out: "---  \na: 2\n---\t\nbody"
+  whole=false
+## no frontmatter lf
+  in : "body\nmore\n"
+  set: {"id":"x"}
+  out: "---\nid: \"x\"\n---\nbody\nmore\n"
+  whole=false
+## no frontmatter crlf
+  in : "body\r\nmore\r\n"
+  set: {"id":"x"}
+  out: "---\r\nid: \"x\"\r\n---\r\nbody\r\nmore\r\n"
+  whole=false
+## no frontmatter bom
+  in : "\u{feff}body\n"
+  set: {"id":"x"}
+  out: "\u{feff}---\nid: \"x\"\n---\nbody\n"
+  whole=false
+## no frontmatter empty file
+  in : ""
+  set: {"id":"x"}
+  out: "---\nid: \"x\"\n---\n"
+  whole=false
+## no frontmatter null only
+  in : "body\n"
+  set: {"id":null}
+  out: "body\n"
+  whole=false
+## empty block
+  in : "---\n# c\n---\nbody"
+  set: {"id":"x"}
+  out: "---\n# c\nid: \"x\"\n---\nbody"
+  whole=false
+## empty block no comment
+  in : "---\n---\nbody"
+  set: {"id":"x"}
+  out: "---\nid: \"x\"\n---\nbody"
+  whole=false
+## unreadable
+  in : "---\na: [1\n---\nbody"
+  set: {"id":"x"}
+  out: "---\na: [1\n---\nbody"
+  whole=false
+## non-mapping
+  in : "---\n- a\n---\nbody"
+  set: {"id":"x"}
+  out: "---\n- a\n---\nbody"
+  whole=false
+## body untouched
+  in : "---\na: 1\n---\n---\n a: not fm\n"
+  set: {"a":2}
+  out: "---\na: 2\n---\n---\n a: not fm\n"
+  whole=false
+## dup keys declined
+  in : "---\na: 1\na: 2\n---\n"
+  set: {"b":1}
+  out: "---\na: 2\nb: 1\n---\n"
+  whole=true
+## anchor declined
+  in : "---\na: &x 1\nb: *x\n---\n"
+  set: {"c":1}
+  out: "---\na: 1\nb: 1\nc: 1\n---\n"
+  whole=true
+## tag declined
+  in : "---\na: !!str 1\n---\n"
+  set: {"c":1}
+  out: "---\na: \"1\"\nc: 1\n---\n"
+  whole=true
+## explicit key declined
+  in : "---\n? a\n: 1\n---\n"
+  set: {"c":1}
+  out: "---\na: 1\nc: 1\n---\n"
+  whole=true
+## block scalar changed declined
+  in : "---\na: |\n  x\n---\n"
+  set: {"a":"y"}
+  out: "---\na: y\n---\n"
+  whole=true
+## block scalar other key changed
+  in : "---\na: |\n  x\nb: 1\n---\n"
+  set: {"b":2}
+  out: "---\na: |\n  x\nb: 2\n---\n"
+  whole=false
+## text above first key declined
+  in : "---\n---\n---\n"
+  set: {"a":1}
+  out: "---\na: 1\n---\n---\n"
+  whole=false
+## unusual key declined (indented root)
+  in : "---\n  a: 1\n---\n"
+  set: {"b":1}
+  out: "---\na: 1\nb: 1\n---\n"
+  whole=true
+## quoted key ok
+  in : "---\n\"a b\": 1\nc: 2\n---\n"
+  set: {"c":3}
+  out: "---\n\"a b\": 1\nc: 3\n---\n"
+  whole=false
+## multiline plain old value
+  in : "---\na: x\n  y\nb: 1\n---\n"
+  set: {"a":"z"}
+  out: "---\na: z\nb: 1\n---\n"
+  whole=false
+## list replace
+  in : "---\ntags: [a, b]\nx: 1\n---\n"
+  set: {"tags":["c","d"]}
+  out: "---\ntags:\n  - c\n  - d\nx: 1\n---\n"
+  whole=false
+## list block replace
+  in : "---\ntags:\n  - a\n  - b\nx: 1\n---\n"
+  set: {"tags":["c"]}
+  out: "---\ntags:\n  - c\nx: 1\n---\n"
+  whole=false
+## list to scalar
+  in : "---\ntags:\n  - a\nx: 1\n---\n"
+  set: {"tags":"s"}
+  out: "---\ntags: s\nx: 1\n---\n"
+  whole=false
+## scalar to list
+  in : "---\ntags: s\nx: 1\n---\n"
+  set: {"tags":["a","b"]}
+  out: "---\ntags:\n  - a\n  - b\nx: 1\n---\n"
+  whole=false
+## empty to value
+  in : "---\nstatus: \"\"\nx: 1\n---\n"
+  set: {"status":"Done"}
+  out: "---\nstatus: Done\nx: 1\n---\n"
+  whole=false
+## null to value
+  in : "---\nstatus:\nx: 1\n---\n"
+  set: {"status":"Done"}
+  out: "---\nstatus: Done\nx: 1\n---\n"
+  whole=false
+## value to empty list
+  in : "---\ntags: [a]\n---\n"
+  set: {"tags":[]}
+  out: "---\ntags: []\n---\n"
+  whole=false
+## nested map new
+  in : "---\na: 1\n---\n"
+  set: {"database":{"properties":[{"id":"x","name":"X"}]}}
+  out: "---\na: 1\ndatabase:\n  properties:\n    - id: x\n      name: X\n---\n"
+  whole=false
+## new key appended
+  in : "---\na: 1\nb: 2\n\n# trailing comment\n---\n"
+  set: {"c":3}
+  out: "---\na: 1\nb: 2\nc: 3\n\n# trailing comment\n---\n"
+  whole=false
+## order of new keys
+  in : "---\na: 1\n---\n"
+  set: {"order":"i","id":"x","zeta":1,"alpha":2}
+  out: "---\na: 1\nid: \"x\"\norder: \"i\"\nzeta: 1\nalpha: 2\n---\n"
+  whole=false
+## number kept hex
+  in : "---\nn: 0x1A\n---\n"
+  set: {"n":255}
+  out: "---\nn: 0xff\n---\n"
+  whole=false
+## number kept float
+  in : "---\nn: 4.50\n---\n"
+  set: {"n":1.25}
+  out: "---\nn: 1.25\n---\n"
+  whole=false
+## number kept exp
+  in : "---\nn: 1e3\n---\n"
+  set: {"n":2500}
+  out: "---\nn: 2.5e+3\n---\n"
+  whole=false
+## bool
+  in : "---\nb: true\n---\n"
+  set: {"b":false}
+  out: "---\nb: false\n---\n"
+  whole=false
+## comment after value kept
+  in : "---\na: 1 # why\n---\n"
+  set: {"a":2}
+  out: "---\na: 2 # why\n---\n"
+  whole=false
+## block scalar new w/ comment
+  in : "---\na: x # why\n---\n"
+  set: {"a":"l1\nl2"}
+  out: "---\na: l1\n\n  l2 # why\n---\n"
+  whole=false
+## key moved order irrelevant
+  in : "---\nb: 1\na: 2\n---\n"
+  set: {"a":3,"b":4}
+  out: "---\nb: 4\na: 3\n---\n"
+  whole=false
+## integer-like keys
+  in : "---\n2024: x\na: 1\n---\n"
+  set: {"a":2}
+  out: "---\n2024: x\na: 2\n---\n"
+  whole=false
+## set key case differs
+  in : "---\nTitle: A\n---\n"
+  set: {"title":"B"}
+  out: "---\nTitle: A\ntitle: B\n---\n"
+  whole=false

@@ -1,0 +1,63 @@
+not object: null: {}
+not object: list: {}
+not object: string: {}
+empty: {}
+scalars: {"s":"x","n":1,"f":1.5,"b":true,"nul":null,"e":""}
+order kept: {"z":1,"a":2,"m":3}
+-- keys
+managed keys: {"keep":1}
+managed upper: {"Title":1,"TAGS":1,"Id":1,"ORDER":1,"Favorite":1,"hidetasks":1,"HideTasks":1,"Cover":1,"DATABASE":1}
+aliases: {"aliases":["a"],"alias":"x","cssclasses":["c"]}
+empty key: {"a":2}
+blank key: {"a":3}
+padded key: {"b":2}
+padded key collides: {"a":2}
+padded managed: {"x":1}
+nbsp key: {}
+feff key: {}
+ideographic space key: {}
+proto key: {"__proto__":1,"constructor":2}
+key 200: {"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk":1}
+key 201: {}
+key 200 hangul: {"한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한":1}
+key 201 hangul: {}
+key 100 astral (200 units): 1
+key 101 astral (202 units): 0
+padded 201 (200 + spaces): 0
+padded 202 inner: 0
+250 keys -> 200 keys, first=Some("k000") last=Some("k199")
+200 keys -> 200
+150 ok + 150 other + title -> 200 keys
+150 dropped-values + 150 ok -> 200 keys, first=Some("a000")
+padded duplicates: 150
+-- values
+nested map depth 3: {"a":{"k":{"k":{"k":"leaf"}}}}
+map nest 1: {"a":{"k":"leaf"}}
+map nest 5: {"a":{"k":{"k":{"k":{"k":{"k":"leaf"}}}}}}
+map nest 6: {"a":{"k":{"k":{"k":{"k":{"k":{"k":"leaf"}}}}}}}
+map nest 7: {"a":{"k":{"k":{"k":{"k":{"k":{"k":{"k":"leaf"}}}}}}}}
+map nest 8: {"a":{"k":{"k":{"k":{"k":{"k":{"k":{"k":{"k":"leaf"}}}}}}}}}
+map nest 9: {"a":{"k":{"k":{"k":{"k":{"k":{"k":{"k":{}}}}}}}}}
+map nest 10: {"a":{"k":{"k":{"k":{"k":{"k":{"k":{"k":{}}}}}}}}}
+list nest 1: {"a":["leaf"]}
+list nest 5: {"a":[[[[["leaf"]]]]]}
+list nest 6: {"a":[[[[[["leaf"]]]]]]}
+list nest 7: {"a":[[[[[[["leaf"]]]]]]]}
+list nest 8: {"a":[[[[[[[["leaf"]]]]]]]]}
+list nest 9: {"a":[[[[[[[[]]]]]]]]}
+list nest 10: {"a":[[[[[[[[]]]]]]]]}
+list with scalars: {"a":[1,"x",true,null,[2,null],{"k":null},{}]}
+empty containers: {"a":[],"b":{}}
+nulls in map: {"a":{"k":null,"j":1}}
+float edge: {"a":1e+300,"b":-0.0,"c":0.1}
+list 1000 items -> 1000
+list 1001 items -> 1000
+map 1001 items -> 1001
+list 600 x 2 nested -> 600
+total items 30*40+30=1230 across nested -> 30
+two keys each 1230 total items: a=true b=true
+long string value kept: 1000000
+nested managed key: {"a":{"title":1,"id":2}}
+nested long key: {"a":{"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk":1,"ok":2}}
+nested empty key: {"a":{"":1}}
+nested padded key: {"a":{" x ":1}}

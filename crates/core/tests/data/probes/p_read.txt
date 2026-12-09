@@ -1,0 +1,143 @@
+""
+   read_mapping=Ok({})
+   parse_simple=Some({})
+"   "
+   read_mapping=Ok({})
+   parse_simple=Some({})
+"\n\n"
+   read_mapping=Ok({})
+   parse_simple=Some({})
+"~"
+   read_mapping=Ok({})
+   parse_simple=None
+"null"
+   read_mapping=Ok({})
+   parse_simple=None
+"# c"
+   read_mapping=Ok({})
+   parse_simple=None
+"a: 1"
+   read_mapping=Ok({"a":1})
+   parse_simple=Some({"a":1})
+"a: 1\nb: [x, y]"
+   read_mapping=Ok({"a":1,"b":["x","y"]})
+   parse_simple=Some({"a":1,"b":["x","y"]})
+"a: {b: 1}"
+   read_mapping=Ok({"a":{"b":1}})
+   parse_simple=None
+"- a"
+   read_mapping=Err("The properties at the top of the file are not a list of keys.")
+   parse_simple=None
+"a"
+   read_mapping=Err("The properties at the top of the file are not a list of keys.")
+   parse_simple=None
+"[a]"
+   read_mapping=Err("The properties at the top of the file are not a list of keys.")
+   parse_simple=None
+"{a: 1}"
+   read_mapping=Ok({"a":1})
+   parse_simple=None
+"{}"
+   read_mapping=Ok({})
+   parse_simple=None
+"[]"
+   read_mapping=Err("The properties at the top of the file are not a list of keys.")
+   parse_simple=None
+"a: [1"
+   read_mapping=Err("The properties at the top of the file could not be read: while parsing a flow sequence, expected ',' or ']' at byte 5 line 2 column 1")
+   parse_simple=None
+"a: 1\n  b: 2"
+   read_mapping=Err("The properties at the top of the file could not be read: mapping values are not allowed in this context at byte 8 line 2 column 4")
+   parse_simple=None
+"a: 1\na: 2"
+   read_mapping=Ok({"a":2})
+   parse_simple=None
+"a: &x 1\nb: *x"
+   read_mapping=Ok({"a":1,"b":1})
+   parse_simple=None
+"a: !tag 1"
+   read_mapping=Ok({"a":"1"})
+   parse_simple=None
+"<<: {a: 1}\nb: 2"
+   read_mapping=Ok({"<<":{"a":1},"b":2})
+   parse_simple=None
+"a: 1\n---\nb: 2"
+   read_mapping=Err("The properties at the top of the file could not be read: source contains multiple documents")
+   parse_simple=None
+"%YAML 1.2\n---\na: 1"
+   read_mapping=Ok({"a":1})
+   parse_simple=None
+"? [a]\n: 1"
+   read_mapping=Err("The properties at the top of the file could not be read: collection used as a key")
+   parse_simple=None
+"a: 0x1f\nb: 1e3\nc: .5\nd: 'x'\ne: 007\nf: yes\ng: ~\nh: 2026-01-02"
+   read_mapping=Ok({"a":31,"b":1000,"c":0.5,"d":"x","e":7,"f":"yes","g":null,"h":"2026-01-02"})
+   parse_simple=None
+"\ta: 1"
+   read_mapping=Ok({"a":1})
+   parse_simple=None
+"a:\n\t- x"
+   read_mapping=Err("The properties at the top of the file could not be read: tabs disallowed within this context (block indentation) at byte 4 line 2 column 2")
+   parse_simple=Some({"a":["x"]})
+"a:\tb"
+   read_mapping=Ok({"a":"b"})
+   parse_simple=Some({"a":"b"})
+"a: |\n  x\n  y\nb: >\n  p\n  q"
+   read_mapping=Ok({"a":"x\ny\n","b":"p q\n"})
+   parse_simple=None
+"a: \"\\u00e9\\t\""
+   read_mapping=Ok({"a":"é\t"})
+   parse_simple=None
+"'k': 1\n\"j\": 2"
+   read_mapping=Ok({"k":1,"j":2})
+   parse_simple=None
+"1: a\n2: b"
+   read_mapping=Ok({"1":"a","2":"b"})
+   parse_simple=None
+"true: 1"
+   read_mapping=Ok({"true":1})
+   parse_simple=Some({"true":1})
+"null: 1"
+   read_mapping=Ok({"":1})
+   parse_simple=Some({"null":1})
+"? a\n: b"
+   read_mapping=Ok({"a":"b"})
+   parse_simple=None
+"a: [1, 2,]"
+   read_mapping=Ok({"a":[1,2]})
+   parse_simple=None
+"a: b: c"
+   read_mapping=Err("The properties at the top of the file could not be read: mapping values are not allowed in this context at byte 4 line 1 column 5")
+   parse_simple=None
+"a: 'unterminated"
+   read_mapping=Err("The properties at the top of the file could not be read: while scanning a quoted scalar, found unexpected end of stream at byte 3 line 1 column 4")
+   parse_simple=None
+"title: A # c\nicon: 🙂"
+   read_mapping=Ok({"title":"A","icon":"🙂"})
+   parse_simple=None
+"a: -\nb: - x"
+   read_mapping=Err("The properties at the top of the file could not be read: block sequence entries are not allowed in this context at byte 3 line 1 column 4")
+   parse_simple=None
+"a: 1\r\nb: 2\r\n"
+   read_mapping=Ok({"a":1,"b":2})
+   parse_simple=None
+"a: 1\rb: 2"
+   read_mapping=Err("The properties at the top of the file could not be read: mapping values are not allowed in this context at byte 6 line 1 column 7")
+   parse_simple=None
+"key with spaces: v"
+   read_mapping=Ok({"key with spaces":"v"})
+   parse_simple=Some({"key with spaces":"v"})
+"a: 999999999999999999999"
+   read_mapping=Ok({"a":1e+21})
+   parse_simple=Some({"a":1e+21})
+"a: 1.0\nb: 1e400\nc: -0"
+   read_mapping=Ok({"a":1,"b":null,"c":0})
+   parse_simple=Some({"a":1,"b":null,"c":0})
+"a: .inf\nb: -.INF\nc: .nan"
+   read_mapping=Ok({"a":null,"b":null,"c":null})
+   parse_simple=None
+deep200 flow: Err("The properties at the top of the file could not be read: collections nested too deeply")
+deep100 flow: Ok(1)
+120 aliases: Err("The properties at the top of the file could not be read: excessive alias count")
+90 aliases: Ok(91)
+5MB value: Ok(1)

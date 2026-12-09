@@ -1,0 +1,31 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 2,
+        "blockId": "goals"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Goals"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 3,
+        "blockId": "sub"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Sub"
+        }
+      ]
+    }
+  ]
+}

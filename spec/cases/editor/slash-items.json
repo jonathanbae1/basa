@@ -1,0 +1,687 @@
+{
+ "sections": [
+  {
+   "key": "basic",
+   "titleKey": "slash.sections.basic",
+   "english": "Basic blocks"
+  },
+  {
+   "key": "media",
+   "titleKey": "slash.sections.media",
+   "english": "Media"
+  },
+  {
+   "key": "layout",
+   "titleKey": "slash.sections.layout",
+   "english": "Layout"
+  },
+  {
+   "key": "pagesAndData",
+   "titleKey": "slash.sections.pagesAndData",
+   "english": "Pages and data"
+  },
+  {
+   "key": "mathsAndDiagrams",
+   "titleKey": "slash.sections.mathsAndDiagrams",
+   "english": "Maths and diagrams"
+  }
+ ],
+ "items": [
+  {
+   "id": "button",
+   "titleKey": "slash.items.button.title",
+   "descriptionKey": "slash.items.button.description",
+   "keywordsKey": "slash.items.button.keywords",
+   "icon": "Workflow",
+   "hint": null,
+   "section": "pagesAndData",
+   "blankOrder": 35,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "button",
+     "attrs": {
+      "json": "{\"label\":\"Button\",\"actions\":[]}",
+      "valid": true
+     }
+    },
+    "select": "node"
+   }
+  },
+  {
+   "id": "text",
+   "titleKey": "slash.items.text.title",
+   "descriptionKey": "slash.items.text.description",
+   "keywordsKey": "slash.items.text.keywords",
+   "icon": "Pilcrow",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 0,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "paragraph"
+    }
+   }
+  },
+  {
+   "id": "h1",
+   "titleKey": "slash.items.h1.title",
+   "descriptionKey": "slash.items.h1.description",
+   "keywordsKey": "slash.items.h1.keywords",
+   "icon": "Heading1",
+   "hint": "#",
+   "section": "basic",
+   "blankOrder": 1,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "heading",
+     "level": 1
+    }
+   }
+  },
+  {
+   "id": "h2",
+   "titleKey": "slash.items.h2.title",
+   "descriptionKey": "slash.items.h2.description",
+   "keywordsKey": "slash.items.h2.keywords",
+   "icon": "Heading2",
+   "hint": "##",
+   "section": "basic",
+   "blankOrder": 2,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "heading",
+     "level": 2
+    }
+   }
+  },
+  {
+   "id": "h3",
+   "titleKey": "slash.items.h3.title",
+   "descriptionKey": "slash.items.h3.description",
+   "keywordsKey": "slash.items.h3.keywords",
+   "icon": "Heading3",
+   "hint": "###",
+   "section": "basic",
+   "blankOrder": 3,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "heading",
+     "level": 3
+    }
+   }
+  },
+  {
+   "id": "h4",
+   "titleKey": "slash.items.h4.title",
+   "descriptionKey": "slash.items.h4.description",
+   "keywordsKey": "slash.items.h4.keywords",
+   "icon": "Heading",
+   "hint": "####",
+   "section": "basic",
+   "blankOrder": 4,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "heading",
+     "level": 4
+    }
+   }
+  },
+  {
+   "id": "h5",
+   "titleKey": "slash.items.h5.title",
+   "descriptionKey": "slash.items.h5.description",
+   "keywordsKey": "slash.items.h5.keywords",
+   "icon": "Heading",
+   "hint": "#####",
+   "section": "basic",
+   "blankOrder": 5,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "heading",
+     "level": 5
+    }
+   }
+  },
+  {
+   "id": "h6",
+   "titleKey": "slash.items.h6.title",
+   "descriptionKey": "slash.items.h6.description",
+   "keywordsKey": "slash.items.h6.keywords",
+   "icon": "Heading",
+   "hint": "######",
+   "section": "basic",
+   "blankOrder": 6,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "heading",
+     "level": 6
+    }
+   }
+  },
+  {
+   "id": "bullet",
+   "titleKey": "slash.items.bullet.title",
+   "descriptionKey": "slash.items.bullet.description",
+   "keywordsKey": "slash.items.bullet.keywords",
+   "icon": "List",
+   "hint": "-",
+   "section": "basic",
+   "blankOrder": 7,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "bulletList"
+    }
+   }
+  },
+  {
+   "id": "ordered",
+   "titleKey": "slash.items.ordered.title",
+   "descriptionKey": "slash.items.ordered.description",
+   "keywordsKey": "slash.items.ordered.keywords",
+   "icon": "ListOrdered",
+   "hint": "1.",
+   "section": "basic",
+   "blankOrder": 8,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "orderedList"
+    }
+   }
+  },
+  {
+   "id": "task",
+   "titleKey": "slash.items.task.title",
+   "descriptionKey": "slash.items.task.description",
+   "keywordsKey": "slash.items.task.keywords",
+   "icon": "ListChecks",
+   "hint": "[ ]",
+   "section": "basic",
+   "blankOrder": 9,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "taskList"
+    }
+   }
+  },
+  {
+   "id": "quote",
+   "titleKey": "slash.items.quote.title",
+   "descriptionKey": "slash.items.quote.description",
+   "keywordsKey": "slash.items.quote.keywords",
+   "icon": "Quote",
+   "hint": "\"",
+   "section": "basic",
+   "blankOrder": 17,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "blockquote"
+    }
+   }
+  },
+  {
+   "id": "code",
+   "titleKey": "slash.items.code.title",
+   "descriptionKey": "slash.items.code.description",
+   "keywordsKey": "slash.items.code.keywords",
+   "icon": "CodeXml",
+   "hint": "```",
+   "section": "basic",
+   "blankOrder": 20,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "codeBlock"
+    }
+   }
+  },
+  {
+   "id": "divider",
+   "titleKey": "slash.items.divider.title",
+   "descriptionKey": "slash.items.divider.description",
+   "keywordsKey": "slash.items.divider.keywords",
+   "icon": "Minus",
+   "hint": "---",
+   "section": "basic",
+   "blankOrder": 19,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "horizontalRule"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "callout",
+   "titleKey": "slash.items.callout.title",
+   "descriptionKey": "slash.items.callout.description",
+   "keywordsKey": "slash.items.callout.keywords",
+   "icon": "Info",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 18,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "callout",
+     "tone": "note"
+    }
+   }
+  },
+  {
+   "id": "toggle",
+   "titleKey": "slash.items.toggle.title",
+   "descriptionKey": "slash.items.toggle.description",
+   "keywordsKey": "slash.items.toggle.keywords",
+   "icon": "ChevronRight",
+   "hint": ">",
+   "section": "basic",
+   "blankOrder": 10,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "toggle"
+    }
+   }
+  },
+  {
+   "id": "toggleH1",
+   "titleKey": "slash.items.toggleH1.title",
+   "descriptionKey": "slash.items.toggleH1.description",
+   "keywordsKey": "slash.items.toggleH1.keywords",
+   "icon": "ChevronRight",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 11,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "toggle",
+     "level": 1
+    }
+   }
+  },
+  {
+   "id": "toggleH2",
+   "titleKey": "slash.items.toggleH2.title",
+   "descriptionKey": "slash.items.toggleH2.description",
+   "keywordsKey": "slash.items.toggleH2.keywords",
+   "icon": "ChevronRight",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 12,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "toggle",
+     "level": 2
+    }
+   }
+  },
+  {
+   "id": "toggleH3",
+   "titleKey": "slash.items.toggleH3.title",
+   "descriptionKey": "slash.items.toggleH3.description",
+   "keywordsKey": "slash.items.toggleH3.keywords",
+   "icon": "ChevronRight",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 13,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "toggle",
+     "level": 3
+    }
+   }
+  },
+  {
+   "id": "toggleH4",
+   "titleKey": "slash.items.toggleH4.title",
+   "descriptionKey": "slash.items.toggleH4.description",
+   "keywordsKey": "slash.items.toggleH4.keywords",
+   "icon": "ChevronRight",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 14,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "toggle",
+     "level": 4
+    }
+   }
+  },
+  {
+   "id": "toggleH5",
+   "titleKey": "slash.items.toggleH5.title",
+   "descriptionKey": "slash.items.toggleH5.description",
+   "keywordsKey": "slash.items.toggleH5.keywords",
+   "icon": "ChevronRight",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 15,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "toggle",
+     "level": 5
+    }
+   }
+  },
+  {
+   "id": "toggleH6",
+   "titleKey": "slash.items.toggleH6.title",
+   "descriptionKey": "slash.items.toggleH6.description",
+   "keywordsKey": "slash.items.toggleH6.keywords",
+   "icon": "ChevronRight",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 16,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "toggle",
+     "level": 6
+    }
+   }
+  },
+  {
+   "id": "image",
+   "titleKey": "slash.items.image.title",
+   "descriptionKey": "slash.items.image.description",
+   "keywordsKey": "slash.items.image.keywords",
+   "icon": "Image",
+   "hint": null,
+   "section": "media",
+   "blankOrder": 21,
+   "action": {
+    "kind": "pickFiles",
+    "accept": "image/*",
+    "multiple": true
+   }
+  },
+  {
+   "id": "youtube",
+   "titleKey": "slash.items.youtube.title",
+   "descriptionKey": "slash.items.youtube.description",
+   "keywordsKey": "slash.items.youtube.keywords",
+   "icon": "Image",
+   "hint": null,
+   "section": "media",
+   "blankOrder": 22,
+   "action": {
+    "kind": "sourceDialog",
+    "titleKey": "editor.youtubeUrl",
+    "language": "markdown",
+    "onSave": "imageIfYoutubeId"
+   }
+  },
+  {
+   "id": "htmlEmbed",
+   "titleKey": "slash.items.htmlEmbed.title",
+   "descriptionKey": "slash.items.htmlEmbed.description",
+   "keywordsKey": "slash.items.htmlEmbed.keywords",
+   "icon": "CodeXml",
+   "hint": null,
+   "section": "media",
+   "blankOrder": 23,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "htmlEmbed",
+     "attrs": {
+      "html": ""
+     }
+    },
+    "select": "node"
+   }
+  },
+  {
+   "id": "file",
+   "titleKey": "slash.items.file.title",
+   "descriptionKey": "slash.items.file.description",
+   "keywordsKey": "slash.items.file.keywords",
+   "icon": "Paperclip",
+   "hint": null,
+   "section": "media",
+   "blankOrder": 24,
+   "action": {
+    "kind": "pickFiles",
+    "accept": "",
+    "multiple": true
+   }
+  },
+  {
+   "id": "table",
+   "titleKey": "slash.items.table.title",
+   "descriptionKey": "slash.items.table.description",
+   "keywordsKey": "slash.items.table.keywords",
+   "icon": "Table",
+   "hint": null,
+   "section": "layout",
+   "blankOrder": 27,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "table",
+     "rows": 3,
+     "columns": 3,
+     "headerRow": true
+    },
+    "select": "firstCell"
+   }
+  },
+  {
+   "id": "math",
+   "titleKey": "slash.items.math.title",
+   "descriptionKey": "slash.items.math.description",
+   "keywordsKey": "slash.items.math.keywords",
+   "icon": "Sigma",
+   "hint": "$$",
+   "section": "mathsAndDiagrams",
+   "blankOrder": 36,
+   "action": {
+    "kind": "mathDialog",
+    "block": true
+   }
+  },
+  {
+   "id": "inlineMath",
+   "titleKey": "slash.items.inlineMath.title",
+   "descriptionKey": "slash.items.inlineMath.description",
+   "keywordsKey": "slash.items.inlineMath.keywords",
+   "icon": "Sigma",
+   "hint": "$\u2026$",
+   "section": "mathsAndDiagrams",
+   "blankOrder": 37,
+   "action": {
+    "kind": "mathDialog",
+    "block": false
+   }
+  },
+  {
+   "id": "highlight",
+   "titleKey": "slash.items.highlight.title",
+   "descriptionKey": "slash.items.highlight.description",
+   "keywordsKey": "slash.items.highlight.keywords",
+   "icon": "Highlighter",
+   "hint": "==",
+   "section": "mathsAndDiagrams",
+   "blankOrder": 39,
+   "action": {
+    "kind": "toggleMark",
+    "mark": "highlight"
+   }
+  },
+  {
+   "id": "database",
+   "titleKey": "slash.items.database.title",
+   "descriptionKey": "slash.items.database.description",
+   "keywordsKey": "slash.items.database.keywords",
+   "icon": "Table2",
+   "hint": null,
+   "section": "pagesAndData",
+   "blankOrder": 32,
+   "action": {
+    "kind": "createChild",
+    "embed": false
+   }
+  },
+  {
+   "id": "inlineDatabase",
+   "titleKey": "slash.items.inlineDatabase.title",
+   "descriptionKey": "slash.items.inlineDatabase.description",
+   "keywordsKey": "slash.items.inlineDatabase.keywords",
+   "icon": "Table2",
+   "hint": null,
+   "section": "pagesAndData",
+   "blankOrder": 33,
+   "action": {
+    "kind": "createChild",
+    "embed": true
+   }
+  },
+  {
+   "id": "linkedView",
+   "titleKey": "slash.items.linkedView.title",
+   "descriptionKey": "slash.items.linkedView.description",
+   "keywordsKey": "slash.items.linkedView.keywords",
+   "icon": "Table2",
+   "hint": null,
+   "section": "pagesAndData",
+   "blankOrder": 34,
+   "action": {
+    "kind": "linkedViewPicker"
+   }
+  },
+  {
+   "id": "columns2",
+   "titleKey": "slash.items.columns2.title",
+   "descriptionKey": "slash.items.columns2.description",
+   "keywordsKey": "slash.items.columns2.keywords",
+   "icon": "Columns2",
+   "hint": null,
+   "section": "layout",
+   "blankOrder": 25,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "columns",
+     "columns": 2
+    },
+    "select": "firstColumn"
+   }
+  },
+  {
+   "id": "columns3",
+   "titleKey": "slash.items.columns3.title",
+   "descriptionKey": "slash.items.columns3.description",
+   "keywordsKey": "slash.items.columns3.keywords",
+   "icon": "Columns3",
+   "hint": null,
+   "section": "layout",
+   "blankOrder": 26,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "columns",
+     "columns": 3
+    },
+    "select": "firstColumn"
+   }
+  },
+  {
+   "id": "toc",
+   "titleKey": "slash.items.toc.title",
+   "descriptionKey": "slash.items.toc.description",
+   "keywordsKey": "slash.items.toc.keywords",
+   "icon": "ListTree",
+   "hint": null,
+   "section": "layout",
+   "blankOrder": 28,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "tableOfContents"
+    },
+    "select": "node"
+   }
+  },
+  {
+   "id": "diagram",
+   "titleKey": "slash.items.diagram.title",
+   "descriptionKey": "slash.items.diagram.description",
+   "keywordsKey": "slash.items.diagram.keywords",
+   "icon": "Workflow",
+   "hint": null,
+   "section": "mathsAndDiagrams",
+   "blankOrder": 38,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "mermaid"
+     },
+     "text": "flowchart LR\n  Idea --> Draft --> Review\n  Review -->|changes| Draft\n  Review --> Done"
+    },
+    "select": "endOfText"
+   }
+  },
+  {
+   "id": "date",
+   "titleKey": "slash.items.date.title",
+   "descriptionKey": "slash.items.date.description",
+   "keywordsKey": "slash.items.date.keywords",
+   "icon": "CalendarDays",
+   "hint": "@",
+   "section": "pagesAndData",
+   "blankOrder": 31,
+   "action": {
+    "kind": "insertText",
+    "text": "@"
+   }
+  },
+  {
+   "id": "embed",
+   "titleKey": "slash.items.embed.title",
+   "descriptionKey": "slash.items.embed.description",
+   "keywordsKey": "slash.items.embed.keywords",
+   "icon": "Link2",
+   "hint": "![[",
+   "section": "pagesAndData",
+   "blankOrder": 30,
+   "action": {
+    "kind": "insertText",
+    "text": "![["
+   }
+  },
+  {
+   "id": "link",
+   "titleKey": "slash.items.link.title",
+   "descriptionKey": "slash.items.link.description",
+   "keywordsKey": "slash.items.link.keywords",
+   "icon": "Link2",
+   "hint": "[[",
+   "section": "pagesAndData",
+   "blankOrder": 29,
+   "action": {
+    "kind": "insertText",
+    "text": "[["
+   }
+  }
+ ]
+}

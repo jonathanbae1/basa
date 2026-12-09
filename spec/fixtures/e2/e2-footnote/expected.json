@@ -1,0 +1,44 @@
+{
+  "type": "doc",
+  "attrs": {
+    "definitions": [
+      {
+        "kind": "footnote",
+        "label": "1",
+        "source": "[^1]: source"
+      },
+      {
+        "kind": "footnote",
+        "label": "note",
+        "source": "[^note]: first line\n    continued line\n\n    second paragraph"
+      }
+    ]
+  },
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "claim"
+        },
+        {
+          "type": "footnoteRef",
+          "attrs": {
+            "label": "1"
+          }
+        },
+        {
+          "type": "text",
+          "text": " and more"
+        },
+        {
+          "type": "footnoteRef",
+          "attrs": {
+            "label": "note"
+          }
+        }
+      ]
+    }
+  ]
+}

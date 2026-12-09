@@ -1,0 +1,20 @@
+{
+  "test": "changes only the frontmatter when only an icon or tags change",
+  "commands": [
+    {
+      "type": "page.setIcon",
+      "id": "id18",
+      "icon": "📝",
+      "now": 5
+    },
+    {
+      "type": "page.setTags",
+      "id": "id18",
+      "tags": [
+        "start",
+        "new"
+      ],
+      "now": 6
+    }
+  ]
+}

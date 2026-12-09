@@ -1,0 +1,126 @@
+## PageMeta::new
+new: {"id":"p1","parentId":null,"title":"","icon":null,"kind":"page","order":0.0,"createdAt":0.0,"updatedAt":0.0,"trashedAt":null,"archivedAt":null,"hideTasks":false,"favorite":false,"dailyDate":null,"lastOpenedAt":null,"tags":[],"properties":{},"extra":{},"database":null,"cover":null,"encrypted":false,"path":"A/B.md","idStored":false}
+PageMeta { id: "p1", parent_id: None, title: "", icon: None, kind: Page, order: 0.0, created_at: 0.0, updated_at: 0.0, trashed_at: None, archived_at: None, hide_tasks: false, favorite: false, daily_date: None, last_opened_at: None, tags: [], properties: {}, extra: {}, database: None, cover: None, encrypted: false, path: "A/B.md", order_key: None, favorite_key: None, id_stored: false }
+new-with-parent: {"id":"p2","parentId":"p1","title":"","icon":null,"kind":"page","order":0.0,"createdAt":0.0,"updatedAt":0.0,"trashedAt":null,"archivedAt":null,"hideTasks":false,"favorite":false,"dailyDate":null,"lastOpenedAt":null,"tags":[],"properties":{},"extra":{},"database":null,"cover":null,"encrypted":false,"path":"","idStored":false}
+display_title(new)="Untitled"
+display_title(blank)="Untitled"
+display_title(' x ')="x"
+display_title(empty)="Untitled"
+## enums
+PageKind: "page"
+PageKind: "journal"
+PageKind: "templates"
+PageKind: "database"
+PageKind: "canvas"
+PropType: "text"
+PropType: "number"
+PropType: "select"
+PropType: "multiSelect"
+PropType: "date"
+PropType: "checkbox"
+PropType: "url"
+PropType: "relation"
+PropType: "formula"
+PropType: "created"
+PropType: "edited"
+PropType: "rollup"
+PropType: "button"
+PageKind bad: ERR unknown variant `note`, expected one of `page`, `journal`, `templates`, `database`, `canvas`   input="note"
+PageKind upper: ERR unknown variant `Page`, expected one of `page`, `journal`, `templates`, `database`, `canvas`   input="Page"
+PropType bad: ERR unknown variant `multiselect`, expected one of `text`, `number`, `select`, `multiSelect`, `date`, `checkbox`, `url`, `relation`, `formula`, `created`, `edited`, `rollup`, `button`   input="multiselect"
+PropType multi_select: ERR unknown variant `multi_select`, expected one of `text`, `number`, `select`, `multiSelect`, `date`, `checkbox`, `url`, `relation`, `formula`, `created`, `edited`, `rollup`, `button`   input="multi_select"
+PageKind default? 1
+## PropValue
+PropValue: null
+PropValue: true
+PropValue: 1.5
+PropValue: 3.0
+PropValue: "x"
+PropValue: ["a","b"]
+pv null: OK null
+pv int: OK 3.0
+pv float: OK 2.5
+pv obj: ERR data did not match any variant of untagged enum PropValue   input={"a":1}
+pv list num: ERR data did not match any variant of untagged enum PropValue   input=[1,2]
+pv list mixed: ERR data did not match any variant of untagged enum PropValue   input=["a",1]
+pv list empty: OK []
+pv string: OK "hello"
+pv bool: OK false
+PropValue default? Null
+## DocNode
+DocNode::new: {"type":"paragraph"}
+DocNode::text: {"type":"text","text":"hi"}
+with_content: {"type":"doc","content":[{"type":"text","text":"a"}]}
+with_attrs: {"type":"heading","attrs":{"level":2}}
+children(empty)=0 attr(level)=Some(Number(2)) attr(missing)=None
+docnode full: OK {"type":"text","attrs":{"a":1},"content":[],"marks":[{"type":"bold"},{"type":"link","attrs":{"href":"x"}}],"text":"a"}
+docnode no type: ERR missing field `type`   input={"text":"a"}
+docnode extra key: OK {"type":"x"}
+docnode null content: OK {"type":"x"}
+docnode text number: ERR invalid type: integer `5`, expected a string   input={"type":"text","text":5}
+mark: OK {"type":"link","attrs":{"href":"x"}}
+mark null attrs: OK {"type":"bold"}
+attr order kept: {"type":"x","attrs":{"b":1,"a":2}}
+## small defs
+SelectOption: OK {"id":"a","name":"A","color":"red"}
+SelectOption no color: ERR missing field `color`   input={"id":"a","name":"A"}
+SelectOption weird color: OK {"id":"a","name":"A","color":"magenta"}
+RelationDef empty: OK {}
+RelationDef full: OK {"database":"d","reverseOf":"p","limit":1}
+RelationDef snake: OK {}
+RollupDef: OK {"relation":"r","property":"p","function":"sum"}
+RollupDef missing: ERR missing field `property`   input={"relation":"r"}
+ChartY: OK {"function":"countAll"}
+ChartY prop: OK {"function":"sum","property":"x"}
+ChartDef: OK {"kind":"bar","x":"s","y":{"function":"countAll"}}
+ChartDef full: OK {"kind":"bar","x":"s","y":{"function":"countAll"},"sort":"value","hideEmpty":true}
+ChartDef snake: OK {"kind":"bar","x":"s","y":{"function":"countAll"}}
+FilterRule: OK {"id":"f","prop":"p","op":"is","value":"x"}
+FilterRule no value: OK {"id":"f","prop":"p","op":"empty","value":null}
+FilterRule null value: OK {"id":"f","prop":"p","op":"empty","value":null}
+FilterRule relative: OK {"id":"f","prop":"p","op":"is","value":null,"relative":"today"}
+SortRule: OK {"prop":"p","dir":"asc"}
+SortRule nodir: ERR missing field `dir`   input={"prop":"p"}
+## PropDef
+PropDef min: OK {"id":"a","name":"A","type":"text","options":[]}
+PropDef no id: ERR missing field `id`   input={"name":"A","type":"text"}
+PropDef no type: ERR missing field `type`   input={"id":"a","name":"A"}
+PropDef no options: OK {"id":"a","name":"A","type":"select","options":[]}
+PropDef full: OK {"id":"a","name":"A","type":"formula","options":[{"id":"o","name":"O","color":"red"}],"formula":"1","display":"bar","max":5.0,"description":"d","dateFormat":"YYYY","result":"number","relation":{"database":"d"},"rollup":{"relation":"r","property":"p","function":"sum"},"numberFormat":"commas","currency":"USD","decimals":2,"button":{"label":"x"}}
+PropDef snake: OK {"id":"a","name":"A","type":"date","options":[]}
+PropDef nulls: OK {"id":"a","name":"A","type":"date","options":[]}
+is_reverse_relation/is_computed[text] = false / false
+is_reverse_relation/is_computed[relation fwd] = false / false
+is_reverse_relation/is_computed[relation rev] = true / true
+is_reverse_relation/is_computed[relation none] = false / false
+is_reverse_relation/is_computed[formula] = false / true
+is_reverse_relation/is_computed[rollup] = false / true
+is_reverse_relation/is_computed[created] = false / true
+is_reverse_relation/is_computed[edited] = false / true
+is_reverse_relation/is_computed[button] = false / true
+is_reverse_relation/is_computed[text w/ reverseOf] = false / false
+## ViewDef
+ViewDef min: OK {"id":"v","name":"V","type":"table","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[]}
+ViewDef min+lists: OK {"id":"v","name":"V","type":"table","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[]}
+ViewDef nullables: OK {"id":"v","name":"V","type":"table","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[]}
+ViewDef groupBy str: OK {"id":"v","name":"V","type":"board","filters":[],"sorts":[],"groupBy":"s","dateProp":"d","hidden":[]}
+ViewDef full: OK {"id":"v","name":"V","type":"table","filters":[{"id":"f","prop":"p","op":"is","value":"x"}],"sorts":[{"prop":"p","dir":"desc"}],"groupBy":"g","dateProp":"d","hidden":["h"],"widths":{"a":120.0,"b":80.5},"filterMode":"or","properties":["a"],"wrap":true,"pageIcons":true,"frozen":2,"groupOrder":["x",""],"groupHidden":["y"],"calcs":{"a":"sum"},"chart":{"kind":"bar","x":"s","y":{"function":"countAll"}},"endProp":"e","zoom":"week","subItems":"nested","subGroupBy":"sg"}
+ViewDef wrap false: OK {"id":"v","name":"V","type":"table","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[]}
+ViewDef type calendar: OK {"id":"v","name":"V","type":"calendar","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[]}
+ViewDef type bogus: OK {"id":"v","name":"V","type":"bogus","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[]}
+ViewDef snake: OK {"id":"v","name":"V","type":"table","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[]}
+ViewDef no type: ERR missing field `type`   input={"id":"v","name":"V"}
+## DatabaseDef
+DB empty obj: ERR missing field `properties`   input={}
+DB min: OK {"properties":[],"views":[]}
+DB no views: ERR missing field `views`   input={"properties":[]}
+DB full: OK {"properties":[],"views":[],"description":"d","defaultTemplate":"t","subItems":"s","dependencies":"x"}
+## PageMeta de
+PageMeta empty: ERR missing field `id`   input={}
+PageMeta min: ERR missing field `kind`   input={"id":"p","title":"T","path":"T.md"}
+PageMeta camel: OK {"id":"p","parentId":"q","title":"T","icon":"x","kind":"database","order":2.0,"createdAt":1.0,"updatedAt":2.0,"trashedAt":3.0,"archivedAt":4.0,"hideTasks":true,"favorite":true,"dailyDate":"2026-01-01","lastOpenedAt":5.0,"tags":["a"],"properties":{"b":true,"l":["a"],"n":1.0,"x":"y","z":null},"extra":{"k":1},"database":{"properties":[],"views":[]},"cover":"c","encrypted":true,"path":"T.md","orderKey":"i","favoriteKey":"j","idStored":true}
+PageMeta snake: ERR missing field `kind`   input={"id":"p","title":"T","parent_id":"q","path":"T.md"}
+WorkspaceState default: {"pages":{},"docs":{}}
+WorkspaceState empty: ERR missing field `pages`   input={}
+WorkspaceState: ERR missing field `kind`   input={"pages":{"p":{"id":"p","title":"T","path":"T.md"}},"docs":{"p":{"type":"doc"}}}
+WorkspaceState derives: WorkspaceState { pages: {}, docs: {} }

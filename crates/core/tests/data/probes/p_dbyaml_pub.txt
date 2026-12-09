@@ -1,0 +1,68 @@
+## empty
+   {"properties":[],"views":[]}
+## db keys
+   {"description":"d","defaultTemplate":"t","subItems":"s","dependencies":"x","properties":[],"views":[]}
+## db keys empty strings
+   {"properties":[],"views":[]}
+## prop type text bare
+   {"properties":[{"id":"p","name":"P","type":"text"}],"views":[]}
+## prop type number bare
+   {"properties":[{"id":"p","name":"P","type":"number"}],"views":[]}
+## prop type select bare
+   {"properties":[{"id":"p","name":"P","type":"select"}],"views":[]}
+## prop type multiSelect bare
+   {"properties":[{"id":"p","name":"P","type":"multiSelect"}],"views":[]}
+## prop type date bare
+   {"properties":[{"id":"p","name":"P","type":"date"}],"views":[]}
+## prop type checkbox bare
+   {"properties":[{"id":"p","name":"P","type":"checkbox"}],"views":[]}
+## prop type url bare
+   {"properties":[{"id":"p","name":"P","type":"url"}],"views":[]}
+## prop type relation bare
+   {"properties":[{"id":"p","name":"P","type":"relation"}],"views":[]}
+## prop type formula bare
+   {"properties":[{"id":"p","name":"P","type":"formula"}],"views":[]}
+## prop type created bare
+   {"properties":[{"id":"p","name":"P","type":"created"}],"views":[]}
+## prop type edited bare
+   {"properties":[{"id":"p","name":"P","type":"edited"}],"views":[]}
+## prop type rollup bare
+   {"properties":[{"id":"p","name":"P","type":"rollup"}],"views":[]}
+## prop type button bare
+   {"properties":[{"id":"p","name":"P","type":"button"}],"views":[]}
+## prop all fields text
+   {"properties":[{"id":"p","name":"P","type":"text","options":[{"id":"o","name":"O","color":"red"}],"display":"bar","max":5,"description":"desc","dateFormat":"YYYY"}],"views":[]}
+## prop all fields formula
+   {"properties":[{"id":"p","name":"P","type":"formula","formula":"f","display":"bar","max":5,"description":"desc","dateFormat":"YYYY","result":"number","numberFormat":"percent","currency":"USD","decimals":2}],"views":[]}
+## prop empties
+   {"properties":[{"id":"p","name":"P","type":"number","decimals":0}],"views":[]}
+## relation empty
+   {"properties":[{"id":"p","name":"P","type":"relation"}],"views":[]}
+## relation limit 0
+   {"properties":[{"id":"p","name":"P","type":"relation","relation":{"database":"d","limit":0}}],"views":[]}
+## rollup
+   {"properties":[{"id":"p","name":"P","type":"rollup","rollup":{"relation":"r","property":"x","function":"countAll"}}],"views":[]}
+## button
+   {"properties":[{"id":"p","name":"P","type":"button","button":{"label":"Go","actions":[{"type":"x"}]}}],"views":[]}
+## select options colors
+   {"properties":[{"id":"p","name":"P","type":"select","options":[{"id":"a","name":"A","color":"red"},{"id":"b","name":"B","color":"gray"}]}],"views":[]}
+## view bare
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table"}]}
+## view full
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","filters":[{"id":"f","prop":"p","op":"is","value":"x"},{"id":"g","prop":"q","op":"empty","value":null},{"id":"h","prop":"d","op":"is","relative":"today"},{"id":"i","prop":"n","op":"gt","value":3.0},{"id":"j","prop":"c","op":"checked","value":true},{"id":"k","prop":"m","op":"contains","value":["a","b"]}],"sorts":[{"prop":"p","dir":"desc"}],"groupBy":"g","dateProp":"d","hidden":["h"],"widths":{"a":120,"b":80.5},"filterMode":"or","properties":["a","b"],"wrap":true,"pageIcons":true,"frozen":2,"groupOrder":["x",""],"groupHidden":["y"],"calcs":{"a":"sum","b":"countAll"},"chart":{"kind":"bar","x":"s","y":{"function":"sum","property":"n"},"sort":"value","hideEmpty":true},"endProp":"e","zoom":"week","subItems":"nested","subGroupBy":"sg"}]}
+## view empties
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","filterMode":"and","properties":[],"frozen":0,"groupOrder":[]}]}
+## view groupBy empty string
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table"}]}
+## chart minimal
+   {"properties":[],"views":[{"id":"v","name":"V","type":"chart","chart":{"kind":"bar","x":"s","y":{"function":"countAll"}}}]}
+## chart sort x hideEmpty false
+   {"properties":[],"views":[{"id":"v","name":"V","type":"chart","chart":{"kind":"bar","x":"s","y":{"function":"countAll"},"sort":"x"}}]}
+## filter value kinds
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","filters":[{"id":"f1","prop":"p","op":"is","value":null},{"id":"f2","prop":"p","op":"is","value":""},{"id":"f3","prop":"p","op":"is","value":0.0},{"id":"f4","prop":"p","op":"is","value":false},{"id":"f5","prop":"p","op":"is","value":[]},{"id":"f6","prop":"p","op":"is","value":2.5},{"id":"f7","prop":"p","op":"is","relative":"today"}]}]}
+## widths order
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","widths":{"a":2,"z":1}}]}
+## calcs order
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","calcs":{"a":"min","z":"sum"}}]}
+## view type unknown
+   {"properties":[],"views":[{"id":"v","name":"V","type":"bogus"}]}

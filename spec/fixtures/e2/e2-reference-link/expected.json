@@ -1,0 +1,78 @@
+{
+  "type": "doc",
+  "attrs": {
+    "definitions": [
+      {
+        "kind": "link",
+        "label": "d",
+        "source": "[d]: https://example.com \"Docs\""
+      },
+      {
+        "kind": "link",
+        "label": "again",
+        "source": "[again]: https://example.org"
+      }
+    ]
+  },
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "see "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com",
+                "title": "Docs",
+                "ref": "d"
+              }
+            }
+          ],
+          "text": "docs"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.org",
+                "ref": ""
+              }
+            }
+          ],
+          "text": "again"
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com",
+                "title": "Docs",
+                "ref": "d",
+                "shortcut": true
+              }
+            }
+          ],
+          "text": "d"
+        }
+      ]
+    }
+  ]
+}

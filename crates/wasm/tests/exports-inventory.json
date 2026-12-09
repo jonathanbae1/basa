@@ -1,0 +1,877 @@
+{
+  "modules": {
+    "core/anchors": {
+      "exports": {
+        "isBlockAnchor": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/PageEditor.tsx"
+          ]
+        }
+      },
+      "internal": {}
+    },
+    "core/daily": {
+      "exports": {
+        "dateKey": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/editor/PageEditor.tsx",
+            "editor/src/app/editor/Structure.ts"
+          ]
+        },
+        "parseDateKey": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/Structure.ts",
+            "editor/src/host/reminders.ts"
+          ]
+        }
+      },
+      "internal": {
+        "dailyTitle": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        }
+      }
+    },
+    "core/database": {
+      "exports": {
+        "convertValue": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/PropertySettings.tsx"
+          ]
+        },
+        "filterOpsFor": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        },
+        "formatValue": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/PropertyValue.tsx"
+          ]
+        },
+        "groupRows": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        },
+        "newOption": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/data.ts"
+          ]
+        },
+        "newView": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        },
+        "optionsFromValues": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/PropertySettings.tsx"
+          ]
+        },
+        "propType": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        },
+        "rowsOf": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/components/database/data.ts"
+          ]
+        },
+        "TITLE_PROP": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        },
+        "valueOf": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        },
+        "VIEW_LABELS": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/i18n/labels.ts"
+          ]
+        },
+        "visibleRows": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        }
+      },
+      "internal": {}
+    },
+    "core/doc": {
+      "exports": {},
+      "internal": {
+        "cloneDoc": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/templates.ts"
+          ]
+        },
+        "docToPlainText": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/links.ts",
+            "editor/src/wasm-standin/core/search.ts"
+          ]
+        },
+        "inlineText": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/anchors.ts",
+            "editor/src/wasm-standin/core/links.ts",
+            "editor/src/wasm-standin/core/markdown/parse.ts"
+          ]
+        },
+        "isRecord": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts",
+            "editor/src/wasm-standin/core/vault/frontmatter.ts",
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        },
+        "validateDoc": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts"
+          ]
+        },
+        "walk": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/tags.ts"
+          ]
+        }
+      }
+    },
+    "core/links": {
+      "exports": {
+        "pageIdFromHref": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/EditorMenus.tsx"
+          ]
+        }
+      },
+      "internal": {}
+    },
+    "core/markdown/parse": {
+      "exports": {
+        "markdownToDoc": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/MarkdownPaste.ts",
+            "editor/src/bridge/bridge.ts",
+            "editor/src/bridge/testkit.ts"
+          ]
+        },
+        "parseWikiLink": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/PageLink.ts"
+          ]
+        },
+        "WikiLink": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/editor/PageLink.ts"
+          ]
+        }
+      },
+      "internal": {}
+    },
+    "core/markdown/serialize": {
+      "exports": {
+        "calloutIcon": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/Extras.ts"
+          ]
+        },
+        "docToMarkdown": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/PageEditor.tsx"
+          ]
+        }
+      },
+      "internal": {
+        "HEADER_COLUMN": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/markdown/parse.ts"
+          ]
+        },
+        "imageWidth": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/markdown/parse.ts"
+          ]
+        },
+        "toggleLevel": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/markdown/parse.ts"
+          ]
+        }
+      }
+    },
+    "core/migrations": {
+      "exports": {
+        "MAX_COLUMN_WIDTH": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        },
+        "MIN_COLUMN_WIDTH": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        }
+      },
+      "internal": {
+        "normalizeDatabase": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        }
+      }
+    },
+    "core/model": {
+      "exports": {
+        "CALLOUT_TONES": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/Blocks.ts",
+            "editor/src/app/editor/Extras.ts"
+          ]
+        },
+        "calloutTone": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/Extras.ts"
+          ]
+        },
+        "CalloutTone": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/editor/Extras.ts"
+          ]
+        },
+        "ColorName": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/editor/EditorMenus.tsx",
+            "editor/src/app/editor/Extras.ts",
+            "editor/src/app/i18n/labels.ts",
+            "editor/src/host/preferences.ts"
+          ]
+        },
+        "COLORS": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/editor/EditorMenus.tsx",
+            "editor/src/app/editor/Extras.ts"
+          ]
+        },
+        "DatabaseDef": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx",
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/components/database/data.ts",
+            "editor/src/host/EditorHost.ts"
+          ]
+        },
+        "displayTitle": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx",
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/components/database/EmbeddedDatabase.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/editor/PageEditor.tsx"
+          ]
+        },
+        "DocNode": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/editor/PageEditor.tsx",
+            "editor/src/app/editor/editor.test.ts",
+            "editor/src/bridge/bridge.ts",
+            "editor/src/bridge/testkit.ts"
+          ]
+        },
+        "emptyWorkspace": {
+          "kind": "value",
+          "importers": [
+            "editor/src/host/mirror.ts"
+          ]
+        },
+        "FileId": {
+          "kind": "type",
+          "importers": [
+            "editor/src/host/attachments.ts"
+          ]
+        },
+        "FileMeta": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/editor/Media.ts",
+            "editor/src/host/EditorHost.ts",
+            "editor/src/host/attachments.ts",
+            "editor/src/host/bridgeHost.ts"
+          ]
+        },
+        "FilterOp": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/i18n/labels.ts"
+          ]
+        },
+        "newPageMeta": {
+          "kind": "value",
+          "importers": [
+            "editor/src/host/mirror.ts"
+          ]
+        },
+        "PageId": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx",
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/components/database/EmbeddedDatabase.tsx",
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/components/database/data.ts",
+            "editor/src/app/editor/MarkdownPaste.ts",
+            "editor/src/app/editor/PageEditor.tsx",
+            "editor/src/app/editor/PageLink.ts",
+            "editor/src/bridge/bridge.ts",
+            "editor/src/host/EditorHost.ts",
+            "editor/src/host/bridgeHost.ts",
+            "editor/src/host/mirror.ts",
+            "editor/src/host/operations.ts",
+            "editor/src/host/router.ts",
+            "editor/src/host/workspace.ts"
+          ]
+        },
+        "PageMeta": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/PageIcon.tsx",
+            "editor/src/app/components/PageProperties.tsx",
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/host/mirror.ts",
+            "editor/src/host/workspace.ts"
+          ]
+        },
+        "PROP_TYPES": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx"
+          ]
+        },
+        "PropDef": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx",
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/components/database/data.ts"
+          ]
+        },
+        "PropType": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/i18n/labels.ts"
+          ]
+        },
+        "PropValue": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/components/database/data.ts",
+            "editor/src/host/EditorHost.ts"
+          ]
+        },
+        "SelectOption": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/components/database/data.ts"
+          ]
+        },
+        "VIEW_TYPES": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        },
+        "ViewDef": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/components/database/data.ts",
+            "editor/src/app/i18n/labels.ts"
+          ]
+        },
+        "ViewType": {
+          "kind": "type",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx",
+            "editor/src/app/i18n/labels.ts"
+          ]
+        },
+        "WorkspaceState": {
+          "kind": "type",
+          "importers": [
+            "editor/src/host/mirror.ts",
+            "editor/src/host/workspace.ts"
+          ]
+        }
+      },
+      "internal": {
+        "BACKGROUND_HEX": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/markdown/parse.ts",
+            "editor/src/wasm-standin/core/markdown/serialize.ts"
+          ]
+        },
+        "DocMark": {
+          "kind": "type",
+          "importers": [
+            "editor/src/wasm-standin/core/markdown/parse.ts",
+            "editor/src/wasm-standin/core/markdown/serialize.ts"
+          ]
+        },
+        "emptyDoc": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/markdown/parse.ts"
+          ]
+        },
+        "FilterRule": {
+          "kind": "type",
+          "importers": [
+            "editor/src/wasm-standin/core/database.ts"
+          ]
+        },
+        "KNOWN_MARK_TYPES": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/doc.ts"
+          ]
+        },
+        "KNOWN_NODE_TYPES": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/doc.ts"
+          ]
+        },
+        "MAX_DOC_DEPTH": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/doc.ts"
+          ]
+        },
+        "MAX_DOC_NODES": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/doc.ts"
+          ]
+        },
+        "MAX_ICON_LENGTH": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts",
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        },
+        "MAX_TITLE_LENGTH": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts",
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        },
+        "MAX_TREE_DEPTH": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/tree.ts"
+          ]
+        },
+        "nearestColor": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/markdown/parse.ts"
+          ]
+        },
+        "PAGE_KINDS": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts"
+          ]
+        },
+        "PageKind": {
+          "kind": "type",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts",
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        },
+        "SCHEMA_VERSION": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts"
+          ]
+        },
+        "SortRule": {
+          "kind": "type",
+          "importers": [
+            "editor/src/wasm-standin/core/database.ts"
+          ]
+        },
+        "TEXT_HEX": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/markdown/parse.ts",
+            "editor/src/wasm-standin/core/markdown/serialize.ts"
+          ]
+        },
+        "validCover": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts",
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        }
+      }
+    },
+    "core/properties": {
+      "exports": {
+        "adoptRows": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/data.ts"
+          ]
+        },
+        "inferFrontmatterType": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx"
+          ]
+        },
+        "unclaimedKeys": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/DatabaseView.tsx"
+          ]
+        }
+      },
+      "internal": {}
+    },
+    "core/recurring": {
+      "exports": {
+        "RECURRENCE_KEYS": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx"
+          ]
+        }
+      },
+      "internal": {}
+    },
+    "core/result": {
+      "exports": {},
+      "internal": {
+        "fail": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/doc.ts",
+            "editor/src/wasm-standin/core/migrations.ts"
+          ]
+        },
+        "ok": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/doc.ts",
+            "editor/src/wasm-standin/core/migrations.ts"
+          ]
+        },
+        "Result": {
+          "kind": "type",
+          "importers": [
+            "editor/src/wasm-standin/core/doc.ts",
+            "editor/src/wasm-standin/core/migrations.ts"
+          ]
+        }
+      }
+    },
+    "core/search": {
+      "exports": {
+        "findPagesByTitle": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/editor/PageEditor.tsx"
+          ]
+        },
+        "foldText": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/Select.tsx",
+            "editor/src/app/editor/PageEditor.tsx",
+            "editor/src/app/editor/SlashCommand.ts"
+          ]
+        },
+        "pageIdByTitle": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/PageEditor.tsx",
+            "editor/src/bridge/bridge.ts"
+          ]
+        },
+        "resolveLinkTarget": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/PropertyValue.tsx",
+            "editor/src/app/editor/PageEditor.tsx"
+          ]
+        }
+      },
+      "internal": {}
+    },
+    "core/tags": {
+      "exports": {
+        "tagColor": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx",
+            "editor/src/app/editor/Extras.ts"
+          ]
+        }
+      },
+      "internal": {
+        "tagMatches": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/search.ts"
+          ]
+        },
+        "tagsOf": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/search.ts"
+          ]
+        }
+      }
+    },
+    "core/templates": {
+      "exports": {
+        "findTemplatesPage": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx"
+          ]
+        }
+      },
+      "internal": {
+        "listTemplates": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/recurring.ts"
+          ]
+        }
+      }
+    },
+    "core/tree": {
+      "exports": {
+        "ancestorsOf": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/PageEditor.tsx"
+          ]
+        },
+        "isEffectivelyTrashed": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/editor/PageEditor.tsx"
+          ]
+        }
+      },
+      "internal": {
+        "activePages": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/tags.ts"
+          ]
+        },
+        "childrenOf": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/database.ts",
+            "editor/src/wasm-standin/core/properties.ts",
+            "editor/src/wasm-standin/core/templates.ts"
+          ]
+        },
+        "livePages": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/daily.ts",
+            "editor/src/wasm-standin/core/links.ts",
+            "editor/src/wasm-standin/core/recurring.ts",
+            "editor/src/wasm-standin/core/search.ts",
+            "editor/src/wasm-standin/core/templates.ts"
+          ]
+        }
+      }
+    },
+    "core/vault/frontmatter": {
+      "exports": {
+        "findKey": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx"
+          ]
+        },
+        "MANAGED_KEYS": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/PageProperties.tsx"
+          ]
+        }
+      },
+      "internal": {
+        "joinFrontmatter": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        },
+        "normalizeExtra": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/migrations.ts"
+          ]
+        },
+        "normalizeTag": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/tags.ts"
+          ]
+        },
+        "readTags": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        },
+        "splitFrontmatter": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        },
+        "updateFrontmatter": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/vault/pageFile.ts"
+          ]
+        }
+      }
+    },
+    "core/vault/pageFile": {
+      "exports": {
+        "reservedPropertyName": {
+          "kind": "value",
+          "importers": [
+            "editor/src/app/components/database/PropertySettings.tsx",
+            "editor/src/app/components/database/PropertyValue.tsx"
+          ]
+        }
+      },
+      "internal": {
+        "takeProperties": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/properties.ts"
+          ]
+        },
+        "writeProperty": {
+          "kind": "value",
+          "importers": [
+            "editor/src/wasm-standin/core/properties.ts"
+          ]
+        }
+      }
+    }
+  },
+  "summary": {
+    "externalImportingFiles": 30,
+    "valueExportsPerModule": {
+      "core/anchors": 1,
+      "core/daily": 2,
+      "core/database": 13,
+      "core/doc": 0,
+      "core/links": 1,
+      "core/markdown/parse": 2,
+      "core/markdown/serialize": 2,
+      "core/migrations": 2,
+      "core/model": 8,
+      "core/properties": 3,
+      "core/recurring": 1,
+      "core/result": 0,
+      "core/search": 4,
+      "core/tags": 1,
+      "core/templates": 1,
+      "core/tree": 2,
+      "core/vault/frontmatter": 2,
+      "core/vault/pageFile": 1
+    },
+    "totalValueExports": 46
+  }
+}

@@ -1,0 +1,1 @@
+export { reservedPropertyName } from '../loader';

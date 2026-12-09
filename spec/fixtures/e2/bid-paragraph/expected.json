@@ -1,0 +1,17 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "attrs": {
+        "blockId": "abc123"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "a claim"
+        }
+      ]
+    }
+  ]
+}

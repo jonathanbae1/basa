@@ -1,0 +1,166 @@
+{
+  "pages": {
+    "garden": {
+      "title": "Garden: 2026",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 1,
+      "updatedAt": 9,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "garden",
+      "parentId": null
+    },
+    "beds": {
+      "title": "Raised beds",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 2,
+      "updatedAt": 2,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "beds",
+      "parentId": "garden"
+    },
+    "journal": {
+      "title": "Monday",
+      "icon": null,
+      "kind": "page",
+      "order": 1,
+      "createdAt": 3,
+      "updatedAt": 3,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "journal",
+      "parentId": null
+    },
+    "old": {
+      "title": "Tomato archive",
+      "icon": null,
+      "kind": "page",
+      "order": 2,
+      "createdAt": 4,
+      "updatedAt": 4,
+      "trashedAt": 5,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "old",
+      "parentId": null
+    }
+  },
+  "docs": {
+    "garden": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Plant tomatoes in May."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Café notes: buy compost"
+            }
+          ]
+        }
+      ]
+    },
+    "beds": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Cedar boards, 2 metres."
+            }
+          ]
+        }
+      ]
+    },
+    "journal": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Worked on "
+            },
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "old": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "tomatoes"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

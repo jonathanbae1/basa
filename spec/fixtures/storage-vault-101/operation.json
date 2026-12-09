@@ -1,0 +1,11 @@
+{
+  "test": "renames the file and updates links in other files without touching the rest of them",
+  "commands": [
+    {
+      "type": "page.rename",
+      "id": "id24",
+      "title": "Start here",
+      "now": 5
+    }
+  ]
+}

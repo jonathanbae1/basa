@@ -1,0 +1,6571 @@
+{
+ "about": "children of [role=toolbar] of FormattingMenu per context; null = no toolbar",
+ "toolbars": {
+  "paragraphWord": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "paragraphCaret": null,
+  "paragraphAll": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "heading2": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "true",
+     "type": "button",
+     "class": "tool-button is-active",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "bulletItem": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "taskItem": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "orderedItem": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "blockquote": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "codeBlock": null,
+  "callout": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "toggleSummary": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "toggleSummaryH2": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "true",
+     "type": "button",
+     "class": "tool-button is-active",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "toggleBody": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "tableCell": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "figureCaption": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "column": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "twoParagraphs": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "paragraphThenList": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "pageLinkSelected": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "boldWord": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "true",
+     "type": "button",
+     "class": "tool-button is-active",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "linkWord": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "true",
+     "type": "button",
+     "class": "tool-button is-active",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "linkCaret": null,
+  "codeMarkWord": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "true",
+     "type": "button",
+     "class": "tool-button is-active",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "colouredWord": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "true",
+     "type": "button",
+     "class": "tool-button is-active",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "nodeImage": null,
+  "nodeButton": null,
+  "inlineMathNode": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  },
+  "emptyHeading": null,
+  "listItemRange": {
+   "aria": "Formatting",
+   "class": "toolbar popover",
+   "items": [
+    {
+     "tag": "button",
+     "aria-label": "Bold",
+     "title": "Bold (Ctrl+B)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-bold",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Italic",
+     "title": "Italic (Ctrl+I)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-italic",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Underline",
+     "title": "Underline (Ctrl+U)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-underline",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Strikethrough",
+     "title": "Strikethrough (Ctrl+Shift+S)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-strikethrough",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Inline code",
+     "title": "Inline code (Ctrl+E)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-code",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Highlight",
+     "title": "Highlight (Ctrl+Shift+H)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-highlighter",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Colour",
+     "title": "Colour",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-palette",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Uppercase",
+     "title": "Uppercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-upper",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Lowercase",
+     "title": "Lowercase",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-case-lower",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Link",
+     "title": "Link (Ctrl+K)",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2",
+     "text": ""
+    },
+    {
+     "tag": "span",
+     "class": "toolbar-divider",
+     "icon": null,
+     "text": "",
+     "children": []
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 1",
+     "title": "Heading 1",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-1",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 2",
+     "title": "Heading 2",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-2",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 3",
+     "title": "Heading 3",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-3",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 4",
+     "title": "Heading 4",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-4",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 5",
+     "title": "Heading 5",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-5",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Heading 6",
+     "title": "Heading 6",
+     "aria-pressed": "false",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-heading-6",
+     "text": ""
+    }
+   ]
+  }
+ },
+ "actions": {
+  "paragraph: Bold": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "bold"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Bold (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Bold": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "bold"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Bold (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Bold": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD",
+       "marks": [
+        "bold"
+       ]
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Bold (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Bold": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ],
+   "selection": "3-9"
+  },
+  "bullet: Bold (twice)": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Bold": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Bold (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Italic": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "italic"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Italic (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Italic": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "italic"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Italic (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Italic": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD",
+       "marks": [
+        "italic"
+       ]
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Italic (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Italic": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ],
+   "selection": "3-9"
+  },
+  "bullet: Italic (twice)": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Italic": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Italic (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Underline": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "underline"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Underline (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Underline": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "underline"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Underline (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Underline": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD",
+       "marks": [
+        "underline"
+       ]
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Underline (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Underline": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ],
+   "selection": "3-9"
+  },
+  "bullet: Underline (twice)": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Underline": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Underline (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Strikethrough": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "strike"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Strikethrough (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Strikethrough": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "strike"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Strikethrough (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Strikethrough": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD",
+       "marks": [
+        "strike"
+       ]
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Strikethrough (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Strikethrough": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ],
+   "selection": "3-9"
+  },
+  "bullet: Strikethrough (twice)": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Strikethrough": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Strikethrough (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Inline code": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "code"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Inline code (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Inline code": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "code"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Inline code (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Inline code": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD",
+       "marks": [
+        "code"
+       ]
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Inline code (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Inline code": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ],
+   "selection": "3-9"
+  },
+  "bullet: Inline code (twice)": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Inline code": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Inline code (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Highlight": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "highlight"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Highlight (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Highlight": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "H"
+      },
+      {
+       "text": "ello b",
+       "marks": [
+        "highlight"
+       ]
+      },
+      {
+       "text": "rave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Highlight (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Highlight": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD",
+       "marks": [
+        "highlight"
+       ]
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Highlight (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Highlight": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ],
+   "selection": "3-9"
+  },
+  "bullet: Highlight (twice)": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Highlight": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Highlight (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Uppercase": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "HELLO Brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Uppercase (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "HELLO Brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Uppercase": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "HELLO Brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Uppercase (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "HELLO Brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Uppercase": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "HELLO BRAVE WORLD"
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Uppercase (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "HELLO BRAVE WORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Uppercase": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ],
+   "selection": "3-9"
+  },
+  "bullet: Uppercase (twice)": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Uppercase": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Uppercase (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Lowercase": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Lowercase (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Lowercase": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Lowercase (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Lowercase": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "hello brave world"
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Lowercase (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "hello brave world"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Lowercase": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ],
+   "selection": "3-9"
+  },
+  "bullet: Lowercase (twice)": {
+   "doc": [
+    {
+     "type": "bulletList",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {}
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Lowercase": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Lowercase (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Heading 1": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 1
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Heading 1 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Heading 1": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 1
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Heading 1 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Heading 1": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 1
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Heading 1 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Heading 1": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 1
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "1-7"
+  },
+  "bullet: Heading 1 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Heading 1": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Heading 1 (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Heading 2": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Heading 2 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Heading 2": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Heading 2 (twice)": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Heading 2": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Heading 2 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Heading 2": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 2
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "1-7"
+  },
+  "bullet: Heading 2 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Heading 2": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Heading 2 (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Heading 3": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 3
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Heading 3 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Heading 3": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 3
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Heading 3 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Heading 3": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 3
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Heading 3 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Heading 3": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 3
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "1-7"
+  },
+  "bullet: Heading 3 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Heading 3": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Heading 3 (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Heading 4": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 4
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Heading 4 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Heading 4": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 4
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Heading 4 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Heading 4": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 4
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Heading 4 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Heading 4": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 4
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "1-7"
+  },
+  "bullet: Heading 4 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Heading 4": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Heading 4 (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Heading 5": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 5
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Heading 5 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Heading 5": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 5
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Heading 5 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Heading 5": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 5
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Heading 5 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Heading 5": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 5
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "1-7"
+  },
+  "bullet: Heading 5 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Heading 5": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Heading 5 (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "paragraph: Heading 6": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 6
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "paragraph: Heading 6 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "heading2: Heading 6": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 6
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "heading2: Heading 6 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "mixedCase: Heading 6": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 6
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ],
+   "selection": "1-18"
+  },
+  "mixedCase: Heading 6 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello Brave wORLD"
+      }
+     ]
+    }
+   ]
+  },
+  "bullet: Heading 6": {
+   "doc": [
+    {
+     "type": "heading",
+     "attrs": {
+      "blockId": null,
+      "level": 6
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ],
+   "selection": "1-7"
+  },
+  "bullet: Heading 6 (twice)": {
+   "doc": [
+    {
+     "type": "paragraph",
+     "attrs": {
+      "blockId": null
+     },
+     "content": [
+      {
+       "text": "Hello brave"
+      }
+     ]
+    }
+   ]
+  },
+  "toggleSummary: Heading 6": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ],
+   "selection": "2-8"
+  },
+  "toggleSummary: Heading 6 (twice)": {
+   "doc": [
+    {
+     "type": "details",
+     "attrs": {
+      "blockId": null,
+      "open": true
+     },
+     "content": [
+      {},
+      {}
+     ]
+    }
+   ]
+  },
+  "open Colour": "<div class=\"toolbar popover\" role=\"toolbar\" aria-label=\"Formatting\"><div class=\"color-panel\"><span class=\"color-panel-label\">Text</span><div class=\"color-row\" role=\"group\" aria-label=\"Text colour\"><button type=\"button\" class=\"color-dot default is-active\" title=\"Default text colour\" aria-label=\"Default text colour\">A</button><button type=\"button\" class=\"color-dot text-gray\" title=\"Grey\" aria-label=\"Grey text\">A</button><button type=\"button\" class=\"color-dot text-brown\" title=\"Brown\" aria-label=\"Brown text\">A</button><button type=\"button\" class=\"color-dot text-orange\" title=\"Orange\" aria-label=\"Orange text\">A</button><button type=\"button\" class=\"color-dot text-yellow\" title=\"Yellow\" aria-label=\"Yellow text\">A</button><button type=\"button\" class=\"color-dot text-green\" title=\"Green\" aria-label=\"Green text\">A</button><button type=\"button\" class=\"color-dot text-blue\" title=\"Blue\" aria-label=\"Blue text\">A</button><button type=\"button\" class=\"color-dot text-purple\" title=\"Purple\" aria-label=\"Purple text\">A</button><button type=\"button\" class=\"color-dot text-pink\" title=\"Pink\" aria-label=\"Pink text\">A</button><button type=\"button\" class=\"color-dot text-red\" title=\"Red\" aria-label=\"Red text\">A</button></div><span class=\"color-panel-label\">Highlight</span><div class=\"color-row\" role=\"group\" aria-label=\"Highlight\"><button type=\"button\" class=\"color-dot default is-active\" title=\"No highlight\" aria-label=\"No highlight\"></button><button type=\"button\" class=\"color-dot bg-gray\" title=\"Grey highlight\" aria-label=\"Grey highlight\"></button><button type=\"button\" class=\"color-dot bg-brown\" title=\"Brown highlight\" aria-label=\"Brown highlight\"></button><button type=\"button\" class=\"color-dot bg-orange\" title=\"Orange highlight\" aria-label=\"Orange highlight\"></button><button type=\"button\" class=\"color-dot bg-yellow\" title=\"Yellow highlight\" aria-label=\"Yellow highlight\"></button><button type=\"button\" class=\"color-dot bg-green\" title=\"Green highlight\" aria-label=\"Green highlight\"></button><button type=\"button\" class=\"color-dot bg-blue\" title=\"Blue highlight\" aria-label=\"Blue highlight\"></button><button type=\"button\" class=\"color-dot bg-purple\" title=\"Purple highlight\" aria-label=\"Purple highlight\"></button><button type=\"button\" class=\"color-dot bg-pink\" title=\"Pink highlight\" aria-label=\"Pink highlight\"></button><button type=\"button\" class=\"color-dot bg-red\" title=\"Red highlight\" aria-label=\"Red highlight\"></button></div></div></div>",
+  "open Link": "<div class=\"toolbar popover\" role=\"toolbar\" aria-label=\"Formatting\"><form class=\"link-form\"><input class=\"link-input\" placeholder=\"Paste or type a link\" aria-label=\"Link address\" aria-invalid=\"false\" value=\"\"><button type=\"submit\" class=\"link-apply\">Apply</button></form></div>",
+  "setHeading(2) on h2": [
+   {
+    "type": "paragraph",
+    "attrs": {
+     "blockId": null
+    },
+    "content": [
+     {
+      "text": "H"
+     }
+    ]
+   }
+  ],
+  "setHeading(3) on h2": [
+   {
+    "type": "heading",
+    "attrs": {
+     "blockId": null,
+     "level": 3
+    },
+    "content": [
+     {
+      "text": "H"
+     }
+    ]
+   }
+  ],
+  "setHeading(1) on paragraph": [
+   {
+    "type": "heading",
+    "attrs": {
+     "blockId": null,
+     "level": 1
+    },
+    "content": [
+     {
+      "text": "abc"
+     }
+    ]
+   }
+  ],
+  "setHeading(1) twice": [
+   {
+    "type": "paragraph",
+    "attrs": {
+     "blockId": null
+    },
+    "content": [
+     {
+      "text": "abc"
+     }
+    ]
+   }
+  ],
+  "changeCase upper": [
+   {
+    "type": "paragraph",
+    "attrs": {
+     "blockId": null
+    },
+    "content": [
+     {
+      "text": "AB ",
+      "marks": [
+       "bold"
+      ]
+     },
+     {
+      "text": "CD"
+     },
+     {},
+     {
+      "text": "Ef"
+     }
+    ]
+   }
+  ],
+  "changeCase lower": [
+   {
+    "type": "paragraph",
+    "attrs": {
+     "blockId": null
+    },
+    "content": [
+     {
+      "text": "ab ",
+      "marks": [
+       "bold"
+      ]
+     },
+     {
+      "text": "cd"
+     },
+     {},
+     {
+      "text": "ef"
+     }
+    ]
+   }
+  ]
+ },
+ "linkMenu": {
+  "paragraphWord": null,
+  "paragraphCaret": null,
+  "paragraphAll": null,
+  "heading2": null,
+  "bulletItem": null,
+  "taskItem": null,
+  "orderedItem": null,
+  "blockquote": null,
+  "codeBlock": null,
+  "callout": null,
+  "toggleSummary": null,
+  "toggleSummaryH2": null,
+  "toggleBody": null,
+  "tableCell": null,
+  "figureCaption": null,
+  "column": null,
+  "twoParagraphs": null,
+  "paragraphThenList": null,
+  "pageLinkSelected": null,
+  "boldWord": null,
+  "linkWord": null,
+  "linkCaret": {
+   "tag": "div",
+   "class": "toolbar popover link-popover",
+   "icon": "lucide-external-link",
+   "children": [
+    {
+     "tag": "button",
+     "title": "https://example.com",
+     "type": "button",
+     "class": "link-preview",
+     "icon": null,
+     "text": "example.com"
+    },
+    {
+     "tag": "button",
+     "aria-label": "Open link",
+     "title": "Open link",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-external-link",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Copy link",
+     "title": "Copy link",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-copy",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Edit link",
+     "title": "Edit link",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-pencil",
+     "text": ""
+    },
+    {
+     "tag": "button",
+     "aria-label": "Remove link",
+     "title": "Remove link",
+     "type": "button",
+     "class": "tool-button",
+     "icon": "lucide-link-2-off",
+     "text": ""
+    }
+   ]
+  },
+  "codeMarkWord": null,
+  "colouredWord": null,
+  "nodeImage": null,
+  "nodeButton": null,
+  "inlineMathNode": null,
+  "emptyHeading": null,
+  "listItemRange": null
+ }
+}

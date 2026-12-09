@@ -1,0 +1,42 @@
+## formula empties
+   {"properties":[{"id":"p","name":"P","type":"formula"}],"views":[]}
+## formula only formula
+   {"properties":[{"id":"p","name":"P","type":"formula","formula":"1+1"}],"views":[]}
+## formula on text
+   {"properties":[{"id":"p","name":"P","type":"text"}],"views":[]}
+## relation full order
+   {"properties":[{"id":"p","name":"P","type":"relation","relation":{"database":"d","reverseOf":"r","limit":3}}],"views":[]}
+## rollup order
+   {"properties":[{"id":"p","name":"P","type":"rollup","rollup":{"relation":"r","property":"x","function":"sum"}}],"views":[]}
+## rollup number format
+   {"properties":[{"id":"p","name":"P","type":"rollup","numberFormat":"percent","currency":"EUR","decimals":1}],"views":[]}
+## number on select
+   {"properties":[{"id":"p","name":"P","type":"select"}],"views":[]}
+## options on number
+   {"properties":[{"id":"p","name":"P","type":"number","options":[{"id":"a","name":"A","color":"red"}]}],"views":[]}
+## dateFormat empty
+   {"properties":[{"id":"p","name":"P","type":"date"}],"views":[]}
+## description empty
+   {"properties":[{"id":"p","name":"P","type":"date"}],"views":[]}
+## display bar empty max none
+   {"properties":[{"id":"p","name":"P","type":"number","display":"bar"}],"views":[]}
+## display Bar
+   {"properties":[{"id":"p","name":"P","type":"number"}],"views":[]}
+## view strings empty
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table"}]}
+## view strings set
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","groupBy":"g","dateProp":"d","filterMode":"or","endProp":"e","zoom":"week","subItems":"flat","subGroupBy":"s"}]}
+## view collections empty
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table"}]}
+## view widths calcs order
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","widths":{"a":2,"z":1},"groupHidden":["b","a"],"calcs":{"a":"min","z":"sum"}}]}
+## view frozen
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","frozen":0}]}
+## chart y property empty
+   {"properties":[],"views":[{"id":"v","name":"V","type":"chart","chart":{"kind":"bar","x":"s","y":{"function":"sum","property":""}}}]}
+## chart empties
+   {"properties":[],"views":[{"id":"v","name":"V","type":"chart","chart":{"kind":"","x":"","y":{"function":""}}}]}
+## filter value and relative
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","filters":[{"id":"f","prop":"p","op":"is","relative":"today"},{"id":"g","prop":"p","op":"is","relative":""}]}]}
+## sort dir odd
+   {"properties":[],"views":[{"id":"v","name":"V","type":"table","sorts":[{"prop":"p","dir":""}]}]}

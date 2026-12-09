@@ -1,0 +1,11 @@
+# cargo-nextest, as CI runs the tests of the default members (.github/workflows/ci.yml). nextest runs every test in a
+# process of its own, so a lock that a test module holds in a static no longer keeps its tests apart; the groups below
+# do what those locks did under `cargo test`.
+
+[test-groups]
+# crates/vault/src/watch.rs (`SERIAL`): the file watcher's timing is measured, one test at a time.
+vault-watch = { max-threads = 1 }
+
+[[profile.default.overrides]]
+filter = 'package(basa-vault) & test(/^watch::tests::/)'
+test-group = 'vault-watch'

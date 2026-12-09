@@ -1,0 +1,1313 @@
+{"src":"q_full_hand.txt","label":"doc empty","text":"","full":"{\"ok\":{}}","simple":"{}"}
+{"src":"q_full_hand.txt","label":"doc spaces","text":"  \n","full":"{\"ok\":{}}","simple":"{}"}
+{"src":"q_full_hand.txt","label":"doc comment only","text":"# c\n# d","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc tilde","text":"~","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc null","text":"null","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc Null","text":"Null","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc tilde comment","text":"~ # c","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes only","text":"---","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes nl","text":"---\n","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes tilde","text":"--- ~","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes null","text":"---\nnull","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes map","text":"---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes same line map","text":"--- a: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 5 line 1 column 6\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes text","text":"--- text","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes bar","text":"--- |\n  x","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dots only","text":"...","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes dots","text":"---\n...","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc map dots","text":"a: 1\n...","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc map dots map","text":"a: 1\n...\nb: 2","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc map dashes map","text":"a: 1\n---\nb: 2","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc map dashes empty","text":"a: 1\n---","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc map dashes nl empty","text":"a: 1\n---\n","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes dashes","text":"---\n---","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dashes map dashes","text":"---\na: 1\n---","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc two empty docs","text":"---\n---\n","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc dots dashes map","text":"...\n---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc directive yaml","text":"%YAML 1.2\n---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc directive yaml 1.1","text":"%YAML 1.1\n---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc directive tag","text":"%TAG !e! tag:e.com,2000:\n---\na: !e!x 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc directive no dashes","text":"%YAML 1.2\na: 1","full":"{\"err\":\"did not find expected <document start> at byte 10 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc directive unknown","text":"%FOO bar\n---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc directive then empty","text":"%YAML 1.2\n---","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root list","text":"- a","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root scalar","text":"hello","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root quoted","text":"\"x\"","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root flow seq","text":"[a]","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root flow map","text":"{a: 1}","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root flow map empty","text":"{}","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root flow seq empty","text":"[]","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root block scalar","text":"|\n x","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root explicit","text":"? a\n: b","full":"{\"ok\":{\"a\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root explicit key only","text":"? a","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root anchor map","text":"&x\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root anchored scalar","text":"&x ~","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root tag map","text":"!!map\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root tag set","text":"!!set\n? a\n? b","full":"{\"ok\":{\"a\":null,\"b\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root tag seq","text":"!!seq\n- a","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root tag null","text":"!!null","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root tag str","text":"!!str x","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root alias","text":"*x","full":"{\"err\":\"while parsing node, found unknown anchor at byte 0 line 1 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root bare colon","text":": a","full":"{\"ok\":{\"\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root colon only","text":":","full":"{\"ok\":{\"\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root nan","text":".nan","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root number","text":"12","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root bool","text":"true","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root empty flow in map","text":"a: {}","full":"{\"ok\":{\"a\":{}}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root tag map flow","text":"!!map {a: 1}","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root tag omap","text":"!!omap\n- a: 1","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root two scalars","text":"a\nb","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root list then map","text":"- a\nb: 1","full":"{\"err\":\"while parsing a block collection, did not find expected '-' indicator at byte 4 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root map then list","text":"a: 1\n- b","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 7 line 2 column 3\"}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root bom only","text":"﻿","full":"{\"ok\":{}}","simple":"{}"}
+{"src":"q_full_hand.txt","label":"doc root bom map","text":"﻿a: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root bom comment","text":"﻿# c","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"doc root bom dashes","text":"﻿---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"map simple","text":"a: 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"map two","text":"a: 1\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_full_hand.txt","label":"map nested","text":"a:\n  b:\n    c: 1","full":"{\"ok\":{\"a\":{\"b\":{\"c\":1}}}}","simple":null}
+{"src":"q_full_hand.txt","label":"map null val","text":"a:","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_full_hand.txt","label":"map null val ws","text":"a:   ","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_full_hand.txt","label":"map tilde val","text":"a: ~","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_full_hand.txt","label":"map dup","text":"a: 1\nb: 2\na: 3","full":"{\"ok\":{\"a\":3,\"b\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"map dup nested","text":"a:\n  x: 1\na:\n  y: 2","full":"{\"ok\":{\"a\":{\"y\":2}}}","simple":null}
+{"src":"q_full_hand.txt","label":"map dup null then","text":"a:\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"map dup case","text":"a: 1\nA: 2","full":"{\"ok\":{\"a\":1,\"A\":2}}","simple":"{\"a\":1,\"A\":2}"}
+{"src":"q_full_hand.txt","label":"map dup after conversion 1","text":"1: a\n01: b","full":"{\"ok\":{\"1\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map dup after conversion 2","text":"1: a\n\"1\": b","full":"{\"ok\":{\"1\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map dup 1.0 and 1","text":"1.0: a\n1: b","full":"{\"ok\":{\"1\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map dup true True","text":"true: a\nTrue: b","full":"{\"ok\":{\"true\":\"b\"}}","simple":"{\"true\":\"a\",\"True\":\"b\"}"}
+{"src":"q_full_hand.txt","label":"map dup null ~ empty","text":"~: a\nnull: b\n\"\": c","full":"{\"ok\":{\"\":\"c\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map merge","text":"a: &x {k: 1}\nb:\n  <<: *x\n  j: 2","full":"{\"ok\":{\"a\":{\"k\":1},\"b\":{\"<<\":{\"k\":1},\"j\":2}}}","simple":null}
+{"src":"q_full_hand.txt","label":"map merge top","text":"<<: {a: 1}\nb: 2","full":"{\"ok\":{\"<<\":{\"a\":1},\"b\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"map merge seq","text":"x: &a {p: 1}\ny: &b {q: 2}\n<<: [*a, *b]","full":"{\"ok\":{\"x\":{\"p\":1},\"y\":{\"q\":2},\"<<\":[{\"p\":1},{\"q\":2}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"map indent 4","text":"a:\n    b: 1","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"map indent mixed","text":"a:\n  b: 1\n   c: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 14 line 3 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map bad indent","text":"a: 1\n b: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 7 line 2 column 3\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map unindent","text":"a:\n    b: 1\n  c: 2","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 14 line 3 column 3\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map seq same indent","text":"a:\n- x\n- y\nb: 1","full":"{\"ok\":{\"a\":[\"x\",\"y\"],\"b\":1}}","simple":"{\"a\":[\"x\",\"y\"],\"b\":1}"}
+{"src":"q_full_hand.txt","label":"map seq indented","text":"a:\n  - x\n  - y","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_full_hand.txt","label":"map seq of maps","text":"a:\n  - b: 1\n    c: 2\n  - d: 3","full":"{\"ok\":{\"a\":[{\"b\":1,\"c\":2},{\"d\":3}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"map seq nested","text":"a:\n  - - x\n    - y","full":"{\"ok\":{\"a\":[[\"x\",\"y\"]]}}","simple":null}
+{"src":"q_full_hand.txt","label":"map seq empty items","text":"a:\n  -\n  - x\n  -","full":"{\"ok\":{\"a\":[null,\"x\",null]}}","simple":null}
+{"src":"q_full_hand.txt","label":"map seq dash eof","text":"a:\n  -","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_full_hand.txt","label":"map seq dash only after key","text":"a: -","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":"{\"a\":\"-\"}"}
+{"src":"q_full_hand.txt","label":"map seq inline dash","text":"a: - x","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map seq of null","text":"a:\n- ~\n- null","full":"{\"ok\":{\"a\":[null,null]}}","simple":null}
+{"src":"q_full_hand.txt","label":"map seq under seq","text":"- a","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"map colon no space","text":"a:b","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"map colon no space map","text":"a:b\nc: d","full":"{\"err\":\"mapping values are not allowed in this context at byte 5 line 2 column 2\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map colon in value","text":"a: b:c","full":"{\"ok\":{\"a\":\"b:c\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map colon space in value","text":"a: b: c","full":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map hash in value","text":"a: b#c","full":"{\"ok\":{\"a\":\"b#c\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map hash space value","text":"a: b #c","full":"{\"ok\":{\"a\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map empty key","text":": v","full":"{\"ok\":{\"\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map empty key quoted","text":"\"\": v","full":"{\"ok\":{\"\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map key space","text":"a b: c","full":"{\"ok\":{\"a b\":\"c\"}}","simple":"{\"a b\":\"c\"}"}
+{"src":"q_full_hand.txt","label":"map key tab space","text":"a b\t: c","full":"{\"ok\":{\"a b\":\"c\"}}","simple":"{\"a b\":\"c\"}"}
+{"src":"q_full_hand.txt","label":"map key trailing tab","text":"a\t: 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"map key trailing spaces","text":"a  : 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"map key unicode","text":"é한🙂: 1","full":"{\"ok\":{\"é한🙂\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"map explicit simple","text":"? a\n: b","full":"{\"ok\":{\"a\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map explicit no value","text":"? a","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"map explicit seq key","text":"? - a\n  - b\n: c","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map explicit map key","text":"? {a: 1}\n: c","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map explicit multi","text":"? a\n? b\n: c","full":"{\"ok\":{\"a\":null,\"b\":\"c\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map explicit null key","text":"?\n: v","full":"{\"ok\":{\"\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map explicit block key","text":"? |\n  multi\n  line\n: v","full":"{\"ok\":{\"multi\\nline\\n\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map key multiline plain","text":"a\n  b: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 5 line 2 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map key multiline quoted","text":"\"a\n  b\": 1","full":"{\"err\":\"invalid trailing content after double-quoted scalar at byte 7 line 2 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map flow seq key","text":"[a]: 1","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map flow map key","text":"{a: 1}: 1","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map flow key in flow","text":"{[a]: 1}","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map seq key inside flow","text":"{ [a, b]: 1 }","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map colon-first value","text":"a: :","full":"{\"err\":\"mapping values are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map colon-first value 2","text":"a: :b","full":"{\"ok\":{\"a\":\":b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map question value","text":"a: ?","full":"{\"err\":\"mapping keys are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map question value 2","text":"a: ? b","full":"{\"err\":\"mapping keys are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map question value 3","text":"a: ?b","full":"{\"ok\":{\"a\":\"?b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map dash value","text":"a: -","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":"{\"a\":\"-\"}"}
+{"src":"q_full_hand.txt","label":"map dash value 2","text":"a: -b","full":"{\"ok\":{\"a\":\"-b\"}}","simple":"{\"a\":\"-b\"}"}
+{"src":"q_full_hand.txt","label":"map dash val 3","text":"a: - b","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map star val","text":"a: *","full":"{\"err\":\"while scanning an anchor or alias, did not find expected alphabetic or numeric character at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map amp val","text":"a: &","full":"{\"err\":\"while scanning an anchor or alias, did not find expected alphabetic or numeric character at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map bang val","text":"a: !","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map pct val","text":"a: %x","full":"{\"err\":\"unexpected character: `%' at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map at val","text":"a: @x","full":"{\"err\":\"unexpected character: `@' at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map backtick val","text":"a: `x","full":"{\"err\":\"unexpected character: ``' at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map pipe text","text":"a: |x","full":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map gt text","text":"a: >x","full":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map brace text","text":"a: {x","full":"{\"err\":\"while parsing a flow mapping, did not find expected ',' or '}' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map bracket text","text":"a: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map comma val","text":"a: ,","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map close bracket val","text":"a: ]","full":"{\"err\":\"misplaced bracket at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map close brace val","text":"a: }","full":"{\"err\":\"misplaced bracket at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map quote start","text":"a: \"x","full":"{\"err\":\"while scanning a quoted scalar, found unexpected end of stream at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map apos start","text":"a: 'x","full":"{\"err\":\"while scanning a quoted scalar, found unexpected end of stream at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map quote mid","text":"a: x\"y","full":"{\"ok\":{\"a\":\"x\\\"y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map apos mid","text":"a: it's","full":"{\"ok\":{\"a\":\"it's\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map trailing after quoted","text":"a: \"x\" y","full":"{\"err\":\"invalid trailing content after double-quoted scalar at byte 7 line 1 column 8\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map trailing after flow","text":"a: [x] y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 7 line 1 column 8\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map trailing hash after quoted","text":"a: \"x\"#c","full":"{\"err\":\"comments must be separated from other tokens by whitespace at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map trailing comment after quoted","text":"a: \"x\" #c","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map hash start","text":"a: #c","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"map hash start2","text":"a:#c","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"map key hash","text":"#a: 1","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"map plain multi 2","text":"a: x\n  y","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map plain multi 3","text":"a: x\n  y\n  z","full":"{\"ok\":{\"a\":\"x y z\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map plain multi blank","text":"a: x\n\n  y","full":"{\"ok\":{\"a\":\"x\\ny\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map plain multi comment","text":"a: x\n  # c\n  y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 13 line 3 column 3\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map plain multi colon","text":"a: x\n  y: z","full":"{\"err\":\"mapping values are not allowed in this context at byte 8 line 2 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map plain multi dash","text":"a: x\n  - y","full":"{\"ok\":{\"a\":\"x - y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map plain next col0","text":"a: x\ny","full":"{\"err\":\"simple key expected at byte 6 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"map value next line","text":"a:\n  x","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map value next line num","text":"a:\n  1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"map value next line flow","text":"a:\n  [x]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"map value next line quoted","text":"a:\n  \"x\"","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"map value next line map","text":"a:\n  b: 1\n  c: 2","full":"{\"ok\":{\"a\":{\"b\":1,\"c\":2}}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq esc","text":"a: \"\\0\\a\\b\\t\\n\\v\\f\\r\\e\\ \\\"\\/\\\\\\N\\_\\L\\P\"","full":"{\"ok\":{\"a\":\"\\u0000\\u0007\\b\\t\\n\\u000b\\f\\r\\u001b \\\"/\\\\   \"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq x","text":"a: \"\\x41\\x00\\xff\"","full":"{\"ok\":{\"a\":\"A\\u0000ÿ\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq u","text":"a: \"\\u0041\\u00e9\\u2028\\uffff\\u0000\"","full":"{\"ok\":{\"a\":\"Aé ￿\\u0000\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq U","text":"a: \"\\U0001F600\\U00000041\"","full":"{\"ok\":{\"a\":\"😀A\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq surrogate pair","text":"a: \"\\ud83d\\ude00\"","full":"{\"err\":\"while parsing a quoted scalar, found invalid Unicode character escape code at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq lone high","text":"a: \"\\ud800\"","full":"{\"err\":\"while parsing a quoted scalar, found invalid Unicode character escape code at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq lone low","text":"a: \"\\udc00\"","full":"{\"err\":\"while parsing a quoted scalar, found invalid Unicode character escape code at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq U surrogate","text":"a: \"\\U0000D800\"","full":"{\"err\":\"while parsing a quoted scalar, found invalid Unicode character escape code at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq U too big","text":"a: \"\\U00110000\"","full":"{\"err\":\"while parsing a quoted scalar, found invalid Unicode character escape code at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq U max","text":"a: \"\\U0010FFFF\"","full":"{\"ok\":{\"a\":\"􏿿\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq bad esc","text":"a: \"\\q\"","full":"{\"err\":\"while parsing a quoted scalar, found unknown escape character at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq short x","text":"a: \"\\x4\"","full":"{\"err\":\"while parsing a quoted scalar, did not find expected hexadecimal number at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq short u","text":"a: \"\\u00\"","full":"{\"err\":\"while parsing a quoted scalar, did not find expected hexadecimal number at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq bad hex","text":"a: \"\\xZZ\"","full":"{\"err\":\"while parsing a quoted scalar, did not find expected hexadecimal number at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq trailing backslash","text":"a: \"x\\","full":"{\"err\":\"while parsing a quoted scalar, found unknown escape character at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq line cont","text":"a: \"x\\\n  y\"","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq multi","text":"a: \"x\n  y\"","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq multi blank","text":"a: \"x\n\n  y\"","full":"{\"ok\":{\"a\":\"x\\ny\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq multi trailing sp","text":"a: \"x  \n  y\"","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq tab","text":"a: \"x\ty\"","full":"{\"ok\":{\"a\":\"x\\ty\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq nul raw","text":"a: \"x\u0000y\"","full":"{\"err\":\"while scanning a quoted scalar, found unexpected end of stream at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq ctl raw","text":"a: \"x\u0001y\"","full":"{\"ok\":{\"a\":\"x\\u0001y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq del raw","text":"a: \"xy\"","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq nel raw","text":"a: \"xy\"","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq ls raw","text":"a: \"x y\"","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq bom raw","text":"a: \"x﻿y\"","full":"{\"ok\":{\"a\":\"x﻿y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq empty","text":"a: \"\"","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq ws","text":"a: \"  \"","full":"{\"ok\":{\"a\":\"  \"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq cr raw","text":"a: \"x\ry\"","full":"{\"ok\":{\"a\":\"x\\ry\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar dq crlf","text":"a: \"x\r\ny\"","full":"{\"err\":\"invalid indentation in quoted scalar at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar sq","text":"a: 'x y'","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar sq esc","text":"a: 'it''s'","full":"{\"ok\":{\"a\":\"it's\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar sq backslash","text":"a: 'a\\nb'","full":"{\"ok\":{\"a\":\"a\\\\nb\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar sq multi","text":"a: 'x\n  y'","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar sq empty","text":"a: ''","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar sq only quote","text":"a: ''''","full":"{\"ok\":{\"a\":\"'\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain nul","text":"a: x\u0000y","full":"{\"err\":\"found unprintable character at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain ctl","text":"a: x\u0001y","full":"{\"ok\":{\"a\":\"x\\u0001y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain ctl7","text":"a: x\u0007y","full":"{\"ok\":{\"a\":\"x\\u0007y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain del","text":"a: xy","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain c1","text":"a: xy","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain c1 80","text":"a: xy","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain ls","text":"a: x y","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain ps","text":"a: x y","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain nbsp","text":"a: x y","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain bom","text":"a: x﻿y","full":"{\"ok\":{\"a\":\"x﻿y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain bom lead","text":"a: ﻿x","full":"{\"ok\":{\"a\":\"﻿x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain fffe","text":"a: x￾y","full":"{\"ok\":{\"a\":\"x￾y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain ffff","text":"a: x￿y","full":"{\"ok\":{\"a\":\"x￿y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain nonchar","text":"a: x﷐y","full":"{\"ok\":{\"a\":\"x﷐y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain pua","text":"a: xy","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain pua f8ff","text":"a: xy","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain astral","text":"a: x😀y","full":"{\"ok\":{\"a\":\"x😀y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain astral pua","text":"a: x󰀀y","full":"{\"ok\":{\"a\":\"x󰀀y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain astral 10ffff","text":"a: x􏿿y","full":"{\"ok\":{\"a\":\"x􏿿y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain tab inside","text":"a: x\ty","full":"{\"ok\":{\"a\":\"x\\ty\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain vt","text":"a: x\u000by","full":"{\"ok\":{\"a\":\"x\\u000by\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain ff","text":"a: x\fy","full":"{\"ok\":{\"a\":\"x\\fy\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain cr alone","text":"a: x\ry","full":"{\"ok\":{\"a\":\"x\\ry\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain crlf","text":"a: x\r\ny: 1","full":"{\"ok\":{\"a\":\"x\",\"y\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain trailing cr","text":"a: x\r","full":"{\"ok\":{\"a\":\"x\\r\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain cr end line","text":"a: x\r\nb: y\r\n","full":"{\"ok\":{\"a\":\"x\",\"b\":\"y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar plain only cr sep","text":"a: x\rb: y","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar tilde str","text":"a: ~x","full":"{\"ok\":{\"a\":\"~x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar tilde dash","text":"a: ~~","full":"{\"ok\":{\"a\":\"~~\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block lit","text":"a: |\n  x\n  y","full":"{\"ok\":{\"a\":\"x\\ny\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block lit strip","text":"a: |-\n  x\n","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block lit keep","text":"a: |+\n  x\n\n","full":"{\"ok\":{\"a\":\"x\\n\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block lit keep eof","text":"a: |+\n  x\n\n\n","full":"{\"ok\":{\"a\":\"x\\n\\n\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block lit keep no nl","text":"a: |+\n  x","full":"{\"ok\":{\"a\":\"x\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block folded","text":"a: >\n  x\n  y\n\n  z","full":"{\"ok\":{\"a\":\"x y\\nz\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block folded more","text":"a: >\n  x\n    y\n  z","full":"{\"ok\":{\"a\":\"x\\n  y\\nz\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block folded strip","text":"a: >-\n  x\n  y\n","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block folded keep","text":"a: >+\n  x\n\n\n","full":"{\"ok\":{\"a\":\"x\\n\\n\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block indent ind","text":"a: |2\n    x\n   y","full":"{\"ok\":{\"a\":\"  x\\n y\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block indent ind2","text":"a: |1\n  x","full":"{\"ok\":{\"a\":\" x\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block leading blank","text":"a: |\n\n  x","full":"{\"ok\":{\"a\":\"\\nx\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block leading spaces","text":"a: |\n    x\n  y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 13 line 3 column 3\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block empty","text":"a: |\nb: 1","full":"{\"ok\":{\"a\":\"\",\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block empty eof","text":"a: |","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block empty keep","text":"a: |+\nb: 1","full":"{\"ok\":{\"a\":\"\",\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block comment header","text":"a: | # c\n  x","full":"{\"ok\":{\"a\":\"x\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block header junk","text":"a: |x\n  y","full":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block tab content","text":"a: |\n  x\ty","full":"{\"ok\":{\"a\":\"x\\ty\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block colon tab","text":"a: |\n  k:\tv","full":"{\"ok\":{\"a\":\"k:\\tv\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block cr","text":"a: |\r\n  x\r\n  y\r\n","full":"{\"ok\":{\"a\":\"x\\ny\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block crlf blanks","text":"a: |\r\n  x\r\n\r\n  y\r\n","full":"{\"ok\":{\"a\":\"x\\n\\ny\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block lone cr","text":"a: |\n  x\ry","full":"{\"ok\":{\"a\":\"x\\ry\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block bom","text":"a: |\n  x﻿y","full":"{\"ok\":{\"a\":\"x﻿y\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block seq item","text":"a:\n  - |\n    x\n  - y","full":"{\"ok\":{\"a\":[\"x\\n\",\"y\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block last no newline","text":"a: >\n  x","full":"{\"ok\":{\"a\":\"x\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block trailing ws line","text":"a: |\n  x\n   \n","full":"{\"ok\":{\"a\":\"x\\n \\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block nbsp line","text":"a: |\n  x\n \n  y","full":"{\"err\":\"simple key expect ':' at byte 14 line 4 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block less indented","text":"a: |\n   x\n  y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 12 line 3 column 3\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block deeper first","text":"a: |\n    x\n  y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 13 line 3 column 3\"}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block eof ws","text":"a: >+\n   ","full":"{\"ok\":{\"a\":\"\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"scalar block keep ws eof","text":"a: |+\n  x\n  ","full":"{\"ok\":{\"a\":\"x\\n\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom","text":"a: !x 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom empty","text":"a: !x","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom empty then key","text":"a: !x\nb: 1","full":"{\"ok\":{\"a\":\"\",\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom str","text":"a: !x foo","full":"{\"ok\":{\"a\":\"foo\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom quoted","text":"a: !x \"1\"","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom on map","text":"a: !x\n  b: 1","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom on seq","text":"a: !x\n  - 1","full":"{\"ok\":{\"a\":[1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom flow","text":"a: !x [1, 2]","full":"{\"ok\":{\"a\":[1,2]}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom key","text":"!x a: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag custom key num","text":"!x 1: a","full":"{\"ok\":{\"1\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bang alone","text":"a: ! 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bang alone empty","text":"a: !","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bang alone quoted","text":"a: ! \"1\"","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str int","text":"a: !!str 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str true","text":"a: !!str true","full":"{\"ok\":{\"a\":\"true\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str null","text":"a: !!str null","full":"{\"ok\":{\"a\":\"null\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str empty","text":"a: !!str","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str empty then key","text":"a: !!str\nb: 1","full":"{\"ok\":{\"a\":\"\",\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str tilde","text":"a: !!str ~","full":"{\"ok\":{\"a\":\"~\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str quoted","text":"a: !!str \"x\"","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag int 3","text":"a: !!int 3","full":"{\"ok\":{\"a\":3}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag int quoted","text":"a: !!int \"3\"","full":"{\"ok\":{\"a\":3}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag int abc","text":"a: !!int abc","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag int 0x","text":"a: !!int 0x1f","full":"{\"ok\":{\"a\":31}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag int 1.5","text":"a: !!int 1.5","full":"{\"ok\":{\"a\":1.5}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag int empty","text":"a: !!int","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag int neg","text":"a: !!int -7","full":"{\"ok\":{\"a\":-7}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag int big","text":"a: !!int 99999999999999999999","full":"{\"ok\":{\"a\":100000000000000000000}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag float 1","text":"a: !!float 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag float abc","text":"a: !!float abc","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag float inf","text":"a: !!float .inf","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag float quoted","text":"a: !!float \"1.5\"","full":"{\"ok\":{\"a\":1.5}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag float 1e3","text":"a: !!float 1e3","full":"{\"ok\":{\"a\":1000}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag float empty","text":"a: !!float","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bool true","text":"a: !!bool true","full":"{\"ok\":{\"a\":true}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bool yes","text":"a: !!bool yes","full":"{\"ok\":{\"a\":false}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bool quoted","text":"a: !!bool \"false\"","full":"{\"ok\":{\"a\":false}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bool 1","text":"a: !!bool 1","full":"{\"ok\":{\"a\":false}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bool False","text":"a: !!bool False","full":"{\"ok\":{\"a\":false}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag bool empty","text":"a: !!bool","full":"{\"ok\":{\"a\":false}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag null x","text":"a: !!null x","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag null empty","text":"a: !!null","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag null quoted","text":"a: !!null \"x\"","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag null tilde","text":"a: !!null ~","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag null null","text":"a: !!null null","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag binary","text":"a: !!binary aGVsbG8=","full":"{\"ok\":{\"a\":\"aGVsbG8=\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag timestamp","text":"a: !!timestamp 2026-01-01","full":"{\"ok\":{\"a\":\"2026-01-01\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag set","text":"a: !!set\n  ? x\n  ? y","full":"{\"ok\":{\"a\":{\"x\":null,\"y\":null}}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag omap","text":"a: !!omap\n  - x: 1","full":"{\"ok\":{\"a\":[{\"x\":1}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag seq","text":"a: !!seq [1]","full":"{\"ok\":{\"a\":[1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag map","text":"a: !!map {x: 1}","full":"{\"ok\":{\"a\":{\"x\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag map on scalar","text":"a: !!map x","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag seq on scalar","text":"a: !!seq x","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str on map","text":"a: !!str\n  b: 1","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag str on seq","text":"a: !!str [1]","full":"{\"ok\":{\"a\":[1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag unknown core","text":"a: !!foo 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag verbatim","text":"a: !<tag:yaml.org,2002:int> 3","full":"{\"ok\":{\"a\":3}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag verbatim str","text":"a: !<tag:yaml.org,2002:str> 3","full":"{\"ok\":{\"a\":\"3\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag verbatim custom","text":"a: !<x> 3","full":"{\"ok\":{\"a\":\"3\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag handle e","text":"%TAG !e! tag:example.com,2000:\n---\na: !e!foo 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag handle undefined","text":"a: !e!foo 1","full":"{\"err\":\"the handle wasn't declared at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag with anchor","text":"a: !x &y 1\nb: *y","full":"{\"ok\":{\"a\":\"1\",\"b\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag anchor then tag","text":"a: &y !x 1\nb: *y","full":"{\"ok\":{\"a\":\"1\",\"b\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tagged key str","text":"!!str 1: a","full":"{\"ok\":{\"1\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tagged key int","text":"!!int \"1\": a","full":"{\"ok\":{\"1\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tagged key null","text":"!!null : a","full":"{\"ok\":{\"\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tagged key bool","text":"!!bool yes: a","full":"{\"ok\":{\"false\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tagged key float","text":"!!float 1: a","full":"{\"ok\":{\"1\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tagged key empty","text":"!x : a","full":"{\"ok\":{\"\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag then newline value","text":"a: !x\n  foo","full":"{\"ok\":{\"a\":\"foo\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag int 0o","text":"a: !!int 0o17","full":"{\"ok\":{\"a\":15}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag int exp","text":"a: !!int 1e3","full":"{\"ok\":{\"a\":1000}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag float hex","text":"a: !!float 0x1f","full":"{\"ok\":{\"a\":31}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag bool TRUE","text":"a: !!bool TRUE","full":"{\"ok\":{\"a\":true}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag null Null","text":"a: !!null Null","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag int +5","text":"a: !!int +5","full":"{\"ok\":{\"a\":5}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag float 5.","text":"a: !!float 5.","full":"{\"ok\":{\"a\":5}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag float .5","text":"a: !!float .5","full":"{\"ok\":{\"a\":0.5}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag float nan","text":"a: !!float .nan","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag float -.inf","text":"a: !!float -.inf","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag int nbsp","text":"a: !!int \"3 \"","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag int spaces","text":"a: !!int \" 3 \"","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"tag tag float spaces","text":"a: !!float \" 1.5\"","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor basic","text":"a: &x 1\nb: *x","full":"{\"ok\":{\"a\":1,\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor map","text":"a: &x\n  k: 1\nb: *x","full":"{\"ok\":{\"a\":{\"k\":1},\"b\":{\"k\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor seq","text":"a: &x [1, 2]\nb: *x","full":"{\"ok\":{\"a\":[1,2],\"b\":[1,2]}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor undefined","text":"a: *x","full":"{\"err\":\"while parsing node, found unknown anchor at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor redefine","text":"a: &x 1\nb: &x 2\nc: *x","full":"{\"ok\":{\"a\":1,\"b\":2,\"c\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor before def","text":"a: *x\nb: &x 1","full":"{\"err\":\"while parsing node, found unknown anchor at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor self ref seq","text":"a: &x [*x]","full":"{\"err\":\"unresolved alias\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor self ref map","text":"a: &x {k: *x}","full":"{\"err\":\"unresolved alias\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor on key","text":"&k a: 1\nb: *k","full":"{\"ok\":{\"a\":1,\"b\":\"a\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias key","text":"a: &x k\n*x : v","full":"{\"ok\":{\"a\":\"k\",\"k\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias key num","text":"a: &x 1\n*x : v","full":"{\"ok\":{\"1\":\"v\",\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias key null","text":"a: &x ~\n*x : v","full":"{\"ok\":{\"a\":null,\"\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias key bool","text":"a: &x true\n*x : v","full":"{\"ok\":{\"a\":true,\"true\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias key map","text":"a: &x {b: 1}\n*x : v","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias key seq","text":"a: &x [1]\n*x : v","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias key empty","text":"a: &x\n*x : v","full":"{\"ok\":{\"a\":null,\"\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchored empty","text":"a: &x\nb: *x","full":"{\"ok\":{\"a\":null,\"b\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchored empty then","text":"a: &x\n  b: 1\nc: *x","full":"{\"ok\":{\"a\":{\"b\":1},\"c\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias in flow","text":"a: &x 1\nb: [*x, *x]","full":"{\"ok\":{\"a\":1,\"b\":[1,1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias in flow key","text":"a: &x k\nb: {*x : v}","full":"{\"ok\":{\"a\":\"k\",\"b\":{\"k\":\"v\"}}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias in explicit key","text":"a: &x k\n? *x\n: v","full":"{\"ok\":{\"a\":\"k\",\"k\":\"v\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor on seq item","text":"a:\n  - &x 1\n  - *x","full":"{\"ok\":{\"a\":[1,1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor name chars","text":"a: &x-1_é 1\nb: *x-1_é","full":"{\"ok\":{\"a\":1,\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor empty name","text":"a: & 1","full":"{\"err\":\"while scanning an anchor or alias, did not find expected alphabetic or numeric character at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias empty name","text":"a: &x 1\nb: *","full":"{\"err\":\"while scanning an anchor or alias, did not find expected alphabetic or numeric character at byte 11 line 2 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor comma","text":"a: &x, 1","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 5 line 1 column 6\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor in flow end","text":"a: [&x 1, *x]","full":"{\"ok\":{\"a\":[1,1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor flow close","text":"a: {k: &x 1}\nb: *x","full":"{\"ok\":{\"a\":{\"k\":1},\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias then colon","text":"a: &x 1\nb: *x: 1","full":"{\"err\":\"while parsing node, found unknown anchor at byte 11 line 2 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor and tag","text":"a: &x !!str 1\nb: *x","full":"{\"ok\":{\"a\":\"1\",\"b\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias to tagged str","text":"a: &x !!str 1\nb: *x","full":"{\"ok\":{\"a\":\"1\",\"b\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor anchor on root map","text":"&r\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias to ancestor","text":"a: &x\n  b: *x","full":"{\"err\":\"unresolved alias\"}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias value after key use","text":"k: &x v\nm:\n  *x : 1","full":"{\"ok\":{\"k\":\"v\",\"m\":{\"v\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"anchor alias deep copy","text":"a: &x {k: [1, 2]}\nb: *x\nc: *x","full":"{\"ok\":{\"a\":{\"k\":[1,2]},\"b\":{\"k\":[1,2]},\"c\":{\"k\":[1,2]}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq","text":"a: [1, 2, 3]","full":"{\"ok\":{\"a\":[1,2,3]}}","simple":"{\"a\":[1,2,3]}"}
+{"src":"q_full_hand.txt","label":"flow seq trailing comma","text":"a: [1, 2,]","full":"{\"ok\":{\"a\":[1,2]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq double comma","text":"a: [1,,2]","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq leading comma","text":"a: [,1]","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq only comma","text":"a: [,]","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq empty","text":"a: []","full":"{\"ok\":{\"a\":[]}}","simple":"{\"a\":[]}"}
+{"src":"q_full_hand.txt","label":"flow seq ws","text":"a: [ ]","full":"{\"ok\":{\"a\":[]}}","simple":"{\"a\":[]}"}
+{"src":"q_full_hand.txt","label":"flow seq nested","text":"a: [[1], [2, [3]]]","full":"{\"ok\":{\"a\":[[1],[2,[3]]]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq multi line","text":"a: [1,\n  2,\n  3]","full":"{\"ok\":{\"a\":[1,2,3]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq multi line col0","text":"a: [1,\n2]","full":"{\"err\":\"invalid indentation in flow construct at byte 7 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq close col0","text":"a: [1,\n]","full":"{\"ok\":{\"a\":[1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq comment","text":"a: [1, # c\n  2]","full":"{\"ok\":{\"a\":[1,2]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq single pair","text":"a: [x: 1]","full":"{\"ok\":{\"a\":[{\"x\":1}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq single pair empty","text":"a: [x: ]","full":"{\"ok\":{\"a\":[{\"x\":null}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq single pair nokey","text":"a: [: 1]","full":"{\"ok\":{\"a\":[{\"\":1}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq pair explicit","text":"a: [? x : 1]","full":"{\"ok\":{\"a\":[{\"x\":1}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq pair quoted","text":"a: [\"x\": 1]","full":"{\"ok\":{\"a\":[{\"x\":1}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq pair adjacent","text":"a: [\"x\":1]","full":"{\"ok\":{\"a\":[{\"x\":1}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq plain colon adj","text":"a: [x:1]","full":"{\"ok\":{\"a\":[\"x:1\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq plain url","text":"a: [http://x.y/z]","full":"{\"ok\":{\"a\":[\"http://x.y/z\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq plain url2","text":"a: [a:b, c]","full":"{\"ok\":{\"a\":[\"a:b\",\"c\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq plain hash","text":"a: [x#y]","full":"{\"ok\":{\"a\":[\"x#y\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq plain hash space","text":"a: [x #y]","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 9 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq scalars","text":"a: [~, null, true, 1, 1.5, x y, \"q\", 'r']","full":"{\"ok\":{\"a\":[null,null,true,1,1.5,\"x y\",\"q\",\"r\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq flow map","text":"a: [{b: 1}, {c: 2}]","full":"{\"ok\":{\"a\":[{\"b\":1},{\"c\":2}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq unterminated","text":"a: [1, 2","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 8 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq extra close","text":"a: [1]]","full":"{\"err\":\"misplaced bracket at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq mismatched","text":"a: [1}","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 5 line 1 column 6\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow seq in seq unterminated","text":"a: [[1]","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 7 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map","text":"a: {b: 1, c: 2}","full":"{\"ok\":{\"a\":{\"b\":1,\"c\":2}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map trailing comma","text":"a: {b: 1,}","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map no value","text":"a: {b}","full":"{\"ok\":{\"a\":{\"b\":null}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map no value two","text":"a: {b, c}","full":"{\"ok\":{\"a\":{\"b\":null,\"c\":null}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map empty value","text":"a: {b: }","full":"{\"ok\":{\"a\":{\"b\":null}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map empty key","text":"a: {: 1}","full":"{\"ok\":{\"a\":{\"\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map empty","text":"a: {}","full":"{\"ok\":{\"a\":{}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map ws","text":"a: { }","full":"{\"ok\":{\"a\":{}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map nested","text":"a: {b: {c: 1}}","full":"{\"ok\":{\"a\":{\"b\":{\"c\":1}}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map dup","text":"a: {b: 1, b: 2}","full":"{\"ok\":{\"a\":{\"b\":2}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key quoted","text":"a: {\"b\": 1}","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key adj","text":"a: {\"b\":1}","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key plain adj","text":"a: {b:1}","full":"{\"ok\":{\"a\":{\"b:1\":null}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key plain adj 2","text":"a: {b:1, c:2}","full":"{\"ok\":{\"a\":{\"b:1\":null,\"c:2\":null}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map seq val","text":"a: {b: [1, 2]}","full":"{\"ok\":{\"a\":{\"b\":[1,2]}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map multi line","text":"a: {b: 1,\n  c: 2}","full":"{\"ok\":{\"a\":{\"b\":1,\"c\":2}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map unterminated","text":"a: {b: 1","full":"{\"err\":\"while parsing a flow mapping, did not find expected ',' or '}' at byte 8 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map unterminated eof nl","text":"a: {b: 1\n","full":"{\"err\":\"while parsing a flow mapping, did not find expected ',' or '}' at byte 9 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map colon only","text":"a: {:}","full":"{\"ok\":{\"a\":{\"\":null}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map question","text":"a: {? b : 1}","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map question no val","text":"a: {? b}","full":"{\"ok\":{\"a\":{\"b\":null}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key null","text":"a: {~: 1}","full":"{\"ok\":{\"a\":{\"\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key num","text":"a: {1: x}","full":"{\"ok\":{\"a\":{\"1\":\"x\"}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key true","text":"a: {true: x}","full":"{\"ok\":{\"a\":{\"true\":\"x\"}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key seq","text":"a: {[1]: x}","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow map key map","text":"a: {{b: 1}: x}","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow dash","text":"a: [-]","full":"{\"err\":\"plain scalar cannot start with '-' followed by ,[]{} at byte 4 line 1 column 5\"}","simple":"{\"a\":[\"-\"]}"}
+{"src":"q_full_hand.txt","label":"flow flow dash x","text":"a: [- x]","full":"{\"err\":\"\\\"-\\\" is only valid inside a block at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow dash dash","text":"a: [-x]","full":"{\"ok\":{\"a\":[\"-x\"]}}","simple":"{\"a\":[\"-x\"]}"}
+{"src":"q_full_hand.txt","label":"flow flow at","text":"a: [@x]","full":"{\"err\":\"unexpected character: `@' at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow backtick","text":"a: [`x]","full":"{\"err\":\"unexpected character: ``' at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow pct","text":"a: [%x]","full":"{\"err\":\"unexpected character: `%' at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow star","text":"a: [*x]","full":"{\"err\":\"while parsing node, found unknown anchor at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow bang","text":"a: [!x]","full":"{\"ok\":{\"a\":[\"\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow tag","text":"a: [!!str 1, !x 2]","full":"{\"ok\":{\"a\":[\"1\",\"2\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow anchor","text":"a: [&x 1]","full":"{\"ok\":{\"a\":[1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow quote","text":"a: [\"x\" y]","full":"{\"err\":\"invalid trailing content after double-quoted scalar at byte 8 line 1 column 9\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow multiline plain","text":"a: [x\n  y]","full":"{\"ok\":{\"a\":[\"x y\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow multiline plain 2","text":"a: [x\n  y, z]","full":"{\"ok\":{\"a\":[\"x y\",\"z\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow tab","text":"a: [\tx]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"flow flow tab after comma","text":"a: [x,\ty]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_full_hand.txt","label":"flow flow tab before close","text":"a: [x\t]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"flow flow colon tab","text":"a: {b:\t1}","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow colon tab seq","text":"a: [b:\t1]","full":"{\"ok\":{\"a\":[{\"b\":1}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow key colon tab quoted","text":"a: {\"b\":\t1}","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow in key","text":"[a, b]: 1","full":"{\"err\":\"collection used as a key\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow root flow indent","text":"a:\n  [1,\n  2]","full":"{\"ok\":{\"a\":[1,2]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow then text","text":"a: [1] x","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 7 line 1 column 8\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow then comment","text":"a: [1] # c","full":"{\"ok\":{\"a\":[1]}}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow then colon","text":"a: [1]: x","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow key colon","text":"{a: 1}\n: x","full":"{\"err\":\"did not find expected <document start> at byte 7 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"flow flow doc end","text":"[a, b]\n...","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"ws crlf","text":"a: 1\r\nb: 2\r\n","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws crlf no final","text":"a: 1\r\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws crlf list","text":"a:\r\n  - x\r\n  - y\r\n","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws crlf block","text":"a: |\r\n  x\r\n  y\r\nb: 1\r\n","full":"{\"ok\":{\"a\":\"x\\ny\\n\",\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws crlf dq multi","text":"a: \"x\r\n  y\"\r\n","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws crlf plain multi","text":"a: x\r\n  y\r\n","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws crlf comment","text":"a: 1 # c\r\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr sep","text":"a: 1\rb: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr end","text":"a: 1\r","full":"{\"ok\":{\"a\":\"1\\r\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr end 2","text":"a: 1\r\r","full":"{\"ok\":{\"a\":\"1\\r\\r\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr in sq","text":"a: 'x\ry'","full":"{\"ok\":{\"a\":\"x\\ry\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr in key","text":"a\rb: 1","full":"{\"ok\":{\"a\\rb\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr blank","text":"a: 1\n\r\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_full_hand.txt","label":"ws lone cr then nl","text":"a: 1\r\n\rb: 2","full":"{\"ok\":{\"a\":1,\"\\rb\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lf cr","text":"a: 1\n\rb: 2","full":"{\"ok\":{\"a\":1,\"\\rb\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr in comment","text":"a: 1 # c\rd","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr in comment2","text":"# c\ra: 1","full":"{\"ok\":{}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws lone cr after colon","text":"a:\rb","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"ws cr in flow","text":"a: [1,\r2]","full":"{\"ok\":{\"a\":[1,\"\\r2\"]}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws cr in flow 2","text":"a: [1,\r\n2]","full":"{\"err\":\"invalid indentation in flow construct at byte 8 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws cr before colon","text":"a\r: 1","full":"{\"ok\":{\"a\\r\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws cr value start","text":"a: \rb","full":"{\"ok\":{\"a\":\"\\rb\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws cr in block hdr","text":"a: |\r  x","full":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom lead","text":"﻿a: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom lead twice","text":"﻿﻿a: 1","full":"{\"ok\":{\"﻿a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom thrice","text":"﻿﻿﻿a: 1","full":"{\"ok\":{\"﻿﻿a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom after nl","text":"a: 1\n﻿b: 2","full":"{\"ok\":{\"a\":1,\"﻿b\":2}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom after doc start","text":"---\n﻿a: 1","full":"{\"ok\":{\"﻿a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom same line doc start","text":"--- ﻿a: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom in key","text":"a﻿b: 1","full":"{\"ok\":{\"a﻿b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom key end","text":"a﻿: 1","full":"{\"ok\":{\"a﻿\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom value","text":"a: ﻿","full":"{\"ok\":{\"a\":\"﻿\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom indent","text":"a:\n  ﻿b: 1","full":"{\"ok\":{\"a\":{\"﻿b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom comment","text":"# c\n﻿a: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom in comment","text":"a: 1 # ﻿","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom after dots","text":"a: 1\n...\n﻿b: 2","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom second doc","text":"a: 1\n---\n﻿b: 2","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom before dashes second","text":"a: 1\n﻿---\nb: 2","full":"{\"err\":\"simple key expect ':' at byte 10 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom only after nl","text":"\n﻿a: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws bom flow","text":"a: [﻿1]","full":"{\"ok\":{\"a\":[\"﻿1\"]}}","simple":"{\"a\":[1]}"}
+{"src":"q_full_hand.txt","label":"ws bom in dq","text":"a: \"﻿\"","full":"{\"ok\":{\"a\":\"﻿\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab after colon","text":"a:\tb","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_full_hand.txt","label":"ws tab tab after colon","text":"a:\t\tb","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_full_hand.txt","label":"ws tab space after colon","text":"a:\t b","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_full_hand.txt","label":"ws space tab after colon","text":"a: \tb","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_full_hand.txt","label":"ws tab colon end","text":"a:\t","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_full_hand.txt","label":"ws tab colon nl","text":"a:\t\nb: 1","full":"{\"ok\":{\"a\":null,\"b\":1}}","simple":"{\"a\":null,\"b\":1}"}
+{"src":"q_full_hand.txt","label":"ws tab colon seq","text":"a:\t- x","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon seq nl","text":"a:\t\n  - x","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"ws tab colon dq","text":"a:\t\"x\"","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon sq","text":"a:\t'x'","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon flow","text":"a:\t[x]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"ws tab colon flowmap","text":"a:\t{x: 1}","full":"{\"ok\":{\"a\":{\"x\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon block","text":"a:\t|\n  x","full":"{\"ok\":{\"a\":\"x\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon comment","text":"a:\t# c","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon anchor","text":"a:\t&x 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon alias","text":"a: &x 1\nb:\t*x","full":"{\"ok\":{\"a\":1,\"b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon tag","text":"a:\t!!str 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon explicit","text":"? a\n:\tb","full":"{\"ok\":{\"a\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon nested","text":"a:\n  b:\tc","full":"{\"ok\":{\"a\":{\"b\":\"c\"}}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon key tab","text":"a\t:\tb","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_full_hand.txt","label":"ws tab colon in dq","text":"a: \"x:\ty\"","full":"{\"ok\":{\"a\":\"x:\\ty\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon in sq","text":"a: 'x:\ty'","full":"{\"ok\":{\"a\":\"x:\\ty\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon in plain","text":"a: x:\ty","full":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon in comment","text":"a: 1 # x:\ty","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon in block","text":"a: |\n  x:\ty","full":"{\"ok\":{\"a\":\"x:\\ty\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon in block folded","text":"a: >\n  x:\ty","full":"{\"ok\":{\"a\":\"x:\\ty\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon in key","text":"a:\tb: c","full":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon mapkey","text":"a:\tb:\tc","full":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon dq key","text":"\"a\":\tb","full":"{\"ok\":{\"a\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon dq key adj","text":"\"a\":\tb\nc:\td","full":"{\"ok\":{\"a\":\"b\",\"c\":\"d\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon seq item map","text":"- a:\tb","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon seq in map","text":"x:\n  - a:\tb\n    c:\td","full":"{\"ok\":{\"x\":[{\"a\":\"b\",\"c\":\"d\"}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon alias key","text":"k: &x v\n*x :\t1","full":"{\"ok\":{\"k\":\"v\",\"v\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon many","text":"a:\tb\nc:\td\ne:\tf","full":"{\"ok\":{\"a\":\"b\",\"c\":\"d\",\"e\":\"f\"}}","simple":"{\"a\":\"b\",\"c\":\"d\",\"e\":\"f\"}"}
+{"src":"q_full_hand.txt","label":"ws tab colon mixed err","text":"a:\tb\nc: [1","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 10 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon err position","text":"x:\ty\nz: [1","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 10 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon err position2","text":"x:\t\ty\nz: [1","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 11 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab colon err multibyte","text":"é:\ty\nz: [1","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 10 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab only indent","text":"\ta: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab space indent","text":" \ta: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab indent nested","text":"a:\n\tb: 1","full":"{\"err\":\"tabs disallowed within this context (block indentation) at byte 4 line 2 column 2\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab indent seq","text":"a:\n\t- x","full":"{\"err\":\"tabs disallowed within this context (block indentation) at byte 4 line 2 column 2\"}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"ws tab indent seq 2","text":"a:\n  \t- x","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"ws tab indent after seq","text":"a:\n  - x\n\t- y","full":"{\"err\":\"while scanning a plain scalar, found a tab at byte 7 line 2 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab in blank line","text":"a: 1\n\t\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_full_hand.txt","label":"ws tab in blank line 2","text":"a:\n  b: 1\n\t\n  c: 2","full":"{\"ok\":{\"a\":{\"b\":1,\"c\":2}}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab trailing","text":"a: 1\t","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"ws tab before comment","text":"a: 1\t# c","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab in plain","text":"a: x\ty","full":"{\"ok\":{\"a\":\"x\\ty\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab in plain multi","text":"a: x\n  \ty","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab after dash","text":"a:\n  -\tx","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"ws tab after dash map","text":"a:\n  -\tb: 1","full":"{\"ok\":{\"a\":[{\"b\":1}]}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab seq top","text":"-\tx","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab in key","text":"a\tb: 1","full":"{\"ok\":{\"a\\tb\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab before key","text":"a: 1\n\tb: 2","full":"{\"err\":\"while scanning a plain scalar, found a tab at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab in flow","text":"a: {b:\t1}","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab after q","text":"?\ta\n: b","full":"{\"err\":\"expected whitespace at byte 1 line 1 column 2\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab doc start","text":"---\ta: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 5 line 1 column 6\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab doc start 2","text":"--- \ta: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab before dashes","text":"\t---\na: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 2 column 2\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab after dashes only","text":"---\t\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws tab after dots","text":"a: 1\n...\t\n","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws nbsp indent","text":" a: 1","full":"{\"ok\":{\" a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws nbsp after colon","text":"a: b","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_full_hand.txt","label":"ws nbsp key","text":"a b: 1","full":"{\"ok\":{\"a b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws nbsp line","text":"a: 1\n \nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_full_hand.txt","label":"ws ls line","text":"a: 1\n \nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_full_hand.txt","label":"ws nel line","text":"a: 1\n\nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws ff line","text":"a: 1\n\f\nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_full_hand.txt","label":"ws vt line","text":"a: 1\n\u000b\nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_full_hand.txt","label":"ws feff line","text":"a: 1\n﻿\nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_full_hand.txt","label":"ws nbsp trailing line","text":"a: 1\n ","full":"{\"err\":\"simple key expected at byte 6 line 3 column 1\"}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"ws ls trailing","text":"a: 1\n ","full":"{\"err\":\"simple key expected at byte 6 line 3 column 1\"}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"ws nel in key","text":"ab: 1","full":"{\"ok\":{\"ab\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws ls in key","text":"a b: 1","full":"{\"ok\":{\"a b\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"ws nel end of line","text":"a: 1b: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws ls end of line","text":"a: 1 b: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws ps end of line","text":"a: 1 b: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"ws trailing spaces nl","text":"a: 1   \n","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"ws space before colon","text":"a : 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"ws spaces before colon","text":"a    : 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_full_hand.txt","label":"ws space after dash","text":"a:\n  -   x","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"err unclosed dq","text":"a: \"x","full":"{\"err\":\"while scanning a quoted scalar, found unexpected end of stream at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err unclosed sq","text":"a: 'x","full":"{\"err\":\"while scanning a quoted scalar, found unexpected end of stream at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err unclosed flow","text":"a: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err bad map","text":"a: b: c","full":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err bad indent","text":"a: 1\n  b: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 8 line 2 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err unicode err pos","text":"é: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err unicode err pos 2","text":"한글: 1\nz: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 11 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err emoji err pos","text":"🙂: 1\nz: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 10 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err err pos line2","text":"a: 1\nb: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 10 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err err pos crlf","text":"a: 1\r\nb: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 11 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err err pos lone cr","text":"a: 1\rb: [x","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err err pos bom","text":"﻿a: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err err pos tab","text":"a:\tb\nc: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 10 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err multi doc 3","text":"a: 1\n---\nb: 2\n---\nc: 3","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err dup anchors undefined","text":"a: *b","full":"{\"err\":\"while parsing node, found unknown anchor at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err dq invalid","text":"a: \"\\z\"","full":"{\"err\":\"while parsing a quoted scalar, found unknown escape character at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err stray dash","text":"a: 1\n- b","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 7 line 2 column 3\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err stray colon","text":"a: 1\n: b","full":"{\"ok\":{\"a\":1,\"\":\"b\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"err stray bracket","text":"a: 1\n]","full":"{\"err\":\"misplaced bracket at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err stray brace","text":"a: 1\n}","full":"{\"err\":\"misplaced bracket at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err stray comma","text":"a: 1\n, b","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err stray pipe","text":"a: 1\n|","full":"{\"err\":\"simple key expected at byte 6 line 3 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err block scalar err","text":"a: |\n x\n y\n z: [1","full":"{\"ok\":{\"a\":\"x\\ny\\nz: [1\\n\"}}","simple":null}
+{"src":"q_full_hand.txt","label":"err tab err","text":"a:\n\t- x","full":"{\"err\":\"tabs disallowed within this context (block indentation) at byte 4 line 2 column 2\"}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_full_hand.txt","label":"err directive err","text":"%YAML\n---\na: 1","full":"{\"err\":\"while scanning a YAML directive, did not find expected version number at byte 0 line 1 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err directive double","text":"%YAML 1.2\n%YAML 1.2\n---\na: 1","full":"{\"err\":\"duplicate version directive at byte 10 line 2 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err directive bad version","text":"%YAML 2.0\n---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_full_hand.txt","label":"err reserved","text":"a: @b","full":"{\"err\":\"unexpected character: `@' at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err reserved2","text":"a: `b","full":"{\"err\":\"unexpected character: ``' at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err quote key unterminated","text":"\"a: 1","full":"{\"err\":\"while scanning a quoted scalar, found unexpected end of stream at byte 0 line 1 column 1\"}","simple":null}
+{"src":"q_full_hand.txt","label":"err err only message","text":"[","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 1 line 2 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"empty","text":"","full":"{\"ok\":{}}","simple":"{}"}
+{"src":"q_simple_hand.txt","label":"spaces","text":"   ","full":"{\"ok\":{}}","simple":"{}"}
+{"src":"q_simple_hand.txt","label":"one key","text":"a: 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand.txt","label":"key no value","text":"a:","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_simple_hand.txt","label":"key trailing space no value","text":"a: ","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_simple_hand.txt","label":"two keys","text":"a: 1\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_simple_hand.txt","label":"key null word","text":"a: null","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_simple_hand.txt","label":"key tilde","text":"a: ~","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_simple_hand.txt","label":"key Null","text":"a: Null","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_simple_hand.txt","label":"key NULL","text":"a: NULL","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_simple_hand.txt","label":"bool true","text":"a: true","full":"{\"ok\":{\"a\":true}}","simple":"{\"a\":true}"}
+{"src":"q_simple_hand.txt","label":"bool True","text":"a: True","full":"{\"ok\":{\"a\":true}}","simple":"{\"a\":true}"}
+{"src":"q_simple_hand.txt","label":"bool TRUE","text":"a: TRUE","full":"{\"ok\":{\"a\":true}}","simple":"{\"a\":true}"}
+{"src":"q_simple_hand.txt","label":"bool tRUE","text":"a: tRUE","full":"{\"ok\":{\"a\":\"tRUE\"}}","simple":"{\"a\":\"tRUE\"}"}
+{"src":"q_simple_hand.txt","label":"bool yes","text":"a: yes","full":"{\"ok\":{\"a\":\"yes\"}}","simple":"{\"a\":\"yes\"}"}
+{"src":"q_simple_hand.txt","label":"bool false","text":"a: False","full":"{\"ok\":{\"a\":false}}","simple":"{\"a\":false}"}
+{"src":"q_simple_hand.txt","label":"on","text":"a: on","full":"{\"ok\":{\"a\":\"on\"}}","simple":"{\"a\":\"on\"}"}
+{"src":"q_simple_hand.txt","label":"int","text":"a: 12","full":"{\"ok\":{\"a\":12}}","simple":"{\"a\":12}"}
+{"src":"q_simple_hand.txt","label":"neg int","text":"a: -12","full":"{\"ok\":{\"a\":-12}}","simple":"{\"a\":-12}"}
+{"src":"q_simple_hand.txt","label":"plus int","text":"a: +12","full":"{\"ok\":{\"a\":12}}","simple":"{\"a\":12}"}
+{"src":"q_simple_hand.txt","label":"float","text":"a: 1.5","full":"{\"ok\":{\"a\":1.5}}","simple":"{\"a\":1.5}"}
+{"src":"q_simple_hand.txt","label":"exp","text":"a: 1e3","full":"{\"ok\":{\"a\":1000}}","simple":"{\"a\":1000}"}
+{"src":"q_simple_hand.txt","label":"hex","text":"a: 0x1f","full":"{\"ok\":{\"a\":31}}","simple":null}
+{"src":"q_simple_hand.txt","label":"oct","text":"a: 0o17","full":"{\"ok\":{\"a\":15}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inf","text":"a: .inf","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_simple_hand.txt","label":"nan","text":"a: .nan","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_simple_hand.txt","label":"huge","text":"a: 99999999999999999999999","full":"{\"ok\":{\"a\":1e+23}}","simple":"{\"a\":1e+23}"}
+{"src":"q_simple_hand.txt","label":"date","text":"a: 2026-01-02","full":"{\"ok\":{\"a\":\"2026-01-02\"}}","simple":"{\"a\":\"2026-01-02\"}"}
+{"src":"q_simple_hand.txt","label":"time","text":"a: 12:30:00","full":"{\"ok\":{\"a\":\"12:30:00\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"leading zero","text":"a: 007","full":"{\"ok\":{\"a\":7}}","simple":"{\"a\":7}"}
+{"src":"q_simple_hand.txt","label":"plain string","text":"a: hello world","full":"{\"ok\":{\"a\":\"hello world\"}}","simple":"{\"a\":\"hello world\"}"}
+{"src":"q_simple_hand.txt","label":"string with colon","text":"a: x:y","full":"{\"ok\":{\"a\":\"x:y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"string colon space","text":"a: x: y","full":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"string hash","text":"a: x#y","full":"{\"ok\":{\"a\":\"x#y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"string space hash","text":"a: x #y","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"trailing comment","text":"a: 1 # c","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"comment only value","text":"a: # c","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_simple_hand.txt","label":"comment line","text":"# c\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"comment mid","text":"a: 1\n# c\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"comment indented","text":"a: 1\n  # c\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"blank lines","text":"a: 1\n\n\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_simple_hand.txt","label":"blank line with spaces","text":"a: 1\n   \nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_simple_hand.txt","label":"trailing newline","text":"a: 1\n","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand.txt","label":"two trailing newlines","text":"a: 1\n\n","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand.txt","label":"crlf","text":"a: 1\r\nb: 2\r\n","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"crlf no final","text":"a: 1\r\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"lone cr","text":"a: 1\rb: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"cr in value","text":"a: x\ry","full":"{\"ok\":{\"a\":\"x\\ry\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"single quoted","text":"a: 'x y'","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"single quoted escaped","text":"a: 'it''s'","full":"{\"ok\":{\"a\":\"it's\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"double quoted","text":"a: \"x y\"","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"double escape","text":"a: \"x\\ny\"","full":"{\"ok\":{\"a\":\"x\\ny\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"double unicode","text":"a: \"\\u00e9\"","full":"{\"ok\":{\"a\":\"é\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"quoted number","text":"a: \"12\"","full":"{\"ok\":{\"a\":\"12\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"quoted empty","text":"a: \"\"","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"single empty","text":"a: ''","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"quoted trailing text","text":"a: \"x\" y","full":"{\"err\":\"invalid trailing content after double-quoted scalar at byte 7 line 1 column 8\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"quoted with comment","text":"a: \"x\" # c","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list","text":"a: [x, y]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand.txt","label":"inline list nums","text":"a: [1, 2, 3]","full":"{\"ok\":{\"a\":[1,2,3]}}","simple":"{\"a\":[1,2,3]}"}
+{"src":"q_simple_hand.txt","label":"inline list empty","text":"a: []","full":"{\"ok\":{\"a\":[]}}","simple":"{\"a\":[]}"}
+{"src":"q_simple_hand.txt","label":"inline list no space","text":"a: [x,y]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand.txt","label":"inline list trailing comma","text":"a: [x, y,]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list quoted","text":"a: [\"x\", 'y']","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list nested","text":"a: [[1], [2]]","full":"{\"ok\":{\"a\":[[1],[2]]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list with map","text":"a: [{b: 1}]","full":"{\"ok\":{\"a\":[{\"b\":1}]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list newline","text":"a: [x,\n  y]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list null","text":"a: [~, null, true]","full":"{\"ok\":{\"a\":[null,null,true]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list spaces","text":"a: [ x , y ]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand.txt","label":"inline list inner colon","text":"a: [x: 1]","full":"{\"ok\":{\"a\":[{\"x\":1}]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list ws item","text":"a: [x y, z]","full":"{\"ok\":{\"a\":[\"x y\",\"z\"]}}","simple":"{\"a\":[\"x y\",\"z\"]}"}
+{"src":"q_simple_hand.txt","label":"inline list hash","text":"a: [x#y]","full":"{\"ok\":{\"a\":[\"x#y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list comment","text":"a: [x, y] # c","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list unterminated","text":"a: [x, y","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 8 line 2 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list empty item","text":"a: [x,,y]","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 6 line 1 column 7\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline list quoted comma","text":"a: [\"x,y\", z]","full":"{\"ok\":{\"a\":[\"x,y\",\"z\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline map","text":"a: {b: 1}","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_simple_hand.txt","label":"inline map empty","text":"a: {}","full":"{\"ok\":{\"a\":{}}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list","text":"a:\n  - x\n  - y","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand.txt","label":"block list col0","text":"a:\n- x\n- y","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand.txt","label":"block list nums","text":"a:\n  - 1\n  - 2","full":"{\"ok\":{\"a\":[1,2]}}","simple":"{\"a\":[1,2]}"}
+{"src":"q_simple_hand.txt","label":"block list empty item","text":"a:\n  - \n  - y","full":"{\"ok\":{\"a\":[null,\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list dash only","text":"a:\n  -\n  - y","full":"{\"ok\":{\"a\":[null,\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list null","text":"a:\n  - ~","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list quoted","text":"a:\n  - \"x\"\n  - 'y'","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list comment","text":"a:\n  - x # c\n  - y","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list nested","text":"a:\n  - - x","full":"{\"ok\":{\"a\":[[\"x\"]]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list map item","text":"a:\n  - b: 1","full":"{\"ok\":{\"a\":[{\"b\":1}]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list odd indent","text":"a:\n  - x\n   - y","full":"{\"ok\":{\"a\":[\"x - y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list mixed indent","text":"a:\n  - x\n    - y","full":"{\"ok\":{\"a\":[\"x - y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block list 4 indent","text":"a:\n    - x\n    - y","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand.txt","label":"block list then key","text":"a:\n  - x\nb: 1","full":"{\"ok\":{\"a\":[\"x\"],\"b\":1}}","simple":"{\"a\":[\"x\"],\"b\":1}"}
+{"src":"q_simple_hand.txt","label":"block list then key col0 items","text":"a:\n- x\nb: 1","full":"{\"ok\":{\"a\":[\"x\"],\"b\":1}}","simple":"{\"a\":[\"x\"],\"b\":1}"}
+{"src":"q_simple_hand.txt","label":"block list blank between","text":"a:\n  - x\n\n  - y","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand.txt","label":"block list comment between","text":"a:\n  - x\n  # c\n  - y","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"list with flow item","text":"a:\n  - [x]","full":"{\"ok\":{\"a\":[[\"x\"]]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"list item colon","text":"a:\n  - x: y","full":"{\"ok\":{\"a\":[{\"x\":\"y\"}]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"list item hash","text":"a:\n  - x#y","full":"{\"ok\":{\"a\":[\"x#y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"list item multi word","text":"a:\n  - hello world","full":"{\"ok\":{\"a\":[\"hello world\"]}}","simple":"{\"a\":[\"hello world\"]}"}
+{"src":"q_simple_hand.txt","label":"block list tab","text":"a:\n\t- x","full":"{\"err\":\"tabs disallowed within this context (block indentation) at byte 4 line 2 column 2\"}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand.txt","label":"dash no space","text":"a:\n  -x","full":"{\"ok\":{\"a\":\"-x\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"nested map","text":"a:\n  b: 1","full":"{\"ok\":{\"a\":{\"b\":1}}}","simple":null}
+{"src":"q_simple_hand.txt","label":"nested map 2","text":"a:\n  b:\n    c: 1","full":"{\"ok\":{\"a\":{\"b\":{\"c\":1}}}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key with value then indented","text":"a: 1\n  b: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 8 line 2 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"indented first key","text":"  a: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"indented two keys","text":"  a: 1\n  b: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"indented unequal","text":"  a: 1\nb: 2","full":"{\"err\":\"did not find expected <document start> at byte 7 line 2 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"quoted key","text":"\"a\": 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"single quoted key","text":"'a': 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key spaces","text":"key with spaces: v","full":"{\"ok\":{\"key with spaces\":\"v\"}}","simple":"{\"key with spaces\":\"v\"}"}
+{"src":"q_simple_hand.txt","label":"key trailing space","text":"a : 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand.txt","label":"key two spaces","text":"a  : 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand.txt","label":"key tab before colon","text":"a\t: 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand.txt","label":"colon no space","text":"a:b","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_simple_hand.txt","label":"colon no space then key","text":"a:b\nc: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 5 line 2 column 2\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key with dash","text":"a-b: 1","full":"{\"ok\":{\"a-b\":1}}","simple":"{\"a-b\":1}"}
+{"src":"q_simple_hand.txt","label":"key with dot","text":"a.b: 1","full":"{\"ok\":{\"a.b\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key unicode","text":"한글: 1","full":"{\"ok\":{\"한글\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key emoji","text":"🙂: 1","full":"{\"ok\":{\"🙂\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key numeric","text":"1: a","full":"{\"ok\":{\"1\":\"a\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key numeric order","text":"10: a\n2: b","full":"{\"ok\":{\"2\":\"b\",\"10\":\"a\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key true","text":"true: 1","full":"{\"ok\":{\"true\":1}}","simple":"{\"true\":1}"}
+{"src":"q_simple_hand.txt","label":"key null","text":"null: 1","full":"{\"ok\":{\"\":1}}","simple":"{\"null\":1}"}
+{"src":"q_simple_hand.txt","label":"key tilde","text":"~: 1","full":"{\"ok\":{\"\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key Null","text":"Null: 1","full":"{\"ok\":{\"\":1}}","simple":"{\"Null\":1}"}
+{"src":"q_simple_hand.txt","label":"key empty","text":": 1","full":"{\"ok\":{\"\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key question","text":"? a\n: b","full":"{\"ok\":{\"a\":\"b\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key star","text":"*a: 1","full":"{\"err\":\"while parsing node, found unknown anchor at byte 0 line 1 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key amp","text":"&a: 1","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_simple_hand.txt","label":"key bang","text":"!a: 1","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_simple_hand.txt","label":"key at","text":"@a: 1","full":"{\"err\":\"unexpected character: `@' at byte 0 line 1 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key pct","text":"%a: 1","full":"{\"err\":\"did not find expected <document start> at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key hash","text":"#a: 1","full":"{\"ok\":{}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key dash","text":"- a: 1","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_simple_hand.txt","label":"key bracket","text":"[a: 1","full":"{\"err\":\"while parsing a flow mapping, did not find expected ',' or '}' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key brace","text":"{a: 1","full":"{\"err\":\"while parsing a flow mapping, did not find expected ',' or '}' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key pipe","text":"|a: 1","full":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 0 line 1 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key gt","text":">a: 1","full":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 0 line 1 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key backtick","text":"`a: 1","full":"{\"err\":\"unexpected character: ``' at byte 0 line 1 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"key leading space after dash","text":"-a: 1","full":"{\"ok\":{\"-a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key dashes","text":"---: 1","full":"{\"ok\":{\"---\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key dots","text":"...: 1","full":"{\"ok\":{\"...\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key quoted colon","text":"\"a: b\": 1","full":"{\"ok\":{\"a: b\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key with colon","text":"a:b: 1","full":"{\"ok\":{\"a:b\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"key trailing colon text","text":"a:: 1","full":"{\"ok\":{\"a:\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"dup keys","text":"a: 1\na: 2","full":"{\"ok\":{\"a\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"dup keys with others","text":"a: 1\nb: 2\na: 3","full":"{\"ok\":{\"a\":3,\"b\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"dup list","text":"a: [1]\na: 2","full":"{\"ok\":{\"a\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"block scalar","text":"a: |\n  x","full":"{\"ok\":{\"a\":\"x\\n\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"folded","text":"a: >\n  x","full":"{\"ok\":{\"a\":\"x\\n\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"multiline plain","text":"a: x\n  y","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"multiline plain 3","text":"a: x\n  y\n  z","full":"{\"ok\":{\"a\":\"x y z\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"multiline flow","text":"a: [x\n  ,y]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"anchor","text":"a: &x 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"alias","text":"a: *x","full":"{\"err\":\"while parsing node, found unknown anchor at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"tag","text":"a: !tag 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"tag str","text":"a: !!str 1","full":"{\"ok\":{\"a\":\"1\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"doc start","text":"---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"doc end","text":"a: 1\n...","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"directive","text":"%YAML 1.2\n---\na: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"multi doc","text":"a: 1\n---\nb: 2","full":"{\"err\":\"source contains multiple documents\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"root list","text":"- a","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_simple_hand.txt","label":"root scalar","text":"a","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_simple_hand.txt","label":"root flow seq","text":"[a]","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_simple_hand.txt","label":"root flow map","text":"{a: 1}","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"root tilde","text":"~","full":"{\"ok\":{}}","simple":null}
+{"src":"q_simple_hand.txt","label":"root null","text":"null","full":"{\"ok\":{}}","simple":null}
+{"src":"q_simple_hand.txt","label":"root comment","text":"# c","full":"{\"ok\":{}}","simple":null}
+{"src":"q_simple_hand.txt","label":"root question","text":"? a","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_simple_hand.txt","label":"bom","text":"﻿a: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"bom mid","text":"a: ﻿1","full":"{\"ok\":{\"a\":\"﻿1\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"nul","text":"a: x\u0000y","full":"{\"err\":\"found unprintable character at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"ctrl","text":"a: x\u0001y","full":"{\"ok\":{\"a\":\"x\\u0001y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"del","text":"a: xy","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"nel","text":"a: xy","full":"{\"ok\":{\"a\":\"xy\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"ls","text":"a: x y","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"nbsp val","text":"a: x y","full":"{\"ok\":{\"a\":\"x y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"nbsp lead","text":"a: x","full":"{\"notMapping\":true}","simple":null}
+{"src":"q_simple_hand.txt","label":"nbsp key","text":" a: 1","full":"{\"ok\":{\" a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"tab lead","text":"\ta: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"tab after colon","text":"a:\tb","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_simple_hand.txt","label":"tab before value after spaces","text":"a: \tb","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_simple_hand.txt","label":"tab trailing","text":"a: b\t","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_simple_hand.txt","label":"spaces trailing","text":"a: b   ","full":"{\"ok\":{\"a\":\"b\"}}","simple":"{\"a\":\"b\"}"}
+{"src":"q_simple_hand.txt","label":"tab in value","text":"a: b\tc","full":"{\"ok\":{\"a\":\"b\\tc\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"ff","text":"a: b\fc","full":"{\"ok\":{\"a\":\"b\\fc\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"vt","text":"a: b\u000bc","full":"{\"ok\":{\"a\":\"b\\u000bc\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value starts with at","text":"a: @x","full":"{\"err\":\"unexpected character: `@' at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value starts backtick","text":"a: `x","full":"{\"err\":\"unexpected character: ``' at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value starts pct","text":"a: %x","full":"{\"err\":\"unexpected character: `%' at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value pipe text","text":"a: |x","full":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value gt text","text":"a: >x","full":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value dash text","text":"a: -x","full":"{\"ok\":{\"a\":\"-x\"}}","simple":"{\"a\":\"-x\"}"}
+{"src":"q_simple_hand.txt","label":"value dash space","text":"a: - x","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value q space","text":"a: ? x","full":"{\"err\":\"mapping keys are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value q nospace","text":"a: ?x","full":"{\"ok\":{\"a\":\"?x\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value hash start","text":"a: #x","full":"{\"ok\":{\"a\":null}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value amp","text":"a: &","full":"{\"err\":\"while scanning an anchor or alias, did not find expected alphabetic or numeric character at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value star","text":"a: *","full":"{\"err\":\"while scanning an anchor or alias, did not find expected alphabetic or numeric character at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value bang","text":"a: !","full":"{\"ok\":{\"a\":\"\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value brace text","text":"a: {x","full":"{\"err\":\"while parsing a flow mapping, did not find expected ',' or '}' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value bracket text","text":"a: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 5 line 2 column 1\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value dashes","text":"a: ---","full":"{\"ok\":{\"a\":\"---\"}}","simple":"{\"a\":\"---\"}"}
+{"src":"q_simple_hand.txt","label":"value dots","text":"a: ...","full":"{\"ok\":{\"a\":\"...\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value colon","text":"a: :","full":"{\"err\":\"mapping values are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value colon text","text":"a: :x","full":"{\"ok\":{\"a\":\":x\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value ends colon","text":"a: x:","full":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value quote mid","text":"a: x\"y","full":"{\"ok\":{\"a\":\"x\\\"y\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value apos mid","text":"a: it's","full":"{\"ok\":{\"a\":\"it's\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value quote start text","text":"a: \"x","full":"{\"err\":\"while scanning a quoted scalar, found unexpected end of stream at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value single start text","text":"a: 'x","full":"{\"err\":\"while scanning a quoted scalar, found unexpected end of stream at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value comma","text":"a: x, y","full":"{\"ok\":{\"a\":\"x, y\"}}","simple":"{\"a\":\"x, y\"}"}
+{"src":"q_simple_hand.txt","label":"value equals","text":"a: =","full":"{\"ok\":{\"a\":\"=\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value merge","text":"a: <<","full":"{\"ok\":{\"a\":\"<<\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value unicode","text":"a: 한글 🙂","full":"{\"ok\":{\"a\":\"한글 🙂\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"merge key","text":"<<: {a: 1}\nb: 2","full":"{\"ok\":{\"<<\":{\"a\":1},\"b\":2}}","simple":null}
+{"src":"q_simple_hand.txt","label":"merge simple","text":"<<: x","full":"{\"ok\":{\"<<\":\"x\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"space before key then list","text":" a:\n  - x","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"list under key with spaces","text":"a:   \n  - x","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand.txt","label":"list item long dash","text":"a:\n  -   x","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand.txt","label":"list item tab after dash","text":"a:\n  -\tx","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand.txt","label":"two lists","text":"a:\n  - x\nb:\n  - y","full":"{\"ok\":{\"a\":[\"x\"],\"b\":[\"y\"]}}","simple":"{\"a\":[\"x\"],\"b\":[\"y\"]}"}
+{"src":"q_simple_hand.txt","label":"empty then key","text":"a:\nb: 1","full":"{\"ok\":{\"a\":null,\"b\":1}}","simple":"{\"a\":null,\"b\":1}"}
+{"src":"q_simple_hand.txt","label":"key null value then list at col0","text":"a:\n- x\n- y\nb:\n- z","full":"{\"ok\":{\"a\":[\"x\",\"y\"],\"b\":[\"z\"]}}","simple":"{\"a\":[\"x\",\"y\"],\"b\":[\"z\"]}"}
+{"src":"q_simple_hand.txt","label":"list empty value then key","text":"a:\n  - x\nb:","full":"{\"ok\":{\"a\":[\"x\"],\"b\":null}}","simple":"{\"a\":[\"x\"],\"b\":null}"}
+{"src":"q_simple_hand.txt","label":"scalar then dedent","text":"a: 1\n b: 2","full":"{\"err\":\"mapping values are not allowed in this context at byte 7 line 2 column 3\"}","simple":null}
+{"src":"q_simple_hand.txt","label":"value on next line","text":"a:\n  1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value next line str","text":"a:\n  hello","full":"{\"ok\":{\"a\":\"hello\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value next line quoted","text":"a:\n  \"x\"","full":"{\"ok\":{\"a\":\"x\"}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value next line flow","text":"a:\n  [x]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":null}
+{"src":"q_simple_hand.txt","label":"value next line indented 4","text":"a:\n    hello\nb: 1","full":"{\"ok\":{\"a\":\"hello\",\"b\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v -","text":"a: -","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":"{\"a\":\"-\"}"}
+{"src":"q_simple_hand2.txt","label":"v - x","text":"a: - x","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v -\\tx","text":"a: -\tx","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v -x","text":"a: -x","full":"{\"ok\":{\"a\":\"-x\"}}","simple":"{\"a\":\"-x\"}"}
+{"src":"q_simple_hand2.txt","label":"v x - y","text":"a: x - y","full":"{\"ok\":{\"a\":\"x - y\"}}","simple":"{\"a\":\"x - y\"}"}
+{"src":"q_simple_hand2.txt","label":"v --","text":"a: --","full":"{\"ok\":{\"a\":\"--\"}}","simple":"{\"a\":\"--\"}"}
+{"src":"q_simple_hand2.txt","label":"v -- x","text":"a: -- x","full":"{\"ok\":{\"a\":\"-- x\"}}","simple":"{\"a\":\"-- x\"}"}
+{"src":"q_simple_hand2.txt","label":"v - -","text":"a: - -","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v +","text":"a: +","full":"{\"ok\":{\"a\":\"+\"}}","simple":"{\"a\":\"+\"}"}
+{"src":"q_simple_hand2.txt","label":"v + x","text":"a: + x","full":"{\"ok\":{\"a\":\"+ x\"}}","simple":"{\"a\":\"+ x\"}"}
+{"src":"q_simple_hand2.txt","label":"v 5 - 5","text":"a: 5 - 5","full":"{\"ok\":{\"a\":\"5 - 5\"}}","simple":"{\"a\":\"5 - 5\"}"}
+{"src":"q_simple_hand2.txt","label":"v 0x","text":"a: 0x","full":"{\"ok\":{\"a\":\"0x\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0xg","text":"a: 0xg","full":"{\"ok\":{\"a\":\"0xg\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0x1","text":"a: 0x1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0X1","text":"a: 0X1","full":"{\"ok\":{\"a\":\"0X1\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0o","text":"a: 0o","full":"{\"ok\":{\"a\":\"0o\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0o8","text":"a: 0o8","full":"{\"ok\":{\"a\":\"0o8\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0o7","text":"a: 0o7","full":"{\"ok\":{\"a\":7}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v -0x1","text":"a: -0x1","full":"{\"ok\":{\"a\":\"-0x1\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v a0x1","text":"a: a0x1","full":"{\"ok\":{\"a\":\"a0x1\"}}","simple":"{\"a\":\"a0x1\"}"}
+{"src":"q_simple_hand2.txt","label":"v 0xy z","text":"a: 0xy z","full":"{\"ok\":{\"a\":\"0xy z\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0x1 2","text":"a: 0x1 2","full":"{\"ok\":{\"a\":\"0x1 2\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 00x1","text":"a: 00x1","full":"{\"ok\":{\"a\":\"00x1\"}}","simple":"{\"a\":\"00x1\"}"}
+{"src":"q_simple_hand2.txt","label":"v 0b1","text":"a: 0b1","full":"{\"ok\":{\"a\":\"0b1\"}}","simple":"{\"a\":\"0b1\"}"}
+{"src":"q_simple_hand2.txt","label":"v 0e1","text":"a: 0e1","full":"{\"ok\":{\"a\":0}}","simple":"{\"a\":0}"}
+{"src":"q_simple_hand2.txt","label":"v 0xx","text":"a: 0xx","full":"{\"ok\":{\"a\":\"0xx\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0oo","text":"a: 0oo","full":"{\"ok\":{\"a\":\"0oo\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0o 1","text":"a: 0o 1","full":"{\"ok\":{\"a\":\"0o 1\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0x\\t","text":"a: 0x\t","full":"{\"ok\":{\"a\":\"0x\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v +0x1","text":"a: +0x1","full":"{\"ok\":{\"a\":\"+0x1\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0xFF","text":"a: 0xFF","full":"{\"ok\":{\"a\":255}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"v 0x_","text":"a: 0x_","full":"{\"ok\":{\"a\":\"0x_\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [ x]","text":"a: [ x]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [x ]","text":"a: [x ]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [ x ]","text":"a: [ x ]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [ x , y ]","text":"a: [ x , y ]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [x, y]","text":"a: [x, y]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [ x, y]","text":"a: [ x, y]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [x , y]","text":"a: [x , y]","full":"{\"ok\":{\"a\":[\"x\",\"y\"]}}","simple":"{\"a\":[\"x\",\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [ 1]","text":"a: [ 1]","full":"{\"ok\":{\"a\":[1]}}","simple":"{\"a\":[1]}"}
+{"src":"q_simple_hand2.txt","label":"l [  x]","text":"a: [  x]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [\\tx]","text":"a: [\tx]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [ ]","text":"a: [ ]","full":"{\"ok\":{\"a\":[]}}","simple":"{\"a\":[]}"}
+{"src":"q_simple_hand2.txt","label":"l [  ]","text":"a: [  ]","full":"{\"ok\":{\"a\":[]}}","simple":"{\"a\":[]}"}
+{"src":"q_simple_hand2.txt","label":"l [\\t]","text":"a: [\t]","full":"{\"ok\":{\"a\":[]}}","simple":"{\"a\":[]}"}
+{"src":"q_simple_hand2.txt","label":"l [\\u00a0]","text":"a: [ ]","full":"{\"ok\":{\"a\":[\" \"]}}","simple":"{\"a\":[]}"}
+{"src":"q_simple_hand2.txt","label":"l [x, ]","text":"a: [x, ]","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [ , ]","text":"a: [ , ]","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 5 line 1 column 6\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [x]   ","text":"a: [x]   ","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [x] #c","text":"a: [x] #c","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [x] y","text":"a: [x] y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 7 line 1 column 8\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [~]","text":"a: [~]","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [null]","text":"a: [null]","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [x, ~]","text":"a: [x, ~]","full":"{\"ok\":{\"a\":[\"x\",null]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [~, x]","text":"a: [~, x]","full":"{\"ok\":{\"a\":[null,\"x\"]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [Null]","text":"a: [Null]","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"li ~","text":"a:\n- ~","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"li null","text":"a:\n- null","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"li ~ ~","text":"a:\n- ~ x","full":"{\"ok\":{\"a\":[\"~ x\"]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [-]","text":"a: [-]","full":"{\"err\":\"plain scalar cannot start with '-' followed by ,[]{} at byte 4 line 1 column 5\"}","simple":"{\"a\":[\"-\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [- x]","text":"a: [- x]","full":"{\"err\":\"\\\"-\\\" is only valid inside a block at byte 4 line 1 column 5\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [-x]","text":"a: [-x]","full":"{\"ok\":{\"a\":[\"-x\"]}}","simple":"{\"a\":[\"-x\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [+]","text":"a: [+]","full":"{\"ok\":{\"a\":[\"+\"]}}","simple":"{\"a\":[\"+\"]}"}
+{"src":"q_simple_hand2.txt","label":"l [x - y]","text":"a: [x - y]","full":"{\"ok\":{\"a\":[\"x - y\"]}}","simple":"{\"a\":[\"x - y\"]}"}
+{"src":"q_simple_hand2.txt","label":"li -","text":"a:\n- -","full":"{\"ok\":{\"a\":[[null]]}}","simple":"{\"a\":[\"-\"]}"}
+{"src":"q_simple_hand2.txt","label":"li - x","text":"a:\n- - x","full":"{\"ok\":{\"a\":[[\"x\"]]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"li --","text":"a:\n- --","full":"{\"ok\":{\"a\":[\"--\"]}}","simple":"{\"a\":[\"--\"]}"}
+{"src":"q_simple_hand2.txt","label":"li 0x1","text":"a:\n- 0x1","full":"{\"ok\":{\"a\":[1]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [0x1]","text":"a: [0x1]","full":"{\"ok\":{\"a\":[1]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [0o7]","text":"a: [0o7]","full":"{\"ok\":{\"a\":[7]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"l [0x]","text":"a: [0x]","full":"{\"ok\":{\"a\":[\"0x\"]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"i -  y","text":"a:\n-  y","full":"{\"ok\":{\"a\":[\"y\"]}}","simple":"{\"a\":[\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"i -\\ty","text":"a:\n-\ty","full":"{\"ok\":{\"a\":[\"y\"]}}","simple":"{\"a\":[\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"i -y","text":"a:\n-y","full":"{\"err\":\"simple key expected at byte 5 line 3 column 1\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"i - ","text":"a:\n- ","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"i -","text":"a:\n-","full":"{\"ok\":{\"a\":[null]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"i trailing ws","text":"a:\n- x  ","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"i leading ws after dash","text":"a:\n-    x","full":"{\"ok\":{\"a\":[\"x\"]}}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"dup","text":"a: 1\na: 2","full":"{\"ok\":{\"a\":2}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"dup after list","text":"a:\n- x\na: 2","full":"{\"ok\":{\"a\":2}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"dup case","text":"a: 1\nA: 2","full":"{\"ok\":{\"a\":1,\"A\":2}}","simple":"{\"a\":1,\"A\":2}"}
+{"src":"q_simple_hand2.txt","label":"dup ws","text":"a: 1\na : 2","full":"{\"ok\":{\"a\":2}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"dup key trailing space","text":"a : 1\na: 2","full":"{\"ok\":{\"a\":2}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"top-level list after value","text":"a: 1\n- x","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 7 line 2 column 3\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"list after inline list","text":"a: [x]\n- y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 9 line 2 column 3\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"list after scalar","text":"a: x\n- y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 7 line 2 column 3\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"list after empty-nonlist blank","text":"a:\n\n- y","full":"{\"ok\":{\"a\":[\"y\"]}}","simple":"{\"a\":[\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"list after list key then comment","text":"a:\n# c\n- y","full":"{\"ok\":{\"a\":[\"y\"]}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"list under empty then another empty","text":"a:\nb:\n- y","full":"{\"ok\":{\"a\":null,\"b\":[\"y\"]}}","simple":"{\"a\":null,\"b\":[\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"list item then key then item","text":"a:\n- x\nb: 1\n- y","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 14 line 4 column 3\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"list after ws-only line","text":"a:\n   \n- y","full":"{\"ok\":{\"a\":[\"y\"]}}","simple":"{\"a\":[\"y\"]}"}
+{"src":"q_simple_hand2.txt","label":"blank nbsp line","text":"a: 1\n \nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_simple_hand2.txt","label":"blank ff line","text":"a: 1\n\f\nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_simple_hand2.txt","label":"blank u2028 line","text":"a: 1\n \nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_simple_hand2.txt","label":"blank cr line","text":"a: 1\n\r\nb: 2","full":"{\"ok\":{\"a\":1,\"b\":2}}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_simple_hand2.txt","label":"blank feff","text":"a: 1\n﻿\nb: 2","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}","simple":"{\"a\":1,\"b\":2}"}
+{"src":"q_simple_hand2.txt","label":"ws line then indent key","text":"a:\n  \n- x","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 8 line 3 column 3\"}","simple":"{\"a\":[\"x\"]}"}
+{"src":"q_simple_hand2.txt","label":"leading nl","text":"\na: 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"leading nbsp line","text":" \na: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 3 line 2 column 2\"}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"leading spaces line","text":"   \na: 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"trailing nbsp line","text":"a: 1\n ","full":"{\"err\":\"simple key expected at byte 6 line 3 column 1\"}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"feff then key","text":"﻿a: 1","full":"{\"ok\":{\"a\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"key a b","text":"a b: 1","full":"{\"ok\":{\"a b\":1}}","simple":"{\"a b\":1}"}
+{"src":"q_simple_hand2.txt","label":"key a\\tb","text":"a\tb: 1","full":"{\"ok\":{\"a\\tb\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"key a -b","text":"a -b: 1","full":"{\"ok\":{\"a -b\":1}}","simple":"{\"a -b\":1}"}
+{"src":"q_simple_hand2.txt","label":"key a- b","text":"a- b: 1","full":"{\"ok\":{\"a- b\":1}}","simple":"{\"a- b\":1}"}
+{"src":"q_simple_hand2.txt","label":"key a  b","text":"a  b: 1","full":"{\"ok\":{\"a  b\":1}}","simple":"{\"a  b\":1}"}
+{"src":"q_simple_hand2.txt","label":"key trailing tab","text":"a\t: 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"key trailing spaces tabs","text":"a \t \t: 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"key _","text":"_: 1","full":"{\"ok\":{\"_\":1}}","simple":"{\"_\":1}"}
+{"src":"q_simple_hand2.txt","label":"key __","text":"__: 1","full":"{\"ok\":{\"__\":1}}","simple":"{\"__\":1}"}
+{"src":"q_simple_hand2.txt","label":"key A","text":"A: 1","full":"{\"ok\":{\"A\":1}}","simple":"{\"A\":1}"}
+{"src":"q_simple_hand2.txt","label":"key a9","text":"a9: 1","full":"{\"ok\":{\"a9\":1}}","simple":"{\"a9\":1}"}
+{"src":"q_simple_hand2.txt","label":"key 9a","text":"9a: 1","full":"{\"ok\":{\"9a\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"key -a","text":"-a: 1","full":"{\"ok\":{\"-a\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"key a-","text":"a-: 1","full":"{\"ok\":{\"a-\":1}}","simple":"{\"a-\":1}"}
+{"src":"q_simple_hand2.txt","label":"key a_","text":"a_: 1","full":"{\"ok\":{\"a_\":1}}","simple":"{\"a_\":1}"}
+{"src":"q_simple_hand2.txt","label":"key a.b","text":"a.b: 1","full":"{\"ok\":{\"a.b\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"key a/b","text":"a/b: 1","full":"{\"ok\":{\"a/b\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"key a,b","text":"a,b: 1","full":"{\"ok\":{\"a,b\":1}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"key with trailing space saved","text":"a : 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"val a b","text":"a: a b","full":"{\"ok\":{\"a\":\"a b\"}}","simple":"{\"a\":\"a b\"}"}
+{"src":"q_simple_hand2.txt","label":"val a  b","text":"a: a  b","full":"{\"ok\":{\"a\":\"a  b\"}}","simple":"{\"a\":\"a  b\"}"}
+{"src":"q_simple_hand2.txt","label":"val a\\tb","text":"a: a\tb","full":"{\"ok\":{\"a\":\"a\\tb\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"val tab lead","text":"a:\t\t1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"val sp tab mix","text":"a: \t 1","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"val trailing tab","text":"a: 1\t","full":"{\"ok\":{\"a\":1}}","simple":"{\"a\":1}"}
+{"src":"q_simple_hand2.txt","label":"val 1 2","text":"a: 1 2","full":"{\"ok\":{\"a\":\"1 2\"}}","simple":"{\"a\":\"1 2\"}"}
+{"src":"q_simple_hand2.txt","label":"val 1,2","text":"a: 1,2","full":"{\"ok\":{\"a\":\"1,2\"}}","simple":"{\"a\":\"1,2\"}"}
+{"src":"q_simple_hand2.txt","label":"val 1.2.3","text":"a: 1.2.3","full":"{\"ok\":{\"a\":\"1.2.3\"}}","simple":"{\"a\":\"1.2.3\"}"}
+{"src":"q_simple_hand2.txt","label":"val a.","text":"a: a.","full":"{\"ok\":{\"a\":\"a.\"}}","simple":"{\"a\":\"a.\"}"}
+{"src":"q_simple_hand2.txt","label":"val ,","text":"a: ,","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"val ,a","text":"a: ,a","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 3 line 1 column 4\"}","simple":null}
+{"src":"q_simple_hand2.txt","label":"val .a","text":"a: .a","full":"{\"ok\":{\"a\":\".a\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"val /a","text":"a: /a","full":"{\"ok\":{\"a\":\"/a\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"val a/","text":"a: a/","full":"{\"ok\":{\"a\":\"a/\"}}","simple":"{\"a\":\"a/\"}"}
+{"src":"q_simple_hand2.txt","label":"val _","text":"a: _","full":"{\"ok\":{\"a\":\"_\"}}","simple":"{\"a\":\"_\"}"}
+{"src":"q_simple_hand2.txt","label":"val __","text":"a: __","full":"{\"ok\":{\"a\":\"__\"}}","simple":"{\"a\":\"__\"}"}
+{"src":"q_simple_hand2.txt","label":"val 5.","text":"a: 5.","full":"{\"ok\":{\"a\":5}}","simple":"{\"a\":5}"}
+{"src":"q_simple_hand2.txt","label":"val 5.0","text":"a: 5.0","full":"{\"ok\":{\"a\":5}}","simple":"{\"a\":5}"}
+{"src":"q_simple_hand2.txt","label":"val 5.e3","text":"a: 5.e3","full":"{\"ok\":{\"a\":5000}}","simple":"{\"a\":5000}"}
+{"src":"q_simple_hand2.txt","label":"val 1e5","text":"a: 1e5","full":"{\"ok\":{\"a\":100000}}","simple":"{\"a\":100000}"}
+{"src":"q_simple_hand2.txt","label":"val 1E5","text":"a: 1E5","full":"{\"ok\":{\"a\":100000}}","simple":"{\"a\":100000}"}
+{"src":"q_simple_hand2.txt","label":"val 1e+5","text":"a: 1e+5","full":"{\"ok\":{\"a\":100000}}","simple":"{\"a\":100000}"}
+{"src":"q_simple_hand2.txt","label":"val -1e-5","text":"a: -1e-5","full":"{\"ok\":{\"a\":-0.00001}}","simple":"{\"a\":-0.00001}"}
+{"src":"q_simple_hand2.txt","label":"val +.5","text":"a: +.5","full":"{\"ok\":{\"a\":0.5}}","simple":"{\"a\":0.5}"}
+{"src":"q_simple_hand2.txt","label":"val -.5","text":"a: -.5","full":"{\"ok\":{\"a\":-0.5}}","simple":"{\"a\":-0.5}"}
+{"src":"q_simple_hand2.txt","label":"val ~","text":"a: ~","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_simple_hand2.txt","label":"val ~ ","text":"a: ~ ","full":"{\"ok\":{\"a\":null}}","simple":"{\"a\":null}"}
+{"src":"q_simple_hand2.txt","label":"val ~~","text":"a: ~~","full":"{\"ok\":{\"a\":\"~~\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"val ~ x","text":"a: ~ x","full":"{\"ok\":{\"a\":\"~ x\"}}","simple":null}
+{"src":"q_simple_hand2.txt","label":"val null x","text":"a: null x","full":"{\"ok\":{\"a\":\"null x\"}}","simple":"{\"a\":\"null x\"}"}
+{"src":"q_simple_hand2.txt","label":"val true x","text":"a: true x","full":"{\"ok\":{\"a\":\"true x\"}}","simple":"{\"a\":\"true x\"}"}
+{"src":"q_keys.txt","label":"key \"null\"","text":"null: v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"Null\"","text":"Null: v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"NULL\"","text":"NULL: v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"~\"","text":"~: v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"nULL\"","text":"nULL: v","full":"{\"ok\":{\"nULL\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"true\"","text":"true: v","full":"{\"ok\":{\"true\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"True\"","text":"True: v","full":"{\"ok\":{\"true\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"TRUE\"","text":"TRUE: v","full":"{\"ok\":{\"true\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"tRUE\"","text":"tRUE: v","full":"{\"ok\":{\"tRUE\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"false\"","text":"false: v","full":"{\"ok\":{\"false\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"False\"","text":"False: v","full":"{\"ok\":{\"false\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"FALSE\"","text":"FALSE: v","full":"{\"ok\":{\"false\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"yes\"","text":"yes: v","full":"{\"ok\":{\"yes\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"on\"","text":"on: v","full":"{\"ok\":{\"on\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1\"","text":"1: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"01\"","text":"01: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"001\"","text":"001: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"+1\"","text":"+1: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"-1\"","text":"-1: v","full":"{\"ok\":{\"-1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"-0\"","text":"-0: v","full":"{\"ok\":{\"0\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"+0\"","text":"+0: v","full":"{\"ok\":{\"0\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"0\"","text":"0: v","full":"{\"ok\":{\"0\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1.0\"","text":"1.0: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1.5\"","text":"1.5: v","full":"{\"ok\":{\"1.5\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \".5\"","text":".5: v","full":"{\"ok\":{\"0.5\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"5.\"","text":"5.: v","full":"{\"ok\":{\"5\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1e3\"","text":"1e3: v","full":"{\"ok\":{\"1000\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1E3\"","text":"1E3: v","full":"{\"ok\":{\"1000\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1e+3\"","text":"1e+3: v","full":"{\"ok\":{\"1000\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1e-3\"","text":"1e-3: v","full":"{\"ok\":{\"0.001\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1e21\"","text":"1e21: v","full":"{\"ok\":{\"1e+21\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1e-7\"","text":"1e-7: v","full":"{\"ok\":{\"1e-7\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1e-6\"","text":"1e-6: v","full":"{\"ok\":{\"0.000001\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"123456789012345678901\"","text":"123456789012345678901: v","full":"{\"ok\":{\"123456789012345680000\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"0x10\"","text":"0x10: v","full":"{\"ok\":{\"16\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"0xFF\"","text":"0xFF: v","full":"{\"ok\":{\"255\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"0o17\"","text":"0o17: v","full":"{\"ok\":{\"15\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"0b1\"","text":"0b1: v","full":"{\"ok\":{\"0b1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1_0\"","text":"1_0: v","full":"{\"ok\":{\"1_0\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \".inf\"","text":".inf: v","full":"{\"ok\":{\"Infinity\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"-.inf\"","text":"-.inf: v","full":"{\"ok\":{\"-Infinity\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"+.inf\"","text":"+.inf: v","full":"{\"ok\":{\"Infinity\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \".Inf\"","text":".Inf: v","full":"{\"ok\":{\"Infinity\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \".nan\"","text":".nan: v","full":"{\"ok\":{\"NaN\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \".NaN\"","text":".NaN: v","full":"{\"ok\":{\"NaN\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1e400\"","text":"1e400: v","full":"{\"ok\":{\"Infinity\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"-1e400\"","text":"-1e400: v","full":"{\"ok\":{\"-Infinity\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"9007199254740993\"","text":"9007199254740993: v","full":"{\"ok\":{\"9007199254740992\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"0.1\"","text":"0.1: v","full":"{\"ok\":{\"0.1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"0.30000000000000004\"","text":"0.30000000000000004: v","full":"{\"ok\":{\"0.30000000000000004\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"100\"","text":"100: v","full":"{\"ok\":{\"100\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"1000000\"","text":"1000000: v","full":"{\"ok\":{\"1000000\":\"v\"}}"}
+{"src":"q_keys.txt","label":"key \"10000000000000000000000\"","text":"10000000000000000000000: v","full":"{\"ok\":{\"1e+22\":\"v\"}}"}
+{"src":"q_keys.txt","label":"quoted \"1\"","text":"\"1\": v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"quoted \"01\"","text":"\"01\": v","full":"{\"ok\":{\"01\":\"v\"}}"}
+{"src":"q_keys.txt","label":"quoted \"null\"","text":"\"null\": v","full":"{\"ok\":{\"null\":\"v\"}}"}
+{"src":"q_keys.txt","label":"quoted \"~\"","text":"\"~\": v","full":"{\"ok\":{\"~\":\"v\"}}"}
+{"src":"q_keys.txt","label":"quoted \"true\"","text":"\"true\": v","full":"{\"ok\":{\"true\":\"v\"}}"}
+{"src":"q_keys.txt","label":"quoted \"True\"","text":"\"True\": v","full":"{\"ok\":{\"True\":\"v\"}}"}
+{"src":"q_keys.txt","label":"sq \"1.0\"","text":"'1.0': v","full":"{\"ok\":{\"1.0\":\"v\"}}"}
+{"src":"q_keys.txt","label":"quoted empty","text":"\"\": v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"quoted space","text":"\" \": v","full":"{\"ok\":{\" \":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!str 1","text":"!!str 1: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!str null","text":"!!str null: v","full":"{\"ok\":{\"null\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!str ~","text":"!!str ~: v","full":"{\"ok\":{\"~\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!str True","text":"!!str True: v","full":"{\"ok\":{\"True\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!int \"1\"","text":"!!int \"1\": v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!int 1","text":"!!int 1: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!int 0x10","text":"!!int 0x10: v","full":"{\"ok\":{\"16\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!int abc","text":"!!int abc: v","full":"{\"ok\":{\"NaN\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!float 1","text":"!!float 1: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!float 1.50","text":"!!float 1.50: v","full":"{\"ok\":{\"1.5\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!bool yes","text":"!!bool yes: v","full":"{\"ok\":{\"false\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!bool true","text":"!!bool true: v","full":"{\"ok\":{\"true\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!bool True","text":"!!bool True: v","full":"{\"ok\":{\"true\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!bool TRUE","text":"!!bool TRUE: v","full":"{\"ok\":{\"true\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!bool false","text":"!!bool false: v","full":"{\"ok\":{\"false\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!null x","text":"!!null x: v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag !!null empty","text":"!!null : v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag custom !x 1","text":"!x 1: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag custom !x null","text":"!x null: v","full":"{\"ok\":{\"null\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag custom !x True","text":"!x True: v","full":"{\"ok\":{\"True\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag verbatim str","text":"!<tag:yaml.org,2002:str> 1: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"tag verbatim int","text":"!<tag:yaml.org,2002:int> 1: v","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"empty key block","text":": v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"empty key explicit","text":"?\n: v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"null key explicit","text":"? ~\n: v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"empty tagged","text":"!!str : v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"seq key","text":"? [a]\n: v","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_keys.txt","label":"map key","text":"? {a: 1}\n: v","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_keys.txt","label":"block seq key","text":"? - a\n: v","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_keys.txt","label":"empty seq key","text":"? []\n: v","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_keys.txt","label":"empty map key","text":"? {}\n: v","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_keys.txt","label":"alias key scalar","text":"x: &a k\n*a : v","full":"{\"ok\":{\"x\":\"k\",\"k\":\"v\"}}"}
+{"src":"q_keys.txt","label":"alias key int","text":"x: &a 1\n*a : v","full":"{\"ok\":{\"1\":\"v\",\"x\":1}}"}
+{"src":"q_keys.txt","label":"alias key int 1.50","text":"x: &a 1.50\n*a : v","full":"{\"ok\":{\"x\":1.5,\"1.5\":\"v\"}}"}
+{"src":"q_keys.txt","label":"alias key null","text":"x: &a ~\n*a : v","full":"{\"ok\":{\"x\":null,\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"alias key null word","text":"x: &a null\n*a : v","full":"{\"ok\":{\"x\":null,\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"alias key empty","text":"x: &a\n*a : v","full":"{\"ok\":{\"x\":null,\"\":\"v\"}}"}
+{"src":"q_keys.txt","label":"alias key true","text":"x: &a True\n*a : v","full":"{\"ok\":{\"x\":true,\"true\":\"v\"}}"}
+{"src":"q_keys.txt","label":"alias key quoted int","text":"x: &a \"1\"\n*a : v","full":"{\"ok\":{\"1\":\"v\",\"x\":\"1\"}}"}
+{"src":"q_keys.txt","label":"alias key tagged int","text":"x: &a !!int 1\n*a : v","full":"{\"ok\":{\"1\":\"v\",\"x\":1}}"}
+{"src":"q_keys.txt","label":"alias key tagged str","text":"x: &a !!str 1\n*a : v","full":"{\"ok\":{\"1\":\"v\",\"x\":\"1\"}}"}
+{"src":"q_keys.txt","label":"alias key inf","text":"x: &a .inf\n*a : v","full":"{\"ok\":{\"x\":null,\"Infinity\":\"v\"}}"}
+{"src":"q_keys.txt","label":"alias key hex","text":"x: &a 0x10\n*a : v","full":"{\"ok\":{\"16\":\"v\",\"x\":16}}"}
+{"src":"q_keys.txt","label":"anchored key","text":"&a k: v\nz: *a","full":"{\"ok\":{\"k\":\"v\",\"z\":\"k\"}}"}
+{"src":"q_keys.txt","label":"anchored key int","text":"&a 1: v\nz: *a","full":"{\"ok\":{\"1\":\"v\",\"z\":1}}"}
+{"src":"q_keys.txt","label":"anchored key null","text":"&a ~: v\nz: *a","full":"{\"ok\":{\"\":\"v\",\"z\":null}}"}
+{"src":"q_keys.txt","label":"anchored key then alias key","text":"&a 1: v\n*a : w","full":"{\"ok\":{\"1\":\"w\"}}"}
+{"src":"q_keys.txt","label":"anchored key alias value true","text":"&a True: v\nz: *a","full":"{\"ok\":{\"true\":\"v\",\"z\":true}}"}
+{"src":"q_keys.txt","label":"anchored key alias value null","text":"&a null: v\nz: *a","full":"{\"ok\":{\"\":\"v\",\"z\":null}}"}
+{"src":"q_keys.txt","label":"anchored key alias int","text":"&a 1.50: v\nz: *a","full":"{\"ok\":{\"1.5\":\"v\",\"z\":1.5}}"}
+{"src":"q_keys.txt","label":"dup keys conv","text":"1: a\n\"1\": b\n1.0: c\n0x1: d\n01: e","full":"{\"ok\":{\"1\":\"e\"}}"}
+{"src":"q_keys.txt","label":"dup order","text":"b: 1\na: 2\nb: 3","full":"{\"ok\":{\"b\":3,\"a\":2}}"}
+{"src":"q_keys.txt","label":"key order numeric","text":"10: a\n2: b\n1: c\nz: d\n-1: e","full":"{\"ok\":{\"1\":\"c\",\"2\":\"b\",\"10\":\"a\",\"z\":\"d\",\"-1\":\"e\"}}"}
+{"src":"q_keys.txt","label":"key order mixed","text":"z: 1\n2: 2\na: 3\n1: 4","full":"{\"ok\":{\"1\":4,\"2\":2,\"z\":1,\"a\":3}}"}
+{"src":"q_keys.txt","label":"flow key 1","text":"{1: a}","full":"{\"ok\":{\"1\":\"a\"}}"}
+{"src":"q_keys.txt","label":"flow key null","text":"{~: a}","full":"{\"ok\":{\"\":\"a\"}}"}
+{"src":"q_keys.txt","label":"flow key empty","text":"{: a}","full":"{\"ok\":{\"\":\"a\"}}"}
+{"src":"q_keys.txt","label":"flow key true","text":"{True: a}","full":"{\"ok\":{\"true\":\"a\"}}"}
+{"src":"q_keys.txt","label":"flow key alias","text":"{x: &a k, *a : v}","full":"{\"ok\":{\"x\":\"k\",\"k\":\"v\"}}"}
+{"src":"q_keys.txt","label":"flow key tag","text":"{!!int 1: v}","full":"{\"ok\":{\"1\":\"v\"}}"}
+{"src":"q_keys.txt","label":"flow no value","text":"{a, b}","full":"{\"ok\":{\"a\":null,\"b\":null}}"}
+{"src":"q_keys.txt","label":"flow no value true","text":"{True}","full":"{\"ok\":{\"true\":null}}"}
+{"src":"q_keys.txt","label":"flow no value null","text":"{null}","full":"{\"ok\":{\"\":null}}"}
+{"src":"q_keys.txt","label":"flow no value tagged","text":"{!!int}","full":"{\"ok\":{\"NaN\":null}}"}
+{"src":"q_keys.txt","label":"flow no value empty tag","text":"{!!str}","full":"{\"ok\":{\"\":null}}"}
+{"src":"q_keys.txt","label":"root scalar null-like: ~","text":"~","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: null","text":"null","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: Null","text":"Null","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: empty tagged null","text":"!!null","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: !!null x","text":"!!null x","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: .nan","text":".nan","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: .inf","text":".inf","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: -.inf","text":"-.inf","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: 1e400","text":"1e400","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: !!int abc","text":"!!int abc","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: !!float abc","text":"!!float abc","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: !!bool x","text":"!!bool x","full":"{\"notMapping\":true}"}
+{"src":"q_keys.txt","label":"root scalar: !!int 1","text":"!!int 1","full":"{\"notMapping\":true}"}
+{"src":"q_keys.txt","label":"root scalar: 0","text":"0","full":"{\"notMapping\":true}"}
+{"src":"q_keys.txt","label":"root scalar: false","text":"false","full":"{\"notMapping\":true}"}
+{"src":"q_keys.txt","label":"root scalar: \"\"","text":"\"\"","full":"{\"notMapping\":true}"}
+{"src":"q_keys.txt","label":"root scalar: !!str","text":"!!str","full":"{\"notMapping\":true}"}
+{"src":"q_keys.txt","label":"root scalar: !x","text":"!x","full":"{\"notMapping\":true}"}
+{"src":"q_keys.txt","label":"root scalar: empty quoted tagged n","text":"!!null \"\"","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: ---","text":"---\n~","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: --- !!null","text":"--- !!null","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: anchor null","text":"&a ~","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root scalar: anchor .nan","text":"&a .nan","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root explicit null doc","text":"--- ~\n...","full":"{\"ok\":{}}"}
+{"src":"q_keys.txt","label":"root alias after anchor","text":"&a ~","full":"{\"ok\":{}}"}
+{"src":"q_last.txt","label":"yaml 1.2 directive","text":"%YAML 1.2\n---\na: yes","full":"{\"ok\":{\"a\":\"yes\"}}"}
+{"src":"q_last.txt","label":"yaml 1.3 directive","text":"%YAML 1.3\n---\na: 1","full":"{\"ok\":{\"a\":1}}"}
+{"src":"q_last.txt","label":"yaml 2.0","text":"%YAML 2.0\n---\na: 1","full":"{\"ok\":{\"a\":1}}"}
+{"src":"q_last.txt","label":"sexagesimal","text":"a: 190:20:30\nb: 1:30","full":"{\"ok\":{\"a\":\"190:20:30\",\"b\":\"1:30\"}}"}
+{"src":"q_last.txt","label":"timestamp","text":"a: 2001-12-14t21:59:43.10-05:00\nb: 2001-12-14","full":"{\"ok\":{\"a\":\"2001-12-14t21:59:43.10-05:00\",\"b\":\"2001-12-14\"}}"}
+{"src":"q_last.txt","label":"merge flow","text":"a: &x {k: 1}\nb: {<<: *x}","full":"{\"ok\":{\"a\":{\"k\":1},\"b\":{\"<<\":{\"k\":1}}}}"}
+{"src":"q_last.txt","label":"non-specific tag question","text":"a: ? x","full":"{\"err\":\"mapping keys are not allowed in this context at byte 3 line 1 column 4\"}"}
+{"src":"q_last.txt","label":"tag then colon key","text":"!x : v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_last.txt","label":"flow seq value with pair","text":"a: [b: 1, c]","full":"{\"ok\":{\"a\":[{\"b\":1},\"c\"]}}"}
+{"src":"q_last.txt","label":"flow pair in seq nested","text":"a: [[b: 1]]","full":"{\"ok\":{\"a\":[[{\"b\":1}]]}}"}
+{"src":"q_last.txt","label":"empty flow items","text":"a: [ , ]","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 5 line 1 column 6\"}"}
+{"src":"q_last.txt","label":"quoted multiline fold","text":"a: \"x\n\n  y\n   z\"","full":"{\"ok\":{\"a\":\"x\\ny z\"}}"}
+{"src":"q_last.txt","label":"plain multi folded","text":"a: x\n\n\n  y","full":"{\"ok\":{\"a\":\"x\\n\\ny\"}}"}
+{"src":"q_last.txt","label":"literal strip clip keep","text":"a: |-\n  x\nb: |\n  y\n\nc: |+\n  z\n\nd: 1","full":"{\"ok\":{\"a\":\"x\",\"b\":\"y\\n\",\"c\":\"z\\n\\n\",\"d\":1}}"}
+{"src":"q_last.txt","label":"folded more indented","text":"a: >\n  x\n   y\n  z\n","full":"{\"ok\":{\"a\":\"x\\n y\\nz\\n\"}}"}
+{"src":"q_last.txt","label":"block with indent indicator","text":"a: |2\n    x\n  y","full":"{\"ok\":{\"a\":\"  x\\ny\\n\"}}"}
+{"src":"q_last.txt","label":"block with leading blank lines","text":"a: |\n\n\n  x","full":"{\"ok\":{\"a\":\"\\n\\nx\\n\"}}"}
+{"src":"q_last.txt","label":"block only blank","text":"a: |\n\n\nb: 1","full":"{\"ok\":{\"a\":\"\",\"b\":1}}"}
+{"src":"q_last.txt","label":"block scalar at root map end n","text":"a: |\n  x","full":"{\"ok\":{\"a\":\"x\\n\"}}"}
+{"src":"q_last.txt","label":"yaml 1.1 bool keys","text":"yes: 1\nno: 2\non: 3\noff: 4\ny: 5\nn: 6","full":"{\"ok\":{\"yes\":1,\"no\":2,\"on\":3,\"off\":4,\"y\":5,\"n\":6}}"}
+{"src":"q_last.txt","label":"int key 08","text":"08: x\n0o8: y","full":"{\"ok\":{\"8\":\"x\",\"0o8\":\"y\"}}"}
+{"src":"q_last.txt","label":"key tag set","text":"a: !!set\n  ? x","full":"{\"ok\":{\"a\":{\"x\":null}}}"}
+{"src":"q_last.txt","label":"hex key upper","text":"0XFF: x","full":"{\"ok\":{\"0XFF\":\"x\"}}"}
+{"src":"q_last.txt","label":"plus key","text":"+1: a\n-1: b","full":"{\"ok\":{\"1\":\"a\",\"-1\":\"b\"}}"}
+{"src":"q_last.txt","label":"double colon","text":"a:: 1","full":"{\"ok\":{\"a:\":1}}"}
+{"src":"q_last.txt","label":"key ends colon","text":"a:: b","full":"{\"ok\":{\"a:\":\"b\"}}"}
+{"src":"q_last.txt","label":"comma in key","text":"a,b: 1","full":"{\"ok\":{\"a,b\":1}}"}
+{"src":"q_last.txt","label":"bracket in key","text":"a[b]: 1","full":"{\"ok\":{\"a[b]\":1}}"}
+{"src":"q_last.txt","label":"brace in key","text":"a{b}: 1","full":"{\"ok\":{\"a{b}\":1}}"}
+{"src":"q_last.txt","label":"hash in key","text":"a#b: 1","full":"{\"ok\":{\"a#b\":1}}"}
+{"src":"q_last.txt","label":"space hash in key","text":"a #b: 1","full":"{\"notMapping\":true}"}
+{"src":"q_last.txt","label":"quote in key","text":"a\"b: 1","full":"{\"ok\":{\"a\\\"b\":1}}"}
+{"src":"q_last.txt","label":"pipe in key","text":"a|b: 1","full":"{\"ok\":{\"a|b\":1}}"}
+{"src":"q_last.txt","label":"question in key","text":"a?b: 1","full":"{\"ok\":{\"a?b\":1}}"}
+{"src":"q_last.txt","label":"dash key","text":"-: 1","full":"{\"ok\":{\"-\":1}}"}
+{"src":"q_last.txt","label":"dash dash key","text":"--: 1","full":"{\"ok\":{\"--\":1}}"}
+{"src":"q_last.txt","label":"dash x key","text":"-x: 1","full":"{\"ok\":{\"-x\":1}}"}
+{"src":"q_last.txt","label":"dash space key","text":"- : 1","full":"{\"notMapping\":true}"}
+{"src":"q_last.txt","label":"dots key","text":"...x: 1","full":"{\"ok\":{\"...x\":1}}"}
+{"src":"q_last.txt","label":"dashes key","text":"---x: 1","full":"{\"ok\":{\"---x\":1}}"}
+{"src":"q_prec.txt","label":"multi doc then syntax error in 2nd","text":"a: 1\n---\nb: [","full":"{\"err\":\"source contains multiple documents\"}"}
+{"src":"q_prec.txt","label":"syntax error in 1st then 2nd doc","text":"a: [\n---\nb: 1","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 5 line 2 column 1\"}"}
+{"src":"q_prec.txt","label":"multi doc 3 docs","text":"a: 1\n---\nb: 2\n---\nc: [","full":"{\"err\":\"source contains multiple documents\"}"}
+{"src":"q_prec.txt","label":"doc end then garbage","text":"a: 1\n...\n!!!","full":"{\"err\":\"while parsing a tag, did not find expected tag URI at byte 9 line 3 column 1\"}"}
+{"src":"q_prec.txt","label":"doc end then tab","text":"a: 1\n...\n\tx","full":"{\"err\":\"source contains multiple documents\"}"}
+{"src":"q_prec.txt","label":"doc end then text","text":"a: 1\n...\nfoo","full":"{\"err\":\"source contains multiple documents\"}"}
+{"src":"q_prec.txt","label":"doc end then comment","text":"a: 1\n...\n# c","full":"{\"ok\":{\"a\":1}}"}
+{"src":"q_prec.txt","label":"doc end then blank","text":"a: 1\n...\n\n\n","full":"{\"ok\":{\"a\":1}}"}
+{"src":"q_prec.txt","label":"dots dots","text":"...\n...","full":"{\"ok\":{}}"}
+{"src":"q_prec.txt","label":"dots then map","text":"...\na: 1","full":"{\"ok\":{\"a\":1}}"}
+{"src":"q_prec.txt","label":"dashes dots dashes","text":"---\n...\n---\na: 1","full":"{\"err\":\"source contains multiple documents\"}"}
+{"src":"q_prec.txt","label":"map dots dashes empty","text":"a: 1\n...\n---","full":"{\"err\":\"source contains multiple documents\"}"}
+{"src":"q_prec.txt","label":"collection key then syntax error","text":"? [a]\n: 1\nb: [","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 14 line 4 column 1\"}"}
+{"src":"q_prec.txt","label":"self alias then syntax error","text":"a: &x [*x]\nz: [","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 15 line 3 column 1\"}"}
+{"src":"q_prec.txt","label":"unknown anchor then collection key","text":"q: *nope\n? [a]\n: 1","full":"{\"err\":\"while parsing node, found unknown anchor at byte 3 line 1 column 4\"}"}
+{"src":"q_prec.txt","label":"collection key then unresolved","text":"? [a]\n: 1\nz: &x [*x]","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_prec.txt","label":"unresolved then collection key","text":"z: &x [*x]\n? [a]\n: 1","full":"{\"err\":\"unresolved alias\"}"}
+{"src":"q_prec.txt","label":"alias to key collection","text":"a: &x [1]\n*x : v","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_prec.txt","label":"nested collection key inside nested","text":"a:\n  ? [b]\n  : 1","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_prec.txt","label":"collection key in seq item map","text":"a:\n  - ? [b]\n    : 1","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_prec.txt","label":"collection key in anchor not used","text":"a: &x\n  ? [b]\n  : 1","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_prec.txt","label":"collection key in alias target twice","text":"a: &x\n  ? [b]\n  : 1\nb: *x","full":"{\"err\":\"collection used as a key\"}"}
+{"src":"q_prec.txt","label":"syntax error message only","text":"a: b: c\nd: [","full":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}"}
+{"src":"q_prec.txt","label":"second error","text":"a: [\nb: ]","full":"{\"err\":\"invalid indentation at byte 5 line 2 column 1\"}"}
+{"src":"q_cr.txt","label":"CR CRLF in value","text":"a: x\r\r\nb: 1","full":"{\"ok\":{\"a\":\"x\\r\",\"b\":1}}"}
+{"src":"q_cr.txt","label":"CRLF CR","text":"a: x\r\n\rb: 1","full":"{\"ok\":{\"a\":\"x\",\"\\rb\":1}}"}
+{"src":"q_cr.txt","label":"final lone CR line","text":"a: 1\n\r","full":"{\"err\":\"simple key expected at byte 6 line 3 column 1\"}"}
+{"src":"q_cr.txt","label":"lone CR then EOF after CRLF","text":"a: 1\r\n\r","full":"{\"err\":\"simple key expected at byte 7 line 3 column 1\"}"}
+{"src":"q_cr.txt","label":"CR only","text":"\r","full":"{\"notMapping\":true}"}
+{"src":"q_cr.txt","label":"CR CR","text":"\r\r","full":"{\"notMapping\":true}"}
+{"src":"q_cr.txt","label":"CRLF only","text":"\r\n","full":"{\"ok\":{}}"}
+{"src":"q_cr.txt","label":"CR then comment","text":"\r# c\na: 1","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 2 column 2\"}"}
+{"src":"q_cr.txt","label":"CRLF then comment","text":"\r\n# c\na: 1","full":"{\"ok\":{\"a\":1}}"}
+{"src":"q_cr.txt","label":"CR in dq multi","text":"a: \"x\r\n  y\"","full":"{\"ok\":{\"a\":\"x y\"}}"}
+{"src":"q_cr.txt","label":"CR before LF in plain multi","text":"a: x\r\n  y\r\n","full":"{\"ok\":{\"a\":\"x y\"}}"}
+{"src":"q_cr.txt","label":"lone CR in block body","text":"a: |\r\n  x\ry\r\n","full":"{\"ok\":{\"a\":\"x\\ry\\n\"}}"}
+{"src":"q_cr.txt","label":"lone CR in block header comment","text":"a: | # c\rd\r\n  x","full":"{\"ok\":{\"a\":\"x\\n\"}}"}
+{"src":"q_cr.txt","label":"CR key","text":"a\r: 1","full":"{\"ok\":{\"a\\r\":1}}"}
+{"src":"q_cr.txt","label":"CRLF in key line end","text":"a: 1\r\n","full":"{\"ok\":{\"a\":1}}"}
+{"src":"q_cr.txt","label":"CR after colon CRLF","text":"a:\r\n  b: 1","full":"{\"ok\":{\"a\":{\"b\":1}}}"}
+{"src":"q_cr.txt","label":"CR in flow seq","text":"a: [1,\r\n 2]","full":"{\"ok\":{\"a\":[1,2]}}"}
+{"src":"q_cr.txt","label":"CR + tab colon","text":"a:\r\tb","full":"{\"notMapping\":true}"}
+{"src":"q_cr.txt","label":"spaces CR","text":"a: 1  \r","full":"{\"ok\":{\"a\":\"1  \\r\"}}"}
+{"src":"q_cr.txt","label":"trailing CR line comment","text":"a: 1 # c\r","full":"{\"ok\":{\"a\":1}}"}
+{"src":"q_cr.txt","label":"CR indent","text":"\r  a: 1","full":"{\"ok\":{\"\\r  a\":1}}"}
+{"src":"q_cr.txt","label":"CR then BOM","text":"\r﻿a: 1","full":"{\"ok\":{\"\\r﻿a\":1}}"}
+{"src":"q_cr.txt","label":"BOM then CR","text":"﻿\ra: 1","full":"{\"ok\":{\"\\ra\":1}}"}
+{"src":"q_cr.txt","label":"lone CR counts for error line","text":"a: 1\rb: [\n","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}"}
+{"src":"q_cr.txt","label":"lone CR counts for error line 2","text":"a: [\r\n\r\n","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 8 line 3 column 1\"}"}
+{"src":"q_cr.txt","label":"crlf error pos","text":"a: 1\r\nb: 2\r\nc: [","full":"{\"err\":\"while parsing a node, did not find expected node content at byte 16 line 4 column 1\"}"}
+{"src":"q_cr.txt","label":"lone cr error pos","text":"a: 1\rb: 2\rc: [x","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}"}
+{"src":"q_cr.txt","label":"NUL after multibyte","text":"é: x\u0000y","full":"{\"err\":\"found unprintable character at byte 4 line 1 column 5\"}"}
+{"src":"q_cr.txt","label":"NUL in key","text":"é\u0000: 1","full":"{\"err\":\"found unprintable character at byte 1 line 1 column 2\"}"}
+{"src":"q_cr.txt","label":"NUL after emoji","text":"🙂: x\u0000","full":"{\"err\":\"found unprintable character at byte 4 line 1 column 5\"}"}
+{"src":"q_cr.txt","label":"NUL at line 2","text":"a: 1\nb: x\u0000","full":"{\"err\":\"found unprintable character at byte 9 line 2 column 5\"}"}
+{"src":"q_cr.txt","label":"NUL after tab colon","text":"a:\tx\u0000","full":"{\"err\":\"found unprintable character at byte 4 line 1 column 5\"}"}
+{"src":"q_cr.txt","label":"NUL after tab colon 2","text":"a:\tb\nc: x\u0000","full":"{\"err\":\"found unprintable character at byte 9 line 2 column 5\"}"}
+{"src":"q_cr.txt","label":"error col multibyte","text":"é: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 5 line 2 column 1\"}"}
+{"src":"q_cr.txt","label":"error after tab","text":"a:\tb\nc: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 10 line 3 column 1\"}"}
+{"src":"q_cr.txt","label":"error after crlf","text":"a: 1\r\nb: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 11 line 3 column 1\"}"}
+{"src":"q_cr.txt","label":"error pos with BOM lead","text":"﻿a: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 5 line 2 column 1\"}"}
+{"src":"q_cr.txt","label":"error pos with BOM lead 2","text":"﻿\na: b: c","full":"{\"err\":\"mapping values are not allowed in this context at byte 5 line 2 column 5\"}"}
+{"src":"q_cr.txt","label":"error pos with BOM mid","text":"a: ﻿b: c","full":"{\"err\":\"mapping values are not allowed in this context at byte 5 line 1 column 6\"}"}
+{"src":"q_cr.txt","label":"error pos after lone CR","text":"a: \r b: c","full":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}"}
+{"src":"q_cr.txt","label":"error pos after BOM mid line","text":"k: ﻿1\nz: [x","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 11 line 3 column 1\"}"}
+{"src":"q_tag2.txt","label":"%TAG redefine !! to other ns","text":"%TAG !! tag:example.com,2000:\n---\nk: !!int 3","full":"{\"ok\":{\"k\":\"3\"}}"}
+{"src":"q_tag2.txt","label":"%TAG !e! yaml ns int","text":"%TAG !e! tag:yaml.org,2002:\n---\nk: !e!int 3","full":"{\"ok\":{\"k\":3}}"}
+{"src":"q_tag2.txt","label":"%TAG !e! yaml ns str","text":"%TAG !e! tag:yaml.org,2002:\n---\nk: !e!str 3","full":"{\"ok\":{\"k\":\"3\"}}"}
+{"src":"q_tag2.txt","label":"%TAG !e! yaml ns bool","text":"%TAG !e! tag:yaml.org,2002:\n---\nk: !e!bool yes","full":"{\"ok\":{\"k\":false}}"}
+{"src":"q_tag2.txt","label":"%TAG ! primary","text":"%TAG ! tag:yaml.org,2002:\n---\nk: !int 3","full":"{\"ok\":{\"k\":3}}"}
+{"src":"q_tag2.txt","label":"verbatim int","text":"k: !<tag:yaml.org,2002:int> abc","full":"{\"ok\":{\"k\":null}}"}
+{"src":"q_tag2.txt","label":"verbatim float","text":"k: !<tag:yaml.org,2002:float> 1","full":"{\"ok\":{\"k\":1}}"}
+{"src":"q_tag2.txt","label":"verbatim null","text":"k: !<tag:yaml.org,2002:null> x","full":"{\"ok\":{\"k\":null}}"}
+{"src":"q_tag2.txt","label":"verbatim map on scalar","text":"k: !<tag:yaml.org,2002:map> x","full":"{\"ok\":{\"k\":\"x\"}}"}
+{"src":"q_tag2.txt","label":"!!str on map","text":"k: !!str\n  a: 1","full":"{\"ok\":{\"k\":{\"a\":1}}}"}
+{"src":"q_tag2.txt","label":"!!int on map","text":"k: !!int\n  a: 1","full":"{\"ok\":{\"k\":{\"a\":1}}}"}
+{"src":"q_tag2.txt","label":"!!int on seq","text":"k: !!int [1]","full":"{\"ok\":{\"k\":[1]}}"}
+{"src":"q_tag2.txt","label":"!!null on map","text":"k: !!null\n  a: 1","full":"{\"ok\":{\"k\":{\"a\":1}}}"}
+{"src":"q_tag2.txt","label":"!!bool on seq","text":"k: !!bool [t]","full":"{\"ok\":{\"k\":[\"t\"]}}"}
+{"src":"q_tag2.txt","label":"!!seq on map","text":"k: !!seq\n  a: 1","full":"{\"ok\":{\"k\":{\"a\":1}}}"}
+{"src":"q_tag2.txt","label":"!!map on seq","text":"k: !!map [1]","full":"{\"ok\":{\"k\":[1]}}"}
+{"src":"q_tag2.txt","label":"!!set on seq","text":"k: !!set [1]","full":"{\"ok\":{\"k\":[1]}}"}
+{"src":"q_tag2.txt","label":"!!omap on map","text":"k: !!omap\n  a: 1","full":"{\"ok\":{\"k\":{\"a\":1}}}"}
+{"src":"q_tag2.txt","label":"!!set flow","text":"k: !!set {a, b}","full":"{\"ok\":{\"k\":{\"a\":null,\"b\":null}}}"}
+{"src":"q_tag2.txt","label":"!!set block","text":"k: !!set\n  ? a\n  ? b","full":"{\"ok\":{\"k\":{\"a\":null,\"b\":null}}}"}
+{"src":"q_tag2.txt","label":"custom on map","text":"k: !x\n  a: 1","full":"{\"ok\":{\"k\":{\"a\":1}}}"}
+{"src":"q_tag2.txt","label":"!!int anchored","text":"k: &a !!int 3\nj: *a","full":"{\"ok\":{\"k\":3,\"j\":3}}"}
+{"src":"q_tag2.txt","label":"!!int alias","text":"k: &a abc\nj: !!int *a","full":"{\"err\":\"while parsing a block mapping, did not find expected key at byte 19 line 2 column 10\"}"}
+{"src":"q_tag2.txt","label":"tag on alias flow","text":"k: &a x\nj: [!!str *a]","full":"{\"err\":\"while parsing a flow sequence, expected ',' or ']' at byte 18 line 2 column 11\"}"}
+{"src":"q_tag2.txt","label":"!!int quoted empty","text":"k: !!int \"\"","full":"{\"ok\":{\"k\":null}}"}
+{"src":"q_tag2.txt","label":"!!bool quoted empty","text":"k: !!bool \"\"","full":"{\"ok\":{\"k\":false}}"}
+{"src":"q_tag2.txt","label":"!!str on empty then comment","text":"k: !!str # c","full":"{\"ok\":{\"k\":\"\"}}"}
+{"src":"q_tag2.txt","label":"!!int multi-line plain","text":"k: !!int 1\n  2","full":"{\"ok\":{\"k\":null}}"}
+{"src":"q_tag2.txt","label":"!!float 1 2 plain","text":"k: !!float 1 2","full":"{\"ok\":{\"k\":null}}"}
+{"src":"q_tag2.txt","label":"!!int with hex big","text":"k: !!int 0xFFFFFFFFFFFFFFFFF","full":"{\"ok\":{\"k\":295147905179352830000}}"}
+{"src":"q_tag2.txt","label":"!!int block scalar","text":"k: !!int |\n  12","full":"{\"ok\":{\"k\":null}}"}
+{"src":"q_tag2.txt","label":"!!int block folded","text":"k: !!int >\n  12","full":"{\"ok\":{\"k\":null}}"}
+{"src":"q_tag2.txt","label":"!!str block","text":"k: !!str |\n  12","full":"{\"ok\":{\"k\":\"12\\n\"}}"}
+{"src":"q_tag2.txt","label":"!!bool block","text":"k: !!bool |\n  true","full":"{\"ok\":{\"k\":true}}"}
+{"src":"q_tag2.txt","label":"!!null block","text":"k: !!null |\n  x","full":"{\"ok\":{\"k\":null}}"}
+{"src":"q_tag2.txt","label":"flow item tagged","text":"k: [!!int abc, !!bool x, !!null 1, !!str 1, !x 1]","full":"{\"ok\":{\"k\":[null,false,null,\"1\",\"1\"]}}"}
+{"src":"q_tag2.txt","label":"flow value tagged","text":"k: {a: !!int 3, b: !!bool yes}","full":"{\"ok\":{\"k\":{\"a\":3,\"b\":false}}}"}
+{"src":"q_tag2.txt","label":"flow key tagged","text":"k: {!!int 3: a}","full":"{\"ok\":{\"k\":{\"3\":\"a\"}}}"}
+{"src":"q_tag2.txt","label":"tagged map value is a map","text":"k: !!map\n  a: !!int 3","full":"{\"ok\":{\"k\":{\"a\":3}}}"}
+{"src":"q_tag2.txt","label":"tagged key empty","text":"!!str : v","full":"{\"ok\":{\"\":\"v\"}}"}
+{"src":"q_tag2.txt","label":"tagged key empty int","text":"!!int : v","full":"{\"ok\":{\"NaN\":\"v\"}}"}
+{"src":"q_tag2.txt","label":"tagged key empty bool","text":"!!bool : v","full":"{\"ok\":{\"false\":\"v\"}}"}
+{"src":"q_raworder.txt","label":"order","text":"b: 1\na: 2\nb: 3","full":"{\"ok\":{\"b\":3,\"a\":2}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"10: a\n2: b\n1: c\nz: d\n-1: e","full":"{\"ok\":{\"10\":\"a\",\"2\":\"b\",\"1\":\"c\",\"z\":\"d\",\"-1\":\"e\"}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"z: 1\n2: 2\na: 3\n1: 4","full":"{\"ok\":{\"z\":1,\"2\":2,\"a\":3,\"1\":4}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"1: a\n\"1\": b\n1.0: c\n0x1: d\n01: e","full":"{\"ok\":{\"1\":\"e\"}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"a: 1\nb: 2\na: 3\nc: 4","full":"{\"ok\":{\"a\":3,\"b\":2,\"c\":4}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"~: a\nb: 1\nnull: c","full":"{\"ok\":{\"\":\"c\",\"b\":1}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"x: 1\n\"\": 2\n~: 3","full":"{\"ok\":{\"x\":1,\"\":3}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"a: &x {k: 1, j: 2}\nb: *x","full":"{\"ok\":{\"a\":{\"k\":1,\"j\":2},\"b\":{\"k\":1,\"j\":2}}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"<<: {a: 1}\nz: 1","full":"{\"ok\":{\"<<\":{\"a\":1},\"z\":1}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"{b: 1, a: 2, b: 3}","full":"{\"ok\":{\"b\":3,\"a\":2}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"a:\n  y: 1\n  x: 2\n  y: 3","full":"{\"ok\":{\"a\":{\"y\":3,\"x\":2}}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"k: &a v\n*a : 1\nk: 2","full":"{\"ok\":{\"k\":2,\"v\":1}}","ordered":true}
+{"src":"q_raworder.txt","label":"order","text":"? b\n: 1\n? a\n: 2\n? b\n: 3","full":"{\"ok\":{\"b\":3,\"a\":2}}","ordered":true}

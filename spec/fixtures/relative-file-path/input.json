@@ -1,0 +1,25 @@
+{
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "image",
+        "attrs": {
+          "fileId": "a",
+          "alt": "Roses"
+        }
+      },
+      {
+        "type": "fileAttachment",
+        "attrs": {
+          "fileId": "b",
+          "name": "plan.pdf"
+        }
+      }
+    ]
+  },
+  "filePath": {
+    "a": "attachments/roses.png",
+    "b": "attachments/plan.pdf"
+  }
+}

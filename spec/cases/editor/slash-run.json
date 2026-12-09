@@ -1,0 +1,2355 @@
+{
+ "about": "BLOCK_ITEMS[i].run(editor, {from: caret, to: caret}, {createChild}) in each context; doc summary notation is in A6/README.md. Observed with the host answering pickFiles with one file, storeFiles ok, createChild returning {id: \"NEWDB\", done: resolved}",
+ "contexts": {
+  "emptyParagraph": "doc [paragraph] caret 1",
+  "emptyHeading2": "doc [heading 2] caret 1",
+  "emptyBullet": "doc [bulletList>listItem>paragraph] caret 3",
+  "emptyTaskItem": "doc [taskList>taskItem>paragraph] caret 3",
+  "emptyQuote": "doc [blockquote>paragraph] caret 2",
+  "afterText": "doc [paragraph \"ab\"] caret 3",
+  "beforeText": "doc [paragraph \"cd\"] caret 1",
+  "emptyCodeBlock": "doc [codeBlock] caret 1",
+  "tableCell": "doc [table>tableRow>tableCell>paragraph] caret 4"
+ },
+ "results": {
+  "button": {
+   "emptyParagraph": {
+    "doc": "button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true]",
+    "selection": "NodeSelection:0-1"
+   },
+   "emptyHeading2": {
+    "doc": "button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true]",
+    "selection": "NodeSelection:0-1"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true]}}",
+    "selection": "NodeSelection:4-5"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true]}}",
+    "selection": "NodeSelection:4-5"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true]}",
+    "selection": "NodeSelection:1-2"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true]",
+    "selection": "NodeSelection:4-5"
+   },
+   "beforeText": {
+    "doc": "button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true] paragraph{\"cd\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true]",
+    "selection": "NodeSelection:2-3"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{button[json=\"{\\\"label\\\":\\\"Button\\\",\\\"actions\\\":[]}\",valid=true]}}}",
+    "selection": "NodeSelection:3-4"
+   }
+  },
+  "text": {
+   "emptyParagraph": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "paragraph{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "h1": {
+   "emptyParagraph": {
+    "doc": "heading[level=1]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=1]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "heading[level=1]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "heading[level=1]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{heading[level=1]}",
+    "selection": "TextSelection:2-2"
+   },
+   "afterText": {
+    "doc": "heading[level=1]{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "heading[level=1]{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "heading[level=1]",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=1]}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "h2": {
+   "emptyParagraph": {
+    "doc": "heading[level=2]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "heading[level=2]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "heading[level=2]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{heading[level=2]}",
+    "selection": "TextSelection:2-2"
+   },
+   "afterText": {
+    "doc": "heading[level=2]{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "heading[level=2]{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "heading[level=2]",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=2]}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "h3": {
+   "emptyParagraph": {
+    "doc": "heading[level=3]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=3]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "heading[level=3]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "heading[level=3]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{heading[level=3]}",
+    "selection": "TextSelection:2-2"
+   },
+   "afterText": {
+    "doc": "heading[level=3]{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "heading[level=3]{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "heading[level=3]",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=3]}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "h4": {
+   "emptyParagraph": {
+    "doc": "heading[level=4]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=4]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "heading[level=4]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "heading[level=4]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{heading[level=4]}",
+    "selection": "TextSelection:2-2"
+   },
+   "afterText": {
+    "doc": "heading[level=4]{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "heading[level=4]{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "heading[level=4]",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=4]}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "h5": {
+   "emptyParagraph": {
+    "doc": "heading[level=5]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=5]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "heading[level=5]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "heading[level=5]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{heading[level=5]}",
+    "selection": "TextSelection:2-2"
+   },
+   "afterText": {
+    "doc": "heading[level=5]{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "heading[level=5]{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "heading[level=5]",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=5]}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "h6": {
+   "emptyParagraph": {
+    "doc": "heading[level=6]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=6]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "heading[level=6]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "heading[level=6]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{heading[level=6]}",
+    "selection": "TextSelection:2-2"
+   },
+   "afterText": {
+    "doc": "heading[level=6]{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "heading[level=6]{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "heading[level=6]",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=6]}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "bullet": {
+   "emptyParagraph": {
+    "doc": "bulletList{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyHeading2": {
+    "doc": "bulletList{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyBullet": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "bulletList{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{bulletList{listItem{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "afterText": {
+    "doc": "bulletList{listItem{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "beforeText": {
+    "doc": "bulletList{listItem{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyCodeBlock": {
+    "doc": "bulletList{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{bulletList{listItem{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   }
+  },
+  "ordered": {
+   "emptyParagraph": {
+    "doc": "orderedList[start=1]{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyHeading2": {
+    "doc": "orderedList[start=1]{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyBullet": {
+    "doc": "orderedList[start=1]{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyTaskItem": {
+    "doc": "orderedList[start=1]{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{orderedList[start=1]{listItem{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "afterText": {
+    "doc": "orderedList[start=1]{listItem{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "beforeText": {
+    "doc": "orderedList[start=1]{listItem{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyCodeBlock": {
+    "doc": "orderedList[start=1]{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{orderedList[start=1]{listItem{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   }
+  },
+  "task": {
+   "emptyParagraph": {
+    "doc": "taskList{taskItem[checked=false]{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyHeading2": {
+    "doc": "taskList{taskItem[checked=false]{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyBullet": {
+    "doc": "taskList{taskItem[checked=false]{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyTaskItem": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{taskList{taskItem[checked=false]{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "afterText": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "beforeText": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyCodeBlock": {
+    "doc": "taskList{taskItem[checked=false]{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{taskList{taskItem[checked=false]{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   }
+  },
+  "quote": {
+   "emptyParagraph": {
+    "doc": "blockquote{paragraph}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "blockquote{heading[level=2]}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "blockquote{paragraph}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyTaskItem": {
+    "doc": "blockquote{paragraph}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{blockquote{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "blockquote{paragraph{\"ab\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "beforeText": {
+    "doc": "blockquote{paragraph{\"cd\"}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "blockquote{codeBlock}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{blockquote{paragraph}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "code": {
+   "emptyParagraph": {
+    "doc": "codeBlock",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "codeBlock",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "codeBlock",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyTaskItem": {
+    "doc": "codeBlock",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{codeBlock}",
+    "selection": "TextSelection:2-2"
+   },
+   "afterText": {
+    "doc": "codeBlock{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "codeBlock{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{codeBlock}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "divider": {
+   "emptyParagraph": {
+    "doc": "horizontalRule paragraph",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "horizontalRule paragraph",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph horizontalRule paragraph}}",
+    "selection": "TextSelection:6-6"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph horizontalRule paragraph}}",
+    "selection": "TextSelection:6-6"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{horizontalRule paragraph}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} horizontalRule paragraph",
+    "selection": "TextSelection:6-6"
+   },
+   "beforeText": {
+    "doc": "horizontalRule paragraph{\"cd\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock horizontalRule paragraph",
+    "selection": "TextSelection:4-4"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{horizontalRule paragraph}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "callout": {
+   "emptyParagraph": {
+    "doc": "callout[tone=\"note\"]{paragraph}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "callout[tone=\"note\"]{heading[level=2]}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{callout[tone=\"note\"]{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "callout[tone=\"note\"]{paragraph{\"ab\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "beforeText": {
+    "doc": "callout[tone=\"note\"]{paragraph{\"cd\"}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "callout[tone=\"note\"]{codeBlock}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{callout[tone=\"note\"]{paragraph}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "toggle": {
+   "emptyParagraph": {
+    "doc": "details[open=false]{detailsSummary detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "details[open=false]{detailsSummary detailsContent{heading[level=2]}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "details[open=true]{detailsSummary detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyTaskItem": {
+    "doc": "details[open=true]{detailsSummary detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{details[open=false]{detailsSummary detailsContent{paragraph}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "details[open=false]{detailsSummary detailsContent{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "beforeText": {
+    "doc": "details[open=false]{detailsSummary detailsContent{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "details[open=false]{detailsSummary detailsContent{codeBlock}}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=false]{detailsSummary detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "toggleH1": {
+   "emptyParagraph": {
+    "doc": "details[open=true]{detailsSummary[level=1] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "details[open=true]{detailsSummary[level=1] detailsContent{heading[level=2]}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "details[open=true]{detailsSummary[level=1] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyTaskItem": {
+    "doc": "details[open=true]{detailsSummary[level=1] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{details[open=true]{detailsSummary[level=1] detailsContent{paragraph}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "details[open=true]{detailsSummary[level=1] detailsContent{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "beforeText": {
+    "doc": "details[open=true]{detailsSummary[level=1] detailsContent{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "details[open=true]{detailsSummary[level=1] detailsContent{codeBlock}}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=1] detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "toggleH2": {
+   "emptyParagraph": {
+    "doc": "details[open=true]{detailsSummary[level=2] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "details[open=true]{detailsSummary[level=2] detailsContent{heading[level=2]}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "details[open=true]{detailsSummary[level=2] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyTaskItem": {
+    "doc": "details[open=true]{detailsSummary[level=2] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{details[open=true]{detailsSummary[level=2] detailsContent{paragraph}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "details[open=true]{detailsSummary[level=2] detailsContent{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "beforeText": {
+    "doc": "details[open=true]{detailsSummary[level=2] detailsContent{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "details[open=true]{detailsSummary[level=2] detailsContent{codeBlock}}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=2] detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "toggleH3": {
+   "emptyParagraph": {
+    "doc": "details[open=true]{detailsSummary[level=3] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "details[open=true]{detailsSummary[level=3] detailsContent{heading[level=2]}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "details[open=true]{detailsSummary[level=3] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyTaskItem": {
+    "doc": "details[open=true]{detailsSummary[level=3] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{details[open=true]{detailsSummary[level=3] detailsContent{paragraph}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "details[open=true]{detailsSummary[level=3] detailsContent{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "beforeText": {
+    "doc": "details[open=true]{detailsSummary[level=3] detailsContent{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "details[open=true]{detailsSummary[level=3] detailsContent{codeBlock}}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=3] detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "toggleH4": {
+   "emptyParagraph": {
+    "doc": "details[open=true]{detailsSummary[level=4] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "details[open=true]{detailsSummary[level=4] detailsContent{heading[level=2]}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "details[open=true]{detailsSummary[level=4] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyTaskItem": {
+    "doc": "details[open=true]{detailsSummary[level=4] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{details[open=true]{detailsSummary[level=4] detailsContent{paragraph}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "details[open=true]{detailsSummary[level=4] detailsContent{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "beforeText": {
+    "doc": "details[open=true]{detailsSummary[level=4] detailsContent{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "details[open=true]{detailsSummary[level=4] detailsContent{codeBlock}}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=4] detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "toggleH5": {
+   "emptyParagraph": {
+    "doc": "details[open=true]{detailsSummary[level=5] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "details[open=true]{detailsSummary[level=5] detailsContent{heading[level=2]}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "details[open=true]{detailsSummary[level=5] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyTaskItem": {
+    "doc": "details[open=true]{detailsSummary[level=5] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{details[open=true]{detailsSummary[level=5] detailsContent{paragraph}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "details[open=true]{detailsSummary[level=5] detailsContent{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "beforeText": {
+    "doc": "details[open=true]{detailsSummary[level=5] detailsContent{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "details[open=true]{detailsSummary[level=5] detailsContent{codeBlock}}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=5] detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "toggleH6": {
+   "emptyParagraph": {
+    "doc": "details[open=true]{detailsSummary[level=6] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "details[open=true]{detailsSummary[level=6] detailsContent{heading[level=2]}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "details[open=true]{detailsSummary[level=6] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyTaskItem": {
+    "doc": "details[open=true]{detailsSummary[level=6] detailsContent{paragraph}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{details[open=true]{detailsSummary[level=6] detailsContent{paragraph}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "details[open=true]{detailsSummary[level=6] detailsContent{paragraph{\"ab\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "beforeText": {
+    "doc": "details[open=true]{detailsSummary[level=6] detailsContent{paragraph{\"cd\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "details[open=true]{detailsSummary[level=6] detailsContent{codeBlock}}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=6] detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "image": {
+   "emptyParagraph": {
+    "doc": "image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyHeading2": {
+    "doc": "image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph}}",
+    "selection": "TextSelection:6-6",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph}}",
+    "selection": "TextSelection:6-6",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyQuote": {
+    "doc": "blockquote{image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph}",
+    "selection": "TextSelection:3-3",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph",
+    "selection": "TextSelection:6-6",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "beforeText": {
+    "doc": "image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph paragraph{\"cd\"}",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{image[fileId=\"attachments/pick.png\",alt=\"pick\"] paragraph}}}",
+    "selection": "TextSelection:5-5",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "image/*",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.png",
+         "type": "image/png",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "youtube": {
+   "emptyParagraph": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]",
+    "selection": "TextSelection:1-1",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph}}",
+    "selection": "TextSelection:3-3",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph}}",
+    "selection": "TextSelection:3-3",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph}",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"}",
+    "selection": "TextSelection:3-3",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "beforeText": {
+    "doc": "paragraph{\"cd\"}",
+    "selection": "TextSelection:1-1",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock",
+    "selection": "TextSelection:1-1",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "source",
+        "title": "YouTube URL",
+        "value": "",
+        "language": "markdown",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "htmlEmbed": {
+   "emptyParagraph": {
+    "doc": "htmlEmbed[html=\"\"]",
+    "selection": "NodeSelection:0-1"
+   },
+   "emptyHeading2": {
+    "doc": "htmlEmbed[html=\"\"]",
+    "selection": "NodeSelection:0-1"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph htmlEmbed[html=\"\"]}}",
+    "selection": "NodeSelection:4-5"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph htmlEmbed[html=\"\"]}}",
+    "selection": "NodeSelection:4-5"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{htmlEmbed[html=\"\"]}",
+    "selection": "NodeSelection:1-2"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} htmlEmbed[html=\"\"]",
+    "selection": "NodeSelection:4-5"
+   },
+   "beforeText": {
+    "doc": "htmlEmbed[html=\"\"] paragraph{\"cd\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock htmlEmbed[html=\"\"]",
+    "selection": "NodeSelection:2-3"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{htmlEmbed[html=\"\"]}}}",
+    "selection": "NodeSelection:3-4"
+   }
+  },
+  "file": {
+   "emptyParagraph": {
+    "doc": "fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyHeading2": {
+    "doc": "fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph}}",
+    "selection": "TextSelection:6-6",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph}}",
+    "selection": "TextSelection:6-6",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyQuote": {
+    "doc": "blockquote{fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph}",
+    "selection": "TextSelection:3-3",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph",
+    "selection": "TextSelection:6-6",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "beforeText": {
+    "doc": "fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph paragraph{\"cd\"}",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{fileAttachment[fileId=\"attachments/pick.pdf\",name=\"pick.pdf\",size=3] paragraph}}}",
+    "selection": "TextSelection:5-5",
+    "host": [
+     {
+      "call": "pickFiles",
+      "args": [
+       "",
+       true
+      ]
+     },
+     {
+      "call": "storeFiles",
+      "args": [
+       [
+        {
+         "file": "pick.pdf",
+         "type": "application/pdf",
+         "size": 3
+        }
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "table": {
+   "emptyParagraph": {
+    "doc": "table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyHeading2": {
+    "doc": "table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyBullet": {
+    "doc": "table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyTaskItem": {
+    "doc": "table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "beforeText": {
+    "doc": "table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}} paragraph{\"cd\"}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyCodeBlock": {
+    "doc": "table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}}}}",
+    "selection": "TextSelection:7-7"
+   }
+  },
+  "math": {
+   "emptyParagraph": {
+    "doc": "blockMath[latex=\"\"]",
+    "selection": "NodeSelection:0-1",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyHeading2": {
+    "doc": "blockMath[latex=\"\"]",
+    "selection": "NodeSelection:0-1",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph blockMath[latex=\"\"]}}",
+    "selection": "NodeSelection:4-5",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph blockMath[latex=\"\"]}}",
+    "selection": "NodeSelection:4-5",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyQuote": {
+    "doc": "blockquote{blockMath[latex=\"\"]}",
+    "selection": "NodeSelection:1-2",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} blockMath[latex=\"\"]",
+    "selection": "NodeSelection:4-5",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "beforeText": {
+    "doc": "blockMath[latex=\"\"] paragraph{\"cd\"}",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock blockMath[latex=\"\"]",
+    "selection": "NodeSelection:2-3",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{blockMath[latex=\"\"]}}}",
+    "selection": "NodeSelection:3-4",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": true,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "inlineMath": {
+   "emptyParagraph": {
+    "doc": "paragraph{inlineMath[latex=\"\"]}",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]{inlineMath[latex=\"\"]}",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph{inlineMath[latex=\"\"]}}}",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{inlineMath[latex=\"\"]}}}",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph{inlineMath[latex=\"\"]}}",
+    "selection": "TextSelection:3-3",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\" inlineMath[latex=\"\"]}",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "beforeText": {
+    "doc": "paragraph{inlineMath[latex=\"\"] \"cd\"}",
+    "selection": "TextSelection:2-2",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock paragraph{inlineMath[latex=\"\"]}",
+    "selection": "TextSelection:4-4",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph{inlineMath[latex=\"\"]}}}}",
+    "selection": "TextSelection:5-5",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "math",
+        "value": "",
+        "block": false,
+        "onCancel": "<fn>",
+        "onSave": "<fn>"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "highlight": {
+   "emptyParagraph": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph}",
+    "selection": "TextSelection:2-2"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "beforeText": {
+    "doc": "paragraph{\"cd\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock",
+    "selection": "TextSelection:1-1"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "database": {
+   "emptyParagraph": {
+    "doc": "paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\"] \" \"}",
+    "selection": "TextSelection:3-3",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]{pageLink[id=\"NEWDB\",label=\"Untitled\"] \" \"}",
+    "selection": "TextSelection:3-3",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\"] \" \"}}}",
+    "selection": "TextSelection:5-5",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\"] \" \"}}}",
+    "selection": "TextSelection:5-5",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\"] \" \"}}",
+    "selection": "TextSelection:4-4",
+    "createChild": [
+     "database"
+    ]
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\" pageLink[id=\"NEWDB\",label=\"Untitled\"] \" \"}",
+    "selection": "TextSelection:5-5",
+    "createChild": [
+     "database"
+    ]
+   },
+   "beforeText": {
+    "doc": "paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\"] \" cd\"}",
+    "selection": "TextSelection:3-3",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\"] \" \"}",
+    "selection": "TextSelection:5-5",
+    "createChild": [
+     "database"
+    ]
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\"] \" \"}}}}",
+    "selection": "TextSelection:6-6",
+    "createChild": [
+     "database"
+    ]
+   }
+  },
+  "inlineDatabase": {
+   "emptyParagraph": {
+    "doc": "paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" \"}",
+    "selection": "TextSelection:3-3",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]{pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" \"}",
+    "selection": "TextSelection:3-3",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" \"}}}",
+    "selection": "TextSelection:5-5",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" \"}}}",
+    "selection": "TextSelection:5-5",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" \"}}",
+    "selection": "TextSelection:4-4",
+    "createChild": [
+     "database"
+    ]
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\" pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" \"}",
+    "selection": "TextSelection:5-5",
+    "createChild": [
+     "database"
+    ]
+   },
+   "beforeText": {
+    "doc": "paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" cd\"}",
+    "selection": "TextSelection:3-3",
+    "createChild": [
+     "database"
+    ]
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" \"}",
+    "selection": "TextSelection:5-5",
+    "createChild": [
+     "database"
+    ]
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph{pageLink[id=\"NEWDB\",label=\"Untitled\",embed=true] \" \"}}}}",
+    "selection": "TextSelection:6-6",
+    "createChild": [
+     "database"
+    ]
+   }
+  },
+  "linkedView": {
+   "emptyParagraph": {
+    "doc": "paragraph",
+    "selection": "TextSelection:1-1",
+    "linkedViewPicker": true
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]",
+    "selection": "TextSelection:1-1",
+    "linkedViewPicker": true
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph}}",
+    "selection": "TextSelection:3-3",
+    "linkedViewPicker": true
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph}}",
+    "selection": "TextSelection:3-3",
+    "linkedViewPicker": true
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph}",
+    "selection": "TextSelection:2-2",
+    "linkedViewPicker": true
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"}",
+    "selection": "TextSelection:3-3",
+    "linkedViewPicker": true
+   },
+   "beforeText": {
+    "doc": "paragraph{\"cd\"}",
+    "selection": "TextSelection:1-1",
+    "linkedViewPicker": true
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock",
+    "selection": "TextSelection:1-1",
+    "linkedViewPicker": true
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph}}}",
+    "selection": "TextSelection:4-4",
+    "linkedViewPicker": true
+   }
+  },
+  "columns2": {
+   "emptyParagraph": {
+    "doc": "columns{column{paragraph} column{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyHeading2": {
+    "doc": "columns{column{paragraph} column{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph columns{column{paragraph} column{paragraph}}}}",
+    "selection": "TextSelection:7-7"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph columns{column{paragraph} column{paragraph}}}}",
+    "selection": "TextSelection:7-7"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{columns{column{paragraph} column{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} columns{column{paragraph} column{paragraph}}",
+    "selection": "TextSelection:7-7"
+   },
+   "beforeText": {
+    "doc": "columns{column{paragraph} column{paragraph}} paragraph{\"cd\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock columns{column{paragraph} column{paragraph}}",
+    "selection": "TextSelection:5-5"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{columns{column{paragraph} column{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   }
+  },
+  "columns3": {
+   "emptyParagraph": {
+    "doc": "columns{column{paragraph} column{paragraph} column{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyHeading2": {
+    "doc": "columns{column{paragraph} column{paragraph} column{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph columns{column{paragraph} column{paragraph} column{paragraph}}}}",
+    "selection": "TextSelection:7-7"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph columns{column{paragraph} column{paragraph} column{paragraph}}}}",
+    "selection": "TextSelection:7-7"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{columns{column{paragraph} column{paragraph} column{paragraph}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} columns{column{paragraph} column{paragraph} column{paragraph}}",
+    "selection": "TextSelection:7-7"
+   },
+   "beforeText": {
+    "doc": "columns{column{paragraph} column{paragraph} column{paragraph}} paragraph{\"cd\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock columns{column{paragraph} column{paragraph} column{paragraph}}",
+    "selection": "TextSelection:5-5"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{columns{column{paragraph} column{paragraph} column{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   }
+  },
+  "toc": {
+   "emptyParagraph": {
+    "doc": "tableOfContents",
+    "selection": "NodeSelection:0-1"
+   },
+   "emptyHeading2": {
+    "doc": "tableOfContents",
+    "selection": "NodeSelection:0-1"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph tableOfContents}}",
+    "selection": "NodeSelection:4-5"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph tableOfContents}}",
+    "selection": "NodeSelection:4-5"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{tableOfContents}",
+    "selection": "NodeSelection:1-2"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} tableOfContents",
+    "selection": "NodeSelection:4-5"
+   },
+   "beforeText": {
+    "doc": "tableOfContents paragraph{\"cd\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock tableOfContents",
+    "selection": "NodeSelection:2-3"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{tableOfContents}}}",
+    "selection": "NodeSelection:3-4"
+   }
+  },
+  "diagram": {
+   "emptyParagraph": {
+    "doc": "codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"}",
+    "selection": "TextSelection:87-87"
+   },
+   "emptyHeading2": {
+    "doc": "codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"}",
+    "selection": "TextSelection:87-87"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"}}}",
+    "selection": "TextSelection:91-91"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"}}}",
+    "selection": "TextSelection:91-91"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"}}",
+    "selection": "TextSelection:88-88"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"}",
+    "selection": "TextSelection:91-91"
+   },
+   "beforeText": {
+    "doc": "codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"} paragraph{\"cd\"}",
+    "selection": "TextSelection:89-89"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"}",
+    "selection": "TextSelection:89-89"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{codeBlock[language=\"mermaid\"]{\"flowchart LR\\n  Idea --> Draft --> Review\\n  Review -->|changes| Draft\\n  Review --> Done\"}}}}",
+    "selection": "TextSelection:90-90"
+   }
+  },
+  "date": {
+   "emptyParagraph": {
+    "doc": "paragraph{\"@\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]{\"@\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph{\"@\"}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"@\"}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph{\"@\"}}",
+    "selection": "TextSelection:3-3"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab@\"}",
+    "selection": "TextSelection:4-4"
+   },
+   "beforeText": {
+    "doc": "paragraph{\"@cd\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock{\"@\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"@\"}}}}",
+    "selection": "TextSelection:5-5"
+   }
+  },
+  "embed": {
+   "emptyParagraph": {
+    "doc": "paragraph{\"![[\"}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]{\"![[\"}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph{\"![[\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"![[\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph{\"![[\"}}",
+    "selection": "TextSelection:5-5"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab![[\"}",
+    "selection": "TextSelection:6-6"
+   },
+   "beforeText": {
+    "doc": "paragraph{\"![[cd\"}",
+    "selection": "TextSelection:4-4"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock{\"![[\"}",
+    "selection": "TextSelection:4-4"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"![[\"}}}}",
+    "selection": "TextSelection:7-7"
+   }
+  },
+  "link": {
+   "emptyParagraph": {
+    "doc": "paragraph{\"[[\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyHeading2": {
+    "doc": "heading[level=2]{\"[[\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyBullet": {
+    "doc": "bulletList{listItem{paragraph{\"[[\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "emptyTaskItem": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"[[\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "emptyQuote": {
+    "doc": "blockquote{paragraph{\"[[\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "afterText": {
+    "doc": "paragraph{\"ab[[\"}",
+    "selection": "TextSelection:5-5"
+   },
+   "beforeText": {
+    "doc": "paragraph{\"[[cd\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "emptyCodeBlock": {
+    "doc": "codeBlock{\"[[\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "tableCell": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"[[\"}}}}",
+    "selection": "TextSelection:6-6"
+   }
+  }
+ }
+}

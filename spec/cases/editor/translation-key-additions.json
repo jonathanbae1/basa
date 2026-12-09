@@ -1,0 +1,518 @@
+{
+ "about": "what A2-keys.json must hold so that every key named by the A6 tables exists with the observed English. status: new = not in A2-keys.json; required-now = in A2-keys.json as optional (required:false) and equal; value-changed = in A2-keys.json with another value, which would change the ranking (SL-11). Keys not listed are already required and equal.",
+ "counts": {
+  "new": 14,
+  "required-now": 75,
+  "value-changed": 9
+ },
+ "keys": [
+  {
+   "key": "slash.items.button.title",
+   "en": "Button",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.button.description",
+   "en": "Run a sequence of actions",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.button.keywords",
+   "en": "button action",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.text.description",
+   "en": "Plain paragraph",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.text.keywords",
+   "en": "paragraph plain",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h1.description",
+   "en": "Large section heading",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h1.keywords",
+   "en": "title h1",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h2.description",
+   "en": "Medium heading",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h2.keywords",
+   "en": "subtitle h2",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h3.description",
+   "en": "Small heading",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h3.keywords",
+   "en": "h3",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h4.description",
+   "en": "A smaller heading, for deeper sections",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h4.keywords",
+   "en": "h4 subheading",
+   "status": "value-changed",
+   "a2Value": "h4",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.h5.description",
+   "en": "A smaller heading, for deeper sections",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h5.keywords",
+   "en": "h5 subheading",
+   "status": "value-changed",
+   "a2Value": "h5",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.h6.description",
+   "en": "A smaller heading, for deeper sections",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.h6.keywords",
+   "en": "h6 subheading",
+   "status": "value-changed",
+   "a2Value": "h6",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.bullet.description",
+   "en": "Simple list",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.bullet.keywords",
+   "en": "unordered ul bullet",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.ordered.description",
+   "en": "List with numbers",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.ordered.keywords",
+   "en": "ordered ol",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.task.description",
+   "en": "Track tasks",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.task.keywords",
+   "en": "todo task checkbox",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.quote.description",
+   "en": "Quotation or callout",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.quote.keywords",
+   "en": "blockquote citation",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.code.description",
+   "en": "Monospaced code",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.code.keywords",
+   "en": "snippet pre",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.divider.description",
+   "en": "Horizontal line",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.divider.keywords",
+   "en": "hr rule separator line",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.callout.description",
+   "en": "Highlighted note",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.callout.keywords",
+   "en": "note tip warning aside alert",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggle.description",
+   "en": "Content that folds away",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggle.keywords",
+   "en": "details collapse fold accordion",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggleH1.description",
+   "en": "A heading that folds its section away",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggleH1.keywords",
+   "en": "toggle heading h1 collapse fold section",
+   "status": "value-changed",
+   "a2Value": "toggle heading collapse section h1",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.toggleH2.description",
+   "en": "A heading that folds its section away",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggleH2.keywords",
+   "en": "toggle heading h2 collapse fold section",
+   "status": "value-changed",
+   "a2Value": "toggle heading collapse section h2",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.toggleH3.description",
+   "en": "A heading that folds its section away",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggleH3.keywords",
+   "en": "toggle heading h3 collapse fold section",
+   "status": "value-changed",
+   "a2Value": "toggle heading collapse section h3",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.toggleH4.description",
+   "en": "A heading that folds its section away",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggleH4.keywords",
+   "en": "toggle heading h4 collapse fold section",
+   "status": "value-changed",
+   "a2Value": "toggle heading collapse section h4",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.toggleH5.description",
+   "en": "A heading that folds its section away",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggleH5.keywords",
+   "en": "toggle heading h5 collapse fold section",
+   "status": "value-changed",
+   "a2Value": "toggle heading collapse section h5",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.toggleH6.description",
+   "en": "A heading that folds its section away",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toggleH6.keywords",
+   "en": "toggle heading h6 collapse fold section",
+   "status": "value-changed",
+   "a2Value": "toggle heading collapse section h6",
+   "a2Required": false
+  },
+  {
+   "key": "slash.items.image.description",
+   "en": "Picture from your computer",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.image.keywords",
+   "en": "picture photo upload",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.youtube.title",
+   "en": "YouTube video",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.youtube.description",
+   "en": "Embed a YouTube video by URL",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.youtube.keywords",
+   "en": "youtube video embed url",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.htmlEmbed.title",
+   "en": "HTML embed",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.htmlEmbed.description",
+   "en": "Embed custom HTML",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.htmlEmbed.keywords",
+   "en": "html embed iframe",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.file.description",
+   "en": "Attach any file",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.file.keywords",
+   "en": "attachment upload pdf document",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.table.description",
+   "en": "Rows and columns",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.table.keywords",
+   "en": "grid spreadsheet",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.math.description",
+   "en": "Display maths in LaTeX",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.math.keywords",
+   "en": "math equation latex katex tex formula",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.inlineMath.title",
+   "en": "Inline formula",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.inlineMath.description",
+   "en": "Maths inside a sentence",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.inlineMath.keywords",
+   "en": "math equation latex inline",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.highlight.title",
+   "en": "Highlight",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.highlight.description",
+   "en": "Mark text to find it again",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.highlight.keywords",
+   "en": "mark marker yellow",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.database.title",
+   "en": "Database",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.database.description",
+   "en": "Table, board and calendar of pages",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.database.keywords",
+   "en": "collection kanban board calendar gallery table",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.inlineDatabase.title",
+   "en": "Inline database",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.inlineDatabase.description",
+   "en": "A database shown right on this page",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.inlineDatabase.keywords",
+   "en": "inline table board embedded view",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.linkedView.description",
+   "en": "Show a view of a database that lives elsewhere",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.linkedView.keywords",
+   "en": "linked view database embed existing table board",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.columns2.title",
+   "en": "2 columns",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.columns2.description",
+   "en": "Put blocks side by side",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.columns2.keywords",
+   "en": "columns layout side by side split",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.columns3.title",
+   "en": "3 columns",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.columns3.description",
+   "en": "Three blocks side by side",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.columns3.keywords",
+   "en": "columns layout side by side split",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toc.description",
+   "en": "Every heading on this page",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.toc.keywords",
+   "en": "toc outline contents headings index",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.diagram.title",
+   "en": "Diagram",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.diagram.description",
+   "en": "Flowcharts and more with Mermaid",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.diagram.keywords",
+   "en": "mermaid flowchart sequence gantt chart graph uml",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.date.title",
+   "en": "Date",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.date.description",
+   "en": "Mention a day, like @tomorrow",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.date.keywords",
+   "en": "date day today tomorrow reminder mention due",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.embed.title",
+   "en": "Embed a page",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.embed.description",
+   "en": "Show another page inside this one",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.embed.keywords",
+   "en": "transclude include synced block mirror",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.link.title",
+   "en": "Link to page",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.link.description",
+   "en": "Mention another page",
+   "status": "required-now"
+  },
+  {
+   "key": "slash.items.link.keywords",
+   "en": "mention reference wiki",
+   "status": "required-now"
+  },
+  {
+   "key": "editor.alignLeft",
+   "en": "Align left",
+   "status": "new"
+  },
+  {
+   "key": "editor.alignCenter",
+   "en": "Align center",
+   "status": "new"
+  },
+  {
+   "key": "editor.alignRight",
+   "en": "Align right",
+   "status": "new"
+  },
+  {
+   "key": "editor.addCaption",
+   "en": "Add caption",
+   "status": "new"
+  },
+  {
+   "key": "editor.youtubeUrl",
+   "en": "YouTube URL",
+   "status": "new"
+  }
+ ]
+}

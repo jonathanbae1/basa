@@ -1,0 +1,62 @@
+{
+ "listItemText": {
+  "found": true,
+  "pos": 0,
+  "node": "bulletList",
+  "selection": "NodeSelection:0-12"
+ },
+ "listItem": {
+  "found": true,
+  "pos": 0,
+  "node": "bulletList",
+  "selection": "NodeSelection:0-12"
+ },
+ "quoteParagraph": {
+  "found": true,
+  "pos": 0,
+  "node": "blockquote",
+  "selection": "NodeSelection:0-10"
+ },
+ "calloutParagraph": {
+  "found": true,
+  "pos": 0,
+  "node": "callout",
+  "selection": "NodeSelection:0-11"
+ },
+ "columnParagraph": {
+  "found": true,
+  "pos": 0,
+  "node": "columns",
+  "selection": "NodeSelection:0-19"
+ },
+ "tableCell": {
+  "found": true,
+  "pos": 0,
+  "node": "table",
+  "selection": "CellSelection:22-25"
+ },
+ "toggleBody": {
+  "found": true,
+  "pos": 0,
+  "node": "details",
+  "selection": "NodeSelection:0-21"
+ },
+ "nestedList": {
+  "found": true,
+  "pos": 0,
+  "node": "bulletList",
+  "selection": "NodeSelection:0-22"
+ },
+ "figureCaption": {
+  "found": true,
+  "pos": 0,
+  "node": "figure",
+  "selection": "NodeSelection:0-12"
+ },
+ "imageInFigure": {
+  "found": true,
+  "pos": 0,
+  "node": "figure",
+  "selection": "NodeSelection:0-12"
+ }
+}

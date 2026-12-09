@@ -1,0 +1,197 @@
+## no source
+   file=None
+   managed={"title":"T","icon":"i","id":"x","order":"o"}
+   extra={"foo":1,"bar":2}
+   => {"title":"T","icon":"i","foo":1,"bar":2,"id":"x","order":"o"}
+## no source: only extra
+   file=None
+   managed={}
+   extra={"b":1,"a":2}
+   => {"b":1,"a":2}
+## source order kept
+   file=Some("---\nfoo: 1\ntitle: Old\nbar: 2\nicon: x\n---\n")
+   managed={"title":"New","icon":"y"}
+   extra={"foo":1,"bar":3}
+   => {"foo":1,"title":"New","bar":3,"icon":"y"}
+## source: new key appended
+   file=Some("---\nfoo: 1\n---\n")
+   managed={"title":"T"}
+   extra={"foo":1,"zed":9}
+   => {"foo":1,"title":"T","zed":9}
+## source: removed managed key
+   file=Some("---\nfoo: 1\ntitle: Old\nicon: x\n---\n")
+   managed={"title":"Old"}
+   extra={"foo":1}
+   => {"foo":1,"title":"Old"}
+## source: removed extra key
+   file=Some("---\nfoo: 1\nbar: 2\n---\n")
+   managed={}
+   extra={"foo":1}
+   => {"foo":1}
+## source: spelling kept for tags/tag
+   file=Some("---\ntag: [a]\n---\n")
+   managed={"tags":["a","b"]}
+   extra={}
+   => {"tags":["a","b"]}
+## source: Tags cap key
+   file=Some("---\nTags: [a]\n---\n")
+   managed={"tags":["a","b"]}
+   extra={"Tags":["a"]}
+   => {"Tags":["a"],"tags":["a","b"]}
+## source: title cap key stays extra
+   file=Some("---\nTitle: X\n---\n")
+   managed={"title":"New"}
+   extra={"Title":"X"}
+   => {"Title":"X","title":"New"}
+## source: id order exact
+   file=Some("---\nID: abc\nfoo: 1\n---\n")
+   managed={"id":"new","order":"i"}
+   extra={"ID":"abc","foo":1}
+   => {"ID":"abc","foo":1,"id":"new","order":"i"}
+## source: id/order new go last among new keys
+   file=Some("---\nfoo: 1\n---\n")
+   managed={"id":"x","order":"o","title":"T","icon":"i"}
+   extra={"foo":1,"newk":2}
+   => {"foo":1,"title":"T","icon":"i","newk":2,"id":"x","order":"o"}
+## source: id exists order new
+   file=Some("---\nid: old\nfoo: 1\n---\n")
+   managed={"id":"old","order":"o"}
+   extra={"foo":1}
+   => {"id":"old","foo":1,"order":"o"}
+## source: favorite hideTasks new
+   file=Some("---\nfoo: 1\n---\n")
+   managed={"favorite":"f","hideTasks":true,"id":"x"}
+   extra={"foo":1}
+   => {"foo":1,"favorite":"f","hideTasks":true,"id":"x"}
+## source: unknown nested key kept?
+   file=Some("---\nfoo: {a: 1}\n---\n")
+   managed={}
+   extra={}
+   => {}
+## source error (raw_data None)
+   file=Some("---\na: [1\n---\nbody")
+   managed={"title":"T"}
+   extra={"x":1}
+   => {"title":"T","x":1}
+## source no frontmatter
+   file=Some("body only")
+   managed={"title":"T"}
+   extra={"x":1}
+   => {"title":"T","x":1}
+## source: empty block
+   file=Some("---\n---\nbody")
+   managed={"title":"T"}
+   extra={}
+   => {"title":"T"}
+## dup keys in source
+   file=Some("---\nb: 1\na: 2\nb: 3\n---\n")
+   managed={}
+   extra={"b":3,"a":2}
+   => {"b":3,"a":2}
+## extra value null kept?
+   file=None
+   managed={}
+   extra={"n":null}
+   => {"n":null}
+## managed wins over extra on collision
+   file=None
+   managed={"title":"M"}
+   extra={"title":"E"}
+   => {"title":"M"}
+## managed key not in source: where
+   file=Some("---\nz: 1\n---\n")
+   managed={"cover":"c","kind":"journal"}
+   extra={"z":1}
+   => {"z":1,"cover":"c","kind":"journal"}
+## props written from parent db interleave
+   file=Some("---\nStatus: Old\nfoo: 1\n---\n")
+   managed={"Status":"New","Count":3}
+   extra={"foo":1}
+   => {"Status":"New","foo":1,"Count":3}
+## source key case differs from managed prop (Status vs status)
+   file=Some("---\nstatus: Old\n---\n")
+   managed={"Status":"New"}
+   extra={}
+   => {"status":"New"}
+## render_page_text
+## no source
+   file=None fm={"title":"T","a":[1,2]} body="body\n"
+   => "---\ntitle: T\na:\n  - 1\n  - 2\n---\nbody\n"
+## no source empty fm
+   file=None fm={} body="body\n"
+   => "body\n"
+## no source empty fm empty body
+   file=None fm={} body=""
+   => ""
+## unchanged reuses head
+   file=Some("---\n# c\ntitle:   A # k\nb: [ x,y ]\n---\nold body") fm={"title":"A","b":["x","y"]} body="new body"
+   => "---\n# c\ntitle:   A # k\nb: [ x,y ]\n---\nnew body"
+## changed patches in place
+   file=Some("---\n# c\ntitle:   A # k\nb: [ x,y ]\n---\nold body") fm={"title":"B","b":["x","y"]} body="new body"
+   => "---\ntitle: B\nb:\n  - x\n  - y\n---\nnew body"
+## changed adds key
+   file=Some("---\ntitle: A\n---\n") fm={"title":"A","icon":"x"} body="b"
+   => "---\ntitle: A\nicon: x\n---\nb"
+## key removed
+   file=Some("---\ntitle: A\nicon: x\n---\n") fm={"title":"A"} body="b"
+   => "---\ntitle: A\n---\nb"
+## all removed
+   file=Some("---\ntitle: A\n---\nold") fm={} body="b"
+   => "b"
+## key moved (order change) => whole
+   file=Some("---\na: 1\nb: 2\n---\n") fm={"b":2,"a":1} body="x"
+   => "---\na: 1\nb: 2\n---\nx"
+## key moved plus value change
+   file=Some("---\na: 1\nb: 2\n---\n") fm={"b":3,"a":1} body="x"
+   => "---\nb: 3\na: 1\n---\nx"
+## source crlf unchanged
+   file=Some("---\r\ntitle: A\r\n---\r\nold") fm={"title":"A"} body="new\r\n"
+   => "---\r\ntitle: A\r\n---\r\nnew\r\n"
+## source crlf changed
+   file=Some("---\r\ntitle: A\r\n---\r\nold") fm={"title":"B"} body="new"
+   => "---\ntitle: B\n---\nnew"
+## source bom + changed
+   file=Some("\u{feff}---\ntitle: A\n---\nold") fm={"title":"B"} body="new"
+   => "---\ntitle: B\n---\nnew"
+## source no fm, fm given
+   file=Some("just body") fm={"title":"B"} body="new"
+   => "---\ntitle: B\n---\nnew"
+## source no fm, fm empty
+   file=Some("just body") fm={} body="new"
+   => "new"
+## source error, fm given
+   file=Some("---\na: [1\n---\nold") fm={"title":"B"} body="new"
+   => "---\ntitle: B\n---\nnew"
+## source error, fm empty
+   file=Some("---\na: [1\n---\nold") fm={} body="new"
+   => "new"
+## duplicates in source
+   file=Some("---\nb: 1\nb: 2\n---\n") fm={"b":2} body="x"
+   => "---\nb: 1\nb: 2\n---\nx"
+## duplicates in source changed
+   file=Some("---\nb: 1\nb: 2\n---\n") fm={"b":3} body="x"
+   => "---\nb: 3\n---\nx"
+## same_value numbers
+   file=Some("---\nn: 1.0\n---\n") fm={"n":1} body="x"
+   => "---\nn: 1.0\n---\nx"
+## same_value numbers 0x
+   file=Some("---\nn: 0x10\n---\n") fm={"n":16} body="x"
+   => "---\nn: 0x10\n---\nx"
+## same_value string vs number
+   file=Some("---\nn: 1\n---\n") fm={"n":"1"} body="x"
+   => "---\nn: \"1\"\n---\nx"
+## same_value nested
+   file=Some("---\nn: {a: [1, 2]}\n---\n") fm={"n":{"a":[1,2]}} body="x"
+   => "---\nn: {a: [1, 2]}\n---\nx"
+## same_value nested order
+   file=Some("---\nn: {a: 1, b: 2}\n---\n") fm={"n":{"b":2,"a":1}} body="x"
+   => "---\nn: {a: 1, b: 2}\n---\nx"
+## same_value null vs missing
+   file=Some("---\nn:\n---\n") fm={} body="x"
+   => "x"
+## source body None (default)
+   file=None fm={"a":1} body=""
+   => "---\na: 1\n---\n"
+## default+raw source: "---\nz: 2\n---\nb"
+## raw_data without raw_head: "---\nz: 2\n---\nb"
+## raw_data without raw_head unchanged: "---\nz: 1\n---\nb"

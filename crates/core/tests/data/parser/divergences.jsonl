@@ -1,0 +1,61 @@
+{"label":"F1 key null","text":"null: 1","simple":"{\"null\":1}","full":"{\"ok\":{\"\":1}}"}
+{"label":"F1 key Null","text":"Null: 1","simple":"{\"Null\":1}","full":"{\"ok\":{\"\":1}}"}
+{"label":"F1 key NULL","text":"NULL: 1","simple":"{\"NULL\":1}","full":"{\"ok\":{\"\":1}}"}
+{"label":"F1 key null empty","text":"null:","simple":"{\"null\":null}","full":"{\"ok\":{\"\":null}}"}
+{"label":"F1 key nulls (control)","text":"nulls: 1","simple":"{\"nulls\":1}","full":"{\"ok\":{\"nulls\":1}}"}
+{"label":"F1 key nULL (control)","text":"nULL: 1","simple":"{\"nULL\":1}","full":"{\"ok\":{\"nULL\":1}}"}
+{"label":"F8 key True","text":"True: 1","simple":"{\"True\":1}","full":"{\"ok\":{\"true\":1}}"}
+{"label":"F8 key TRUE","text":"TRUE: 1","simple":"{\"TRUE\":1}","full":"{\"ok\":{\"true\":1}}"}
+{"label":"F8 key False","text":"False: 1","simple":"{\"False\":1}","full":"{\"ok\":{\"false\":1}}"}
+{"label":"F8 key FALSE","text":"FALSE: 1","simple":"{\"FALSE\":1}","full":"{\"ok\":{\"false\":1}}"}
+{"label":"F8 key true (control)","text":"true: 1","simple":"{\"true\":1}","full":"{\"ok\":{\"true\":1}}"}
+{"label":"F8 key false (control)","text":"false: 1","simple":"{\"false\":1}","full":"{\"ok\":{\"false\":1}}"}
+{"label":"F8 True and true both","text":"True: 1\ntrue: 2","simple":"{\"True\":1,\"true\":2}","full":"{\"ok\":{\"true\":2}}"}
+{"label":"F8 tRUE (control)","text":"tRUE: 1","simple":"{\"tRUE\":1}","full":"{\"ok\":{\"tRUE\":1}}"}
+{"label":"F2 blank NBSP line","text":"a: 1\n \nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank VT line","text":"a: 1\n\u000b\nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank FF line","text":"a: 1\n\f\nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank LS line","text":"a: 1\n \nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank PS line","text":"a: 1\n \nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank FEFF line","text":"a: 1\n﻿\nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank U+1680 line","text":"a: 1\n \nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank U+3000 line","text":"a: 1\n　\nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank U+2003 line","text":"a: 1\n \nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"err\":\"simple key expect ':' at byte 7 line 3 column 1\"}"}
+{"label":"F2 blank CR line (CRLF)","text":"a: 1\n\r\nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"ok\":{\"a\":1,\"b\":2}}"}
+{"label":"F2 blank lone CR line","text":"a: 1\n\rb: 2","simple":null,"full":"{\"ok\":{\"a\":1,\"\\rb\":2}}"}
+{"label":"F2 blank space line (control)","text":"a: 1\n  \nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"ok\":{\"a\":1,\"b\":2}}"}
+{"label":"F2 blank tab line (control)","text":"a: 1\n\t\nb: 2","simple":"{\"a\":1,\"b\":2}","full":"{\"ok\":{\"a\":1,\"b\":2}}"}
+{"label":"F2 trailing NBSP line","text":"a: 1\n ","simple":"{\"a\":1}","full":"{\"err\":\"simple key expected at byte 6 line 3 column 1\"}"}
+{"label":"F2 leading NBSP line","text":" \na: 1","simple":"{\"a\":1}","full":"{\"err\":\"mapping values are not allowed in this context at byte 3 line 2 column 2\"}"}
+{"label":"F2 NBSP after value changes it","text":"b: 007\n  ","simple":"{\"b\":7}","full":"{\"ok\":{\"b\":\"007  \"}}"}
+{"label":"F3 [NBSPx]","text":"a: [ x]","simple":"{\"a\":[\"x\"]}","full":"{\"ok\":{\"a\":[\" x\"]}}"}
+{"label":"F3 [x NBSP]","text":"a: [x ]","simple":"{\"a\":[\"x\"]}","full":"{\"ok\":{\"a\":[\"x \"]}}"}
+{"label":"F3 [VTx]","text":"a: [\u000bx]","simple":"{\"a\":[\"x\"]}","full":"{\"ok\":{\"a\":[\"\\u000bx\"]}}"}
+{"label":"F3 [FFx]","text":"a: [\fx]","simple":"{\"a\":[\"x\"]}","full":"{\"ok\":{\"a\":[\"\\fx\"]}}"}
+{"label":"F3 [FEFFx]","text":"a: [﻿x, y]","simple":"{\"a\":[\"x\",\"y\"]}","full":"{\"ok\":{\"a\":[\"﻿x\",\"y\"]}}"}
+{"label":"F3 [U+3000x]","text":"a: [　x]","simple":"{\"a\":[\"x\"]}","full":"{\"ok\":{\"a\":[\"　x\"]}}"}
+{"label":"F3 [ NBSP ]","text":"a: [ ]","simple":"{\"a\":[]}","full":"{\"ok\":{\"a\":[\" \"]}}"}
+{"label":"F3 [ space ] (control)","text":"a: [ x ]","simple":"{\"a\":[\"x\"]}","full":"{\"ok\":{\"a\":[\"x\"]}}"}
+{"label":"F3 [LSx] declines","text":"a: [ x]","simple":null,"full":"{\"ok\":{\"a\":[\" x\"]}}"}
+{"label":"F3 [CRx] declines","text":"a: [\rx]","simple":null,"full":"{\"ok\":{\"a\":[\"\\rx\"]}}"}
+{"label":"F4 +.inf","text":"a: +.inf","simple":"{\"a\":\"+.inf\"}","full":"{\"ok\":{\"a\":null}}"}
+{"label":"F4 -.inf","text":"a: -.inf","simple":"{\"a\":\"-.inf\"}","full":"{\"ok\":{\"a\":null}}"}
+{"label":"F4 -.INF","text":"a: -.INF","simple":"{\"a\":\"-.INF\"}","full":"{\"ok\":{\"a\":null}}"}
+{"label":"F4 -.Inf","text":"a: -.Inf","simple":"{\"a\":\"-.Inf\"}","full":"{\"ok\":{\"a\":null}}"}
+{"label":"F4 [-.inf]","text":"a: [-.inf]","simple":"{\"a\":[\"-.inf\"]}","full":"{\"ok\":{\"a\":[null]}}"}
+{"label":"F4 list item -.inf","text":"a:\n- -.inf","simple":"{\"a\":[\"-.inf\"]}","full":"{\"ok\":{\"a\":[null]}}"}
+{"label":"F4 -.nan (control)","text":"a: -.nan","simple":"{\"a\":\"-.nan\"}","full":"{\"ok\":{\"a\":\"-.nan\"}}"}
+{"label":"F4 .inf declines","text":"a: .inf","simple":null,"full":"{\"ok\":{\"a\":null}}"}
+{"label":"F5 a: -","text":"a: -","simple":"{\"a\":\"-\"}","full":"{\"err\":\"block sequence entries are not allowed in this context at byte 3 line 1 column 4\"}"}
+{"label":"F5 [-]","text":"a: [-]","simple":"{\"a\":[\"-\"]}","full":"{\"err\":\"plain scalar cannot start with '-' followed by ,[]{} at byte 4 line 1 column 5\"}"}
+{"label":"F5 - item -","text":"a:\n- -","simple":"{\"a\":[\"-\"]}","full":"{\"ok\":{\"a\":[[null]]}}"}
+{"label":"F5 - -x (control)","text":"a:\n- -x","simple":"{\"a\":[\"-x\"]}","full":"{\"ok\":{\"a\":[\"-x\"]}}"}
+{"label":"F5 --","text":"a: --","simple":"{\"a\":\"--\"}","full":"{\"ok\":{\"a\":\"--\"}}"}
+{"label":"F6 tab-indented list","text":"a:\n\t- x","simple":"{\"a\":[\"x\"]}","full":"{\"err\":\"tabs disallowed within this context (block indentation) at byte 4 line 2 column 2\"}"}
+{"label":"F6 space-tab indented list","text":"a:\n \t- x","simple":"{\"a\":[\"x\"]}","full":"{\"ok\":{\"a\":[\"x\"]}}"}
+{"label":"F6 tab-indented two items","text":"a:\n\t- x\n\t- y","simple":"{\"a\":[\"x\",\"y\"]}","full":"{\"err\":\"tabs disallowed within this context (block indentation) at byte 4 line 2 column 2\"}"}
+{"label":"multi F1+F8","text":"Null: 1\nTrue: 2","simple":"{\"Null\":1,\"True\":2}","full":"{\"ok\":{\"\":1,\"true\":2}}"}
+{"label":"whole text only whitespace","text":"   ","simple":"{}","full":"{\"notMapping\":true}"}
+{"label":"empty text","text":"","simple":"{}","full":"{\"ok\":{}}"}
+{"label":"lone CR only","text":"\r","simple":"{}","full":"{\"notMapping\":true}"}
+{"label":"BOM only","text":"﻿","simple":"{}","full":"{\"ok\":{}}"}

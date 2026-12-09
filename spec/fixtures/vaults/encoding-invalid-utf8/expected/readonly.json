@@ -1,0 +1,6 @@
+{
+  "Body ff.md": "invalid_utf8",
+  "Body truncated.md": "invalid_utf8",
+  "Frontmatter ff.md": "invalid_utf8",
+  "Frontmatter truncated.md": "invalid_utf8"
+}

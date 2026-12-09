@@ -1,0 +1,36 @@
+## plain, title == base (base="Note"): {}
+## title differs (base="Note"): {"title":"Other"}
+## title empty (base="Note"): {"title":"Untitled"}
+## title blank (base="Note"): {"title":"Untitled"}
+## title padded same as base (base="Note"): {}
+## base empty title Untitled (base=""): {"title":"Untitled"}
+## base empty title empty (base=""): {"title":"Untitled"}
+## icon cover (base="Note"): {"icon":"📚","cover":"a.png"}
+## icon empty string (base="Note"): {}
+## cover empty string (base="Note"): {}
+## tags (base="Note"): {"tags":["a","b c"]}
+## tags empty (base="Note"): {}
+## kind journal (base="Note"): {"kind":"journal"}
+## kind journal daily (base="2026-03-04"): {"kind":"journal"}
+## kind journal daily explicit title (base="2026-03-04"): {"title":"Mine","kind":"journal"}
+## kind journal daily title==base (base="2026-03-04"): {"title":"2026-03-04","kind":"journal"}
+## kind templates (base="Note"): {"kind":"templates"}
+## kind database no def (base="Note"): {"kind":"database"}
+## kind canvas (base="Note"): {}
+## order key (base="Note"): {"order":"i"}
+## favorite key (base="Note"): {"favorite":"j"}
+## favorite true no key (base="Note"): {}
+## hide tasks (base="Note"): {"hideTasks":true}
+## id stored (base="Note"): {"id":"pid"}
+## id not stored (base="Note"): {}
+## extra (base="Note"): {}
+## database page (base="Note"): {"kind":"database","database":{"properties":[{"id":"s","name":"Status","type":"select","options":[{"id":"a","name":"A","color":"red"}]},{"id":"n","name":"Count","type":"number"},{"id":"c","name":"Done","type":"checkbox"},{"id":"d","name":"Due","type":"date"},{"id":"m","name":"Tags2","type":"multiSelect","options":[{"id":"x","name":"X","color":"blue"}]},{"id":"r","name":"Rel","type":"relation","relation":{"database":"dbid"}},{"id":"f","name":"F","type":"formula","formula":"1"},{"id":"u","name":"U","type":"url"},{"id":"t","name":"T","type":"text"}],"views":[{"id":"v","name":"All","type":"table"}]}}
+## database on page kind (ignored?) (base="Note"): {}
+## row with properties (base="Note"): {"Status":"A","Count":3,"Done":true,"Due":"2026-01-02","Tags2":["X"],"Rel":["[[Other]]"],"U":"https://x","T":"hello"}
+## row with properties, no parent db (base="Note"): {}
+## row w/ extra collision (base="Note"): {"T":"hello"}
+## row empty values (base="Note"): {}
+## row prop value for unknown prop id (base="Note"): {}
+## row props where prop name collides with managed (base="Note"): {"title":"q"}
+## database page has properties itself and parent db (base="Note"): {"kind":"database","T":"hello","database":{"properties":[{"id":"s","name":"Status","type":"select","options":[{"id":"a","name":"A","color":"red"}]},{"id":"n","name":"Count","type":"number"},{"id":"c","name":"Done","type":"checkbox"},{"id":"d","name":"Due","type":"date"},{"id":"m","name":"Tags2","type":"multiSelect","options":[{"id":"x","name":"X","color":"blue"}]},{"id":"r","name":"Rel","type":"relation","relation":{"database":"dbid"}},{"id":"f","name":"F","type":"formula","formula":"1"},{"id":"u","name":"U","type":"url"},{"id":"t","name":"T","type":"text"}],"views":[{"id":"v","name":"All","type":"table"}]}}
+## all together (base="Note"): {"title":"Other","icon":"x","cover":"c.png","kind":"journal","tags":["a"],"id":"pid","order":"i","favorite":"j","hideTasks":true}

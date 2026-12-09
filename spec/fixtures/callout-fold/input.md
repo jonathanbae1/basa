@@ -1,0 +1,2 @@
+> [!note|wide]- Folded
+> Body

@@ -1,0 +1,1510 @@
+{
+  "format": 1,
+  "tools": {
+    "add_attachment": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "type": "object"
+      }
+    },
+    "add_property": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "database": {
+            "type": "string"
+          },
+          "date_format": {
+            "type": "string"
+          },
+          "decimals": {
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number_format": {
+            "enum": [
+              "number",
+              "commas",
+              "percent",
+              "currency"
+            ],
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "enum": [
+                    "gray",
+                    "brown",
+                    "orange",
+                    "yellow",
+                    "green",
+                    "blue",
+                    "purple",
+                    "pink",
+                    "red"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "resolves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "number",
+              "select",
+              "multiSelect",
+              "date",
+              "checkbox",
+              "url"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "database",
+          "base_revision",
+          "name",
+          "type"
+        ],
+        "type": "object"
+      }
+    },
+    "append_to_page": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "content": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "resolves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision",
+          "content"
+        ],
+        "type": "object"
+      }
+    },
+    "apply_batch": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "calls": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "arguments": {
+                  "type": "object"
+                },
+                "tool": {
+                  "enum": [
+                    "create_page",
+                    "edit_page",
+                    "append_to_page",
+                    "trash_page",
+                    "todays_note",
+                    "update_row",
+                    "update_page_tags",
+                    "restore_page",
+                    "create_row",
+                    "upsert_row",
+                    "move_page",
+                    "rename_page",
+                    "untrash_page",
+                    "add_property",
+                    "update_property",
+                    "save_view",
+                    "apply_template"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tool"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "idempotency_key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "calls"
+        ],
+        "type": "object"
+      }
+    },
+    "apply_template": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tz_offset_minutes": {
+            "default": 0,
+            "maximum": 1439,
+            "minimum": -1439,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "template"
+        ],
+        "type": "object"
+      }
+    },
+    "backlinks": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "type": "object"
+      }
+    },
+    "changes_since": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 200,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "writer": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "create_page": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "object"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      }
+    },
+    "create_row": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "database": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "object"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database",
+          "properties"
+        ],
+        "type": "object"
+      }
+    },
+    "describe_database": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "database": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "type": "object"
+      }
+    },
+    "edit_page": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "ops": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "markdown": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "replace",
+                    "insert_before",
+                    "insert_after",
+                    "delete",
+                    "append",
+                    "assign_id"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "block_id": {
+                      "pattern": "^[A-Za-z0-9-]{1,64}$",
+                      "type": "string"
+                    },
+                    "heading_path": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "index": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "occurrence": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "required": [
+                "op"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "page": {
+            "type": "string"
+          },
+          "resolves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision"
+        ],
+        "type": "object"
+      }
+    },
+    "get_graph": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "default": 1,
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "focus": {
+            "type": "string"
+          },
+          "hierarchy": {
+            "default": false,
+            "type": "boolean"
+          },
+          "orphans": {
+            "default": true,
+            "type": "boolean"
+          },
+          "tags": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "list_pages": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 200,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "parent": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "list_rows": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregate": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "fn": {
+                  "enum": [
+                    "count",
+                    "count_values",
+                    "sum",
+                    "min",
+                    "max",
+                    "avg",
+                    "earliest",
+                    "latest"
+                  ],
+                  "type": "string"
+                },
+                "property": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "property",
+                "fn"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "database": {
+            "type": "string"
+          },
+          "filter": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "op": {
+                  "enum": [
+                    "contains",
+                    "notContains",
+                    "is",
+                    "isNot",
+                    "empty",
+                    "notEmpty",
+                    "gt",
+                    "lt",
+                    "checked",
+                    "unchecked"
+                  ],
+                  "type": "string"
+                },
+                "property": {
+                  "type": "string"
+                },
+                "value": {}
+              },
+              "required": [
+                "property",
+                "op"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "group_by": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sort": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "dir": {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "type": "string"
+                },
+                "property": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "property",
+                "dir"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "view": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "type": "object"
+      }
+    },
+    "list_tags": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "list_tasks": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "due_after": {
+            "type": "string"
+          },
+          "due_before": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 200,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "overdue": {
+            "default": false,
+            "type": "boolean"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "status": {
+            "default": "open",
+            "enum": [
+              "open",
+              "done",
+              "all"
+            ],
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "list_templates": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "move_page": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "position": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision",
+          "parent"
+        ],
+        "type": "object"
+      }
+    },
+    "page_diff": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "to": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "from"
+        ],
+        "type": "object"
+      }
+    },
+    "page_history": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "type": "object"
+      }
+    },
+    "read_page": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "default": "markdown",
+            "enum": [
+              "markdown",
+              "blocks"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "type": "object"
+      }
+    },
+    "rename_page": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision",
+          "title"
+        ],
+        "type": "object"
+      }
+    },
+    "restore_page": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "revision"
+        ],
+        "type": "object"
+      }
+    },
+    "save_view": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "database": {
+            "type": "string"
+          },
+          "date_property": {
+            "type": "string"
+          },
+          "filter": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "op": {
+                  "enum": [
+                    "contains",
+                    "notContains",
+                    "is",
+                    "isNot",
+                    "empty",
+                    "notEmpty",
+                    "gt",
+                    "lt",
+                    "checked",
+                    "unchecked"
+                  ],
+                  "type": "string"
+                },
+                "property": {
+                  "type": "string"
+                },
+                "value": {}
+              },
+              "required": [
+                "property",
+                "op"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "filter_mode": {
+            "enum": [
+              "and",
+              "or"
+            ],
+            "type": "string"
+          },
+          "group_by": {
+            "type": "string"
+          },
+          "hidden": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "resolves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sort": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "dir": {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "type": "string"
+                },
+                "property": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "property",
+                "dir"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "table",
+              "board",
+              "calendar",
+              "list",
+              "gallery",
+              "chart",
+              "timeline"
+            ],
+            "type": "string"
+          },
+          "view": {
+            "type": "string"
+          },
+          "visible": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "database",
+          "base_revision",
+          "view"
+        ],
+        "type": "object"
+      }
+    },
+    "search_pages": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "modified_after": {
+            "type": "string"
+          },
+          "modified_before": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "sync_hold": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "default": 15,
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "sync_release": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "todays_note": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "trash_page": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision"
+        ],
+        "type": "object"
+      }
+    },
+    "untrash_page": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "type": "object"
+      }
+    },
+    "update_page_tags": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "add",
+              "remove",
+              "set"
+            ],
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "resolves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision",
+          "mode"
+        ],
+        "type": "object"
+      }
+    },
+    "update_property": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "convert_value": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "database": {
+            "type": "string"
+          },
+          "date_format": {
+            "type": "string"
+          },
+          "decimals": {
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number_format": {
+            "enum": [
+              "number",
+              "commas",
+              "percent",
+              "currency"
+            ],
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "enum": [
+                    "gray",
+                    "brown",
+                    "orange",
+                    "yellow",
+                    "green",
+                    "blue",
+                    "purple",
+                    "pink",
+                    "red"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "remove": {
+                  "type": "boolean"
+                },
+                "rename_to": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "property": {
+            "type": "string"
+          },
+          "resolves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "text",
+              "number",
+              "select",
+              "multiSelect",
+              "date",
+              "checkbox",
+              "url"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "database",
+          "base_revision",
+          "property"
+        ],
+        "type": "object"
+      }
+    },
+    "update_row": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "properties": {
+            "minProperties": 1,
+            "type": "object"
+          },
+          "resolves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "row": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "base_revision",
+          "properties"
+        ],
+        "type": "object"
+      }
+    },
+    "upsert_row": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "database": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "match": {
+            "type": "object"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "properties": {
+            "type": "object"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database",
+          "match",
+          "properties"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

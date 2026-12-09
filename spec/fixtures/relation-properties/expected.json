@@ -1,0 +1,20 @@
+{
+  "written": [
+    "[[Garden]]",
+    "[[House]]"
+  ],
+  "read": {
+    "value": [
+      "Garden",
+      "House"
+    ],
+    "added": []
+  },
+  "alias": {
+    "value": [
+      "A",
+      "B"
+    ],
+    "added": []
+  }
+}

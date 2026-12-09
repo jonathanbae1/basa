@@ -1,0 +1,28 @@
+[package]
+name = "basa-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# No file or OS input and output: this crate also builds for wasm32-unknown-unknown.
+[dependencies]
+markdown-it.workspace = true
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
+saphyr-parser.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+basa-vault.workspace = true
+criterion = "0.8"
+tempfile = "3"
+
+[[bench]]
+name = "baseline"
+harness = false

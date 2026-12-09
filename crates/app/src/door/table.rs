@@ -1,0 +1,1411 @@
+//! Tool identities, signatures, handlers and documentation shared by the CLI and MCP.
+
+use super::Door;
+use super::output;
+use super::replies::read_result;
+use basa_core::model::COLORS;
+use basa_sync::hold;
+use serde_json::{Map, Value, json};
+
+/// The type of one argument, used by validation, CLI parsing and JSON Schema.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// A page reference: a vault-relative `.md` path or a page id (section 3.1).
+    Page,
+    /// A page reference, or `null` for none (the top level). On the command line `null` is the word `null`.
+    NullablePage,
+    Text,
+    /// Text that can also be supplied with the CLI's corresponding `-file` flag.
+    FileText {
+        label: &'static str,
+        min_length: Option<usize>,
+    },
+    Int {
+        min: i64,
+        max: i64,
+    },
+    Bool,
+    /// An array of strings; the CLI repeats the flag.
+    TextList,
+    JsonArray(ArrayItems),
+    JsonObject {
+        min_properties: Option<usize>,
+    },
+    /// 64 lowercase hex characters.
+    Revision,
+    /// A revision, or `null` (a write that creates a folder-only page's file).
+    BaseRevision,
+    Choice(&'static [&'static str]),
+}
+
+/// Shape of a JSON-array argument's items.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArrayItems {
+    BlockOp,
+    Filter,
+    Sort,
+    Aggregate,
+    NewOption,
+    OptionEdit,
+    BatchCall,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum DefaultValue {
+    Text(&'static str),
+    Int(i64),
+    Bool(bool),
+}
+
+impl DefaultValue {
+    pub fn json(self) -> Value {
+        match self {
+            Self::Text(value) => Value::from(value),
+            Self::Int(value) => Value::from(value),
+            Self::Bool(value) => Value::from(value),
+        }
+    }
+}
+
+pub type Handler = fn(&mut Door, &Map<String, Value>) -> Value;
+
+/// A CLI-only choice mapped to a valid tool value before validation.
+#[derive(Debug, Clone, Copy)]
+pub struct CliChoice {
+    pub name: &'static str,
+    pub replacement: &'static str,
+    pub call: Handler,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ArgSpec {
+    /// The tool argument, `snake_case`.
+    pub name: &'static str,
+    pub kind: Kind,
+    pub required: bool,
+    /// The CLI flag when it is not the kebab-case of `name` (`tags` is `--tag`).
+    pub flag: Option<&'static str>,
+    pub description: &'static str,
+    pub schema_description: Option<&'static str>,
+    pub default: Option<DefaultValue>,
+    pub cli_choice: Option<CliChoice>,
+}
+
+/// The arguments of a tool, also used by CLI-only commands such as `import notion`.
+#[derive(Debug, Clone, Copy)]
+pub struct Signature {
+    pub name: &'static str,
+    /// The argument taken as the command's first positional.
+    pub positional: Option<&'static str>,
+    pub args: &'static [ArgSpec],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Effect {
+    Read,
+    Write,
+    Destructive,
+}
+
+/// The array and columns to present in a human-readable CLI reply.
+#[derive(Debug, Clone, Copy)]
+pub struct CliTable {
+    pub rows: &'static str,
+    pub columns: &'static [&'static str],
+}
+
+impl CliTable {
+    pub const fn new(rows: &'static str, columns: &'static [&'static str]) -> Self {
+        Self { rows, columns }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ToolSpec {
+    pub signature: Signature,
+    /// `(group, command)` on the command line; the command is empty for `search`, `tags`, `graph`.
+    pub command: (&'static str, &'static str),
+    pub title: &'static str,
+    pub description: &'static str,
+    /// Construct a worked example only when help or `tools/list` needs it.
+    pub example: fn() -> Value,
+    /// Construct the tool-specific reply shape; argument refusals are shared by all tools.
+    reply: fn() -> Value,
+    pub effect: Effect,
+    pub cli_table: Option<CliTable>,
+    /// Run the tool with already validated arguments.
+    pub call: Handler,
+}
+
+impl ToolSpec {
+    pub fn output_schema(&self) -> Value {
+        output::with_refusal((self.reply)())
+    }
+}
+
+pub const fn arg(
+    name: &'static str,
+    kind: Kind,
+    required: bool,
+    description: &'static str,
+) -> ArgSpec {
+    ArgSpec {
+        name,
+        kind,
+        required,
+        description,
+        flag: None,
+        schema_description: None,
+        default: None,
+        cli_choice: None,
+    }
+}
+
+impl ArgSpec {
+    const fn with_flag(mut self, flag: &'static str) -> Self {
+        self.flag = Some(flag);
+        self
+    }
+
+    const fn with_default(mut self, default: DefaultValue) -> Self {
+        self.default = Some(default);
+        self
+    }
+
+    const fn with_schema_description(mut self, description: &'static str) -> Self {
+        self.schema_description = Some(description);
+        self
+    }
+
+    const fn with_cli_choice(mut self, choice: CliChoice) -> Self {
+        self.cli_choice = Some(choice);
+        self
+    }
+}
+
+const MARKDOWN: Kind = Kind::FileText {
+    label: "Markdown",
+    min_length: None,
+};
+const OBJECT: Kind = Kind::JsonObject {
+    min_properties: None,
+};
+const READ_FORMAT_DEFAULT: &str = "markdown";
+pub(super) const PAGE_LIMIT_DEFAULT: i64 = 200;
+pub(super) const SEARCH_LIMIT_DEFAULT: i64 = 20;
+pub(super) const ROW_LIMIT_DEFAULT: i64 = 50;
+pub(super) const OFFSET_DEFAULT: i64 = 0;
+pub(super) const GRAPH_DEPTH_DEFAULT: i64 = 1;
+pub(super) const GRAPH_TAGS_DEFAULT: bool = false;
+pub(super) const GRAPH_HIERARCHY_DEFAULT: bool = false;
+pub(super) const GRAPH_ORPHANS_DEFAULT: bool = true;
+pub(super) const CONFLICT_DEFAULT: &str = "copy";
+
+const PAGE: ArgSpec = arg(
+    "page",
+    Kind::Page,
+    true,
+    "A page: its id, or its vault-relative path ending in .md (for example Projects/Plan.md). Not a title; find the id or path with search_pages.",
+);
+const DATABASE: ArgSpec = arg(
+    "database",
+    Kind::Page,
+    true,
+    "A database page: its id, its vault-relative path ending in .md, or its unique exact title.",
+);
+const IDEMPOTENCY_KEY: ArgSpec = arg(
+    "idempotency_key",
+    Kind::Text,
+    false,
+    "A name for this write, up to 200 characters, so that a retry writes nothing twice: for filing a conversation use <app>:<conversation id>:<turn index>. The same key with the same arguments returns the first reply with replayed true and changes nothing; the same key with other arguments is rejected (invalid, idempotency_mismatch). base_revision and resolves do not count as arguments here, so a retry that read the page again is still a repeat. A call that changed a file is remembered, a conflict that wrote a conflict copy included, and so is one that landed without changing a file; a refusal that wrote nothing is not, so a corrected retry runs. Entries are kept 7 days.",
+);
+const RESOLVES: ArgSpec = arg(
+    "resolves",
+    Kind::TextList,
+    false,
+    "File names of this page's conflict copies (conflict.file of a conflict reply, or conflict_copies of read_page), for example \"Plan (conflict claude 2026-11-12 093015).md\". They are deleted when this write ends applied or merged; pass them when you redo a conflicted edit.",
+);
+const ON_CONFLICT: ArgSpec = arg("on_conflict", Kind::Choice(&[CONFLICT_DEFAULT, "reject"]), false, "What happens when your change overlaps a newer edit of the page. copy (the default) keeps your version beside the page as a conflict copy and replies conflict; reject writes nothing and replies rejected with code conflict. Pass reject when no person is watching your work (a scheduled or bulk job): read the page again and decide again instead of leaving copies behind.").with_default(DefaultValue::Text(CONFLICT_DEFAULT));
+const OFFSET: ArgSpec = arg(
+    "offset",
+    Kind::Int {
+        min: 0,
+        max: i32::MAX as i64,
+    },
+    false,
+    "Entries to skip.",
+)
+.with_default(DefaultValue::Int(OFFSET_DEFAULT));
+const BASE_REVISION: ArgSpec = arg(
+    "base_revision",
+    Kind::Revision,
+    true,
+    "The revision you got from read_page, or from your last successful write to this page: 64 lowercase hex characters. It names the version your edit is based on; if the page has moved on, Basa merges or reports a conflict.",
+);
+const NULLABLE_BASE_REVISION: ArgSpec = ArgSpec { kind: Kind::BaseRevision, ..BASE_REVISION }
+    .with_schema_description("The revision you got from read_page, or from your last successful write to this page: 64 lowercase hex characters. null only for a folder-only page (path null), whose file does not exist yet.");
+const STRUCTURE_BASE_REVISION: ArgSpec = ArgSpec {
+    description: "The revision you got from read_page, or from your last successful write to this page: 64 lowercase hex characters. A move or a rename cannot merge: if the page's file is at another revision nothing is changed and the reply is a conflict.",
+    ..BASE_REVISION
+};
+
+const SCHEMA_DATABASE: ArgSpec = arg(
+    "database",
+    Kind::Page,
+    true,
+    "The database page: its id or its path ending in .md. Not a title; find it with search_pages.",
+);
+const NUMBER_FORMAT: ArgSpec = arg(
+    "number_format",
+    Kind::Choice(&["number", "commas", "percent", "currency"]),
+    false,
+    "A number property only: how the app shows the number. The stored value is the plain number.",
+);
+const CURRENCY: ArgSpec = arg(
+    "currency",
+    Kind::Text,
+    false,
+    "A number property only: the ISO 4217 code of a currency format, for example USD.",
+);
+const DECIMALS: ArgSpec = arg(
+    "decimals",
+    Kind::Int { min: 0, max: 6 },
+    false,
+    "A number property only: digits after the decimal point the app shows, 0 to 6.",
+);
+const DATE_FORMAT: ArgSpec = arg(
+    "date_format",
+    Kind::Text,
+    false,
+    "A date property only: the display pattern the app uses, for example YYYY-MM-DD. An empty string clears it.",
+);
+const PROPERTY_DESCRIPTION: ArgSpec = arg(
+    "description",
+    Kind::Text,
+    false,
+    "The tooltip on the property's column header, up to 2000 characters. An empty string clears it.",
+);
+
+/// The revision of `Projects/Plan.md` in `spec/AGENT-API.md` section 2.3, used in the examples.
+const EXAMPLE_REVISION: &str = "722d8895ec9b3c45e4913f3d08cfb2a69e38ef0e6b6836eea320d1309315c0f9";
+/// An older revision of the same page, as `page_history` would list it.
+const EXAMPLE_OLDER_REVISION: &str =
+    "95b2b0380ab5be1db6f19808b474a6cb207dcfededc0f9cd59fc04aa225fcc58";
+
+/// The tools in agent API section order, starting with the original page, search and database tools.
+pub const TOOLS: &[ToolSpec] = &[
+    ToolSpec {
+        signature: Signature {
+            name: "list_pages",
+            positional: None,
+            args: &[
+                arg("parent", Kind::Page, false, "A page: its id, or its vault-relative path ending in .md."),
+                arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Page size.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
+                OFFSET,
+            ],
+        },
+        command: ("page", "list"),
+        title: "List pages",
+        description: "List the child pages of a page, or the pages at the top of the vault when no parent is \
+given, in sibling order. Each entry has id, path, title, tags and subpage_count; pass an id or path to \
+the other tools to name the page. A list carries no revision: call read_page before you write.",
+        example: || json!({ "parent": "Projects/Plan.md", "limit": 20 }),
+        effect: Effect::Read,
+        reply: output::list_pages,
+        cli_table: Some(CliTable::new("pages", &["title", "path", "kind", "tags"])),
+        call: |door, args| read_result(door.list_pages(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "read_page",
+            positional: Some("page"),
+            args: &[
+                arg("page", Kind::Page, true, "A page: its id, or its vault-relative path ending in .md (for example Projects/Plan.md), or the path of a conflict copy. Not a title; find the id or path with search_pages."),
+                arg("format", Kind::Choice(&[READ_FORMAT_DEFAULT, "blocks"]), false, "markdown returns content (the body text); blocks returns blocks, each with its address and block_id, to use as an edit target. The command line also accepts tree.").with_default(DefaultValue::Text(READ_FORMAT_DEFAULT)).with_cli_choice(CliChoice {
+            name: "tree", replacement: READ_FORMAT_DEFAULT, call: Door::cli_read_tree,
+        }),
+                arg("revision", Kind::Revision, false, "Read this stored version instead of the current file: a revision from page_history, or one an earlier read or write handed out."),
+            ],
+        },
+        command: ("page", "read"),
+        title: "Read a page",
+        description: "Read a page. The reply's revision is what you pass as base_revision when you write to \
+this page; read again after any conflict. format \"markdown\" (default) returns the body as content; \
+format \"blocks\" returns each top-level block with its address, block_id and markdown, and an address is \
+what edit_page takes as target. Also returns tags, properties (a database row's values), parent, \
+read_only (null when Basa can edit the page) and conflict_copies. revision reads an older stored version \
+instead, including one listed by page_history. The path of a conflict copy can be read too.",
+        example: || json!({ "page": "Projects/Plan.md", "format": "blocks" }),
+        effect: Effect::Read,
+        reply: output::read_page,
+        cli_table: None,
+        call: |door, args| read_result(door.read_page(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "search_pages",
+            positional: Some("query"),
+            args: &[
+                arg("query", Kind::Text, true, "The search query, for example: weekly review #project"),
+                arg("limit", Kind::Int { min: 1, max: 50 }, false, "Most results.").with_default(DefaultValue::Int(SEARCH_LIMIT_DEFAULT)),
+                arg("tag", Kind::Text, false, "Only pages tagged with this tag or a subtag, e.g. project matches project/notes."),
+                arg("parent", Kind::Page, false, "Only this page and its descendants; use its id or path, e.g. Projects.md."),
+                arg("database", Kind::Page, false, "Only the rows of this database; use its id or path, e.g. Projects/Reviews.md."),
+                arg("modified_after", Kind::Text, false, "Only pages modified after this UTC date (YYYY-MM-DD), e.g. 2026-11-11 starts at midnight on November 12."),
+                arg("modified_before", Kind::Text, false, "Only pages modified before midnight UTC on this date (YYYY-MM-DD), e.g. 2026-11-13 ends before November 13."),
+            ],
+        },
+        command: ("search", ""),
+        title: "Search pages",
+        description: "Search titles and text: all words must match, \"phrases\", -word excludes, #tag filters. \
+Titles also match Korean initial consonants (ㅎㄷ finds 현대) and word-start abbreviations (jobapp finds \
+Job Applications). This is how to find a page's id or path from its title: each result has id, path, \
+title, modification time and snippets. A body hit includes the best matching block's edit_page address.",
+        example: || json!({ "query": "weekly review", "tag": "project", "parent": "Projects.md", "database": "Projects/Reviews.md", "modified_after": "2026-11-11", "modified_before": "2026-11-13", "limit": 10 }),
+        effect: Effect::Read,
+        reply: output::search_pages,
+        cli_table: Some(CliTable::new("results", &["title", "path", "score", "best_block.snippet"])),
+        call: |door, args| read_result(door.search_pages(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "create_page",
+            positional: None,
+            args: &[
+                arg("title", Kind::Text, true, "Page title, 1 to 500 characters. It becomes the file name; do not repeat it as a heading in content."),
+                arg("content", MARKDOWN, false, "Markdown body, written as supplied. Tasks are \"- [ ] text\", a due date is \"📅 YYYY-MM-DD\" inside the task, tags are #tag, links are [[Page Title]], callouts are \"> [!note] Title\"."),
+                arg("parent", Kind::Page, false, "A page: its id, or its vault-relative path ending in .md."),
+                arg("tags", Kind::TextList, false, "Tags for the frontmatter, without the #.").with_flag("tag"),
+                arg("properties", OBJECT, false, "Row values by property name, for example {\"Status\":\"Applied\"}; only when parent is a database."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "create"),
+        title: "Create a page",
+        description: "Create a page and return its id, path and revision. Never replaces a file; a name already \
+taken gets a numeric suffix. title is the page's name, so do not repeat it as a # heading in content. \
+Give parent to create a subpage, or a database page to create a row (properties then sets its values, except computed ones, which are refused). \
+content is Markdown: tasks \"- [ ] text 📅 2026-12-01 #tag\", links [[Page Title]], callouts \"> [!note] \
+Title\", pipe tables; tags go to the page's frontmatter. The reply is an outcome (applied, conflict or \
+rejected) like edit_page's.",
+        example: || json!({
+                "title": "Meeting notes",
+                "content": "## Agenda\n\n- [ ] Review the budget 📅 2026-12-01 #finance",
+                "tags": ["meeting"],
+                "parent": "Projects/Plan.md"
+            }),
+        effect: Effect::Write,
+        reply: output::block_write,
+        cli_table: None,
+        call: Door::create_page,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "edit_page",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                NULLABLE_BASE_REVISION,
+                arg("ops", Kind::JsonArray(ArrayItems::BlockOp), false, "Array of block operations, all resolved against base_revision, for example [{\"op\":\"replace\",\"target\":{\"block_id\":\"a1b2\"},\"markdown\":\"New text\"}]. op: replace | insert_before | insert_after | delete | append | assign_id. target: a block address copied from read_page with format \"blocks\". markdown: required except for delete and assign_id."),
+                arg("content", MARKDOWN, false, "Markdown that replaces the whole body (everything after the frontmatter); give ops or content, not both."),
+                RESOLVES,
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "edit"),
+        title: "Edit a page",
+        description: "Change a page you have read, by block operations (ops) or by replacing the whole body \
+(content). Pass base_revision: the revision from read_page, or from your last write to this page. Each \
+op is {op, target, markdown}; op is replace, insert_before, insert_after, delete (no markdown), append \
+(target optional) or assign_id (no markdown). To edit one block, read with format \"blocks\" and copy that \
+block's address into target. All targets resolve against base_revision and the call is all or nothing. \
+Reply outcome: applied or merged = your change is in the file, and the reply's revision is your next \
+base_revision; conflict = nothing was written, your version is in conflict.file: read the page again, \
+redo the edit with the new revision and pass that file name in resolves; rejected = see code, message \
+and hint.",
+        example: || json!({
+                "page": "Projects/Plan.md",
+                "base_revision": EXAMPLE_REVISION,
+                "ops": [{
+                    "op": "replace",
+                    "target": { "heading_path": ["Plan", "Week 2"], "index": 0 },
+                    "markdown": "Ship the CLI and the MCP server."
+                }]
+            }),
+        effect: Effect::Destructive,
+        reply: output::block_write,
+        cli_table: None,
+        call: |door, args| door.edit_page(args, false),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "append_to_page",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                BASE_REVISION,
+                arg("content", Kind::FileText { label: "Markdown", min_length: Some(1) }, true, "Non-empty Markdown to add after the last block, for example \"- [ ] Call back 📅 2026-12-01 #job\"."),
+                RESOLVES,
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "append"),
+        title: "Append to a page",
+        description: "Append Markdown after the last block of a page, against the revision you read. The safest \
+edit: two writers who both append both survive. base_revision is the revision from read_page or from your \
+last write to this page. The reply is an outcome as for edit_page: applied or merged (revision is your \
+next base_revision), conflict, or rejected.",
+        example: || json!({
+                "page": "Projects/Plan.md",
+                "base_revision": EXAMPLE_REVISION,
+                "content": "- [ ] Send the invoice 📅 2026-12-01 #finance"
+            }),
+        effect: Effect::Write,
+        reply: output::block_write,
+        cli_table: None,
+        call: |door, args| door.edit_page(args, true),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "trash_page",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                BASE_REVISION,
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "trash"),
+        title: "Trash a page",
+        description: "Move a page and its subpages to .trash/ if its file is still at base_revision (the \
+revision from read_page). A person restores it in the app; no tool undoes a trash.",
+        example: || json!({ "page": "Projects/Old plan.md", "base_revision": EXAMPLE_REVISION }),
+        effect: Effect::Destructive,
+        reply: output::trash_page,
+        cli_table: None,
+        call: Door::trash_page,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "todays_note",
+            positional: None,
+            args: &[
+                arg("date", Kind::Text, false, "YYYY-MM-DD; default today in local time."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "today"),
+        title: "Open today's note",
+        description: "Open the daily note for a day, creating the journal and the note if they do not exist. \
+The reply is a read: use its revision as base_revision for append_to_page or edit_page.",
+        example: || json!({ "date": "2026-12-01" }),
+        effect: Effect::Write,
+        reply: output::todays_note,
+        cli_table: None,
+        call: |door, args| read_result(door.todays_note(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "list_tags",
+            positional: None,
+            args: &[],
+        },
+        command: ("tags", ""),
+        title: "List tags",
+        description: "List every tag with the number of pages that carry it. A page carries a tag written in \
+its frontmatter or as #tag in its text. search_pages \"#tag\" finds the pages.",
+        example: || json!({}),
+        effect: Effect::Read,
+        reply: output::list_tags,
+        cli_table: Some(CliTable::new("tags", &["tag", "count"])),
+        call: |door, _| door.list_tags(),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "get_graph",
+            positional: None,
+            args: &[
+                arg("tags", Kind::Bool, false, "Add tag nodes and links.").with_default(DefaultValue::Bool(GRAPH_TAGS_DEFAULT)),
+                arg("hierarchy", Kind::Bool, false, "Add parent to child links.").with_default(DefaultValue::Bool(GRAPH_HIERARCHY_DEFAULT)),
+                arg("orphans", Kind::Bool, false, "With false, drop nodes of degree 0.").with_default(DefaultValue::Bool(GRAPH_ORPHANS_DEFAULT)),
+                arg("focus", Kind::Page, false, "A page: its id, or its vault-relative path ending in .md."),
+                arg("depth", Kind::Int { min: 1, max: 5 }, false, "Links to follow from focus; only with focus.").with_default(DefaultValue::Int(GRAPH_DEPTH_DEFAULT)),
+            ],
+        },
+        command: ("graph", ""),
+        title: "Get the link graph",
+        description: "Nodes and links between pages, optionally with tags and hierarchy, optionally around one \
+page (focus, with depth). A link is a [[Page Title]] in the text.",
+        example: || json!({ "focus": "Projects/Plan.md", "depth": 2 }),
+        effect: Effect::Read,
+        reply: output::get_graph,
+        cli_table: None,
+        call: |door, args| read_result(door.get_graph(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "list_rows",
+            positional: Some("database"),
+            args: &[
+                DATABASE,
+                arg("view", Kind::Text, false, "A saved view's id or name; its filters and sorts apply first."),
+                arg("filter", Kind::JsonArray(ArrayItems::Filter), false, "Array of conditions, all must match, for example [{\"property\":\"Status\",\"op\":\"is\",\"value\":\"Applied\"}]. op: contains | notContains | is | isNot | empty | notEmpty | gt | lt | checked | unchecked."),
+                arg("sort", Kind::JsonArray(ArrayItems::Sort), false, "Sort keys, in order, for example [{\"property\":\"Date Found\",\"dir\":\"desc\"}]."),
+                arg("limit", Kind::Int { min: 1, max: 200 }, false, "Page size.").with_default(DefaultValue::Int(ROW_LIMIT_DEFAULT)),
+                OFFSET,
+                arg("group_by", Kind::Text, false, "Group by a select, multi-select or checkbox property, e.g. Status. Group counts are before paging."),
+                arg("aggregate", Kind::JsonArray(ArrayItems::Aggregate), false, "Array of table calculations, e.g. [{\"property\":\"Fit Score\",\"fn\":\"avg\"}]. fn: count | count_values | sum | min | max | avg | earliest | latest. Calculations cover all filtered rows, also per group when grouping."),
+            ],
+        },
+        command: ("db", "rows"),
+        title: "List database rows",
+        description: "List the rows of a database page (kind database) with the database's property schema \
+(name, type, options, and the settings of a number format, button, relation or rollup) and each row's values, \
+filtered and sorted. Formula, rollup, reverse-relation, created and edited cells are filled in; a property \
+marked computed cannot be set. Groups link to the current page of rows by id; group counts and calculations \
+cover all matching rows before paging. A row is a page: read it with read_page before update_row, because \
+rows carry no revision here.",
+        example: || json!({
+                "database": "Opportunities.md",
+                "view": "By status",
+                "group_by": "Status",
+                "aggregate": [{ "property": "Fit Score", "fn": "avg" }],
+                "limit": 20
+            }),
+        effect: Effect::Read,
+        reply: output::list_rows,
+        cli_table: Some(CliTable::new("rows", &["title", "path", "values"])),
+        call: |door, args| read_result(door.list_rows(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "update_row",
+            positional: Some("row"),
+            args: &[
+                arg("row", Kind::Page, true, "A page that is a direct child of a database: its id or its path ending in .md."),
+                BASE_REVISION,
+                arg("properties", Kind::JsonObject { min_properties: Some(1) }, true, "Property name to new value, for example {\"Status\":\"Interview\"}; null clears a value. At least one entry."),
+                RESOLVES,
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("db", "update-row"),
+        title: "Update a database row",
+        description: "Set property values of a database row (a direct child of a database); null clears a \
+value. base_revision is the row's revision from read_page. Value by property type: text and url a \
+string; number a number; checkbox true or false; date \"YYYY-MM-DD\"; select one option name; multiSelect \
+an array of option names; relation an array like [\"[[Acme]]\"]. A computed property (formula, rollup, button, created, edited, or the other \
+side of a relation) is rejected as computed_property; the hint says which property to set instead. An unknown \
+property or option is rejected and the reply lists the valid ones: the database schema is never changed.",
+        example: || json!({
+                "row": "Pipeline/Acme.md",
+                "base_revision": EXAMPLE_REVISION,
+                "properties": { "Status": "Interview", "Due": "2026-12-01" }
+            }),
+        effect: Effect::Destructive,
+        reply: output::update_row,
+        cli_table: None,
+        call: Door::update_row,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "update_page_tags",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                BASE_REVISION,
+                arg("mode", Kind::Choice(&["add", "remove", "set"]), true, "add puts the tags in, remove takes them out, set makes the frontmatter list exactly the given tags."),
+                arg("tags", Kind::TextList, false, "Tags without the #, for example [\"project\", \"q4\"]. Required for add and remove; leave out with mode set to clear the list.").with_flag("tag"),
+                RESOLVES,
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "tags"),
+        title: "Add, remove or set a page's tags",
+        description: "Change the tags in a page's frontmatter (tags: ...), against the revision you read. mode add \
+puts the given tags in, remove takes them out, set makes the list exactly the given tags (no tags clears \
+it). A tag is letters, digits, _, - and /, without the #. Only the frontmatter list changes: a #tag written \
+in the text stays, so list_tags and search_pages can still find the page by it. base_revision is the revision \
+from read_page or from your last write to this page. The reply is an outcome as for edit_page, with tags: \
+the frontmatter tags after the write. Two writers who change different keys both survive; two who change \
+tags both conflict.",
+        example: || json!({
+                "page": "Projects/Plan.md",
+                "base_revision": EXAMPLE_REVISION,
+                "mode": "add",
+                "tags": ["project", "q4"]
+            }),
+        effect: Effect::Destructive,
+        reply: output::update_page_tags,
+        cli_table: None,
+        call: Door::update_page_tags,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "page_history",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+            ],
+        },
+        command: ("page", "history"),
+        title: "List the versions of a page",
+        description: "List the earlier versions of a page, newest first, the current one first: revision, \
+t_ms and time (UTC), writer, source (current, change or snapshot) and kind. Every listed revision can be \
+read (read_page with revision), compared (page_diff) or put back (restore_page).",
+        example: || json!({ "page": "Projects/Plan.md" }),
+        effect: Effect::Read,
+        reply: output::page_history,
+        cli_table: Some(CliTable::new("versions", &["time", "writer", "source", "revision"])),
+        call: |door, args| read_result(door.page_history(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "page_diff",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                arg("from", Kind::Revision, true, "The older revision, from page_history (or one a read or write handed out)."),
+                arg("to", Kind::Revision, false, "The newer revision; default the current file."),
+            ],
+        },
+        command: ("page", "diff"),
+        title: "Compare two versions of a page",
+        description: "Show what changed in a page between two versions: frontmatter (changed keys, old and \
+new) and hunks of the body, whose lines have kind context, added or removed, text, and changed (UTF-16 \
+ranges inside the line that differ). from is an older revision from page_history; to defaults to the \
+current file. Use it to see what another writer did, or to check a version before restore_page.",
+        example: || json!({ "page": "Projects/Plan.md", "from": EXAMPLE_OLDER_REVISION }),
+        effect: Effect::Read,
+        reply: output::page_diff,
+        cli_table: None,
+        call: |door, args| read_result(door.page_diff(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "restore_page",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                arg("revision", Kind::Revision, true, "The version to put back: a revision from page_history."),
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "restore"),
+        title: "Restore a version of a page",
+        description: "Put an earlier version of a page back as its current content, as a normal write by your \
+writer; the version it replaces stays in the history. revision is from page_history. A restore discards \
+every change made after that version, so look at page_diff first. The reply is an outcome as for \
+edit_page.",
+        example: || json!({ "page": "Projects/Plan.md", "revision": EXAMPLE_OLDER_REVISION }),
+        effect: Effect::Destructive,
+        reply: output::restore_page,
+        cli_table: None,
+        call: Door::restore_page,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "sync_hold",
+            positional: None,
+            args: &[
+                arg("reason", Kind::Text, true, "What the job is, shown to the person while sync is paused."),
+                arg("minutes", Kind::Int { min: 1, max: hold::MAX_MINUTES as i64 }, false, "Minutes until the hold expires, 1 to 60.").with_default(DefaultValue::Int(hold::DEFAULT_MINUTES as i64)),
+            ],
+        },
+        command: ("sync", "hold"),
+        title: "Pause sync for a job",
+        description: "Pause this device's sync before a job of more than about 20 writes, or one that should be \
+reviewed before anyone else sees it. While held, no sync cycle runs in either direction: the pages keep \
+the revisions you read, and the job is published in one push after sync_release. Calling it again \
+extends your own hold with a new reason and expiry. minutes (default 15, at most 60) is when it expires; \
+an expired hold keeps sync paused and only the person can release it, so extend it during a long job. \
+Another writer's hold answers lock_timeout with detail.reason held: never release it. The hub answers \
+not_supported; take the hold on the device where you write.",
+        example: || json!({ "reason": "Import 40 rows from the March export", "minutes": 15 }),
+        effect: Effect::Write,
+        reply: output::sync_hold,
+        cli_table: None,
+        call: |door, args| read_result(door.sync_hold(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "sync_release",
+            positional: None,
+            args: &[],
+        },
+        command: ("sync", "release"),
+        title: "Resume sync after a job",
+        description: "Release your sync hold when the job is done and checked; the next cycle publishes it. Only \
+your own hold (your writer name) is released, and only before it expires; released is null when you \
+held none.",
+        example: || json!({}),
+        effect: Effect::Write,
+        reply: output::sync_release,
+        cli_table: None,
+        call: |door, _| read_result(door.sync_release()),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "add_attachment",
+            positional: Some("name"),
+            args: &[
+                arg("name", Kind::Text, true, "The file name with its extension and no folder, for example dashboard-2026-11-30.html."),
+                arg("content", Kind::FileText { label: "text", min_length: None }, true, "The file's text (UTF-8), at most 4,000,000 bytes."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("file", "add"),
+        title: "Add a file to the attachments",
+        description: "Store a text file (an HTML dashboard, a CSV, an SVG) as a new file under attachments/. It never \
+replaces a file: a taken name gets a number (dashboard 2.html), and the reply's path and name say what was \
+stored, with its size and revision (SHA-256). Then link it from a page with a relative Markdown link to that \
+path, using edit_page or append_to_page; from Work/Plan.md that is [Dashboard](../attachments/dashboard.html). \
+The app's Inbox lists that page edit, which the person can revert; the file itself is not an Inbox item. \
+content is UTF-8 text up to 4,000,000 bytes. A name that would be stored as a page (.md or .canvas, after \
+cleaning: x.m-d is stored as x.md) is refused: create_page makes pages.",
+        example: || json!({ "name": "dashboard-2026-11-30.html", "content": "<!doctype html><title>Dashboard</title>" }),
+        effect: Effect::Write,
+        reply: output::add_attachment,
+        cli_table: None,
+        call: |door, args| read_result(door.add_attachment(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "describe_database",
+            positional: Some("database"),
+            args: &[DATABASE],
+        },
+        command: ("db", "describe"),
+        title: "Describe a database",
+        description: "Read a database's properties and saved views without listing rows. The schema includes \
+option ids and colours, formula text, and number, relation, rollup and button settings. Views show the stored \
+filters, sorts, grouping and columns. Use these names for list_rows and update_row.",
+        example: || json!({ "database": "Opportunities.md" }),
+        effect: Effect::Read,
+        reply: output::describe_database,
+        cli_table: None,
+        call: |door, args| read_result(door.describe_database(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "create_row",
+            positional: Some("database"),
+            args: &[
+                arg("database", Kind::Page, true, "The database page: its id or its path ending in .md. Not a title; find it with search_pages."),
+                arg("properties", OBJECT, true, "Property name to value, for example {\"Status\":\"Applied\",\"Company\":\"Acme\"}; {} makes a row with no values. Properties not given stay empty."),
+                arg("title", Kind::Text, false, "The row's title, 1 to 500 characters; it becomes the file name. Untitled when left out."),
+                arg("content", MARKDOWN, false, "Markdown body of the row page, written as supplied. Empty when left out."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("db", "create-row"),
+        title: "Create a database row",
+        description: "Create a row in a database and return its id, path, revision and properties. Every value is checked \
+against the database's schema before anything is written, and one that does not fit is rejected naming the \
+property, the value you gave and, for select and multiSelect, the option names that are allowed; nothing is \
+written then. Value by property type: text and url a string; number a number; checkbox true or false; date \
+\"YYYY-MM-DD\"; select one option name; multiSelect an array of option names; relation an array like \
+[\"[[Acme]]\"]. A computed property (formula, rollup, button, created, edited, or the other side of a relation) \
+is rejected as computed_property. The schema is never changed. A second call creates a second row (a taken \
+file name gets a number); to change a row that may exist already use upsert_row. The reply is an outcome \
+(applied or rejected) like create_page's, plus properties: the row's values by property name, as update_row replies.",
+        example: || json!({
+                "database": "Pipeline.md",
+                "title": "Acme Platform Engineer",
+                "properties": { "Company": "Acme", "Status": "Applied", "Due": "2026-12-01" },
+                "content": "Referred by Kim."
+            }),
+        effect: Effect::Write,
+        reply: output::create_row,
+        cli_table: None,
+        call: Door::create_row,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "upsert_row",
+            positional: Some("database"),
+            args: &[
+                arg("database", Kind::Page, true, "The database page: its id or its path ending in .md. Not a title; find it with search_pages."),
+                arg("match", OBJECT, true, "Which row is meant: {\"property\":\"Company\",\"value\":\"Acme\"}. property is a property name or title (not a computed one); value is a non-empty string or a number. A row matches as list_rows' is filter says: select, date and title ignore case, text compares whole values ignoring case."),
+                arg("properties", OBJECT, true, "Property name to value, as in create_row; null clears a value. {} is allowed. The match property is set to the match value on a created row unless properties sets it."),
+                arg("title", Kind::Text, false, "The row's title, 1 to 500 characters. On a created row it names the file (the match value when the match is on title, else Untitled); on an existing row a different title is written as the title: key."),
+                arg("content", MARKDOWN, false, "Markdown body. Written when the row is created. An existing row's body is never rewritten: content must equal it, or the call is rejected as content_on_update; use edit_page to change a body."),
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("db", "upsert-row"),
+        title: "Create or update a database row",
+        description: "Find the row whose match property equals the match value, then make it hold properties. No row \
+matches: one is created as create_row does, with the match property set to the match value. One row \
+matches: only the values that differ are written, against that row's current revision, so the write is applied \
+or merged and never stale; when every given value is already there, nothing is written and the reply is \
+applied with noop true and the row's current revision, so a repeated call is harmless. Two or more rows \
+match: rejected as invalid, detail.reason ambiguous_match, detail.candidates listing each id, path and title; \
+nothing is written, so pick one and call update_row. properties (or title, for a match on title) may repeat the \
+match value but not change it: that is rejected as invalid, detail.reason match_conflict, because a repeat would \
+create another row. The reply is an outcome as for create_row and update_row, \
+plus properties (the row's values by property name, as update_row replies) and created (true when the call made the row). Values are \
+checked as in create_row.",
+        example: || json!({
+                "database": "Pipeline.md",
+                "match": { "property": "Company", "value": "Acme" },
+                "properties": { "Status": "Interview" },
+                "title": "Acme Platform Engineer"
+            }),
+        effect: Effect::Destructive,
+        reply: output::upsert_row,
+        cli_table: None,
+        call: Door::upsert_row,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "changes_since",
+            positional: None,
+            args: &[
+                arg("cursor", Kind::Text, false, "Resume after this opaque next_cursor from the same vault. Omit to start at the oldest retained change."),
+                arg("writer", Kind::Text, false, "Only changes by this exact writer, for example nightly-import.").with_flag("by-writer"),
+                arg("folder", Kind::Text, false, "Only changes under this vault-relative folder, for example Projects/2026. Includes subfolders."),
+                arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Most changes to return.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
+            ],
+        },
+        command: ("vault", "changes"),
+        title: "List coordinated vault changes",
+        description: "List committed changes in the vault's retained write journal, oldest first. Direct writes \
+are not journaled and are not listed. Save next_cursor to resume or poll for more changes with the same filters. \
+If your cursor has expired, start again without it.",
+        example: || json!({ "writer": "nightly-import", "folder": "Projects/2026", "limit": 30 }),
+        effect: Effect::Read,
+        reply: output::changes_since,
+        cli_table: Some(CliTable::new("changes", &["time_ms", "path", "writer", "outcome", "revision"])),
+        call: |door, args| door.changes_since(args),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "backlinks",
+            positional: Some("page"),
+            args: &[PAGE],
+        },
+        command: ("page", "backlinks"),
+        title: "Find backlinks to a page",
+        description: "List the passages that link to this page. Each entry gives the linking page's id, path and \
+title, a snippet, and the enclosing top-level block's address (as in read_page format blocks) and block_id if it has one.",
+        example: || json!({ "page": "Projects/Plan.md" }),
+        effect: Effect::Read,
+        reply: output::backlinks,
+        cli_table: Some(CliTable::new("backlinks", &["title", "path", "snippet"])),
+        call: |door, args| read_result(door.backlinks(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "list_tasks",
+            positional: None,
+            args: &[
+                arg("status", Kind::Choice(&["open", "done", "all"]), false, "Show unchecked, checked, or all tasks.").with_default(DefaultValue::Text("open")),
+                arg("due_before", Kind::Text, false, "Only tasks due strictly before this YYYY-MM-DD date."),
+                arg("due_after", Kind::Text, false, "Only tasks due strictly after this YYYY-MM-DD date."),
+                arg("overdue", Kind::Bool, false, "When true, only unchecked tasks due before date.").with_default(DefaultValue::Bool(false)),
+                arg("date", Kind::Text, false, "Reference date for overdue, YYYY-MM-DD. When omitted, use the machine's local date."),
+                arg("tag", Kind::Text, false, "Only tasks with this task or page tag, for example work/review. Case-insensitive."),
+                arg("parent", Kind::Page, false, "Limit to this page and its descendants, by page id or vault-relative path ending in .md."),
+                arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Most tasks to return.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
+                OFFSET,
+            ],
+        },
+        command: ("tasks", ""),
+        title: "List vault tasks",
+        description: "List tasks from the vault's Tasks view, including their page, top-level block address, \
+position inside the block, text, done state, tags and due date when present. Filters combine.",
+        example: || json!({ "overdue": true, "date": "2026-12-10", "tag": "work/review", "parent": "Projects/Plan.md" }),
+        effect: Effect::Read,
+        reply: output::list_tasks,
+        cli_table: Some(CliTable::new("tasks", &["text", "done", "due", "path"])),
+        call: |door, args| read_result(door.list_tasks(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "move_page",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                STRUCTURE_BASE_REVISION,
+                arg("parent", Kind::NullablePage, true, "The new parent: a page id or a vault-relative path ending in .md, or null for the top level (on the command line: the word null). A page cannot move into itself or its own subpages, into a database, or out of one."),
+                arg("position", Kind::Int { min: 0, max: i32::MAX as i64 }, false, "Zero-based place among the new siblings, 0 first. Leave out to put the page last."),
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "move"),
+        title: "Move a page",
+        description: "Move a page and its subpages under another page, or to the top level, if its file is still at \
+base_revision (the revision from read_page). The page keeps its id and its title; a name the new folder already has \
+gets a number suffix. Links that would stop resolving are rewritten, as the app does, in the page, its subpages and \
+every page that linked to them: the reply lists those pages with their new revisions as retargeted. The reply is an \
+outcome as for trash_page: applied, conflict (the page changed since base_revision: nothing moved; read it again), or \
+rejected. The page's revision in the reply is your next base_revision.",
+        example: || json!({
+            "page": "Projects/Plan.md",
+            "base_revision": EXAMPLE_REVISION,
+            "parent": "Archive.md",
+            "position": 0
+        }),
+        effect: Effect::Destructive,
+        reply: output::move_page,
+        cli_table: None,
+        call: Door::move_page,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "rename_page",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                STRUCTURE_BASE_REVISION,
+                arg("title", Kind::Text, true, "The new title, 1 to 500 characters after trimming. The file is named after it."),
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "rename"),
+        title: "Rename a page",
+        description: "Give a page a new title, if its file is still at base_revision (the revision from read_page). \
+The file and the folder of its subpages are renamed with it. Links that stop resolving, such as [[Old title]], are \
+rewritten, as the app does, in every page that linked to it: the reply lists those pages with their new revisions as \
+retargeted. The reply is an outcome as for trash_page: applied, conflict (the page changed since base_revision: \
+nothing was renamed; read it again), or rejected, for example with code exists when another page of the folder has \
+that name. The page's revision in the reply is your next base_revision.",
+        example: || json!({
+            "page": "Projects/Plan.md",
+            "base_revision": EXAMPLE_REVISION,
+            "title": "Plan 2027"
+        }),
+        effect: Effect::Destructive,
+        reply: output::rename_page,
+        cli_table: None,
+        call: Door::rename_page,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "untrash_page",
+            positional: Some("page"),
+            args: &[
+                arg("page", Kind::Page, true, "A page in the trash: its id (the id of trash_page's reply), or its path in .trash/, for example .trash/Old plan.md."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "untrash"),
+        title: "Put a trashed page back",
+        description: "Put a page that trash_page moved to .trash/ back, with its subpages and conflict copies, as the \
+app's Restore does: under the folder it came from when a page outside the trash still has that folder, else at the top \
+level. Its bytes and id are unchanged; a name that is taken gets a number suffix. The reply is an outcome as for \
+trash_page with restored_from (the path in .trash/) and subpages (the pages that came back with it). It takes no \
+base_revision: the trash holds exactly the version that was trashed.",
+        example: || json!({ "page": "k3f9a2" }),
+        effect: Effect::Write,
+        reply: output::untrash_page,
+        cli_table: None,
+        call: Door::untrash_page,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "add_property",
+            positional: Some("database"),
+            args: &[
+                SCHEMA_DATABASE,
+                BASE_REVISION,
+                arg("name", Kind::Text, true, "The new property's name, 1 to 200 characters. It must not be taken by another property of the database (letter case ignored) or be a key Basa manages (id, order, title, tags ...)."),
+                arg("type", Kind::Choice(super::schema::PROPERTY_TYPES), true, "text, number, select, multiSelect, date, checkbox or url. Formula, relation, rollup, button, created and edited properties are set up in the app."),
+                arg("options", Kind::JsonArray(ArrayItems::NewOption), false, "select and multiSelect only: the options, for example [{\"name\":\"High\",\"color\":\"red\"},{\"name\":\"Low\"}]. A colour left out takes the next one of the palette."),
+                NUMBER_FORMAT,
+                CURRENCY,
+                DECIMALS,
+                DATE_FORMAT,
+                PROPERTY_DESCRIPTION,
+                ON_CONFLICT,
+                RESOLVES,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("db", "add-property"),
+        title: "Add a database property",
+        description: "Add a property (a column) to a database's schema. The person must have granted this writer \
+schema changes: without the grant the call is rejected as invalid with detail.reason schema_not_granted and \
+nothing is written. The schema lives in the database page, so read it first (read_page) and pass its revision as \
+base_revision: a stale base merges when the schema has not changed since, and otherwise conflicts, as every page \
+write does (on_conflict as in edit_page). The property gets a stable id made from its name; views, formulas and \
+relations refer to that id. Rows keep their values; a row whose frontmatter already has a key of this name now \
+holds that value in the new property. A view that lists its columns shows the new one. The reply is a write \
+outcome plus property, the new property as describe_database shows it.",
+        example: || json!({
+            "database": "Pipeline.md",
+            "base_revision": EXAMPLE_REVISION,
+            "name": "Priority",
+            "type": "select",
+            "options": [{ "name": "High", "color": "red" }, { "name": "Low" }]
+        }),
+        effect: Effect::Write,
+        reply: output::add_property,
+        cli_table: None,
+        call: Door::add_property,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "update_property",
+            positional: Some("database"),
+            args: &[
+                SCHEMA_DATABASE,
+                BASE_REVISION,
+                arg("property", Kind::Text, true, "The property to change: its name (letter case ignored) or its id, as describe_database shows them."),
+                arg("name", Kind::Text, false, "Rename the property to this. Every row's key follows."),
+                arg("type", Kind::Choice(super::schema::PROPERTY_TYPES), false, "Change the property's type to this. Needs convert_value. Only text, number, select, multiSelect, date, checkbox and url properties can be changed."),
+                arg("convert_value", Kind::Bool, false, "With type: true converts every row's value to the new type as the app does (an option name becomes text, text with a number becomes a number, a value that does not fit is cleared); false changes only the type and leaves the rows' values as they are. Without type it is refused."),
+                arg("options", Kind::JsonArray(ArrayItems::OptionEdit), false, "select and multiSelect only, applied after the type change: [{\"name\":\"Applied\",\"color\":\"green\"}] adds an option or recolours it, {\"name\":\"Applied\",\"rename_to\":\"Submitted\"} renames it, {\"name\":\"Old\",\"remove\":true} removes it. Rows follow a rename; a row holding a removed option loses that value."),
+                NUMBER_FORMAT,
+                CURRENCY,
+                DECIMALS,
+                DATE_FORMAT,
+                PROPERTY_DESCRIPTION,
+                ON_CONFLICT,
+                RESOLVES,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("db", "update-property"),
+        title: "Change a database property",
+        description: "Rename a property, change its type, or edit its options, colours and settings. The person \
+must have granted this writer schema changes: without the grant the call is rejected as invalid with \
+detail.reason schema_not_granted and nothing is written. Pass the database page's revision as base_revision (as \
+add_property). A rename rewrites the key of every row that holds a value, and a change of type with \
+convert_value true converts every row's value, each row as a write of its own after the schema has landed; the \
+reply's rows_rewritten counts them and rows_failed lists a row that changed while it was rewritten (its value \
+then stays under the old name). A rename is refused (invalid, row_key_exists) when a row already has another \
+frontmatter key of the new name. A formula that names the property by its old name is not rewritten. The reply is a \
+write outcome plus property (as describe_database shows it) and rows_rewritten.",
+        example: || json!({
+            "database": "Pipeline.md",
+            "base_revision": EXAMPLE_REVISION,
+            "property": "Status",
+            "name": "Stage",
+            "options": [{ "name": "Applied", "color": "green" }]
+        }),
+        effect: Effect::Destructive,
+        reply: output::update_property,
+        cli_table: None,
+        call: Door::update_property,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "save_view",
+            positional: Some("database"),
+            args: &[
+                SCHEMA_DATABASE,
+                BASE_REVISION,
+                arg("view", Kind::Text, true, "The view to replace, by its id or its name (letter case ignored), as describe_database shows them. A view that does not exist is created and named this, unless name says otherwise."),
+                arg("name", Kind::Text, false, "The view's name, 1 to 200 characters; unique in the database. Renames a replaced view."),
+                arg("type", Kind::Choice(&["table", "board", "calendar", "list", "gallery", "chart", "timeline"]), false, "The view's layout. A replaced view keeps its type when left out; a new view is a table."),
+                arg("filter", Kind::JsonArray(ArrayItems::Filter), false, "Conditions, all of which must match, as in list_rows, for example [{\"property\":\"Status\",\"op\":\"is\",\"value\":\"Applied\"}]."),
+                arg("sort", Kind::JsonArray(ArrayItems::Sort), false, "Sort keys, in order, as in list_rows."),
+                arg("group_by", Kind::Text, false, "A select, multiSelect or checkbox property name to group by (a board's columns)."),
+                arg("date_property", Kind::Text, false, "A date property name: what a calendar or timeline places rows by."),
+                arg("filter_mode", Kind::Choice(&["and", "or"]), false, "and (all filters match) or or (any does); and when left out."),
+                arg("visible", Kind::TextList, false, "The shown property names, in order; the title is always shown. The CLI repeats the flag. Not with hidden."),
+                arg("hidden", Kind::TextList, false, "Property names to hide; the rest are shown. The CLI repeats the flag. Not with visible."),
+                ON_CONFLICT,
+                RESOLVES,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("db", "save-view"),
+        title: "Create or replace a database view",
+        description: "Save a view of a database: create it, or replace the definition of the view that view names. \
+The person must have granted this writer schema changes: without the grant the call is rejected as invalid with \
+detail.reason schema_not_granted and nothing is written. Pass the database page's revision as base_revision (as \
+add_property). Replacing sets the view's type, filter, sort, group_by, date_property, filter_mode and columns to \
+what you pass, and what you leave out is cleared (a view's id, name and its app-only settings such as widths, \
+wrap and calculations stay); a new view that leaves group_by or date_property out gets the first select or \
+date property when its type needs one. Describe the database first (describe_database) to see the stored view. \
+The reply is a write outcome plus view (as describe_database shows it) and created.",
+        example: || json!({
+            "database": "Pipeline.md",
+            "base_revision": EXAMPLE_REVISION,
+            "view": "Open by date",
+            "type": "table",
+            "filter": [{ "property": "Status", "op": "isNot", "value": "Done" }],
+            "sort": [{ "property": "Due", "dir": "asc" }],
+            "hidden": ["Notes"]
+        }),
+        effect: Effect::Destructive,
+        reply: output::save_view,
+        cli_table: None,
+        call: Door::save_view,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "list_templates",
+            positional: None,
+            args: &[],
+        },
+        command: ("template", "list"),
+        title: "List vault templates",
+        description: "List the templates stored directly under the vault's Templates page. Each entry has its \
+id, path, title and template_for (a database id or null). Built-in app starters are not stored in the vault.",
+        example: || json!({}),
+        effect: Effect::Read,
+        reply: output::list_templates,
+        cli_table: None,
+        call: |door, _| door.list_templates(),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "apply_template",
+            positional: Some("template"),
+            args: &[
+                arg("template", Kind::Page, true, "Template id or vault-relative .md path from list_templates."),
+                arg("title", Kind::Text, false, "Title of the new page or row. Defaults to the template title."),
+                arg("parent", Kind::Page, false, "Parent page id or .md path (a database parent makes a row). Omit for a top-level page."),
+                arg("tz_offset_minutes", Kind::Int { min: -1439, max: 1439 }, false, "Minutes east of UTC for date and time placeholders. Defaults to UTC.").with_default(DefaultValue::Int(0)),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("template", "apply"),
+        title: "Create a page or row from a template",
+        description: "Create a new page or row, filling title, date and time placeholders and copying the template's \
+body, properties and subpages. A database template can only make rows of its database. \
+This never fills or overwrites an existing page.",
+        example: || json!({ "template": "Templates/Meeting.md", "title": "Review", "parent": "Projects.md" }),
+        effect: Effect::Write,
+        reply: output::apply_template,
+        cli_table: None,
+        call: Door::apply_template,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "apply_batch",
+            positional: None,
+            args: &[
+                arg("calls", Kind::JsonArray(ArrayItems::BatchCall), true, "The writes to make, in order: 1 to 100 objects {tool, arguments}. Every call is planned against the pages as the earlier calls leave them, nothing is written until all of them would land, and then every file lands together. A later call may name an earlier reply's revision, id or path as {\"$ref\": \"0.revision\"}."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("batch", "apply"),
+        title: "Apply several writes all or nothing",
+        description: "Make 1 to 100 writes as one: create_page, edit_page, append_to_page, trash_page, update_row, \
+create_row, upsert_row, move_page and the other tools that write pages, in order. Each call is checked against the \
+state the earlier calls leave, and its arguments are those of the tool (base_revision included: a page the batch \
+creates has no revision yet, so a later call names it as {\"$ref\": \"0.revision\"}). A batch behaves as \
+on_conflict reject: any refusal or conflict rejects the whole batch with failed_call, the index of the call, \
+and detail.call_reply, that call's own reply, and no file has changed. Otherwise the reply is applied with \
+results, one reply per call in order, and batch, the batch's id; either every file landed or, if the \
+process dies half way, the next process to open the vault finishes the batch before it reads anything. While a \
+batch cannot be finished, every call to the vault is refused with code io and reason batch_pending. With an \
+idempotency_key a repeat returns the first reply with replayed true and writes nothing. Not batchable: \
+add_attachment, sync_hold, sync_release and apply_batch itself.",
+        example: || json!({
+            "calls": [
+                { "tool": "create_page", "arguments": { "title": "Meeting notes", "parent": "Projects/Plan.md" } },
+                { "tool": "append_to_page", "arguments": {
+                    "page": { "$ref": "0.path" },
+                    "base_revision": { "$ref": "0.revision" },
+                    "content": "- [ ] Send the notes"
+                } }
+            ],
+            "idempotency_key": "claude:conv-42:7"
+        }),
+        effect: Effect::Destructive,
+        reply: output::apply_batch,
+        cli_table: None,
+        call: Door::apply_batch,
+    },
+];
+
+pub fn tool_spec(name: &str) -> Option<&'static ToolSpec> {
+    TOOLS.iter().find(|t| t.signature.name == name)
+}
+
+/// The tool behind a command-line `group command` pair.
+pub fn tool_for_command(group: &str, command: &str) -> Option<&'static ToolSpec> {
+    TOOLS.iter().find(|t| t.command == (group, command))
+}
+
+pub(super) const FILTER_OPS: &[&str] = &[
+    "contains",
+    "notContains",
+    "is",
+    "isNot",
+    "empty",
+    "notEmpty",
+    "gt",
+    "lt",
+    "checked",
+    "unchecked",
+];
+
+/// Door names paired with the corresponding core table-calculation names.
+pub(super) const AGGREGATE_FNS: &[(&str, &str)] = &[
+    ("count", "countAll"),
+    ("count_values", "countValues"),
+    ("sum", "sum"),
+    ("min", "min"),
+    ("max", "max"),
+    ("avg", "average"),
+    ("earliest", "earliest"),
+    ("latest", "latest"),
+];
+
+fn address() -> Value {
+    json!({
+        "type": "object",
+        "description": "Names a block of the base revision. Copy it from read_page with format \"blocks\", or write {block_id} or {heading_path, index?, occurrence?}.",
+        "properties": {
+            "block_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9-]{1,64}$",
+                "description": "The block's ^id without the ^, for example a1b2. Use alone. assign_id gives a block one."
+            },
+            "heading_path": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "The texts of the headings above the block, outermost first, for example [\"Plan\",\"Week 2\"]; [] for blocks before the first heading."
+            },
+            "index": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Zero-based position among the section's own blocks, up to the next heading of any level. Leave out to name the heading itself."
+            },
+            "occurrence": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Zero-based choice among sections with the same heading_path; only when more than one matches."
+            }
+        },
+        "additionalProperties": false
+    })
+}
+
+impl ArrayItems {
+    /// The schema of each item of this array argument.
+    pub fn schema(self) -> Value {
+        match self {
+            Self::BlockOp => json!({
+                "type": "object",
+                "properties": {
+                    "op": {
+                        "type": "string",
+                        "enum": ["replace", "insert_before", "insert_after", "delete", "append", "assign_id"],
+                        "description": "replace and delete act on target; insert_before and insert_after add blocks next to target; append adds at the end of the page, or of the section target names; assign_id writes a ^id on target."
+                    },
+                    "target": address(),
+                    "markdown": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The new Markdown, one or more blocks. Required for replace, insert_before, insert_after and append; not used by delete and assign_id."
+                    }
+                },
+                "required": ["op"],
+                "additionalProperties": false
+            }),
+            Self::Filter => json!({
+                "type": "object",
+                "properties": {
+                    "property": { "type": "string", "description": "A property name of the database." },
+                    "op": {
+                        "type": "string",
+                        "enum": FILTER_OPS
+                    },
+                    "value": { "description": "What to compare with; not used by empty, notEmpty, checked and unchecked." }
+                },
+                "required": ["property", "op"],
+                "additionalProperties": false
+            }),
+            Self::Sort => json!({
+                "type": "object",
+                "properties": {
+                    "property": { "type": "string", "description": "A property name of the database." },
+                    "dir": { "type": "string", "enum": ["asc", "desc"] }
+                },
+                "required": ["property", "dir"],
+                "additionalProperties": false
+            }),
+            Self::Aggregate => json!({
+                "type": "object",
+                "properties": {
+                    "property": { "type": "string", "description": "A property name of the database, or title." },
+                    "fn": {
+                        "type": "string",
+                        "description": "The table calculation to run over this property.",
+                        "enum": AGGREGATE_FNS.iter().map(|&(name, _)| name).collect::<Vec<_>>()
+                    }
+                },
+                "required": ["property", "fn"],
+                "additionalProperties": false
+            }),
+            Self::NewOption => json!({
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string", "minLength": 1, "description": "The option's name; the stored value of a row is this name." },
+                    "color": { "type": "string", "enum": COLORS, "description": "The option's colour; the next one of the palette when left out." }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+            }),
+            Self::OptionEdit => json!({
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string", "minLength": 1, "description": "An option, by name (letter case ignored); added when the property has none of that name." },
+                    "color": { "type": "string", "enum": COLORS, "description": "Sets the option's colour." },
+                    "rename_to": { "type": "string", "minLength": 1, "description": "Renames the option; the rows that hold it follow." },
+                    "remove": { "type": "boolean", "description": "true removes the option; a row that holds it loses that value. Not with color or rename_to." }
+                },
+                "required": ["name"],
+                "additionalProperties": false
+            }),
+            Self::BatchCall => json!({
+                "type": "object",
+                "properties": {
+                    "tool": {
+                        "type": "string",
+                        "enum": super::batch::batchable_tools(),
+                        "description": "A write tool of this server."
+                    },
+                    "arguments": {
+                        "type": "object",
+                        "description": "The arguments of that tool. A value may be {\"$ref\": \"<index>.revision\"} (or .id, .path): the value of that field in the reply of an earlier call of the batch, counted from 0. A call takes no idempotency_key (the batch has one), and its on_conflict is always reject."
+                    }
+                },
+                "required": ["tool"],
+                "additionalProperties": false
+            }),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_command_maps_back_to_its_tool() {
+        for tool in TOOLS {
+            assert_eq!(
+                tool_for_command(tool.command.0, tool.command.1)
+                    .unwrap()
+                    .signature
+                    .name,
+                tool.signature.name
+            );
+            if let Some(p) = tool.signature.positional {
+                assert!(
+                    tool.signature.args.iter().any(|a| a.name == p),
+                    "{}",
+                    tool.signature.name
+                );
+            }
+        }
+    }
+}

@@ -1,0 +1,328 @@
+{
+  "format": "basa-notion-capture/1",
+  "capturedAt": "2026-11-17T08:53:03.331Z",
+  "timeZone": "Asia/Seoul",
+  "block": {
+    "id": "41b163f4-1aec-80c4-9e61-c72437422ca3",
+    "version": 20,
+    "type": "collection_view_page",
+    "view_ids": [
+      "41b163f4-1aec-8072-8e66-000c038604bd"
+    ],
+    "collection_id": "41b163f4-1aec-8082-8b12-000bd4040806",
+    "format": {
+      "collection_pointer": {
+        "id": "41b163f4-1aec-8082-8b12-000bd4040806",
+        "table": "collection",
+        "spaceId": "00000000-0000-4000-8000-000000000000"
+      },
+      "collection_pointers": [
+        {
+          "id": "41b163f4-1aec-8082-8b12-000bd4040806",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        }
+      ]
+    },
+    "created_time": 1794904102743,
+    "last_edited_time": 1794905564773,
+    "parent_id": "41b163f4-1aec-80cb-9382-d7405d018e27",
+    "parent_table": "block",
+    "alive": true,
+    "created_by_table": "notion_user",
+    "created_by_id": "00000000-0000-4000-8000-000000000001",
+    "last_edited_by_table": "notion_user",
+    "last_edited_by_id": "00000000-0000-4000-8000-000000000001",
+    "space_id": "00000000-0000-4000-8000-000000000000",
+    "crdt_format_version": 1,
+    "nav_parent_table": "block",
+    "nav_parent_id": "41b163f4-1aec-80cb-9382-d7405d018e27",
+    "crdt_data": {
+      "title": {
+        "r": "RXRx_qWSd1r40TvlnEhYlw,\"start\",\"end\"",
+        "n": {
+          "RXRx_qWSd1r40TvlnEhYlw,\"start\",\"end\"": {
+            "s": {
+              "x": "RXRx_qWSd1r40TvlnEhYlw",
+              "i": [
+                {
+                  "t": "s"
+                },
+                {
+                  "t": "e"
+                }
+              ],
+              "l": ""
+            },
+            "c": []
+          }
+        }
+      }
+    }
+  },
+  "collection": {
+    "id": "41b163f4-1aec-8082-8b12-000bd4040806",
+    "version": 39,
+    "name": [
+      [
+        "Projects"
+      ]
+    ],
+    "schema": {
+      "GMdp": {
+        "name": "Budget",
+        "type": "number",
+        "number_format": "won"
+      },
+      "IiMk": {
+        "name": "Total hours",
+        "type": "rollup",
+        "aggregation": "sum",
+        "rollup_type": "relation",
+        "target_property": "=ASx",
+        "relation_property": "wa~Q",
+        "target_property_type": "number"
+      },
+      "Y\\YG": {
+        "name": "Share",
+        "type": "number",
+        "number_format": "percent"
+      },
+      "q?sJ": {
+        "name": "Task count",
+        "type": "rollup",
+        "aggregation": "count",
+        "rollup_type": "relation",
+        "target_property": "title",
+        "relation_property": "wa~Q",
+        "target_property_type": "title"
+      },
+      "wa~Q": {
+        "name": "Tasks",
+        "type": "relation",
+        "version": "v2",
+        "property": "ALU=",
+        "autoRelate": {
+          "enabled": false
+        },
+        "collection_id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+        "collection_pointer": {
+          "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        }
+      },
+      "title": {
+        "name": "Name",
+        "type": "title"
+      }
+    },
+    "format": {
+      "ai_suggested_properties": [
+        {
+          "name": "Description",
+          "type": "text"
+        },
+        {
+          "name": "Start Date",
+          "type": "date"
+        },
+        {
+          "name": "Status",
+          "type": "status"
+        },
+        {
+          "name": "Team Members",
+          "type": "multi_select",
+          "options": [
+            {
+              "id": "=<K|",
+              "color": "brown",
+              "value": "John Doe"
+            },
+            {
+              "id": "peK~",
+              "color": "default",
+              "value": "Jane Smith"
+            },
+            {
+              "id": "CE>m",
+              "color": "green",
+              "value": "Alice Johnson"
+            },
+            {
+              "id": "kWLM",
+              "color": "pink",
+              "value": "Bob Brown"
+            }
+          ]
+        }
+      ]
+    },
+    "parent_id": "41b163f4-1aec-80c4-9e61-c72437422ca3",
+    "parent_table": "block",
+    "alive": true,
+    "migrated": true,
+    "space_id": "00000000-0000-4000-8000-000000000000",
+    "created_time": 1794904102743,
+    "last_edited_time": 1794905564773,
+    "created_by_table": "notion_user",
+    "created_by_id": "00000000-0000-4000-8000-000000000001",
+    "last_edited_by_table": "notion_user",
+    "last_edited_by_id": "00000000-0000-4000-8000-000000000001",
+    "nav_parent_table": "block",
+    "nav_parent_id": "41b163f4-1aec-80c4-9e61-c72437422ca3"
+  },
+  "views": [
+    {
+      "id": "41b163f4-1aec-8072-8e66-000c038604bd",
+      "version": 14,
+      "type": "table",
+      "format": {
+        "table_wrap": true,
+        "table_properties": [
+          {
+            "width": 280,
+            "visible": true,
+            "property": "title"
+          },
+          {
+            "width": 200,
+            "visible": true,
+            "property": "GMdp"
+          },
+          {
+            "width": 200,
+            "visible": true,
+            "property": "Y\\YG"
+          },
+          {
+            "width": 200,
+            "visible": true,
+            "property": "wa~Q"
+          },
+          {
+            "width": 200,
+            "visible": true,
+            "property": "IiMk"
+          },
+          {
+            "visible": true,
+            "property": "q?sJ"
+          }
+        ],
+        "collection_pointer": {
+          "id": "41b163f4-1aec-8082-8b12-000bd4040806",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        }
+      },
+      "parent_id": "41b163f4-1aec-80c4-9e61-c72437422ca3",
+      "parent_table": "block",
+      "alive": true,
+      "page_sort": [
+        "41b163f4-1aec-809e-a768-c95192549601",
+        "41b163f4-1aec-8026-8319-eba5631d4985"
+      ],
+      "space_id": "00000000-0000-4000-8000-000000000000",
+      "created_time": 1794905271283,
+      "last_edited_time": 1794905493279,
+      "created_by_table": "notion_user",
+      "created_by_id": "00000000-0000-4000-8000-000000000001",
+      "last_edited_by_table": "notion_user",
+      "last_edited_by_id": "00000000-0000-4000-8000-000000000001",
+      "nav_parent_table": "block",
+      "nav_parent_id": "41b163f4-1aec-80c4-9e61-c72437422ca3"
+    }
+  ],
+  "rows": [
+    {
+      "id": "41b163f4-1aec-809e-a768-c95192549601",
+      "properties": {
+        "GMdp": [
+          [
+            "1500000"
+          ]
+        ],
+        "Y\\YG": [
+          [
+            "0.25"
+          ]
+        ],
+        "wa~Q": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-80f6-b5a3-f24843f2e968",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ],
+          [
+            ","
+          ],
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-80ee-8442-fb4ca45e6b56",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "title": [
+          [
+            "Alpha"
+          ]
+        ]
+      },
+      "created_time": 1794904401814,
+      "last_edited_time": 1794904597552
+    },
+    {
+      "id": "41b163f4-1aec-8026-8319-eba5631d4985",
+      "properties": {
+        "GMdp": [
+          [
+            "800000"
+          ]
+        ],
+        "Y\\YG": [
+          [
+            "0.005"
+          ]
+        ],
+        "wa~Q": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-802f-926d-c30edf573074",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "title": [
+          [
+            "Beta"
+          ]
+        ]
+      },
+      "created_time": 1794904409713,
+      "last_edited_time": 1794904569885
+    }
+  ],
+  "counts": {
+    "41b163f4-1aec-8072-8e66-000c038604bd": {
+      "name": "",
+      "count": 2
+    }
+  },
+  "templates": []
+}

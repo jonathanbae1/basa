@@ -1,0 +1,6923 @@
+{
+ "paragraphSpace": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": " ",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": " ",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 1 character"
+    ]
+   }
+  ]
+ },
+ "paragraphSpaces": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "   ",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "   ",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 3
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 3 characters"
+    ]
+   }
+  ]
+ },
+ "paragraphBreakOnly": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "paragraphMathOnly": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "paragraphDateOnly": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "paragraphEmojiText": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "\ud83d\ude00",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "\ud83d\ude00",
+  "linkable": true,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Copy link to block",
+    "icon": "Link2",
+    "shortcut": "Ctrl+L"
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "paragraphOneChar": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "x",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "x",
+  "linkable": true,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Copy link to block",
+    "icon": "Link2",
+    "shortcut": "Ctrl+L"
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "paragraphKorean": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "\ud55c\uad6d\uc5b4 \ubb38\uc7a5",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "\ud55c\uad6d\uc5b4 \ubb38\uc7a5",
+  "linkable": true,
+  "counts": {
+   "words": 2,
+   "characters": 6
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Copy link to block",
+    "icon": "Link2",
+    "shortcut": "Ctrl+L"
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "2 words, 6 characters"
+    ]
+   }
+  ]
+ },
+ "paragraphMarked": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "bold",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "bold",
+  "linkable": true,
+  "counts": {
+   "words": 1,
+   "characters": 4
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Copy link to block",
+    "icon": "Link2",
+    "shortcut": "Ctrl+L"
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 4 characters"
+    ]
+   }
+  ]
+ },
+ "paragraphBlockId": {
+  "facts": {
+   "type": "paragraph",
+   "level": null,
+   "text": "with id",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "paragraph",
+  "textContent": "with id",
+  "linkable": true,
+  "counts": {
+   "words": 2,
+   "characters": 7
+  },
+  "entries": [
+   {
+    "heading": "Text"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": true
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Copy link to block",
+    "icon": "Link2",
+    "shortcut": "Ctrl+L"
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "2 words, 7 characters"
+    ]
+   }
+  ]
+ },
+ "headingEmpty": {
+  "facts": {
+   "type": "heading",
+   "level": 2,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "heading",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Heading 2"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": true
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "headingSpace": {
+  "facts": {
+   "type": "heading",
+   "level": 2,
+   "text": " ",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "heading",
+  "textContent": " ",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Heading 2"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": true
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 1 character"
+    ]
+   }
+  ]
+ },
+ "bulletEmptyItems": {
+  "facts": {
+   "type": "bulletList",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "bulletList",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Bulleted list"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "bulletOneEmpty": {
+  "facts": {
+   "type": "bulletList",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "bulletList",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Bulleted list"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "quoteEmpty": {
+  "facts": {
+   "type": "blockquote",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "blockquote",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Quote"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": true
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "quoteOfList": {
+  "facts": {
+   "type": "blockquote",
+   "level": null,
+   "text": "in",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "blockquote",
+  "textContent": "in",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 2
+  },
+  "entries": [
+   {
+    "heading": "Quote"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": true
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 2 characters"
+    ]
+   }
+  ]
+ },
+ "codeEmpty": {
+  "facts": {
+   "type": "codeBlock",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "codeBlock",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Code block"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": true
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "calloutEmpty": {
+  "facts": {
+   "type": "callout",
+   "level": null,
+   "text": "",
+   "tone": "note",
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "callout",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Callout"
+   },
+   {
+    "label": "Note",
+    "icon": "Info",
+    "checked": true
+   },
+   {
+    "label": "Tip",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Warning",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Danger",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Change icon",
+    "icon": "FaceSlightlySmiling"
+   },
+   {
+    "label": "Remove icon",
+    "icon": "EyeOff"
+   },
+   {
+    "label": "Add a title",
+    "icon": "Type"
+   },
+   {
+    "separator": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "calloutTitled": {
+  "facts": {
+   "type": "callout",
+   "level": null,
+   "text": "x",
+   "tone": "warning",
+   "icon": "none",
+   "title": "T",
+   "align": null,
+   "fileId": null
+  },
+  "node": "callout",
+  "textContent": "x",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Callout"
+   },
+   {
+    "label": "Note",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Tip",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Warning",
+    "icon": "Info",
+    "checked": true
+   },
+   {
+    "label": "Danger",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Change icon",
+    "icon": "FaceSlightlySmiling"
+   },
+   {
+    "label": "Show icon",
+    "icon": "Eye"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "calloutTitleEmpty": {
+  "facts": {
+   "type": "callout",
+   "level": null,
+   "text": "x",
+   "tone": "tip",
+   "icon": null,
+   "title": "",
+   "align": null,
+   "fileId": null
+  },
+  "node": "callout",
+  "textContent": "x",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Callout"
+   },
+   {
+    "label": "Note",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Tip",
+    "icon": "Info",
+    "checked": true
+   },
+   {
+    "label": "Warning",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Danger",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Change icon",
+    "icon": "FaceSlightlySmiling"
+   },
+   {
+    "label": "Remove icon",
+    "icon": "EyeOff"
+   },
+   {
+    "label": "Add a title",
+    "icon": "Type"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "calloutIconEmoji": {
+  "facts": {
+   "type": "callout",
+   "level": null,
+   "text": "x",
+   "tone": "tip",
+   "icon": "\ud83d\udd25",
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "callout",
+  "textContent": "x",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Callout"
+   },
+   {
+    "label": "Note",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Tip",
+    "icon": "Info",
+    "checked": true
+   },
+   {
+    "label": "Warning",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Danger",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Change icon",
+    "icon": "FaceSlightlySmiling"
+   },
+   {
+    "label": "Remove icon",
+    "icon": "EyeOff"
+   },
+   {
+    "label": "Add a title",
+    "icon": "Type"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "calloutIconEmpty": {
+  "facts": {
+   "type": "callout",
+   "level": null,
+   "text": "x",
+   "tone": "tip",
+   "icon": "",
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "callout",
+  "textContent": "x",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Callout"
+   },
+   {
+    "label": "Note",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Tip",
+    "icon": "Info",
+    "checked": true
+   },
+   {
+    "label": "Warning",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Danger",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Change icon",
+    "icon": "FaceSlightlySmiling"
+   },
+   {
+    "label": "Remove icon",
+    "icon": "EyeOff"
+   },
+   {
+    "label": "Add a title",
+    "icon": "Type"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "calloutIconNone": {
+  "facts": {
+   "type": "callout",
+   "level": null,
+   "text": "x",
+   "tone": "tip",
+   "icon": "none",
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "callout",
+  "textContent": "x",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Callout"
+   },
+   {
+    "label": "Note",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Tip",
+    "icon": "Info",
+    "checked": true
+   },
+   {
+    "label": "Warning",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Danger",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Change icon",
+    "icon": "FaceSlightlySmiling"
+   },
+   {
+    "label": "Show icon",
+    "icon": "Eye"
+   },
+   {
+    "label": "Add a title",
+    "icon": "Type"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "calloutKind": {
+  "facts": {
+   "type": "callout",
+   "level": null,
+   "text": "x",
+   "tone": "note",
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "callout",
+  "textContent": "x",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Callout"
+   },
+   {
+    "label": "Note",
+    "icon": "Info",
+    "checked": true
+   },
+   {
+    "label": "Tip",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Warning",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Danger",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Change icon",
+    "icon": "FaceSlightlySmiling"
+   },
+   {
+    "label": "Remove icon",
+    "icon": "EyeOff"
+   },
+   {
+    "label": "Add a title",
+    "icon": "Type"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "calloutBadTone": {
+  "facts": {
+   "type": "callout",
+   "level": null,
+   "text": "x",
+   "tone": "bogus",
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "callout",
+  "textContent": "x",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Callout"
+   },
+   {
+    "label": "Note",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Tip",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Warning",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "label": "Danger",
+    "icon": "Info",
+    "checked": false
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Change icon",
+    "icon": "FaceSlightlySmiling"
+   },
+   {
+    "label": "Remove icon",
+    "icon": "EyeOff"
+   },
+   {
+    "label": "Add a title",
+    "icon": "Type"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "toggleEmpty": {
+  "facts": {
+   "type": "details",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "details",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Toggle"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": true
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "toggleSummaryOnlyText": {
+  "facts": {
+   "type": "details",
+   "level": null,
+   "text": "S",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "details",
+  "textContent": "S",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Toggle"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": true
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "toggleH6": {
+  "facts": {
+   "type": "details",
+   "level": 6,
+   "text": "S",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "details",
+  "textContent": "S",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Toggle heading 6"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": true
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "tableEmpty": {
+  "facts": {
+   "type": "table",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "table",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Table"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "columnsEmpty": {
+  "facts": {
+   "type": "columns",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "columns",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Block"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "figureEmptyCaption": {
+  "facts": {
+   "type": "figure",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "figure",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "figureCenter": {
+  "facts": {
+   "type": "figure",
+   "level": null,
+   "text": "c",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": "center",
+   "fileId": null
+  },
+  "node": "figure",
+  "textContent": "c",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": true
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "figureLeftFile": {
+  "facts": {
+   "type": "figure",
+   "level": null,
+   "text": "c",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": "left",
+   "fileId": null
+  },
+  "node": "figure",
+  "textContent": "c",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": true
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "imageWidth": {
+  "facts": {
+   "type": "image",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "image",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "imageEmptySrc": {
+  "facts": {
+   "type": "image",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "image",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "imageLocal": {
+  "facts": {
+   "type": "image",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "image",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "imageVideo": {
+  "facts": {
+   "type": "image",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "image",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "imageHtml": {
+  "facts": {
+   "type": "image",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "image",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "imageFileHtml": {
+  "facts": {
+   "type": "image",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": "attachments/a.html"
+  },
+  "node": "image",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Copy image",
+    "icon": "Image"
+   },
+   {
+    "label": "Save a copy",
+    "icon": "Download"
+   },
+   {
+    "separator": true
+   },
+   {
+    "heading": "Image"
+   },
+   {
+    "label": "Align left",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align center",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Align right",
+    "icon": null,
+    "checked": false
+   },
+   {
+    "label": "Add caption",
+    "icon": null
+   },
+   {
+    "separator": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "blockMathEmpty": {
+  "facts": {
+   "type": "blockMath",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "blockMath",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Formula"
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "codeMermaidEmpty": {
+  "facts": {
+   "type": "codeBlock",
+   "level": null,
+   "text": "",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "codeBlock",
+  "textContent": "",
+  "linkable": false,
+  "counts": {
+   "words": 0,
+   "characters": 0
+  },
+  "entries": [
+   {
+    "heading": "Code block"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": true
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "0 words, 0 characters"
+    ]
+   }
+  ]
+ },
+ "mixedList": {
+  "facts": {
+   "type": "orderedList",
+   "level": null,
+   "text": "12nested",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "orderedList",
+  "textContent": "12nested",
+  "linkable": false,
+  "counts": {
+   "words": 3,
+   "characters": 8
+  },
+  "entries": [
+   {
+    "heading": "Numbered list"
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "3 words, 8 characters"
+    ]
+   }
+  ]
+ },
+ "taskStates": {
+  "facts": {
+   "type": "taskList",
+   "level": null,
+   "text": "s",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "taskList",
+  "textContent": "s",
+  "linkable": false,
+  "counts": {
+   "words": 1,
+   "characters": 1
+  },
+  "entries": [
+   {
+    "heading": "Checklist"
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "1 word, 1 character"
+    ]
+   }
+  ]
+ },
+ "detailsInTableless": {
+  "facts": {
+   "type": "details",
+   "level": null,
+   "text": "Summaryinside",
+   "tone": null,
+   "icon": null,
+   "title": null,
+   "align": null,
+   "fileId": null
+  },
+  "node": "details",
+  "textContent": "Summaryinside",
+  "linkable": false,
+  "counts": {
+   "words": 2,
+   "characters": 13
+  },
+  "entries": [
+   {
+    "heading": "Toggle"
+   },
+   {
+    "label": "Turn into",
+    "icon": "Repeat",
+    "submenu": [
+     {
+      "label": "Text",
+      "icon": "Pilcrow",
+      "checked": false
+     },
+     {
+      "label": "Heading 1",
+      "icon": "Heading1",
+      "checked": false
+     },
+     {
+      "label": "Heading 2",
+      "icon": "Heading2",
+      "checked": false
+     },
+     {
+      "label": "Heading 3",
+      "icon": "Heading3",
+      "checked": false
+     },
+     {
+      "label": "Heading 4",
+      "icon": "Heading4",
+      "checked": false
+     },
+     {
+      "label": "Heading 5",
+      "icon": "Heading5",
+      "checked": false
+     },
+     {
+      "label": "Heading 6",
+      "icon": "Heading6",
+      "checked": false
+     },
+     {
+      "label": "Bulleted list",
+      "icon": "List",
+      "checked": false
+     },
+     {
+      "label": "Numbered list",
+      "icon": "ListOrdered",
+      "checked": false
+     },
+     {
+      "label": "Checklist",
+      "icon": "ListChecks",
+      "checked": false
+     },
+     {
+      "label": "Toggle",
+      "icon": "ChevronRight",
+      "checked": true
+     },
+     {
+      "label": "Toggle heading 1",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 2",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 3",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 4",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 5",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Toggle heading 6",
+      "icon": "ChevronRight",
+      "checked": false
+     },
+     {
+      "label": "Quote",
+      "icon": "Quote",
+      "checked": false
+     },
+     {
+      "label": "Code block",
+      "icon": "CodeXml",
+      "checked": false
+     }
+    ]
+   },
+   {
+    "label": "Colour",
+    "icon": "Palette",
+    "submenu": [
+     {
+      "heading": "Text colour"
+     },
+     {
+      "label": "Default text colour",
+      "icon": null
+     },
+     {
+      "label": "Grey text",
+      "icon": null
+     },
+     {
+      "label": "Brown text",
+      "icon": null
+     },
+     {
+      "label": "Orange text",
+      "icon": null
+     },
+     {
+      "label": "Yellow text",
+      "icon": null
+     },
+     {
+      "label": "Green text",
+      "icon": null
+     },
+     {
+      "label": "Blue text",
+      "icon": null
+     },
+     {
+      "label": "Purple text",
+      "icon": null
+     },
+     {
+      "label": "Pink text",
+      "icon": null
+     },
+     {
+      "label": "Red text",
+      "icon": null
+     },
+     {
+      "separator": true
+     },
+     {
+      "heading": "Highlight"
+     },
+     {
+      "label": "No highlight",
+      "icon": null
+     },
+     {
+      "label": "Grey highlight",
+      "icon": null
+     },
+     {
+      "label": "Brown highlight",
+      "icon": null
+     },
+     {
+      "label": "Orange highlight",
+      "icon": null
+     },
+     {
+      "label": "Yellow highlight",
+      "icon": null
+     },
+     {
+      "label": "Green highlight",
+      "icon": null
+     },
+     {
+      "label": "Blue highlight",
+      "icon": null
+     },
+     {
+      "label": "Purple highlight",
+      "icon": null
+     },
+     {
+      "label": "Pink highlight",
+      "icon": null
+     },
+     {
+      "label": "Red highlight",
+      "icon": null
+     }
+    ]
+   },
+   {
+    "separator": true
+   },
+   {
+    "label": "Duplicate",
+    "icon": "Copy",
+    "shortcut": "Ctrl+D"
+   },
+   {
+    "label": "Move up",
+    "icon": "ArrowUp",
+    "shortcut": "Alt+Shift+\u2191"
+   },
+   {
+    "label": "Move down",
+    "icon": "ArrowDown",
+    "shortcut": "Alt+Shift+\u2193"
+   },
+   {
+    "label": "Delete",
+    "icon": "Trash",
+    "shortcut": "Del",
+    "danger": true
+   },
+   {
+    "separator": true
+   },
+   {
+    "footer": [
+     "2 words, 13 characters"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "codeBlock",
+      "attrs": {
+        "language": "py",
+        "blockId": "k3x9q2ab"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "x = 1"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "next"
+        }
+      ]
+    }
+  ]
+}

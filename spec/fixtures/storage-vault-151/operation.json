@@ -1,0 +1,16 @@
+{
+  "test": "remembers ids, order and favourites across restarts",
+  "commands": [
+    {
+      "type": "page.setFavorite",
+      "id": "id38",
+      "favorite": true
+    },
+    {
+      "type": "page.move",
+      "id": "id38",
+      "parentId": null,
+      "index": 0
+    }
+  ]
+}

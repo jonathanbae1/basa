@@ -1,0 +1,147 @@
+## cover empty
+    title=None icon=None cover=Some(""; chars=0 utf16=0) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover blank
+    title=None icon=None cover=Some(""; chars=0 utf16=0) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover trimmed
+    title=None icon=None cover=Some("a.png"; chars=5 utf16=5) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## id valid
+    title=None icon=None cover=None kind=None tags=[] id=Some("abc_12-X") order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## id numeric
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: 12345"]
+## id quoted numeric
+    title=None icon=None cover=None kind=None tags=[] id=Some("12345") order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## id 64
+    title=None icon=None cover=None kind=None tags=[] id=Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa") order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## id 65
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""]
+## id empty
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: \"\""]
+## id null
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: null"]
+## id space
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: \"a b\""]
+## id padded
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: \" ab \""]
+## id dot
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: \"a.b\""]
+## id unicode
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: \"한글\""]
+## id list
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: [\"a\"]"]
+## id bool
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: true"]
+## id float
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: 1.5"]
+## id uppercase key
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"ID":"abc"} db=false error=None reports=[]
+## id Id key
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"Id":"abc"} db=false error=None reports=[]
+## id plain valid-looking null
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: null"]
+## id with newline
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: \"a\\n\""]
+## order valid
+    title=None icon=None cover=None kind=None tags=[] id=None order=Some("i") fav=None hide=false
+    extra={} db=false error=None reports=[]
+## order i0 invalid
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: \"i0\""]
+## order uppercase
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: \"I\""]
+## order 24
+    title=None icon=None cover=None kind=None tags=[] id=None order=Some("aaaaaaaaaaaaaaaaaaaaaaaa") fav=None hide=false
+    extra={} db=false error=None reports=[]
+## order 25
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: \"aaaaaaaaaaaaaaaaaaaaaaaaa\""]
+## order number
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: 5"]
+## order quoted number
+    title=None icon=None cover=None kind=None tags=[] id=None order=Some("5") fav=None hide=false
+    extra={} db=false error=None reports=[]
+## order empty
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: \"\""]
+## order null
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: null"]
+## order dash
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: \"a-b\""]
+## order float
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: 1.5"]
+## order bool
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: true"]
+## order padded
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_order: the value of `order:` is not valid and was ignored: \" i \""]
+## favorite valid
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=Some("j") hide=false
+    extra={} db=false error=None reports=[]
+## favorite true
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_favorite: the value of `favorite:` is not valid and was ignored: true"]
+## favorite i0
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_favorite: the value of `favorite:` is not valid and was ignored: \"i0\""]
+## favorite null
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_favorite: the value of `favorite:` is not valid and was ignored: null"]
+## favorite number
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_favorite: the value of `favorite:` is not valid and was ignored: 3"]
+## hide true
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=true
+    extra={} db=false error=None reports=[]
+## hide false
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_hide_tasks: the value of `hideTasks:` is not valid and was ignored: false"]
+## hide string true
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_hide_tasks: the value of `hideTasks:` is not valid and was ignored: \"true\""]
+## hide yes
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_hide_tasks: the value of `hideTasks:` is not valid and was ignored: \"yes\""]
+## hide 1
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_hide_tasks: the value of `hideTasks:` is not valid and was ignored: 1"]
+## hide null
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_hide_tasks: the value of `hideTasks:` is not valid and was ignored: null"]
+## hide lowercase key
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"hidetasks":true} db=false error=None reports=[]
+## hide Cap key
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"HideTasks":true} db=false error=None reports=[]
+## all invalid
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=["invalid_id: the value of `id:` is not valid and was ignored: 5", "invalid_order: the value of `order:` is not valid and was ignored: \"I\"", "invalid_favorite: the value of `favorite:` is not valid and was ignored: true", "invalid_hide_tasks: the value of `hideTasks:` is not valid and was ignored: 1"]
+## invalid id twice duplicate keys
+    title=None icon=None cover=None kind=None tags=[] id=Some("abc") order=None fav=None hide=false
+    extra={} db=false error=None reports=[]

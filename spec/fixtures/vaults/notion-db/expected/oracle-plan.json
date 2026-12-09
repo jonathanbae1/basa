@@ -1,0 +1,882 @@
+{
+  "pages": [
+    {
+      "title": "Projects",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-8",
+      "parentId": null
+    },
+    {
+      "title": "Garden",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-1",
+      "parentId": "oracle-8"
+    },
+    {
+      "title": "Tracker",
+      "icon": null,
+      "kind": "page",
+      "order": 1,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-10",
+      "parentId": "oracle-8"
+    },
+    {
+      "title": "Tracker",
+      "icon": null,
+      "kind": "database",
+      "order": 2,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": {
+        "properties": [
+          {
+            "id": "oracle-11",
+            "name": "Description",
+            "type": "text",
+            "options": []
+          },
+          {
+            "id": "oracle-12",
+            "name": "Estimate",
+            "type": "number",
+            "options": []
+          },
+          {
+            "id": "oracle-13",
+            "name": "Status",
+            "type": "select",
+            "options": [
+              {
+                "id": "oracle-14",
+                "name": "Done",
+                "color": "gray"
+              },
+              {
+                "id": "oracle-15",
+                "name": "Open",
+                "color": "brown"
+              }
+            ]
+          },
+          {
+            "id": "oracle-16",
+            "name": "Labels",
+            "type": "multiSelect",
+            "options": [
+              {
+                "id": "oracle-17",
+                "name": "red",
+                "color": "gray"
+              },
+              {
+                "id": "oracle-18",
+                "name": "blue",
+                "color": "brown"
+              },
+              {
+                "id": "oracle-19",
+                "name": "green",
+                "color": "orange"
+              }
+            ]
+          },
+          {
+            "id": "oracle-20",
+            "name": "Timestamp",
+            "type": "date",
+            "options": []
+          },
+          {
+            "id": "oracle-21",
+            "name": "Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "id": "oracle-22",
+            "name": "Short Date",
+            "type": "select",
+            "options": [
+              {
+                "id": "oracle-23",
+                "name": "Oct 15",
+                "color": "gray"
+              }
+            ]
+          },
+          {
+            "id": "oracle-24",
+            "name": "Done",
+            "type": "checkbox",
+            "options": []
+          },
+          {
+            "id": "oracle-25",
+            "name": "Website",
+            "type": "url",
+            "options": []
+          },
+          {
+            "id": "oracle-26",
+            "name": "Relation",
+            "type": "text",
+            "options": []
+          }
+        ],
+        "views": [
+          {
+            "id": "oracle-27",
+            "name": "Table",
+            "type": "table",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "oracle-28",
+            "name": "Board",
+            "type": "board",
+            "filters": [],
+            "sorts": [],
+            "groupBy": "oracle-13",
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "oracle-29",
+            "name": "Calendar",
+            "type": "calendar",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": "oracle-20",
+            "hidden": []
+          }
+        ]
+      },
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-9",
+      "parentId": "oracle-8"
+    },
+    {
+      "title": "Row 1",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-3",
+      "parentId": "oracle-10"
+    },
+    {
+      "title": "하위 문서",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-2",
+      "parentId": "oracle-3"
+    },
+    {
+      "title": "Row 2",
+      "icon": null,
+      "kind": "page",
+      "order": 1,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-4",
+      "parentId": "oracle-10"
+    },
+    {
+      "title": "Row 3",
+      "icon": null,
+      "kind": "page",
+      "order": 2,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-5",
+      "parentId": "oracle-10"
+    },
+    {
+      "title": "Row 4",
+      "icon": null,
+      "kind": "page",
+      "order": 3,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-6",
+      "parentId": "oracle-10"
+    },
+    {
+      "title": "Row 5",
+      "icon": null,
+      "kind": "page",
+      "order": 4,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-7",
+      "parentId": "oracle-10"
+    },
+    {
+      "title": "Row 1",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {
+        "oracle-11": "This is a distinct description for item number 1.",
+        "oracle-12": 2,
+        "oracle-13": "oracle-14",
+        "oracle-16": [
+          "oracle-17",
+          "oracle-18"
+        ],
+        "oracle-20": "2026-10-09",
+        "oracle-21": "2026-10-09",
+        "oracle-22": "oracle-23",
+        "oracle-24": true,
+        "oracle-25": "https://example.com/1",
+        "oracle-26": "Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-1"
+      },
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-30",
+      "parentId": "oracle-9"
+    },
+    {
+      "title": "Row 2",
+      "icon": null,
+      "kind": "page",
+      "order": 1,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {
+        "oracle-11": "This is a distinct description for item number 2.",
+        "oracle-12": 4,
+        "oracle-13": "oracle-15",
+        "oracle-16": [
+          "oracle-18",
+          "oracle-19"
+        ],
+        "oracle-20": "2026-10-09",
+        "oracle-21": "2026-10-09",
+        "oracle-22": "oracle-23",
+        "oracle-24": false,
+        "oracle-25": "https://example.com/2",
+        "oracle-26": "Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-2"
+      },
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-31",
+      "parentId": "oracle-9"
+    },
+    {
+      "title": "Row 3",
+      "icon": null,
+      "kind": "page",
+      "order": 2,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {
+        "oracle-11": "This is a distinct description for item number 3.",
+        "oracle-12": 6,
+        "oracle-13": "oracle-14",
+        "oracle-16": [
+          "oracle-17",
+          "oracle-18"
+        ],
+        "oracle-20": "2026-10-09",
+        "oracle-21": "2026-10-09",
+        "oracle-22": "oracle-23",
+        "oracle-24": true,
+        "oracle-25": "https://example.com/3",
+        "oracle-26": "Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-3"
+      },
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-32",
+      "parentId": "oracle-9"
+    },
+    {
+      "title": "Row 4",
+      "icon": null,
+      "kind": "page",
+      "order": 3,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {
+        "oracle-11": "This is a distinct description for item number 4.",
+        "oracle-12": 8,
+        "oracle-13": "oracle-15",
+        "oracle-16": [
+          "oracle-18",
+          "oracle-19"
+        ],
+        "oracle-20": "2026-10-09",
+        "oracle-21": "2026-10-09",
+        "oracle-22": "oracle-23",
+        "oracle-24": false,
+        "oracle-25": "https://example.com/4",
+        "oracle-26": "Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-4"
+      },
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-33",
+      "parentId": "oracle-9"
+    },
+    {
+      "title": "Row 5",
+      "icon": null,
+      "kind": "page",
+      "order": 4,
+      "createdAt": 1,
+      "updatedAt": 1,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {
+        "oracle-11": "This is a distinct description for item number 5.",
+        "oracle-12": 10,
+        "oracle-13": "oracle-14",
+        "oracle-16": [
+          "oracle-17",
+          "oracle-18"
+        ],
+        "oracle-20": "2026-10-09",
+        "oracle-21": "2026-10-09",
+        "oracle-22": "oracle-23",
+        "oracle-24": true,
+        "oracle-25": "https://example.com/5",
+        "oracle-26": "Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-5"
+      },
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "oracle-34",
+      "parentId": "oracle-9"
+    }
+  ],
+  "docs": {
+    "oracle-1": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "A nested page."
+            }
+          ]
+        }
+      ]
+    },
+    "oracle-2": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Synthetic child page."
+            }
+          ]
+        }
+      ]
+    },
+    "oracle-3": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Description: This is a distinct description for item number 1. Estimate: 2 Status: Done Labels: red, blue Timestamp: October 9, 2026 5:20 PM Date: October 9, 2026 Short Date: Oct 15 Done: Yes Website: https://example.com/1 Relation: Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-1"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Row body."
+            }
+          ]
+        }
+      ]
+    },
+    "oracle-4": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Description: This is a distinct description for item number 2. Estimate: 4 Status: Open Labels: blue, green Timestamp: October 9, 2026 5:20 PM Date: October 9, 2026 Short Date: Oct 15 Done: No Website: https://example.com/2 Relation: Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-2"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Row body."
+            }
+          ]
+        }
+      ]
+    },
+    "oracle-5": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Description: This is a distinct description for item number 3. Estimate: 6 Status: Done Labels: red, blue Timestamp: October 9, 2026 5:20 PM Date: October 9, 2026 Short Date: Oct 15 Done: Yes Website: https://example.com/3 Relation: Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-3"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Row body."
+            }
+          ]
+        }
+      ]
+    },
+    "oracle-6": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Description: This is a distinct description for item number 4. Estimate: 8 Status: Open Labels: blue, green Timestamp: October 9, 2026 5:20 PM Date: October 9, 2026 Short Date: Oct 15 Done: No Website: https://example.com/4 Relation: Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-4"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Row body."
+            }
+          ]
+        }
+      ]
+    },
+    "oracle-7": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Description: This is a distinct description for item number 5. Estimate: 10 Status: Done Labels: red, blue Timestamp: October 9, 2026 5:20 PM Date: October 9, 2026 Short Date: Oct 15 Done: Yes Website: https://example.com/5 Relation: Garden bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.md#reference-5"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Row body."
+            }
+          ]
+        }
+      ]
+    },
+    "oracle-8": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "A top page."
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "content": [
+            {
+              "type": "tableRow",
+              "content": [
+                {
+                  "type": "tableHeader",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Area"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableHeader",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Owner"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "tableRow",
+              "content": [
+                {
+                  "type": "tableCell",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Garden"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tableCell",
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Ada"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "details",
+          "attrs": {
+            "open": false
+          },
+          "content": [
+            {
+              "type": "detailsSummary",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "More"
+                }
+              ]
+            },
+            {
+              "type": "detailsContent",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Hidden details."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "attrs": {
+            "tone": "note",
+            "kind": "note",
+            "icon": "💡"
+          },
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Remember to water."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "oracle-1",
+                "label": "Subpage"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "oracle-9": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "oracle-30": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "oracle-31": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "oracle-32": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "oracle-33": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "oracle-34": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "oracle-10": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    }
+  },
+  "files": [],
+  "problems": []
+}

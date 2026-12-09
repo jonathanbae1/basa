@@ -1,0 +1,114 @@
+## validate order
+many then deep then many (total > 200000): Err(TooDeep)
+deep only: Err(TooDeep)
+deep first then count over: Err(TooLarge)
+count over then deep last: Err(TooDeep)
+not doc + too deep: Err(NotADoc)
+## dates
+"2026-01-05\n" -> "2026-01-05\n"
+"2026-01-99" -> "Jan 99, 2026"
+"2026-01-40" -> "Jan 40, 2026"
+"2026-01-33" -> "Jan 33, 2026"
+"0000-01-01" -> "Jan 1, 0000"
+"2026-01-31" -> "Jan 31, 2026"
+"2026-12-00" -> "2026-12-00"
+"2026-12-12\0" -> "2026-12-12\0"
+"2026-01-0５" -> "2026-01-0５"
+"2026-01-05T" -> "2026-01-05T"
+"+026-01-05" -> "+026-01-05"
+"-026-01-05" -> "-026-01-05"
+"2026-01-100" -> "2026-01-100"
+## attr_str via pageLink alias
+alias=null: inline_text="L"
+alias=true: inline_text="true"
+alias=false: inline_text="false"
+alias=1.5: inline_text="1.5"
+alias=int 7: inline_text="7"
+alias=big: inline_text="1e+21"
+alias=neg0: inline_text="-0.0"
+alias=arr: inline_text="[\"x\"]"
+alias=obj: inline_text="{\"a\":1}"
+alias=empty arr: inline_text="[]"
+alias=0: inline_text="0"
+alias=1e-7: inline_text="1e-7"
+alias=float 3.0: inline_text="3.0"
+both null: ""
+label arr: "[\"a\"]"
+date number: "20260101"
+latex bool: "true"
+## plain text matrix (single block of each known type, root = doc)
+             doc: child="CHILD" leaf="" inline=""
+       paragraph: child="CHILD" leaf="" inline="INL"
+            text: child="CHILD" leaf="" inline=""
+         heading: child="CHILD" leaf="" inline="INL"
+      bulletList: child="CHILD" leaf="" inline=""
+     orderedList: child="CHILD" leaf="" inline=""
+        listItem: child="CHILD" leaf="" inline=""
+        taskList: child="CHILD" leaf="" inline=""
+        taskItem: child="CHILD" leaf="" inline=""
+      blockquote: child="CHILD" leaf="" inline=""
+       codeBlock: child="CHILD" leaf="" inline="INL"
+  horizontalRule: child="CHILD" leaf="" inline=""
+       hardBreak: child="CHILD" leaf="" inline=""
+           table: child="CHILD" leaf="" inline=""
+        tableRow: child="CHILD" leaf="" inline=""
+     tableHeader: child="CHILD" leaf="" inline=""
+       tableCell: child="CHILD" leaf="" inline=""
+        pageLink: child="CHILD" leaf="" inline=""
+           image: child="ALT\nCHILD" leaf="ALT" inline=""
+  fileAttachment: child="NAME\nCHILD" leaf="NAME" inline=""
+         callout: child="CHILD" leaf="" inline=""
+         details: child="CHILD" leaf="" inline=""
+  detailsSummary: child="CHILD" leaf="" inline="INL"
+  detailsContent: child="CHILD" leaf="" inline=""
+      inlineMath: child="CHILD" leaf="" inline=""
+       blockMath: child="LATEX\nCHILD" leaf="LATEX" inline=""
+        rawBlock: child="TEXT\nCHILD" leaf="TEXT" inline=""
+         columns: child="CHILD" leaf="" inline=""
+          column: child="CHILD" leaf="" inline=""
+ tableOfContents: child="CHILD" leaf="" inline=""
+     dateMention: child="CHILD" leaf="" inline=""
+      htmlInline: child="CHILD" leaf="" inline=""
+     footnoteRef: child="CHILD" leaf="" inline=""
+          figure: child="CHILD" leaf="" inline=""
+      figcaption: child="CHILD" leaf="" inline=""
+       htmlEmbed: child="CHILD" leaf="" inline=""
+          button: child="CHILD" leaf="" inline=""
+         mystery: child="CHILD" leaf="" inline=""
+## plain text as root (not doc)
+root paragraph: "CHILD"
+root heading: "CHILD"
+root bulletList: "CHILD"
+root text: "CHILD"
+root codeBlock: "CHILD"
+root image: "ALT\nCHILD"
+root blockMath: "LATEX\nCHILD"
+root table: "CHILD"
+text directly under doc: ""
+pageLink directly under doc: ""
+hardBreak directly under doc: ""
+para: marks ignored: "b"
+image attr numeric alt: "5"
+image alt empty: "x"
+paragraph nested in paragraph: "ab"
+listItem with two paragraphs: "a\nb"
+heading with image inline: "a"
+detailsSummary with paragraph: "P"
+tableCell with text direct: ""
+callout with direct text: ""
+codeBlock multiple text nodes: "ab"
+## is_doc_empty extra
+paragraph root with single empty paragraph child: true
+doc one para content=null attrs: true
+doc one para with text field only: true
+doc: one empty heading: false
+doc: text: false
+doc: paragraph empty + paragraph empty: false
+## file ids matrix
+image: ["FID"]
+fileAttachment: ["FID"]
+nested ids: ["deep"]
+nested remap: {"type":"doc","content":[{"type":"columns","content":[{"type":"column","content":[{"type":"paragraph","content":[{"type":"image","attrs":{"fileId":"DEEP2"}}]}]}]},{"type":"image","attrs":{"fileId":"DEEP2"}}]}
+chain map not transitive: {"type":"doc","content":[{"type":"image","attrs":{"fileId":"b"}},{"type":"image","attrs":{"fileId":"c"}}]}
+empty-id remap: {"type":"doc","content":[{"type":"fileAttachment","attrs":{"fileId":"empty"}}]}
+remap keeps other fields: {"type":"doc","content":[{"type":"image","attrs":{"fileId":"b","src":"basa://files/a"},"marks":[{"type":"x"}],"text":"t"}]}

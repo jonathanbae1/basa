@@ -1,0 +1,1 @@
+export { pageIdFromHref } from './loader';

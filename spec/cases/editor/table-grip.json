@@ -1,0 +1,1556 @@
+{
+ "entries": {
+  "t3x3/row/0": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": true
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": false
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t3x3/row/1": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": false
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t3x3/row/2": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t3x3/column/0": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": true
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": false
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Header column",
+     "icon": null,
+     "checked": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t3x3/column/1": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": false
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t3x3/column/2": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t1x1/row/0": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": true
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x1/row/1": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x1/row/2": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x1/column/0": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": true
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Header column",
+     "icon": null,
+     "checked": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x1/column/1": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x1/column/2": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t2x1/row/0": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": true
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": false
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t2x1/row/1": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t2x1/row/2": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t2x1/column/0": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": true
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Header column",
+     "icon": null,
+     "checked": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t2x1/column/1": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t2x1/column/2": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x2/row/0": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": true
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x2/row/1": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x2/row/2": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": true
+    }
+   ]
+  },
+  "t1x2/column/0": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": true
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": false
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Header column",
+     "icon": null,
+     "checked": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t1x2/column/1": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "t1x2/column/2": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "noHeader/row/0": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": true
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": false
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "noHeader/row/1": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "noHeader/row/2": {
+   "label": "Row options",
+   "placement": "right-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert above",
+     "icon": "ArrowUpToLine"
+    },
+    {
+     "label": "Insert below",
+     "icon": "ArrowDownToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move up",
+     "icon": "ArrowUp",
+     "disabled": false
+    },
+    {
+     "label": "Move down",
+     "icon": "ArrowDown",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete row",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "noHeader/column/0": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": true
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": false
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Header column",
+     "icon": null,
+     "checked": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "noHeader/column/1": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  },
+  "noHeader/column/2": {
+   "label": "Column options",
+   "placement": "bottom-start",
+   "search": null,
+   "entries": [
+    {
+     "label": "Insert left",
+     "icon": "ArrowLeftToLine"
+    },
+    {
+     "label": "Insert right",
+     "icon": "ArrowRightToLine"
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Move left",
+     "icon": "ArrowLeft",
+     "disabled": false
+    },
+    {
+     "label": "Move right",
+     "icon": "ArrowRight",
+     "disabled": true
+    },
+    {
+     "label": "Duplicate",
+     "icon": "Copy",
+     "disabled": false
+    },
+    {
+     "separator": true
+    },
+    {
+     "label": "Delete column",
+     "icon": "Trash",
+     "danger": true,
+     "disabled": false
+    }
+   ]
+  }
+ },
+ "actions": {
+  "t3x3/row/1/Insert above": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:33-33",
+   "error": null
+  },
+  "t3x3/row/1/Insert below": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:59-59",
+   "error": null
+  },
+  "t3x3/row/1/Move up": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t3x3/row/1/Move down": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}}}",
+   "selection": "TextSelection:59-59",
+   "error": null
+  },
+  "t3x3/row/1/Duplicate": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:59-59",
+   "error": null
+  },
+  "t3x3/row/1/Delete row": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:33-33",
+   "error": null
+  },
+  "t3x3/row/0/Insert above": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t3x3/row/0/Insert below": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:33-33",
+   "error": null
+  },
+  "t3x3/row/0/Move up": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t3x3/row/0/Move down": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:33-33",
+   "error": null
+  },
+  "t3x3/row/0/Duplicate": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:33-33",
+   "error": null
+  },
+  "t3x3/row/0/Delete row": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t3x3/row/2/Insert above": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:59-59",
+   "error": null
+  },
+  "t3x3/row/2/Insert below": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+   "selection": "TextSelection:85-85",
+   "error": null
+  },
+  "t3x3/row/2/Move up": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}}}",
+   "selection": "TextSelection:33-33",
+   "error": null
+  },
+  "t3x3/row/2/Move down": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t3x3/row/2/Duplicate": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:85-85",
+   "error": null
+  },
+  "t3x3/row/2/Delete row": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}}}",
+   "selection": "TextSelection:33-33",
+   "error": null
+  },
+  "t3x3/column/1/Insert left": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t3x3/column/1/Insert right": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:23-23",
+   "error": null
+  },
+  "t3x3/column/1/Move left": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t3x3/column/1/Move right": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}}}}",
+   "selection": "TextSelection:23-23",
+   "error": null
+  },
+  "t3x3/column/1/Duplicate": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:23-23",
+   "error": null
+  },
+  "t3x3/column/1/Delete column": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t3x3/column/0/Insert left": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t3x3/column/0/Insert right": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t3x3/column/0/Move left": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t3x3/column/0/Move right": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t3x3/column/0/Duplicate": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t3x3/column/0/Header column": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t3x3/column/0/Delete column": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t3x3/column/2/Insert left": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:23-23",
+   "error": null
+  },
+  "t3x3/column/2/Insert right": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+   "selection": "TextSelection:31-31",
+   "error": null
+  },
+  "t3x3/column/2/Move left": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t3x3/column/2/Move right": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t3x3/column/2/Duplicate": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c2\"}}}}",
+   "selection": "TextSelection:31-31",
+   "error": null
+  },
+  "t3x3/column/2/Delete column": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c1\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r1c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r1c1\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r2c0\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"r2c1\"}}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t1x1/row/0/Insert above": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t1x1/row/0/Insert below": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph}}}",
+   "selection": "TextSelection:17-17",
+   "error": null
+  },
+  "t1x1/row/0/Move up": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t1x1/row/0/Move down": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t1x1/row/0/Duplicate": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:17-17",
+   "error": null
+  },
+  "t1x1/row/0/Delete row": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t1x1/column/0/Insert left": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t1x1/column/0/Insert right": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t1x1/column/0/Move left": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t1x1/column/0/Move right": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  },
+  "t1x1/column/0/Duplicate": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:15-15",
+   "error": null
+  },
+  "t1x1/column/0/Header column": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:7-7",
+   "error": null
+  },
+  "t1x1/column/0/Delete column": {
+   "doc": "paragraph{\"x\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"r0c0\"}}}}",
+   "selection": "TextSelection:1-1",
+   "error": null
+  }
+ }
+}

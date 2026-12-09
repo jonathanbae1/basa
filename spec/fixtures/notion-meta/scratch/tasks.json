@@ -1,0 +1,449 @@
+{
+  "format": "basa-notion-capture/1",
+  "capturedAt": "2026-11-17T08:53:04.603Z",
+  "timeZone": "Asia/Seoul",
+  "block": {
+    "id": "41b163f4-1aec-8040-9dc1-eb4934abb86e",
+    "version": 13,
+    "type": "collection_view_page",
+    "view_ids": [
+      "41b163f4-1aec-8009-91f0-000cb9a14d2c"
+    ],
+    "collection_id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+    "format": {
+      "collection_pointer": {
+        "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+        "table": "collection",
+        "spaceId": "00000000-0000-4000-8000-000000000000"
+      },
+      "collection_pointers": [
+        {
+          "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        }
+      ]
+    },
+    "created_time": 1794904152050,
+    "last_edited_time": 1794905172934,
+    "parent_id": "41b163f4-1aec-80cb-9382-d7405d018e27",
+    "parent_table": "block",
+    "alive": true,
+    "created_by_table": "notion_user",
+    "created_by_id": "00000000-0000-4000-8000-000000000001",
+    "last_edited_by_table": "notion_user",
+    "last_edited_by_id": "00000000-0000-4000-8000-000000000001",
+    "space_id": "00000000-0000-4000-8000-000000000000",
+    "crdt_format_version": 1,
+    "nav_parent_table": "block",
+    "nav_parent_id": "41b163f4-1aec-80cb-9382-d7405d018e27",
+    "crdt_data": {
+      "title": {
+        "r": "hM8oujka0SQvIfgAu-G5zQ,\"start\",\"end\"",
+        "n": {
+          "hM8oujka0SQvIfgAu-G5zQ,\"start\",\"end\"": {
+            "s": {
+              "x": "hM8oujka0SQvIfgAu-G5zQ",
+              "i": [
+                {
+                  "t": "s"
+                },
+                {
+                  "t": "e"
+                }
+              ],
+              "l": ""
+            },
+            "c": []
+          }
+        }
+      }
+    }
+  },
+  "collection": {
+    "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+    "version": 35,
+    "name": [
+      [
+        "Tasks"
+      ]
+    ],
+    "schema": {
+      "=ASx": {
+        "name": "Hours",
+        "type": "number"
+      },
+      "ALU=": {
+        "name": "Project",
+        "type": "relation",
+        "version": "v2",
+        "property": "wa~Q",
+        "autoRelate": {
+          "enabled": false
+        },
+        "collection_id": "41b163f4-1aec-8082-8b12-000bd4040806",
+        "collection_pointer": {
+          "id": "41b163f4-1aec-8082-8b12-000bd4040806",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        }
+      },
+      "K?Fo": {
+        "name": "Parent item",
+        "type": "relation",
+        "limit": 1,
+        "version": "v2",
+        "property": "]Vju",
+        "autoRelate": {
+          "enabled": false
+        },
+        "collection_id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+        "collection_pointer": {
+          "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        },
+        "hideByDefaultInUnconfiguredViews": true
+      },
+      "Lmbv": {
+        "name": "Blocking",
+        "type": "relation",
+        "version": "v2",
+        "property": "g?]{",
+        "autoRelate": {
+          "enabled": false
+        },
+        "collection_id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+        "collection_pointer": {
+          "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        }
+      },
+      "\\QCO": {
+        "name": "Date",
+        "type": "date"
+      },
+      "]Vju": {
+        "name": "Sub-item",
+        "type": "relation",
+        "version": "v2",
+        "property": "K?Fo",
+        "autoRelate": {
+          "enabled": false
+        },
+        "collection_id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+        "collection_pointer": {
+          "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        },
+        "hideByDefaultInUnconfiguredViews": true
+      },
+      "g?]{": {
+        "name": "Blocked by",
+        "type": "relation",
+        "version": "v2",
+        "property": "Lmbv",
+        "autoRelate": {
+          "enabled": false
+        },
+        "collection_id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+        "collection_pointer": {
+          "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        }
+      },
+      "title": {
+        "name": "Name",
+        "type": "title"
+      }
+    },
+    "format": {
+      "subitem_property": "]Vju",
+      "ai_suggested_properties": [
+        {
+          "name": "Priority",
+          "type": "select",
+          "options": [
+            {
+              "id": "{d|;",
+              "color": "default",
+              "value": "High"
+            },
+            {
+              "id": "szzh",
+              "color": "red",
+              "value": "Medium"
+            },
+            {
+              "id": "}k;<",
+              "color": "blue",
+              "value": "Low"
+            }
+          ]
+        },
+        {
+          "name": "Due Date",
+          "type": "date"
+        },
+        {
+          "name": "Assigned To",
+          "type": "person"
+        },
+        {
+          "name": "Status",
+          "type": "status"
+        }
+      ],
+      "collection_default_arrows_by": "Lmbv",
+      "dependency_date_shifting_config": {
+        "mode": "consume_gap",
+        "date_property": "\\QCO",
+        "avoid_weekends": true
+      }
+    },
+    "parent_id": "41b163f4-1aec-8040-9dc1-eb4934abb86e",
+    "parent_table": "block",
+    "alive": true,
+    "migrated": true,
+    "space_id": "00000000-0000-4000-8000-000000000000",
+    "created_time": 1794904152050,
+    "last_edited_time": 1794905172934,
+    "created_by_table": "notion_user",
+    "created_by_id": "00000000-0000-4000-8000-000000000001",
+    "last_edited_by_table": "notion_user",
+    "last_edited_by_id": "00000000-0000-4000-8000-000000000001",
+    "nav_parent_table": "block",
+    "nav_parent_id": "41b163f4-1aec-8040-9dc1-eb4934abb86e"
+  },
+  "views": [
+    {
+      "id": "41b163f4-1aec-8009-91f0-000cb9a14d2c",
+      "version": 22,
+      "type": "table",
+      "format": {
+        "table_wrap": true,
+        "table_properties": [
+          {
+            "width": 280,
+            "visible": true,
+            "property": "title"
+          },
+          {
+            "width": 200,
+            "visible": true,
+            "property": "=ASx"
+          },
+          {
+            "visible": true,
+            "property": "ALU="
+          },
+          {
+            "visible": true,
+            "property": "ALU="
+          }
+        ],
+        "collection_pointer": {
+          "id": "41b163f4-1aec-805c-84f5-000bd0a78c76",
+          "table": "collection",
+          "spaceId": "00000000-0000-4000-8000-000000000000"
+        },
+        "timeline_arrows_by": {
+          "property": "Lmbv"
+        },
+        "subitem_filter_scope": "parents",
+        "collection_page_properties": [
+          {
+            "visible": true,
+            "property": "]Vju"
+          },
+          {
+            "visible": true,
+            "property": "Lmbv"
+          }
+        ]
+      },
+      "parent_id": "41b163f4-1aec-8040-9dc1-eb4934abb86e",
+      "parent_table": "block",
+      "alive": true,
+      "page_sort": [
+        "41b163f4-1aec-80f6-b5a3-f24843f2e968",
+        "41b163f4-1aec-8002-8360-d636a6d478a0",
+        "41b163f4-1aec-80ee-8442-fb4ca45e6b56",
+        "41b163f4-1aec-802f-926d-c30edf573074"
+      ],
+      "space_id": "00000000-0000-4000-8000-000000000000",
+      "created_time": 1794904654844,
+      "last_edited_time": 1794905172934,
+      "created_by_table": "notion_user",
+      "created_by_id": "00000000-0000-4000-8000-000000000001",
+      "last_edited_by_table": "notion_user",
+      "last_edited_by_id": "00000000-0000-4000-8000-000000000001",
+      "nav_parent_table": "block",
+      "nav_parent_id": "41b163f4-1aec-8040-9dc1-eb4934abb86e"
+    }
+  ],
+  "rows": [
+    {
+      "id": "41b163f4-1aec-80f6-b5a3-f24843f2e968",
+      "properties": {
+        "=ASx": [
+          [
+            "3"
+          ]
+        ],
+        "ALU=": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-809e-a768-c95192549601",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "]Vju": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-8002-8360-d636a6d478a0",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "title": [
+          [
+            "T1"
+          ]
+        ]
+      },
+      "created_time": 1794904819639,
+      "last_edited_time": 1794905099840
+    },
+    {
+      "id": "41b163f4-1aec-8002-8360-d636a6d478a0",
+      "properties": {
+        "=ASx": [
+          [
+            "1"
+          ]
+        ],
+        "K?Fo": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-80f6-b5a3-f24843f2e968",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "title": [
+          [
+            "T1a"
+          ]
+        ]
+      },
+      "created_time": 1794905099834,
+      "last_edited_time": 1794905116445
+    },
+    {
+      "id": "41b163f4-1aec-80ee-8442-fb4ca45e6b56",
+      "properties": {
+        "=ASx": [
+          [
+            "4.5"
+          ]
+        ],
+        "ALU=": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-809e-a768-c95192549601",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "Lmbv": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-802f-926d-c30edf573074",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "title": [
+          [
+            "T2"
+          ]
+        ]
+      },
+      "created_time": 1794904827522,
+      "last_edited_time": 1794904948589
+    },
+    {
+      "id": "41b163f4-1aec-802f-926d-c30edf573074",
+      "properties": {
+        "=ASx": [
+          [
+            "2"
+          ]
+        ],
+        "ALU=": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-8026-8319-eba5631d4985",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "g?]{": [
+          [
+            "‣",
+            [
+              [
+                "p",
+                "41b163f4-1aec-80ee-8442-fb4ca45e6b56",
+                "00000000-0000-4000-8000-000000000000"
+              ]
+            ]
+          ]
+        ],
+        "title": [
+          [
+            "T3"
+          ]
+        ]
+      },
+      "created_time": 1794904835382,
+      "last_edited_time": 1794905218141
+    }
+  ],
+  "counts": {
+    "41b163f4-1aec-8009-91f0-000cb9a14d2c": {
+      "name": "",
+      "count": 4
+    }
+  },
+  "templates": []
+}

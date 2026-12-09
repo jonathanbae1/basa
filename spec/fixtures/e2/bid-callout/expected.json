@@ -1,0 +1,25 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "callout",
+      "attrs": {
+        "tone": "note",
+        "kind": "note",
+        "title": "T",
+        "blockId": "c0ffee12"
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "body"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

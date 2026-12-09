@@ -1,0 +1,66 @@
+{"label":"tab after colon","text":"a:\tb","basa":"{\"ok\":{\"a\":\"b\"}}"}
+{"label":"tab tab","text":"a:\t\tb","basa":"{\"ok\":{\"a\":\"b\"}}"}
+{"label":"tab colon end","text":"a:\t","basa":"{\"ok\":{\"a\":null}}"}
+{"label":"tab colon dq","text":"a:\t\"x\"","basa":"{\"ok\":{\"a\":\"x\"}}"}
+{"label":"tab in dq","text":"a: \"x:\ty\"","basa":"{\"ok\":{\"a\":\"x:\\ty\"}}"}
+{"label":"tab in plain","text":"a: x:\ty","basa":"{\"err\":\"mapping values are not allowed in this context at byte 4 line 1 column 5\"}"}
+{"label":"tab in block","text":"a: |\n  x:\ty","basa":"{\"ok\":{\"a\":\"x:\\ty\\n\"}}"}
+{"label":"tab flow","text":"a: {b:\t1}","basa":"{\"ok\":{\"a\":{\"b\":1}}}"}
+{"label":"tab explicit","text":"? a\n:\tb","basa":"{\"ok\":{\"a\":\"b\"}}"}
+{"label":"tab key tab","text":"a\t:\tb","basa":"{\"ok\":{\"a\":\"b\"}}"}
+{"label":"tab in comment","text":"a: 1 # x:\ty","basa":"{\"ok\":{\"a\":1}}"}
+{"label":"bom lead","text":"﻿a: 1","basa":"{\"ok\":{\"a\":1}}"}
+{"label":"bom twice","text":"﻿﻿a: 1","basa":"{\"ok\":{\"﻿a\":1}}"}
+{"label":"bom after comment","text":"# c\n﻿a: 1","basa":"{\"ok\":{\"a\":1}}"}
+{"label":"bom after nl","text":"a: 1\n﻿b: 2","basa":"{\"ok\":{\"a\":1,\"﻿b\":2}}"}
+{"label":"bom after dashes","text":"---\n﻿a: 1","basa":"{\"ok\":{\"﻿a\":1}}"}
+{"label":"bom after blank","text":"\n﻿a: 1","basa":"{\"ok\":{\"a\":1}}"}
+{"label":"bom in key","text":"a﻿b: 1","basa":"{\"ok\":{\"a﻿b\":1}}"}
+{"label":"bom value","text":"a: ﻿","basa":"{\"ok\":{\"a\":\"﻿\"}}"}
+{"label":"bom before dashes second doc","text":"a: 1\n---\n﻿b: 2","basa":"{\"err\":\"source contains multiple documents\"}"}
+{"label":"bom lead then dashes","text":"﻿---\na: 1","basa":"{\"ok\":{\"a\":1}}"}
+{"label":"cr sep","text":"a: 1\rb: 2","basa":"{\"err\":\"mapping values are not allowed in this context at byte 6 line 1 column 7\"}"}
+{"label":"cr end","text":"a: 1\r","basa":"{\"ok\":{\"a\":\"1\\r\"}}"}
+{"label":"cr in sq","text":"a: 'x\ry'","basa":"{\"ok\":{\"a\":\"x\\ry\"}}"}
+{"label":"cr key","text":"a\rb: 1","basa":"{\"ok\":{\"a\\rb\":1}}"}
+{"label":"cr blank","text":"a: 1\n\r\nb: 2","basa":"{\"ok\":{\"a\":1,\"b\":2}}"}
+{"label":"cr comment","text":"a: 1 # c\rd","basa":"{\"ok\":{\"a\":1}}"}
+{"label":"cr comment2","text":"# c\ra: 1","basa":"{\"ok\":{}}"}
+{"label":"cr after colon","text":"a:\rb","basa":"{\"notMapping\":true}"}
+{"label":"crlf","text":"a: 1\r\nb: 2\r\n","basa":"{\"ok\":{\"a\":1,\"b\":2}}"}
+{"label":"cr in block hdr","text":"a: |\r  x","basa":"{\"err\":\"while scanning a block scalar, did not find expected comment or line break at byte 3 line 1 column 4\"}"}
+{"label":"cr in dq","text":"a: \"x\ry\"","basa":"{\"ok\":{\"a\":\"x\\ry\"}}"}
+{"label":"cr in flow","text":"a: [1,\r2]","basa":"{\"ok\":{\"a\":[1,\"\\r2\"]}}"}
+{"label":"nul","text":"a: x\u0000y","basa":"{\"err\":\"found unprintable character at byte 4 line 1 column 5\"}"}
+{"label":"nul key","text":"x\u0000y: 1","basa":"{\"err\":\"found unprintable character at byte 1 line 1 column 2\"}"}
+{"label":"nul comment","text":"a: 1 # \u0000","basa":"{\"err\":\"found unprintable character at byte 7 line 1 column 8\"}"}
+{"label":"ctl1","text":"a: x\u0001y","basa":"{\"ok\":{\"a\":\"x\\u0001y\"}}"}
+{"label":"del","text":"a: xy","basa":"{\"ok\":{\"a\":\"xy\"}}"}
+{"label":"c1 80","text":"a: xy","basa":"{\"ok\":{\"a\":\"xy\"}}"}
+{"label":"nel","text":"a: xy","basa":"{\"ok\":{\"a\":\"xy\"}}"}
+{"label":"ls","text":"a: x y","basa":"{\"ok\":{\"a\":\"x y\"}}"}
+{"label":"fffe","text":"a: x￾y","basa":"{\"ok\":{\"a\":\"x￾y\"}}"}
+{"label":"ffff","text":"a: x￿y","basa":"{\"ok\":{\"a\":\"x￿y\"}}"}
+{"label":"pua","text":"a: xy","basa":"{\"ok\":{\"a\":\"xy\"}}"}
+{"label":"pua f8ff","text":"a: xy","basa":"{\"ok\":{\"a\":\"xy\"}}"}
+{"label":"astral pua","text":"a: x󰀀y","basa":"{\"ok\":{\"a\":\"x󰀀y\"}}"}
+{"label":"u10ffff","text":"a: x􏿿y","basa":"{\"ok\":{\"a\":\"x􏿿y\"}}"}
+{"label":"fdd0","text":"a: x﷐y","basa":"{\"ok\":{\"a\":\"x﷐y\"}}"}
+{"label":"e000 key","text":": 1","basa":"{\"ok\":{\"\":1}}"}
+{"label":"e001 val","text":"a: ","basa":"{\"ok\":{\"a\":\"\"}}"}
+{"label":"e000 dq","text":"a: \"\"","basa":"{\"ok\":{\"a\":\"\"}}"}
+{"label":"e000 tab","text":"a:\t","basa":"{\"ok\":{\"a\":\"\"}}"}
+{"label":"tag custom","text":"a: !x 1","basa":"{\"ok\":{\"a\":\"1\"}}"}
+{"label":"tag empty","text":"a: !x","basa":"{\"ok\":{\"a\":\"\"}}"}
+{"label":"tag str","text":"a: !!str 1","basa":"{\"ok\":{\"a\":\"1\"}}"}
+{"label":"tag int","text":"a: !!int abc","basa":"{\"ok\":{\"a\":null}}"}
+{"label":"tag bool","text":"a: !!bool yes","basa":"{\"ok\":{\"a\":false}}"}
+{"label":"tag null","text":"a: !!null x","basa":"{\"ok\":{\"a\":null}}"}
+{"label":"tag float","text":"a: !!float 1","basa":"{\"ok\":{\"a\":1}}"}
+{"label":"tag set","text":"a: !!set\n  ? x","basa":"{\"ok\":{\"a\":{\"x\":null}}}"}
+{"label":"tag key","text":"!!bool yes: a","basa":"{\"ok\":{\"false\":\"a\"}}"}
+{"label":"alias key","text":"k: &x v\n*x : 1","basa":"{\"ok\":{\"k\":\"v\",\"v\":1}}"}
+{"label":"anchor self","text":"a: &x [*x]","basa":"{\"err\":\"unresolved alias\"}"}
+{"label":"multi doc","text":"a: 1\n---\nb: 2","basa":"{\"err\":\"source contains multiple documents\"}"}
+{"label":"dots dashes","text":"...\n---\na: 1","basa":"{\"ok\":{\"a\":1}}"}
+{"label":"dir","text":"%YAML 1.2\n---\na: 1","basa":"{\"ok\":{\"a\":1}}"}

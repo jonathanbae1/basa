@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in Basa does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A security problem goes to the **Security** tab (private reporting), not here.
+        Never paste real notes, tokens or hub addresses: make a small example vault instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what Basa did instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest steps that show it. For the CLI or an agent, the exact command or tool call and its output.
+      placeholder: |
+        1. basa page create --vault /tmp/vault --title "Test"
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - Mac app
+        - iPhone app
+        - basa CLI
+        - basa mcp (an agent)
+        - basa serve (the hub) or sync
+        - The editor
+        - Import (Notion, Obsidian)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release you downloaded (its tag, or the app's About window), or the commit you built.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: macOS 26.1 on Apple silicon
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or output
+      render: text

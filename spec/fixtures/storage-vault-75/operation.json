@@ -1,0 +1,24 @@
+{
+  "test": "only rewrites the file that was edited and keeps unknown properties",
+  "commands": [
+    {
+      "type": "page.setDoc",
+      "id": "id12",
+      "doc": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Rewritten"
+              }
+            ]
+          }
+        ]
+      },
+      "now": 5
+    }
+  ]
+}

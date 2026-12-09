@@ -1,0 +1,744 @@
+# FFI reference
+
+This document describes the Rust surface exposed to Swift by `crates/ffi`. Swift code imports
+the generated types through the adapter that implements `VaultStore`
+([apple/Shell/VaultStore.swift](../apple/Shell/VaultStore.swift)).
+
+## 1. Rules of the surface
+
+1. **Proc-macros only.** UniFFI uses `uniffi::setup_scaffolding!()`; there is no UDL file.
+   The build is `scripts/build-xcframework.sh`, which writes `apple/Generated/basa_ffi.swift`.
+2. **One object, plain records.** All vault access goes through one `uniffi::Object`, `VaultHandle`.
+   Results are flat `uniffi::Record`s (no recursive types, no maps). The two payloads that follow the
+   core's own churn cross as **JSON strings**: the block tree (`doc_json`) and the index mirror
+   (`mirror_json`). Their JSON is defined by the core and the bridge, not by this file.
+3. **Names.** Every record and enum the FFI defines is prefixed `Ffi`. The generated Swift file is
+   compiled into the same module as `apple/Shell/`, which defines value types with the unprefixed names
+   (`PageNode`, `SearchHit`, …); the prefix prevents the clash, and the adapter maps field by field.
+   `VaultHandle`, `VaultError` and `VaultSubscriber` are the only unprefixed names.
+4. **No Markdown, no paths for the shell to parse.** The shell receives block trees, titles, icons
+   and ids. Page ids are present in the index even before an `id:` is written; the index holds the id
+   until the page is first written.
+5. **Synchronous methods.** Methods may block on disk or CPU; the shell calls them off the main thread.
+6. **Change policy.** A JSON payload may gain keys without regenerating bindings; consumers ignore
+   keys they do not know. A removed or renamed key is a surface change.
+7. **Free functions.** `core_version()` returns the crate version string. `fixture_page(lines)` returns
+   a measurement page used by an internal benchmark, with at least the requested number of lines.
+   `vault_own_file_to_read(root, name)` returns the absolute path Basa reads its file `name` from: in `.basa/`
+   when it is there, else in the older folder when that was kept in place and holds it.
+   `vault_own_file_to_write(root, name)` returns the path Basa writes it to, always in `.basa/`. `legacy_temp_marker()` returns the older layout's temporary-file
+   marker. `legacy_folder_name()` returns the older layout's folder name.
+
+## 2. Rust signatures
+The following signatures describe the read surface. Editing and other methods are described below.
+
+```rust
+use std::sync::Arc;
+
+uniffi::setup_scaffolding!();
+
+// ---------------------------------------------------------------- errors
+
+/// Every fallible method returns this. Variant fields cross to Swift (rich error, not `flat_error`).
+/// The Rust type derives `Debug` and implements `Display` by hand (UniFFI requires both on the error of an exported
+/// `Result`); `Display` is not lowered to Swift.
+#[derive(Debug, uniffi::Error)]
+pub enum VaultError {
+    /// `open` was given a path that is not a directory.
+    NotADirectory { path: String },
+    /// The vault or a page could not be read or written.
+    Io { path: String, message: String },
+    /// No page has this id in the current index.
+    PageNotFound { page_id: String },
+    /// An argument is malformed, for example a date that is not `YYYY-MM-DD`.
+    InvalidArgument { name: String, message: String },
+    /// A coordinated write was refused or failed (`today` when the daily note cannot be created).
+    WriteRefused { message: String },
+    /// A defect in the core. The message is for logs, not for users.
+    Internal { message: String },
+}
+
+// ---------------------------------------------------------------- records
+
+/// Page kinds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiPageKind {
+    Page,
+    Journal,
+    Templates,
+    Database,
+    Canvas,
+}
+
+/// One row of the sidebar tree. `page_tree` returns them in pre-order: a parent precedes its
+/// children, siblings are in the core's sibling order (`order:` keys, then title).
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiPageNode {
+    /// The page id from the index. Never empty.
+    pub id: String,
+    /// The parent's id, or `None` for a top-level page.
+    pub parent_id: Option<String>,
+    /// Vault-relative path with `/` separators. For a page without a file (`has_file == false`) it is
+    /// the path the file would have.
+    pub path: String,
+    /// The display title: the title, or "Untitled" when empty.
+    pub title: String,
+    pub icon: Option<String>,
+    pub kind: FfiPageKind,
+    /// 0 for a top-level page.
+    pub depth: u32,
+    /// False for a folder-only page that has no note yet.
+    pub has_file: bool,
+}
+
+/// Why a page opens read-only. `code` is a stable snake_case string so a new reason does not change
+/// the bindings. The codes are the closed set of `spec/FORMAT.md` LIM-6 (`core::report::ReadOnlyReason`):
+/// `over_limit`, `invalid_utf8`, `frontmatter_error`, `depth_limit`, `node_limit`, `unknown_type`.
+/// `message` is English text for display, passed on as the bridge's `readOnlyReason` (`spec/BRIDGE.md`, `loadPage`).
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiReadOnly {
+    pub code: String,
+    pub message: String,
+}
+
+/// The result of `read_page`.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiPageRead {
+    pub page_id: String,
+    pub path: String,
+    pub title: String,
+    /// SHA-256 of the file's bytes as 64 lowercase hex digits. It is the revision of the file,
+    /// not of `doc_json`.
+    pub revision: String,
+    /// The core block tree as JSON, with `type: "doc"`.
+    pub doc_json: String,
+    /// `Some` when this page cannot be edited; the field describes the reason.
+    pub read_only: Option<FfiReadOnly>,
+}
+
+/// A line of a search result, split so the view can emphasize `matched`.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiSnippet {
+    pub before: String,
+    pub matched: String,
+    pub after: String,
+}
+
+/// One search result. Results are in the core's order; the shell never re-sorts them.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiSearchHit {
+    pub page_id: String,
+    pub title: String,
+    pub icon: Option<String>,
+    /// Titles of the ancestors, the top-level page first, the page itself excluded.
+    pub path: Vec<String>,
+    pub score: f64,
+    pub title_match: bool,
+    /// The first snippet of the body, when a term matched the body.
+    pub snippet: Option<FfiSnippet>,
+}
+
+/// One page that links to the queried page.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiBacklink {
+    pub source_id: String,
+    pub title: String,
+    pub icon: Option<String>,
+    /// The text around each link, one entry per link.
+    pub contexts: Vec<String>,
+}
+
+/// Graph options. Defaults: `orphans` true, `tags` false, `hierarchy` false, `focus` none, `depth` 1.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiGraphOptions {
+    pub orphans: bool,
+    pub tags: bool,
+    pub hierarchy: bool,
+    pub focus: Option<String>,
+    pub depth: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiGraphNodeKind {
+    Page,
+    Tag,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiGraphLinkKind {
+    Link,
+    Child,
+    Tag,
+}
+
+/// A graph node with its position from the core's layout (`core::graph_layout`).
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiGraphNode {
+    /// A page id, or `#tag` (lowercase) for a tag node.
+    pub id: String,
+    pub label: String,
+    pub kind: FfiGraphNodeKind,
+    pub page_id: Option<String>,
+    /// Number of links at this node before orphans are filtered.
+    pub degree: u32,
+    /// The id of the top-level page this node sits under.
+    pub group: String,
+    /// Position in layout units; see section 4.5.
+    pub x: f64,
+    pub y: f64,
+}
+
+/// A link between two node ids. `source` and `target` are `FfiGraphNode::id` values; there is one
+/// link per unordered pair.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiGraphLink {
+    pub source: String,
+    pub target: String,
+    pub kind: FfiGraphLinkKind,
+}
+
+/// The graph the view draws. The core's counts are `nodes.len()` and `links.len()`.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiGraph {
+    pub nodes: Vec<FfiGraphNode>,
+    pub links: Vec<FfiGraphLink>,
+}
+
+/// The result of `today`.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiDailyNote {
+    pub page_id: String,
+    pub path: String,
+    /// True when this call created the file; false when it already existed.
+    pub created: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiChangeOrigin {
+    /// A write that went through the core's write path (this process or another one).
+    Coordinated,
+    /// A file changed by a program that bypassed the write path, reported as direct, never as merged.
+    Direct,
+    /// Pages a sync cycle adopted from the hub, written through the write path. The shell does not schedule another
+    /// cycle for them.
+    Sync,
+}
+
+/// One batch of index changes.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiChangeEvent {
+    /// The index generation after the batch; strictly increasing for one handle. Equal to
+    /// `VaultHandle::index_generation` once the batch is applied.
+    pub generation: u64,
+    /// Ids of pages created or changed (including a changed title, icon, parent or order).
+    pub changed: Vec<String>,
+    /// Ids of pages that no longer exist.
+    pub removed: Vec<String>,
+    /// Vault-relative paths of files other than pages that were created or changed: attachments, HTML files, media.
+    /// Pages (`.md`, `.canvas`), hidden paths and the trash are not listed. A page that links a file can arrive
+    /// before the file does (a sync cycle adopts in any order), so a view of such a link refreshes when the file is
+    /// named here.
+    pub files: Vec<String>,
+    pub origin: FfiChangeOrigin,
+}
+
+// ---------------------------------------------------------------- callback
+
+/// Implemented in Swift. Registered with `VaultHandle::subscribe`.
+#[uniffi::export(foreign)]
+pub trait VaultSubscriber: Send + Sync {
+    fn on_event(&self, event: FfiChangeEvent);
+}
+
+// ---------------------------------------------------------------- the object
+
+#[derive(uniffi::Object)]
+pub struct VaultHandle { /* private: Vault, subscriber registry */ }
+
+#[uniffi::export]
+impl VaultHandle {
+    /// Opens the folder, scans it and builds the index before returning.
+    #[uniffi::constructor]
+    pub fn open(path: String) -> Result<Arc<Self>, VaultError>;
+
+    /// Opens the folder with its index state under `state_root` instead of the default state directory.
+    #[uniffi::constructor]
+    pub fn open_in(path: String, state_root: String) -> Result<Arc<Self>, VaultError>;
+
+    /// The index generation; it increases with every applied change batch.
+    pub fn index_generation(&self) -> u64;
+
+    /// The key of the vault's local state directory (FORMAT ST-1), stable across launches on every platform.
+    pub fn state_key(&self) -> String;
+
+    /// The sidebar tree, flat, in pre-order (see `FfiPageNode`).
+    pub fn page_tree(&self) -> Vec<FfiPageNode>;
+
+    /// Reads one page. Stores the exact bytes in the base store before returning.
+    pub fn read_page(&self, page_id: String) -> Result<FfiPageRead, VaultError>;
+
+    /// The index mirror for the web view as a JSON array string; see section 4.2.
+    pub fn mirror_json(&self) -> String;
+
+    /// Searches titles and bodies. `limit` is the maximum number of results; 0 returns none. An empty
+    /// or all-whitespace query returns none. Query syntax: words and
+    /// "phrases" must all match, `-word` excludes, `#tag` requires the tag. A word also matches a title by
+    /// Korean initial consonants (`ㅎㄷ` finds `현대`) or by word-boundary fuzzy matching (`jobapp` finds
+    /// `Job Applications`); `spec/AGENT-API.md` 4.3 has the rules and the scores.
+    pub fn search(&self, query: String, limit: u32) -> Vec<FfiSearchHit>;
+
+    /// Pages that link to `page_id`, in the core's order, with the context of each link.
+    pub fn backlinks(&self, page_id: String) -> Result<Vec<FfiBacklink>, VaultError>;
+
+    /// The graph for `options`, with positions.
+    pub fn graph(&self, options: FfiGraphOptions) -> FfiGraph;
+
+    /// Finds or creates the daily note for `local_date` through the coordinated write path.
+    /// `local_date` is the caller's local calendar date as `YYYY-MM-DD`; the core has no clock or time zone.
+    pub fn today(&self, local_date: String) -> Result<FfiDailyNote, VaultError>;
+
+    /// Registers `subscriber` and returns a token for `unsubscribe`. There is no initial event.
+    pub fn subscribe(&self, subscriber: Arc<dyn VaultSubscriber>) -> u64;
+
+    /// Removes the subscriber. An unknown or repeated token does nothing.
+    pub fn unsubscribe(&self, token: u64);
+}
+```
+
+## 3. Generated Swift names
+
+The generator's Swift output follows these rules: methods and arguments are lowerCamelCase with the argument name as
+its label; record fields are `var`s in lowerCamelCase; enum cases are lowerCamelCase; **error cases are
+UpperCamelCase**; an object gets a `…Protocol: AnyObject, Sendable` and an `open class` conforming to it; a
+constructor that is not named `new` becomes a `static func` and the class has no `init`; a foreign trait becomes a
+`protocol …: AnyObject, Sendable`; a throwing method is `throws`.
+
+| Rust | Swift in `apple/Generated/basa_ffi.swift` |
+|---|---|
+| `VaultHandle::open(path)` | ``public static func `open`(path: String) throws -> VaultHandle`` (the generator backticks `open`; callers write `VaultHandle.open(path:)`) |
+| `index_generation()` | `func indexGeneration() -> UInt64` |
+| `state_key()` | `func stateKey() -> String` |
+| `page_tree()` | `func pageTree() -> [FfiPageNode]` |
+| `read_page(page_id)` | `func readPage(pageId: String) throws -> FfiPageRead` |
+| `mirror_json()` | `func mirrorJson() -> String` |
+| `search(query, limit)` | `func search(query: String, limit: UInt32) -> [FfiSearchHit]` |
+| `backlinks(page_id)` | `func backlinks(pageId: String) throws -> [FfiBacklink]` |
+| `graph(options)` | `func graph(options: FfiGraphOptions) -> FfiGraph` |
+| `today(local_date)` | `func today(localDate: String) throws -> FfiDailyNote` |
+| `subscribe(subscriber)` | `func subscribe(subscriber: VaultSubscriber) -> UInt64` |
+| `unsubscribe(token)` | `func unsubscribe(token: UInt64)` |
+| `VaultSubscriber::on_event(event)` | `protocol VaultSubscriber: AnyObject, Sendable { func onEvent(event: FfiChangeEvent) }` |
+| `FfiPageNode` | `struct FfiPageNode { id, parentId: String?, path, title, icon: String?, kind: FfiPageKind, depth: UInt32, hasFile: Bool }` |
+| `FfiPageRead` | `struct FfiPageRead { pageId, path, title, revision, docJson: String, readOnly: FfiReadOnly? }` |
+| `FfiReadOnly` | `struct FfiReadOnly { code, message: String }` |
+| `FfiSnippet` | `struct FfiSnippet { before, matched, after: String }` |
+| `FfiSearchHit` | `struct FfiSearchHit { pageId, title: String, icon: String?, path: [String], score: Double, titleMatch: Bool, snippet: FfiSnippet? }` |
+| `FfiBacklink` | `struct FfiBacklink { sourceId, title: String, icon: String?, contexts: [String] }` |
+| `FfiGraphOptions` | `struct FfiGraphOptions { orphans, tags, hierarchy: Bool, focus: String?, depth: UInt32 }` |
+| `FfiGraphNode` | `struct FfiGraphNode { id, label: String, kind: FfiGraphNodeKind, pageId: String?, degree: UInt32, group: String, x, y: Double }` |
+| `FfiGraphLink` | `struct FfiGraphLink { source, target: String, kind: FfiGraphLinkKind }` |
+| `FfiGraph` | `struct FfiGraph { nodes: [FfiGraphNode], links: [FfiGraphLink] }` |
+| `FfiDailyNote` | `struct FfiDailyNote { pageId, path: String, created: Bool }` |
+| `FfiChangeEvent` | `struct FfiChangeEvent { generation: UInt64, changed: [String], removed: [String], files: [String], origin: FfiChangeOrigin }` |
+| `FfiPageKind` | `enum FfiPageKind { case page, journal, templates, database, canvas }` |
+| `FfiGraphNodeKind` | `enum { case page, tag }` |
+| `FfiGraphLinkKind` | `enum { case link, child, tag }` |
+| `FfiChangeOrigin` | `enum { case coordinated, direct, sync }` |
+| `VaultError` | `enum VaultError: Swift.Error { case NotADirectory(path:), Io(path:message:), PageNotFound(pageId:), InvalidArgument(name:message:), WriteRefused(message:), Internal(message:) }` |
+| `VaultHandle::open_in(path, state_root)` | ``public static func `openIn`(path: String, stateRoot: String) throws -> VaultHandle`` |
+| `core_version()` | `func coreVersion() -> String` |
+| `fixture_page(lines)` | `func fixturePage(lines: UInt32) -> String` |
+| `vault_own_file_to_read(root, name)` | `func vaultOwnFileToRead(root: String, name: String) -> String` |
+| `vault_own_file_to_write(root, name)` | `func vaultOwnFileToWrite(root: String, name: String) -> String` |
+| `legacy_temp_marker()` | `func legacyTempMarker() -> String` |
+| `legacy_folder_name()` | `func legacyFolderName() -> String` |
+
+Counts and the event generation are unsigned in Rust (`UInt32`, `UInt64` in Swift); the adapter converts
+them to `Int` where the views want it.
+
+## 4. Behaviour of each method
+
+### 4.1 `open`
+
+Scans the vault, builds the index (ids, order and duplicate detection) and returns. A path that is a
+file returns `NotADirectory`; an unreadable directory returns `Io`. The object lives until Swift releases
+the last reference; its `deinit` stops the watcher and drops the subscribers.
+
+### 4.2 `mirror_json`
+
+A JSON array that is the `pages` value of the bridge's `mirror` message (`spec/BRIDGE.md`). The example shows the five
+base keys of an entry:
+
+```json
+[{"id":"page-1","path":"Hello.md","title":"Hello","icon":null,"parent":null}]
+```
+
+- The base keys are `id`, `path`, `title`, `icon`, `parent`; `icon` and `parent` are `null`, never omitted.
+- Each entry also carries `kind`, `tags`, `properties`, `extra`, `database`, `cover`, `dailyDate`, `createdAt`,
+  `updatedAt`, `trashedAt`, `archivedAt`, `favorite`, `hideTasks` and `revision`, with the types listed in
+  [BRIDGE.md](BRIDGE.md) under "Mirror entries". `revision` is the file's revision, and `null` for a folder-only page
+  and for a file that cannot be read, including a file over the size limit.
+- Order is pre-order with siblings in sibling order: the editor derives each page's order from its position among its
+  siblings and replaces the whole index on every message.
+- It holds the same pages as `page_tree`, folder-only pages included, with the same `id`, `path`, `title`
+  and `icon`; `parent` is `FfiPageNode.parent_id`.
+
+The shell wraps the string as `{"type":"mirror","pages": <mirror_json>}`; it does not decode it.
+
+### 4.3 `read_page`
+
+- `page_id` not in the index returns `PageNotFound`.
+- `doc_json` is the block tree the bridge sends as `doc` (`spec/BRIDGE.md`: the bridge payload carries
+  the decoded object, so the shell embeds this string as a JSON value and does not escape it again).
+- A page opened read-only still returns its block tree where the mapping can produce one.
+- A page with `has_file == false` (a folder-only page) returns the empty document
+  (`{"type":"doc","content":[{"type":"paragraph"}]}`), `read_only: None` and the revision of zero bytes.
+- The call stores the bytes it read in the base store, a write inside Basa's own hidden folder.
+
+### 4.4 `search`, `backlinks`
+
+Both return the core's lists unchanged. `search` order is the core's score order.
+
+`search` calls `search_workspace`, the function behind the `search_pages` tool, so the app and an agent get one
+ranking. A title that matches a word only by Korean initial consonants or word-boundary fuzzy matching adds a
+fixed 7.5 to the score; `spec/AGENT-API.md` 4.3 lists the rules.
+
+### 4.5 `graph`
+
+- With `orphans` false, nodes of degree 0 are removed and **links are kept** if both ends survive.
+  Node `degree` is the degree before filtering.
+- Positions come from the core's deterministic force layout: the same index and options return the same
+  positions. Coordinates are in layout units with the centroid of the nodes at the origin; the shell scales
+  them to its viewport.
+- The view counts what it draws and compares with `nodes.len()` and `links.len()`.
+
+### 4.6 `today`
+
+- Idempotent: the first call for a date creates the daily note and returns `created: true`; later calls
+  return `created: false` and the same `page_id` and `path`.
+- The shell passes the local calendar date, the same string the editor sends in `openToday`
+  (`spec/BRIDGE.md`: "local calendar date in `YYYY-MM-DD` form"). The core never reads the clock or the
+  time zone, so the result does not depend on the machine it runs on.
+- A string that is not a calendar date returns `InvalidArgument { name: "local_date", … }`.
+- The creation goes through the vault's coordinated write path. A refusal returns `WriteRefused`.
+
+### 4.7 `subscribe`
+
+- `on_event` is called from a thread the core owns, never from inside another `VaultHandle` call on the
+  caller's thread, and with no core lock held.
+- Events are batches. `generation` strictly increases; a consumer that sees a gap needs no special
+  handling because every event means "re-read what you show".
+- The callback must return quickly. The Swift adapter hops to its own queue and does not call the
+  handle inside the callback.
+- A subscriber is held strongly by the handle until `unsubscribe` or until the handle is released. A
+  subscriber that owns the handle makes a cycle; the adapter holds the handle weakly or unsubscribes
+  explicitly.
+- A change the shell made itself through `today` also produces an event (origin `Coordinated`).
+
+## 5. Mapping to `VaultStore`
+
+`apple/Shell/VaultStore.swift` defines the protocol the views use. Its adapter implements it over
+`VaultHandle` and changes only names and integer widths.
+
+| `VaultStore` | `VaultHandle` |
+|---|---|
+| `pageTree() -> [PageNode]` | `pageTree()` |
+| `readPage(id:) -> PageContent` | `readPage(pageId:)` |
+| `mirrorJSON() -> String` | `mirrorJson()` |
+| `search(_:limit:) -> [SearchHit]` | `search(query:limit:)` |
+| `backlinks(of:) -> [Backlink]` | `backlinks(pageId:)` |
+| `graph(options:) -> GraphSnapshot` | `graph(options:)` |
+| `today(localDate:) -> DailyNote` | `today(localDate:)` |
+| `changes() -> AsyncStream<VaultChange>` | `subscribe(subscriber:)` / `unsubscribe(token:)`; the stream's termination unsubscribes |
+| `indexGeneration() -> UInt64` | `indexGeneration()` |
+| `VaultStoreError` | `VaultError` (case for case) |
+
+## 6. Threading and lifetime
+
+- `VaultHandle` is `Send + Sync`. Every method may be called from any thread and may block (`open`,
+  `read_page`, `search`, `graph`, `today`). The shell calls them from a background executor, never from
+  the main actor; the `VaultStore` methods are `async` for that reason.
+- A Rust panic inside a method that returns no `Result` ends the app (the generated Swift calls it
+  without a `catch`). Panics are defects, not errors; `VaultError::Internal` is for failures the core
+  detected and returned.
+
+
+## Editing and write methods
+
+These signatures are implemented in `crates/ffi/src/lib.rs` and `crates/ffi/src/edit.rs`.
+`PageSession` is a second UniFFI object. JSON strings contain one JSON value; bridge messages
+are decoded objects at the web-view boundary, not strings inside objects. Message names and
+fields are defined by [BRIDGE.md](BRIDGE.md).
+
+```rust
+impl VaultHandle {
+    pub fn open_page(&self, page_id: String) -> Result<Arc<PageSession>, VaultError>;
+    pub fn execute(&self, request_json: String) -> String;
+    pub fn store_file(&self, name: String, bytes: Vec<u8>) -> Result<String, VaultError>;
+    pub fn embed_html(&self, page_id: String, anchor: Option<String>) -> Option<String>;
+    pub fn vault_root(&self) -> String;
+    pub fn watching(&self) -> bool;
+    pub fn reorder(&self, page_id: String, new_index: u32) -> Result<String, VaultError>;
+}
+impl PageSession {
+    pub fn load(&self) -> Result<String, VaultError>;
+    pub fn write(&self, write_json: String) -> Vec<String>;
+    pub fn external_change(&self) -> Option<String>;
+    pub fn patch_result(&self, to_revision: String, applied: bool);
+    pub fn refresh_conflict_copy(&self, copy: String, doc_json: String) -> Result<(), VaultError>;
+    pub fn keep_mine(&self, copy: String) -> Result<String, VaultError>;
+}
+```
+
+### Arguments, results and errors
+
+All methods may be called from any thread; the Swift adapter calls blocking operations off the
+main actor, including every write. `String` arguments below are ordinary strings unless described
+as JSON. `Result` errors are the existing `VaultError` variants in §2: `NotADirectory { path }`,
+`Io { path, message }`, `PageNotFound { page_id }`, `InvalidArgument { name, message }`,
+`WriteRefused { message }`, and `Internal { message }`. Invalid input uses `InvalidArgument`,
+unknown page ids use `PageNotFound`, I/O failures use `Io`, and refused coordinated writes use
+`WriteRefused`; detected internal failures use `Internal`. Methods without a `Result` report
+failure in their specified return channel, not as a thrown `VaultError`.
+
+| Method | Arguments and return |
+|---|---|
+| `open_page` | `page_id` is the indexed page id. Returns a session bound to that page or `VaultError`; subsequent session methods operate on that page. |
+| `execute` | `request_json` is the bridge `execute` object: `{"type":"execute","commandId":string,"commands":Command[],"bases":{[pageId]:string|null}}`. Returns a JSON `commandResult` object `{"type":"commandResult","commandId":string,"ok":boolean,"failedIndex"?:number,"error"?:string,"revisions":{[pageId]:string},"writePaths":string[]}`. `writePaths` contains landed vault-relative paths, including writes before a refusal. Commands run in order and stop at the first refusal; prior commands remain applied. Failure is in `commandResult`, not a thrown error. |
+| `store_file` | `name` is the attachment name and `bytes` are raw bytes, not base64 or JSON. Returns a JSON `FileMeta` object `{"id":string,"name":string,"type":string,"size":number,"createdAt":number}` (the `FileMeta` type of [core.ts](../crates/wasm/js/core.ts)), or `VaultError`. |
+| `embed_html` | `page_id` and nullable `anchor` select a page and optional anchor. Returns the raw HTML string, not JSON; `None` means no HTML is available. The bridge wraps it as the `pageHtml` reply `{"html":string|null}`. Raw HTML in the document is escaped by the core renderer. |
+| `vault_root` | No arguments. Returns the vault-root path as a raw string, not JSON. |
+| `watching` | No arguments. Returns a boolean, not JSON: true when the filesystem watcher is running. `subscribe` still returns its token if watcher startup fails; `watching()` reports false so the shell can show that live refresh is off. Before subscription it is false. Coordinated local events may still be delivered. The watcher failure is logged, not returned. |
+| `reorder` | `page_id` identifies the moved page; `new_index` is the zero-based index among its siblings. Returns a JSON object `{"revisions":{[pageId]:string}}` for pages changed by the reorder, or `VaultError`. The operation follows FORMAT KEY-10 under the vault lock. |
+| `load` | No arguments. Returns bridge `loadPage` JSON: `{"type":"loadPage","pageId":string,"revision":string,"doc":DocNode,"readOnly":boolean,"readOnlyReason"?:string,"conflictCopies"?:string[],"generation":number}`, or `VaultError`. The revision identifies file bytes, not the serialized tree. |
+| `write` | `write_json` is bridge `write` JSON: `{"type":"write","requestId":string,"pageId":string,"baseRevision":string,"blocks":[{"id":string,"node":DocNode}],"order"?:string[],"docAttrs"?:object}`. Returns an array of JSON strings: first an `ack` with `requestId`, `ok`, `outcome` (`applied`, `merged`, `conflict`, or `rejected`), and applicable `revision`, `error`, `code`, and `conflict: {"file":string|null}`; a merged result is followed by a `patch` or a `reload` instruction (below) if no patch can be built. Errors and refusals are reported by the false ack. Only one write is in flight per page. |
+| `external_change` | No arguments. Returns a bridge `patch` JSON string `{"type":"patch","pageId":string,"fromRevision":string,"toRevision":string,"ops":PatchOp[],"docAttrs"?:object}`, a `reload` instruction if a patch cannot express the change, a `conflictCopies` update `{"type":"conflictCopies","copies":string[]}` when only the copies changed, or `None` when there is no message. `PatchOp` is `{"op":"replace","id":string,"node":DocNode}`, `{"op":"insert","id":string,"after":string|null,"node":DocNode}`, or `{"op":"delete","id":string}`. |
+| `patch_result` | `to_revision` is the revision of the offered patch and `applied` is the editor's boolean `patch` reply. Returns unit, not JSON. Advance the session baseline only when the editor applied the matching patch. |
+| `refresh_conflict_copy` | `copy` is the conflict-copy path from the conflict ack; `doc_json` is the whole current `DocNode` JSON from bridge `conflictState.doc`, including edits made after submission. Returns unit or `VaultError`; the host replies to `conflictState` with `{"ok":boolean,"file":string|null}`. |
+| `keep_mine` | `copy` is the conflict-copy path. Writes that copy as the page through the coordinated write path and returns a fresh bridge `loadPage` JSON for the resulting page, or `VaultError`; the host delivers that load. |
+
+`external_change` has no error return: its `None` is not a diagnostic error channel. The `reload` instruction is
+`{"type":"reload","reason":string}`; it is internal to the shell and is not a bridge message. The shell answers it by
+sending a fresh `loadPage` from `load`.
+
+A session on a folder-only page (`has_file == false`) loads the empty document, editable, at the
+revision of zero bytes. Its first `write` creates `<folder>.md` beside the folder (the folder's path and
+`.md`) through the coordinated write path with no base revision: the file holds the typed content, the
+page's `id:` and the `order:` key the page already had (FORMAT ID-4, ID-5). The index then lists one file
+page with the same id, `has_file == true`, and the subpages stay its children; later writes are ordinary.
+If the file cannot be created, the write is refused with the vault's own outcome (`exists` when `<folder>.md`
+appeared meanwhile, `io` when the folder is read-only) and the session stays as it was.
+
+### Session state, mirror and threading
+
+The session keeps the exact base bytes it read in memory and does not read them back from the base store by revision.
+For a merged write it retains the incoming version, acknowledges that revision, and then emits the patch to the
+file's revision. A false ack never advances the editor baseline. A conflict makes the editor read-only until a new
+`loadPage`; the shell refreshes the conflict copy from `conflictState` before reload.
+
+`read_page` returns the core block tree unchanged. The mirror returned by `mirror_json` carries the metadata keys
+listed in section 4.2; the whole mirror is replaced on every message and sibling order follows entry order.
+
+`Shared.vault` is one `Mutex<Vault>`. It is held across a write that may wait up to 10 seconds for the vault lock;
+reads that need the mutex queue behind that write. Swift calls writes off the main actor, and also calls potentially
+blocking reads off the main actor. Subscriber callbacks remain on the delivery thread and run with no core lock held.
+
+### Markdown export and copy
+
+`export_markdown(page_id: String, destination_dir: String) -> Result<String, VaultError>`
+returns the path of a newly created Markdown file, or a folder containing the Markdown and an
+`attachments/` directory when the page references attachments. Existing destination names are
+never overwritten; numeric suffixes distinguish exports. The destination must be outside the vault.
+The page file is copied unchanged when it has no attachments. For attachment exports, only attachment
+destinations in the copied Markdown are rewritten.
+
+`page_markdown(page_id: String) -> Result<String, VaultError>` returns the stored Markdown body
+without its frontmatter block. Both methods refuse unknown, trashed and folder-only pages with
+`PageNotFound`; filesystem errors return `Io`. They do not write to the vault.
+
+### Tags, tasks and favorites
+
+Four reads on `VaultHandle`, pure over the index, no `Result`. The commands that change what they list are
+`page.setFavorite`, `page.setHideTasks` and `task.setChecked` of `execute` ([BRIDGE.md](BRIDGE.md), the command table).
+
+```rust
+impl VaultHandle {
+    pub fn tags(&self) -> Vec<FfiTag>;
+    pub fn pages_with_tag(&self, tag: String) -> Vec<FfiPageRef>;
+    pub fn tasks(&self) -> Vec<FfiTask>;
+    pub fn favorites(&self) -> Vec<FfiPageRef>;
+}
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiTag { pub name: String, pub count: u32 }
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiPageRef {
+    pub id: String, pub title: String, pub icon: Option<String>, pub path: Vec<String>, pub updated_at: f64,
+}
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiTask {
+    pub page_id: String, pub page_title: String, pub page_icon: Option<String>, pub index: u32,
+    pub text: String, pub due: Option<String>, pub tags: Vec<String>, pub checked: bool,
+}
+```
+
+| Method (Swift) | Behaviour |
+|---|---|
+| `tags()` / `tags() -> [FfiTag]` | `core::tags::collect_tags` over the pages that are not trashed, not inside a trashed page, not archived and not inside an archived page. A page's tags are its `tags:` property and the `#tags` in its text, without duplicates. `count` is the number of such pages that carry exactly that tag, the count of the agent door's `list_tags`; a page tagged `project/garden` does not count for `project`. Tags that differ only in case are one tag, named by the first spelling met in path order. Sorted by name ignoring case. |
+| `pages_with_tag(tag)` / `pagesWithTag(tag:) -> [FfiPageRef]` | The pages carrying `tag` or a subtag of it (`tag_matches`: `project` finds `project/garden`, case ignored, `projects` does not match), most recently updated first, then by path. An unknown tag gives an empty list. |
+| `tasks()` / `tasks() -> [FfiTask]` | `core::tasks::collect_tasks`: the tasks of every page that is not trashed, archived or hiding its tasks (`hide_tasks` on it or an ancestor), page by page in the core's path order and in document order inside a page. `index` is the task's position in its page, the `index` of `task.setChecked`; `text` is the task's first paragraph as plain text, trimmed, without the selected due marker and date when present; `due` is that date as `YYYY-MM-DD` or `None` (FORMAT TASK-1–4). `tags` is the task's own `#tags` followed by the page's `tags:` property, without duplicates, `[]` when there are none (FORMAT TASK-5); the `#tags` of other tasks on the page are not included, and `text` keeps the task's own tags. `page_title` is the display title. A task inside a table cell is listed and counted in the index, and `task.setChecked` refuses it with `unsupported_task`. Pages the core holds no block tree for (over a limit) have no tasks here. |
+| `favorites()` / `favorites() -> [FfiPageRef]` | The starred pages (`favorite:` holds a valid key, FORMAT FAV-1) that are not in the trash nor inside a trashed page, in favorite order: key in byte order, equal keys by `id` (FAV-2). |
+
+`FfiPageRef.path` is the titles of the ancestors, the top-level page first, the page itself excluded, as
+`FfiSearchHit.path` (and not the vault-relative file path of `FfiPageNode.path`). `updated_at` is milliseconds since
+the epoch, the unit of `PageMeta::updated_at`. Swift names: `FfiTag { name: String, count: UInt32 }`,
+`FfiPageRef { id, title: String, icon: String?, path: [String], updatedAt: Double }`,
+`FfiTask { pageId, pageTitle: String, pageIcon: String?, index: UInt32, text: String, due: String?, tags: [String],
+checked: Bool }`.
+
+`VaultHandle.execute` and `bases`: a command's page absent from `bases` is written against the file's current
+revision; see [BRIDGE.md](BRIDGE.md) under `Command`.
+
+### Trash
+
+One read on `VaultHandle`, pure over the index and the journal, no `Result`. What acts on the trash is `execute`:
+`page.trash`, `page.restore`, `page.deleteForever` and `trash.empty` ([BRIDGE.md](BRIDGE.md), the command table).
+
+```rust
+impl VaultHandle {
+    pub fn trash(&self) -> Vec<FfiTrashedPage>;
+}
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiTrashedPage {
+    pub id: String, pub title: String, pub icon: Option<String>, pub path: String,
+    pub trashed_at: f64, pub restore_to: Option<String>,
+}
+```
+
+`trash()` / `trash() -> [FfiTrashedPage]` lists the pages directly in `.trash/` (the pages that were trashed
+themselves; what went with one is restored and deleted with it), newest first, equal times by path. `title` is the
+display title, `path` the path in `.trash/`, `trashed_at` milliseconds since the epoch: the commit time of the journaled
+move into the trash while the journal has it (seven days), else the file's modification time. `restore_to` is the
+display title of the parent a restore would put the page under, `nil` for the top level, which is also what a page with
+no journal record gets. Swift: `FfiTrashedPage { id, title: String, icon: String?, path: String, trashedAt: Double,
+restoreTo: String? }`. The change events of these commands name the pages whose paths changed in `changed` and the
+pages that are gone (`page.deleteForever`, `trash.empty`) in `removed`.
+
+### Move and copy
+
+No new method: `page.move` and `page.duplicate` run through `VaultHandle.execute` ([BRIDGE.md](BRIDGE.md), the command
+table), one `Vault` call under the vault lock each, in order with the other commands of the batch. The sidebar's
+Move To… sends `{"type":"page.move","id":…,"parentId":…|null}` (an optional `index`) and Duplicate sends
+`{"type":"page.duplicate","id":…,"newId":…,"now":…}` with an id the host generated as for `page.create`, both with
+`"bases": {}`. A later command of the same batch may name the copy (`newId`) or the moved page.
+
+`commandResult.writePaths` has the vault-relative path of every page the command wrote: the moved page's new path and
+the pages whose links were rewritten, or the path of every copy (the pages of a copy are created, and the pages that
+now resolve to a copy are rewritten). `revisions` has the revision of each of those pages; for a copy it is where the
+ids the vault drew for the subpages appear. A refusal is `ok: false` with `failedIndex` and the message in `error`;
+nothing of that command has happened. The change event's `changed` names the page, everything below it (their paths
+changed, or they are new) and the pages written. Both calls scan the vault again under the lock, as `rename` and
+`reorder` do.
+
+### Repeating templates
+
+No new method: `templates.runDue` runs through `VaultHandle.execute` ([BRIDGE.md](BRIDGE.md), the command table) with
+`"bases": {}`. The shell sends `{"type":"execute","commandId":…,"commands":[{"type":"templates.runDue",
+"today":"YYYY-MM-DD","now":…,"tzOffsetMinutes":…}],"bases":{}}` with the local day of the device. The command names no
+page, so no entry of `bases` is read for it. The vault draws the ids of the pages it makes (`Vault::next_page_id`,
+public for this) and takes the lock for each copy, as `page.createFromTemplate` does; a copy writes its subpages before
+the page that carries the marker (`CopyTarget::Into`).
+
+`commandResult` has one more member for a batch that holds the command: `repeat`, absent for every other batch, else
+`{"made":[…],"recorded":[…],"skipped":[…],"failed":[…],"repeatOrphans":[…]}` as BRIDGE.md describes it. It is present
+when a step fails too (`ok: false`, `error` the first failed step), so a caller sees what was made before the failure;
+a refusal of the command itself (`invalid_date`) has no `repeat`. `writePaths` and `revisions` have the made pages and
+the template, which `repeat-last` was written on; the change event's `changed` names them and everything below the
+made pages.
+
+### Version history and the agent inbox
+
+Five methods on `VaultHandle`. The reads take the vault lock and write nothing; the two writes are coordinated writes
+with writer `app`, and each publishes a `Coordinated` change event whose `changed` is the page.
+
+```rust
+impl VaultHandle {
+    pub fn page_versions(&self, page_id: String) -> Result<Vec<FfiVersion>, VaultError>;
+    pub fn page_diff(&self, page_id: String, from_revision: Option<String>, to_revision: Option<String>)
+        -> Result<FfiPageDiff, VaultError>;
+    pub fn restore_version(&self, page_id: String, revision: String) -> Result<String, VaultError>;
+    pub fn revert_change(&self, page_id: String, old_revision: Option<String>, new_revision: String)
+        -> Result<FfiRevertOutcome, VaultError>;
+    pub fn agent_changes(&self, since_ms: u64) -> Vec<FfiAgentChange>;
+}
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiVersion {
+    pub revision: String, pub t_ms: u64, pub writer: String, pub source: FfiVersionSource, pub kind: String,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiVersionSource { Current, Change, Snapshot }
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiPageDiff { pub frontmatter: Vec<FfiKeyChange>, pub hunks: Vec<FfiHunk>, pub identical: bool }
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiKeyChange { pub key: String, pub old: Option<String>, pub new: Option<String> }
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiHunk { pub old_start: u32, pub new_start: u32, pub lines: Vec<FfiDiffLine> }
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiDiffLine { pub kind: FfiDiffKind, pub text: String, pub changed: Vec<FfiRange> }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiDiffKind { Context, Added, Removed }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiRange { pub start: u32, pub end: u32 }
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiRevertOutcome { pub revision: String, pub against: String }
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAgentChange {
+    pub page_id: String, pub title: String, pub path: String, pub t_ms: u64,
+    pub writer: String, pub kind: String, pub old_revision: Option<String>, pub new_revision: Option<String>,
+}
+```
+
+| Method (Rust / Swift) | Behaviour |
+|---|---|
+| `page_versions` / `pageVersions(pageId:)` | The versions of the page whose bytes can be read, the file now first (`source: Current`), then the others newest first by `t_ms`. Sources: the journal's committed changes of the page's path (and of the paths it had before a move the journal records) whose new revision the base store still holds (`Change`, 30 days of base store inside the journal's 7 days); the page's history snapshots (`Snapshot`). One entry per revision: the file now, else the newest journal line, else the snapshot. `writer` is the journal's, empty for a snapshot or a file written directly; `kind` is `applied`, `merged`, `created`, `snapshot`, or `direct` (the file now, unknown to the journal). A snapshot's `t_ms` is when it was replaced. `PageNotFound` for an unknown page or a folder-only page. |
+| `page_diff` / `pageDiff(pageId:from:to:)` | The difference from `from_revision` to `to_revision`. `from_revision == None` is an empty file (a page an agent created: every line is added); `to_revision == None` is the file now. Either revision is any version `page_versions` lists, or a revision the base store holds. `frontmatter` is the keys whose value text differs (`old == nil`: added, `new == nil`: removed), in the old file's key order and then the added keys; a frontmatter whose keys cannot be split is one entry with key `frontmatter`. `hunks` is the body as a line diff with three lines of context, line numbers 1-based within the body; a modified line pair carries `changed` ranges in UTF-16 offsets of its `text`, a wholly added or removed line none. Line endings and a byte-order mark are not compared, so a difference only in them is `identical`. A revision that is stored nowhere is `PageNotFound { page_id }`. |
+| `restore_version` / `restoreVersion(pageId:revision:)` | Writes the bytes of `revision` as the page's whole file, built on the file's current revision, snapshotting what it replaces. Returns the new revision. A revision whose bytes are gone, a read-only page, or a failed write is `WriteRefused { message }`; an unknown page is `PageNotFound`. The restore is itself a version. |
+| `revert_change` / `revertChange(pageId:old:new:)` | Undoes the change `old_revision` → `new_revision` on the file as it is now, with a three-way merge whose base is `new_revision`, ours the file now and theirs `old_revision`: edits made after the change stay. Returns an `FfiRevertOutcome`: `revision` is the file's revision after the revert, and `against` is the revision of the file the revert was built on, read under the vault lock (when another process wrote before the revert landed, the file it found then); undoing the revert is `revert_change(against, revision)`. `old_revision == None` (the change created the page) is refused with a message that says to trash the page; an edit since in the same place is refused with a message that quotes the conflicting text, and no conflict copy is written. Every refusal is `WriteRefused { message }` and changes nothing. |
+| `agent_changes` / `agentChanges(since:)` | Journal commits at or after `since_ms` whose writer is not `app`, of kind `applied`, `merged` or `created` (not a conflict copy, a deletion, or the `created` half of a move), for a path that is a page in the index now, newest first. A creation has `old_revision == nil`. The journal keeps 7 days, so nothing older appears. `title` is the page's display title now; a page that has since moved is not listed. |
+
+Swift: `FfiRevertOutcome { revision, against: String }`.
+
+### Hub sync
+
+`VaultHandle` has six sync methods; the records are in `crates/ffi/src/hub_sync.rs`.
+
+| Method | Does |
+|---|---|
+| `sync_configure(hub_url, device_name)` | Writes `<state>/sync/hub.json`. The URL must be HTTPS, or `http://127.0.0.1[:port]`, and the device name must not be empty; a refused URL or name writes nothing and is `InvalidArgument`. The token is not stored here. |
+| `sync_config() -> FfiHubConfig?` | The stored hub `url` and `device` name, or `None` before `sync_configure`, so the app keeps them in one place. Throws `Io` when the file cannot be read. |
+| `sync_now(token) -> FfiSyncReport` | Runs one `basa_sync::cycle` on this handle's vault with `token`. Blocking: call it off the main thread. The vault mutex is held only to copy the index and for each adopt write, never across network I/O. |
+| `sync_status() -> FfiSyncReport?` | The last report of this handle, from memory; `None` before the first `sync_now`. |
+| `sync_hold() -> FfiSyncHold?` | The sync hold from `<state>/sync/hold.json`, without a cycle or a request; `None` when sync is not held. |
+| `sync_release(holder, taken_ms) -> FfiSyncHold?` | The person's release of the hold the app showed: removed, expired or not, only while it is still that hold (same holder and `taken_ms`, compared under the cycle lock), and returned. A hold another writer took since stays, and the call is `WriteRefused`; `None` when nothing holds sync. Waits up to 10 s for a running cycle (`WriteRefused` after that), so call it off the main thread. |
+
+`FfiSyncReport` has `finished_ms`, `device`, `complete` (every item of the hub's manifest was processed), `pushed` and
+`adopted` (each an `FfiSyncCounts { puts, moves, deletes }`), `conflicts` (`FfiSyncConflict { path, conflict_file? }`,
+the copy as a vault-relative path), `rejected` (`FfiSyncRejected { path, code?, message? }`), `deferred`
+(`FfiSyncDeferred { path, reason }`: items left for the next cycle), `excluded` (`FfiSyncExcluded { item, reason }`:
+key collisions, incomplete folders), `incomplete_local` and `incomplete_hub` (folders that could not be read
+completely on each side), `warnings`, `errors`, and `held`: the `FfiSyncHold { holder, reason, taken_ms, expires_ms,
+expired }` that stopped the cycle before it walked or sent anything. A cycle that stopped is a report with `errors`, not
+an FFI error; an FFI error means the call could not start (no hub configured, an empty token or an unusable hub
+address).
+
+**Events.** The core's sync writes update the index themselves, so the watcher reports nothing for them. `sync_now`
+compares the index (id → path and file modification time) before and after the cycle and publishes one change event
+with origin `Sync` for what differs, through the same listener as every other change; an idle cycle publishes nothing.
+The files other than pages that the cycle adopted (the index does not track them) are named in the event's `files`,
+taken from the cycle's own outcome, because the in-process write does not reliably reach the watcher. A page can be
+adopted in one cycle and a file it links in a later one; the later event is then the one that names the file. The
+watcher's batches publish `files` as well: a batch that holds only such files is an event with empty `changed` and
+`removed`.
+
+`VaultHandle::open_in(path, state_root)` (Swift `VaultHandle.openIn(path:stateRoot:)`) is `open` with the vault's
+index state under `state_root` instead of the usual state directory; the template picker uses it to preview a starter
+without touching the user's state.

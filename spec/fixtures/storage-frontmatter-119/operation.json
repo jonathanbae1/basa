@@ -1,0 +1,11 @@
+{
+  "test": "keeps a value the column can not hold instead of dropping it",
+  "commands": [
+    {
+      "type": "page.rename",
+      "id": "id14",
+      "title": "Call mum",
+      "now": 3
+    }
+  ]
+}

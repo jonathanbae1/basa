@@ -1,0 +1,205 @@
+## replace comment-after-colon empty value
+  in : "---\na: # about a\nb: 1\n---\n"
+  set: {"a":"x"}
+  out: "---\na: x\nb: 1\n---\n"
+  whole=false
+## replace empty value w/ comment lines under
+  in : "---\na:\n  # under a\nb: 1\n---\n"
+  set: {"a":"x"}
+  out: "---\na: x\nb: 1\n---\n"
+  whole=false
+## replace empty value w/ comment under, to list
+  in : "---\na:\n  # under a\nb: 1\n---\n"
+  set: {"a":["x","y"]}
+  out: "---\na:\n  - x\n  - y\nb: 1\n---\n"
+  whole=false
+## replace list having comments
+  in : "---\na:\n  # c\n  - x # t\n  - y\nb: 1\n---\n"
+  set: {"a":["z"]}
+  out: "---\na:\n  - z\nb: 1\n---\n"
+  whole=false
+## replace map value
+  in : "---\na:\n  k: 1\n  j: 2\nb: 1\n---\n"
+  set: {"a":{"k":9}}
+  out: "---\na:\n  k: 9\nb: 1\n---\n"
+  whole=false
+## replace scalar with map
+  in : "---\na: x # c\nb: 1\n---\n"
+  set: {"a":{"k":9}}
+  out: "---\na:\n  k: 9\nb: 1\n---\n"
+  whole=false
+## replace flow map with scalar
+  in : "---\na: {k: 1} # c\nb: 1\n---\n"
+  set: {"a":"s"}
+  out: "---\na: s\nb: 1\n---\n"
+  whole=false
+## replace multi-line flow list
+  in : "---\na: [x,\n  y]\nb: 1\n---\n"
+  set: {"a":["q"]}
+  out: "---\na:\n  - q\nb: 1\n---\n"
+  whole=false
+## replace multiline plain
+  in : "---\na: x\n  y # nope\nb: 1\n---\n"
+  set: {"a":"q"}
+  out: "---\na: q # nope\nb: 1\n---\n"
+  whole=false
+## replace multiline double-quoted
+  in : "---\na: \"x\n  y\" # c\nb: 1\n---\n"
+  set: {"a":"q"}
+  out: "---\na: \"q\" # c\nb: 1\n---\n"
+  whole=false
+## replace plain with empty string
+  in : "---\na: x\nb: 1\n---\n"
+  set: {"a":""}
+  out: "---\na: \"\"\nb: 1\n---\n"
+  whole=false
+## replace with null is removal (covered); replace with empty list
+  in : "---\na: x\nb: 1\n---\n"
+  set: {"a":[]}
+  out: "---\na: []\nb: 1\n---\n"
+  whole=false
+## replace with empty map
+  in : "---\na: x\nb: 1\n---\n"
+  set: {"a":{}}
+  out: "---\na: {}\nb: 1\n---\n"
+  whole=false
+## replace double-quoted with number
+  in : "---\na: \"x\"\n---\n"
+  set: {"a":5}
+  out: "---\na: 5\n---\n"
+  whole=false
+## replace number with string
+  in : "---\na: 5\n---\n"
+  set: {"a":"five"}
+  out: "---\na: five\n---\n"
+  whole=false
+## replace number with digit string
+  in : "---\na: 5\n---\n"
+  set: {"a":"6"}
+  out: "---\na: \"6\"\n---\n"
+  whole=false
+## replace plain str with digit string
+  in : "---\na: x\n---\n"
+  set: {"a":"6"}
+  out: "---\na: \"6\"\n---\n"
+  whole=false
+## replace double-quoted w digit string
+  in : "---\na: \"x\"\n---\n"
+  set: {"a":"6"}
+  out: "---\na: \"6\"\n---\n"
+  whole=false
+## replace single-quoted w digit string
+  in : "---\na: 'x'\n---\n"
+  set: {"a":"6"}
+  out: "---\na: '6'\n---\n"
+  whole=false
+## replace plain with bool
+  in : "---\na: x\n---\n"
+  set: {"a":true}
+  out: "---\na: true\n---\n"
+  whole=false
+## replace bool with str true
+  in : "---\na: true\n---\n"
+  set: {"a":"true"}
+  out: "---\na: \"true\"\n---\n"
+  whole=false
+## replace quoted by needs-quote plain
+  in : "---\na: x\n---\n"
+  set: {"a":"- x"}
+  out: "---\na: \"- x\"\n---\n"
+  whole=false
+## replace literal block scalar value declined
+  in : "---\na: |\n  l1\n  l2\n---\n"
+  set: {"a":"l1\nl2\n"}
+  out: "---\na: |\n  l1\n  l2\n---\n"
+  whole=false
+## replace literal block same value is unchanged
+  in : "---\na: |\n  l1\n  l2\n---\n"
+  set: {"a":"l1\nl2\n"}
+  out: "---\na: |\n  l1\n  l2\n---\n"
+  whole=false
+## replace folded block
+  in : "---\na: >\n  l1\n  l2\nb: 1\n---\n"
+  set: {"a":"z"}
+  out: "---\na: z\nb: 1\n---\n"
+  whole=true
+## replace plain with literal-needing text w/ comment
+  in : "---\na: x # c\n---\n"
+  set: {"a":"l1\nl2\n"}
+  out: "---\na: | # c\n  l1\n  l2\n---\n"
+  whole=false
+## replace plain with text ending nl
+  in : "---\na: x\nb: 1\n---\n"
+  set: {"a":"l1\n"}
+  out: "---\na: |\n  l1\nb: 1\n---\n"
+  whole=false
+## replace key whose value on next line
+  in : "---\na:\n  x\nb: 1\n---\n"
+  set: {"a":"z"}
+  out: "---\na:\n  z\nb: 1\n---\n"
+  whole=false
+## replace quoted value on next line
+  in : "---\na:\n  \"x\"\nb: 1\n---\n"
+  set: {"a":"z"}
+  out: "---\na:\n  \"z\"\nb: 1\n---\n"
+  whole=false
+## replace plain with tab-after-colon
+  in : "---\na:\tx\nb: 1\n---\n"
+  set: {"a":"z"}
+  out: "---\na:\tz\nb: 1\n---\n"
+  whole=false
+## replace with many spaces after colon
+  in : "---\na:     x\nb: 1\n---\n"
+  set: {"a":"z"}
+  out: "---\na:     z\nb: 1\n---\n"
+  whole=false
+## replace one of two keys same line? n/a flow
+  in : "---\na: 1\nb: 2\n---\n"
+  set: {"a":2,"b":1}
+  out: "---\na: 2\nb: 1\n---\n"
+  whole=false
+## replace null value (explicit null)
+  in : "---\na: null\nb: 1\n---\n"
+  set: {"a":"x"}
+  out: "---\na: x\nb: 1\n---\n"
+  whole=false
+## replace ~ value
+  in : "---\na: ~\nb: 1\n---\n"
+  set: {"a":"x"}
+  out: "---\na: x\nb: 1\n---\n"
+  whole=false
+## replace plain null-ish with comment
+  in : "---\na: ~ # c\nb: 1\n---\n"
+  set: {"a":"x"}
+  out: "---\na: x\nb: 1\n---\n"
+  whole=false
+## replace empty-string quoted with comment
+  in : "---\na: \"\" # c\n---\n"
+  set: {"a":"x"}
+  out: "---\na: x\n---\n"
+  whole=false
+## replace value last entry no trailing nl in yaml
+  in : "---\na: 1\n---"
+  set: {"a":2}
+  out: "---\na: 2\n---"
+  whole=false
+## replace plain string w/ unicode
+  in : "---\na: x\n---\n"
+  set: {"a":"한글 é 🙂"}
+  out: "---\na: 한글 é 🙂\n---\n"
+  whole=false
+## replace url
+  in : "---\nu: http://x\n---\n"
+  set: {"u":"https://example.com/a?b=c#d"}
+  out: "---\nu: https://example.com/a?b=c#d\n---\n"
+  whole=false
+## replace date
+  in : "---\nd: 2026-01-02\n---\n"
+  set: {"d":"2026-02-03"}
+  out: "---\nd: 2026-02-03\n---\n"
+  whole=false
+## replace date quoted
+  in : "---\nd: \"2026-01-02\"\n---\n"
+  set: {"d":"2026-02-03"}
+  out: "---\nd: \"2026-02-03\"\n---\n"
+  whole=false

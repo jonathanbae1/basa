@@ -1,0 +1,98 @@
+// @vitest-environment happy-dom
+// Bridge v1 message and read-only session coverage.
+import { describe, expect, it } from 'vitest';
+import { onFilesChanged } from '../host/attachments';
+import { EditorBridge } from './bridge';
+import { KeystrokeMeter } from './metrics';
+import { makeKit } from './testkit';
+
+describe('bridge v1', () => {
+  it('delivers icon picker requests only for the loaded editable page', () => {
+    const bridge = new EditorBridge({ post: () => {}, request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    const received: string[] = [];
+    const listener = (event: Event) => received.push((event as CustomEvent<string>).detail);
+    window.addEventListener('basa:openIconPicker', listener);
+    bridge.receive({ type: 'loadPage', pageId: 'p', revision: 'rev', doc: { type: 'doc', content: [] }, readOnly: false, generation: 1 });
+    bridge.receive({ type: 'openIconPicker', pageId: 'other' });
+    bridge.receive({ type: 'openIconPicker', pageId: 'p' });
+    expect(received).toEqual(['p']);
+    window.removeEventListener('basa:openIconPicker', listener);
+  });
+
+  it('tells the blocks that name a file which files other than pages arrived, and ignores a malformed list', () => {
+    const bridge = new EditorBridge({ post: () => {}, request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    const named: string[][] = [];
+    const off = onFilesChanged((paths) => named.push([...paths]));
+    bridge.receive({ type: 'filesChanged', paths: ['attachments/d.html', 7, 'a.png'] });
+    bridge.receive({ type: 'filesChanged', paths: 'attachments/d.html' });
+    bridge.receive({ type: 'filesChanged' });
+    off();
+    bridge.receive({ type: 'filesChanged', paths: ['x'] });
+    expect(named).toEqual([['attachments/d.html', 'a.png']]);
+  });
+
+  it('loads decoded documents and rejects the old Markdown and numeric revision shapes', () => {
+    const messages: Record<string, unknown>[] = [];
+    const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    const doc = { type: 'doc', content: [{ type: 'paragraph' }] };
+    bridge.receive({ type: 'loadPage', pageId: 'p', revision: 'abc', doc, readOnly: true, readOnlyReason: 'restricted', generation: 1 });
+    expect(bridge.snapshot()).toMatchObject({ pageId: 'p', revision: 'abc', doc, readOnly: true, readOnlyReason: 'restricted' });
+    bridge.receive({ type: 'loadPage', pageId: 'p', revision: 1, markdown: 'old' });
+    expect(bridge.snapshot()?.revision).toBe('abc');
+    expect(messages.at(-1)).toMatchObject({ type: 'log', level: 'error' });
+    bridge.receive({ type: 'loadPage', pageId: 'p', revision: 'def', doc, readOnly: false, generation: 2 });
+    expect(bridge.snapshot()).toMatchObject({ revision: 'def', readOnly: false, readOnlyReason: undefined });
+  });
+
+  it('carries the host’s mark of a page it just made, and decides it again for every other page', () => {
+    const messages: Record<string, unknown>[] = [];
+    const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    const doc = { type: 'doc', content: [{ type: 'paragraph' }] };
+    const load = (pageId: string, extra: Record<string, unknown> = {}) =>
+      bridge.receive({ type: 'loadPage', pageId, revision: 'rev', doc, readOnly: false, generation: 1, ...extra });
+    load('new', { fresh: true });
+    expect(bridge.snapshot()?.fresh).toBe(true);
+    // a reload of the open page (the host's, after a template filled it) is no longer the page it just made
+    load('new');
+    expect(bridge.snapshot()?.fresh).toBeUndefined();
+    // control: the host that says so again has the mark back
+    load('new', { fresh: true });
+    expect(bridge.snapshot()?.fresh).toBe(true);
+    // another page has the mark of its own: none, until the host says so
+    load('old');
+    expect(bridge.snapshot()?.fresh).toBeUndefined();
+    load('new', { fresh: false });
+    expect(bridge.snapshot()?.fresh).toBeUndefined();
+    // the mark is a boolean
+    load('other', { fresh: 'yes' });
+    expect(bridge.snapshot()?.pageId).toBe('new');
+    expect(messages.at(-1)).toMatchObject({ type: 'log', level: 'error' });
+  });
+
+  it('forwards navigation including local calendar dates', () => {
+    const messages: Record<string, unknown>[] = [];
+    const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    bridge.host.openPage('p', 'word', '^anchor');
+    bridge.host.openTag('notes');
+    bridge.host.openToday(new Date(2024, 0, 2, 23, 30));
+    expect(messages).toEqual([
+      { type: 'openPage', pageId: 'p', find: 'word', anchor: '^anchor' },
+      { type: 'openTag', tag: 'notes' },
+      { type: 'openToday', date: '2024-01-02' },
+    ]);
+  });
+
+  it('blocks read-only writes and does not acknowledge success without a revision', () => {
+    const kit = makeKit('Hello');
+    kit.editor.commands.insertContent('!');
+    const id = kit.session.commit()!;
+    kit.session.ack({ type: 'ack', requestId: id, ok: true });
+    expect(kit.session.isDirty(kit.editor.state)).toBe(true);
+    expect(kit.session.baseRevision).toBe('r1');
+    expect(kit.session.lastError).toBe('bad_ack: successful ack missing string revision');
+    kit.reload('Hello!', 'r2', 2, { readOnly: true });
+    expect(kit.session.commit()).toBeNull();
+    expect(kit.writes).toHaveLength(1);
+    kit.editor.destroy();
+  });
+});

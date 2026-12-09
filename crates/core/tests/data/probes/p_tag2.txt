@@ -1,0 +1,8 @@
+ascii max ok = 100
+hangul(BMP, 3 bytes) max ok = 100
+astral (4 bytes, 2 UTF-16 units) max ok = 100
+with slash total max ok = 100
+with # prefix, body chars max ok = 100
+with spaces, body chars max ok = 100
+digits-only never ok: 0
+dashes+1 total max ok = 100

@@ -1,0 +1,13 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "image",
+      "attrs": {
+        "fileId": null,
+        "src": "https://example.org/logo.png",
+        "alt": "logo"
+      }
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+// The web view's side of bridge v1 (spec/BRIDGE.md).
+//
+//   JS -> host: window.webkit.messageHandlers.basa.postMessage(msg), or the console when there is no
+//               host (a plain browser), so the bundle can be opened and tested without the Swift shell.
+//   host -> JS: window.basa.receive(msg). It exists as soon as the bundle's script has run, so the host
+//               may call it from didFinish. `ready` follows the first loadPage, not the page load.
+import type { Editor } from '@tiptap/core';
+import { commitBeforeFlush } from '../app/editor/commits';
+import { setEmbedTransport } from '../app/editor/HtmlEmbed';
+import { debugState, recordDebugToast, registerDebugHandlers, setDebugTestMode } from './debug';
+import { Dispatch } from './dispatch';
+import type { DocNode, PageId } from '../core/model';
+import { notifyFilesChanged } from '../host/attachments';
+import { BridgeHost } from '../host/bridgeHost';
+import { hostContext } from '../host/hostContext';
+import type { Transport } from '../host/bridgeHost';
+import { setHost } from '../host/EditorHost';
+import { applyMirror, getMirror } from '../host/mirror';
+import type { MirrorPage } from '../host/mirror';
+import { afterNextRender, KeystrokeMeter } from './metrics';
+import { PageSession } from './pageSession';
+import type { SessionOutput } from './pageSession';
+import type { AckMessage, FlushReply, PageLoad, PatchMessage, PatchReply, Revision, ViewState } from './protocol';
+import { cancelViewFollow, parseViewState, readViewState, restoreViewState, scrollToTop } from './viewState';
+import { FormatBar } from '../touch/formatBar';
+
+export interface LoadedPage {
+  pageId: PageId;
+  revision: Revision;
+  doc: DocNode;
+  readOnly: boolean;
+  readOnlyReason?: string;
+  conflictCopies?: string[];
+  // the host just made this page (New page) and nothing was written to it: the shell offers its templates
+  fresh?: boolean;
+  session: PageSession;
+}
+
+declare global {
+  interface Window {
+    basa?: { receive(message: unknown): unknown };
+    webkit?: { messageHandlers?: { basa?: { postMessage(message: unknown): unknown } } };
+  }
+}
+
+export function createTransport(): Transport {
+  const handler = window.webkit?.messageHandlers?.basa;
+  if (handler)
+    return {
+      request: (message) => Promise.resolve(handler.postMessage(message)),
+      post: (message) => {
+        // WKScriptMessageHandlerWithReply answers with a promise, nothing here waits for it
+        Promise.resolve(handler.postMessage(message)).catch(() => {});
+      },
+    };
+  return { post: (message) => console.info('[basa -> host]', JSON.stringify(message)), request: () => Promise.reject(new Error('No host bridge')) };
+}
+
+
+export class EditorBridge {
+  readonly host: BridgeHost;
+  private page: LoadedPage | null = null;
+  readonly dispatch = new Dispatch((type) => this.host.log('warn', `unknown host message ${type}`));
+  private editor: Editor | null = null;
+  private readyPosted = false;
+  // where the page being loaded opens, taken by `filled`; null opens it at its top
+  private pendingView: ViewState | null = null;
+  // the page the editor has been filled with: only then are scroller and selection those of the page
+  private filledPageId: string | null = null;
+  private readonly listeners = new Set<() => void>();
+  // the iPhone's bar above the keyboard, off until the host sends `formatBar`
+  private readonly formatBar: FormatBar;
+
+  constructor(
+    private readonly transport: Transport,
+    private readonly meter: KeystrokeMeter,
+    private readonly nowMs: () => number = () => performance.now(),
+  ) {
+    this.host = new BridgeHost(hostContext(transport, this.dispatch), () => this.page?.pageId ?? null);
+    setHost(this.host);
+    // The host enables the test-only debug handlers with debugEnable.
+    setEmbedTransport(transport);
+    this.host.ctx.toastTaps.add(recordDebugToast);
+    registerDebugHandlers(this.dispatch, () => this.editor);
+    this.dispatch.register('debugEnable', () => setDebugTestMode(true));
+    this.formatBar = new FormatBar((state) => this.transport.post({ ...state }));
+    this.dispatch.register('formatBar', (m) => this.formatBar.enable(m.enabled === true));
+    this.dispatch.register('format', (m) => this.formatBar.run(m));
+    this.dispatch.register('loadPage', (m) => this.loadPage(m));
+    this.dispatch.register('openIconPicker', (m) => {
+      if (typeof m.pageId !== 'string') throw new Error('openIconPicker needs pageId');
+      if (this.page?.pageId === m.pageId && !this.page.readOnly)
+        window.dispatchEvent(new CustomEvent('basa:openIconPicker', { detail: m.pageId }));
+    });
+    this.dispatch.register('patch', (m) => this.patch(m as unknown as PatchMessage));
+    this.dispatch.register('flush', (m) => this.flush(m.pageId));
+    this.dispatch.register('filesChanged', (m) => {
+      if (Array.isArray(m.paths)) notifyFilesChanged(m.paths.filter((path): path is string => typeof path === 'string'));
+    });
+    this.dispatch.register('mirror', (m) => applyMirror(m.pages as MirrorPage[]));
+    this.dispatch.register('ack', (m) => this.ack(m as unknown as AckMessage));
+    this.dispatch.register('getMetrics', () => { const report = this.meter.report(); this.transport.post({ type: 'metrics', keystroke: report.primary, keystrokeDetail: report }); });
+    this.dispatch.register('resetMetrics', () => this.meter.reset());
+    this.dispatch.register('debugState', () => this.transport.post(debugState(this.editor, this.page)));
+  }
+
+  // ---- what the shell renders ----
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  snapshot = (): LoadedPage | null => this.page;
+
+  private changed(): void {
+    for (const listener of this.listeners) listener();
+  }
+
+  // ---- host -> JS ----
+  receive(message: unknown): unknown {
+    try {
+      if (typeof message !== 'object' || message === null || typeof (message as { type?: unknown }).type !== 'string')
+        throw new Error('a host message needs a string type');
+      const typed = message as { type: string } & Record<string, unknown>;
+      return this.dispatch.dispatch(typed);
+    } catch (error) {
+      this.host.log('error', `host message failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  private loadPage(message: Record<string, unknown>): void {
+    const { pageId, revision, doc, readOnly, readOnlyReason, conflictCopies, generation, restore, fresh, focus } = message;
+    if (typeof pageId !== 'string' || typeof revision !== 'string' ||
+        typeof doc !== 'object' || doc === null || Array.isArray(doc) ||
+        !('type' in doc) || doc.type !== 'doc' || typeof readOnly !== 'boolean' ||
+        (readOnlyReason !== undefined && typeof readOnlyReason !== 'string'))
+      throw new Error('loadPage needs pageId, revision, doc and readOnly');
+    // the generation comes from the host's vault-wide counter, the editor does not count loads (CP-1)
+    if (typeof generation !== 'number' || !Number.isInteger(generation) || generation < 0)
+      throw new Error('loadPage needs the generation of the host');
+    if (conflictCopies !== undefined && (!Array.isArray(conflictCopies) || conflictCopies.some((copy) => typeof copy !== 'string')))
+      throw new Error('loadPage conflictCopies is a list of file names');
+    if (fresh !== undefined && typeof fresh !== 'boolean') throw new Error('loadPage fresh is a boolean');
+    if (focus !== undefined && focus !== 'start') throw new Error('loadPage focus is "start"');
+    const view = restore === undefined ? null : parseViewState(restore);
+    if (restore !== undefined && !view) throw new Error('loadPage restore is a scrollTop and an optional selection');
+    const load: PageLoad = {
+      pageId, revision, doc: doc as DocNode, readOnly, generation,
+      ...(readOnlyReason === undefined ? {} : { readOnlyReason }),
+      ...(conflictCopies === undefined ? {} : { conflictCopies: conflictCopies as string[] }),
+      ...(fresh === true ? { fresh: true } : {}),
+    };
+    if (this.page?.pageId === pageId) {
+      // applied now, or when the composition in progress ends: SessionOutput.loaded then updates the snapshot
+      this.page.session.receiveLoad(load);
+      // a reload of the open page is not the host's new page any more: what filled it (a template) or changed it leaves
+      // nothing for "Start with a template" to offer
+      if (this.page.fresh && fresh !== true) {
+        const { fresh: _mark, ...rest } = this.page;
+        this.page = rest;
+        this.changed();
+      }
+      // the host asks for the caret at the start of the body (a template filled the page behind the editor)
+      if (focus === 'start') this.editor?.commands.focus('start');
+      return;
+    }
+    // another page: what the previous one had not saved is dropped (the host flushes before it switches). Only this
+    // load restores; a reload of the open page (above) keeps the reader where they are
+    this.page?.session.discard();
+    // the restore of the page being left must not pull the scroller back while the next one loads
+    cancelViewFollow();
+    this.page = { ...pageOf(load), session: new PageSession(load, this.sessionOutput()) };
+    this.pendingView = view;
+    this.changed();
+  }
+
+  private sessionOutput(): SessionOutput {
+    return {
+      post: (message) => this.transport.post({ ...message }),
+      request: (message) => this.transport.request({ ...message }),
+      log: (level, text) => this.host.log(level, text),
+      loaded: (session) => {
+        const page = this.page;
+        if (!page || page.session !== session) return;
+        // the session decides whether the page is read-only: a doc the schema could not take as it was is forced to it
+        this.page = { ...page, ...pageOf(session.currentLoad), readOnly: session.readOnly, session };
+        this.changed();
+      },
+    };
+  }
+
+  private ack(message: AckMessage): void {
+    if (this.page) this.page.session.ack(message);
+    else this.host.log('warn', `ack for unknown write ${String(message.requestId)}, no page is loaded`);
+  }
+
+  private patch(message: PatchMessage): PatchReply {
+    return this.page ? this.page.session.patch(message) : { applied: false, reason: 'stale' };
+  }
+
+  private flush(pageId: unknown): FlushReply {
+    // what is typed but not yet committed elsewhere (the page title's rename) is posted first, so the host's
+    // leave sees its `execute` before this reply and waits for the batch
+    commitBeforeFlush();
+    if (this.page && typeof pageId === 'string') {
+      const reply = this.page.session.flush(pageId);
+      const view = this.filledPageId === pageId ? readViewState(this.editor) : null;
+      return view ? { ...reply, view } : reply;
+    }
+    return { requestId: null, dirty: false };
+  }
+
+  // the editor holds the loaded page and is in the document: put the reader where the page opens, tell the host the
+  // page is drawn, and post `ready` once, after the first frame has rendered
+  filled = (editor: Editor): void => {
+    this.editor = editor;
+    this.formatBar.attach(editor);
+    const pageId = this.page?.pageId;
+    this.filledPageId = pageId ?? null;
+    const restore = this.pendingView;
+    this.pendingView = null;
+    if (restore) {
+      // Back or Forward: the page comes back where it was left, selection and scroll before the first paint of it
+      restoreViewState(editor, restore);
+    } else {
+      scrollToTop();
+      // the page stays at its top, where the title and properties are; only the caret goes to the first block. a
+      // database page keeps it out of the body: that is one line above the views, and a caret there would show its
+      // placeholder over a table that is the page's point
+      if (getMirror().pages[pageId ?? '']?.kind !== 'database')
+        editor.commands.focus('start', { scrollIntoView: false });
+    }
+    // a slide of the host that covers the page switch ends once the page is drawn where the reader will see it
+    if (pageId !== undefined) afterNextRender(() => this.transport.post({ type: 'pageRendered', pageId }));
+    if (this.readyPosted) return;
+    this.readyPosted = true;
+    afterNextRender(() => this.transport.post({ type: 'ready', editableAtMs: this.nowMs() }));
+  };
+
+  // Return in the page title moves on to the start of the body
+  focusStart = (): void => {
+    this.editor?.commands.focus('start');
+  };
+
+
+}
+
+function pageOf(load: PageLoad): Omit<LoadedPage, 'session'> {
+  return {
+    pageId: load.pageId,
+    revision: load.revision,
+    doc: load.doc,
+    readOnly: load.readOnly,
+    readOnlyReason: load.readOnlyReason,
+    ...(load.conflictCopies ? { conflictCopies: load.conflictCopies } : {}),
+    ...(load.fresh ? { fresh: true } : {}),
+  };
+}

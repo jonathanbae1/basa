@@ -1,0 +1,141 @@
+## title 1 ascii
+    title=Some("x"; chars=1 utf16=1) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 499 ascii
+    title=Some("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[499 chars]"; chars=499 utf16=499) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 500 ascii
+    title=Some("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[500 chars]"; chars=500 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 501 ascii
+    title=Some("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[500 chars]"; chars=500 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 502 ascii
+    title=Some("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[500 chars]"; chars=500 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 1000 ascii
+    title=Some("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[500 chars]"; chars=500 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 250 astral (2 utf16 each)
+    title=Some("𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀…[250 chars]"; chars=250 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 251 astral (2 utf16 each)
+    title=Some("𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀…[250 chars]"; chars=250 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 300 astral (2 utf16 each)
+    title=Some("𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀…[250 chars]"; chars=250 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 500 astral (2 utf16 each)
+    title=Some("𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀…[250 chars]"; chars=250 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 501 astral (2 utf16 each)
+    title=Some("𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀…[250 chars]"; chars=250 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 500 hangul
+    title=Some("한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한…[500 chars]"; chars=500 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 501 hangul
+    title=Some("한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한…[500 chars]"; chars=500 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title 499 + trailing spaces quoted
+    title=Some("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[500 chars]"; chars=500 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title spaces only
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title tab
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title leading/trailing newline
+    title=Some(" abc "; chars=5 utf16=5) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title crlf inside
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title lone cr
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title two newlines
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title ls ps
+    title=Some("a\u{2028}b\u{2029}c"; chars=5 utf16=5) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title nbsp edges
+    title=Some("\u{a0}abc\u{a0}"; chars=5 utf16=5) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title control char
+    title=Some("a\u{1}b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title slash
+    title=Some("a/b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title hash
+    title=Some("# x"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title only newline
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title ends nl then text
+    title=Some("line1 line2 "; chars=12 utf16=12) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title padded 502 after clean
+    title=Some("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…[500 chars]"; chars=500 utf16=500) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 14 chars
+    title=None icon=Some("éééééééééééééé"; chars=14 utf16=14) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 15 chars
+    title=None icon=Some("ééééééééééééééé"; chars=15 utf16=15) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 16 chars
+    title=None icon=Some("éééééééééééééééé"; chars=16 utf16=16) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 17 chars
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 20 chars
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 8 astral
+    title=None icon=Some("𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀"; chars=8 utf16=16) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 9 astral
+    title=None icon=Some("𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀"; chars=9 utf16=18) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 16 astral
+    title=None icon=Some("𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀𠀀"; chars=16 utf16=32) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 17 astral
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 16 combining
+    title=None icon=Some("e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}e\u{301}"; chars=16 utf16=16) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon 17 combining
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon newline
+    title=None icon=Some("a\nb"; chars=3 utf16=3) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title Title key and title
+    title=Some("Y"; chars=1 utf16=1) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"TITLE":"X"} db=false error=None reports=[]
+## title key case only
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"TITLE":"X"} db=false error=None reports=[]
+## Icon cap
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"Icon":"X"} db=false error=None reports=[]
+## Kind cap
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"Kind":"journal"} db=false error=None reports=[]
+## KIND upper key
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"KIND":"journal"} db=false error=None reports=[]
+## Cover cap
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={"Cover":"attachments/a.png"} db=false error=None reports=[]
+## title key padded
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={" title":"X"} db=false error=None reports=[]

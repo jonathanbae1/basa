@@ -1,0 +1,1425 @@
+{
+  "format": "basa-notion-capture/1",
+  "capturedAt": "2026-11-15T10:40:00+09:00",
+  "timeZone": "Asia/Seoul",
+  "block": {
+    "id": "b10c0000-0000-4000-8000-00000000d001",
+    "type": "collection_view",
+    "collection_id": "c0110000-0000-4000-8000-00000000c001",
+    "view_ids": [
+      "a1e00000-0000-4000-8000-000000000001",
+      "a1e00000-0000-4000-8000-000000000002",
+      "a1e00000-0000-4000-8000-000000000003",
+      "a1e00000-0000-4000-8000-000000000004",
+      "a1e00000-0000-4000-8000-000000000005",
+      "a1e00000-0000-4000-8000-000000000006"
+    ],
+    "parent_id": "7a000000-0000-4000-8000-0000000000a0",
+    "parent_table": "block",
+    "space_id": "5ace0000-0000-4000-8000-000000000001",
+    "alive": true
+  },
+  "collection": {
+    "id": "c0110000-0000-4000-8000-00000000c001",
+    "name": [
+      [
+        "Tasks"
+      ]
+    ],
+    "description": [
+      [
+        "What the team does next, and when."
+      ]
+    ],
+    "schema": {
+      "title": {
+        "name": "Name",
+        "type": "title"
+      },
+      "sT@a": {
+        "name": "Status",
+        "type": "select",
+        "description": "Where the task stands",
+        "options": [
+          {
+            "id": "opt-1",
+            "color": "gray",
+            "value": "Todo"
+          },
+          {
+            "id": "opt-2",
+            "color": "blue",
+            "value": "In progress"
+          },
+          {
+            "id": "opt-3",
+            "color": "green",
+            "value": "Done"
+          }
+        ]
+      },
+      "dUe_": {
+        "name": "Due",
+        "type": "date",
+        "date_format": "MMM d",
+        "description": "The day it must be done"
+      },
+      "pTs|": {
+        "name": "Points",
+        "type": "number"
+      },
+      "dn;e": {
+        "name": "Done",
+        "type": "checkbox"
+      },
+      "tAg=": {
+        "name": "Labels",
+        "type": "multi_select",
+        "options": [
+          {
+            "id": "opt-4",
+            "color": "red",
+            "value": "bug"
+          },
+          {
+            "id": "opt-5",
+            "color": "default",
+            "value": "idea"
+          }
+        ]
+      },
+      "frm1": {
+        "name": "Overdue",
+        "type": "formula",
+        "version": "v2",
+        "description": "Open and past due",
+        "formula2": {
+          "code": [
+            [
+              "and(not(empty("
+            ],
+            [
+              "‣",
+              [
+                [
+                  "fpp",
+                  {
+                    "name": "Due",
+                    "property": "dUe_",
+                    "collection": {
+                      "id": "c0110000-0000-4000-8000-00000000c001",
+                      "table": "collection",
+                      "spaceId": "5ace0000-0000-4000-8000-000000000001"
+                    }
+                  }
+                ]
+              ]
+            ],
+            [
+              ")), dateStart("
+            ],
+            [
+              "‣",
+              [
+                [
+                  "fpp",
+                  {
+                    "name": "Due",
+                    "property": "dUe_",
+                    "collection": {
+                      "id": "c0110000-0000-4000-8000-00000000c001",
+                      "table": "collection",
+                      "spaceId": "5ace0000-0000-4000-8000-000000000001"
+                    }
+                  }
+                ]
+              ]
+            ],
+            [
+              ") <= today(), "
+            ],
+            [
+              "‣",
+              [
+                [
+                  "fpp",
+                  {
+                    "name": "Status",
+                    "property": "sT@a",
+                    "collection": {
+                      "id": "c0110000-0000-4000-8000-00000000c001",
+                      "table": "collection",
+                      "spaceId": "5ace0000-0000-4000-8000-000000000001"
+                    }
+                  }
+                ]
+              ]
+            ],
+            [
+              " != \"Done\")"
+            ]
+          ],
+          "result_type": {
+            "type": "checkbox"
+          }
+        }
+      },
+      "frm2": {
+        "name": "Slug",
+        "type": "formula",
+        "version": "v2",
+        "formula2": {
+          "code": [
+            [
+              "slugify("
+            ],
+            [
+              "‣",
+              [
+                [
+                  "fpp",
+                  {
+                    "name": "Name",
+                    "property": "title",
+                    "collection": {
+                      "id": "c0110000-0000-4000-8000-00000000c001",
+                      "table": "collection",
+                      "spaceId": "5ace0000-0000-4000-8000-000000000001"
+                    }
+                  }
+                ]
+              ]
+            ],
+            [
+              ")"
+            ]
+          ],
+          "result_type": {
+            "type": "string"
+          }
+        }
+      },
+      "cr#t": {
+        "name": "Created",
+        "type": "created_time"
+      },
+      "ed#t": {
+        "name": "Edited",
+        "type": "last_edited_time",
+        "date_format": "full"
+      },
+      "pers": {
+        "name": "Owner",
+        "type": "person"
+      },
+      "mail": {
+        "name": "Contact",
+        "type": "email"
+      },
+      "stts": {
+        "name": "Phase",
+        "type": "status",
+        "options": [
+          {
+            "id": "opt-6",
+            "color": "default",
+            "value": "Plan"
+          },
+          {
+            "id": "opt-7",
+            "color": "blue",
+            "value": "Build"
+          }
+        ]
+      }
+    },
+    "parent_id": "b10c0000-0000-4000-8000-00000000d001",
+    "parent_table": "block",
+    "alive": true,
+    "space_id": "5ace0000-0000-4000-8000-000000000001",
+    "template_pages": [
+      "7e000000-0000-4000-8000-000000000001",
+      "7e000000-0000-4000-8000-000000000002"
+    ]
+  },
+  "views": [
+    {
+      "id": "a1e00000-0000-4000-8000-000000000001",
+      "type": "table",
+      "name": "All tasks",
+      "parent_id": "b10c0000-0000-4000-8000-00000000d001",
+      "format": {
+        "table_wrap": true,
+        "table_frozen_column_index": 0,
+        "table_properties": [
+          {
+            "property": "title",
+            "visible": true,
+            "width": 300
+          },
+          {
+            "property": "sT@a",
+            "visible": true
+          },
+          {
+            "property": "dUe_",
+            "visible": true
+          },
+          {
+            "property": "pTs|",
+            "visible": true
+          },
+          {
+            "property": "dn;e",
+            "visible": true
+          },
+          {
+            "property": "tAg=",
+            "visible": true
+          },
+          {
+            "property": "frm1",
+            "visible": false
+          },
+          {
+            "property": "cr#t",
+            "visible": false
+          },
+          {
+            "property": "ed#t",
+            "visible": false
+          }
+        ]
+      },
+      "query2": {
+        "sort": [
+          {
+            "property": "dUe_",
+            "direction": "ascending"
+          },
+          {
+            "property": "title",
+            "direction": "descending"
+          }
+        ],
+        "filter": {
+          "filters": [
+            {
+              "filters": [
+                {
+                  "property": "sT@a",
+                  "filter": {
+                    "operator": "enum_is_not",
+                    "value": {
+                      "type": "exact",
+                      "value": "Done"
+                    }
+                  }
+                }
+              ],
+              "operator": "and"
+            },
+            {
+              "filters": [
+                {
+                  "property": "dUe_",
+                  "filter": {
+                    "operator": "date_is_on_or_before",
+                    "value": {
+                      "type": "relative",
+                      "value": "today"
+                    }
+                  }
+                }
+              ],
+              "operator": "and"
+            },
+            {
+              "property": "dUe_",
+              "filter": {
+                "operator": "is_not_empty"
+              }
+            }
+          ],
+          "operator": "and"
+        }
+      }
+    },
+    {
+      "id": "a1e00000-0000-4000-8000-000000000002",
+      "type": "table",
+      "name": "Open or big",
+      "parent_id": "b10c0000-0000-4000-8000-00000000d001",
+      "format": {
+        "table_wrap": false,
+        "table_frozen_column_index": -1,
+        "table_properties": [
+          {
+            "property": "sT@a",
+            "visible": true
+          },
+          {
+            "property": "title",
+            "visible": true
+          },
+          {
+            "property": "pTs|",
+            "visible": true
+          }
+        ]
+      },
+      "query2": {
+        "sort": [
+          {
+            "timestamp": "created_time",
+            "direction": "descending"
+          }
+        ],
+        "filter": {
+          "filters": [
+            {
+              "property": "sT@a",
+              "filter": {
+                "operator": "enum_is",
+                "value": {
+                  "type": "exact",
+                  "value": "Todo"
+                }
+              }
+            },
+            {
+              "property": "sT@a",
+              "filter": {
+                "operator": "enum_is",
+                "value": {
+                  "type": "exact",
+                  "value": "In progress"
+                }
+              }
+            },
+            {
+              "property": "pTs|",
+              "filter": {
+                "operator": "number_greater_than_or_equal_to",
+                "value": {
+                  "type": "exact",
+                  "value": 8
+                }
+              }
+            }
+          ],
+          "operator": "or"
+        }
+      }
+    },
+    {
+      "id": "a1e00000-0000-4000-8000-000000000003",
+      "type": "board",
+      "name": "By status",
+      "parent_id": "b10c0000-0000-4000-8000-00000000d001",
+      "format": {
+        "board_columns_by": {
+          "property": "sT@a",
+          "type": "select",
+          "sort": {
+            "type": "manual"
+          }
+        },
+        "board_columns": [
+          {
+            "property": "sT@a",
+            "hidden": true,
+            "value": {
+              "type": "select",
+              "value": "Done"
+            }
+          },
+          {
+            "property": "sT@a",
+            "hidden": false,
+            "value": {
+              "type": "select"
+            }
+          },
+          {
+            "property": "sT@a",
+            "hidden": false,
+            "value": {
+              "type": "select",
+              "value": "Todo"
+            }
+          },
+          {
+            "property": "sT@a",
+            "hidden": false,
+            "value": {
+              "type": "select",
+              "value": "In progress"
+            }
+          }
+        ],
+        "board_properties": [
+          {
+            "property": "title",
+            "visible": true
+          },
+          {
+            "property": "dUe_",
+            "visible": true
+          },
+          {
+            "property": "pTs|",
+            "visible": false
+          }
+        ]
+      },
+      "query2": {
+        "aggregations": [
+          {
+            "aggregator": "count"
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1e00000-0000-4000-8000-000000000004",
+      "type": "table",
+      "name": "Nested filters",
+      "parent_id": "b10c0000-0000-4000-8000-00000000d001",
+      "format": {
+        "table_properties": [
+          {
+            "property": "title",
+            "visible": true
+          }
+        ]
+      },
+      "query2": {
+        "filter": {
+          "filters": [
+            {
+              "filters": [
+                {
+                  "property": "sT@a",
+                  "filter": {
+                    "operator": "enum_is",
+                    "value": {
+                      "type": "exact",
+                      "value": "Todo"
+                    }
+                  }
+                },
+                {
+                  "property": "dn;e",
+                  "filter": {
+                    "operator": "checkbox_is",
+                    "value": {
+                      "type": "exact",
+                      "value": "Yes"
+                    }
+                  }
+                }
+              ],
+              "operator": "or"
+            },
+            {
+              "property": "pTs|",
+              "filter": {
+                "operator": "number_less_than",
+                "value": {
+                  "type": "exact",
+                  "value": 5
+                }
+              }
+            }
+          ],
+          "operator": "and"
+        }
+      }
+    },
+    {
+      "id": "a1e00000-0000-4000-8000-000000000005",
+      "type": "timeline",
+      "name": "Roadmap",
+      "parent_id": "b10c0000-0000-4000-8000-00000000d001",
+      "format": {},
+      "query2": {}
+    },
+    {
+      "id": "a1e00000-0000-4000-8000-000000000006",
+      "type": "table",
+      "name": "Cannot carry",
+      "parent_id": "b10c0000-0000-4000-8000-00000000d001",
+      "format": {
+        "table_properties": [
+          {
+            "property": "title",
+            "visible": true
+          }
+        ]
+      },
+      "query2": {
+        "sort": [
+          {
+            "property": "pers",
+            "direction": "ascending"
+          }
+        ],
+        "filter": {
+          "filters": [
+            {
+              "property": "pers",
+              "filter": {
+                "operator": "person_contains",
+                "value": {
+                  "type": "exact",
+                  "value": "x"
+                }
+              }
+            },
+            {
+              "property": "sT@a",
+              "filter": {
+                "operator": "enum_is",
+                "value": {
+                  "type": "exact",
+                  "value": "Nonexistent"
+                }
+              }
+            },
+            {
+              "property": "dUe_",
+              "filter": {
+                "operator": "date_is_on_or_after",
+                "value": {
+                  "type": "exact",
+                  "value": {
+                    "type": "date",
+                    "start_date": "2026-09-01"
+                  }
+                }
+              }
+            },
+            {
+              "property": "title",
+              "filter": {
+                "operator": "string_contains",
+                "value": {
+                  "type": "exact",
+                  "value": "spec"
+                }
+              }
+            },
+            {
+              "property": "dUe_",
+              "filter": {
+                "operator": "date_is_on_or_before",
+                "value": {
+                  "type": "relative",
+                  "value": "one_week_from_now"
+                }
+              }
+            }
+          ],
+          "operator": "and"
+        }
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "properties": {
+        "title": [
+          [
+            "Write spec"
+          ]
+        ],
+        "sT@a": [
+          [
+            "In progress"
+          ]
+        ],
+        "dUe_": [
+          [
+            "‣",
+            [
+              [
+                "d",
+                {
+                  "type": "daterange",
+                  "start_date": "2026-11-03",
+                  "end_date": "2026-11-05"
+                }
+              ]
+            ]
+          ]
+        ],
+        "pTs|": [
+          [
+            "8"
+          ]
+        ],
+        "dn;e": [
+          [
+            "No"
+          ]
+        ],
+        "tAg=": [
+          [
+            "bug,idea"
+          ]
+        ],
+        "mail": [
+          [
+            "a@example.com"
+          ]
+        ],
+        "stts": [
+          [
+            "Build"
+          ]
+        ]
+      },
+      "created_time": 1760000000000,
+      "last_edited_time": 1761000000000,
+      "icon": "📝"
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "properties": {
+        "title": [
+          [
+            "Ship build"
+          ]
+        ],
+        "sT@a": [
+          [
+            "Done"
+          ]
+        ],
+        "dUe_": [
+          [
+            "‣",
+            [
+              [
+                "d",
+                {
+                  "type": "datetime",
+                  "start_date": "2026-12-24",
+                  "start_time": "09:30",
+                  "time_zone": "Asia/Seoul"
+                }
+              ]
+            ]
+          ]
+        ],
+        "pTs|": [
+          [
+            "3"
+          ]
+        ],
+        "dn;e": [
+          [
+            "Yes"
+          ]
+        ]
+      },
+      "created_time": 1760100000000,
+      "last_edited_time": 1762000000000
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "properties": {
+        "title": [
+          [
+            "Review notes"
+          ]
+        ],
+        "sT@a": [
+          [
+            "Todo"
+          ]
+        ],
+        "pTs|": [
+          [
+            "5"
+          ]
+        ]
+      },
+      "created_time": 1763000000000,
+      "last_edited_time": 1763100000000
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000004",
+      "properties": {
+        "title": [
+          [
+            "Odd option"
+          ]
+        ],
+        "sT@a": [
+          [
+            "Blocked"
+          ]
+        ],
+        "pTs|": [
+          [
+            "many"
+          ]
+        ]
+      },
+      "created_time": 1763200000000,
+      "last_edited_time": 1763300000000
+    }
+  ],
+  "counts": {
+    "a1e00000-0000-4000-8000-000000000001": {
+      "name": "All tasks",
+      "count": 1
+    },
+    "a1e00000-0000-4000-8000-000000000002": {
+      "name": "Open or big",
+      "count": 2
+    },
+    "a1e00000-0000-4000-8000-000000000003": {
+      "name": "By status",
+      "count": 4
+    },
+    "a1e00000-0000-4000-8000-000000000004": {
+      "name": "Nested filters",
+      "count": 1
+    },
+    "a1e00000-0000-4000-8000-000000000005": {
+      "name": "Roadmap",
+      "count": 4
+    },
+    "a1e00000-0000-4000-8000-000000000006": {
+      "name": "Cannot carry",
+      "count": 1
+    }
+  },
+  "defaultTemplate": "7e000000-0000-4000-8000-000000000001",
+  "templates": [
+    {
+      "id": "7e000000-0000-4000-8000-000000000001",
+      "block": {
+        "id": "7e000000-0000-4000-8000-000000000001",
+        "type": "page",
+        "parent_id": "c0110000-0000-4000-8000-00000000c001",
+        "parent_table": "collection",
+        "alive": true,
+        "is_template": true,
+        "created_time": 1760200000000,
+        "last_edited_time": 1762100000000,
+        "properties": {
+          "title": [
+            [
+              "Bug report"
+            ]
+          ],
+          "sT@a": [
+            [
+              "Todo"
+            ]
+          ],
+          "pTs|": [
+            [
+              "2"
+            ]
+          ],
+          "tAg=": [
+            [
+              "bug"
+            ]
+          ],
+          "dUe_": [
+            [
+              "‣",
+              [
+                [
+                  "d",
+                  {
+                    "type": "datetime",
+                    "start_date": "2026-12-01",
+                    "start_time": "09:00",
+                    "time_zone": "Asia/Seoul"
+                  }
+                ]
+              ]
+            ]
+          ]
+        },
+        "content": [
+          "7e000000-0000-4000-8000-000000000101",
+          "7e000000-0000-4000-8000-000000000102",
+          "7e000000-0000-4000-8000-000000000103",
+          "7e000000-0000-4000-8000-000000000104",
+          "7e000000-0000-4000-8000-000000000105",
+          "7e000000-0000-4000-8000-000000000106",
+          "7e000000-0000-4000-8000-000000000107",
+          "7e000000-0000-4000-8000-000000000108",
+          "7e000000-0000-4000-8000-000000000109",
+          "7e000000-0000-4000-8000-000000000110",
+          "7e000000-0000-4000-8000-000000000111",
+          "7e000000-0000-4000-8000-000000000112",
+          "7e000000-0000-4000-8000-000000000113",
+          "7e000000-0000-4000-8000-000000000114",
+          "7e000000-0000-4000-8000-000000000115",
+          "7e000000-0000-4000-8000-000000000116",
+          "7e000000-0000-4000-8000-000000000117",
+          "7e000000-0000-4000-8000-000000000118",
+          "7e000000-0000-4000-8000-000000000119",
+          "7e000000-0000-4000-8000-000000000120",
+          "7e000000-0000-4000-8000-000000000121",
+          "7e000000-0000-4000-8000-000000000122",
+          "7e000000-0000-4000-8000-000000000123"
+        ]
+      },
+      "blocks": {
+        "7e000000-0000-4000-8000-000000000101": {
+          "id": "7e000000-0000-4000-8000-000000000101",
+          "type": "header",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Summary"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000102": {
+          "id": "7e000000-0000-4000-8000-000000000102",
+          "type": "sub_header",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Details"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000103": {
+          "id": "7e000000-0000-4000-8000-000000000103",
+          "type": "sub_sub_header",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Notes"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000104": {
+          "id": "7e000000-0000-4000-8000-000000000104",
+          "type": "text",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Plain "
+              ],
+              [
+                "bold",
+                [
+                  [
+                    "b"
+                  ]
+                ]
+              ],
+              [
+                " "
+              ],
+              [
+                "italic",
+                [
+                  [
+                    "i"
+                  ]
+                ]
+              ],
+              [
+                " "
+              ],
+              [
+                "code",
+                [
+                  [
+                    "c"
+                  ]
+                ]
+              ],
+              [
+                " "
+              ],
+              [
+                "gone",
+                [
+                  [
+                    "s"
+                  ]
+                ]
+              ],
+              [
+                " "
+              ],
+              [
+                "a link",
+                [
+                  [
+                    "a",
+                    "https://example.com/a?b=1"
+                  ]
+                ]
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000105": {
+          "id": "7e000000-0000-4000-8000-000000000105",
+          "type": "bulleted_list",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "First"
+              ]
+            ]
+          },
+          "content": [
+            "7e000000-0000-4000-8000-000000000124"
+          ]
+        },
+        "7e000000-0000-4000-8000-000000000124": {
+          "id": "7e000000-0000-4000-8000-000000000124",
+          "type": "bulleted_list",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Nested"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000106": {
+          "id": "7e000000-0000-4000-8000-000000000106",
+          "type": "bulleted_list",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Second"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000107": {
+          "id": "7e000000-0000-4000-8000-000000000107",
+          "type": "numbered_list",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "One"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000108": {
+          "id": "7e000000-0000-4000-8000-000000000108",
+          "type": "numbered_list",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Two"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000109": {
+          "id": "7e000000-0000-4000-8000-000000000109",
+          "type": "to_do",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Open task"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000110": {
+          "id": "7e000000-0000-4000-8000-000000000110",
+          "type": "to_do",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Done task"
+              ]
+            ],
+            "checked": [
+              [
+                "Yes"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000111": {
+          "id": "7e000000-0000-4000-8000-000000000111",
+          "type": "toggle",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "More"
+              ]
+            ]
+          },
+          "content": [
+            "7e000000-0000-4000-8000-000000000125"
+          ]
+        },
+        "7e000000-0000-4000-8000-000000000125": {
+          "id": "7e000000-0000-4000-8000-000000000125",
+          "type": "text",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Hidden text"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000112": {
+          "id": "7e000000-0000-4000-8000-000000000112",
+          "type": "quote",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Said so"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000113": {
+          "id": "7e000000-0000-4000-8000-000000000113",
+          "type": "callout",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Heads up"
+              ]
+            ]
+          },
+          "format": {
+            "page_icon": "💡"
+          }
+        },
+        "7e000000-0000-4000-8000-000000000114": {
+          "id": "7e000000-0000-4000-8000-000000000114",
+          "type": "divider",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {}
+        },
+        "7e000000-0000-4000-8000-000000000115": {
+          "id": "7e000000-0000-4000-8000-000000000115",
+          "type": "code",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "const a = 1;\nconsole.log(a);"
+              ]
+            ],
+            "language": [
+              [
+                "JavaScript"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000116": {
+          "id": "7e000000-0000-4000-8000-000000000116",
+          "type": "image",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "source": [
+              [
+                "https://example.com/shot.png"
+              ]
+            ],
+            "caption": [
+              [
+                "A shot"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000117": {
+          "id": "7e000000-0000-4000-8000-000000000117",
+          "type": "bookmark",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "link": [
+              [
+                "https://example.com/read"
+              ]
+            ],
+            "title": [
+              [
+                "Example read"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000118": {
+          "id": "7e000000-0000-4000-8000-000000000118",
+          "type": "text",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "See "
+              ],
+              [
+                "‣",
+                [
+                  [
+                    "p",
+                    "20000000-0000-4000-8000-000000000001",
+                    "5ace0000-0000-4000-8000-000000000001"
+                  ]
+                ]
+              ],
+              [
+                " and "
+              ],
+              [
+                "‣",
+                [
+                  [
+                    "p",
+                    "99999999-0000-4000-8000-000000000009",
+                    "5ace0000-0000-4000-8000-000000000001"
+                  ]
+                ]
+              ],
+              [
+                " and "
+              ],
+              [
+                "a page",
+                [
+                  [
+                    "a",
+                    "/20000000000040008000000000000002"
+                  ]
+                ]
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000119": {
+          "id": "7e000000-0000-4000-8000-000000000119",
+          "type": "page",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Sub page"
+              ]
+            ]
+          },
+          "content": [
+            "7e000000-0000-4000-8000-000000000126"
+          ]
+        },
+        "7e000000-0000-4000-8000-000000000126": {
+          "id": "7e000000-0000-4000-8000-000000000126",
+          "type": "text",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "inside the sub page"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000120": {
+          "id": "7e000000-0000-4000-8000-000000000120",
+          "type": "column_list",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {},
+          "content": [
+            "7e000000-0000-4000-8000-000000000127",
+            "7e000000-0000-4000-8000-000000000128"
+          ]
+        },
+        "7e000000-0000-4000-8000-000000000127": {
+          "id": "7e000000-0000-4000-8000-000000000127",
+          "type": "column",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {},
+          "content": [
+            "7e000000-0000-4000-8000-000000000129"
+          ]
+        },
+        "7e000000-0000-4000-8000-000000000128": {
+          "id": "7e000000-0000-4000-8000-000000000128",
+          "type": "column",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {},
+          "content": [
+            "7e000000-0000-4000-8000-000000000130"
+          ]
+        },
+        "7e000000-0000-4000-8000-000000000129": {
+          "id": "7e000000-0000-4000-8000-000000000129",
+          "type": "text",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Left"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000130": {
+          "id": "7e000000-0000-4000-8000-000000000130",
+          "type": "text",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Right"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000121": {
+          "id": "7e000000-0000-4000-8000-000000000121",
+          "type": "equation",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "x^2 + y^2"
+              ]
+            ]
+          }
+        },
+        "7e000000-0000-4000-8000-000000000122": {
+          "id": "7e000000-0000-4000-8000-000000000122",
+          "type": "table_of_contents",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {}
+        },
+        "7e000000-0000-4000-8000-000000000123": {
+          "id": "7e000000-0000-4000-8000-000000000123",
+          "type": "text",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "Due "
+              ],
+              [
+                "‣",
+                [
+                  [
+                    "d",
+                    {
+                      "type": "date",
+                      "start_date": "2026-12-24"
+                    }
+                  ]
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "7e000000-0000-4000-8000-000000000002",
+      "block": {
+        "id": "7e000000-0000-4000-8000-000000000002",
+        "type": "page",
+        "parent_id": "c0110000-0000-4000-8000-00000000c001",
+        "parent_table": "collection",
+        "alive": true,
+        "is_template": true,
+        "created_time": 1760300000000,
+        "last_edited_time": 1760300000000,
+        "properties": {
+          "title": [],
+          "sT@a": [
+            [
+              "Done"
+            ]
+          ]
+        },
+        "content": [
+          "7e000000-0000-4000-8000-000000000131",
+          "7e000000-0000-4000-8000-000000000199"
+        ]
+      },
+      "blocks": {
+        "7e000000-0000-4000-8000-000000000131": {
+          "id": "7e000000-0000-4000-8000-000000000131",
+          "type": "text",
+          "parent_table": "block",
+          "alive": true,
+          "properties": {
+            "title": [
+              [
+                "What went well"
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

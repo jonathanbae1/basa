@@ -1,0 +1,195 @@
+{
+  "test": "turns frontmatter into columns when a page moves into a database, and back when it leaves",
+  "commands": [
+    {
+      "type": "page.create",
+      "id": "db",
+      "parentId": null,
+      "now": 1,
+      "title": "Books",
+      "kind": "database"
+    },
+    {
+      "type": "database.set",
+      "id": "db",
+      "database": {
+        "properties": [
+          {
+            "id": "id16",
+            "name": "Status",
+            "type": "select",
+            "options": [
+              {
+                "id": "id17",
+                "name": "To do",
+                "color": "gray"
+              },
+              {
+                "id": "id18",
+                "name": "Doing",
+                "color": "blue"
+              },
+              {
+                "id": "id19",
+                "name": "Done",
+                "color": "green"
+              }
+            ]
+          },
+          {
+            "id": "id20",
+            "name": "Date",
+            "type": "date",
+            "options": []
+          }
+        ],
+        "views": [
+          {
+            "id": "id21",
+            "name": "Table",
+            "type": "table",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id22",
+            "name": "Board",
+            "type": "board",
+            "filters": [],
+            "sorts": [],
+            "groupBy": "id16",
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id23",
+            "name": "Calendar",
+            "type": "calendar",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": "id20",
+            "hidden": []
+          }
+        ]
+      },
+      "now": 1
+    },
+    {
+      "type": "database.set",
+      "id": "db",
+      "database": {
+        "properties": [
+          {
+            "id": "id16",
+            "name": "Status",
+            "type": "select",
+            "options": [
+              {
+                "id": "id17",
+                "name": "To do",
+                "color": "gray"
+              },
+              {
+                "id": "id18",
+                "name": "Doing",
+                "color": "blue"
+              },
+              {
+                "id": "id19",
+                "name": "Done",
+                "color": "green"
+              }
+            ]
+          },
+          {
+            "id": "id20",
+            "name": "Date",
+            "type": "date",
+            "options": []
+          },
+          {
+            "id": "id24",
+            "name": "author",
+            "type": "text",
+            "options": []
+          },
+          {
+            "id": "id25",
+            "name": "rating",
+            "type": "number",
+            "options": []
+          }
+        ],
+        "views": [
+          {
+            "id": "id21",
+            "name": "Table",
+            "type": "table",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id22",
+            "name": "Board",
+            "type": "board",
+            "filters": [],
+            "sorts": [],
+            "groupBy": "id16",
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "id23",
+            "name": "Calendar",
+            "type": "calendar",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": "id20",
+            "hidden": []
+          }
+        ]
+      },
+      "now": 5
+    },
+    {
+      "type": "page.setFields",
+      "id": "id15",
+      "properties": {
+        "id20": "2024-05-01",
+        "id24": "Ursula",
+        "id25": 4
+      },
+      "extra": {},
+      "now": 5
+    },
+    {
+      "type": "page.move",
+      "id": "id15",
+      "parentId": "db"
+    },
+    {
+      "type": "page.setFields",
+      "id": "id15",
+      "properties": {},
+      "extra": {
+        "Date": "2024-05-01",
+        "author": "Ursula",
+        "rating": 4
+      },
+      "now": 5
+    },
+    {
+      "type": "page.move",
+      "id": "id15",
+      "parentId": null
+    }
+  ]
+}

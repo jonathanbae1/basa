@@ -1,0 +1,11 @@
+{
+  "test": "fills a database column whatever the case of the key, and keeps the file spelling",
+  "commands": [
+    {
+      "type": "page.rename",
+      "id": "id12",
+      "title": "Renamed",
+      "now": 3
+    }
+  ]
+}

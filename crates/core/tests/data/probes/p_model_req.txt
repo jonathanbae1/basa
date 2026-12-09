@@ -1,0 +1,77 @@
+PageMeta without id: ERR missing field `id`
+PageMeta without parentId: OK -> 405
+PageMeta without title: ERR missing field `title`
+PageMeta without icon: OK -> 405
+PageMeta without kind: ERR missing field `kind`
+PageMeta without order: ERR missing field `order`
+PageMeta without createdAt: ERR missing field `createdAt`
+PageMeta without updatedAt: ERR missing field `updatedAt`
+PageMeta without trashedAt: OK -> 405
+PageMeta without archivedAt: OK -> 405
+PageMeta without hideTasks: ERR missing field `hideTasks`
+PageMeta without favorite: ERR missing field `favorite`
+PageMeta without dailyDate: OK -> 396
+PageMeta without lastOpenedAt: OK -> 405
+PageMeta without tags: ERR missing field `tags`
+PageMeta without properties: ERR missing field `properties`
+PageMeta without extra: ERR missing field `extra`
+PageMeta without database: OK -> 380
+PageMeta without cover: OK -> 405
+PageMeta without encrypted: ERR missing field `encrypted`
+PageMeta without path: ERR missing field `path`
+PageMeta without orderKey: OK -> 389
+PageMeta without favoriteKey: OK -> 386
+PageMeta without idStored: ERR missing field `idStored`
+PageMeta id=null: ERR invalid type: null, expected a string
+PageMeta parentId=null: OK
+PageMeta title=null: ERR invalid type: null, expected a string
+PageMeta icon=null: OK
+PageMeta kind=null: ERR invalid type: null, expected string or map
+PageMeta order=null: ERR invalid type: null, expected f64
+PageMeta createdAt=null: ERR invalid type: null, expected f64
+PageMeta updatedAt=null: ERR invalid type: null, expected f64
+PageMeta trashedAt=null: OK
+PageMeta archivedAt=null: OK
+PageMeta hideTasks=null: ERR invalid type: null, expected a boolean
+PageMeta favorite=null: ERR invalid type: null, expected a boolean
+PageMeta dailyDate=null: OK
+PageMeta lastOpenedAt=null: OK
+PageMeta tags=null: ERR invalid type: null, expected a sequence
+PageMeta properties=null: ERR invalid type: null, expected a map
+PageMeta extra=null: ERR invalid type: null, expected a map
+PageMeta database=null: OK
+PageMeta cover=null: OK
+PageMeta encrypted=null: ERR invalid type: null, expected a boolean
+PageMeta path=null: ERR invalid type: null, expected a string
+PageMeta orderKey=null: OK
+PageMeta favoriteKey=null: OK
+PageMeta idStored=null: ERR invalid type: null, expected a boolean
+{"id":"p","parentId":"q","title":"T","icon":"x","kind":"database","order":2.0,"createdAt":1.0,"updatedAt":2.0,"trashedAt":3.0,"archivedAt":4.0,"hideTasks":true,"favorite":true,"dailyDate":"2026-01-01","lastOpenedAt":5.0,"tags":["a"],"properties":{"x":"y"},"extra":{"k":1},"database":{"properties":[],"views":[]},"cover":"c","encrypted":true,"path":"T.md","idStored":true}
+viewdef empties: {"id":"v","name":"V","type":"table","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[],"widths":{},"filterMode":"and","properties":[],"wrap":true,"pageIcons":true,"frozen":0,"groupOrder":[],"calcs":{},"endProp":"e","zoom":"week","subItems":"flat","subGroupBy":"g"}
+ViewDef without id: missing field `id`
+ViewDef without name: missing field `name`
+ViewDef without type: missing field `type`
+ViewDef without filters: OK
+ViewDef without sorts: OK
+ViewDef without groupBy: OK
+ViewDef without dateProp: OK
+ViewDef without hidden: OK
+ViewDef hidden=null: invalid type: null, expected a sequence
+ViewDef filters=null: invalid type: null, expected a sequence
+ViewDef widths str: invalid type: string "x", expected f64
+ViewDef frozen neg: invalid value: integer `-1`, expected u32
+ViewDef frozen float: invalid type: floating point `1.5`, expected u32
+ViewDef wrap null: invalid type: null, expected a boolean
+PropDef decimals 300: invalid value: integer `300`, expected u8
+PropDef decimals neg: invalid value: integer `-1`, expected u8
+PropDef max str: invalid type: string "x", expected f64
+PropDef options null: invalid type: null, expected a sequence
+PropDef display foo: OK {"id":"a","name":"A","type":"number","options":[],"display":"ring"}
+PropDef result foo: OK {"id":"a","name":"A","type":"formula","options":[],"result":"zzz"}
+PropDef button arr: OK {"id":"a","name":"A","type":"button","options":[],"button":[1]}
+PropDef button null: OK {"id":"a","name":"A","type":"button","options":[]}
+PropDef description empty: OK {"id":"a","name":"A","type":"text","options":[],"description":""}
+RelationDef limit 0: OK {"limit":0}
+RelationDef limit neg: invalid value: integer `-1`, expected u32
+RelationDef limit big: invalid value: integer `5000000000`, expected u32
+RelationDef limit float: invalid type: floating point `1.5`, expected u32

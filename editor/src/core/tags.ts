@@ -1,0 +1,1 @@
+export { tagColor } from './loader';

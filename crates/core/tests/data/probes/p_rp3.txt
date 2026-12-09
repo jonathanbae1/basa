@@ -1,0 +1,126 @@
+## title ws around newline
+    title=Some("a     b"; chars=7 utf16=7) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title ws lines
+    title=Some("a   b"; chars=5 utf16=5) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title tab newline
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## title newline only edges
+    title=Some(" x"; chars=2 utf16=2) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon ws only
+    title=None icon=Some("   "; chars=3 utf16=3) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## icon tab
+    title=None icon=Some("\t"; chars=1 utf16=1) cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover gradient1
+    title=None icon=None cover=Some("linear-gradient(red, blue)"; chars=26 utf16=26) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover radial
+    title=None icon=None cover=Some("radial-gradient(red, blue)"; chars=26 utf16=26) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover conic
+    title=None icon=None cover=Some("conic-gradient(red, blue)"; chars=25 utf16=25) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover Linear caps
+    title=None icon=None cover=Some("LINEAR-GRADIENT(red, blue)"; chars=26 utf16=26) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover gradient with url
+    title=None icon=None cover=Some("linear-gradient(red, url(x))"; chars=28 utf16=28) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover gradient with semicolon
+    title=None icon=None cover=Some("linear-gradient(red, blue); background: x"; chars=41 utf16=41) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover gradient long
+    title=None icon=None cover=Some("linear-gradient(rrrrrrrrrrrrrr…[317 chars]"; chars=317 utf16=317) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover gradient newline
+    title=None icon=None cover=Some("linear-gradient(red,\nblue)"; chars=26 utf16=26) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover gradient leading space
+    title=None icon=None cover=Some("linear-gradient(red, blue)"; chars=26 utf16=26) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path simple
+    title=None icon=None cover=Some("attachments/a.png"; chars=17 utf16=17) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path no folder
+    title=None icon=None cover=Some("a.png"; chars=5 utf16=5) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path spaces
+    title=None icon=None cover=Some("attachments/my pic.png"; chars=22 utf16=22) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path .md
+    title=None icon=None cover=Some("notes/a.md"; chars=10 utf16=10) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path non-image
+    title=None icon=None cover=Some("attachments/a.pdf"; chars=17 utf16=17) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path upper ext
+    title=None icon=None cover=Some("attachments/a.PNG"; chars=17 utf16=17) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path svg
+    title=None icon=None cover=Some("attachments/a.svg"; chars=17 utf16=17) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path jpg
+    title=None icon=None cover=Some("attachments/a.jpg"; chars=17 utf16=17) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path webp gif avif
+    title=None icon=None cover=Some("attachments/a.webp"; chars=18 utf16=18) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path no ext
+    title=None icon=None cover=Some("attachments/a"; chars=13 utf16=13) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover path .hidden
+    title=None icon=None cover=Some(".hidden/x.png"; chars=13 utf16=13) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover trash
+    title=None icon=None cover=Some(".trash/x.png"; chars=12 utf16=12) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover dotdot
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover backslash
+    title=None icon=None cover=Some("attachments\\x.png"; chars=17 utf16=17) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover http
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover https
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover data uri
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover file scheme
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover basa
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover leading slash
+    title=None icon=None cover=Some("/x.png"; chars=6 utf16=6) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover trailing slash
+    title=None icon=None cover=Some("attachments/"; chars=12 utf16=12) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover with query
+    title=None icon=None cover=Some("attachments/x.png?v=1"; chars=21 utf16=21) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover long path
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover null byte
+    title=None icon=None cover=Some("a\0.png"; chars=6 utf16=6) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover hangul
+    title=None icon=None cover=Some("attachments/표지.png"; chars=18 utf16=18) kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover list
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cover bool
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]

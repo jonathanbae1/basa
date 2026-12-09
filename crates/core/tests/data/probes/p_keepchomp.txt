@@ -1,0 +1,12 @@
+keep-chomp last entry, add key: whole=false out="---\nt: |+\n  a\n  b\nz: 1\n---\n"
+    before t=Some(String("a\nb\n")) after t=Some(String("a\nb\n"))
+keep-chomp last entry then comment, add key: whole=false out="---\nt: |+\n  a\n  b\nz: 1\n\n# c\n---\n"
+    before t=Some(String("a\nb\n\n")) after t=Some(String("a\nb\n"))
+keep-chomp middle entry, change other: whole=false out="---\nt: |+\n  a\n  b\n\nu: 2\n---\n"
+    before t=Some(String("a\nb\n\n")) after t=Some(String("a\nb\n\n"))
+keep-chomp middle entry, remove other: whole=false out="---\nt: |+\n  a\n  b\n---\n"
+    before t=Some(String("a\nb\n\n")) after t=Some(String("a\nb\n"))
+keep-chomp first entry removed key before: whole=false out="---\nt: |+\n  a\n  b\n---\n"
+    before t=Some(String("a\nb\n")) after t=Some(String("a\nb\n"))
+clip last entry, add key: whole=false out="---\nt: |\n  a\n  b\nz: 1\n---\n"
+    before t=Some(String("a\nb\n")) after t=Some(String("a\nb\n"))

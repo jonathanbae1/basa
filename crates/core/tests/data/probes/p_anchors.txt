@@ -1,0 +1,77 @@
+## is_block_anchor
+"^abc" -> true
+"^" -> true
+"^a b" -> true
+"abc" -> false
+"^ABC-9_x" -> true
+"^-" -> true
+"" -> false
+"  ^abc" -> false
+"^abc " -> true
+"^é" -> true
+"^a^b" -> true
+"^abc\n" -> true
+"^" -> true
+## heading_matches
+heading "One" vs "one": true
+heading "One" vs "One": true
+heading "One" vs " One ": true
+heading "One   Two" vs "one two": false
+heading "One Two" vs "One  Two": false
+heading "Café" vs "CAFÉ": true
+heading "Straße" vs "STRASSE": false
+heading "One" vs "On": false
+heading "" vs "": true
+heading "One" vs "": false
+heading "a-b" vs "a b": false
+heading "A.B" vs "a.b": true
+heading "Go! Now" vs "go now": false
+paragraph 'One' vs one: false
+heading w/ marks: true
+heading w/ pageLink: true
+heading anchor ^x: true
+heading w/ trailing blockId: true
+## anchor_slice
+Plan: {"type":"doc","content":[{"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"Plan"}]},{"type":"paragraph","content":[{"type":"text","text":"Intro"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Goals"}]},{"type":"paragraph","attrs":{"blockId":"ship"},"content":[{"type":"text","text":"Ship it"}]},{"type":"heading","attrs":{"level":3},"content":[{"type":"text","text":"Detail"}]},{"type":"paragraph","content":[{"type":"text","text":"More"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Later"}]},{"type":"paragraph","content":[{"type":"text","text":"After"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Goals"}]},{"type":"paragraph","content":[{"type":"text","text":"dup goals"}]}]}
+goals (first of two): {"type":"doc","content":[{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Goals"}]},{"type":"paragraph","attrs":{"blockId":"ship"},"content":[{"type":"text","text":"Ship it"}]},{"type":"heading","attrs":{"level":3},"content":[{"type":"text","text":"Detail"}]},{"type":"paragraph","content":[{"type":"text","text":"More"}]}]}
+Detail: {"type":"doc","content":[{"type":"heading","attrs":{"level":3},"content":[{"type":"text","text":"Detail"}]},{"type":"paragraph","content":[{"type":"text","text":"More"}]}]}
+^ship: {"type":"doc","content":[{"type":"paragraph","attrs":{"blockId":"ship"},"content":[{"type":"text","text":"Ship it"}]}]}
+^nope: None
+nope: None
+empty anchor: None
+^ only: None
+Later: {"type":"doc","content":[{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Later"}]},{"type":"paragraph","content":[{"type":"text","text":"After"}]}]}
+-- levels
+A (level 3 then level 1): {"type":"doc","content":[{"type":"heading","attrs":{"level":3},"content":[{"type":"text","text":"A"}]},{"type":"paragraph","content":[{"type":"text","text":"a body"}]}]}
+B (level 1 spans C and D): {"type":"doc","content":[{"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"B"}]},{"type":"paragraph","content":[{"type":"text","text":"b body"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"C"}]},{"type":"paragraph","content":[{"type":"text","text":"c body"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"D"}]},{"type":"paragraph","content":[{"type":"text","text":"d body"}]}]}
+C: {"type":"doc","content":[{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"C"}]},{"type":"paragraph","content":[{"type":"text","text":"c body"}]}]}
+-- heading missing level attr
+NoLevel: {"type":"doc","content":[{"type":"heading","content":[{"type":"text","text":"NoLevel"}]},{"type":"paragraph","content":[{"type":"text","text":"x"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Next"}]},{"type":"paragraph","content":[{"type":"text","text":"y"}]}]}
+-- nested
+^qid nested in quote: {"type":"doc","content":[{"type":"paragraph","attrs":{"blockId":"qid"},"content":[{"type":"text","text":"quoted"}]}]}
+^iid nested in list: {"type":"doc","content":[{"type":"paragraph","attrs":{"blockId":"iid"},"content":[{"type":"text","text":"item"}]}]}
+InQuote heading nested: None
+InDetails heading nested: None
+^tbl: {"type":"doc","content":[{"type":"table","attrs":{"blockId":"tbl"},"content":[]}]}
+^hid (heading block id): {"type":"doc","content":[{"type":"heading","attrs":{"level":2,"blockId":"hid"},"content":[{"type":"text","text":"HeadWithId"}]}]}
+HeadWithId by title: {"type":"doc","content":[{"type":"heading","attrs":{"level":2,"blockId":"hid"},"content":[{"type":"text","text":"HeadWithId"}]},{"type":"paragraph","content":[{"type":"text","text":"hb"}]}]}
+-- duplicate block ids
+^d: {"type":"doc","content":[{"type":"paragraph","attrs":{"blockId":"d"},"content":[{"type":"text","text":"first"}]}]}
+-- root attrs preserved?
+root attrs: {"type":"doc","content":[{"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"A"}]},{"type":"paragraph","content":[{"type":"text","text":"a"}]}]}
+-- heading anchor text equal to a ^ literal heading
+^lit: {"type":"doc","content":[{"type":"paragraph","attrs":{"blockId":"lit"},"content":[{"type":"text","text":"para"}]}]}
+-- anchor with leading/trailing space
+ Plan : {"type":"doc","content":[{"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"Plan"}]},{"type":"paragraph","content":[{"type":"text","text":"Intro"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Goals"}]},{"type":"paragraph","attrs":{"blockId":"ship"},"content":[{"type":"text","text":"Ship it"}]},{"type":"heading","attrs":{"level":3},"content":[{"type":"text","text":"Detail"}]},{"type":"paragraph","content":[{"type":"text","text":"More"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Later"}]},{"type":"paragraph","content":[{"type":"text","text":"After"}]},{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Goals"}]},{"type":"paragraph","content":[{"type":"text","text":"dup goals"}]}]}
+^ship with space: None
+-- non-doc root
+root paragraph: None
+-- heading whose text equals anchor but block ids too
+same (no caret => heading): {"type":"doc","content":[{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"same"}]},{"type":"paragraph","content":[{"type":"text","text":"body"}]}]}
+^same: {"type":"doc","content":[{"type":"paragraph","attrs":{"blockId":"same"},"content":[{"type":"text","text":"x"}]}]}
+-- block id case
+^SHIP: None
+-- heading text includes inline marks and hardBreak
+a\nb: {"type":"doc","content":[{"type":"heading","attrs":{"level":1},"content":[{"type":"text","text":"a"},{"type":"hardBreak"},{"type":"text","text":"b"}]},{"type":"paragraph","content":[{"type":"text","text":"x"}]}]}
+a b: None
+ab: None

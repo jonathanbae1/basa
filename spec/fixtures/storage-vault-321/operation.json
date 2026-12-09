@@ -1,0 +1,68 @@
+{
+  "test": "writes row properties as readable frontmatter and reads them back",
+  "commands": [
+    {
+      "type": "page.create",
+      "id": "db",
+      "parentId": null,
+      "now": 1,
+      "title": "Books",
+      "kind": "database"
+    },
+    {
+      "type": "database.set",
+      "id": "db",
+      "database": {
+        "properties": [
+          {
+            "id": "status",
+            "name": "Status",
+            "type": "select",
+            "options": [
+              {
+                "id": "o1",
+                "name": "Reading",
+                "color": "blue"
+              }
+            ]
+          },
+          {
+            "id": "pages",
+            "name": "Pages",
+            "type": "number",
+            "options": []
+          }
+        ],
+        "views": [
+          {
+            "id": "v",
+            "name": "All",
+            "type": "table",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": null,
+            "hidden": []
+          }
+        ]
+      },
+      "now": 2
+    },
+    {
+      "type": "page.create",
+      "id": "row",
+      "parentId": "db",
+      "now": 3,
+      "title": "Piranesi"
+    },
+    {
+      "type": "page.setProperties",
+      "id": "row",
+      "values": {
+        "status": "o1",
+        "pages": 272
+      },
+      "now": 4
+    }
+  ]
+}

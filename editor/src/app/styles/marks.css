@@ -1,0 +1,131 @@
+/* Inline marks and inline nodes (spec 3.6 marks, 3.12) and the colorful-off switch (1.3). Footnote references
+   (sup) and the html-inline span keep the browser's sup rules and the inline style script gives them. */
+
+.tiptap strong { font-weight: 650; }
+.tiptap s { text-decoration: line-through; }
+.tiptap u { text-decoration: underline; }
+.tiptap :not(pre) > code {
+  padding: 0.08em 0.32em;
+  border: 1px solid var(--line);
+  border-radius: var(--r-4);
+  background: var(--surface-code);
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+}
+.tiptap a { text-underline-offset: 3px; }
+.tiptap a:not(.page-link) {
+  color: inherit;
+  text-decoration: underline 1.5px var(--accent-line);
+  cursor: pointer;
+}
+.tiptap a:not(.page-link):hover { text-decoration-color: var(--accent); }
+
+/* Highlights and text colours; the colour dots of the colour menu carry the same classes. */
+mark { border-radius: var(--r-2); background-color: var(--c-yellow-mark); color: inherit; }
+.text-gray { color: var(--c-gray-text); } .bg-gray { background-color: var(--c-gray-mark); }
+.text-brown { color: var(--c-brown-text); } .bg-brown { background-color: var(--c-brown-mark); }
+.text-orange { color: var(--c-orange-text); } .bg-orange { background-color: var(--c-orange-mark); }
+.text-yellow { color: var(--c-yellow-text); } .bg-yellow { background-color: var(--c-yellow-mark); }
+.text-green { color: var(--c-green-text); } .bg-green { background-color: var(--c-green-mark); }
+.text-blue { color: var(--c-blue-text); } .bg-blue { background-color: var(--c-blue-mark); }
+.text-purple { color: var(--c-purple-text); } .bg-purple { background-color: var(--c-purple-mark); }
+.text-pink { color: var(--c-pink-text); } .bg-pink { background-color: var(--c-pink-mark); }
+.text-red { color: var(--c-red-text); } .bg-red { background-color: var(--c-red-mark); }
+
+/* Page links and embeds */
+.page-link {
+  padding: 0 0.22em;
+  border-radius: var(--r-3);
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.page-link:hover { background: var(--accent-line); }
+.page-link.is-unresolved, .page-link.is-missing { border-bottom: 1px dashed var(--accent-line); border-radius: 0; background: none; color: var(--text-2); }
+.page-link.is-unresolved:hover, .page-link.is-missing:hover { background: none; }
+.page-link.is-embed::before { content: "↳ "; opacity: 0.6; }
+.page-link-icon { margin-right: var(--sp-4); vertical-align: -0.15em; line-height: 1; }
+/* The line icon of a link to a page without an icon: the link's own colour, the size of the text, on its baseline. */
+svg.page-link-icon { width: 1em; height: 1em; margin-right: 0.28em; vertical-align: -0.16em; }
+
+/* A long address in the text is shortened in the middle for the eye (LongUrl.ts); the text is whole in the document. */
+.url-elided { display: none; }
+.url-ellipsis { margin: 0 0.1em; color: var(--text-2); user-select: none; }
+.page-embed {
+  display: block;
+  margin: 0.4em 0;
+  padding: var(--sp-10) var(--sp-14) var(--sp-4);
+  border-left: 3px solid var(--accent-line);
+  border-radius: 0 var(--r-6) var(--r-6) 0;
+  background: var(--hover);
+}
+.page-embed.is-live { margin: 1em 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.page-embed-body { display: block; }
+
+/* Tags, dates */
+.tag-chip { padding: 0 0.4em; border-radius: var(--r-pill); color: var(--on-fill); cursor: text; }
+.tag-brown { background-color: var(--c-brown-chip); color: var(--c-brown-chip-text); }
+.tag-orange { background-color: var(--c-orange-chip); color: var(--c-orange-chip-text); }
+.tag-yellow { background-color: var(--c-yellow-chip); color: var(--c-yellow-chip-text); }
+.tag-green { background-color: var(--c-green-chip); color: var(--c-green-chip-text); }
+.tag-blue { background-color: var(--c-blue-chip); color: var(--c-blue-chip-text); }
+.tag-purple { background-color: var(--c-purple-chip); color: var(--c-purple-chip-text); }
+.tag-pink { background-color: var(--c-pink-chip); color: var(--c-pink-chip-text); }
+.tag-red { background-color: var(--c-red-chip); color: var(--c-red-chip-text); }
+.date-mention {
+  display: inline-block;
+  padding: 1px var(--sp-4);
+  border-radius: var(--r-4);
+  color: var(--accent-ink);
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+}
+.date-mention.is-today { background: var(--accent-wash); }
+.date-mention.is-past { color: var(--text-2); }
+.date-mention:hover { background: var(--accent-wash); }
+
+/* Raw block and button block */
+.raw-block { position: relative; margin-top: 0.55em; border: 1px dashed var(--line-strong); border-radius: var(--r-6); user-select: none; }
+.raw-block-label {
+  position: absolute;
+  top: -9px;
+  left: var(--sp-10);
+  padding: 0 var(--sp-6);
+  background: var(--surface-page);
+  color: var(--text-3);
+  font-size: var(--fs-ui-xs);
+  line-height: normal;
+}
+.raw-block pre { margin: 0; border: 0; background: none; color: var(--text-2); }
+.raw-block audio { display: block; width: 100%; }
+.button-block { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6); margin: var(--sp-4) 0; user-select: none; }
+.button-block .button-block-run {
+  max-width: 100%;
+  height: 32px;
+  padding: 0 var(--sp-12);
+  overflow: hidden;
+  font-size: inherit;
+  line-height: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.button-block .button-block-edit { color: var(--text-2); }
+.button-block-warning { flex-basis: 100%; color: var(--danger); font-size: var(--fs-ui-sm); line-height: 21px; }
+
+/* Page-kind icons take a muted accent. */
+.icon-kind-page, .icon-kind-daily, .icon-kind-journal, .icon-kind-database, .icon-kind-canvas, .icon-kind-templates, .icon-kind-locked {
+  flex-shrink: 0;
+  color: var(--accent-quiet);
+}
+
+/* Colorful off: headings, rule, quote bar, markers, tag chips and page-kind icons lose their accent. */
+:root[data-colorful="false"] .tiptap :is(h1, h3) { color: var(--text); }
+:root[data-colorful="false"] .tiptap h2::before { display: none; }
+:root[data-colorful="false"] .tiptap hr { height: 0; border: 0; border-top: 1px solid var(--line-strong); background: none; }
+:root[data-colorful="false"] .tiptap blockquote { border-left-color: var(--line-strong); }
+:root[data-colorful="false"] .tiptap li::marker { color: var(--text-2); }
+:root[data-colorful="false"] .tag-chip { background-color: var(--accent-wash); color: var(--accent-ink); }
+:root[data-colorful="false"] :is(.icon-kind-page, .icon-kind-daily, .icon-kind-journal, .icon-kind-database, .icon-kind-canvas, .icon-kind-templates, .icon-kind-locked) { color: var(--text); }

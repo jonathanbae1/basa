@@ -1,0 +1,46 @@
+/* The Serif writing font (Settings ▸ Appearance): Libron for Latin text and RIDI Batang for Korean. Each face lists
+   only the characters it is meant for, so a Hangul syllable always comes from RIDI Batang and Latin text from Libron,
+   whichever the browser tries first. Licences: editor/public/licenses/ (shipped in the app bundle). Fonts load only when the Serif font is in use. */
+
+@font-face {
+  font-family: 'Libron';
+  src: url('./fonts/Libron-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Libron';
+  src: url('./fonts/Libron-Italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Libron';
+  src: url('./fonts/Libron-Bold.woff2') format('woff2');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Libron';
+  src: url('./fonts/Libron-BoldItalic.woff2') format('woff2');
+  font-weight: 600 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* RIDI Batang has one weight. It is declared as 400 only, so the browser synthesizes bold Korean text; declared as a
+   weight range it would draw bold text in the regular weight */
+@font-face {
+  font-family: 'RIDI Batang';
+  src: url('./fonts/RIDIBatang.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  /* Hangul Jamo, CJK symbols and punctuation, Hangul compatibility Jamo, enclosed CJK, CJK ideographs, Hangul
+     syllables, Jamo extended, halfwidth and fullwidth forms */
+  unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+3200-32FF, U+4E00-9FFF, U+A960-A97F, U+AC00-D7AF,
+    U+D7B0-D7FF, U+F900-FAFF, U+FF00-FFEF;
+}

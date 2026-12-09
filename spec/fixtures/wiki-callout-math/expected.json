@@ -1,0 +1,105 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "See "
+        },
+        {
+          "type": "pageLink",
+          "attrs": {
+            "id": null,
+            "label": "the beds",
+            "target": "Garden",
+            "anchor": "Beds",
+            "alias": "the beds"
+          }
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "pageLink",
+          "attrs": {
+            "id": null,
+            "label": "Sketch",
+            "target": "Sketch",
+            "embed": true
+          }
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "attrs": {
+        "tone": "warning",
+        "kind": "warning",
+        "title": "Watch out",
+        "fold": "-"
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "The "
+            },
+            {
+              "type": "text",
+              "text": "soil",
+              "marks": [
+                {
+                  "type": "highlight"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " is wet."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Energy is "
+        },
+        {
+          "type": "inlineMath",
+          "attrs": {
+            "latex": "E = mc^2"
+          }
+        },
+        {
+          "type": "text",
+          "text": " but it costs $5 and $10."
+        }
+      ]
+    },
+    {
+      "type": "blockMath",
+      "attrs": {
+        "latex": "\\int_0^1 x\\,dx"
+      }
+    },
+    {
+      "type": "rawBlock",
+      "attrs": {
+        "text": "<div class=\"custom\">kept as written</div>"
+      }
+    }
+  ]
+}

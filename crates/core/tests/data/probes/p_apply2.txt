@@ -1,0 +1,7 @@
+## no title key: base="Base" title="Base" dailyDate=None
+## no frontmatter: base="Base" title="Base" dailyDate=None
+## empty title: base="Base" title="Base" dailyDate=None
+## title key: base="Base" title="T" dailyDate=None
+## daily preset no title: base="2026-03-04" title="Wednesday, March 4, 2026" dailyDate=Some("2026-03-04")
+## blank preset title no key: base="Base" title="Base" dailyDate=None
+## error: base="Base" title="Base" dailyDate=None

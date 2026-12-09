@@ -1,0 +1,51 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "red words",
+          "marks": [
+            {
+              "type": "textColor",
+              "attrs": {
+                "color": "red"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "text",
+          "text": "blue marker",
+          "marks": [
+            {
+              "type": "highlight",
+              "attrs": {
+                "color": "blue"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "text",
+          "text": "plain marker",
+          "marks": [
+            {
+              "type": "highlight"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

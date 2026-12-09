@@ -1,0 +1,402 @@
+[
+  {
+    "id": 1,
+    "start": 36,
+    "end": 50,
+    "name": "star bullets",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 2,
+    "start": 52,
+    "end": 66,
+    "name": "plus bullets",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 3,
+    "start": 68,
+    "end": 101,
+    "name": "underscore emphasis",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 4,
+    "start": 103,
+    "end": 129,
+    "name": "setext heading",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 5,
+    "start": 131,
+    "end": 144,
+    "name": "closed atx heading",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 6,
+    "start": 146,
+    "end": 215,
+    "name": "aligned padded table",
+    "lossy": true,
+    "feature": "Both column alignment markers :-------- and ----: survive."
+  },
+  {
+    "id": 7,
+    "start": 217,
+    "end": 244,
+    "name": "four-space nested list",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 8,
+    "start": 246,
+    "end": 262,
+    "name": "ordered paren",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 9,
+    "start": 264,
+    "end": 281,
+    "name": "ordered start 5",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 10,
+    "start": 283,
+    "end": 315,
+    "name": "hard-wrapped paragraph",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 11,
+    "start": 317,
+    "end": 339,
+    "name": "two-space hard break",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 12,
+    "start": 341,
+    "end": 362,
+    "name": "backslash hard break",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 13,
+    "start": 364,
+    "end": 430,
+    "name": "html comment marker",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 14,
+    "start": 432,
+    "end": 473,
+    "name": "inline html kbd/sub",
+    "lossy": true,
+    "feature": "The inline <kbd> and <sub> HTML tags survive as HTML."
+  },
+  {
+    "id": 15,
+    "start": 475,
+    "end": 483,
+    "name": "inline br",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 16,
+    "start": 485,
+    "end": 547,
+    "name": "raw div with img",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 17,
+    "start": 549,
+    "end": 619,
+    "name": "iframe",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 18,
+    "start": 621,
+    "end": 674,
+    "name": "video tag",
+    "lossy": true,
+    "feature": "The video tag and its controls, width, and src attributes survive."
+  },
+  {
+    "id": 19,
+    "start": 676,
+    "end": 726,
+    "name": "reference link",
+    "lossy": true,
+    "feature": "The reference link and its definition, including the Docs title, survive."
+  },
+  {
+    "id": 20,
+    "start": 728,
+    "end": 755,
+    "name": "footnote",
+    "lossy": true,
+    "feature": "The footnote reference and its definition survive."
+  },
+  {
+    "id": 21,
+    "start": 757,
+    "end": 783,
+    "name": "tilde fence",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 22,
+    "start": 785,
+    "end": 808,
+    "name": "indented code",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 23,
+    "start": 810,
+    "end": 875,
+    "name": "mermaid sankey",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 24,
+    "start": 877,
+    "end": 936,
+    "name": "literal specials",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 25,
+    "start": 938,
+    "end": 955,
+    "name": "paragraph block id",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 26,
+    "start": 957,
+    "end": 973,
+    "name": "list item block id",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 27,
+    "start": 975,
+    "end": 988,
+    "name": "heading block id",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 28,
+    "start": 990,
+    "end": 1014,
+    "name": "obsidian comment",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 29,
+    "start": 1016,
+    "end": 1035,
+    "name": "highlight",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 30,
+    "start": 1037,
+    "end": 1073,
+    "name": "custom task status",
+    "lossy": true,
+    "feature": "The [/] task status and its list relationship to [x] and [ ] survive."
+  },
+  {
+    "id": 31,
+    "start": 1075,
+    "end": 1096,
+    "name": "image with size",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 32,
+    "start": 1098,
+    "end": 1125,
+    "name": "image with title",
+    "lossy": true,
+    "feature": "The image title \"caption\" survives."
+  },
+  {
+    "id": 33,
+    "start": 1127,
+    "end": 1142,
+    "name": "hr stars",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 34,
+    "start": 1144,
+    "end": 1181,
+    "name": "inline and block math",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 35,
+    "start": 1183,
+    "end": 1217,
+    "name": "korean and emoji",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 36,
+    "start": 1219,
+    "end": 1245,
+    "name": "folded callout",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 37,
+    "start": 1247,
+    "end": 1261,
+    "name": "quote with list",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 38,
+    "start": 1263,
+    "end": 1287,
+    "name": "link with title",
+    "lossy": true,
+    "feature": "The link title \"t\" survives."
+  },
+  {
+    "id": 39,
+    "start": 1289,
+    "end": 1306,
+    "name": "autolink",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 40,
+    "start": 1308,
+    "end": 1340,
+    "name": "bare url",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 41,
+    "start": 1342,
+    "end": 1362,
+    "name": "heading custom id",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 42,
+    "start": 1364,
+    "end": 1376,
+    "name": "three blank lines",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 43,
+    "start": 1378,
+    "end": 1389,
+    "name": "trailing spaces",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 44,
+    "start": 1391,
+    "end": 1402,
+    "name": "tab indented list",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 45,
+    "start": 1404,
+    "end": 1450,
+    "name": "table cell pipe/code",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 46,
+    "start": 1452,
+    "end": 1555,
+    "name": "nested columns html",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 47,
+    "start": 1557,
+    "end": 1615,
+    "name": "details",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 48,
+    "start": 1617,
+    "end": 1637,
+    "name": "definition-ish",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 49,
+    "start": 1639,
+    "end": 1683,
+    "name": "wikilink alias",
+    "lossy": false,
+    "feature": null
+  },
+  {
+    "id": 50,
+    "start": 1685,
+    "end": 1708,
+    "name": "tag",
+    "lossy": false,
+    "feature": null
+  }
+]

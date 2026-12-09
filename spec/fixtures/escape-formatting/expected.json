@@ -1,0 +1,17 @@
+{
+  "markdown": "\\# not a heading \\*nor\\* \\_this\\_ [x]\n",
+  "roundtrip": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "# not a heading *nor* _this_ [x]"
+          }
+        ]
+      }
+    ]
+  }
+}

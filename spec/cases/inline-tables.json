@@ -1,0 +1,3156 @@
+{
+  "about": "Public stimuli and outcomes from A7b happy-dom probes at ed2a519d. Selected stable fields; see the contract for limits. Regenerate with a7b-probes/tables.sh after run.sh.",
+  "markdownHints": [
+    [
+      "",
+      false
+    ],
+    [
+      "# title",
+      true
+    ],
+    [
+      "#no",
+      false
+    ],
+    [
+      " # title",
+      false
+    ],
+    [
+      "####### title",
+      false
+    ],
+    [
+      "- item",
+      true
+    ],
+    [
+      "+ item",
+      true
+    ],
+    [
+      "* item",
+      true
+    ],
+    [
+      "    - item",
+      true
+    ],
+    [
+      "1. item",
+      true
+    ],
+    [
+      "1) item",
+      true
+    ],
+    [
+      "> quote",
+      true
+    ],
+    [
+      ">no",
+      true
+    ],
+    [
+      "```js",
+      true
+    ],
+    [
+      "~~~js",
+      false
+    ],
+    [
+      "---",
+      false
+    ],
+    [
+      "***",
+      false
+    ],
+    [
+      "___",
+      false
+    ],
+    [
+      "a\n===",
+      false
+    ],
+    [
+      "a\n---",
+      false
+    ],
+    [
+      "**bold**",
+      true
+    ],
+    [
+      "__bold__",
+      false
+    ],
+    [
+      "*italic*",
+      false
+    ],
+    [
+      "_italic_",
+      false
+    ],
+    [
+      "~~strike~~",
+      false
+    ],
+    [
+      "`code`",
+      false
+    ],
+    [
+      "==mark==",
+      false
+    ],
+    [
+      "$x$",
+      false
+    ],
+    [
+      "$$x$$",
+      false
+    ],
+    [
+      "[name](https://ex.test)",
+      true
+    ],
+    [
+      "![alt](a.png)",
+      true
+    ],
+    [
+      "[[Garden]]",
+      false
+    ],
+    [
+      "![[Garden]]",
+      false
+    ],
+    [
+      "#tag",
+      false
+    ],
+    [
+      "<b>x</b>",
+      false
+    ],
+    [
+      "a\nb",
+      false
+    ],
+    [
+      "a\n\nb",
+      false
+    ],
+    [
+      "| a | b |",
+      true
+    ],
+    [
+      "| a | b |\n| --- | --- |",
+      true
+    ],
+    [
+      "https://ex.test",
+      false
+    ],
+    [
+      "- [x] done",
+      true
+    ],
+    [
+      "- [X] done",
+      true
+    ],
+    [
+      "▸ Toggle",
+      false
+    ],
+    [
+      "\\**word**",
+      true
+    ],
+    [
+      "#  ",
+      false
+    ],
+    [
+      "##\ttab",
+      true
+    ],
+    [
+      "line\n# H",
+      true
+    ],
+    [
+      "  > text",
+      true
+    ],
+    [
+      "  ```js",
+      false
+    ],
+    [
+      "prefix ```js",
+      false
+    ],
+    [
+      "a | b | c",
+      false
+    ],
+    [
+      "| a",
+      false
+    ],
+    [
+      "| a |",
+      true
+    ],
+    [
+      "| |",
+      true
+    ],
+    [
+      "a **x**",
+      true
+    ],
+    [
+      "****",
+      false
+    ],
+    [
+      "** **",
+      true
+    ],
+    [
+      "**a*b**",
+      false
+    ],
+    [
+      "[](/)",
+      false
+    ],
+    [
+      "[a](b)",
+      true
+    ],
+    [
+      "[a]( )",
+      false
+    ],
+    [
+      "-x",
+      false
+    ],
+    [
+      "1.x",
+      false
+    ],
+    [
+      "- \n",
+      false
+    ],
+    [
+      "1.\titem",
+      true
+    ],
+    [
+      "- [/] doing",
+      true
+    ]
+  ],
+  "pastedAddresses": [
+    [
+      " https://ex.test/a.png ",
+      null
+    ],
+    [
+      "HTTPS://ex.test/a.PNG",
+      "picture"
+    ],
+    [
+      "http://ex.test",
+      "link"
+    ],
+    [
+      "https://",
+      "link"
+    ],
+    [
+      "https://ex.test/white space",
+      null
+    ],
+    [
+      "https://ex.test/a.png?x",
+      "picture"
+    ],
+    [
+      "https://ex.test/a.png#x",
+      "link"
+    ],
+    [
+      "https://ex.test/a.svg",
+      "picture"
+    ],
+    [
+      "https://ex.test/a.webp",
+      "picture"
+    ],
+    [
+      "https://ex.test/a.AVIF",
+      "picture"
+    ],
+    [
+      "https://ex.test/a.heic",
+      "link"
+    ],
+    [
+      "https://ex.test/a.gif",
+      "picture"
+    ],
+    [
+      "https://ex.test/a.ico",
+      "link"
+    ],
+    [
+      "https://ex.test/a.bmp",
+      "picture"
+    ],
+    [
+      "https://ex.test/movie.mp4",
+      "link"
+    ],
+    [
+      "javascript:foo",
+      null
+    ],
+    [
+      "mailto:a@b.test",
+      null
+    ],
+    [
+      "ftp://ex.test/path",
+      null
+    ],
+    [
+      "www.ex.test",
+      null
+    ],
+    [
+      "./a.mp3",
+      null
+    ],
+    [
+      "../a.mp3",
+      null
+    ],
+    [
+      "a.mp3",
+      null
+    ],
+    [
+      "~/a.mp3",
+      null
+    ],
+    [
+      "/a.png",
+      "local"
+    ],
+    [
+      "/my movie.mp4",
+      null
+    ],
+    [
+      "/a.pdf",
+      null
+    ],
+    [
+      "/a.html",
+      null
+    ],
+    [
+      "\\\\host\\a.mp4",
+      null
+    ],
+    [
+      "C:/a.mp4",
+      "local"
+    ],
+    [
+      "C:a.mp4",
+      null
+    ],
+    [
+      "file:///a.mp4",
+      "local"
+    ],
+    [
+      "file://host/a.mp4",
+      "local"
+    ],
+    [
+      "https://youtu.be/abcdefghijk",
+      "youtube"
+    ]
+  ],
+  "pasteMenus": [
+    {
+      "text": "https://ex.test",
+      "selection": "caret",
+      "action": null,
+      "rich": false,
+      "labels": [],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            },
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "https://ex.test"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test",
+      "selection": "range",
+      "action": null,
+      "rich": false,
+      "labels": [],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "seed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test/a.png",
+      "selection": "caret",
+      "action": 1,
+      "rich": false,
+      "labels": [
+        "Show the picture",
+        "Keep it as a link"
+      ],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            },
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test/a.png",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "https://ex.test/a.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://youtu.be/abcdefghijk",
+      "selection": "caret",
+      "action": 1,
+      "rich": false,
+      "labels": [
+        "Embed the video",
+        "Keep it as a link"
+      ],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            },
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://youtu.be/abcdefghijk",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "https://youtu.be/abcdefghijk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "/a.mp4",
+      "selection": "caret",
+      "action": 1,
+      "rich": false,
+      "labels": [
+        "Play it here",
+        "Keep it as a link"
+      ],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed/a.mp4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test/a.png",
+      "selection": "caret",
+      "action": null,
+      "rich": true,
+      "labels": [
+        "Show the picture",
+        "Keep it as a link"
+      ],
+      "open": true,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            },
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test/a.png",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "https://ex.test/a.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test",
+      "selection": "caret",
+      "action": 0,
+      "rich": false,
+      "labels": [],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            },
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "https://ex.test"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test",
+      "selection": "caret",
+      "action": "Escape",
+      "rich": false,
+      "labels": [],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            },
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "https://ex.test"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test/a.png",
+      "selection": "caret",
+      "action": "ArrowDown",
+      "rich": false,
+      "labels": [
+        "Show the picture",
+        "Keep it as a link"
+      ],
+      "open": true,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            },
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test/a.png",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "https://ex.test/a.png"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test/a.png",
+      "selection": "caret",
+      "action": 0,
+      "rich": false,
+      "labels": [
+        "Show the picture",
+        "Keep it as a link"
+      ],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": null,
+            "src": "https://ex.test/a.png",
+            "alt": "",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test/a.png",
+      "selection": "range",
+      "action": null,
+      "rich": false,
+      "labels": [],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test/a.png",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "seed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "https://youtu.be/abcdefghijk",
+      "selection": "caret",
+      "action": 0,
+      "rich": false,
+      "labels": [
+        "Embed the video",
+        "Keep it as a link"
+      ],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": null,
+            "src": "https://youtu.be/abcdefghijk",
+            "alt": "",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "/a.mp4",
+      "selection": "caret",
+      "action": 0,
+      "rich": false,
+      "labels": [
+        "Play it here",
+        "Keep it as a link"
+      ],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": null,
+            "src": "/a.mp4",
+            "alt": "",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "text": "https://ex.test/a.png",
+      "selection": "caret",
+      "action": "Escape",
+      "rich": false,
+      "labels": [
+        "Show the picture",
+        "Keep it as a link"
+      ],
+      "open": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "seed"
+            },
+            {
+              "type": "text",
+              "marks": [
+                {
+                  "type": "link",
+                  "attrs": {
+                    "title": null,
+                    "ref": null,
+                    "shortcut": null,
+                    "href": "https://ex.test/a.png",
+                    "target": null,
+                    "rel": "noopener noreferrer nofollow",
+                    "class": null
+                  }
+                }
+              ],
+              "text": "https://ex.test/a.png"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "viewAnchors": [
+    [
+      "view=",
+      ""
+    ],
+    [
+      "view=Board",
+      "Board"
+    ],
+    [
+      "view= Board ",
+      " Board "
+    ],
+    [
+      "VIEW=Board",
+      null
+    ],
+    [
+      "view=한글 &/",
+      "한글 &/"
+    ],
+    [
+      "view=Board%20A",
+      "Board%20A"
+    ],
+    [
+      "view==x",
+      "=x"
+    ],
+    [
+      "xview=A",
+      null
+    ],
+    [
+      null,
+      null
+    ]
+  ],
+  "wikiTyping": [
+    {
+      "text": "[[Garden]]",
+      "calls": [
+        "Garden"
+      ],
+      "html": "<p><a id=\"garden\" label=\"Garden today\" data-page-id=\"garden\" href=\"#/page/garden\" class=\"page-link\">Garden today</a></p>",
+      "plain": "Garden today",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden today",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[Garden#Beds|the beds]]",
+      "calls": [
+        "Garden"
+      ],
+      "html": "<p><a id=\"garden\" label=\"the beds\" data-anchor=\"Beds\" data-alias=\"the beds\" data-page-id=\"garden\" href=\"#/page/garden\" class=\"page-link\">the beds</a></p>",
+      "plain": "the beds",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "the beds",
+                "target": null,
+                "anchor": "Beds",
+                "alias": "the beds",
+                "embed": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "![[Garden]]",
+      "calls": [
+        "Garden"
+      ],
+      "html": "<p><a id=\"garden\" label=\"Garden today\" data-embed=\"\" data-page-id=\"garden\" href=\"#/page/garden\" class=\"page-link\">Garden today</a></p>",
+      "plain": "Garden today",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden today",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[Missing]]",
+      "calls": [
+        "Missing",
+        "Missing"
+      ],
+      "html": "<p><a label=\"Missing\" data-target=\"Missing\" href=\"#/page/null\" class=\"page-link\">Missing</a></p>",
+      "plain": "Missing",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": null,
+                "label": "Missing",
+                "target": "Missing",
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[#Beds]]",
+      "calls": [],
+      "html": "<p>[[#Beds]]</p>",
+      "plain": "[[#Beds]]",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "[[#Beds]]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[Garden#^abc]]",
+      "calls": [
+        "Garden"
+      ],
+      "html": "<p><a id=\"garden\" label=\"Garden today\" data-anchor=\"^abc\" data-page-id=\"garden\" href=\"#/page/garden\" class=\"page-link\">Garden today</a></p>",
+      "plain": "Garden today",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden today",
+                "target": null,
+                "anchor": "^abc",
+                "alias": null,
+                "embed": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[2026-12-07]]",
+      "calls": [
+        "2026-12-07"
+      ],
+      "html": "<p><time date=\"2026-12-07\" datetime=\"2026-12-07\" class=\"date-mention\">Today</time></p>",
+      "plain": "Today",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "dateMention",
+              "attrs": {
+                "date": "2026-12-07"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[not-a-date]]",
+      "calls": [
+        "not-a-date",
+        "not-a-date"
+      ],
+      "html": "<p><a label=\"not-a-date\" data-target=\"not-a-date\" href=\"#/page/null\" class=\"page-link\">not-a-date</a></p>",
+      "plain": "not-a-date",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": null,
+                "label": "not-a-date",
+                "target": "not-a-date",
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "pre[[Garden]]",
+      "calls": [
+        "Garden"
+      ],
+      "html": "<p>pre<a id=\"garden\" label=\"Garden today\" data-page-id=\"garden\" href=\"#/page/garden\" class=\"page-link\">Garden today</a></p>",
+      "plain": "preGarden today",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "pre"
+            },
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden today",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[ ]]",
+      "calls": [],
+      "html": "<p>[[ ]]</p>",
+      "plain": "[[ ]]",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "[[ ]]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[Garden]] after",
+      "calls": [
+        "Garden"
+      ],
+      "html": "<p><a id=\"garden\" label=\"Garden today\" data-page-id=\"garden\" href=\"#/page/garden\" class=\"page-link\">Garden today</a> after</p>",
+      "plain": "Garden today after",
+      "doc": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden today",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " after"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "wikiSuggestions": [
+    {
+      "text": "[[",
+      "titles": [
+        {
+          "text": "GardenA/Garden.md",
+          "selected": "true"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[Gar",
+      "titles": [
+        {
+          "text": "GardenA/Garden.md",
+          "selected": "true"
+        },
+        {
+          "text": "New subpage “Gar”",
+          "selected": "false"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[Gar#Beds|Alias",
+      "titles": [
+        {
+          "text": "Garden › BedsA/Garden.md",
+          "selected": "true"
+        },
+        {
+          "text": "New subpage “Gar”",
+          "selected": "false"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Alias",
+                "target": null,
+                "anchor": "Beds",
+                "alias": "Alias",
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "![[Gar",
+      "titles": [
+        {
+          "text": "GardenA/Garden.md",
+          "selected": "true"
+        },
+        {
+          "text": "New subpage “Gar”",
+          "selected": "false"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": true
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "x[[Gar",
+      "titles": [
+        {
+          "text": "GardenA/Garden.md",
+          "selected": "true"
+        },
+        {
+          "text": "New subpage “Gar”",
+          "selected": "false"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            },
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[New",
+      "titles": [
+        {
+          "text": "New subpage “New”",
+          "selected": "true"
+        }
+      ],
+      "createCalls": [
+        [
+          "create",
+          "New"
+        ]
+      ],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "new-page",
+                "label": "New",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[Garden",
+      "titles": [
+        {
+          "text": "GardenA/Garden.md",
+          "selected": "true"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[gArDeN",
+      "titles": [
+        {
+          "text": "GardenA/Garden.md",
+          "selected": "true"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[2026-12-07",
+      "titles": [
+        {
+          "text": "GardenA/Garden.md",
+          "selected": "true"
+        },
+        {
+          "text": "New subpage “2026-12-07”",
+          "selected": "false"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "[[Path/To",
+      "titles": [
+        {
+          "text": "GardenA/Garden.md",
+          "selected": "true"
+        },
+        {
+          "text": "New subpage “Path/To”",
+          "selected": "false"
+        }
+      ],
+      "createCalls": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "wikiDrops": [
+    {
+      "id": "garden",
+      "label": "Garden",
+      "consumed": true,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "bef "
+            },
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "garden",
+                "label": "Mirror Garden",
+                "target": null,
+                "anchor": null,
+                "alias": null,
+                "embed": null
+              }
+            },
+            {
+              "type": "text",
+              "text": " ore"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "",
+      "label": "Garden",
+      "consumed": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "before"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "{\"id\":\"garden\",\"title\":\"Garden\"}",
+      "label": "",
+      "consumed": false,
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "before"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "emojiQueries": [
+    {
+      "q": "",
+      "normal": [],
+      "recent": []
+    },
+    {
+      "q": " grin",
+      "normal": [
+        "😀"
+      ],
+      "recent": [
+        "😀"
+      ]
+    },
+    {
+      "q": "face",
+      "normal": [
+        "😀",
+        "😄",
+        "😬"
+      ],
+      "recent": [
+        "😄",
+        "😀",
+        "😬"
+      ]
+    },
+    {
+      "q": "grinning face",
+      "normal": [
+        "😀"
+      ],
+      "recent": [
+        "😀"
+      ]
+    },
+    {
+      "q": "GRIN",
+      "normal": [
+        "😀"
+      ],
+      "recent": [
+        "😀"
+      ]
+    },
+    {
+      "q": "smil",
+      "normal": [
+        "😄",
+        "😀"
+      ],
+      "recent": [
+        "😄",
+        "😀"
+      ]
+    },
+    {
+      "q": "smile",
+      "normal": [
+        "😀"
+      ],
+      "recent": [
+        "😀"
+      ]
+    },
+    {
+      "q": "open mouth",
+      "normal": [
+        "😄"
+      ],
+      "recent": [
+        "😄"
+      ]
+    },
+    {
+      "q": "mouth open",
+      "normal": [],
+      "recent": []
+    },
+    {
+      "q": " happy  garden ",
+      "normal": [
+        "🌻"
+      ],
+      "recent": [
+        "🌻"
+      ]
+    },
+    {
+      "q": "happy plant",
+      "normal": [],
+      "recent": []
+    },
+    {
+      "q": "garden",
+      "normal": [
+        "🪴"
+      ],
+      "recent": [
+        "🪴"
+      ]
+    },
+    {
+      "q": "gard",
+      "normal": [
+        "🪴"
+      ],
+      "recent": [
+        "🪴"
+      ]
+    },
+    {
+      "q": "ace",
+      "normal": [
+        "😀",
+        "😄",
+        "😬"
+      ],
+      "recent": [
+        "😄",
+        "😀",
+        "😬"
+      ]
+    },
+    {
+      "q": "smiling face",
+      "normal": [
+        "😄"
+      ],
+      "recent": [
+        "😄"
+      ]
+    },
+    {
+      "q": "😄",
+      "normal": [],
+      "recent": []
+    },
+    {
+      "q": "nope",
+      "normal": [],
+      "recent": []
+    }
+  ],
+  "emojiMatcherEqualRankCount": 32,
+  "emojiChoices": [
+    {
+      "prefix": "",
+      "text": ":",
+      "items": [],
+      "after": ":\n\n",
+      "recent": []
+    },
+    {
+      "prefix": "",
+      "text": ":smi",
+      "items": [],
+      "after": ":smi\n\n",
+      "recent": []
+    },
+    {
+      "prefix": "",
+      "text": ":smile",
+      "items": [
+        "😼cat with wry smile",
+        "😀grinning face",
+        "😃grinning face with big eyes",
+        "😄grinning face with smiling eyes",
+        "😁beaming face with smiling eyes",
+        "😆grinning squinting face",
+        "😅grinning face with sweat",
+        "🙂slightly smiling face"
+      ],
+      "after": "😼",
+      "recent": [
+        "😼"
+      ]
+    },
+    {
+      "prefix": "x",
+      "text": ":smi",
+      "items": [],
+      "after": "x:smi\n\n",
+      "recent": [
+        "😼"
+      ]
+    },
+    {
+      "prefix": "hello ",
+      "text": ":smi",
+      "items": [
+        "😊smiling face with smiling eyes",
+        "😇smiling face with halo",
+        "🥰smiling face with hearts",
+        "😍smiling face with heart-eyes",
+        "☺️smiling face",
+        "🥲smiling face with tear",
+        "🤗smiling face with open hands",
+        "😏smirking face"
+      ],
+      "after": "hello 😊",
+      "recent": [
+        "😊",
+        "😼"
+      ]
+    },
+    {
+      "prefix": "",
+      "text": ":smile face",
+      "items": [],
+      "after": ":smile face\n\n",
+      "recent": [
+        "😊",
+        "😼"
+      ]
+    },
+    {
+      "prefix": "",
+      "text": ":zzzzzz",
+      "items": [],
+      "after": ":zzzzzz\n\n",
+      "recent": [
+        "😊",
+        "😼"
+      ]
+    },
+    {
+      "prefix": "",
+      "text": ":smile:",
+      "items": [],
+      "after": ":smile:\n\n",
+      "recent": [
+        "😊",
+        "😼"
+      ]
+    }
+  ],
+  "highlights": [
+    {
+      "text": "==hello==",
+      "html": "<p><mark>hello</mark></p>"
+    },
+    {
+      "text": "a==hello==",
+      "html": "<p>a==hello==</p>"
+    },
+    {
+      "text": "== hello ==",
+      "html": "<p><mark> hello </mark></p>"
+    },
+    {
+      "text": "====",
+      "html": "<p>====</p>"
+    },
+    {
+      "text": "==x== ==y==",
+      "html": "<p><mark>x</mark> <mark>y</mark></p>"
+    },
+    {
+      "text": "`==x==`",
+      "html": "<p><code>==x==</code></p>"
+    },
+    {
+      "text": "\\==x==",
+      "html": "<p>\\==x==</p>"
+    },
+    {
+      "text": "==한글==",
+      "html": "<p><mark>한글</mark></p>"
+    }
+  ],
+  "typedMath": [
+    {
+      "text": "$x$",
+      "opened": [],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": "x"
+              }
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": "x"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "cost $5",
+      "opened": [],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "cost $5"
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "cost $5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "a$x$",
+      "opened": [],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "a$x$"
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "a$x$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "${x}$",
+      "opened": [],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": "{x}"
+              }
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": "{x}"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "$$",
+      "opened": [
+        {
+          "kind": "math",
+          "value": "",
+          "block": true
+        }
+      ],
+      "before": [
+        {
+          "type": "blockMath",
+          "attrs": {
+            "latex": ""
+          }
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {}
+        }
+      ]
+    },
+    {
+      "text": "$$x$$",
+      "opened": [
+        {
+          "kind": "math",
+          "value": "",
+          "block": false
+        },
+        {
+          "kind": "math",
+          "value": "",
+          "block": false
+        }
+      ],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": ""
+              }
+            },
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "a $$",
+      "opened": [
+        {
+          "kind": "math",
+          "value": "",
+          "block": false
+        }
+      ],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "a "
+            },
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": ""
+              }
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "a "
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "a $$x$$",
+      "opened": [
+        {
+          "kind": "math",
+          "value": "",
+          "block": false
+        },
+        {
+          "kind": "math",
+          "value": "",
+          "block": false
+        }
+      ],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "a "
+            },
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": ""
+              }
+            },
+            {
+              "type": "text",
+              "text": "x"
+            },
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": ""
+              }
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "a x"
+            },
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "$ $",
+      "opened": [],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "$ $"
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "$ $"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "\\$x$",
+      "opened": [],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "\\$x$"
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "\\$x$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "`$x$`",
+      "opened": [],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "`"
+            },
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": "x"
+              }
+            },
+            {
+              "type": "text",
+              "text": "`"
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "`"
+            },
+            {
+              "type": "inlineMath",
+              "attrs": {
+                "latex": "x"
+              }
+            },
+            {
+              "type": "text",
+              "text": "`"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "text": "$$x",
+      "opened": [],
+      "before": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ],
+      "cancelled": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "x"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "codeLanguages": [
+    "",
+    "arduino",
+    "bash",
+    "c",
+    "cpp",
+    "csharp",
+    "css",
+    "diff",
+    "go",
+    "graphql",
+    "ini",
+    "java",
+    "javascript",
+    "json",
+    "kotlin",
+    "less",
+    "lua",
+    "makefile",
+    "markdown",
+    "mermaid",
+    "objectivec",
+    "perl",
+    "php",
+    "php-template",
+    "plaintext",
+    "python",
+    "python-repl",
+    "r",
+    "ruby",
+    "rust",
+    "scss",
+    "shell",
+    "sql",
+    "swift",
+    "typescript",
+    "vbnet",
+    "wasm",
+    "xml",
+    "yaml"
+  ],
+  "codeFenceInputs": [
+    {
+      "text": "```",
+      "language": null,
+      "html": "<p>```</p>"
+    },
+    {
+      "text": "``` ",
+      "language": "",
+      "html": "<pre spellcheck=\"false\"><code></code></pre>"
+    },
+    {
+      "text": "```ts ",
+      "language": "ts",
+      "html": "<pre spellcheck=\"false\"><code class=\"language-ts\"></code></pre>"
+    },
+    {
+      "text": "```typescript ",
+      "language": "typescript",
+      "html": "<pre spellcheck=\"false\"><code class=\"language-typescript\"></code></pre>"
+    },
+    {
+      "text": "```fake ",
+      "language": "fake",
+      "html": "<pre spellcheck=\"false\"><code class=\"language-fake\"></code></pre>"
+    },
+    {
+      "text": "~~~js ",
+      "language": "js",
+      "html": "<pre spellcheck=\"false\"><code class=\"language-js\"></code></pre>"
+    },
+    {
+      "text": "```mermaid ",
+      "language": "mermaid",
+      "html": "<pre spellcheck=\"false\"><code class=\"language-mermaid\"></code></pre>"
+    },
+    {
+      "text": "```c++ ",
+      "language": null,
+      "html": "<p>```c++ </p>"
+    }
+  ],
+  "tagChips": [
+    [
+      "#a",
+      "tag-chip tag-orange",
+      "a"
+    ],
+    [
+      "#Alpha/한글",
+      "tag-chip tag-pink",
+      "Alpha/한글"
+    ],
+    [
+      "#a_b-c",
+      "tag-chip tag-yellow",
+      "a_b-c"
+    ],
+    [
+      "#x",
+      "tag-chip tag-brown",
+      "x"
+    ],
+    [
+      "#near",
+      "tag-chip tag-brown",
+      "near"
+    ],
+    [
+      "#a/",
+      "tag-chip tag-orange",
+      "a/"
+    ],
+    [
+      "#a//b",
+      "tag-chip tag-orange",
+      "a//b"
+    ],
+    [
+      "#é",
+      "tag-chip tag-orange",
+      "é"
+    ],
+    [
+      "#bold",
+      "tag-chip tag-purple",
+      "bold"
+    ]
+  ],
+  "tagClicks": [
+    {
+      "editable": true,
+      "modifiers": {},
+      "used": false,
+      "effects": []
+    },
+    {
+      "editable": true,
+      "modifiers": {
+        "metaKey": true
+      },
+      "used": true,
+      "effects": [
+        [
+          "tag",
+          "a"
+        ]
+      ]
+    },
+    {
+      "editable": true,
+      "modifiers": {
+        "ctrlKey": true
+      },
+      "used": true,
+      "effects": [
+        [
+          "tag",
+          "a"
+        ]
+      ]
+    },
+    {
+      "editable": true,
+      "modifiers": {
+        "shiftKey": true
+      },
+      "used": false,
+      "effects": []
+    },
+    {
+      "editable": false,
+      "modifiers": {},
+      "used": true,
+      "effects": [
+        [
+          "tag",
+          "a"
+        ]
+      ]
+    },
+    {
+      "editable": false,
+      "modifiers": {
+        "metaKey": true
+      },
+      "used": true,
+      "effects": [
+        [
+          "tag",
+          "a"
+        ]
+      ]
+    },
+    {
+      "editable": false,
+      "modifiers": {
+        "ctrlKey": true
+      },
+      "used": true,
+      "effects": [
+        [
+          "tag",
+          "a"
+        ]
+      ]
+    },
+    {
+      "editable": false,
+      "modifiers": {
+        "shiftKey": true
+      },
+      "used": true,
+      "effects": [
+        [
+          "tag",
+          "a"
+        ]
+      ]
+    }
+  ],
+  "mediaFromMetadata": [
+    {
+      "type": "image",
+      "attrs": {
+        "fileId": "attachments/x.png",
+        "alt": "x"
+      }
+    },
+    {
+      "type": "fileAttachment",
+      "attrs": {
+        "fileId": "attachments/x.PNG",
+        "name": "x.PNG",
+        "size": 3
+      }
+    },
+    {
+      "type": "fileAttachment",
+      "attrs": {
+        "fileId": "attachments/x.mp3",
+        "name": "x.mp3",
+        "size": 3
+      }
+    },
+    {
+      "type": "image",
+      "attrs": {
+        "fileId": "attachments/x.svg",
+        "alt": "x"
+      }
+    },
+    {
+      "type": "fileAttachment",
+      "attrs": {
+        "fileId": "attachments/x.pdf",
+        "name": "x.pdf",
+        "size": 3
+      }
+    }
+  ],
+  "mediaFromClipboard": [
+    {
+      "label": "files",
+      "h": [
+        [
+          "store",
+          [
+            [
+              "x.png",
+              "image/png",
+              3
+            ],
+            [
+              "doc.txt",
+              "text/plain",
+              3
+            ]
+          ]
+        ]
+      ],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "before"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": "attachments/x.png",
+            "src": null,
+            "alt": "x",
+            "width": null
+          }
+        },
+        {
+          "type": "fileAttachment",
+          "attrs": {
+            "fileId": "attachments/doc.txt",
+            "name": "doc.txt",
+            "size": 3
+          }
+        },
+        {
+          "type": "paragraph",
+          "attrs": {}
+        }
+      ]
+    },
+    {
+      "label": "rich plus file",
+      "h": [
+        [
+          "store",
+          [
+            [
+              "image.png",
+              "image/png",
+              3
+            ]
+          ]
+        ]
+      ],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "beforeWith image"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": "attachments/image.png",
+            "src": null,
+            "alt": "",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "label": "html image",
+      "h": [
+        [
+          "fetch",
+          "https://ex.test/saved.png"
+        ]
+      ],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "before"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": null,
+            "src": "https://ex.test/saved.png",
+            "alt": "Web",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "label": "inline data",
+      "h": [
+        [
+          "store",
+          [
+            [
+              "image.png",
+              "image/png",
+              3
+            ]
+          ]
+        ]
+      ],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "before"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": "attachments/image.png",
+            "src": null,
+            "alt": "Inline",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "label": "duplicate",
+      "h": [
+        [
+          "store",
+          [
+            [
+              "image.png",
+              "image/png",
+              3
+            ]
+          ]
+        ]
+      ],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "before"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": "attachments/image.png",
+            "src": null,
+            "alt": "",
+            "width": null
+          }
+        },
+        {
+          "type": "paragraph",
+          "attrs": {}
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": "attachments/image.png",
+            "src": null,
+            "alt": "",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "label": "internal",
+      "h": [],
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "before"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": "attachments/x.png",
+            "src": "",
+            "alt": "X",
+            "width": null
+          }
+        }
+      ]
+    }
+  ],
+  "clipboardCopyCut": [
+    {
+      "label": "only stored",
+      "calls": [],
+      "plain": "",
+      "html": "<img fileid=\"attachments/a.png\" alt=\"A\" data-file-id=\"attachments/a.png\" data-pm-slice=\"0 0 []\">",
+      "after": [
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": "attachments/a.png",
+            "src": null,
+            "alt": "A",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "label": "mixed stored",
+      "calls": [
+        [
+          "get",
+          "attachments/a.png"
+        ],
+        [
+          "rich",
+          "Before",
+          "<p data-pm-slice=\"0 0 []\">Before</p><img fileid=\"attachments/a.png\" alt=\"A\" data-file-id=\"attachments/a.png\" src=\"data:image/png;base64,QUJD\">"
+        ]
+      ],
+      "plain": "Before",
+      "html": "<p data-pm-slice=\"0 0 []\">Before</p><img fileid=\"attachments/a.png\" alt=\"A\" data-file-id=\"attachments/a.png\">",
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {},
+          "content": [
+            {
+              "type": "text",
+              "text": "Before"
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "title": null,
+            "ref": null,
+            "shortcut": null,
+            "fileId": "attachments/a.png",
+            "src": null,
+            "alt": "A",
+            "width": null
+          }
+        }
+      ]
+    },
+    {
+      "label": "cut remote",
+      "calls": [],
+      "plain": "Before",
+      "html": "<p data-pm-slice=\"0 0 []\">Before</p><img src=\"https://ex.test/a.png\" alt=\"A\" data-src=\"https://ex.test/a.png\">",
+      "after": [
+        {
+          "type": "paragraph",
+          "attrs": {}
+        }
+      ]
+    }
+  ],
+  "imageResize": [
+    {
+      "side": "right",
+      "dx": 24,
+      "finish": "pointerup",
+      "transient": "228px",
+      "stored": 228
+    },
+    {
+      "side": "left",
+      "dx": 24,
+      "finish": "pointerup",
+      "transient": "132px",
+      "stored": 132
+    },
+    {
+      "side": "right",
+      "dx": -500,
+      "finish": "pointerup",
+      "transient": "60px",
+      "stored": 60
+    },
+    {
+      "side": "right",
+      "dx": 900,
+      "finish": "pointerup",
+      "transient": "400px",
+      "stored": null
+    },
+    {
+      "side": "right",
+      "dx": 24,
+      "finish": "pointercancel",
+      "transient": "228px",
+      "stored": 180
+    }
+  ],
+  "findBar": [
+    {
+      "step": "seed",
+      "focus": "Find in page",
+      "matches": [
+        [
+          "Apple",
+          "find-match is-current"
+        ],
+        [
+          "apple",
+          "find-match"
+        ],
+        [
+          "apple",
+          "find-match"
+        ]
+      ],
+      "text": "Apple pear apple\n\napple",
+      "closed": 0,
+      "commands": []
+    },
+    {
+      "step": "next",
+      "focus": "Find in page",
+      "matches": [
+        [
+          "Apple",
+          "find-match"
+        ],
+        [
+          "apple",
+          "find-match is-current"
+        ],
+        [
+          "apple",
+          "find-match"
+        ]
+      ],
+      "text": "Apple pear apple\n\napple",
+      "closed": 0,
+      "commands": []
+    },
+    {
+      "step": "previous",
+      "focus": "Find in page",
+      "matches": [
+        [
+          "Apple",
+          "find-match is-current"
+        ],
+        [
+          "apple",
+          "find-match"
+        ],
+        [
+          "apple",
+          "find-match"
+        ]
+      ],
+      "text": "Apple pear apple\n\napple",
+      "closed": 0,
+      "commands": []
+    },
+    {
+      "step": "replace row",
+      "focus": "Find in page",
+      "matches": [
+        [
+          "Apple",
+          "find-match is-current"
+        ],
+        [
+          "apple",
+          "find-match"
+        ],
+        [
+          "apple",
+          "find-match"
+        ]
+      ],
+      "text": "Apple pear apple\n\napple",
+      "closed": 0,
+      "commands": []
+    },
+    {
+      "step": "replace all empty",
+      "focus": "Find in page",
+      "matches": [],
+      "text": " pear \n\n",
+      "closed": 0,
+      "commands": [
+        [
+          "toast",
+          "Replaced 3 matches.",
+          {
+            "action": {
+              "label": "Undo"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "step": "invalid regex",
+      "focus": "Find in page",
+      "matches": [],
+      "text": " pear \n\n",
+      "closed": 0,
+      "commands": [
+        [
+          "toast",
+          "Replaced 3 matches.",
+          {
+            "action": {
+              "label": "Undo"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "step": "escape",
+      "focus": null,
+      "matches": [],
+      "text": " pear \n\n",
+      "closed": 1,
+      "commands": [
+        [
+          "toast",
+          "Replaced 3 matches.",
+          {
+            "action": {
+              "label": "Undo"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "step": "unmount",
+      "focus": null,
+      "matches": [],
+      "text": " pear \n\n",
+      "closed": 1,
+      "commands": [
+        [
+          "toast",
+          "Replaced 3 matches.",
+          {
+            "action": {
+              "label": "Undo"
+            }
+          }
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2217 @@
+{
+ "menus": {
+  "Mention a date or page": {
+   "emptyText": "Nothing matches"
+  },
+  "Emoji": {
+   "emptyText": "",
+   "action": "insert"
+  },
+  "Insert block": {
+   "emptyText": "No matching blocks",
+   "action": "insert"
+  },
+  "Link to page": {
+   "emptyText": "No pages found",
+   "action": "link"
+  }
+ },
+ "cases": {
+  "emptyParagraph": {
+   "typed": "/",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 40,
+   "text": "/"
+  },
+  "emptyParagraphQuery": {
+   "typed": "/head",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "htmlEmbed",
+      "highlight",
+      "\u202624"
+     ],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "he",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "he",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "task",
+      "toggleH1",
+      "\u202615"
+     ],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "hea",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "hea",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 13,
+   "text": "/head"
+  },
+  "afterSpace": {
+   "typed": "/",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 4,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 4,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 4,
+      "to": 5
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 40,
+   "text": "ab /"
+  },
+  "afterWord": {
+   "typed": "/",
+   "events": [],
+   "menusSeen": [],
+   "lastCount": null,
+   "text": "ab/"
+  },
+  "afterWordQuery": {
+   "typed": "/he",
+   "events": [],
+   "menusSeen": [],
+   "lastCount": null,
+   "text": "ab/he"
+  },
+  "queryWithSpace": {
+   "typed": "/head ing",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "htmlEmbed",
+      "highlight",
+      "\u202624"
+     ],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "he",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "he",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "task",
+      "toggleH1",
+      "\u202615"
+     ],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "hea",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "hea",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 7
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head ",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 7
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head i",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 8
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head i",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 8
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head in",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 9
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head in",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 9
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head ing",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 10
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "head ing",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 10
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 13,
+   "text": "/head ing"
+  },
+  "queryTwoSpaces": {
+   "typed": "/a  b",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "callout",
+      "toggleH1",
+      "\u202636"
+     ],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a ",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "callout",
+      "toggleH1",
+      "\u202636"
+     ],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a  ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a  ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a  b",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a  b",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 0,
+   "text": "/a  b"
+  },
+  "queryTrailingSpace": {
+   "typed": "/h ",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "htmlEmbed",
+      "highlight",
+      "\u202624"
+     ],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h ",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "htmlEmbed",
+      "highlight",
+      "\u202624"
+     ],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 24,
+   "text": "/h "
+  },
+  "noMatchQuery": {
+   "typed": "/zzzz",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "z",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "z",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 0,
+   "text": "/zzzz"
+  },
+  "noMatchThenMore": {
+   "typed": "/zzzz more words here now",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "z",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "z",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 7
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 7
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz m",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 8
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz m",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 8
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz mo",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 9
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz mo",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 9
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz mor",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 10
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz mor",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 10
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 11
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 11
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 12
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 12
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more w",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 13
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more w",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 13
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more wo",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 14
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more wo",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 14
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more wor",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 15
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more wor",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 15
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more word",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 16
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more word",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 16
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 17
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 17
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 18
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 18
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words h",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 19
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words h",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 19
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words he",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 20
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words he",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 20
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words her",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 21
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words her",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 21
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 22
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 22
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 23
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here ",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 23
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here n",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 24
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here n",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 24
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here no",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 25
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here no",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 25
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here now",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 26
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "zzzz more words here now",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 26
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 0,
+   "text": "/zzzz more words here now"
+  },
+  "doubleSlash": {
+   "typed": "//",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "/",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "/",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 0,
+   "text": "//"
+  },
+  "slashInQuery": {
+   "typed": "/a/b",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "callout",
+      "toggleH1",
+      "\u202636"
+     ],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a/",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a/",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a/b",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "a/b",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 0,
+   "text": "/a/b"
+  },
+  "inHeading": {
+   "typed": "/",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 40,
+   "text": "/"
+  },
+  "inCodeBlock": {
+   "typed": "/",
+   "events": [],
+   "menusSeen": [],
+   "lastCount": null,
+   "text": "/"
+  },
+  "inBullet": {
+   "typed": "/",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 3,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 3,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 3,
+      "to": 4
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 40,
+   "text": "/"
+  },
+  "inTableCell": {
+   "typed": "/",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 4,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 4,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 4,
+      "to": 5
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 40,
+   "text": "/"
+  },
+  "inCallout": {
+   "typed": "/",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 2,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 2,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 2,
+      "to": 3
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 40,
+   "text": "/"
+  },
+  "inToggleSummary": {
+   "typed": "/",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 2,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 2,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 2,
+      "to": 3
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 40,
+   "text": "/"
+  },
+  "inInlineCode": {
+   "typed": "/",
+   "events": [],
+   "menusSeen": [],
+   "lastCount": null,
+   "text": "x/"
+  },
+  "afterHardBreak": {
+   "typed": "/",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 3,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 3,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 3,
+      "to": 4
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 40,
+   "text": "a/"
+  },
+  "afterLinkText": {
+   "typed": "/",
+   "events": [],
+   "menusSeen": [],
+   "lastCount": null,
+   "text": "site/"
+  },
+  "afterPunct": {
+   "typed": "/",
+   "events": [],
+   "menusSeen": [],
+   "lastCount": null,
+   "text": "(/"
+  },
+  "afterDigit": {
+   "typed": "/",
+   "events": [],
+   "menusSeen": [],
+   "lastCount": null,
+   "text": "1/"
+  },
+  "afterNbsp": {
+   "typed": "/",
+   "events": [],
+   "menusSeen": [],
+   "lastCount": null,
+   "text": "a\u00a0/"
+  },
+  "upperQuery": {
+   "typed": "/HEAD",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "H",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "H",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "htmlEmbed",
+      "highlight",
+      "\u202624"
+     ],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "HE",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "HE",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "task",
+      "toggleH1",
+      "\u202615"
+     ],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "HEA",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "HEA",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "HEAD",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "HEAD",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 13,
+   "text": "/HEAD"
+  },
+  "accentQuery": {
+   "typed": "/h\u00e9ad",
+   "events": [
+    {
+     "kind": "Insert block/start",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "",
+     "ids": [
+      "text",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "bullet",
+      "\u202640"
+     ],
+     "range": {
+      "from": 1,
+      "to": 2
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "htmlEmbed",
+      "highlight",
+      "\u202624"
+     ],
+     "range": {
+      "from": 1,
+      "to": 3
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h\u00e9",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h\u00e9",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "task",
+      "toggleH1",
+      "\u202615"
+     ],
+     "range": {
+      "from": 1,
+      "to": 4
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h\u00e9a",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h\u00e9a",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 5
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h\u00e9ad",
+     "ids": [],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    },
+    {
+     "kind": "Insert block/update",
+     "query": "h\u00e9ad",
+     "ids": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "toggleH1",
+      "toggleH2",
+      "\u202613"
+     ],
+     "range": {
+      "from": 1,
+      "to": 6
+     }
+    }
+   ],
+   "menusSeen": [
+    "Insert block"
+   ],
+   "lastCount": 13,
+   "text": "/h\u00e9ad"
+  }
+ }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "snake_case [x] #tag 100% a+b"
+        }
+      ]
+    }
+  ]
+}

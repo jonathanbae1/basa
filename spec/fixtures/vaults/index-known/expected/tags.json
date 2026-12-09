@@ -1,0 +1,31 @@
+{
+  "daily": [
+    "Journal.md"
+  ],
+  "forest": [
+    "Cedar.md",
+    "Garden.md"
+  ],
+  "growing": [
+    "Garden.md"
+  ],
+  "maps": [
+    "Atlas.md",
+    "Atlas/Field.md",
+    "Atlas/Map.md"
+  ],
+  "shared": [
+    "Atlas.md",
+    "Beacon.md"
+  ],
+  "survey": [
+    "Atlas/Field.md"
+  ],
+  "travel": [
+    "Delta.md",
+    "Harbor.md"
+  ],
+  "water": [
+    "River.md"
+  ]
+}

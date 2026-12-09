@@ -1,0 +1,64 @@
+## basic
+   extra_after={"F":"zzz","other":1}
+   properties={"c":true,"m":["opt1","opt2"],"n":7.0,"s":"a","t":"hello"}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",["opt1=x:gray","opt2=y:brown"]],["t",[]],["f",[]]]
+## case-insens keys
+   extra_after={}
+   properties={"c":true,"n":3.0,"s":"opt1"}
+   options_after=[["s",["a=Alpha:red","opt1=Zed:brown"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]
+## both exact and ci
+   extra_after={"status":"Zed"}
+   properties={"s":"a"}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]
+## missing
+   extra_after={"other":1}
+   properties={}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]
+## empty values
+   extra_after={"Tags2":[]}
+   properties={"c":false}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]
+## null values
+   extra_after={}
+   properties={"c":false}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]
+## unreadable number stays?
+   extra_after={"Count":"abc"}
+   properties={}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]
+## number list
+   extra_after={"Count":[1,2]}
+   properties={}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]
+## computed untouched
+   extra_after={"F":"zzz"}
+   properties={}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]
+## managed-named props
+   extra_after={}
+   properties={"a":"x","b":"y","c":"z","d":"w","e":"t","g":"q","h":"al"}
+   options_after=[["a",[]],["b",[]],["c",[]],["d",[]],["e",[]],["g",[]],["h",[]]]
+## two props same lower name
+   extra_after={}
+   properties={"a":"1","b":"2"}
+   options_after=[["a",[]],["b",[]]]
+## two props same lower, ci only
+   extra_after={}
+   properties={"a":"1"}
+   options_after=[["a",[]],["b",[]]]
+## relation/date/url
+   extra_after={"Rev":["[[C]]"]}
+   properties={"d":"2026-01-02","r":["A","B"],"u":"https://x"}
+   options_after=[["r",[]],["rr",[]],["d",[]],["u",[]]]
+## select option names creates & color
+   extra_after={}
+   properties={"s":"opt1"}
+   options_after=[["s",["opt1=New:gray"]]]
+## multi creates in order
+   extra_after={}
+   properties={"s":["opt1","z","opt2"]}
+   options_after=[["s",["z=Zed:blue","opt1=New1:brown","opt2=New2:orange"]]]
+## extra order preserved for rest
+   extra_after={"z":1,"a":2}
+   properties={"n":1.0,"s":"a"}
+   options_after=[["s",["a=Alpha:red"]],["n",[]],["c",[]],["m",[]],["t",[]],["f",[]]]

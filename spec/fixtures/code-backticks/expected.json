@@ -1,0 +1,20 @@
+{
+  "markdown": "````\n```\nx\n````\n",
+  "roundtrip": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "codeBlock",
+        "attrs": {
+          "language": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "```\nx"
+          }
+        ]
+      }
+    ]
+  }
+}

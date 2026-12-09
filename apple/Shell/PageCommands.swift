@@ -1,0 +1,273 @@
+import Foundation
+import Observation
+
+// New in Basa: the page commands the shell sends itself, rather than through the editor's
+// bridge: rename, icon, favorite, task check, trash, restore, delete forever, empty trash, move and duplicate. Each is a
+// one-command `execute` batch through `VaultStore.execute(json:)`, the call the editor's own commands and New Page use, with no `bases` (a page absent from `bases` is written against its file's current revision),
+// except a trash given the revision it was decided on. The core answers with a `commandResult`; a refused batch throws `VaultStoreError.writeRefused` carrying the core's `error`.
+//
+// One instance per open vault: `ShellModels.commands`.
+// Every batch is registered in `NativeCommands` while it runs. The shell sends these from untracked tasks, with no
+// editor involved (a Home tab has no open page), so quit and window close wait on that registry rather than on a page.
+
+@MainActor @Observable
+final class PageCommands {
+    private let store: any VaultStore
+    private let now: () -> Date
+    private let makeID: () -> PageID
+    private(set) var mirror: [MirrorEntry] = []
+
+    init(store: any VaultStore, now: @escaping () -> Date = Date.init, makeID: @escaping () -> PageID = PageCommands.randomID) {
+        self.store = store
+        self.now = now
+        self.makeID = makeID
+    }
+
+    /// A new page id from 12 random bytes in the URL-safe base64 alphabet, which the core accepts (`^[A-Za-z0-9_-]{1,64}$`).
+    nonisolated static func randomID() -> PageID {
+        Data((0..<12).map { _ in UInt8.random(in: 0...255) }).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+    }
+
+    func rename(_ id: PageID, to title: String) async throws {
+        try await run(["type": "page.rename", "id": id, "title": title, "now": nowMillis])
+    }
+
+    /// Sets the page's icon (an emoji); `nil` removes it.
+    func setIcon(_ id: PageID, _ icon: String?) async throws {
+        try await run(["type": "page.setIcon", "id": id, "icon": icon ?? NSNull(), "now": nowMillis])
+    }
+
+    func reloadMirror() async throws {
+        mirror = try MirrorEntry.decode(json: await store.mirrorJSON())
+    }
+
+    func setHideTasks(_ id: PageID, _ hide: Bool) async throws {
+        try await run(["type": "page.setHideTasks", "id": id, "hide": hide, "now": nowMillis])
+        try await reloadMirror()
+    }
+
+    func hidesTasks(_ id: PageID) -> Bool {
+        mirror.first { $0.id == id }?.hideTasks ?? false
+    }
+
+    func hiddenByAncestor(_ id: PageID) -> Bool {
+        var parent = mirror.first { $0.id == id }?.parent
+        var visited: Set<PageID> = []
+        while let current = parent, visited.insert(current).inserted {
+            guard let page = mirror.first(where: { $0.id == current }) else { break }
+            if page.hideTasks || page.kind == .templates { return true }
+            parent = page.parent
+        }
+        return false
+    }
+
+    var hiddenPages: [MirrorEntry] {
+        mirror.filter { page in
+            guard page.hideTasks, page.kind != .templates, page.trashedAt == nil else { return false }
+            var parent = page.parent
+            var visited: Set<PageID> = []
+            while let current = parent, visited.insert(current).inserted {
+                guard let ancestor = mirror.first(where: { $0.id == current }) else { break }
+                if ancestor.kind == .templates || ancestor.trashedAt != nil { return false }
+                parent = ancestor.parent
+            }
+            return true
+        }
+    }
+
+    /// Adds the page to the favorites, or removes it. `index` is the position among the favorites; without it a new
+    /// favorite goes last.
+    func setFavorite(_ id: PageID, _ favorite: Bool, index: Int? = nil) async throws {
+        var command: [String: Any] = ["type": "page.setFavorite", "id": id, "favorite": favorite]
+        if let index { command["index"] = index }
+        try await run(command)
+    }
+
+    func setTaskChecked(pageID: PageID, index: Int, checked: Bool) async throws {
+        try await run(["type": "task.setChecked", "pageId": pageID, "index": index, "checked": checked, "now": nowMillis])
+    }
+
+    /// Moves the page, with its subpages, to the trash. With `base`, the core trashes it only while its file still has that
+    /// revision (a stale base is a conflict and nothing moves); without, against the file as it is now.
+    func trash(_ id: PageID, base: Revision? = nil) async throws {
+        try await run(["type": "page.trash", "id": id, "now": nowMillis], bases: base.map { [id: $0] } ?? [:])
+    }
+
+    func restore(_ id: PageID) async throws {
+        try await run(["type": "page.restore", "id": id])
+    }
+
+    /// Deletes a trashed page for good.
+    func deleteForever(_ id: PageID) async throws {
+        try await run(["type": "page.deleteForever", "id": id])
+    }
+
+    func emptyTrash() async throws {
+        try await run(["type": "trash.empty"])
+    }
+
+    /// Moves the page under `parent` (`nil`: the top level), at `index` among its new siblings when given.
+    func move(_ id: PageID, to parent: PageID?, index: Int? = nil) async throws {
+        var command: [String: Any] = ["type": "page.move", "id": id, "parentId": parent ?? NSNull()]
+        if let index { command["index"] = index }
+        try await run(command)
+    }
+
+    /// Copies the page and its subpages beside it; returns the id of the copy.
+    @discardableResult
+    func duplicate(_ id: PageID) async throws -> PageID {
+        let copy = makeID()
+        try await run(["type": "page.duplicate", "id": id, "newId": copy, "now": nowMillis])
+        return copy
+    }
+
+    /// Makes a page from the template page `templateID` under `parent` (`nil`: the top level); under a database it is a row
+    /// with the template's values. The core copies the body and subpages and fills `{{title}}`, `{{date}}` and `{{time}}` for
+    /// the local day; without `title` the page is named after the template. Returns the new page's id.
+    @discardableResult
+    func createFromTemplate(_ templateID: PageID, under parent: PageID?, title: String? = nil) async throws -> PageID {
+        let id = makeID()
+        var command: [String: Any] = [
+            "type": "page.createFromTemplate", "id": id, "templateId": templateID, "parentId": parent ?? NSNull(),
+            "now": nowMillis, "tzOffsetMinutes": zoneOffsetMinutes,
+        ]
+        if let title { command["title"] = title }
+        try await run(command)
+        return id
+    }
+
+    /// Copies the page and its subpages under the Templates page, made when the vault has none; `templateFor` names the
+    /// database whose rows it makes (a row saved without it is a template of its own database). Returns the template's id.
+    @discardableResult
+    func saveAsTemplate(_ pageID: PageID, templateFor: PageID? = nil) async throws -> PageID {
+        let id = makeID()
+        var command: [String: Any] = ["type": "page.saveAsTemplate", "pageId": pageID, "id": id, "now": nowMillis]
+        if let templateFor { command["templateFor"] = templateFor }
+        try await run(command)
+        return id
+    }
+
+    /// Makes a page from a starter of the app, the pages of its folder (`page.createFromFolder`): the root page as the new
+    /// page, its rows or subpages with their values, and its row templates under the vault's Templates page, pointing at the
+    /// copy of their database. The core fills the placeholders for the local day and points links between the starter's pages
+    /// at the copies. Returns the id of the root page.
+    @discardableResult
+    func createFromFolder(_ files: [StarterFile], under parent: PageID?, title: String? = nil) async throws -> PageID {
+        let id = makeID()
+        var command: [String: Any] = [
+            "type": "page.createFromFolder", "id": id, "parentId": parent ?? NSNull(), "now": nowMillis,
+            "files": files.map { ["path": $0.path, "text": $0.text] }, "tzOffsetMinutes": zoneOffsetMinutes,
+        ]
+        if let title { command["title"] = title }
+        try await run(command)
+        return id
+    }
+
+    /// Fills the empty page `page` from the template page `templateID` (`page.applyTemplate`): the page keeps its id and its
+    /// place, and takes the template's body, icon, cover and properties with the tokens filled for the local day; the
+    /// template's subpages become its children. The core refuses a page that has a body, properties or subpages. A tab that
+    /// shows the page loads it again, since the file changed behind its editor.
+    func applyTemplate(_ templateID: PageID, to page: PageID) async throws {
+        try await run([
+            "type": "page.applyTemplate", "id": page, "templateId": templateID, "now": nowMillis,
+            "tzOffsetMinutes": zoneOffsetMinutes,
+        ])
+        EditCoordinator.reloadFilledPages([page])
+    }
+
+    /// Fills the empty page `page` from a starter of the app (`page.applyTemplate` with `folderFiles`): a database starter
+    /// turns the page into that database, with its views, sample rows and row templates. A tab that shows the page loads it
+    /// again.
+    func applyFolder(_ files: [StarterFile], to page: PageID) async throws {
+        try await run([
+            "type": "page.applyTemplate", "id": page, "folderFiles": files.map { ["path": $0.path, "text": $0.text] },
+            "now": nowMillis, "tzOffsetMinutes": zoneOffsetMinutes,
+        ])
+        EditCoordinator.reloadFilledPages([page])
+    }
+
+    /// Makes a database page with one Table view; its first column is the page title (Name), the properties come later.
+    @discardableResult
+    func createDatabase(under parent: PageID?, title: String = "Untitled database") async throws -> PageID {
+        let id = makeID()
+        let database: [String: Any] = [
+            "properties": [Any](),
+            "views": [["id": makeID(), "name": "Table", "type": "table"] as [String: Any]],
+        ]
+        try await run([
+            "type": "page.create", "id": id, "parentId": parent ?? NSNull(), "now": nowMillis, "title": title,
+            "kind": "database", "database": database,
+        ])
+        return id
+    }
+
+    /// Minutes east of UTC at `now`, for the local day the core's placeholders show.
+    private var zoneOffsetMinutes: Int { TimeZone.current.secondsFromGMT(for: now()) / 60 }
+
+    private var nowMillis: Int64 { Int64((now().timeIntervalSince1970 * 1000).rounded()) }
+
+    private func run(_ command: [String: Any], bases: [String: String] = [:]) async throws {
+        NativeCommands.begin()
+        defer { NativeCommands.end() }
+        let request: [String: Any] = [
+            "type": "execute", "commandId": UUID().uuidString, "commands": [command], "bases": bases,
+        ]
+        let data = try JSONSerialization.data(withJSONObject: request, options: [.sortedKeys, .withoutEscapingSlashes])
+        let reply = await store.execute(json: String(decoding: data, as: UTF8.self))
+        guard let result = try? JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any],
+              let ok = result["ok"] as? Bool
+        else {
+            throw VaultStoreError.internalFailure(message: "The core's reply to \(command["type"] ?? "a command") was not a command result.")
+        }
+        guard ok else {
+            throw VaultStoreError.writeRefused(message: result["error"] as? String ?? "The command was refused.")
+        }
+    }
+}
+
+/// The process-wide registry of in-flight native command batches (`PageCommands.run`). A batch counts from the moment
+/// `run` is called until the core's reply was read, also when it was refused or unreadable.
+@MainActor
+enum NativeCommands {
+    private final class Watch {
+        var timedOut = false
+        var waiter: CheckedContinuation<Void, Never>?
+        func resume() {
+            let current = waiter
+            waiter = nil
+            current?.resume()
+        }
+    }
+
+    private static var pending = 0
+    private static var watches: [Watch] = []
+
+    /// A native batch is running.
+    static var hasPending: Bool { pending > 0 }
+
+    fileprivate static func begin() { pending += 1 }
+
+    fileprivate static func end() {
+        pending -= 1
+        if pending == 0 { watches.forEach { $0.resume() } }
+    }
+
+    /// Returns once every batch running now, and any started meanwhile, has finished: true. False when `timeout` passed
+    /// first; the batches still finish on their own.
+    static func drain(timeout: Duration) async -> Bool {
+        guard pending > 0 else { return true }
+        let watch = Watch()
+        watches.append(watch)
+        defer { watches.removeAll { $0 === watch } }
+        let timer = Task { @MainActor in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled else { return }
+            watch.timedOut = true
+            watch.resume()
+        }
+        await withCheckedContinuation { watch.waiter = $0 }
+        timer.cancel()
+        return !watch.timedOut
+    }
+}

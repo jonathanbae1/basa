@@ -1,0 +1,10 @@
+in-place new forced key, multi-line value: whole=false out="---\na: 1\nhideTasks: \"line one\\n# two\\n\"\n---\n"
+    read back data=Some("{\"a\":1,\"hideTasks\":\"line one\\n# two\\n\"}") error=None
+whole-block (flow root), forced key, multi-line value: whole=true out="---\na: 1\nhideTasks: \"line one\\n# two\\n\"\n---\n"
+    read back data=Some("{\"a\":1,\"hideTasks\":\"line one\\n# two\\n\"}") error=None
+whole-block, forced key, short multi-line: whole=true out="---\na: 1\nhideTasks: \"a\\nb\"\n---\n"
+    read back data=Some("{\"a\":1,\"hideTasks\":\"a\\nb\"}") error=None
+whole-block, forced key, 60 chars multi-line: whole=true out="---\na: 1\nhideTasks: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"\n---\n"
+    read back data=None error=Some("The properties at the top of the file could not be read: inv")
+whole-block, ordinary key, same value: whole=true out="---\na: 1\nzz: |\n  line one\n  # two\n---\n"
+    read back data=Some("{\"a\":1,\"zz\":\"line one\\n# two\\n\"}") error=None

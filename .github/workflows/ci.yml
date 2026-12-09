@@ -1,0 +1,334 @@
+# The checks every pull request runs, on Linux, in jobs that run side by side, each building only what its own checks
+# need:
+#
+#   rust     the build, the tests of the workspace (cargo nextest, then the doc tests), and a check that the tests of
+#            scripts/check/core.sh and scripts/check/editor.sh and the door contract were among them; the hygiene check
+#   lints    clippy on crates/ and on basa-wasm for wasm32, cargo deny, cargo machete; rustfmt on the Rust files the
+#            change writes
+#   wasm     the WebAssembly module (profile release-wasm), built once and handed to the two jobs below as an artifact
+#   editor   the editor on that module: its size on record, the editor bundle (wasm-opt, size budgets), the editor's
+#            tests and the guard that the TypeScript stand-in is gone; the editor typecheck and the no-`any` check
+#   freeze   the release binary, then the format freeze on it and that module (scripts/check/format-freeze.sh)
+#
+# `checks` runs last on every run and passes only when none of the others failed or was cancelled: it is the one check
+# branch protection requires. `changes` decides which jobs a pull request needs (scripts/ci/changes.sh: a path runs
+# nothing only when no check reads it); the nightly and manual runs check all of main.
+#
+# Not here: the Mac and iPhone apps (they need Xcode and a Mac) and their UI tests, which need a screen or a simulator.
+#
+# Actions are pinned to the commit of a release; the version is in the comment beside it. No job uses
+# `pull_request_target` or a secret, so a pull request from a fork runs with read-only access and no credentials.
+#
+# Where the jobs run: the repository variable BASA_RUNNER (Settings, Secrets and variables, Actions, Variables).
+# Unset, they run on GitHub's ubuntu-24.04 runners, which are free for a public repository. Set to `self-hosted`, they
+# run on a runner of your own. Leave it unset in the public repository: a self-hosted runner would run the code of any
+# fork's pull request on that machine. A private fork may set it; jobs sent to a self-hosted runner that is offline
+# wait in the queue until it comes back (up to 24 hours).
+name: ci
+
+on:
+  pull_request:
+  # main is checked once a night: each change already passed on its pull request, and the nightly run catches two
+  # changes that pass alone but break together. It runs nothing when main has not moved.
+  schedule:
+    - cron: "17 18 * * *" # 03:17 in Seoul
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # No debug info: in run 48035309929 the linker died with a bus error after the debug, test, release and wasm
+  # targets were built, most likely a full disk. Debug info changes no check.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  changes:
+    runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.paths.outputs.rust }}
+      editor: ${{ steps.paths.outputs.editor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: What the change touches
+        id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            git diff --name-only "$BASE"...HEAD | tee "$RUNNER_TEMP/changed.txt"
+            scripts/ci/changes.sh <"$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = schedule ] \
+              && [ -z "$(git log --since='25 hours ago' --format=%H -1)" ]; then
+            echo "main has not moved since the last nightly run"
+            printf 'rust=false\neditor=false\n' | tee -a "$GITHUB_OUTPUT"
+          else
+            printf 'rust=true\neditor=true\n' | tee -a "$GITHUB_OUTPUT"
+          fi
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # rust-toolchain.toml pins the channel; rustup installs it on first use.
+      - name: Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+
+      # One cache per job; pull requests read main's and do not save their own, so they do not push main's out.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-nextest
+
+      # The hub's git worker and its tests commit; give the runner an identity.
+      - name: Git identity
+        run: |
+          git config --global user.name "ci"
+          git config --global user.email "ci@invalid"
+
+      - name: Build
+        run: cargo build
+
+      # Each test in a process of its own, the test binaries side by side; .config/nextest.toml keeps the file
+      # watcher's tests one at a time, as their lock did under `cargo test`.
+      - name: Tests (default members)
+        run: cargo nextest run --no-fail-fast
+
+      - name: Doc tests (default members)
+        run: cargo test --doc
+
+      # The tests scripts/check/core.sh and editor.sh name, and the door contract, ran in the step above, not again;
+      # this fails if one of them is no longer among the workspace's tests.
+      - name: The named tests and the door contract were among them
+        run: |
+          cargo nextest list --message-format json >"$RUNNER_TEMP/tests.json"
+          missing=0
+          while read -r package target; do
+            if ! jq -e --arg id "$package::$target" '.["rust-suites"][$id].testcases | length > 0' \
+                "$RUNNER_TEMP/tests.json" >/dev/null; then
+              echo "::error::cargo test -p $package --test $target is not among the tests that ran"
+              missing=1
+            fi
+          done < <(scripts/check/core.sh --list-tests; scripts/check/editor.sh --list-tests; echo "basa door_contract")
+          exit "$missing"
+
+      # scripts/check/core.sh without its tests (above): the hygiene check, no todo! or unimplemented! in core or vault.
+      - name: Core hygiene
+        run: scripts/check/core.sh --no-cargo-tests
+
+      # examples/demo-vault is what scripts/demo_vault.py writes; the format freeze reads the committed copy.
+      - name: The example vault matches its script
+        run: scripts/check/demo-vault.sh
+
+      - name: Disk space
+        if: always()
+        run: df -h / "$GITHUB_WORKSPACE"
+
+  lints:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    steps:
+      # Full history: the rustfmt step compares the files of the change with its base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup component add clippy rustfmt
+          rustup target add wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-deny,cargo-machete
+
+      - name: Lints (clippy, cargo deny, cargo machete)
+        run: scripts/check/lints.sh rust
+
+      # Rust files a change writes are rustfmt-clean; the files it does not touch are not checked. rustfmt also reads the
+      # modules a file declares, so only the reports about the changed files count.
+      - name: rustfmt (changed files)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then BASE=HEAD~1; fi
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.rs')
+          if [ "${#files[@]}" -eq 0 ]; then echo "no Rust files changed"; exit 0; fi
+          status=0
+          report="$(rustfmt --check --edition 2024 "${files[@]}" 2>&1)" || status=$?
+          printf '%s\n' "$report"
+          failed=0
+          for f in "${files[@]}"; do
+            if grep -qF "Diff in $PWD/$f:" <<<"$report"; then echo "not rustfmt-clean: $f"; failed=1; fi
+          done
+          if [ "$failed" -eq 0 ] && [ "$status" -ne 0 ] && ! grep -q '^Diff in ' <<<"$report"; then
+            echo "rustfmt failed without a diff (exit $status)"; failed=1
+          fi
+          exit "$failed"
+
+      - name: Disk space
+        if: always()
+        run: df -h / "$GITHUB_WORKSPACE"
+
+  wasm:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.editor == 'true'
+    runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build (wasm module)
+        run: cargo build -p basa-wasm --target wasm32-unknown-unknown --profile release-wasm
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: basa-wasm
+          path: target/wasm32-unknown-unknown/release-wasm/basa_wasm.wasm
+          if-no-files-found: error
+          retention-days: 1
+
+  editor:
+    needs: [changes, wasm]
+    if: needs.changes.outputs.editor == 'true'
+    runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    env:
+      BASA_WASM: /tmp/basa-wasm/basa_wasm.wasm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: basa-wasm
+          path: /tmp/basa-wasm
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+
+      - name: Editor dependencies
+        working-directory: editor
+        run: npm ci
+
+      - name: Editor typecheck
+        working-directory: editor
+        run: npx tsc --noEmit
+
+      - name: Lints (no explicit any)
+        run: scripts/check/lints.sh editor
+
+      # scripts/check/editor.sh without its tests (the Rust job runs them), on the wasm job's module (BASA_WASM): its
+      # size on record, the editor build on it (wasm-opt, bundle, size budgets), the editor's tests, and the guard that
+      # the TypeScript stand-in is gone.
+      - name: The editor build and tests
+        run: scripts/check/editor.sh --no-cargo-tests
+
+      - name: Disk space
+        if: always()
+        run: df -h / "$GITHUB_WORKSPACE"
+
+  freeze:
+    needs: [changes, wasm]
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    env:
+      BASA_WASM: /tmp/basa-wasm/basa_wasm.wasm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: basa-wasm
+          path: /tmp/basa-wasm
+
+      - name: Git identity
+        run: |
+          git config --global user.name "ci"
+          git config --global user.email "ci@invalid"
+
+      # The freeze compares what this binary and the wasm job's module (BASA_WASM) write.
+      - name: Build (release binary)
+        run: cargo build --release -p basa
+
+      - name: Format freeze
+        run: scripts/check/format-freeze.sh
+        env:
+          FREEZE_KEEP: ${{ runner.temp }}/freeze-out
+
+      # The freeze stores digests only; on a failure the full outputs are kept to compare with another machine's.
+      - name: Keep the freeze outputs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: freeze-out
+          path: ${{ runner.temp }}/freeze-out
+          retention-days: 7
+
+      - name: Disk space
+        if: always()
+        run: df -h / "$GITHUB_WORKSPACE"
+
+  # The one result of the workflow: it runs on every run, and passes only when no job it waits for
+  # failed or was cancelled; a job the change does not need is skipped, and a skip passes.
+  checks:
+    needs: [changes, rust, lints, wasm, editor, freeze]
+    if: always()
+    runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    steps:
+      - name: Every job that ran passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' >/dev/null

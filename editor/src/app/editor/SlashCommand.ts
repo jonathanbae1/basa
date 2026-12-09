@@ -1,0 +1,284 @@
+import { Extension, type Editor, type Range } from '@tiptap/core';
+import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
+import { NodeSelection, PluginKey, TextSelection } from '@tiptap/pm/state';
+import Suggestion from '@tiptap/suggestion';
+import {
+  CalendarDays, ChevronRight, CodeXml, Columns2, Columns3, Heading, Heading1, Heading2, Heading3,
+  Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTree, Minus, Paperclip, Pilcrow,
+  Quote, Sigma, Table, Table2, Workflow, type LucideIcon,
+} from 'lucide-react';
+import { slashItems, slashSearch, youtubeId, type InsertNode, type SlashAction } from '../../core/loader';
+import { pickFiles } from '../../host/files';
+import { openDialog } from '../../host/ui';
+import { getState } from '../../host/workspace';
+import { openLinkedViewPicker } from '../components/database/LinkedViewPicker';
+import { t } from '../i18n';
+import { editMathNear } from './Extras';
+import { insertFiles } from './Media';
+import { viewAnchor } from './PageLink';
+import { renderSuggestion, type MenuItem } from './SuggestionMenu';
+import { listItemAtCursor, turnListItem } from './turnInto';
+
+export interface SlashOptions {
+  createChild: (kind: 'database') => { id: string; done: Promise<boolean> } | null;
+}
+
+const icons: Readonly<Record<string, LucideIcon>> = {
+  CalendarDays, ChevronRight, CodeXml, Columns2, Columns3, Heading, Heading1, Heading2, Heading3,
+  Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTree, Minus, Paperclip, Pilcrow,
+  Quote, Sigma, Table, Table2, Workflow,
+};
+
+function slashCatalog() {
+  const items = slashItems();
+  return {
+    byId: new Map(items.map((item) => [item.id, item])),
+    titles: items.map((item) => t(item.titleKey)),
+    keywords: items.map((item) => t(item.keywordsKey)),
+  };
+}
+
+let catalog: ReturnType<typeof slashCatalog> | undefined;
+const slashKey = new PluginKey('slashCommand');
+
+export const SlashCommand = Extension.create<SlashOptions>({
+  name: 'slashCommand',
+  priority: 1100,
+  addOptions: () => ({ createChild: () => null }),
+  addProseMirrorPlugins() {
+    const { editor, options } = this;
+    return [Suggestion<MenuItem, MenuItem>({
+      editor,
+      pluginKey: slashKey,
+      char: '/',
+      allowSpaces: true,
+      allow: ({ state }) => !state.selection.$from.parent.type.spec.code
+        && !(state.storedMarks ?? state.selection.$from.marks()).some((mark) => mark.type.spec.code),
+      findSuggestionMatch: ({ $position }) => {
+        if (!$position.parent.isTextblock) return null;
+        const before = $position.parent.textBetween(0, $position.parentOffset, '',
+          (node) => node.type.name === 'hardBreak' ? '\n' : '\ufffc');
+        const text = /(?:^|[ \n])(\/[^\n]*)$/.exec(before)?.[1];
+        if (text === undefined) return null;
+        return { text, query: text.slice(1), range: { from: $position.pos - text.length, to: $position.pos } };
+      },
+      items: ({ query }) => {
+        const { byId, titles, keywords } = catalog ??= slashCatalog();
+        return slashSearch(query, titles, keywords).map(({ id, section }) => {
+          const item = byId.get(id)!;
+          return {
+            id,
+            title: t(item.titleKey),
+            description: t(item.descriptionKey),
+            icon: icons[item.icon],
+            hint: item.hint ?? undefined,
+            section: section ? t(`slash.sections.${section}`) : undefined,
+          };
+        });
+      },
+      command: ({ editor: liveEditor, range, props }) => {
+        const action = (catalog ??= slashCatalog()).byId.get(props.id)?.action;
+        if (!action) return;
+        consumeRange(liveEditor, range);
+        runAction(liveEditor, action, options);
+      },
+      render: renderSuggestion(() => t('slash.menu.insertBlock'), () => t('slash.menu.noMatchingBlocks'), 'insert'),
+    })];
+  },
+});
+
+function consumeRange(editor: Editor, { from, to }: Range) {
+  if (from === to) return;
+  const tr = editor.state.tr.delete(from, to);
+  tr.setSelection(TextSelection.create(tr.doc, from));
+  editor.view.dispatch(tr);
+}
+
+function runAction(editor: Editor, action: SlashAction, options: SlashOptions) {
+  switch (action.kind) {
+    case 'turn':
+      slashTurn(editor, action.target);
+      break;
+    case 'insertBlock':
+      if (action.node.type === 'table') {
+        const { rows, columns: cols, headerRow: withHeaderRow } = action.node;
+        editor.commands.insertTable({ rows, cols, withHeaderRow });
+      } else {
+        const node = makeBlock(editor, action.node);
+        if (node) placeBlock(editor, node, action.select);
+      }
+      break;
+    case 'pickFiles':
+      void pickFiles(action.accept, action.multiple).then((files) => {
+        if (files.length && !editor.isDestroyed) return insertFiles(editor, files);
+      });
+      break;
+    case 'sourceDialog':
+      if (action.language === 'markdown' && action.onSave === 'imageIfYoutubeId') {
+        openDialog({ kind: 'source', title: t(action.titleKey), value: '', language: action.language,
+          onSave(value) {
+            const src = value.trim();
+            if (editor.isDestroyed || !youtubeId(src)) return;
+            const node = editor.schema.nodes.image?.create({ src, alt: '' });
+            if (node) placeBlock(editor, node, 'node');
+          },
+        });
+      }
+      break;
+    case 'mathDialog': {
+      const type = editor.schema.nodes[action.block ? 'blockMath' : 'inlineMath'];
+      if (!type) break;
+      const node = type.create({ latex: '' });
+      if (action.block) {
+        const at = placeBlock(editor, node, 'node');
+        if (at !== null) editMathNear(editor, at);
+      } else if (editor.commands.insertContent(node.toJSON())) {
+        editMathNear(editor, editor.state.selection.from - node.nodeSize);
+      }
+      break;
+    }
+    case 'toggleMark':
+      editor.commands.toggleMark(action.mark);
+      break;
+    case 'createChild': {
+      const child = options.createChild('database');
+      if (!child) break;
+      const title = getState().pages[child.id]?.title || t('page.untitled');
+      insertPageLink(editor, child.id, title, action.embed, null);
+      void child.done.then((kept) => {
+        if (!kept && !editor.isDestroyed) removeLinksTo(editor, child.id);
+      });
+      break;
+    }
+    case 'linkedViewPicker': {
+      const { left, right, top, bottom } = editor.view.coordsAtPos(editor.state.selection.from);
+      openLinkedViewPicker(new DOMRect(left, top, right - left, bottom - top), (id, label, view) => {
+        if (editor.isDestroyed) return;
+        insertPageLink(editor, id, label, true, view === null ? null : viewAnchor(view));
+        editor.view.focus();
+      });
+      break;
+    }
+    case 'insertText':
+      editor.view.dispatch(editor.state.tr.insertText(action.text));
+      break;
+  }
+}
+
+function makeBlock(editor: Editor, spec: Exclude<InsertNode, { type: 'table' }>): PMNode | undefined {
+  const type = editor.schema.nodes[spec.type];
+  if (!type) return undefined;
+  switch (spec.type) {
+    case 'columns': {
+      const column = editor.schema.nodes.column?.createAndFill();
+      return column ? type.create(null, Array<PMNode>(spec.columns).fill(column)) : undefined;
+    }
+    case 'codeBlock':
+      return type.create(spec.attrs, editor.schema.text(spec.text));
+    case 'button':
+    case 'htmlEmbed':
+      return type.create(spec.attrs);
+    default:
+      return type.create();
+  }
+}
+
+function placeBlock(editor: Editor, block: PMNode, select: 'node' | 'after' | 'firstCell' | 'firstColumn' | 'endOfText'): number | null {
+  const { state } = editor;
+  const { $from } = state.selection;
+  if (!$from.parent.isTextblock) return null;
+  const depth = $from.depth;
+  const parent = $from.node(depth - 1);
+  const containerType = parent.type.name;
+  const leadOfItem = (containerType === 'listItem' || containerType === 'taskItem') && $from.index(depth - 1) === 0;
+  const replace = !leadOfItem && !$from.parent.content.size && ['paragraph', 'heading'].includes($from.parent.type.name);
+  const beforeText = !leadOfItem && !replace && $from.parentOffset === 0 && $from.parent.content.size > 0;
+  const at = replace || beforeText ? $from.before() : $from.after();
+  const end = replace ? $from.after() : at;
+  const needsParagraph = select === 'after' && !beforeText;
+  const inserted = needsParagraph ? Fragment.fromArray([block, state.schema.nodes.paragraph!.create()]) : Fragment.from(block);
+  const index = $from.index(depth - 1) + (at === $from.after() && !replace ? 1 : 0);
+  if (!parent.canReplace(index, index + Number(replace), inserted)) return null;
+  const tr = state.tr.replaceWith(at, end, inserted);
+  if (select === 'node' && !beforeText) tr.setSelection(NodeSelection.create(tr.doc, at));
+  else if (select === 'firstColumn') tr.setSelection(TextSelection.create(tr.doc, at + 3));
+  else if (select === 'endOfText' && !beforeText) tr.setSelection(TextSelection.create(tr.doc, at + block.nodeSize - 1));
+  else tr.setSelection(TextSelection.near(tr.doc.resolve(at + block.nodeSize), 1));
+  editor.view.dispatch(tr.scrollIntoView());
+  return at;
+}
+
+function slashTurn(editor: Editor, target: Extract<SlashAction, { kind: 'turn' }>['target']) {
+  const { state } = editor;
+  const { $from } = state.selection;
+  const listPos = listItemAtCursor(editor);
+  if (listPos !== null) {
+    if (target.kind === 'callout') return;
+    const listKind = state.doc.resolve(listPos).parent.type.name;
+    turnListItem(editor, listPos, target.kind === listKind ? { kind: 'paragraph' } : target);
+    return;
+  }
+  switch (target.kind) {
+    case 'paragraph':
+      if (editor.isActive('blockquote')) editor.chain().setParagraph().lift('blockquote').run();
+      else if ($from.parent.type.name !== 'detailsSummary') editor.commands.setParagraph();
+      return;
+    case 'heading':
+      if ($from.parent.type.name === 'detailsSummary') editor.commands.updateAttributes('detailsSummary', { level: target.level });
+      else editor.commands.setHeading({ level: target.level });
+      return;
+    case 'bulletList':
+      editor.commands.toggleBulletList();
+      return;
+    case 'orderedList':
+      editor.commands.toggleOrderedList();
+      return;
+    case 'taskList':
+      editor.commands.toggleTaskList();
+      return;
+    case 'codeBlock':
+      editor.commands.setCodeBlock();
+      return;
+    case 'blockquote':
+      editor.commands.wrapIn('blockquote');
+      return;
+    case 'callout':
+      editor.commands.setCallout();
+      return;
+    case 'toggle': {
+      const { details, detailsSummary, detailsContent } = editor.schema.nodes;
+      if (!details || !detailsSummary || !detailsContent || !$from.parent.isBlock) return;
+      const wrapped = details.create({ open: target.level !== undefined }, [
+        detailsSummary.create({ level: target.level ?? null }), detailsContent.create(null, $from.parent),
+      ]);
+      const outer = $from.node($from.depth - 1);
+      const index = $from.index($from.depth - 1);
+      if (!outer.canReplaceWith(index, index + 1, details)) return;
+      const start = $from.before();
+      const tr = state.tr.replaceWith(start, $from.after(), wrapped);
+      editor.view.dispatch(tr.setSelection(TextSelection.create(tr.doc, start + 2)).scrollIntoView());
+      return;
+    }
+  }
+}
+
+function insertPageLink(editor: Editor, id: string, label: string, embed: boolean, anchor: string | null) {
+  editor.commands.insertContent([{ type: 'pageLink', attrs: { id, label, anchor, ...(embed && { embed }) } }, { type: 'text', text: ' ' }]);
+}
+
+export function removeLinksTo(editor: Editor, id: string): void {
+  const ranges: Range[] = [];
+  const { state } = editor;
+  state.doc.descendants((node, pos, parent, index) => {
+    if (node.type.name !== 'pageLink' || node.attrs.id !== id) return;
+    const next = parent?.maybeChild(index + 1);
+    ranges.push({ from: pos, to: pos + node.nodeSize + (next?.text?.startsWith(' ') ? 1 : 0) });
+  });
+  if (!ranges.length) return;
+  const tr = state.tr.setMeta('addToHistory', false);
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    const { from, to } = ranges[i]!;
+    tr.delete(from, to);
+  }
+  editor.view.dispatch(tr);
+}

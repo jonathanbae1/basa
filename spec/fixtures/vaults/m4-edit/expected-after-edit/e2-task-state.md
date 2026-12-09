@@ -1,0 +1,4 @@
+- [/] half
+- [x] done
+- [ ] todo
+- [-] cancelled M4EDIT

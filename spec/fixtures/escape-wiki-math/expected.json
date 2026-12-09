@@ -1,0 +1,17 @@
+{
+  "markdown": "\\[[not a link]] \\$a$ and \\$b$ \\=\\=no\\=\\= [x\\](y)\n",
+  "roundtrip": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "[[not a link]] $a$ and $b$ ==no== [x](y)"
+          }
+        ]
+      }
+    ]
+  }
+}

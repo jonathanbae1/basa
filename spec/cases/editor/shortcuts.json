@@ -1,0 +1,106 @@
+{
+ "blockMenu mac=false": [
+  [
+   "Copy link to block",
+   "Ctrl+L"
+  ],
+  [
+   "Duplicate",
+   "Ctrl+D"
+  ],
+  [
+   "Move up",
+   "Alt+Shift+\u2191"
+  ],
+  [
+   "Move down",
+   "Alt+Shift+\u2193"
+  ],
+  [
+   "Delete",
+   "Del"
+  ]
+ ],
+ "toolbar mac=false": [
+  [
+   "Bold",
+   "Bold (Ctrl+B)"
+  ],
+  [
+   "Italic",
+   "Italic (Ctrl+I)"
+  ],
+  [
+   "Underline",
+   "Underline (Ctrl+U)"
+  ],
+  [
+   "Strikethrough",
+   "Strikethrough (Ctrl+Shift+S)"
+  ],
+  [
+   "Inline code",
+   "Inline code (Ctrl+E)"
+  ],
+  [
+   "Highlight",
+   "Highlight (Ctrl+Shift+H)"
+  ],
+  [
+   "Link",
+   "Link (Ctrl+K)"
+  ]
+ ],
+ "blockMenu mac=true": [
+  [
+   "Copy link to block",
+   "\u2318\u2303L"
+  ],
+  [
+   "Duplicate",
+   "\u2318D"
+  ],
+  [
+   "Move up",
+   "\u2325\u21e7\u2191"
+  ],
+  [
+   "Move down",
+   "\u2325\u21e7\u2193"
+  ],
+  [
+   "Delete",
+   "\u232b"
+  ]
+ ],
+ "toolbar mac=true": [
+  [
+   "Bold",
+   "Bold (\u2318B)"
+  ],
+  [
+   "Italic",
+   "Italic (\u2318I)"
+  ],
+  [
+   "Underline",
+   "Underline (\u2318U)"
+  ],
+  [
+   "Strikethrough",
+   "Strikethrough (\u2318\u21e7S)"
+  ],
+  [
+   "Inline code",
+   "Inline code (\u2318E)"
+  ],
+  [
+   "Highlight",
+   "Highlight (\u2318\u21e7H)"
+  ],
+  [
+   "Link",
+   "Link (\u2318K)"
+  ]
+ ]
+}

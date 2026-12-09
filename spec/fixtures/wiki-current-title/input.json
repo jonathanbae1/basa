@@ -1,0 +1,26 @@
+{
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "see "
+          },
+          {
+            "type": "pageLink",
+            "attrs": {
+              "id": "x",
+              "label": "Old"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "titleOf": {
+    "x": "New title"
+  }
+}

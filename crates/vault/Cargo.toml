@@ -1,0 +1,36 @@
+[package]
+name = "basa-vault"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Test builds only: `BASA_BATCH_FAULT` aborts the process at a named point of a batch (`batch::fault`).
+fault-injection = []
+
+[dependencies]
+basa-core.workspace = true
+markdown-it.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+notify.workspace = true
+zip.workspace = true
+unicode-normalization.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winapi-util = "0.1"
+
+[dev-dependencies]
+# its own test-only fault hook (`batch::stop_settling_after`), for the unit tests of this crate
+basa-vault = { path = ".", features = ["fault-injection"] }
+criterion = "0.8"
+tempfile = "3"
+
+[[bench]]
+name = "baseline"
+harness = false

@@ -1,0 +1,353 @@
+{
+ "about": "every English label that the block menu, table grip menu, toolbar and link menu show in the observations, with the A2 key the Rust table names for it. `params.colour` is the A2 key of the colour name. Checked by check_contract.py against A2-keys.json plus a2-key-additions.json and against observed/*.json",
+ "labels": {
+  "Add a title": {
+   "key": "editor.addATitle"
+  },
+  "Add caption": {
+   "key": "editor.addCaption"
+  },
+  "Align center": {
+   "key": "editor.alignCenter"
+  },
+  "Align left": {
+   "key": "editor.alignLeft"
+  },
+  "Align right": {
+   "key": "editor.alignRight"
+  },
+  "Block": {
+   "key": "editor.block"
+  },
+  "Block options": {
+   "key": "editor.blockOptions"
+  },
+  "Bold": {
+   "key": "editor.bold"
+  },
+  "Bulleted list": {
+   "key": "slash.items.bullet.title"
+  },
+  "Callout": {
+   "key": "slash.items.callout.title"
+  },
+  "Change icon": {
+   "key": "editor.changeIcon"
+  },
+  "Checklist": {
+   "key": "slash.items.task.title"
+  },
+  "Code block": {
+   "key": "slash.items.code.title"
+  },
+  "Colour": {
+   "key": "editor.colour"
+  },
+  "Column options": {
+   "key": "editor.columnOptions"
+  },
+  "Copy image": {
+   "key": "editor.copyImage"
+  },
+  "Copy link": {
+   "key": "editor.copyLink"
+  },
+  "Copy link to block": {
+   "key": "editor.copyLinkToBlock"
+  },
+  "Danger": {
+   "key": "editor.danger"
+  },
+  "Default text colour": {
+   "key": "editor.defaultTextColor"
+  },
+  "Delete": {
+   "key": "editor.delete"
+  },
+  "Delete column": {
+   "key": "editor.deleteColumn"
+  },
+  "Delete row": {
+   "key": "editor.deleteRow"
+  },
+  "Divider": {
+   "key": "slash.items.divider.title"
+  },
+  "Duplicate": {
+   "key": "editor.duplicate"
+  },
+  "Edit link": {
+   "key": "editor.editLink"
+  },
+  "File": {
+   "key": "slash.items.file.title"
+  },
+  "Formatting": {
+   "key": "editor.formattingAria"
+  },
+  "Formula": {
+   "key": "slash.items.math.title"
+  },
+  "Header column": {
+   "key": "editor.headerColumn"
+  },
+  "Heading 1": {
+   "key": "slash.items.h1.title"
+  },
+  "Heading 2": {
+   "key": "slash.items.h2.title"
+  },
+  "Heading 3": {
+   "key": "slash.items.h3.title"
+  },
+  "Heading 4": {
+   "key": "slash.items.h4.title"
+  },
+  "Heading 5": {
+   "key": "slash.items.h5.title"
+  },
+  "Heading 6": {
+   "key": "slash.items.h6.title"
+  },
+  "Highlight": {
+   "key": "editor.highlight"
+  },
+  "Image": {
+   "key": "slash.items.image.title"
+  },
+  "Inline code": {
+   "key": "editor.code"
+  },
+  "Insert above": {
+   "key": "editor.insertRowAbove"
+  },
+  "Insert below": {
+   "key": "editor.insertRowBelow"
+  },
+  "Insert left": {
+   "key": "editor.insertColumnLeft"
+  },
+  "Insert right": {
+   "key": "editor.insertColumnRight"
+  },
+  "Italic": {
+   "key": "editor.italic"
+  },
+  "Last edited": {
+   "key": "editor.lastEdited"
+  },
+  "Link": {
+   "key": "editor.link"
+  },
+  "Lowercase": {
+   "key": "editor.lowercase"
+  },
+  "Move down": {
+   "key": "editor.moveDown"
+  },
+  "Move left": {
+   "key": "editor.moveLeft"
+  },
+  "Move right": {
+   "key": "editor.moveRight"
+  },
+  "Move up": {
+   "key": "editor.moveUp"
+  },
+  "No highlight": {
+   "key": "editor.noHighlight"
+  },
+  "No results": {
+   "key": "editor.noResults"
+  },
+  "Note": {
+   "key": "editor.note"
+  },
+  "Numbered list": {
+   "key": "slash.items.ordered.title"
+  },
+  "Open link": {
+   "key": "editor.openLink"
+  },
+  "Quote": {
+   "key": "slash.items.quote.title"
+  },
+  "Remove icon": {
+   "key": "editor.removeIcon"
+  },
+  "Remove link": {
+   "key": "editor.removeLink"
+  },
+  "Row options": {
+   "key": "editor.rowOptions"
+  },
+  "Save a copy": {
+   "key": "editor.saveACopy"
+  },
+  "Search actions\u2026": {
+   "key": "editor.searchActions"
+  },
+  "Show icon": {
+   "key": "editor.showIcon"
+  },
+  "Strikethrough": {
+   "key": "editor.strikethrough"
+  },
+  "Table": {
+   "key": "slash.items.table.title"
+  },
+  "Table of contents": {
+   "key": "slash.items.toc.title"
+  },
+  "Text": {
+   "key": "slash.items.text.title"
+  },
+  "Text colour": {
+   "key": "editor.textColour"
+  },
+  "Tip": {
+   "key": "editor.tip"
+  },
+  "Toggle": {
+   "key": "slash.items.toggle.title"
+  },
+  "Toggle heading 1": {
+   "key": "slash.items.toggleH1.title"
+  },
+  "Toggle heading 2": {
+   "key": "slash.items.toggleH2.title"
+  },
+  "Toggle heading 3": {
+   "key": "slash.items.toggleH3.title"
+  },
+  "Toggle heading 4": {
+   "key": "slash.items.toggleH4.title"
+  },
+  "Toggle heading 5": {
+   "key": "slash.items.toggleH5.title"
+  },
+  "Toggle heading 6": {
+   "key": "slash.items.toggleH6.title"
+  },
+  "Turn into": {
+   "key": "editor.turnInto"
+  },
+  "Underline": {
+   "key": "editor.underline"
+  },
+  "Uppercase": {
+   "key": "editor.uppercase"
+  },
+  "Warning": {
+   "key": "editor.warning"
+  },
+  "Grey text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.gray"
+   }
+  },
+  "Grey highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.gray"
+   }
+  },
+  "Brown text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.brown"
+   }
+  },
+  "Brown highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.brown"
+   }
+  },
+  "Orange text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.orange"
+   }
+  },
+  "Orange highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.orange"
+   }
+  },
+  "Yellow text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.yellow"
+   }
+  },
+  "Yellow highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.yellow"
+   }
+  },
+  "Green text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.green"
+   }
+  },
+  "Green highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.green"
+   }
+  },
+  "Blue text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.blue"
+   }
+  },
+  "Blue highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.blue"
+   }
+  },
+  "Purple text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.purple"
+   }
+  },
+  "Purple highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.purple"
+   }
+  },
+  "Pink text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.pink"
+   }
+  },
+  "Pink highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.pink"
+   }
+  },
+  "Red text": {
+   "key": "editor.colourText",
+   "params": {
+    "colour": "colors.red"
+   }
+  },
+  "Red highlight": {
+   "key": "editor.colourHighlight",
+   "params": {
+    "colour": "colors.red"
+   }
+  }
+ }
+}

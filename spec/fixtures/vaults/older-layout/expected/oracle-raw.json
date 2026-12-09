@@ -1,0 +1,104 @@
+{
+  "pages": [
+    {
+      "id": "m-alpha",
+      "path": "Alpha.md",
+      "title": "Alpha",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "m-middle",
+      "path": "Middle.md",
+      "title": "Middle",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "m-first",
+      "path": "Middle/First.md",
+      "title": "First",
+      "parent": "m-middle",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "m-second",
+      "path": "Middle/Second.md",
+      "title": "Second",
+      "parent": "m-middle",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "m-zebra",
+      "path": "Zebra.md",
+      "title": "Zebra",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    }
+  ],
+  "tags": [],
+  "graph": {
+    "orphans": {
+      "nodes": [
+        {
+          "id": "m-alpha",
+          "label": "Alpha",
+          "kind": "page",
+          "pageId": "m-alpha",
+          "degree": 0,
+          "group": "m-alpha"
+        },
+        {
+          "id": "m-middle",
+          "label": "Middle",
+          "kind": "page",
+          "pageId": "m-middle",
+          "degree": 0,
+          "group": "m-middle"
+        },
+        {
+          "id": "m-first",
+          "label": "First",
+          "kind": "page",
+          "pageId": "m-first",
+          "degree": 0,
+          "group": "m-middle"
+        },
+        {
+          "id": "m-second",
+          "label": "Second",
+          "kind": "page",
+          "pageId": "m-second",
+          "degree": 0,
+          "group": "m-middle"
+        },
+        {
+          "id": "m-zebra",
+          "label": "Zebra",
+          "kind": "page",
+          "pageId": "m-zebra",
+          "degree": 0,
+          "group": "m-zebra"
+        }
+      ],
+      "links": []
+    },
+    "noOrphans": {
+      "nodes": [],
+      "links": []
+    }
+  },
+  "search": {},
+  "problems": [],
+  "unreadable": []
+}

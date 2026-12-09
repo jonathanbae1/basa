@@ -1,0 +1,3512 @@
+{
+ "about": "every action of every block menu, run in layout middle = [paragraph \"before\", BLOCK, paragraph \"after\"]; BLOCK per name is in block-menu.json facts and probes/blocks.ts",
+ "actions": {
+  "paragraph": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"Hello brave new world\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"Hello brave new world\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"Hello brave new world\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Hello brave new world\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"Hello brave new world\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Hello brave new world\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"Hello brave new world\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"Hello brave new world\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"Hello brave new world\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"Hello brave new world\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"Hello brave new world\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Copy link to block": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9",
+    "host": [
+     {
+      "call": "copyText",
+      "args": [
+       "[[Page#^<blockId>]]"
+      ]
+     },
+     {
+      "call": "toast",
+      "args": [
+       "Copied a link to this block.",
+       {}
+      ]
+     }
+    ]
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"} paragraph{\"Hello brave new world\"} paragraph{\"after\"}",
+    "selection": "TextSelection:53-53"
+   },
+   "Move up": {
+    "doc": "paragraph{\"Hello brave new world\"} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-23"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} paragraph{\"Hello brave new world\"}",
+    "selection": "NodeSelection:15-38"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "emptyParagraph": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1] paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2] paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3] paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4] paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5] paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6] paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1] detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2] detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3] detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4] detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5] detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6] detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} paragraph paragraph paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Move up": {
+    "doc": "paragraph paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-2"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} paragraph",
+    "selection": "NodeSelection:15-17"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "heading1": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"Title\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Copy link to block": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15",
+    "host": [
+     {
+      "call": "copyText",
+      "args": [
+       "[[Page#Title]]"
+      ]
+     },
+     {
+      "call": "toast",
+      "args": [
+       "Copied a link to this block.",
+       {}
+      ]
+     }
+    ]
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:21-21"
+   },
+   "Move up": {
+    "doc": "heading[level=1]{\"Title\"} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-7"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} heading[level=1]{\"Title\"}",
+    "selection": "NodeSelection:15-22"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "heading2": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"Title\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Copy link to block": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15",
+    "host": [
+     {
+      "call": "copyText",
+      "args": [
+       "[[Page#Title]]"
+      ]
+     },
+     {
+      "call": "toast",
+      "args": [
+       "Copied a link to this block.",
+       {}
+      ]
+     }
+    ]
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:21-21"
+   },
+   "Move up": {
+    "doc": "heading[level=2]{\"Title\"} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-7"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} heading[level=2]{\"Title\"}",
+    "selection": "NodeSelection:15-22"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "heading6": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"Title\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"Title\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:15-15"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"Title\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15"
+   },
+   "Copy link to block": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-15",
+    "host": [
+     {
+      "call": "copyText",
+      "args": [
+       "[[Page#Title]]"
+      ]
+     },
+     {
+      "call": "toast",
+      "args": [
+       "Copied a link to this block.",
+       {}
+      ]
+     }
+    ]
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
+    "selection": "TextSelection:21-21"
+   },
+   "Move up": {
+    "doc": "heading[level=6]{\"Title\"} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-7"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} heading[level=6]{\"Title\"}",
+    "selection": "NodeSelection:15-22"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "bulletList": {
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} bulletList{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:37-37"
+   },
+   "Move up": {
+    "doc": "bulletList{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-16"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} bulletList{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}}",
+    "selection": "NodeSelection:15-31"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "orderedList": {
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-24"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} orderedList[start=3]{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:37-37"
+   },
+   "Move up": {
+    "doc": "orderedList[start=3]{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-16"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} orderedList[start=3]{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}}",
+    "selection": "NodeSelection:15-31"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "taskList": {
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"}} taskItem[checked=true]{paragraph{\"done\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"}} taskItem[checked=true]{paragraph{\"done\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-26"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"}} taskItem[checked=true]{paragraph{\"done\"}}} taskList{taskItem[checked=false]{paragraph{\"todo\"}} taskItem[checked=true]{paragraph{\"done\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:41-41"
+   },
+   "Move up": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"todo\"}} taskItem[checked=true]{paragraph{\"done\"}}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-18"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} taskList{taskItem[checked=false]{paragraph{\"todo\"}} taskItem[checked=true]{paragraph{\"done\"}}}",
+    "selection": "NodeSelection:15-33"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "blockquote": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"quoted\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"quoted\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"quoted\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"quoted\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"quoted\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"quoted\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"quoted\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"quoted\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"quoted\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"quoted\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"quoted\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:16-16"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"quoted\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:16-16"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"quoted\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:16-16"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"quoted\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:16-16"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"quoted\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:16-16"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"quoted\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:16-16"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"quoted\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:16-16"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"quoted\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-18"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"}} blockquote{paragraph{\"quoted\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:26-26"
+   },
+   "Move up": {
+    "doc": "blockquote{paragraph{\"quoted\"}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-10"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} blockquote{paragraph{\"quoted\"}}",
+    "selection": "NodeSelection:15-25"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "codeBlock": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"let a = 1;\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"let a = 1;\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"let a = 1;\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"let a = 1;\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Move up": {
+    "doc": "codeBlock{\"let a = 1;\"} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-12"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} codeBlock{\"let a = 1;\"}",
+    "selection": "NodeSelection:15-27"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "codeBlockJs": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"let a = 1;\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"let a = 1;\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"let a = 1;\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"let a = 1;\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:20-20"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"let a = 1;\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Move up": {
+    "doc": "codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-12"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"}",
+    "selection": "NodeSelection:15-27"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "codeBlockMermaid": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"flowchart LR\" hardBreak \" A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"flowchart LR\" hardBreak \" A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"flowchart LR\" hardBreak \" A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"flowchart LR\" hardBreak \" A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"flowchart LR\" hardBreak \" A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"flowchart LR\" hardBreak \" A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"flowchart LR\\n A --> B\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"flowchart LR\\n A --> B\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"flowchart LR\\n A --> B\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"flowchart LR\\n A --> B\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"flowchart LR\\n A --> B\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"flowchart LR\\n A --> B\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"flowchart LR\\n A --> B\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"flowchart LR\\n A --> B\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"flowchart LR\\n A --> B\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"flowchart LR\\n A --> B\"} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:31-31"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"flowchart LR\\n A --> B\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-31"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
+    "selection": "TextSelection:53-53"
+   },
+   "Move up": {
+    "doc": "codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-23"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"}",
+    "selection": "NodeSelection:15-38"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "horizontalRule": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} horizontalRule horizontalRule paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "horizontalRule paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} horizontalRule",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "calloutNote": {
+   "Note": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\",kind=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Tip": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\",kind=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Warning": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\",kind=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Danger": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",kind=\"danger\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Change icon": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "emoji",
+        "title": "Callout icon",
+        "current": null,
+        "onPick": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "Remove icon": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\",icon=\"none\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Add a title": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\",title=\"\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"}} callout[tone=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:28-28"
+   },
+   "Move up": {
+    "doc": "callout[tone=\"note\"]{paragraph{\"careful\"}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-11"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} callout[tone=\"note\"]{paragraph{\"careful\"}}",
+    "selection": "NodeSelection:15-26"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "calloutTip": {
+   "Note": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\",kind=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Tip": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\",kind=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Warning": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\",kind=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Danger": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",kind=\"danger\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Change icon": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "emoji",
+        "title": "Callout icon",
+        "current": null,
+        "onPick": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "Remove icon": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\",icon=\"none\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Add a title": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\",title=\"\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"}} callout[tone=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:28-28"
+   },
+   "Move up": {
+    "doc": "callout[tone=\"tip\"]{paragraph{\"careful\"}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-11"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} callout[tone=\"tip\"]{paragraph{\"careful\"}}",
+    "selection": "NodeSelection:15-26"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "calloutWarning": {
+   "Note": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\",kind=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Tip": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\",kind=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Warning": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\",kind=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Danger": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",kind=\"danger\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Change icon": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "emoji",
+        "title": "Callout icon",
+        "current": null,
+        "onPick": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "Remove icon": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\",icon=\"none\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Add a title": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\",title=\"\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"}} callout[tone=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:28-28"
+   },
+   "Move up": {
+    "doc": "callout[tone=\"warning\"]{paragraph{\"careful\"}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-11"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} callout[tone=\"warning\"]{paragraph{\"careful\"}}",
+    "selection": "NodeSelection:15-26"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "calloutDanger": {
+   "Note": {
+    "doc": "paragraph{\"before\"} callout[tone=\"note\",kind=\"note\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Tip": {
+    "doc": "paragraph{\"before\"} callout[tone=\"tip\",kind=\"tip\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Warning": {
+    "doc": "paragraph{\"before\"} callout[tone=\"warning\",kind=\"warning\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Danger": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",kind=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Change icon": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19",
+    "host": [
+     {
+      "call": "openDialog",
+      "args": [
+       {
+        "kind": "emoji",
+        "title": "Callout icon",
+        "current": "\ud83d\udd25",
+        "onPick": "<fn>"
+       }
+      ]
+     }
+    ]
+   },
+   "Remove icon": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"none\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Add a title": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",title=\"\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-19"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:28-28"
+   },
+   "Move up": {
+    "doc": "callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-11"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}}",
+    "selection": "NodeSelection:15-26"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "toggle": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"Summary\"}}} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"Summary\"}}} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"Summary\"}}} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"Summary\"}} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:47-47"
+   },
+   "Move up": {
+    "doc": "details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-21"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}}",
+    "selection": "NodeSelection:15-36"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "toggleH2": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"Summary\"}}} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{\"Summary\"}}} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"Summary\"}}} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{\"Summary\"}} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-29"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:47-47"
+   },
+   "Move up": {
+    "doc": "details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-21"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}}",
+    "selection": "NodeSelection:15-36"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "image": {
+   "Align left": {
+    "doc": "paragraph{\"before\"} figure[align=\"left\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption} paragraph{\"after\"}",
+    "selection": "TextSelection:14-14"
+   },
+   "Align center": {
+    "doc": "paragraph{\"before\"} figure[align=\"center\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption} paragraph{\"after\"}",
+    "selection": "TextSelection:14-14"
+   },
+   "Align right": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption} paragraph{\"after\"}",
+    "selection": "TextSelection:14-14"
+   },
+   "Add caption": {
+    "doc": "paragraph{\"before\"} figure{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} image[src=\"https://example.com/a.png\",alt=\"A\"] image[src=\"https://example.com/a.png\",alt=\"A\"] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "image[src=\"https://example.com/a.png\",alt=\"A\"] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} image[src=\"https://example.com/a.png\",alt=\"A\"]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "imageFile": {
+   "Copy image": {
+    "doc": "paragraph{\"before\"} image[fileId=\"attachments/a.png\",alt=\"A\"] paragraph{\"after\"}",
+    "selection": "NodeSelection:8-9",
+    "host": [
+     {
+      "call": "toast",
+      "args": [
+       "Could not copy the image.",
+       {
+        "tone": "error"
+       }
+      ]
+     }
+    ]
+   },
+   "Save a copy": {
+    "doc": "paragraph{\"before\"} image[fileId=\"attachments/a.png\",alt=\"A\"] paragraph{\"after\"}",
+    "selection": "NodeSelection:8-9"
+   },
+   "Align left": {
+    "doc": "paragraph{\"before\"} figure[align=\"left\"]{image[fileId=\"attachments/a.png\",alt=\"A\"] figcaption} paragraph{\"after\"}",
+    "selection": "TextSelection:14-14"
+   },
+   "Align center": {
+    "doc": "paragraph{\"before\"} figure[align=\"center\"]{image[fileId=\"attachments/a.png\",alt=\"A\"] figcaption} paragraph{\"after\"}",
+    "selection": "TextSelection:14-14"
+   },
+   "Align right": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[fileId=\"attachments/a.png\",alt=\"A\"] figcaption} paragraph{\"after\"}",
+    "selection": "TextSelection:14-14"
+   },
+   "Add caption": {
+    "doc": "paragraph{\"before\"} figure{image[fileId=\"attachments/a.png\",alt=\"A\"] figcaption} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} image[fileId=\"attachments/a.png\",alt=\"A\"] image[fileId=\"attachments/a.png\",alt=\"A\"] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "image[fileId=\"attachments/a.png\",alt=\"A\"] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} image[fileId=\"attachments/a.png\",alt=\"A\"]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "figure": {
+   "Align left": {
+    "doc": "paragraph{\"before\"} figure[align=\"left\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Align center": {
+    "doc": "paragraph{\"before\"} figure[align=\"center\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Align right": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Add caption": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-20"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
+    "selection": "TextSelection:30-30"
+   },
+   "Move up": {
+    "doc": "figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-12"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}}",
+    "selection": "NodeSelection:15-27"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "table": {
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
+    "selection": "CellSelection:30-33"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"}}}} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"}}}} paragraph{\"after\"}",
+    "selection": "TextSelection:60-60"
+   },
+   "Move up": {
+    "doc": "table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"}}}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:22-25"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"}}}}",
+    "selection": "TextSelection:37-40"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "blockMath": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} blockMath[latex=\"x^2\"] blockMath[latex=\"x^2\"] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "blockMath[latex=\"x^2\"] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} blockMath[latex=\"x^2\"]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "htmlEmbed": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} htmlEmbed[html=\"<b>x</b>\"] htmlEmbed[html=\"<b>x</b>\"] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "htmlEmbed[html=\"<b>x</b>\"] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} htmlEmbed[html=\"<b>x</b>\"]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "button": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} button[json=\"{\\\"label\\\":\\\"Go\\\",\\\"actions\\\":[]}\",valid=true] button[json=\"{\\\"label\\\":\\\"Go\\\",\\\"actions\\\":[]}\",valid=true] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "button[json=\"{\\\"label\\\":\\\"Go\\\",\\\"actions\\\":[]}\",valid=true] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} button[json=\"{\\\"label\\\":\\\"Go\\\",\\\"actions\\\":[]}\",valid=true]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "rawBlock": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} rawBlock[text=\"<div>raw</div>\"] rawBlock[text=\"<div>raw</div>\"] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "rawBlock[text=\"<div>raw</div>\"] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} rawBlock[text=\"<div>raw</div>\"]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "filePdf": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} fileAttachment[fileId=\"attachments/a.pdf\",name=\"a.pdf\",size=10] fileAttachment[fileId=\"attachments/a.pdf\",name=\"a.pdf\",size=10] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "fileAttachment[fileId=\"attachments/a.pdf\",name=\"a.pdf\",size=10] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} fileAttachment[fileId=\"attachments/a.pdf\",name=\"a.pdf\",size=10]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "fileHtml": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} fileAttachment[fileId=\"attachments/a.html\",name=\"a.html\",size=10] fileAttachment[fileId=\"attachments/a.html\",name=\"a.html\",size=10] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "fileAttachment[fileId=\"attachments/a.html\",name=\"a.html\",size=10] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} fileAttachment[fileId=\"attachments/a.html\",name=\"a.html\",size=10]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "fileOther": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} fileAttachment[fileId=\"attachments/a.zip\",name=\"a.zip\",size=10] fileAttachment[fileId=\"attachments/a.zip\",name=\"a.zip\",size=10] paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "fileAttachment[fileId=\"attachments/a.zip\",name=\"a.zip\",size=10] paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} fileAttachment[fileId=\"attachments/a.zip\",name=\"a.zip\",size=10]",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "columns": {
+   "Colour > Default text colour": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"}} column{paragraph{\"right\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Grey text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Brown text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Orange text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Yellow text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Green text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Blue text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Purple text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Pink text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Red text": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > No highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"}} column{paragraph{\"right\"}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Grey highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Brown highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Orange highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Yellow highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Green highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Blue highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Purple highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Pink highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Colour > Red highlight": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
+    "selection": "NodeSelection:8-27"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"}} column{paragraph{\"right\"}}} columns{column{paragraph{\"left\"}} column{paragraph{\"right\"}}} paragraph{\"after\"}",
+    "selection": "TextSelection:43-43"
+   },
+   "Move up": {
+    "doc": "columns{column{paragraph{\"left\"}} column{paragraph{\"right\"}}} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-19"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} columns{column{paragraph{\"left\"}} column{paragraph{\"right\"}}}",
+    "selection": "NodeSelection:15-34"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "tableOfContents": {
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} tableOfContents tableOfContents paragraph{\"after\"}",
+    "selection": "NodeSelection:9-10"
+   },
+   "Move up": {
+    "doc": "tableOfContents paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-1"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} tableOfContents",
+    "selection": "NodeSelection:15-16"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "pageLinkOnly": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{pageLink[id=\"PAGE1\",label=\"Other page\"]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{pageLink[id=\"PAGE1\",label=\"Other page\"]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{pageLink[id=\"PAGE1\",label=\"Other page\"]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{pageLink[id=\"PAGE1\",label=\"Other page\"]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{pageLink[id=\"PAGE1\",label=\"Other page\"]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{pageLink[id=\"PAGE1\",label=\"Other page\"]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{pageLink[id=\"PAGE1\",label=\"Other page\"]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"after\"}",
+    "selection": "TextSelection:13-13"
+   },
+   "Move up": {
+    "doc": "paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-3"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} paragraph{pageLink[id=\"PAGE1\",label=\"Other page\"]}",
+    "selection": "NodeSelection:15-18"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  },
+  "pageEmbed": {
+   "Turn into > Text": {
+    "doc": "paragraph{\"before\"} paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 1": {
+    "doc": "paragraph{\"before\"} heading[level=1]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 2": {
+    "doc": "paragraph{\"before\"} heading[level=2]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 3": {
+    "doc": "paragraph{\"before\"} heading[level=3]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 4": {
+    "doc": "paragraph{\"before\"} heading[level=4]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 5": {
+    "doc": "paragraph{\"before\"} heading[level=5]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Heading 6": {
+    "doc": "paragraph{\"before\"} heading[level=6]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Turn into > Bulleted list": {
+    "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Numbered list": {
+    "doc": "paragraph{\"before\"} orderedList[start=1]{listItem{paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Checklist": {
+    "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]}}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 1": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=1]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 2": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 3": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=3]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 4": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=4]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 5": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=5]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Toggle heading 6": {
+    "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=6]{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} detailsContent{paragraph}} paragraph{\"after\"}",
+    "selection": "TextSelection:11-11"
+   },
+   "Turn into > Quote": {
+    "doc": "paragraph{\"before\"} blockquote{paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]}} paragraph{\"after\"}",
+    "selection": "TextSelection:10-10"
+   },
+   "Turn into > Code block": {
+    "doc": "paragraph{\"before\"} codeBlock paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   },
+   "Duplicate": {
+    "doc": "paragraph{\"before\"} paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"after\"}",
+    "selection": "TextSelection:13-13"
+   },
+   "Move up": {
+    "doc": "paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]} paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "NodeSelection:0-3"
+   },
+   "Move down": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"} paragraph{pageLink[id=\"PAGE1\",label=\"Other page\",embed=true]}",
+    "selection": "NodeSelection:15-18"
+   },
+   "Delete": {
+    "doc": "paragraph{\"before\"} paragraph{\"after\"}",
+    "selection": "TextSelection:9-9"
+   }
+  }
+ }
+}

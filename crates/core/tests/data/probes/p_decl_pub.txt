@@ -1,0 +1,310 @@
+## directive above / {"zz":1}
+  in : "---\n%YAML 1.2\n---\na: 1\n---\n"
+  set: {"zz":1}
+  out: "---\n%YAML 1.2\n---\na: 1\n---\n"
+  whole=false
+## directive above / {"a":"new"}
+  in : "---\n%YAML 1.2\n---\na: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\n%YAML 1.2\n---\na: 1\n---\n"
+  whole=false
+## doc start inside / {"zz":1}
+  in : "---\na: 1\n--- \nb: 2\n---\n"
+  set: {"zz":1}
+  out: "---\na: 1\nzz: 1\n--- \nb: 2\n---\n"
+  whole=false
+## doc start inside / {"a":"new"}
+  in : "---\na: 1\n--- \nb: 2\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n--- \nb: 2\n---\n"
+  whole=false
+## text above first key scalar / {"zz":1}
+  in : "---\n\"x\"\na: 1\n---\n"
+  set: {"zz":1}
+  out: "---\n\"x\"\na: 1\n---\n"
+  whole=false
+## text above first key scalar / {"a":"new"}
+  in : "---\n\"x\"\na: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\n\"x\"\na: 1\n---\n"
+  whole=false
+## trailing text after entries / {"zz":1}
+  in : "---\na: 1\n...\n---\n"
+  set: {"zz":1}
+  out: "---\na: 1\nzz: 1\n...\n---\n"
+  whole=false
+## trailing text after entries / {"a":"new"}
+  in : "---\na: 1\n...\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n...\n---\n"
+  whole=false
+## multiline next to comment / {"zz":1}
+  in : "---\na: \"x\n  y\" # c\nb: 1\n---\n"
+  set: {"zz":1}
+  out: "---\na: \"x\n  y\" # c\nb: 1\nzz: 1\n---\n"
+  whole=false
+## multiline next to comment / {"a":"new"}
+  in : "---\na: \"x\n  y\" # c\nb: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\na: \"new\" # c\nb: 1\n---\n"
+  whole=false
+## multiline plain next to comment / {"zz":1}
+  in : "---\na: x\n  y # c\nb: 1\n---\n"
+  set: {"zz":1}
+  out: "---\na: x\n  y # c\nb: 1\nzz: 1\n---\n"
+  whole=false
+## multiline plain next to comment / {"a":"new"}
+  in : "---\na: x\n  y # c\nb: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new # c\nb: 1\n---\n"
+  whole=false
+## block scalar comment / {"zz":1}
+  in : "---\na: | # c\n  x\n---\n"
+  set: {"zz":1}
+  out: "---\na: | # c\n  x\nzz: 1\n---\n"
+  whole=false
+## block scalar comment / {"a":"new"}
+  in : "---\na: | # c\n  x\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n---\n"
+  whole=true
+## key spans lines / {"zz":1}
+  in : "---\n\"a\n b\": 1\n---\n"
+  set: {"zz":1}
+  out: "---\n\"a\n b\": 1\n---\n"
+  whole=false
+## key spans lines / {"a":"new"}
+  in : "---\n\"a\n b\": 1\n---\n"
+  set: {"a":"new"}
+  out: "---\n\"a\n b\": 1\n---\n"
+  whole=false
+## two keys one line flow / {"zz":1}
+  in : "---\n{a: 1}\n---\n"
+  set: {"zz":1}
+  out: "---\na: 1\nzz: 1\n---\n"
+  whole=true
+## two keys one line flow / {"a":"new"}
+  in : "---\n{a: 1}\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n---\n"
+  whole=true
+## empty yaml with only dots / {"zz":1}
+  in : "---\n...\n---\n"
+  set: {"zz":1}
+  out: "---\nzz: 1\n...\n---\n"
+  whole=false
+## empty yaml with only dots / {"a":"new"}
+  in : "---\n...\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n...\n---\n"
+  whole=false
+## comment between key and value / {"zz":1}
+  in : "---\na: # c\n  x\n---\n"
+  set: {"zz":1}
+  out: "---\na: # c\n  x\nzz: 1\n---\n"
+  whole=false
+## comment between key and value / {"a":"new"}
+  in : "---\na: # c\n  x\n---\n"
+  set: {"a":"new"}
+  out: "---\na: # c\n  new\n---\n"
+  whole=false
+## value on next line / {"zz":1}
+  in : "---\na:\n  x\n---\n"
+  set: {"zz":1}
+  out: "---\na:\n  x\nzz: 1\n---\n"
+  whole=false
+## value on next line / {"a":"new"}
+  in : "---\na:\n  x\n---\n"
+  set: {"a":"new"}
+  out: "---\na:\n  new\n---\n"
+  whole=false
+## key indent 1 / {"zz":1}
+  in : "---\n a: 1\n b: 2\n---\n"
+  set: {"zz":1}
+  out: "---\na: 1\nb: 2\nzz: 1\n---\n"
+  whole=true
+## key indent 1 / {"a":"new"}
+  in : "---\n a: 1\n b: 2\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\nb: 2\n---\n"
+  whole=true
+## tab indent key / {"zz":1}
+  in : "---\n\ta: 1\n---\n"
+  set: {"zz":1}
+  out: "---\na: 1\nzz: 1\n---\n"
+  whole=true
+## tab indent key / {"a":"new"}
+  in : "---\n\ta: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n---\n"
+  whole=true
+## sequence root / {"zz":1}
+  in : "---\n- a\n---\n"
+  set: {"zz":1}
+  out: "---\n- a\n---\n"
+  whole=false
+## sequence root / {"a":"new"}
+  in : "---\n- a\n---\n"
+  set: {"a":"new"}
+  out: "---\n- a\n---\n"
+  whole=false
+## scalar root / {"zz":1}
+  in : "---\nx\n---\n"
+  set: {"zz":1}
+  out: "---\nx\n---\n"
+  whole=false
+## scalar root / {"a":"new"}
+  in : "---\nx\n---\n"
+  set: {"a":"new"}
+  out: "---\nx\n---\n"
+  whole=false
+## explicit doc end in middle / {"zz":1}
+  in : "---\na: 1\n...\nb: 2\n---\n"
+  set: {"zz":1}
+  out: "---\na: 1\nzz: 1\n...\nb: 2\n---\n"
+  whole=false
+## explicit doc end in middle / {"a":"new"}
+  in : "---\na: 1\n...\nb: 2\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n...\nb: 2\n---\n"
+  whole=false
+## a: b: c / {"zz":1}
+  in : "---\na: b: c\n---\n"
+  set: {"zz":1}
+  out: "---\na: b: c\n---\n"
+  whole=false
+## a: b: c / {"a":"new"}
+  in : "---\na: b: c\n---\n"
+  set: {"a":"new"}
+  out: "---\na: b: c\n---\n"
+  whole=false
+## anchor on seq value / {"zz":1}
+  in : "---\na: &x [1]\n---\n"
+  set: {"zz":1}
+  out: "---\na:\n  - 1\nzz: 1\n---\n"
+  whole=true
+## anchor on seq value / {"a":"new"}
+  in : "---\na: &x [1]\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n---\n"
+  whole=true
+## tag on map / {"zz":1}
+  in : "---\na: !!map {b: 1}\n---\n"
+  set: {"zz":1}
+  out: "---\na:\n  b: 1\nzz: 1\n---\n"
+  whole=true
+## tag on map / {"a":"new"}
+  in : "---\na: !!map {b: 1}\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n---\n"
+  whole=true
+## merge / {"zz":1}
+  in : "---\nx: &m {a: 1}\ny:\n  <<: *m\n---\n"
+  set: {"zz":1}
+  out: "---\nx:\n  a: 1\ny:\n  <<:\n    a: 1\nzz: 1\n---\n"
+  whole=true
+## merge / {"a":"new"}
+  in : "---\nx: &m {a: 1}\ny:\n  <<: *m\n---\n"
+  set: {"a":"new"}
+  out: "---\nx:\n  a: 1\ny:\n  <<:\n    a: 1\na: new\n---\n"
+  whole=true
+## long plain / {"zz":1}
+  in : "---\na: x\nb: y\nc: z\n---\n"
+  set: {"zz":1}
+  out: "---\na: x\nb: y\nc: z\nzz: 1\n---\n"
+  whole=false
+## long plain / {"a":"new"}
+  in : "---\na: x\nb: y\nc: z\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\nb: y\nc: z\n---\n"
+  whole=false
+## value with # in quotes / {"zz":1}
+  in : "---\na: \"x # y\" # c\n---\n"
+  set: {"zz":1}
+  out: "---\na: \"x # y\" # c\nzz: 1\n---\n"
+  whole=false
+## value with # in quotes / {"a":"new"}
+  in : "---\na: \"x # y\" # c\n---\n"
+  set: {"a":"new"}
+  out: "---\na: \"new\" # c\n---\n"
+  whole=false
+## single quote multi-line / {"zz":1}
+  in : "---\na: 'x\n  y'\nb: 1\n---\n"
+  set: {"zz":1}
+  out: "---\na: 'x\n  y'\nb: 1\nzz: 1\n---\n"
+  whole=false
+## single quote multi-line / {"a":"new"}
+  in : "---\na: 'x\n  y'\nb: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\na: 'new'\nb: 1\n---\n"
+  whole=false
+## key with trailing spaces before colon / {"zz":1}
+  in : "---\na : 1\nb: 2\n---\n"
+  set: {"zz":1}
+  out: "---\na : 1\nb: 2\nzz: 1\n---\n"
+  whole=false
+## key with trailing spaces before colon / {"a":"new"}
+  in : "---\na : 1\nb: 2\n---\n"
+  set: {"a":"new"}
+  out: "---\na : new\nb: 2\n---\n"
+  whole=false
+## key colon no space quoted value / {"zz":1}
+  in : "---\na:\"x\"\n---\n"
+  set: {"zz":1}
+  out: "---\na:\"x\"\n---\n"
+  whole=false
+## key colon no space quoted value / {"a":"new"}
+  in : "---\na:\"x\"\n---\n"
+  set: {"a":"new"}
+  out: "---\na:\"x\"\n---\n"
+  whole=false
+## crlf in block scalar / {"zz":1}
+  in : "---\r\na: |\r\n  x\r\nb: 1\r\n---\r\n"
+  set: {"zz":1}
+  out: "---\r\na: |\r\n  x\r\nb: 1\r\nzz: 1\r\n---\r\n"
+  whole=false
+## crlf in block scalar / {"a":"new"}
+  in : "---\r\na: |\r\n  x\r\nb: 1\r\n---\r\n"
+  set: {"a":"new"}
+  out: "---\r\na: new\r\nb: 1\r\n---\r\n"
+  whole=true
+## null value then comment lines / {"zz":1}
+  in : "---\na:\n# c\nb: 1\n---\n"
+  set: {"zz":1}
+  out: "---\na:\n# c\nb: 1\nzz: 1\n---\n"
+  whole=false
+## null value then comment lines / {"a":"new"}
+  in : "---\na:\n# c\nb: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\n\nb: 1\n---\n"
+  whole=false
+## comment line with less indent in list / {"zz":1}
+  in : "---\na:\n  - x\n# c\n  - y\nb: 1\n---\n"
+  set: {"zz":1}
+  out: "---\na:\n  - x\n# c\n  - y\nb: 1\nzz: 1\n---\n"
+  whole=false
+## comment line with less indent in list / {"a":"new"}
+  in : "---\na:\n  - x\n# c\n  - y\nb: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\nb: 1\n---\n"
+  whole=false
+## seq at same indent as key / {"zz":1}
+  in : "---\na:\n- x\n- y\nb: 1\n---\n"
+  set: {"zz":1}
+  out: "---\na:\n- x\n- y\nb: 1\nzz: 1\n---\n"
+  whole=false
+## seq at same indent as key / {"a":"new"}
+  in : "---\na:\n- x\n- y\nb: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\nb: 1\n---\n"
+  whole=false
+## nested map comment / {"zz":1}
+  in : "---\na:\n  b: 1\n  # c\n  d: 2\nz: 1\n---\n"
+  set: {"zz":1}
+  out: "---\na:\n  b: 1\n  # c\n  d: 2\nz: 1\nzz: 1\n---\n"
+  whole=false
+## nested map comment / {"a":"new"}
+  in : "---\na:\n  b: 1\n  # c\n  d: 2\nz: 1\n---\n"
+  set: {"a":"new"}
+  out: "---\na: new\nz: 1\n---\n"
+  whole=false

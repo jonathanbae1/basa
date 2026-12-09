@@ -1,0 +1,10 @@
+{
+  "id": "storage-frontmatter-101",
+  "source": "src/storage/frontmatter.test.ts:101",
+  "input": "storage-frontmatter-101/input.json",
+  "operation": "storage-frontmatter-101/operation.json",
+  "inputTree": "storage-frontmatter-101/input",
+  "expectedTree": "storage-frontmatter-101/expected",
+  "tag": "kept",
+  "reason": "The asserted file paths and explicitly edited bytes remain applicable; E1 and E2 do not change the tested operation."
+}

@@ -1,0 +1,41 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "columns",
+      "attrs": {
+        "blockId": "cols0001"
+      },
+      "content": [
+        {
+          "type": "column",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "left"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "right"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

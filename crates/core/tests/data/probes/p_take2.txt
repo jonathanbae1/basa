@@ -1,0 +1,128 @@
+## text
+   null -> removed -
+   "" -> removed -
+   "  " -> KEPT-IN-EXTRA -
+   [] -> KEPT-IN-EXTRA -
+   {} -> KEPT-IN-EXTRA -
+   false -> removed "false"
+   true -> removed "true"
+   0 -> removed "0"
+   "abc" -> removed "abc"
+   [null] -> KEPT-IN-EXTRA -
+   [""] -> KEPT-IN-EXTRA -
+   ["a"] -> KEPT-IN-EXTRA -
+   [[]] -> KEPT-IN-EXTRA -
+   {"a":1} -> KEPT-IN-EXTRA -
+   ["  "] -> KEPT-IN-EXTRA -
+## url
+   null -> removed -
+   "" -> removed -
+   "  " -> KEPT-IN-EXTRA -
+   [] -> KEPT-IN-EXTRA -
+   {} -> KEPT-IN-EXTRA -
+   false -> removed "false"
+   true -> removed "true"
+   0 -> removed "0"
+   "abc" -> removed "abc"
+   [null] -> KEPT-IN-EXTRA -
+   [""] -> KEPT-IN-EXTRA -
+   ["a"] -> KEPT-IN-EXTRA -
+   [[]] -> KEPT-IN-EXTRA -
+   {"a":1} -> KEPT-IN-EXTRA -
+   ["  "] -> KEPT-IN-EXTRA -
+## number
+   null -> removed -
+   "" -> removed -
+   "  " -> removed 0.0
+   [] -> KEPT-IN-EXTRA -
+   {} -> KEPT-IN-EXTRA -
+   false -> KEPT-IN-EXTRA -
+   true -> KEPT-IN-EXTRA -
+   0 -> removed 0.0
+   "abc" -> KEPT-IN-EXTRA -
+   [null] -> KEPT-IN-EXTRA -
+   [""] -> KEPT-IN-EXTRA -
+   ["a"] -> KEPT-IN-EXTRA -
+   [[]] -> KEPT-IN-EXTRA -
+   {"a":1} -> KEPT-IN-EXTRA -
+   ["  "] -> KEPT-IN-EXTRA -
+## checkbox
+   null -> removed false
+   "" -> removed false
+   "  " -> removed false
+   [] -> removed false
+   {} -> removed false
+   false -> removed false
+   true -> removed true
+   0 -> removed false
+   "abc" -> removed false
+   [null] -> removed false
+   [""] -> removed false
+   ["a"] -> removed false
+   [[]] -> removed false
+   {"a":1} -> removed false
+   ["  "] -> removed false
+## date
+   null -> removed -
+   "" -> removed -
+   "  " -> KEPT-IN-EXTRA -
+   [] -> KEPT-IN-EXTRA -
+   {} -> KEPT-IN-EXTRA -
+   false -> KEPT-IN-EXTRA -
+   true -> KEPT-IN-EXTRA -
+   0 -> KEPT-IN-EXTRA -
+   "abc" -> KEPT-IN-EXTRA -
+   [null] -> KEPT-IN-EXTRA -
+   [""] -> KEPT-IN-EXTRA -
+   ["a"] -> KEPT-IN-EXTRA -
+   [[]] -> KEPT-IN-EXTRA -
+   {"a":1} -> KEPT-IN-EXTRA -
+   ["  "] -> KEPT-IN-EXTRA -
+## select
+   null -> removed -
+   "" -> removed -
+   "  " -> KEPT-IN-EXTRA -
+   [] -> KEPT-IN-EXTRA -
+   {} -> KEPT-IN-EXTRA -
+   false -> removed "o"
+   true -> removed "o"
+   0 -> removed "o"
+   "abc" -> removed "o"
+   [null] -> KEPT-IN-EXTRA -
+   [""] -> KEPT-IN-EXTRA -
+   ["a"] -> removed "o"
+   [[]] -> KEPT-IN-EXTRA -
+   {"a":1} -> KEPT-IN-EXTRA -
+   ["  "] -> KEPT-IN-EXTRA -
+## multiSelect
+   null -> removed -
+   "" -> removed -
+   "  " -> KEPT-IN-EXTRA -
+   [] -> KEPT-IN-EXTRA -
+   {} -> KEPT-IN-EXTRA -
+   false -> KEPT-IN-EXTRA -
+   true -> KEPT-IN-EXTRA -
+   0 -> KEPT-IN-EXTRA -
+   "abc" -> removed ["o"]
+   [null] -> KEPT-IN-EXTRA -
+   [""] -> KEPT-IN-EXTRA -
+   ["a"] -> removed ["o"]
+   [[]] -> KEPT-IN-EXTRA -
+   {"a":1} -> KEPT-IN-EXTRA -
+   ["  "] -> KEPT-IN-EXTRA -
+## relation
+   null -> removed -
+   "" -> removed -
+   "  " -> KEPT-IN-EXTRA -
+   [] -> KEPT-IN-EXTRA -
+   {} -> KEPT-IN-EXTRA -
+   false -> KEPT-IN-EXTRA -
+   true -> KEPT-IN-EXTRA -
+   0 -> KEPT-IN-EXTRA -
+   "abc" -> removed ["abc"]
+   [null] -> KEPT-IN-EXTRA -
+   [""] -> KEPT-IN-EXTRA -
+   ["a"] -> removed ["a"]
+   [[]] -> KEPT-IN-EXTRA -
+   {"a":1} -> KEPT-IN-EXTRA -
+   ["  "] -> KEPT-IN-EXTRA -

@@ -1,0 +1,259 @@
+/* Tokens, root rules and page width/font classes (spec/EDITOR-STYLES.md sections 1, 2, 2.1). Every colour, radius,
+   shadow, layer and duration of the editor is declared here once; the other files only read them.
+
+   A colour theme (docs/themes.md) replaces the values of the colour variables below as custom properties on the root element, so
+   a variable that differs between the light and the dark block must also be a token of every theme: add it to Theme.requiredTokens
+   (apple/Shell/Theme.swift), to scripts/themes/build_themes.py and to the table in docs/themes.md (colorTheme.test.ts fails until
+   every bundled theme has it). */
+
+:root {
+  /* surfaces and text, light */
+  --surface-page: #fff;
+  --surface-raised: #fff;
+  --surface-control: #fff;
+  --surface-code: #f6f6f5;
+  --hover: rgba(20, 20, 30, 0.05);
+  --press: rgba(20, 20, 30, 0.086);
+  --text: #1d1d1f;
+  --text-2: #5b5b5f;
+  --text-3: #8c8c91;
+  --line: #ececeb;
+  --line-strong: #dcdcda;
+  --on-fill: #fff;
+  --danger: #b3261e;
+
+  /* callout tones: base colours, themes share them; fill and border alpha are applied where they are used */
+  --tone-note: rgb(79 122 168);
+  --tone-tip: rgb(77 138 92);
+  --tone-warning: rgb(183 121 31);
+  --tone-danger: rgb(179 38 30);
+
+  /* accent roles that depend on --accent alone; the percentages are the light theme's */
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
+  --accent-wash: var(--accent-soft);
+  --accent-select: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 35%, transparent);
+  --accent-mix: color-mix(in srgb, var(--accent-ink) 70%, var(--text));
+  --accent-quiet: color-mix(in srgb, var(--accent) 55%, var(--text-3));
+  --focus-ring: var(--accent);
+  --selection: var(--accent-select);
+
+  /* the default accent is violet */
+  --accent: #6b5cf0;
+  --accent-ink: rgb(85 70 214);
+
+  /* colour names, light: text, highlight, chip fill */
+  --c-gray-text: rgb(94 90 82); --c-gray-mark: rgb(120 116 108 / 0.16); --c-gray-chip: rgb(142 142 147);
+  --c-brown-text: rgb(122 82 50); --c-brown-mark: rgb(150 100 60 / 0.16); --c-brown-chip: rgb(162 114 79);
+  --c-orange-text: rgb(163 82 28); --c-orange-mark: rgb(214 120 40 / 0.16); --c-orange-chip: rgb(242 113 28);
+  --c-yellow-text: rgb(135 98 20); --c-yellow-mark: rgb(214 170 40 / 0.22); --c-yellow-chip: rgb(245 184 0);
+  --c-green-text: rgb(58 110 71); --c-green-mark: rgb(77 138 92 / 0.16); --c-green-chip: rgb(34 165 101);
+  --c-blue-text: rgb(59 98 140); --c-blue-mark: rgb(79 122 168 / 0.16); --c-blue-chip: rgb(47 128 237);
+  --c-purple-text: rgb(103 70 140); --c-purple-mark: rgb(130 94 170 / 0.16); --c-purple-chip: rgb(139 92 246);
+  --c-pink-text: rgb(154 58 108); --c-pink-mark: rgb(196 84 140 / 0.15); --c-pink-chip: rgb(230 74 152);
+  --c-red-text: rgb(163 48 42); --c-red-mark: rgb(179 38 30 / 0.13); --c-red-chip: rgb(235 77 77);
+
+  /* text on a chip, and the board column fill: the chip colour thinned out on the page */
+  --c-gray-chip-text: #fff; --c-brown-chip-text: #fff; --c-orange-chip-text: #fff;
+  --c-yellow-chip-text: rgb(43 33 0); --c-green-chip-text: #fff; --c-blue-chip-text: #fff;
+  --c-purple-chip-text: #fff; --c-pink-chip-text: #fff; --c-red-chip-text: #fff;
+  --c-gray-column: color-mix(in srgb, var(--c-gray-chip) 9%, var(--surface-page));
+  --c-brown-column: color-mix(in srgb, var(--c-brown-chip) 9%, var(--surface-page));
+  --c-orange-column: color-mix(in srgb, var(--c-orange-chip) 9%, var(--surface-page));
+  --c-yellow-column: color-mix(in srgb, var(--c-yellow-chip) 9%, var(--surface-page));
+  --c-green-column: color-mix(in srgb, var(--c-green-chip) 9%, var(--surface-page));
+  --c-blue-column: color-mix(in srgb, var(--c-blue-chip) 9%, var(--surface-page));
+  --c-purple-column: color-mix(in srgb, var(--c-purple-chip) 9%, var(--surface-page));
+  --c-pink-column: color-mix(in srgb, var(--c-pink-chip) 9%, var(--surface-page));
+  --c-red-column: color-mix(in srgb, var(--c-red-chip) 9%, var(--surface-page));
+
+  /* type */
+  --font-sans: "Inter Variable", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: Libron, "RIDI Batang", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Iowan Old Style", AppleMyungjo, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --fs-ui: 13.5px;
+  --fs-ui-sm: 12.5px;
+  --fs-ui-xs: 11.5px;
+  --fs-page: 16px;
+  --lh-page: 1.68;
+
+  /* space, radius */
+  --sp-2: 2px; --sp-4: 4px; --sp-6: 6px; --sp-8: 8px; --sp-10: 10px; --sp-12: 12px;
+  --sp-14: 14px; --sp-16: 16px; --sp-20: 20px; --sp-24: 24px; --sp-40: 40px; --sp-56: 56px;
+  --r-2: 2px; --r-3: 3px; --r-4: 4px; --r-5: 5px; --r-6: 6px; --r-7: 7px; --r-8: 8px; --r-10: 10px;
+  --r-pill: 999px;
+
+  /* shadow, layers, motion */
+  --shadow-popover: 0 1px 2px rgba(30, 25, 20, 0.06), 0 10px 28px rgba(30, 25, 20, 0.1);
+  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.03);
+  --shadow-ring: 0 0 0 3px var(--accent-wash);
+  --z-raised: 1; --z-sticky: 2; --z-title: 3; --z-rail: 5; --z-find: 20; --z-selectbox: 40; --z-dropcursor: 50; --z-float: 60;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-1: 0.1s; --dur-2: 0.12s; --dur-3: 0.15s; --dur-4: 0.2s; --dur-5: 0.28s;
+}
+
+/* The other seven accents. Violet is the default above; a dark violet needs no rule of its own, the dark block
+   below carries it. Each line: the accent, then --accent-ink (links, h1). */
+:root[data-accent="ember"] { --accent: #c0582f; --accent-ink: rgb(163 69 31); }
+:root[data-accent="ocean"] { --accent: #1e88d8; --accent-ink: rgb(23 105 173); }
+:root[data-accent="aqua"] { --accent: #0a9bc4; --accent-ink: rgb(8 125 158); }
+:root[data-accent="forest"] { --accent: #2f8f5b; --accent-ink: rgb(35 115 71); }
+:root[data-accent="rose"] { --accent: #d63f6e; --accent-ink: rgb(179 47 88); }
+:root[data-accent="amber"] { --accent: #c97a0a; --accent-ink: rgb(166 99 6); }
+:root[data-accent="graphite"] { --accent: #4b5563; --accent-ink: rgb(55 65 81); }
+
+:root[data-theme="dark"] {
+  --surface-page: #191919;
+  --surface-raised: #282828;
+  --surface-control: #232323;
+  --surface-code: #222;
+  --hover: rgba(255, 255, 255, 0.055);
+  --press: rgba(255, 255, 255, 0.09);
+  --text: #ececec;
+  --text-2: #b1b1b1;
+  --text-3: #8a8a8a;
+  --line: #2e2e2e;
+  --line-strong: #3c3c3c;
+  --danger: #f07a6e;
+
+  --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-select: color-mix(in srgb, var(--accent) 28%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+  --focus-ring: var(--accent);
+  --accent: #9d90ff;
+  --accent-ink: rgb(182 172 255);
+
+  --c-gray-text: rgb(201 195 184); --c-gray-mark: rgb(200 195 185 / 0.14); --c-gray-chip: rgb(110 110 115);
+  --c-brown-text: rgb(217 179 148); --c-brown-mark: rgb(190 140 100 / 0.18); --c-brown-chip: rgb(140 97 66);
+  --c-orange-text: rgb(240 169 113); --c-orange-mark: rgb(230 140 70 / 0.18); --c-orange-chip: rgb(221 106 28);
+  --c-yellow-text: rgb(233 203 109); --c-yellow-mark: rgb(230 190 70 / 0.18); --c-yellow-chip: rgb(217 163 0);
+  --c-green-text: rgb(147 207 159); --c-green-mark: rgb(110 180 125 / 0.18); --c-green-chip: rgb(31 146 89);
+  --c-blue-text: rgb(156 193 234); --c-blue-mark: rgb(110 160 215 / 0.18); --c-blue-chip: rgb(42 114 212);
+  --c-purple-text: rgb(198 168 236); --c-purple-mark: rgb(170 135 215 / 0.2); --c-purple-chip: rgb(124 79 240);
+  --c-pink-text: rgb(239 163 201); --c-pink-mark: rgb(225 120 175 / 0.18); --c-pink-chip: rgb(209 63 136);
+  --c-red-text: rgb(243 154 144); --c-red-mark: rgb(240 122 110 / 0.18); --c-red-chip: rgb(214 69 69);
+
+  --shadow-popover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+:root[data-theme="dark"][data-accent="ember"] { --accent: #e27d50; --accent-ink: rgb(239 150 112); }
+:root[data-theme="dark"][data-accent="ocean"] { --accent: #4aa8f0; --accent-ink: rgb(124 192 245); }
+:root[data-theme="dark"][data-accent="aqua"] { --accent: #2ec4e8; --accent-ink: rgb(109 214 239); }
+:root[data-theme="dark"][data-accent="forest"] { --accent: #4fbf82; --accent-ink: rgb(125 212 163); }
+:root[data-theme="dark"][data-accent="rose"] { --accent: #f06a94; --accent-ink: rgb(245 149 180); }
+:root[data-theme="dark"][data-accent="amber"] { --accent: #f0a830; --accent-ink: rgb(245 192 96); }
+:root[data-theme="dark"][data-accent="graphite"] { --accent: #b4bcc8; --accent-ink: rgb(209 214 222); }
+
+
+/* Cover gradients: the palette the page cover and the cover picker share (light and dark use the same stops). */
+.cover-gradient-1 { background-image: linear-gradient(135deg, rgb(255 211 165), rgb(253 101 133)); }
+.cover-gradient-2 { background-image: linear-gradient(135deg, rgb(161 196 253), rgb(194 233 251)); }
+.cover-gradient-3 { background-image: linear-gradient(135deg, rgb(132 250 176), rgb(143 211 244)); }
+.cover-gradient-4 { background-image: linear-gradient(135deg, rgb(207 217 223), rgb(226 235 240)); }
+.cover-gradient-5 { background-image: linear-gradient(135deg, rgb(161 140 209), rgb(251 194 235)); }
+.cover-gradient-6 { background-image: linear-gradient(135deg, rgb(246 211 101), rgb(253 160 133)); }
+.cover-gradient-7 { background-image: linear-gradient(135deg, rgb(67 233 123), rgb(56 249 215)); }
+.cover-gradient-8 { background-image: linear-gradient(135deg, rgb(79 172 254), rgb(0 242 254)); }
+.cover-gradient-9 { background-image: linear-gradient(135deg, rgb(250 112 154), rgb(254 225 64)); }
+.cover-gradient-10 { background-image: linear-gradient(135deg, rgb(48 207 208), rgb(51 8 103)); }
+.cover-gradient-11 { background-image: linear-gradient(135deg, rgb(15 32 39), rgb(44 83 100)); }
+.cover-gradient-12 { background-image: linear-gradient(135deg, rgb(224 195 252), rgb(142 197 252)); }
+:root[data-theme="dark"] :is(.page-cover, .cover-choice)[class*="cover-gradient-"] { filter: saturate(0.85) brightness(0.8); }
+
+/* Root and body: the page paints on the body, the window itself never scrolls (.page-scroll does). */
+*, *::before, *::after { box-sizing: border-box; }
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--text);
+  font: 400 var(--fs-ui) / 1.45 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+button:disabled { cursor: default; }
+::selection { background: var(--selection); }
+/* fields that say nothing about their placeholder keep the browser's grey; these name it */
+:is(.page-title, .callout-title, .prop-input, .db-description)::placeholder { color: var(--text-3); opacity: 1; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+
+.view { position: relative; display: flex; flex-direction: column; height: 100%; }
+.page-scroll { flex: 1 1 0%; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; }
+
+/* The page: width classes, content padding, and the writing font (everything in the article follows it, buttons and fields included). */
+.page {
+  max-width: 832px;
+  margin: 0 auto;
+  padding: var(--sp-40) var(--sp-56) 35vh;
+}
+.page.width-wide { max-width: 1192px; }
+.page:is(.width-full, .page-database) { max-width: none; margin: 0 max(32px, calc((100% - 1277px) / 2)); }
+.page.font-serif { --fs-page: 18px; --lh-page: 1.7; font-family: var(--font-serif); }
+.page.font-mono { --fs-page: 14.5px; --lh-page: 1.75; font-family: var(--font-mono); }
+
+/* The editor root: caret in the accent, no focus outline, the placeholder of the empty current block. */
+.tiptap {
+  position: relative;
+  min-height: 40vh;
+  border-radius: var(--r-4);
+  outline: none;
+  caret-color: var(--accent);
+  font-size: var(--fs-page);
+  line-height: var(--lh-page);
+  white-space: pre-wrap;
+}
+.tiptap .is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-3);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1e-6s !important; transition-duration: 1e-6s !important; }
+}
+
+/* added in phase 2: blocks and overlays */
+:root {
+  /* highlight.js scopes of code blocks (3.9); numbers use --c-orange-text */
+  --hl-comment: rgb(138 133 123);
+  --hl-keyword: rgb(155 63 166);
+  --hl-string: rgb(58 122 63);
+  --hl-function: rgb(47 98 160);
+  --hl-params: rgb(138 98 20);
+  /* image resize handles (3.11) and the black behind video and thumbnails */
+  --handle-fill: rgb(0 0 0 / 0.55);
+  --handle-edge: rgb(255 255 255 / 0.8);
+  --media-backdrop: rgb(0 0 0);
+  /* emoji drawn by the system: the face of .emoji-text */
+  --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  /* the task checkbox (3.6): fill, pop, and the tick drawing itself */
+  --dur-fill: 0.16s;
+  --dur-pop: 0.42s;
+  --dur-tick: 0.14s;
+  --dur-tick-in: 0.22s;
+  --dur-tick-delay: 0.09s;
+  /* a find match in the text (3.15) */
+  --find-match: rgb(214 160 40 / 0.28);
+}
+:root[data-theme="dark"] {
+  --hl-keyword: rgb(212 154 224);
+  --hl-string: rgb(155 207 143);
+  --hl-function: rgb(143 184 234);
+  --hl-params: rgb(233 203 109);
+  --find-match: rgb(230 180 60 / 0.3);
+}
+
+/* added in phase 2: database */
+:root {
+  --shadow-segment: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+:root[data-theme="dark"] {
+  --shadow-segment: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.25);
+}

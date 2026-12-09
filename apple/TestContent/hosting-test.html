@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Basa hosting test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 13px -apple-system, sans-serif; margin: 8px; }
+  #log { white-space: pre-wrap; font: 11px ui-monospace, monospace; }
+  iframe { width: 100%; height: 60px; border: 1px solid #999; }
+  #yt { height: 140px; }
+  img { width: 32px; height: 32px; }
+  audio { width: 100%; }
+</style>
+</head>
+<body>
+<div id="media"></div>
+<div id="frames"></div>
+<div id="log"></div>
+<!-- All logic is in an external file: the main-frame CSP forbids inline script. -->
+<script src="youtube-probe.js"></script>
+<script src="hosting-test.js"></script>
+</body>
+</html>

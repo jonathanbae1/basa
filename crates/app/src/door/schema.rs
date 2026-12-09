@@ -1,0 +1,1027 @@
+//! `add_property`, `update_property` and `save_view` (spec/AGENT-API.md 4.30 to 4.32): a database's schema, for a
+//! writer the person granted it. Each is one write of the database page's `database:` key, planned by the
+//! core's `database.set` (`commands::plan`, the command the app sends) and run through `Vault::write` with the
+//! caller's `base_revision`, so a stale base merges or conflicts as every other write of a page does. The rows of
+//! a database hold their values under the property's name, so a rename or a type change then rewrites those rows
+//! (`update_property`), each as a write of its own, after the database page has landed.
+
+use super::Door;
+use super::args::{arg_bool, arg_str, now_ms, parse_resolves, reject_unknown_keys};
+use super::replies::{Extras, Failure, render_outcome, write_failure};
+use super::rows::{
+    find_prop, group_property, parse_filters, parse_sorts, property_schema, unknown_property,
+};
+use basa_core::commands::{self, Command, PageFile, PageFiles, Planned};
+use basa_core::database::{self, TITLE_PROP, convert_value, options_from_values};
+use basa_core::frontmatter::{BASA_KEYS, find_key};
+use basa_core::model::{COLORS, DatabaseDef, PropDef, PropType, PropValue, SelectOption, ViewDef};
+use basa_core::ops::Rejection;
+use basa_core::ops::{Change, OnConflict, Outcome, Snapshot, WriteRequest};
+use basa_core::page_file::{reserved_property_name, write_property};
+use basa_vault::session::PageRef;
+use serde_json::{Map, Value, json};
+
+/// The property types the schema tools can make and convert between. The others (formula, created, edited,
+/// relation, rollup, button) carry settings that connect databases or run code and are set up in the app.
+pub const PROPERTY_TYPES: &[&str] = &[
+    "text",
+    "number",
+    "select",
+    "multiSelect",
+    "date",
+    "checkbox",
+    "url",
+];
+
+const MAX_NAME: usize = 200;
+
+fn stores_text_value(kind: PropType) -> bool {
+    matches!(
+        kind,
+        PropType::Text
+            | PropType::Number
+            | PropType::Select
+            | PropType::MultiSelect
+            | PropType::Date
+            | PropType::Checkbox
+            | PropType::Url
+    )
+}
+
+fn has_options(kind: PropType) -> bool {
+    matches!(kind, PropType::Select | PropType::MultiSelect)
+}
+
+/// How a row follows a property's change.
+enum Move {
+    /// The value stays as the file holds it, under the property's new name.
+    Raw,
+    /// The value is written again from this typed value under the new definition.
+    Typed(PropValue),
+}
+
+struct RowRewrite {
+    /// The property's name before the call: the key the rows hold today.
+    old_name: String,
+    /// The property after the call.
+    new: PropDef,
+    moves: Vec<(String, Move)>,
+}
+
+/// What a schema tool asks to write.
+struct Edit {
+    database: DatabaseDef,
+    /// Fields of the reply when the write lands: `property`, or `view` and `created`.
+    reply: Map<String, Value>,
+    rows: Option<RowRewrite>,
+}
+
+type Plan = fn(&Door, &Map<String, Value>, &str, &DatabaseDef) -> Result<Edit, Failure>;
+
+fn from_rejection(rejection: Rejection) -> Failure {
+    let reason = rejection.reason().unwrap_or("refused").to_string();
+    let mut failure = Failure::new(rejection.code, &reason, rejection.message);
+    if let Value::Object(detail) = rejection.detail {
+        for (key, value) in detail {
+            if key != "reason" {
+                failure.detail.insert(key, value);
+            }
+        }
+    }
+    failure
+}
+
+/// Lowercase ASCII letters and digits of `text` joined by `-`, at most 48 characters; `fallback` when none remain.
+fn slug(text: &str, fallback: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() {
+            out.push(c.to_ascii_lowercase());
+        } else if !out.is_empty() && !out.ends_with('-') {
+            out.push('-');
+        }
+    }
+    out.truncate(48);
+    let out = out.trim_end_matches('-');
+    if out.is_empty() {
+        fallback.to_string()
+    } else {
+        out.to_string()
+    }
+}
+
+/// `base`, or `base-2`, `base-3` ... the first that `taken` does not name.
+fn unique(base: String, taken: &dyn Fn(&str) -> bool) -> String {
+    if !taken(&base) {
+        return base;
+    }
+    (2..)
+        .map(|n| format!("{base}-{n}"))
+        .find(|candidate| !taken(candidate))
+        .expect("an unbounded range has a free name")
+}
+
+fn clean_name(raw: &str, argument: &str, what: &str) -> Result<String, Failure> {
+    let name = raw.trim();
+    if name.is_empty() || name.chars().count() > MAX_NAME || name.chars().any(char::is_control) {
+        return Err(Failure::invalid(
+            "bad_name",
+            format!("{what} must be 1 to {MAX_NAME} characters without control characters"),
+        )
+        .with("argument", argument));
+    }
+    Ok(name.to_string())
+}
+
+fn check_property_name(db: &DatabaseDef, name: &str, own: Option<&str>) -> Result<(), Failure> {
+    if reserved_property_name(name)
+        || name.eq_ignore_ascii_case(TITLE_PROP)
+        || BASA_KEYS.iter().any(|key| name.eq_ignore_ascii_case(key))
+    {
+        return Err(Failure::invalid(
+            "managed_key",
+            format!("{name} is managed by Basa and cannot name a property"),
+        )
+        .with("name", name));
+    }
+    if db
+        .properties
+        .iter()
+        .any(|p| Some(p.id.as_str()) != own && p.name.eq_ignore_ascii_case(name))
+    {
+        return Err(Failure::invalid(
+            "property_exists",
+            format!("the database already has a property named {name} (names are compared ignoring letter case)"),
+        )
+        .with("name", name));
+    }
+    Ok(())
+}
+
+fn kind_of(text: &str) -> PropType {
+    serde_json::from_value(Value::String(text.to_string()))
+        .expect("the signature allows only property types")
+}
+
+fn bad_color(color: &str) -> Failure {
+    Failure::invalid(
+        "bad_color",
+        format!("{color} is not a colour; use one of {}", COLORS.join(", ")),
+    )
+    .with("color", color)
+    .with("allowed", json!(COLORS))
+}
+
+fn setting_not_for_type(argument: &str, kind: PropType) -> Failure {
+    Failure::invalid(
+        "setting_not_for_type",
+        format!(
+            "{argument} does not apply to a {} property",
+            database::type_name(kind)
+        ),
+    )
+    .with("argument", argument)
+    .with("type", database::type_name(kind))
+}
+
+/// The select options of `items` applied to `options`. A new option is added with the next colour of the palette
+/// unless it names one; a named existing option is recoloured. With `editing`, an item may also carry `rename_to`
+/// or `remove`. Returns whether a value a row can hold changed meaning (an option renamed or removed).
+fn apply_options(
+    options: &mut Vec<SelectOption>,
+    items: &[Value],
+    editing: bool,
+) -> Result<bool, Failure> {
+    let mut values_move = false;
+    for (i, item) in items.iter().enumerate() {
+        let here = format!("options[{i}]");
+        let object = item.as_object().expect("validated as an array of objects");
+        reject_unknown_keys(
+            object,
+            if editing {
+                &["name", "color", "rename_to", "remove"]
+            } else {
+                &["name", "color"]
+            },
+            &here,
+        )?;
+        let name = object
+            .get("name")
+            .and_then(Value::as_str)
+            .ok_or_else(|| Failure::bad_argument(&here, format!("{here} needs a name")))?;
+        let name = clean_name(name, &format!("{here}.name"), "an option name")?;
+        let color = match object.get("color") {
+            None => None,
+            Some(Value::String(color)) if COLORS.contains(&color.as_str()) => Some(color.clone()),
+            Some(Value::String(color)) => return Err(bad_color(color)),
+            Some(_) => {
+                return Err(Failure::bad_argument(
+                    &format!("{here}.color"),
+                    format!("{here}.color must be a string"),
+                ));
+            }
+        };
+        let found = options.iter().position(|o| o.id == name).or_else(|| {
+            options
+                .iter()
+                .position(|o| o.name.eq_ignore_ascii_case(&name))
+        });
+        let unknown = |found: Option<usize>| {
+            found.ok_or_else(|| {
+                Failure::invalid(
+                    "unknown_option",
+                    format!("the property has no option {name}"),
+                )
+                .with("name", name.as_str())
+                .with(
+                    "options",
+                    json!(options.iter().map(|o| o.name.as_str()).collect::<Vec<_>>()),
+                )
+            })
+        };
+        if object
+            .get("remove")
+            .is_some_and(|v| v != &Value::Bool(false))
+        {
+            if object.get("remove") != Some(&Value::Bool(true))
+                || color.is_some()
+                || object.contains_key("rename_to")
+            {
+                return Err(Failure::bad_argument(
+                    &here,
+                    format!("{here}: remove is true and is not combined with color or rename_to"),
+                ));
+            }
+            let at = unknown(found)?;
+            options.remove(at);
+            values_move = true;
+            continue;
+        }
+        if let Some(target) = object.get("rename_to") {
+            let target = target.as_str().ok_or_else(|| {
+                Failure::bad_argument(
+                    &format!("{here}.rename_to"),
+                    format!("{here}.rename_to must be a string"),
+                )
+            })?;
+            let target = clean_name(target, &format!("{here}.rename_to"), "an option name")?;
+            let at = unknown(found)?;
+            if options
+                .iter()
+                .enumerate()
+                .any(|(j, o)| j != at && o.name.eq_ignore_ascii_case(&target))
+            {
+                return Err(Failure::invalid(
+                    "option_exists",
+                    format!("the property already has an option {target}"),
+                )
+                .with("name", target));
+            }
+            if options[at].name != target {
+                values_move = true;
+            }
+            options[at].name = target;
+            if let Some(color) = color {
+                options[at].color = color;
+            }
+            continue;
+        }
+        if let Some(at) = found {
+            if let Some(color) = color {
+                options[at].color = color;
+            }
+        } else {
+            let id = unique(slug(&name, "option"), &|id| {
+                options.iter().any(|o| o.id == id)
+            });
+            let color = color.unwrap_or_else(|| COLORS[options.len() % COLORS.len()].to_string());
+            options.push(SelectOption { id, name, color });
+        }
+    }
+    Ok(values_move)
+}
+
+/// The settings of a property that take one argument each (`number_format`, `currency`, `decimals`, `date_format`,
+/// `description`), checked against the type the property will have.
+fn apply_settings(prop: &mut PropDef, m: &Map<String, Value>) -> Result<(), Failure> {
+    let numeric = prop.kind == PropType::Number;
+    if let Some(format) = arg_str(m, "number_format") {
+        if !numeric {
+            return Err(setting_not_for_type("number_format", prop.kind));
+        }
+        prop.number_format = Some(format.to_string());
+    }
+    if let Some(currency) = arg_str(m, "currency") {
+        if !numeric {
+            return Err(setting_not_for_type("currency", prop.kind));
+        }
+        if currency.len() != 3 || !currency.bytes().all(|b| b.is_ascii_uppercase()) {
+            return Err(Failure::bad_argument(
+                "currency",
+                "currency is an ISO 4217 code such as USD or KRW",
+            ));
+        }
+        prop.currency = Some(currency.to_string());
+    }
+    if let Some(decimals) = m.get("decimals").and_then(Value::as_u64) {
+        if !numeric {
+            return Err(setting_not_for_type("decimals", prop.kind));
+        }
+        prop.decimals = Some(decimals as u8);
+    }
+    if let Some(format) = arg_str(m, "date_format") {
+        if prop.kind != PropType::Date {
+            return Err(setting_not_for_type("date_format", prop.kind));
+        }
+        if format.chars().count() > 100 {
+            return Err(Failure::bad_argument(
+                "date_format",
+                "date_format is at most 100 characters",
+            ));
+        }
+        prop.date_format = Some(format.to_string()).filter(|f| !f.is_empty());
+    }
+    if let Some(description) = arg_str(m, "description") {
+        if description.chars().count() > 2000 {
+            return Err(Failure::bad_argument(
+                "description",
+                "description is at most 2000 characters",
+            ));
+        }
+        prop.description = Some(description.to_string()).filter(|d| !d.is_empty());
+    }
+    Ok(())
+}
+
+/// The property with another type, as the app's type menu makes it: what only the old type reads is dropped.
+fn retyped(old: &PropDef, kind: PropType) -> PropDef {
+    let mut next = old.clone();
+    next.kind = kind;
+    next.options = Vec::new();
+    next.formula = None;
+    next.result = None;
+    next.relation = None;
+    next.rollup = None;
+    next.button = None;
+    if kind != PropType::Number {
+        next.number_format = None;
+        next.currency = None;
+        next.decimals = None;
+    }
+    next
+}
+
+fn json_of<T: serde::Serialize>(value: &T) -> Value {
+    serde_json::to_value(value).unwrap_or(Value::Null)
+}
+
+impl Door {
+    /// Schema changes are the person's to grant per writer: never an argument of a call.
+    pub(super) fn require_schema(&self) -> Result<(), Failure> {
+        if self.schema_granted {
+            return Ok(());
+        }
+        Err(Failure::invalid(
+            "schema_not_granted",
+            "this writer may not change a database's schema: the person grants that to a writer \
+(its entry in writers.json in Basa's state directory, or a hub token made with --schema)",
+        )
+        .with("writer", self.writer.as_str()))
+    }
+
+    pub(super) fn add_property(&mut self, m: &Map<String, Value>) -> Value {
+        self.change_schema(m, Self::plan_add_property)
+    }
+
+    pub(super) fn update_property(&mut self, m: &Map<String, Value>) -> Value {
+        self.change_schema(m, Self::plan_update_property)
+    }
+
+    pub(super) fn save_view(&mut self, m: &Map<String, Value>) -> Value {
+        self.change_schema(m, Self::plan_save_view)
+    }
+
+    /// The write every schema tool ends in: the grant, the database, the plan, `database.set` through the vault,
+    /// then the rows the plan moves.
+    fn change_schema(&mut self, m: &Map<String, Value>, plan: Plan) -> Value {
+        let text = arg_str(m, "database").unwrap_or_default();
+        let base = arg_str(m, "base_revision").map(str::to_string);
+        if let Err(failure) = self.require_schema() {
+            return write_failure(&failure, text, base.as_deref(), None);
+        }
+        let (id, db) = match self.database_of(text) {
+            Ok((meta, db)) => (meta.id.clone(), db.clone()),
+            Err(failure) => return write_failure(&failure, text, base.as_deref(), None),
+        };
+        let target = match self.write_target(text, "database") {
+            Ok(target) => target,
+            Err(failure) => return write_failure(&failure, text, base.as_deref(), None),
+        };
+        let fail = |failure: Failure| {
+            write_failure(&failure, &target.path, base.as_deref(), Some(&target.info))
+        };
+        let resolves = match parse_resolves(m) {
+            Ok(resolves) => resolves,
+            Err(failure) => return fail(failure),
+        };
+        let edit = match plan(self, m, &id, &db) {
+            Ok(edit) => edit,
+            Err(failure) => return fail(failure),
+        };
+        let change = match self.database_set(&id, &edit.database) {
+            Ok(change) => change,
+            Err(failure) => return fail(failure),
+        };
+        let request = self.request(m, &target.path, base.clone(), change, resolves);
+        let out = self.vault.write(request);
+        let landed = matches!(out.outcome, Outcome::Applied | Outcome::Merged);
+        let mut reply = render_outcome(&out, Some(&target.info), Extras::default());
+        if landed && let Value::Object(fields) = &mut reply {
+            fields.extend(edit.reply);
+            if let Some(rewrite) = &edit.rows {
+                let (done, failed) = self.rewrite_rows(rewrite);
+                fields.insert("rows_rewritten".into(), json!(done));
+                if !failed.is_empty() {
+                    fields.insert("rows_failed".into(), Value::Array(failed));
+                }
+            }
+        }
+        reply
+    }
+
+    /// The change of the app's `database.set` for `database`, planned by the core against the page's file.
+    fn database_set(&self, id: &str, database: &DatabaseDef) -> Result<Change, Failure> {
+        let read = self
+            .vault
+            .read_page(&PageRef::Id(id.to_string()))
+            .map_err(|e| Failure::internal(format!("the database page cannot be read: {e}")))?;
+        let mut files = PageFiles::default();
+        files.files.insert(
+            id.to_string(),
+            PageFile {
+                path: read.path,
+                revision: read.revision,
+                bytes: read.bytes,
+            },
+        );
+        let command = Command::DatabaseSet {
+            id: id.to_string(),
+            database: database.clone(),
+            now: now_ms(),
+        };
+        let mut steps =
+            commands::plan(&self.vault.index().state, &files, &command).map_err(from_rejection)?;
+        match (steps.pop(), steps.is_empty()) {
+            (Some(Planned::Write(write)), true) => Ok(write.change),
+            _ => Err(Failure::internal(
+                "database.set planned something other than one write",
+            )),
+        }
+    }
+
+    /// Each row as the plan moves it, one write per row against the row's own current revision, rejecting rather
+    /// than copying when a person is editing it at that moment. Returns how many changed and which could not.
+    fn rewrite_rows(&mut self, rewrite: &RowRewrite) -> (usize, Vec<Value>) {
+        let (mut done, mut failed) = (0, Vec::new());
+        for (id, step) in &rewrite.moves {
+            match self.rewrite_row(id, rewrite, step) {
+                Ok(true) => done += 1,
+                Ok(false) => {}
+                Err(detail) => failed.push(detail),
+            }
+        }
+        (done, failed)
+    }
+
+    fn rewrite_row(&mut self, id: &str, rewrite: &RowRewrite, step: &Move) -> Result<bool, Value> {
+        let read = self
+            .vault
+            .read_page(&PageRef::Id(id.to_string()))
+            .map_err(|e| json!({ "id": id, "error": e.to_string() }))?;
+        let front = read.page.frontmatter.clone().unwrap_or_default();
+        let old_key = find_key(&front, &rewrite.old_name).map(str::to_string);
+        let new_name = rewrite.new.name.as_str();
+        let mut set = Map::new();
+        match step {
+            Move::Raw => {
+                let Some(key) = &old_key else {
+                    return Ok(false);
+                };
+                set.insert(new_name.to_string(), front[key.as_str()].clone());
+                set.insert(key.clone(), Value::Null);
+            }
+            Move::Typed(value) => {
+                let written = write_property(&rewrite.new, Some(value)).unwrap_or(Value::Null);
+                if let Some(key) = &old_key
+                    && key != new_name
+                {
+                    set.insert(key.clone(), Value::Null);
+                }
+                set.insert(new_name.to_string(), written);
+            }
+        }
+        set.retain(|key, value| front.get(key).unwrap_or(&Value::Null) != value);
+        if set.is_empty() {
+            return Ok(false);
+        }
+        let out = self.vault.write(WriteRequest {
+            path: read.path.clone(),
+            base: Some(read.revision),
+            change: Change::FrontmatterPatch { set },
+            writer: self.writer.clone(),
+            resolves: vec![],
+            snapshot: Snapshot::IfDue,
+            on_conflict: OnConflict::Reject,
+            tag: None,
+            conflict_name: None,
+        });
+        match out.outcome {
+            Outcome::Applied | Outcome::Merged => Ok(true),
+            _ => Err(
+                json!({ "id": id, "path": read.path, "error": out.message.unwrap_or_else(|| "the row changed while it was rewritten".into()) }),
+            ),
+        }
+    }
+
+    fn plan_add_property(
+        &self,
+        m: &Map<String, Value>,
+        db_id: &str,
+        db: &DatabaseDef,
+    ) -> Result<Edit, Failure> {
+        let name = clean_name(arg_str(m, "name").unwrap_or_default(), "name", "name")?;
+        check_property_name(db, &name, None)?;
+        let kind = kind_of(arg_str(m, "type").unwrap_or_default());
+        let id = unique(slug(&name, "property"), &|id| {
+            db.properties.iter().any(|p| p.id == id)
+                || matches!(id, "title" | "created" | "updated")
+        });
+        let mut prop = PropDef {
+            id,
+            name,
+            kind,
+            ..PropDef::default()
+        };
+        if let Some(items) = m.get("options").and_then(Value::as_array) {
+            if !has_options(kind) {
+                return Err(setting_not_for_type("options", kind));
+            }
+            apply_options(&mut prop.options, items, false)?;
+        }
+        apply_settings(&mut prop, m)?;
+        let mut next = db.clone();
+        next.properties.push(prop.clone());
+        // a view that lists its properties shows the new one, as in the app
+        for view in &mut next.views {
+            if let Some(shown) = &mut view.properties {
+                shown.push(prop.id.clone());
+            }
+        }
+        let mut reply = Map::new();
+        reply.insert(
+            "property".into(),
+            property_schema(&self.vault.index().state, db_id, &next, &prop),
+        );
+        Ok(Edit {
+            database: next,
+            reply,
+            rows: None,
+        })
+    }
+
+    fn plan_update_property(
+        &self,
+        m: &Map<String, Value>,
+        db_id: &str,
+        db: &DatabaseDef,
+    ) -> Result<Edit, Failure> {
+        let state = &self.vault.index().state;
+        let reference = arg_str(m, "property").unwrap_or_default();
+        let old = db
+            .properties
+            .iter()
+            .find(|p| p.id == reference)
+            .or_else(|| find_prop(db, reference))
+            .ok_or_else(|| unknown_property(db, reference))?;
+        let mut new = old.clone();
+        if let Some(raw) = arg_str(m, "name") {
+            let name = clean_name(raw, "name", "name")?;
+            check_property_name(db, &name, Some(&old.id))?;
+            new.name = name;
+        }
+        let convert = arg_bool(m, "convert_value");
+        let kind_changed = match arg_str(m, "type").map(kind_of) {
+            Some(kind) if kind != old.kind => {
+                if !stores_text_value(old.kind) {
+                    return Err(Failure::invalid(
+                        "unsupported_type",
+                        format!(
+                            "a {} property cannot change its type here; change it in the app",
+                            database::type_name(old.kind)
+                        ),
+                    )
+                    .with("type", database::type_name(old.kind)));
+                }
+                let convert = convert.ok_or_else(|| {
+                    Failure::invalid(
+                        "convert_value_required",
+                        "changing a type needs convert_value: true converts every row's value as the app does, \
+false only changes the type and leaves the rows' values as they are",
+                    )
+                    .with("argument", "convert_value")
+                })?;
+                let rows = database::rows_of(state, db_id);
+                let values: Vec<PropValue> = rows
+                    .iter()
+                    .map(|r| {
+                        r.properties
+                            .get(&old.id)
+                            .cloned()
+                            .unwrap_or(PropValue::Null)
+                    })
+                    .collect();
+                new = retyped(&new, kind);
+                if has_options(kind) {
+                    new.options = if has_options(old.kind) {
+                        old.options.clone()
+                    } else if convert {
+                        let mut taken = 0;
+                        let mut options = options_from_values(old, &values, &mut || {
+                            taken += 1;
+                            format!("option-{taken}")
+                        });
+                        let mut ids: Vec<String> = Vec::new();
+                        for option in &mut options {
+                            option.id = unique(slug(&option.name, "option"), &|id| {
+                                ids.iter().any(|i| i == id)
+                            });
+                            ids.push(option.id.clone());
+                        }
+                        options
+                    } else {
+                        Vec::new()
+                    };
+                }
+                true
+            }
+            Some(_) => false,
+            None => {
+                if convert.is_some() {
+                    return Err(Failure::bad_argument(
+                        "convert_value",
+                        "convert_value applies only with a type",
+                    ));
+                }
+                false
+            }
+        };
+        let convert = kind_changed && convert == Some(true);
+        let mut values_move = false;
+        if let Some(items) = m.get("options").and_then(Value::as_array) {
+            if !has_options(new.kind) {
+                return Err(setting_not_for_type("options", new.kind));
+            }
+            values_move = apply_options(&mut new.options, items, true)?;
+        }
+        apply_settings(&mut new, m)?;
+        let mut next = db.clone();
+        let slot = next
+            .properties
+            .iter_mut()
+            .find(|p| p.id == old.id)
+            .expect("the property is in the database");
+        *slot = new.clone();
+        let rows = self.row_moves(db_id, old, &new, convert, values_move)?;
+        let mut reply = Map::new();
+        reply.insert(
+            "property".into(),
+            property_schema(state, db_id, &next, &new),
+        );
+        Ok(Edit {
+            database: next,
+            reply,
+            rows: Some(rows),
+        })
+    }
+
+    /// What the rows do with a rename, a conversion or a renamed or removed option.
+    fn row_moves(
+        &self,
+        db_id: &str,
+        old: &PropDef,
+        new: &PropDef,
+        convert: bool,
+        values_move: bool,
+    ) -> Result<RowRewrite, Failure> {
+        let state = &self.vault.index().state;
+        let renamed = old.name != new.name;
+        let typed = convert || values_move;
+        let mut moves = Vec::new();
+        if !old.is_computed() && (renamed || typed) {
+            let rows = database::rows_of(state, db_id);
+            if renamed {
+                // a row that already holds a key of the new name would lose it to the moved value
+                let clashes: Vec<&str> = rows
+                    .iter()
+                    .filter(|row| {
+                        self.vault
+                            .index()
+                            .pages
+                            .get(&row.id)
+                            .and_then(|p| p.frontmatter.as_ref())
+                            .is_some_and(|front| {
+                                let own = find_key(front, &old.name);
+                                find_key(front, &new.name).is_some_and(|key| Some(key) != own)
+                            })
+                    })
+                    .map(|row| row.path.as_str())
+                    .collect();
+                if !clashes.is_empty() {
+                    return Err(Failure::invalid(
+                        "row_key_exists",
+                        format!("{} row(s) already have a frontmatter key {}; renaming would overwrite it", clashes.len(), new.name),
+                    )
+                    .with("name", new.name.as_str())
+                    .with("rows", json!(clashes.iter().take(10).collect::<Vec<_>>())));
+                }
+            }
+            for row in rows {
+                let value = row
+                    .properties
+                    .get(&old.id)
+                    .cloned()
+                    .unwrap_or(PropValue::Null);
+                if typed && value != PropValue::Null {
+                    let value = if old.kind == new.kind {
+                        value
+                    } else {
+                        convert_value(old, new, &value)
+                    };
+                    moves.push((row.id.clone(), Move::Typed(value)));
+                } else if renamed {
+                    moves.push((row.id.clone(), Move::Raw));
+                }
+            }
+        }
+        Ok(RowRewrite {
+            old_name: old.name.clone(),
+            new: new.clone(),
+            moves,
+        })
+    }
+
+    fn plan_save_view(
+        &self,
+        m: &Map<String, Value>,
+        _db_id: &str,
+        db: &DatabaseDef,
+    ) -> Result<Edit, Failure> {
+        let reference = arg_str(m, "view").unwrap_or_default().trim().to_string();
+        if reference.is_empty() {
+            return Err(Failure::bad_argument(
+                "view",
+                "view names a view by its name or id",
+            ));
+        }
+        let by_name = |exact: bool| -> Vec<usize> {
+            db.views
+                .iter()
+                .enumerate()
+                .filter(|(_, v)| {
+                    if exact {
+                        v.name == reference
+                    } else {
+                        v.name.eq_ignore_ascii_case(&reference)
+                    }
+                })
+                .map(|(i, _)| i)
+                .collect()
+        };
+        let index = if let Some(at) = db.views.iter().position(|v| v.id == reference) {
+            Some(at)
+        } else {
+            let mut hits = by_name(true);
+            if hits.is_empty() {
+                hits = by_name(false);
+            }
+            match hits.len() {
+                0 => None,
+                1 => Some(hits[0]),
+                _ => {
+                    let candidates: Vec<Value> = hits
+                        .iter()
+                        .map(|&i| json!({ "id": db.views[i].id, "name": db.views[i].name }))
+                        .collect();
+                    return Err(Failure::invalid(
+                        "ambiguous_view",
+                        format!("more than one view is named {reference}; name it by id"),
+                    )
+                    .with("candidates", Value::Array(candidates)));
+                }
+            }
+        };
+        let replacing = index.is_some();
+        let kind = arg_str(m, "type")
+            .map(str::to_string)
+            .or_else(|| index.map(|i| db.views[i].kind.clone()))
+            .unwrap_or_else(|| "table".to_string());
+        let mut view = if let Some(at) = index {
+            db.views[at].clone()
+        } else {
+            let id = unique(slug(&reference, "view"), &|id| {
+                db.views.iter().any(|v| v.id == id)
+            });
+            database::new_view(&kind, db, &mut || id.clone())
+        };
+        view.kind = kind;
+        let name = match arg_str(m, "name") {
+            Some(name) => clean_name(name, "name", "name")?,
+            None if replacing => view.name.clone(),
+            None => clean_name(&reference, "view", "view")?,
+        };
+        if db
+            .views
+            .iter()
+            .enumerate()
+            .any(|(i, v)| Some(i) != index && v.name.eq_ignore_ascii_case(&name))
+        {
+            return Err(Failure::invalid(
+                "view_exists",
+                format!("another view is already named {name}"),
+            )
+            .with("name", name));
+        }
+        view.name = name;
+        match m.get("filter").and_then(Value::as_array) {
+            Some(items) => view.filters = parse_filters(db, items)?,
+            None if replacing => view.filters = Vec::new(),
+            None => {}
+        }
+        match m.get("sort").and_then(Value::as_array) {
+            Some(items) => view.sorts = parse_sorts(db, items)?,
+            None if replacing => view.sorts = Vec::new(),
+            None => {}
+        }
+        match arg_str(m, "group_by") {
+            Some(name) => view.group_by = Some(group_property(db, name)?.to_string()),
+            None if replacing => view.group_by = None,
+            None => {}
+        }
+        match arg_str(m, "date_property") {
+            Some(name) => {
+                let prop = find_prop(db, name).ok_or_else(|| unknown_property(db, name))?;
+                if prop.kind != PropType::Date {
+                    return Err(Failure::invalid(
+                        "not_a_date_property",
+                        format!("{name} is not a date property"),
+                    )
+                    .with("name", name)
+                    .with(
+                        "allowed_properties",
+                        json!(
+                            db.properties
+                                .iter()
+                                .filter(|p| p.kind == PropType::Date)
+                                .map(|p| p.name.as_str())
+                                .collect::<Vec<_>>()
+                        ),
+                    ));
+                }
+                view.date_prop = Some(prop.id.clone());
+            }
+            None if replacing => view.date_prop = None,
+            None => {}
+        }
+        match arg_str(m, "filter_mode") {
+            Some(mode) => view.filter_mode = Some(mode.to_string()),
+            None if replacing => view.filter_mode = None,
+            None => {}
+        }
+        let ids_of = |argument: &str| -> Result<Option<Vec<String>>, Failure> {
+            let Some(names) = m.get(argument).and_then(Value::as_array) else {
+                return Ok(None);
+            };
+            let mut ids = Vec::new();
+            for name in names.iter().filter_map(Value::as_str) {
+                if name == TITLE_PROP {
+                    continue; // the title is always shown
+                }
+                let prop = find_prop(db, name).ok_or_else(|| unknown_property(db, name))?;
+                if !ids.contains(&prop.id) {
+                    ids.push(prop.id.clone());
+                }
+            }
+            Ok(Some(ids))
+        };
+        match (ids_of("visible")?, ids_of("hidden")?) {
+            (Some(_), Some(_)) => {
+                return Err(Failure::invalid(
+                    "columns_conflict",
+                    "visible and hidden both choose the columns: give one of them",
+                ));
+            }
+            (Some(visible), None) => {
+                view.properties = Some(visible);
+                view.hidden = Vec::new();
+            }
+            (None, Some(hidden)) => {
+                view.hidden = hidden;
+                view.properties = None;
+            }
+            (None, None) if replacing => {
+                view.properties = None;
+                view.hidden = Vec::new();
+            }
+            (None, None) => {}
+        }
+        let mut next = db.clone();
+        match index {
+            Some(at) => next.views[at] = view.clone(),
+            None => next.views.push(view.clone()),
+        }
+        let mut reply = Map::new();
+        reply.insert("view".into(), json_of::<ViewDef>(&view));
+        reply.insert("created".into(), json!(!replacing));
+        Ok(Edit {
+            database: next,
+            reply,
+            rows: None,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_are_readable_valid_and_unique() {
+        assert_eq!(slug("Fit Score!", "property"), "fit-score");
+        assert_eq!(slug("우선순위", "property"), "property");
+        assert_eq!(
+            unique("status".into(), &|id| id == "status" || id == "status-2"),
+            "status-3"
+        );
+        assert!(slug(&"a ".repeat(100), "x").len() <= 48);
+    }
+
+    #[test]
+    fn options_are_added_recoloured_renamed_and_removed_by_name() {
+        let mut options = Vec::new();
+        let new = |name: &str| json!({ "name": name });
+        let items = [new("Applied"), json!({ "name": "Offer", "color": "green" })];
+        assert!(!apply_options(&mut options, &items, false).unwrap());
+        assert_eq!(options[0].id, "applied");
+        assert_eq!(options[1].color, "green");
+        let edits = [json!({ "name": "applied", "rename_to": "Submitted", "color": "red" })];
+        assert!(apply_options(&mut options, &edits, true).unwrap());
+        assert_eq!(
+            (
+                options[0].id.as_str(),
+                options[0].name.as_str(),
+                options[0].color.as_str()
+            ),
+            ("applied", "Submitted", "red")
+        );
+        let removal = [json!({ "name": "Offer", "remove": true })];
+        assert!(apply_options(&mut options, &removal, true).unwrap());
+        assert_eq!(options.len(), 1);
+        let missing = [json!({ "name": "Nope", "rename_to": "X" })];
+        assert_eq!(
+            apply_options(&mut options, &missing, true)
+                .unwrap_err()
+                .reason,
+            "unknown_option"
+        );
+        let bad = [json!({ "name": "X", "color": "mauve" })];
+        assert_eq!(
+            apply_options(&mut options, &bad, false).unwrap_err().reason,
+            "bad_color"
+        );
+        let editing_when_adding = [json!({ "name": "Applied", "remove": true })];
+        assert!(apply_options(&mut options, &editing_when_adding, false).is_err());
+    }
+
+    #[test]
+    fn a_new_type_keeps_what_it_reads_and_drops_the_rest() {
+        let old = PropDef {
+            id: "p".into(),
+            name: "P".into(),
+            kind: PropType::Number,
+            number_format: Some("percent".into()),
+            decimals: Some(2),
+            description: Some("d".into()),
+            ..PropDef::default()
+        };
+        let text = retyped(&old, PropType::Text);
+        assert_eq!(
+            (
+                text.number_format,
+                text.decimals,
+                text.description.as_deref()
+            ),
+            (None, None, Some("d"))
+        );
+        assert_eq!(retyped(&old, PropType::Number).decimals, Some(2));
+    }
+}

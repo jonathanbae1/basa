@@ -1,0 +1,15 @@
+{
+  "test": "moves pages with their folders and tidies up empty folders",
+  "commands": [
+    {
+      "type": "page.move",
+      "id": "id29",
+      "parentId": null
+    },
+    {
+      "type": "page.move",
+      "id": "id29",
+      "parentId": "id30"
+    }
+  ]
+}

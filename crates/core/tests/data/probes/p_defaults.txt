@@ -1,0 +1,16 @@
+PropType Text
+PropValue Null
+RelationDef RelationDef { database: None, reverse_of: None, limit: None }
+RollupDef RollupDef { relation: "", property: "", function: "" }
+ChartY ChartY { function: "", property: None }
+ChartDef ChartDef { kind: "", x: "", y: ChartY { function: "", property: None }, sort: "", hide_empty: false }
+PropDef PropDef { id: "", name: "", kind: Text, options: [], formula: None, display: None, max: None, description: None, date_format: None, result: None, relation: None, rollup: None, number_format: None, currency: None, decimals: None, button: None }
+FilterRule FilterRule { id: "", prop: "", op: "", value: Null, relative: None }
+ViewDef ViewDef { id: "", name: "", kind: "", filters: [], sorts: [], group_by: None, date_prop: None, hidden: [], widths: None, filter_mode: None, properties: None, wrap: false, page_icons: false, frozen: None, group_order: None, group_hidden: [], calcs: None, chart: None, end_prop: None, zoom: None, sub_items: None, sub_group_by: None }
+DatabaseDef DatabaseDef { properties: [], views: [], description: None, default_template: None, sub_items: None, dependencies: None }
+PageSource PageSource { key_order: [], raw_data: None, raw_head: "", raw_yaml: "", body: None, aliases: [] }
+json ViewDef {"id":"","name":"","type":"","filters":[],"sorts":[],"groupBy":null,"dateProp":null,"hidden":[]}
+json PropDef {"id":"","name":"","type":"text","options":[]}
+json DatabaseDef {"properties":[],"views":[]}
+json FilterRule {"id":"","prop":"","op":"","value":null}
+json ChartDef {"kind":"","x":"","y":{"function":""}}

@@ -1,0 +1,35 @@
+{
+  "tree": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "pageLink",
+            "attrs": {
+              "id": "g",
+              "label": "the beds",
+              "anchor": "Beds",
+              "alias": "the beds"
+            }
+          },
+          {
+            "type": "text",
+            "text": " "
+          },
+          {
+            "type": "pageLink",
+            "attrs": {
+              "id": null,
+              "label": "Diagram",
+              "target": "Diagram",
+              "embed": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "markdown": "[[the beds#Beds|the beds]] ![[Diagram]]\n"
+}

@@ -1,0 +1,12 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "blockMath",
+      "attrs": {
+        "latex": "x",
+        "blockId": "eq000001"
+      }
+    }
+  ]
+}

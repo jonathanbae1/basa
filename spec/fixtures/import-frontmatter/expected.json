@@ -1,0 +1,49 @@
+{
+  "pages": [
+    {
+      "title": "Real title",
+      "icon": "🌱",
+      "kind": "page",
+      "order": 0,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [
+        "garden",
+        "ideas"
+      ],
+      "properties": {},
+      "extra": {
+        "mood": "calm"
+      },
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "id1",
+      "parentId": null
+    }
+  ],
+  "docs": {
+    "id1": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Body"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skipped": 0,
+  "problems": []
+}

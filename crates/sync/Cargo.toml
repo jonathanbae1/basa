@@ -1,0 +1,27 @@
+[package]
+name = "basa-sync"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+basa-core.workspace = true
+basa-vault.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+unicode-normalization.workspace = true
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+tempfile = "3"
+libc = "0.2"
+criterion = "0.8"
+
+[[bench]]
+name = "baseline"
+harness = false

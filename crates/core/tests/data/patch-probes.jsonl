@@ -1,0 +1,352 @@
+{"label":"p_patch1: id appended","file":"---\ntitle: A\n---\nbody\n","set":{"id":"x1"},"out":"---\ntitle: A\nid: \"x1\"\n---\nbody\n","whole":false}
+{"label":"p_patch1: id appended after comment-keep","file":"---\n# note\ntitle: A # keep\n---\n","set":{"id":"Qk3_x9Lm-0aBcD2e"},"out":"---\n# note\ntitle: A # keep\nid: \"Qk3_x9Lm-0aBcD2e\"\n---\n","whole":false}
+{"label":"p_patch1: flow root declined","file":"---\n{a: 1, b: 2}\n---\nbody\n","set":{"id":"Qk3_x9Lm-0aBcD2e"},"out":"---\na: 1\nb: 2\nid: \"Qk3_x9Lm-0aBcD2e\"\n---\nbody\n","whole":true}
+{"label":"p_patch1: replace id keeps comment","file":"---\nid: abc # c\ntitle: T\n---\n","set":{"id":"new1"},"out":"---\nid: \"new1\" # c\ntitle: T\n---\n","whole":false}
+{"label":"p_patch1: replace id numeric old","file":"---\nid: 12345\n---\n","set":{"id":"new1"},"out":"---\nid: \"new1\"\n---\n","whole":false}
+{"label":"p_patch1: scalar style kept double","file":"---\ntitle: \"Old\"\n---\n","set":{"title":"New"},"out":"---\ntitle: \"New\"\n---\n","whole":false}
+{"label":"p_patch1: scalar style kept single","file":"---\ntitle: 'Old'\n---\n","set":{"title":"New"},"out":"---\ntitle: 'New'\n---\n","whole":false}
+{"label":"p_patch1: scalar style plain","file":"---\ntitle: Old\n---\n","set":{"title":"New"},"out":"---\ntitle: New\n---\n","whole":false}
+{"label":"p_patch1: plain needs quotes","file":"---\ntitle: Old\n---\n","set":{"title":"a: b"},"out":"---\ntitle: \"a: b\"\n---\n","whole":false}
+{"label":"p_patch1: plain needs quotes 2","file":"---\ntitle: Old\n---\n","set":{"title":"true"},"out":"---\ntitle: \"true\"\n---\n","whole":false}
+{"label":"p_patch1: plain newline","file":"---\ntitle: Old\n---\n","set":{"title":"a\nb"},"out":"---\ntitle: a\n\n  b\n---\n","whole":false}
+{"label":"p_patch1: single needs double","file":"---\ntitle: 'Old'\n---\n","set":{"title":"a\nb"},"out":"---\ntitle: 'a\n\n  b'\n---\n","whole":false}
+{"label":"p_patch1: single with quote","file":"---\ntitle: 'Old'\n---\n","set":{"title":"it's"},"out":"---\ntitle: 'it''s'\n---\n","whole":false}
+{"label":"p_patch1: double with quote","file":"---\ntitle: \"Old\"\n---\n","set":{"title":"say \"x\""},"out":"---\ntitle: \"say \\\"x\\\"\"\n---\n","whole":false}
+{"label":"p_patch1: null removes with comments","file":"---\n# before a\na: 1\n# before b\nb: 2 # trailing\nc: 3\n---\nbody","set":{"b":null},"out":"---\n# before a\na: 1\nc: 3\n---\nbody","whole":false}
+{"label":"p_patch1: null removes last","file":"---\na: 1\nb: 2\n---\nbody","set":{"b":null},"out":"---\na: 1\n---\nbody","whole":false}
+{"label":"p_patch1: remove all keys","file":"---\na: 1\nb: 2\n---\nbody","set":{"a":null,"b":null},"out":"body","whole":false}
+{"label":"p_patch1: remove all keys bom crlf","file":"﻿---\r\na: 1\r\n---\r\nbody","set":{"a":null},"out":"﻿body","whole":false}
+{"label":"p_patch1: unchanged","file":"---\na: 1   # c\nb:    x\n---\nbody","set":{"a":1},"out":"---\na: 1   # c\nb:    x\n---\nbody","whole":false}
+{"label":"p_patch1: unchanged empty set","file":"---\na: 1   # c\nb:    x\n---\nbody","set":{},"out":"---\na: 1   # c\nb:    x\n---\nbody","whole":false}
+{"label":"p_patch1: untouched lines kept","file":"---\na:   1\nb: [ x,y ]\nc:\n    - p\n    - q\nd: |\n  text\n---\nbody","set":{"a":2},"out":"---\na:   2\nb: [ x,y ]\nc:\n    - p\n    - q\nd: |\n  text\n---\nbody","whole":false}
+{"label":"p_patch1: crlf + bom","file":"﻿---\r\ntitle: A\r\nb: 1\r\n---\r\nbody\r\n","set":{"title":"B","new":"v"},"out":"﻿---\r\ntitle: B\r\nb: 1\r\nnew: v\r\n---\r\nbody\r\n","whole":false}
+{"label":"p_patch1: declined keeps bom and terminator","file":"﻿---\r\n{a: 1}\r\n---\r\nbody","set":{"a":2},"out":"﻿---\r\na: 2\r\n---\r\nbody","whole":true}
+{"label":"p_patch1: mixed terminators","file":"---\r\na: 1\nb: 2\r\n---\nbody","set":{"c":3},"out":"---\r\na: 1\nb: 2\r\nc: 3\r\n---\nbody","whole":false}
+{"label":"p_patch1: opener closer trailing spaces","file":"---  \na: 1\n---\t\nbody","set":{"a":2},"out":"---  \na: 2\n---\t\nbody","whole":false}
+{"label":"p_patch1: no frontmatter lf","file":"body\nmore\n","set":{"id":"x"},"out":"---\nid: \"x\"\n---\nbody\nmore\n","whole":false}
+{"label":"p_patch1: no frontmatter crlf","file":"body\r\nmore\r\n","set":{"id":"x"},"out":"---\r\nid: \"x\"\r\n---\r\nbody\r\nmore\r\n","whole":false}
+{"label":"p_patch1: no frontmatter bom","file":"﻿body\n","set":{"id":"x"},"out":"﻿---\nid: \"x\"\n---\nbody\n","whole":false}
+{"label":"p_patch1: no frontmatter empty file","file":"","set":{"id":"x"},"out":"---\nid: \"x\"\n---\n","whole":false}
+{"label":"p_patch1: no frontmatter null only","file":"body\n","set":{"id":null},"out":"body\n","whole":false}
+{"label":"p_patch1: empty block","file":"---\n# c\n---\nbody","set":{"id":"x"},"out":"---\n# c\nid: \"x\"\n---\nbody","whole":false}
+{"label":"p_patch1: empty block no comment","file":"---\n---\nbody","set":{"id":"x"},"out":"---\nid: \"x\"\n---\nbody","whole":false}
+{"label":"p_patch1: unreadable","file":"---\na: [1\n---\nbody","set":{"id":"x"},"out":"---\na: [1\n---\nbody","whole":false}
+{"label":"p_patch1: non-mapping","file":"---\n- a\n---\nbody","set":{"id":"x"},"out":"---\n- a\n---\nbody","whole":false}
+{"label":"p_patch1: body untouched","file":"---\na: 1\n---\n---\n a: not fm\n","set":{"a":2},"out":"---\na: 2\n---\n---\n a: not fm\n","whole":false}
+{"label":"p_patch1: dup keys declined","file":"---\na: 1\na: 2\n---\n","set":{"b":1},"out":"---\na: 2\nb: 1\n---\n","whole":true}
+{"label":"p_patch1: anchor declined","file":"---\na: &x 1\nb: *x\n---\n","set":{"c":1},"out":"---\na: 1\nb: 1\nc: 1\n---\n","whole":true}
+{"label":"p_patch1: tag declined","file":"---\na: !!str 1\n---\n","set":{"c":1},"out":"---\na: \"1\"\nc: 1\n---\n","whole":true}
+{"label":"p_patch1: explicit key declined","file":"---\n? a\n: 1\n---\n","set":{"c":1},"out":"---\na: 1\nc: 1\n---\n","whole":true}
+{"label":"p_patch1: block scalar changed declined","file":"---\na: |\n  x\n---\n","set":{"a":"y"},"out":"---\na: y\n---\n","whole":true}
+{"label":"p_patch1: block scalar other key changed","file":"---\na: |\n  x\nb: 1\n---\n","set":{"b":2},"out":"---\na: |\n  x\nb: 2\n---\n","whole":false}
+{"label":"p_patch1: text above first key declined","file":"---\n---\n---\n","set":{"a":1},"out":"---\na: 1\n---\n---\n","whole":false}
+{"label":"p_patch1: unusual key declined (indented root)","file":"---\n  a: 1\n---\n","set":{"b":1},"out":"---\na: 1\nb: 1\n---\n","whole":true}
+{"label":"p_patch1: quoted key ok","file":"---\n\"a b\": 1\nc: 2\n---\n","set":{"c":3},"out":"---\n\"a b\": 1\nc: 3\n---\n","whole":false}
+{"label":"p_patch1: multiline plain old value","file":"---\na: x\n  y\nb: 1\n---\n","set":{"a":"z"},"out":"---\na: z\nb: 1\n---\n","whole":false}
+{"label":"p_patch1: list replace","file":"---\ntags: [a, b]\nx: 1\n---\n","set":{"tags":["c","d"]},"out":"---\ntags:\n  - c\n  - d\nx: 1\n---\n","whole":false}
+{"label":"p_patch1: list block replace","file":"---\ntags:\n  - a\n  - b\nx: 1\n---\n","set":{"tags":["c"]},"out":"---\ntags:\n  - c\nx: 1\n---\n","whole":false}
+{"label":"p_patch1: list to scalar","file":"---\ntags:\n  - a\nx: 1\n---\n","set":{"tags":"s"},"out":"---\ntags: s\nx: 1\n---\n","whole":false}
+{"label":"p_patch1: scalar to list","file":"---\ntags: s\nx: 1\n---\n","set":{"tags":["a","b"]},"out":"---\ntags:\n  - a\n  - b\nx: 1\n---\n","whole":false}
+{"label":"p_patch1: empty to value","file":"---\nstatus: \"\"\nx: 1\n---\n","set":{"status":"Done"},"out":"---\nstatus: Done\nx: 1\n---\n","whole":false}
+{"label":"p_patch1: null to value","file":"---\nstatus:\nx: 1\n---\n","set":{"status":"Done"},"out":"---\nstatus: Done\nx: 1\n---\n","whole":false}
+{"label":"p_patch1: value to empty list","file":"---\ntags: [a]\n---\n","set":{"tags":[]},"out":"---\ntags: []\n---\n","whole":false}
+{"label":"p_patch1: nested map new","file":"---\na: 1\n---\n","set":{"database":{"properties":[{"id":"x","name":"X"}]}},"out":"---\na: 1\ndatabase:\n  properties:\n    - id: x\n      name: X\n---\n","whole":false}
+{"label":"p_patch1: new key appended","file":"---\na: 1\nb: 2\n\n# trailing comment\n---\n","set":{"c":3},"out":"---\na: 1\nb: 2\nc: 3\n\n# trailing comment\n---\n","whole":false}
+{"label":"p_patch1: order of new keys","file":"---\na: 1\n---\n","set":{"order":"i","id":"x","zeta":1,"alpha":2},"out":"---\na: 1\nid: \"x\"\norder: \"i\"\nzeta: 1\nalpha: 2\n---\n","whole":false}
+{"label":"p_patch1: number kept hex","file":"---\nn: 0x1A\n---\n","set":{"n":255},"out":"---\nn: 0xff\n---\n","whole":false}
+{"label":"p_patch1: number kept float","file":"---\nn: 4.50\n---\n","set":{"n":1.25},"out":"---\nn: 1.25\n---\n","whole":false}
+{"label":"p_patch1: number kept exp","file":"---\nn: 1e3\n---\n","set":{"n":2500},"out":"---\nn: 2.5e+3\n---\n","whole":false}
+{"label":"p_patch1: bool","file":"---\nb: true\n---\n","set":{"b":false},"out":"---\nb: false\n---\n","whole":false}
+{"label":"p_patch1: comment after value kept","file":"---\na: 1 # why\n---\n","set":{"a":2},"out":"---\na: 2 # why\n---\n","whole":false}
+{"label":"p_patch1: block scalar new w/ comment","file":"---\na: x # why\n---\n","set":{"a":"l1\nl2"},"out":"---\na: l1\n\n  l2 # why\n---\n","whole":false}
+{"label":"p_patch1: key moved order irrelevant","file":"---\nb: 1\na: 2\n---\n","set":{"a":3,"b":4},"out":"---\nb: 4\na: 3\n---\n","whole":false}
+{"label":"p_patch1: integer-like keys","file":"---\n2024: x\na: 1\n---\n","set":{"a":2},"out":"---\n2024: x\na: 2\n---\n","whole":false}
+{"label":"p_patch1: set key case differs","file":"---\nTitle: A\n---\n","set":{"title":"B"},"out":"---\nTitle: A\ntitle: B\n---\n","whole":false}
+{"label":"p_patch2: remove first with leading comment","file":"---\n# lead\na: 1\nb: 2\n---\n","set":{"a":null},"out":"---\nb: 2\n---\n","whole":false}
+{"label":"p_patch2: remove first, blank before b","file":"---\na: 1\n\nb: 2\n---\n","set":{"a":null},"out":"---\n\nb: 2\n---\n","whole":false}
+{"label":"p_patch2: remove middle blank-above","file":"---\na: 1\n\nb: 2\n\nc: 3\n---\n","set":{"b":null},"out":"---\na: 1\n\nc: 3\n---\n","whole":false}
+{"label":"p_patch2: remove middle, comment above and below","file":"---\na: 1\n# about b\nb: 2\n# about c\nc: 3\n---\n","set":{"b":null},"out":"---\na: 1\n# about c\nc: 3\n---\n","whole":false}
+{"label":"p_patch2: remove middle, indented comment after b","file":"---\na: 1\nb: 2\n  # tail of b\nc: 3\n---\n","set":{"b":null},"out":"---\na: 1\nc: 3\n---\n","whole":false}
+{"label":"p_patch2: remove last with trailing comments","file":"---\na: 1\nb: 2\n# end comment\n---\n","set":{"b":null},"out":"---\na: 1\n\n# end comment\n---\n","whole":false}
+{"label":"p_patch2: remove only key with comment","file":"---\n# c\na: 1\n---\nbody","set":{"a":null},"out":"body","whole":false}
+{"label":"p_patch2: remove only key, blank around","file":"---\n\na: 1\n\n---\nbody","set":{"a":null},"out":"body","whole":false}
+{"label":"p_patch2: remove first, leading blank lines","file":"---\n\n\na: 1\nb: 2\n---\n","set":{"a":null},"out":"---\nb: 2\n---\n","whole":false}
+{"label":"p_patch2: remove two adjacent","file":"---\na: 1\nb: 2\nc: 3\nd: 4\n---\n","set":{"b":null,"c":null},"out":"---\na: 1\nd: 4\n---\n","whole":false}
+{"label":"p_patch2: remove two nonadjacent","file":"---\na: 1\nb: 2\nc: 3\nd: 4\n---\n","set":{"a":null,"c":null},"out":"---\nb: 2\nd: 4\n---\n","whole":false}
+{"label":"p_patch2: remove last two","file":"---\na: 1\nb: 2\nc: 3\n---\n","set":{"b":null,"c":null},"out":"---\na: 1\n---\n","whole":false}
+{"label":"p_patch2: remove block list entry","file":"---\na: 1\ntags:\n  - x\n  - y\nb: 2\n---\n","set":{"tags":null},"out":"---\na: 1\nb: 2\n---\n","whole":false}
+{"label":"p_patch2: remove multi-line scalar","file":"---\na: 1\nt: |\n  l1\n  l2\nb: 2\n---\n","set":{"t":null},"out":"---\na: 1\nb: 2\n---\n","whole":false}
+{"label":"p_patch2: remove key absent","file":"---\na: 1\n---\n","set":{"zzz":null},"out":"---\na: 1\n---\n","whole":false}
+{"label":"p_patch2: remove from empty block","file":"---\n---\n","set":{"zzz":null},"out":"---\n---\n","whole":false}
+{"label":"p_patch2: remove all with comments","file":"---\n# c1\na: 1\n# c2\nb: 2\n# end\n---\nbody","set":{"a":null,"b":null},"out":"body","whole":false}
+{"label":"p_patch2: remove all crlf","file":"---\r\na: 1\r\nb: 2\r\n---\r\nbody","set":{"a":null,"b":null},"out":"body","whole":false}
+{"label":"p_patch2: remove all no body","file":"---\na: 1\n---\n","set":{"a":null},"out":"","whole":false}
+{"label":"p_patch2: remove all no body eof closer","file":"---\na: 1\n---","set":{"a":null},"out":"","whole":false}
+{"label":"p_patch2: remove first and add other","file":"---\na: 1\nb: 2\n---\n","set":{"a":null,"c":3},"out":"---\nb: 2\nc: 3\n---\n","whole":false}
+{"label":"p_patch2: remove all and add other","file":"---\na: 1\n---\n","set":{"a":null,"c":3},"out":"---\nc: 3\n---\n","whole":false}
+{"label":"p_patch2: remove with set same key twice impossible; remove then unchanged","file":"---\na: 1\n---\n","set":{"a":null,"a2":null},"out":"","whole":false}
+{"label":"p_patch2: remove entry whose comment after colon","file":"---\na: # about a\n  - x\nb: 1\n---\n","set":{"a":null},"out":"---\nb: 1\n---\n","whole":false}
+{"label":"p_patch2: remove first when file has dots closer","file":"---\na: 1\nb: 2\n...\nbody","set":{"a":null},"out":"---\nb: 2\n...\nbody","whole":false}
+{"label":"p_patch2: remove all dots closer","file":"---\na: 1\n...\nbody","set":{"a":null},"out":"body","whole":false}
+{"label":"p_patch2: remove all, body begins blank","file":"---\na: 1\n---\n\nbody","set":{"a":null},"out":"\nbody","whole":false}
+{"label":"p_patch3: replace comment-after-colon empty value","file":"---\na: # about a\nb: 1\n---\n","set":{"a":"x"},"out":"---\na: x\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace empty value w/ comment lines under","file":"---\na:\n  # under a\nb: 1\n---\n","set":{"a":"x"},"out":"---\na: x\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace empty value w/ comment under, to list","file":"---\na:\n  # under a\nb: 1\n---\n","set":{"a":["x","y"]},"out":"---\na:\n  - x\n  - y\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace list having comments","file":"---\na:\n  # c\n  - x # t\n  - y\nb: 1\n---\n","set":{"a":["z"]},"out":"---\na:\n  - z\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace map value","file":"---\na:\n  k: 1\n  j: 2\nb: 1\n---\n","set":{"a":{"k":9}},"out":"---\na:\n  k: 9\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace scalar with map","file":"---\na: x # c\nb: 1\n---\n","set":{"a":{"k":9}},"out":"---\na:\n  k: 9\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace flow map with scalar","file":"---\na: {k: 1} # c\nb: 1\n---\n","set":{"a":"s"},"out":"---\na: s\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace multi-line flow list","file":"---\na: [x,\n  y]\nb: 1\n---\n","set":{"a":["q"]},"out":"---\na:\n  - q\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace multiline plain","file":"---\na: x\n  y # nope\nb: 1\n---\n","set":{"a":"q"},"out":"---\na: q # nope\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace multiline double-quoted","file":"---\na: \"x\n  y\" # c\nb: 1\n---\n","set":{"a":"q"},"out":"---\na: \"q\" # c\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace plain with empty string","file":"---\na: x\nb: 1\n---\n","set":{"a":""},"out":"---\na: \"\"\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace with null is removal (covered); replace with empty list","file":"---\na: x\nb: 1\n---\n","set":{"a":[]},"out":"---\na: []\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace with empty map","file":"---\na: x\nb: 1\n---\n","set":{"a":{}},"out":"---\na: {}\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace double-quoted with number","file":"---\na: \"x\"\n---\n","set":{"a":5},"out":"---\na: 5\n---\n","whole":false}
+{"label":"p_patch3: replace number with string","file":"---\na: 5\n---\n","set":{"a":"five"},"out":"---\na: five\n---\n","whole":false}
+{"label":"p_patch3: replace number with digit string","file":"---\na: 5\n---\n","set":{"a":"6"},"out":"---\na: \"6\"\n---\n","whole":false}
+{"label":"p_patch3: replace plain str with digit string","file":"---\na: x\n---\n","set":{"a":"6"},"out":"---\na: \"6\"\n---\n","whole":false}
+{"label":"p_patch3: replace double-quoted w digit string","file":"---\na: \"x\"\n---\n","set":{"a":"6"},"out":"---\na: \"6\"\n---\n","whole":false}
+{"label":"p_patch3: replace single-quoted w digit string","file":"---\na: 'x'\n---\n","set":{"a":"6"},"out":"---\na: '6'\n---\n","whole":false}
+{"label":"p_patch3: replace plain with bool","file":"---\na: x\n---\n","set":{"a":true},"out":"---\na: true\n---\n","whole":false}
+{"label":"p_patch3: replace bool with str true","file":"---\na: true\n---\n","set":{"a":"true"},"out":"---\na: \"true\"\n---\n","whole":false}
+{"label":"p_patch3: replace quoted by needs-quote plain","file":"---\na: x\n---\n","set":{"a":"- x"},"out":"---\na: \"- x\"\n---\n","whole":false}
+{"label":"p_patch3: replace literal block scalar value declined","file":"---\na: |\n  l1\n  l2\n---\n","set":{"a":"l1\nl2\n"},"out":"---\na: |\n  l1\n  l2\n---\n","whole":false}
+{"label":"p_patch3: replace literal block same value is unchanged","file":"---\na: |\n  l1\n  l2\n---\n","set":{"a":"l1\nl2\n"},"out":"---\na: |\n  l1\n  l2\n---\n","whole":false}
+{"label":"p_patch3: replace folded block","file":"---\na: >\n  l1\n  l2\nb: 1\n---\n","set":{"a":"z"},"out":"---\na: z\nb: 1\n---\n","whole":true}
+{"label":"p_patch3: replace plain with literal-needing text w/ comment","file":"---\na: x # c\n---\n","set":{"a":"l1\nl2\n"},"out":"---\na: | # c\n  l1\n  l2\n---\n","whole":false}
+{"label":"p_patch3: replace plain with text ending nl","file":"---\na: x\nb: 1\n---\n","set":{"a":"l1\n"},"out":"---\na: |\n  l1\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace key whose value on next line","file":"---\na:\n  x\nb: 1\n---\n","set":{"a":"z"},"out":"---\na:\n  z\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace quoted value on next line","file":"---\na:\n  \"x\"\nb: 1\n---\n","set":{"a":"z"},"out":"---\na:\n  \"z\"\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace plain with tab-after-colon","file":"---\na:\tx\nb: 1\n---\n","set":{"a":"z"},"out":"---\na:\tz\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace with many spaces after colon","file":"---\na:     x\nb: 1\n---\n","set":{"a":"z"},"out":"---\na:     z\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace one of two keys same line? n/a flow","file":"---\na: 1\nb: 2\n---\n","set":{"a":2,"b":1},"out":"---\na: 2\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace null value (explicit null)","file":"---\na: null\nb: 1\n---\n","set":{"a":"x"},"out":"---\na: x\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace ~ value","file":"---\na: ~\nb: 1\n---\n","set":{"a":"x"},"out":"---\na: x\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace plain null-ish with comment","file":"---\na: ~ # c\nb: 1\n---\n","set":{"a":"x"},"out":"---\na: x\nb: 1\n---\n","whole":false}
+{"label":"p_patch3: replace empty-string quoted with comment","file":"---\na: \"\" # c\n---\n","set":{"a":"x"},"out":"---\na: x\n---\n","whole":false}
+{"label":"p_patch3: replace value last entry no trailing nl in yaml","file":"---\na: 1\n---","set":{"a":2},"out":"---\na: 2\n---","whole":false}
+{"label":"p_patch3: replace plain string w/ unicode","file":"---\na: x\n---\n","set":{"a":"한글 é 🙂"},"out":"---\na: 한글 é 🙂\n---\n","whole":false}
+{"label":"p_patch3: replace url","file":"---\nu: http://x\n---\n","set":{"u":"https://example.com/a?b=c#d"},"out":"---\nu: https://example.com/a?b=c#d\n---\n","whole":false}
+{"label":"p_patch3: replace date","file":"---\nd: 2026-01-02\n---\n","set":{"d":"2026-02-03"},"out":"---\nd: 2026-02-03\n---\n","whole":false}
+{"label":"p_patch3: replace date quoted","file":"---\nd: \"2026-01-02\"\n---\n","set":{"d":"2026-02-03"},"out":"---\nd: \"2026-02-03\"\n---\n","whole":false}
+{"label":"p_patch4: insert after content, blank lines after","file":"---\na: 1\n\n\n---\n","set":{"b":2},"out":"---\na: 1\nb: 2\n---\n","whole":false}
+{"label":"p_patch4: insert after content, trailing col0 comment","file":"---\na: 1\n# end\n---\n","set":{"b":2},"out":"---\na: 1\nb: 2\n\n# end\n---\n","whole":false}
+{"label":"p_patch4: insert after content, trailing indented comment","file":"---\na: 1\n  # end\n---\n","set":{"b":2},"out":"---\na: 1\n  # end\nb: 2\n---\n","whole":false}
+{"label":"p_patch4: insert after multi-line entry","file":"---\na:\n  - x\n---\n","set":{"b":2},"out":"---\na:\n  - x\nb: 2\n---\n","whole":false}
+{"label":"p_patch4: insert nested map","file":"---\na: 1\n---\n","set":{"b":{"c":{"d":[1,{"e":2}]}}},"out":"---\na: 1\nb:\n  c:\n    d:\n      - 1\n      - e: 2\n---\n","whole":false}
+{"label":"p_patch4: insert list of lists","file":"---\na: 1\n---\n","set":{"b":[[1,2],[3]]},"out":"---\na: 1\nb:\n  - - 1\n    - 2\n  - - 3\n---\n","whole":false}
+{"label":"p_patch4: insert list of maps","file":"---\na: 1\n---\n","set":{"b":[{"x":1,"y":2},{"z":3}]},"out":"---\na: 1\nb:\n  - x: 1\n    y: 2\n  - z: 3\n---\n","whole":false}
+{"label":"p_patch4: insert empty list/map","file":"---\na: 1\n---\n","set":{"b":[],"c":{}},"out":"---\na: 1\nb: []\nc: {}\n---\n","whole":false}
+{"label":"p_patch4: insert multi-line string","file":"---\na: 1\n---\n","set":{"b":"l1\nl2\n"},"out":"---\na: 1\nb: |\n  l1\n  l2\n---\n","whole":false}
+{"label":"p_patch4: insert string with leading space","file":"---\na: 1\n---\n","set":{"b":" x"},"out":"---\na: 1\nb: \" x\"\n---\n","whole":false}
+{"label":"p_patch4: insert key needing quotes","file":"---\na: 1\n---\n","set":{"b: c":"v"},"out":"---\na: 1\n\"b: c\": v\n---\n","whole":false}
+{"label":"p_patch4: insert empty key","file":"---\na: 1\n---\n","set":{"":"v"},"out":"---\na: 1\n\"\": v\n---\n","whole":false}
+{"label":"p_patch4: insert key with newline","file":"---\na: 1\n---\n","set":{"k\nl":"v"},"out":"---\na: 1\n\"k\\nl\": v\n---\n","whole":false}
+{"label":"p_patch4: insert numbers","file":"---\na: 1\n---\n","set":{"i":3,"f":1.5,"neg":-2,"big":12345678901234567890,"exp":1e+21,"small":1e-07,"zero":0,"nz":-0.0},"out":"---\na: 1\ni: 3\nf: 1.5\nneg: -2\nbig: 12345678901234567000\nexp: 1e+21\nsmall: 1e-7\nzero: 0\nnz: -0\n---\n","whole":false}
+{"label":"p_patch4: insert bool/null","file":"---\na: 1\n---\n","set":{"t":true,"f":false},"out":"---\na: 1\nt: true\nf: false\n---\n","whole":false}
+{"label":"p_patch4: insert after file with CRLF terminators","file":"---\r\na: 1\r\n---\r\n","set":{"b":"x\ny","c":[1]},"out":"---\r\na: 1\r\nb: |-\r\n  x\r\n  y\r\nc:\r\n  - 1\r\n---\r\n","whole":false}
+{"label":"p_patch4: insert special keys order","file":"---\na: 1\n---\n","set":{"zz":1,"favorite":"i","hideTasks":true,"id":"x","order":"o","title":"T","tags":["a"]},"out":"---\na: 1\nzz: 1\nfavorite: \"i\"\nhideTasks: true\nid: \"x\"\norder: \"o\"\ntitle: T\ntags:\n  - a\n---\n","whole":false}
+{"label":"p_patch4: insert id only first","file":"---\na: 1\n---\n","set":{"b":1,"id":"x"},"out":"---\na: 1\nb: 1\nid: \"x\"\n---\n","whole":false}
+{"label":"p_patch4: insert order only","file":"---\na: 1\n---\n","set":{"b":1,"order":"x"},"out":"---\na: 1\nb: 1\norder: \"x\"\n---\n","whole":false}
+{"label":"p_patch4: insert favorite","file":"---\na: 1\n---\n","set":{"b":1,"favorite":"x"},"out":"---\na: 1\nb: 1\nfavorite: \"x\"\n---\n","whole":false}
+{"label":"p_patch4: insert Id uppercase","file":"---\na: 1\n---\n","set":{"b":1,"Id":"x"},"out":"---\na: 1\nb: 1\nId: x\n---\n","whole":false}
+{"label":"p_patch4: insert into empty block with comments and blank lines","file":"---\n\n# c1\n\n# c2\n---\n","set":{"b":1},"out":"---\n# c1\n\n# c2\nb: 1\n---\n","whole":false}
+{"label":"p_patch4: insert into empty block crlf","file":"---\r\n# c\r\n---\r\n","set":{"b":1},"out":"---\r\n# c\r\nb: 1\r\n---\r\n","whole":false}
+{"label":"p_patch4: insert, closer at eof without newline","file":"---\na: 1\n---","set":{"b":1},"out":"---\na: 1\nb: 1\n---","whole":false}
+{"label":"p_patch4: insert, closer dots","file":"---\na: 1\n...\nbody","set":{"b":1},"out":"---\na: 1\nb: 1\n...\nbody","whole":false}
+{"label":"p_patch4: insert no body","file":"---\na: 1\n---\n","set":{"b":1},"out":"---\na: 1\nb: 1\n---\n","whole":false}
+{"label":"p_patch4: no fm: several keys","file":"body","set":{"b":1,"id":"x","order":"y"},"out":"---\nb: 1\nid: \"x\"\norder: \"y\"\n---\nbody","whole":false}
+{"label":"p_patch4: no fm: all null","file":"body","set":{"b":null},"out":"body","whole":false}
+{"label":"p_patch4: no fm: mixed null and value","file":"body","set":{"a":null,"b":2},"out":"---\nb: 2\n---\nbody","whole":false}
+{"label":"p_patch4: no fm: empty set","file":"body","set":{},"out":"body","whole":false}
+{"label":"p_patch4: no fm: bom + crlf first terminator","file":"﻿line1\r\nline2\n","set":{"id":"x"},"out":"﻿---\r\nid: \"x\"\r\n---\r\nline1\r\nline2\n","whole":false}
+{"label":"p_patch4: no fm: first terminator is lf, later crlf","file":"line1\nline2\r\n","set":{"id":"x"},"out":"---\nid: \"x\"\n---\nline1\nline2\r\n","whole":false}
+{"label":"p_patch4: no fm: lone CR first","file":"line1\rline2\r\n","set":{"id":"x"},"out":"---\nid: \"x\"\n---\nline1\rline2\r\n","whole":false}
+{"label":"p_patch4: no fm: no terminator at all","file":"text only","set":{"id":"x"},"out":"---\nid: \"x\"\n---\ntext only","whole":false}
+{"label":"p_patch4: no fm: starts with --- but unclosed","file":"---\ntext","set":{"id":"x"},"out":"---\nid: \"x\"\n---\n---\ntext","whole":false}
+{"label":"p_patch4: no fm: starts with --- unclosed crlf","file":"---\r\ntext","set":{"id":"x"},"out":"---\r\nid: \"x\"\r\n---\r\n---\r\ntext","whole":false}
+{"label":"p_patch4: no fm: file is empty with bom","file":"﻿","set":{"id":"x"},"out":"﻿---\nid: \"x\"\n---\n","whole":false}
+{"label":"p_patch4: no fm: leading blank line","file":"\nbody","set":{"id":"x"},"out":"---\nid: \"x\"\n---\n\nbody","whole":false}
+{"label":"p_patch5: bom only keeps","file":"﻿---\na: 1\n---\n","set":{"a":2},"out":"﻿---\na: 2\n---\n","whole":false}
+{"label":"p_patch5: bom + closer eof","file":"﻿---\na: 1\n---","set":{"a":2},"out":"﻿---\na: 2\n---","whole":false}
+{"label":"p_patch5: crlf entire","file":"---\r\na: 1\r\nb:\r\n  - x\r\n---\r\nbody\r\n","set":{"a":2,"b":["y","z"]},"out":"---\r\na: 2\r\nb:\r\n  - y\r\n  - z\r\n---\r\nbody\r\n","whole":false}
+{"label":"p_patch5: crlf replace multi-line plain","file":"---\r\na: x\r\n  y\r\nb: 1\r\n---\r\n","set":{"a":"q"},"out":"---\r\na: q\r\nb: 1\r\n---\r\n","whole":false}
+{"label":"p_patch5: crlf removal","file":"---\r\na: 1\r\n# c\r\nb: 2\r\nc: 3\r\n---\r\n","set":{"b":null},"out":"---\r\na: 1\r\nc: 3\r\n---\r\n","whole":false}
+{"label":"p_patch5: crlf new multi-line string","file":"---\r\na: 1\r\n---\r\n","set":{"b":"l1\nl2\n"},"out":"---\r\na: 1\r\nb: |\r\n  l1\r\n  l2\r\n---\r\n","whole":false}
+{"label":"p_patch5: crlf in value","file":"---\na: x\r\nb: 1\n---\n","set":{"b":2},"out":"---\na: x\r\nb: 2\n---\n","whole":false}
+{"label":"p_patch5: lone cr in comment","file":"---\na: 1 # c\rd\nb: 2\n---\n","set":{"b":3},"out":"---\na: 1\nb: 3\n---\n","whole":true}
+{"label":"p_patch5: opener lf closer crlf","file":"---\na: 1\n---\r\nbody","set":{"b":3},"out":"---\na: 1\nb: 3\n---\r\nbody","whole":false}
+{"label":"p_patch5: opener crlf closer lf","file":"---\r\na: 1\r\n---\nbody","set":{"b":3},"out":"---\r\na: 1\r\nb: 3\r\n---\nbody","whole":false}
+{"label":"p_patch5: last interior line has no terminator? (closer eof)","file":"---\na: 1\n---","set":{"a":2},"out":"---\na: 2\n---","whole":false}
+{"label":"p_patch5: whole rewrite: opener terminator kept (crlf)","file":"---\r\n{a: 1}\r\n---\r\nbody","set":{"b":2},"out":"---\r\na: 1\r\nb: 2\r\n---\r\nbody","whole":true}
+{"label":"p_patch5: whole rewrite: closer eof","file":"---\n{a: 1}\n---","set":{"b":2},"out":"---\na: 1\nb: 2\n---\n","whole":true}
+{"label":"p_patch5: whole rewrite: dots closer","file":"---\n{a: 1}\n...\nbody","set":{"b":2},"out":"---\na: 1\nb: 2\n---\nbody","whole":true}
+{"label":"p_patch5: whole rewrite: trailing space opener","file":"---  \n{a: 1}\n---\t\nbody","set":{"b":2},"out":"---\na: 1\nb: 2\n---\nbody","whole":true}
+{"label":"p_patch5: whole rewrite: removes all keys","file":"---\n{a: 1}\n---\nbody","set":{"a":null},"out":"body","whole":false}
+{"label":"p_patch5: whole rewrite: bom removes all","file":"﻿---\r\n{a: 1}\r\n---\r\nbody","set":{"a":null},"out":"﻿body","whole":false}
+{"label":"p_patch5: whole rewrite: nested value","file":"---\n{a: 1}\n---\n","set":{"b":{"c":[1,2]}},"out":"---\na: 1\nb:\n  c:\n    - 1\n    - 2\n---\n","whole":true}
+{"label":"p_patch5: whole rewrite: crlf multi-line string","file":"---\r\n{a: 1}\r\n---\r\n","set":{"b":"x\ny"},"out":"---\r\na: 1\r\nb: |-\r\n  x\r\n  y\r\n---\r\n","whole":true}
+{"label":"p_patch5: whole rewrite: comments lost","file":"---\n# c\na: &x 1\nb: *x # d\n---\n","set":{"c":2},"out":"---\na: 1\nb: 1\nc: 2\n---\n","whole":true}
+{"label":"p_patch5: whole rewrite: key order dup","file":"---\nb: 1\na: 2\nb: 3\n---\n","set":{"c":2},"out":"---\nb: 3\na: 2\nc: 2\n---\n","whole":true}
+{"label":"p_patch5: whole rewrite: dup + set existing","file":"---\nb: 1\na: 2\nb: 3\n---\n","set":{"b":9},"out":"---\nb: 9\na: 2\n---\n","whole":true}
+{"label":"p_patch5: whole rewrite: dup + remove","file":"---\nb: 1\na: 2\nb: 3\n---\n","set":{"a":null},"out":"---\nb: 3\n---\n","whole":true}
+{"label":"p_patch5: decline text above first key","file":"---\n# c\n\"x\"\na: 1\n---\n","set":{"b":2},"out":"---\n# c\n\"x\"\na: 1\n---\n","whole":false}
+{"label":"p_patch5: decline block scalar header with comment","file":"---\na: |  # c\n  x\n---\n","set":{"a":"y"},"out":"---\na: y\n---\n","whole":true}
+{"label":"p_patch5: decline multiline next to comment","file":"---\na: x\n  y # c\nb: 1\n---\n","set":{"a":"z"},"out":"---\na: z # c\nb: 1\n---\n","whole":false}
+{"label":"p_patch5: anchor on key only","file":"---\n&k a: 1\n---\n","set":{"b":2},"out":"---\na: 1\nb: 2\n---\n","whole":true}
+{"label":"p_patch5: alias value untouched key changed","file":"---\na: &x 1\nb: *x\n---\n","set":{"a":2},"out":"---\na: 2\nb: 1\n---\n","whole":true}
+{"label":"p_patch5: merge key","file":"---\n<<: {a: 1}\nb: 2\n---\n","set":{"b":3},"out":"---\n<<: {a: 1}\nb: 3\n---\n","whole":false}
+{"label":"p_patch5: key null","file":"---\nnull: z\nb: 2\n---\n","set":{"b":3},"out":"---\nnull: z\nb: 3\n---\n","whole":false}
+{"label":"p_patch5: key tilde","file":"---\n~: z\nb: 2\n---\n","set":{"b":3},"out":"---\n~: z\nb: 3\n---\n","whole":false}
+{"label":"p_patch5: key true","file":"---\ntrue: z\nb: 2\n---\n","set":{"b":3},"out":"---\ntrue: z\nb: 3\n---\n","whole":false}
+{"label":"p_patch5: key int","file":"---\n1: z\nb: 2\n---\n","set":{"b":3},"out":"---\n1: z\nb: 3\n---\n","whole":false}
+{"label":"p_patch5: key int set","file":"---\n1: z\nb: 2\n---\n","set":{"1":"y"},"out":"---\n1: y\nb: 2\n---\n","whole":false}
+{"label":"p_patch5: key quoted number","file":"---\n\"1\": z\nb: 2\n---\n","set":{"1":"y"},"out":"---\n\"1\": y\nb: 2\n---\n","whole":false}
+{"label":"p_patch5: key with colon in quotes","file":"---\n\"a: b\": z\nc: 2\n---\n","set":{"a: b":"y"},"out":"---\n\"a: b\": y\nc: 2\n---\n","whole":false}
+{"label":"p_patch5: number: leading plus","file":"---\nn: +3\n---\n","set":{"n":4},"out":"---\nn: 4\n---\n","whole":false}
+{"label":"p_patch5: number: octal 0o","file":"---\nn: 0o17\n---\n","set":{"n":64},"out":"---\nn: 0o100\n---\n","whole":false}
+{"label":"p_patch5: number: legacy octal 017","file":"---\nn: 017\n---\n","set":{"n":64},"out":"---\nn: 64\n---\n","whole":false}
+{"label":"p_patch5: number: hex upper","file":"---\nn: 0XFF\n---\n","set":{"n":16},"out":"---\nn: 16\n---\n","whole":false}
+{"label":"p_patch5: number: hex negative new","file":"---\nn: 0x10\n---\n","set":{"n":-16},"out":"---\nn: -16\n---\n","whole":false}
+{"label":"p_patch5: number: hex fraction new","file":"---\nn: 0x10\n---\n","set":{"n":1.5},"out":"---\nn: 1.5\n---\n","whole":false}
+{"label":"p_patch5: number: exp float new","file":"---\nn: 1.5e3\n---\n","set":{"n":0.25},"out":"---\nn: 2.5e-1\n---\n","whole":false}
+{"label":"p_patch5: number: exp to int","file":"---\nn: 1e3\n---\n","set":{"n":5},"out":"---\nn: 5e+0\n---\n","whole":false}
+{"label":"p_patch5: number: exp negative","file":"---\nn: 1e-3\n---\n","set":{"n":0.00025},"out":"---\nn: 2.5e-4\n---\n","whole":false}
+{"label":"p_patch5: number: minfrac 4.50","file":"---\nn: 4.50\n---\n","set":{"n":3},"out":"---\nn: 3.00\n---\n","whole":false}
+{"label":"p_patch5: number: minfrac 4.500","file":"---\nn: 4.500\n---\n","set":{"n":3.14159},"out":"---\nn: 3.14159\n---\n","whole":false}
+{"label":"p_patch5: number: minfrac 4.0","file":"---\nn: 4.0\n---\n","set":{"n":3},"out":"---\nn: 3.0\n---\n","whole":false}
+{"label":"p_patch5: number: minfrac new needs more digits","file":"---\nn: 4.50\n---\n","set":{"n":3.14159},"out":"---\nn: 3.14159\n---\n","whole":false}
+{"label":"p_patch5: number: dot5","file":"---\nn: .5\n---\n","set":{"n":3.5},"out":"---\nn: 3.5\n---\n","whole":false}
+{"label":"p_patch5: number: 5.","file":"---\nn: 5.\n---\n","set":{"n":3.5},"out":"---\nn: 3.5\n---\n","whole":false}
+{"label":"p_patch5: number: inf","file":"---\nn: .inf\n---\n","set":{"n":3},"out":"---\nn: 3\n---\n","whole":false}
+{"label":"p_patch5: number: string old","file":"---\nn: abc\n---\n","set":{"n":3.5},"out":"---\nn: 3.5\n---\n","whole":false}
+{"label":"p_patch5: number: huge hex","file":"---\nn: 0x1A\n---\n","set":{"n":1e+40},"out":"---\nn: 1e+40\n---\n","whole":true}
+{"label":"p_patch5: number: hex huge float 3.5e38","file":"---\nn: 0x1A\n---\n","set":{"n":3.5e+38},"out":"---\nn: 3.5e+38\n---\n","whole":true}
+{"label":"p_patch5: number: hex 2^53","file":"---\nn: 0x1A\n---\n","set":{"n":9007199254740992},"out":"---\nn: 0x20000000000000\n---\n","whole":false}
+{"label":"p_patch6: whole: opener lf closer crlf","file":"---\n{a: 1}\n---\r\nbody","set":{"b":2},"out":"---\na: 1\nb: 2\n---\nbody","whole":true}
+{"label":"p_patch6: whole: opener crlf closer lf","file":"---\r\n{a: 1}\r\n---\nbody","set":{"b":2},"out":"---\r\na: 1\r\nb: 2\r\n---\r\nbody","whole":true}
+{"label":"p_patch6: whole: closer eof crlf opener","file":"---\r\n{a: 1}\r\n---","set":{"b":2},"out":"---\r\na: 1\r\nb: 2\r\n---\r\n","whole":true}
+{"label":"p_patch6: whole: bom + crlf","file":"﻿---\r\n{a: 1}\r\n---\r\nbody","set":{"b":"x\ny"},"out":"﻿---\r\na: 1\r\nb: |-\r\n  x\r\n  y\r\n---\r\nbody","whole":true}
+{"label":"p_patch6: whole: forced keys","file":"---\n{a: 1}\n---\n","set":{"id":"x","order":"o","favorite":"f","hideTasks":"t","title":"T"},"out":"---\na: 1\nid: \"x\"\norder: \"o\"\nfavorite: \"f\"\nhideTasks: \"t\"\ntitle: T\n---\n","whole":true}
+{"label":"p_patch6: whole: order before id","file":"---\n{a: 1}\n---\n","set":{"order":"o","id":"x"},"out":"---\na: 1\nid: \"x\"\norder: \"o\"\n---\n","whole":true}
+{"label":"p_patch6: whole: existing keys keep position","file":"---\n{a: 1, b: 2, c: 3}\n---\n","set":{"b":9,"zz":1},"out":"---\na: 1\nb: 9\nc: 3\nzz: 1\n---\n","whole":true}
+{"label":"p_patch6: whole: removal in the middle","file":"---\n{a: 1, b: 2, c: 3}\n---\n","set":{"b":null},"out":"---\na: 1\nc: 3\n---\n","whole":true}
+{"label":"p_patch6: whole: forced run splitting","file":"---\n{a: 1}\n---\n","set":{"x":1,"id":"i","y":2,"order":"o","z":3},"out":"---\na: 1\nx: 1\nid: \"i\"\ny: 2\norder: \"o\"\nz: 3\n---\n","whole":true}
+{"label":"p_patch6: insert after blank lines + comment","file":"---\na: 1\n\n# end\n---\n","set":{"b":2},"out":"---\na: 1\nb: 2\n\n# end\n---\n","whole":false}
+{"label":"p_patch6: insert after comment + blank lines","file":"---\na: 1\n# end\n\n\n---\n","set":{"b":2},"out":"---\na: 1\nb: 2\n\n# end\n---\n","whole":false}
+{"label":"p_patch6: insert, comments with blank between","file":"---\na: 1\n# c1\n\n# c2\n---\n","set":{"b":2},"out":"---\na: 1\nb: 2\n\n# c1\n# c2\n---\n","whole":false}
+{"label":"p_patch6: remove last, blank + comment","file":"---\na: 1\nb: 2\n\n# end\n---\n","set":{"b":null},"out":"---\na: 1\n\n# end\n---\n","whole":false}
+{"label":"p_patch6: remove last, multiple comments","file":"---\na: 1\nb: 2\n# e1\n# e2\n---\n","set":{"b":null},"out":"---\na: 1\n\n# e1\n# e2\n---\n","whole":false}
+{"label":"p_patch6: remove last and add","file":"---\na: 1\nb: 2\n# e1\n---\n","set":{"b":null,"c":3},"out":"---\na: 1\nc: 3\n\n# e1\n---\n","whole":false}
+{"label":"p_patch6: remove only entry leaving comments","file":"---\na: 1\n# e1\n---\nbody","set":{"a":null},"out":"body","whole":false}
+{"label":"p_patch6: replace last when trailing comment","file":"---\na: 1\n# e1\n---\n","set":{"a":2},"out":"---\na: 2\n\n# e1\n---\n","whole":false}
+{"label":"p_patch6: first entry with leading blank then comment","file":"---\n\n# c\na: 1\n---\n","set":{"a":null,"b":1},"out":"---\nb: 1\n---\n","whole":false}
+{"label":"p_patch6: first entry leading comment then blank","file":"---\n# c\n\na: 1\nb: 2\n---\n","set":{"a":null},"out":"---\n# c\n\nb: 2\n---\n","whole":false}
+{"label":"p_patch6: remove middle with blank between comment and key","file":"---\na: 1\n# c\n\nb: 2\nc: 3\n---\n","set":{"b":null},"out":"---\na: 1\nc: 3\n---\n","whole":false}
+{"label":"p_patch6: replace value with comment below","file":"---\na: 1\n# note on b\nb: 2\n---\n","set":{"a":5},"out":"---\na: 5\n# note on b\nb: 2\n---\n","whole":false}
+{"label":"p_patch6: tab separated comment","file":"---\na: 1\t# c\n---\n","set":{"a":2},"out":"---\na: 2\t# c\n---\n","whole":false}
+{"label":"p_patch6: no space before comment","file":"---\na: \"x\"# c\n---\n","set":{"a":"y"},"out":"---\na: \"x\"# c\n---\n","whole":false}
+{"label":"p_patch6: double-quoted escape in old","file":"---\na: \"x\\ty\"\n---\n","set":{"a":"new"},"out":"---\na: \"new\"\n---\n","whole":false}
+{"label":"p_patch6: replacement string with unicode escapes needed","file":"---\na: \"x\"\n---\n","set":{"a":"tab\there \u0001  "},"out":"---\na: \"tab\\there \\x01  \"\n---\n","whole":false}
+{"label":"p_patch6: replacement string with unicode escapes needed in plain","file":"---\na: x\n---\n","set":{"a":"tab\there \u0001  "},"out":"---\na: \"tab\\there \\x01  \"\n---\n","whole":false}
+{"label":"p_patch6: replace in single quote with control","file":"---\na: 'x'\n---\n","set":{"a":"it's \u0001"},"out":"---\na: \"it's \\x01\"\n---\n","whole":false}
+{"label":"p_patch7: trailing comment, edit first entry","file":"---\na: 1\nb: 2\n# end\n---\n","set":{"a":5},"out":"---\na: 5\nb: 2\n\n# end\n---\n","whole":false}
+{"label":"p_patch7: trailing comment, edit last entry","file":"---\na: 1\nb: 2\n# end\n---\n","set":{"b":5},"out":"---\na: 1\nb: 5\n\n# end\n---\n","whole":false}
+{"label":"p_patch7: trailing comment after blank, edit last entry","file":"---\na: 1\nb: 2\n\n# end\n---\n","set":{"b":5},"out":"---\na: 1\nb: 5\n\n# end\n---\n","whole":false}
+{"label":"p_patch7: trailing comment after 2 blanks, edit first","file":"---\na: 1\nb: 2\n\n\n# end\n---\n","set":{"a":5},"out":"---\na: 5\nb: 2\n\n# end\n---\n","whole":false}
+{"label":"p_patch7: trailing comment after 2 blanks, no edit","file":"---\na: 1\nb: 2\n\n\n# end\n---\n","set":{"a":1},"out":"---\na: 1\nb: 2\n\n\n# end\n---\n","whole":false}
+{"label":"p_patch7: trailing comment: remove first entry","file":"---\na: 1\nb: 2\n# end\n---\n","set":{"a":null},"out":"---\nb: 2\n\n# end\n---\n","whole":false}
+{"label":"p_patch7: trailing comment indented: edit last","file":"---\na: 1\nb: 2\n  # tail of b\n---\n","set":{"b":5},"out":"---\na: 1\nb: 5\n  # tail of b\n---\n","whole":false}
+{"label":"p_patch7: trailing comment, other edits, add","file":"---\na: 1\nb: 2\n# end\n---\n","set":{"a":5,"c":3},"out":"---\na: 5\nb: 2\nc: 3\n\n# end\n---\n","whole":false}
+{"label":"p_patch7: trailing blank lines only, edit","file":"---\na: 1\nb: 2\n\n\n---\n","set":{"a":5},"out":"---\na: 5\nb: 2\n---\n","whole":false}
+{"label":"p_patch7: trailing blank lines only, no edit","file":"---\na: 1\nb: 2\n\n\n---\n","set":{"a":1},"out":"---\na: 1\nb: 2\n\n\n---\n","whole":false}
+{"label":"p_patch7: trailing blank lines only, remove last","file":"---\na: 1\nb: 2\n\n---\n","set":{"b":null},"out":"---\na: 1\n---\n","whole":false}
+{"label":"p_patch7: trailing blank lines only, replace last","file":"---\na: 1\nb: 2\n\n---\n","set":{"b":3},"out":"---\na: 1\nb: 3\n---\n","whole":false}
+{"label":"p_patch7: comment after value on the last entry line stays","file":"---\na: 1\nb: 2 # t\n# end\n---\n","set":{"a":3},"out":"---\na: 3\nb: 2 # t\n\n# end\n---\n","whole":false}
+{"label":"p_patch7: leading blank + comment, edit","file":"---\n\n# lead\na: 1\n---\n","set":{"a":2},"out":"---\n# lead\na: 2\n---\n","whole":false}
+{"label":"p_patch7: leading blank, edit","file":"---\n\na: 1\nb: 2\n---\n","set":{"a":2},"out":"---\na: 2\nb: 2\n---\n","whole":false}
+{"label":"p_patch7: leading blank, edit second","file":"---\n\na: 1\nb: 2\n---\n","set":{"b":3},"out":"---\na: 1\nb: 3\n---\n","whole":false}
+{"label":"p_patch7: leading blank, add","file":"---\n\na: 1\n---\n","set":{"b":3},"out":"---\na: 1\nb: 3\n---\n","whole":false}
+{"label":"p_patch7: leading blank only block, add","file":"---\n\n\n---\n","set":{"b":3},"out":"---\nb: 3\n---\n","whole":false}
+{"label":"p_patch7: leading comments, blank between, edit","file":"---\n# c1\n\n# c2\na: 1\n---\n","set":{"a":2},"out":"---\n# c1\n\n# c2\na: 2\n---\n","whole":false}
+{"label":"p_patch7: crlf trailing comment edit last","file":"---\r\na: 1\r\n# end\r\n---\r\n","set":{"a":2},"out":"---\r\na: 2\r\n\r\n# end\r\n---\r\n","whole":false}
+{"label":"p_patch7: crlf trailing comment add","file":"---\r\na: 1\r\n# end\r\n---\r\n","set":{"b":2},"out":"---\r\na: 1\r\nb: 2\r\n\r\n# end\r\n---\r\n","whole":false}
+{"label":"p_patch7: crlf blank lines remove","file":"---\r\na: 1\r\n\r\nb: 2\r\n---\r\n","set":{"a":null},"out":"---\r\n\r\nb: 2\r\n---\r\n","whole":false}
+{"label":"p_patch7: closer eof with trailing comment add","file":"---\na: 1\n# end\n---","set":{"b":2},"out":"---\na: 1\nb: 2\n\n# end\n---","whole":false}
+{"label":"p_patch8: old 0x1A new 0","file":"---\nn: 0x1A\n---\n","set":{"n":0},"out":"---\nn: 0x0\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 1","file":"---\nn: 0x1A\n---\n","set":{"n":1},"out":"---\nn: 0x1\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 255","file":"---\nn: 0x1A\n---\n","set":{"n":255},"out":"---\nn: 0xff\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 4294967296","file":"---\nn: 0x1A\n---\n","set":{"n":4294967296},"out":"---\nn: 0x100000000\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 9007199254740992","file":"---\nn: 0x1A\n---\n","set":{"n":9007199254740992},"out":"---\nn: 0x20000000000000\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 1.8446744073709552e+19","file":"---\nn: 0x1A\n---\n","set":{"n":1.8446744073709552e+19},"out":"---\nn: 0x10000000000000000\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 1.2676506002282294e+30","file":"---\nn: 0x1A\n---\n","set":{"n":1.2676506002282294e+30},"out":"---\nn: 0x10000000000000000000000000\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 1.7014118346046923e+38","file":"---\nn: 0x1A\n---\n","set":{"n":1.7014118346046923e+38},"out":"---\nn: 0x80000000000000000000000000000000\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 3.402823669209385e+38","file":"---\nn: 0x1A\n---\n","set":{"n":3.402823669209385e+38},"out":"---\nn: 3.402823669209385e+38\n---\n","whole":true}
+{"label":"p_patch8: old 0x1A new 3.5e+38","file":"---\nn: 0x1A\n---\n","set":{"n":3.5e+38},"out":"---\nn: 3.5e+38\n---\n","whole":true}
+{"label":"p_patch8: old 0x1A new 1e+38","file":"---\nn: 0x1A\n---\n","set":{"n":1e+38},"out":"---\nn: 0x4b3b4ca85a86c4000000000000000000\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new -1","file":"---\nn: 0x1A\n---\n","set":{"n":-1},"out":"---\nn: -1\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new 0.5","file":"---\nn: 0x1A\n---\n","set":{"n":0.5},"out":"---\nn: 0.5\n---\n","whole":false}
+{"label":"p_patch8: old 0x1A new -0.0","file":"---\nn: 0x1A\n---\n","set":{"n":-0.0},"out":"---\nn: 0x0\n---\n","whole":false}
+{"label":"p_patch8: old 0o17 new 0","file":"---\nn: 0o17\n---\n","set":{"n":0},"out":"---\nn: 0o0\n---\n","whole":false}
+{"label":"p_patch8: old 0o17 new 8","file":"---\nn: 0o17\n---\n","set":{"n":8},"out":"---\nn: 0o10\n---\n","whole":false}
+{"label":"p_patch8: old 0o17 new 64","file":"---\nn: 0o17\n---\n","set":{"n":64},"out":"---\nn: 0o100\n---\n","whole":false}
+{"label":"p_patch8: old 0o17 new 9007199254740992","file":"---\nn: 0o17\n---\n","set":{"n":9007199254740992},"out":"---\nn: 0o400000000000000000\n---\n","whole":false}
+{"label":"p_patch8: old 0o17 new 1.7014118346046923e+38","file":"---\nn: 0o17\n---\n","set":{"n":1.7014118346046923e+38},"out":"---\nn: 0o2000000000000000000000000000000000000000000\n---\n","whole":false}
+{"label":"p_patch8: old 0o17 new 3.5e+38","file":"---\nn: 0o17\n---\n","set":{"n":3.5e+38},"out":"---\nn: 3.5e+38\n---\n","whole":true}
+{"label":"p_patch8: old 0o17 new -8","file":"---\nn: 0o17\n---\n","set":{"n":-8},"out":"---\nn: -8\n---\n","whole":false}
+{"label":"p_patch8: old 0o17 new 0.5","file":"---\nn: 0o17\n---\n","set":{"n":0.5},"out":"---\nn: 0.5\n---\n","whole":false}
+{"label":"p_patch8: old 1.5e3 new 0","file":"---\nn: 1.5e3\n---\n","set":{"n":0},"out":"---\nn: 0e+0\n---\n","whole":false}
+{"label":"p_patch8: old 1.5e3 new 5","file":"---\nn: 1.5e3\n---\n","set":{"n":5},"out":"---\nn: 5e+0\n---\n","whole":false}
+{"label":"p_patch8: old 1.5e3 new -5","file":"---\nn: 1.5e3\n---\n","set":{"n":-5},"out":"---\nn: -5e+0\n---\n","whole":false}
+{"label":"p_patch8: old 1.5e3 new 0.25","file":"---\nn: 1.5e3\n---\n","set":{"n":0.25},"out":"---\nn: 2.5e-1\n---\n","whole":false}
+{"label":"p_patch8: old 1.5e3 new 1e+21","file":"---\nn: 1.5e3\n---\n","set":{"n":1e+21},"out":"---\nn: 1e+21\n---\n","whole":false}
+{"label":"p_patch8: old 1.5e3 new 1e-7","file":"---\nn: 1.5e3\n---\n","set":{"n":1e-07},"out":"---\nn: 1e-7\n---\n","whole":false}
+{"label":"p_patch8: old 1.5e3 new 1.2345678901234568e+17","file":"---\nn: 1.5e3\n---\n","set":{"n":1.2345678901234568e+17},"out":"---\nn: 1.2345678901234568e+17\n---\n","whole":false}
+{"label":"p_patch8: old 1.5e3 new 1.5","file":"---\nn: 1.5e3\n---\n","set":{"n":1.5},"out":"---\nn: 1.5e+0\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new 3","file":"---\nn: 4.50\n---\n","set":{"n":3},"out":"---\nn: 3.00\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new 3.5","file":"---\nn: 4.50\n---\n","set":{"n":3.5},"out":"---\nn: 3.50\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new 3.14159","file":"---\nn: 4.50\n---\n","set":{"n":3.14159},"out":"---\nn: 3.14159\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new -2","file":"---\nn: 4.50\n---\n","set":{"n":-2},"out":"---\nn: -2.00\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new 0","file":"---\nn: 4.50\n---\n","set":{"n":0},"out":"---\nn: 0.00\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new 1e+21","file":"---\nn: 4.50\n---\n","set":{"n":1e+21},"out":"---\nn: 1e+21\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new 1e-7","file":"---\nn: 4.50\n---\n","set":{"n":1e-07},"out":"---\nn: 1e-7\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new 0.1","file":"---\nn: 4.50\n---\n","set":{"n":0.1},"out":"---\nn: 0.10\n---\n","whole":false}
+{"label":"p_patch8: old 4.50 new 100","file":"---\nn: 4.50\n---\n","set":{"n":100},"out":"---\nn: 100.00\n---\n","whole":false}
+{"label":"p_patch8: old 1.23456789012345678 new 3","file":"---\nn: 1.23456789012345678\n---\n","set":{"n":3},"out":"---\nn: 3\n---\n","whole":false}
+{"label":"p_patch8: old 1.23456789012345678 new 0.5","file":"---\nn: 1.23456789012345678\n---\n","set":{"n":0.5},"out":"---\nn: 0.5\n---\n","whole":false}
+{"label":"p_patch8: old 0.0 new 5","file":"---\nn: 0.0\n---\n","set":{"n":5},"out":"---\nn: 5.0\n---\n","whole":false}
+{"label":"p_patch8: old 0.0 new 2.25","file":"---\nn: 0.0\n---\n","set":{"n":2.25},"out":"---\nn: 2.25\n---\n","whole":false}
+{"label":"p_patch8: old 1e3 new 5","file":"---\nn: 1e3\n---\n","set":{"n":5},"out":"---\nn: 5e+0\n---\n","whole":false}
+{"label":"p_patch8: old 1E3 new 5","file":"---\nn: 1E3\n---\n","set":{"n":5},"out":"---\nn: 5e+0\n---\n","whole":false}
+{"label":"p_patch8: old 1e+3 new 5","file":"---\nn: 1e+3\n---\n","set":{"n":5},"out":"---\nn: 5e+0\n---\n","whole":false}
+{"label":"p_patch8: old -1.5e-3 new 5","file":"---\nn: -1.5e-3\n---\n","set":{"n":5},"out":"---\nn: 5e+0\n---\n","whole":false}
+{"label":"p_patch8: old 0x1a new 10","file":"---\nn: 0x1a\n---\n","set":{"n":10},"out":"---\nn: 0xa\n---\n","whole":false}
+{"label":"p_patch8: old 0XA new 10","file":"---\nn: 0XA\n---\n","set":{"n":10},"out":"---\nn: 10\n---\n","whole":false}
+{"label":"p_patch8: old 0o7 new 10","file":"---\nn: 0o7\n---\n","set":{"n":10},"out":"---\nn: 0o12\n---\n","whole":false}
+{"label":"p_patch8: old 0O7 new 10","file":"---\nn: 0O7\n---\n","set":{"n":10},"out":"---\nn: 10\n---\n","whole":false}
+{"label":"p_patch8: old +0x1a new 10","file":"---\nn: +0x1a\n---\n","set":{"n":10},"out":"---\nn: 10\n---\n","whole":false}
+{"label":"p_patch8: old -0x1a new 10","file":"---\nn: -0x1a\n---\n","set":{"n":10},"out":"---\nn: 10\n---\n","whole":false}
+{"label":"p_patch8: old 0xg new 10","file":"---\nn: 0xg\n---\n","set":{"n":10},"out":"---\nn: 10\n---\n","whole":false}
+{"label":"p_patch8: old 12 new 7","file":"---\nn: 12\n---\n","set":{"n":7},"out":"---\nn: 7\n---\n","whole":false}
+{"label":"p_patch8: old -3 new 7","file":"---\nn: -3\n---\n","set":{"n":7},"out":"---\nn: 7\n---\n","whole":false}
+{"label":"p_patch8: old 1_0 new 7","file":"---\nn: 1_0\n---\n","set":{"n":7},"out":"---\nn: 7\n---\n","whole":false}
+{"label":"p_patch8: old 12.5 new 7","file":"---\nn: 12.5\n---\n","set":{"n":7},"out":"---\nn: 7\n---\n","whole":false}
+{"label":"p_patch10: flow root, same value","file":"---\n{a: 1}\n---\nb","set":{"a":1},"out":"---\n{a: 1}\n---\nb","whole":false}
+{"label":"p_patch10: flow root, empty set","file":"---\n{a: 1}\n---\nb","set":{},"out":"---\n{a: 1}\n---\nb","whole":false}
+{"label":"p_patch10: flow root, null on absent","file":"---\n{a: 1}\n---\nb","set":{"z":null},"out":"---\n{a: 1}\n---\nb","whole":false}
+{"label":"p_patch10: dup keys, same value as last","file":"---\na: 1\na: 2\n---\n","set":{"a":2},"out":"---\na: 1\na: 2\n---\n","whole":false}
+{"label":"p_patch10: dup keys, empty set","file":"---\na: 1\na: 2\n---\n","set":{},"out":"---\na: 1\na: 2\n---\n","whole":false}
+{"label":"p_patch10: anchor, same value","file":"---\na: &x 1\nb: *x\n---\n","set":{"b":1},"out":"---\na: &x 1\nb: *x\n---\n","whole":false}
+{"label":"p_patch10: anchor, empty set","file":"---\na: &x 1\nb: *x\n---\n","set":{},"out":"---\na: &x 1\nb: *x\n---\n","whole":false}
+{"label":"p_patch10: block scalar same value other key changed","file":"---\na: |\n  x\nb: 1\n---\n","set":{"a":"x\n","b":2},"out":"---\na: |\n  x\nb: 2\n---\n","whole":false}
+{"label":"p_patch10: hex number same value","file":"---\nn: 0x1A\n---\n","set":{"n":26},"out":"---\nn: 0x1A\n---\n","whole":false}
+{"label":"p_patch10: hex number other value huge","file":"---\nn: 0x1A\nm: 1\n---\n","set":{"m":1e+40},"out":"---\nn: 0x1A\nm: 1e+40\n---\n","whole":false}
+{"label":"p_patch10: whole when number format declines also fixes anchors","file":"---\nn: 0x1A\n# c\nm: 1\n---\n","set":{"n":1e+40},"out":"---\nn: 1e+40\nm: 1\n---\n","whole":true}
+{"label":"p_patch10: explicit key + empty set","file":"---\n? a\n: 1\n---\n","set":{},"out":"---\n? a\n: 1\n---\n","whole":false}
+{"label":"p_patch10: unusual key indent + remove absent","file":"---\n a: 1\n---\n","set":{"zz":null},"out":"---\n a: 1\n---\n","whole":false}
+{"label":"p_patch10: empty set on no frontmatter file","file":"x","set":{},"out":"x","whole":false}
+{"label":"p_patch10: set only nulls, with fm","file":"---\na: 1\n---\n","set":{"zz":null,"yy":null},"out":"---\na: 1\n---\n","whole":false}
+{"label":"p_patch10: same list order-different","file":"---\nl: [a, b]\n---\n","set":{"l":["b","a"]},"out":"---\nl:\n  - b\n  - a\n---\n","whole":false}
+{"label":"p_patch10: float equal int different spelling","file":"---\nn: 1.0\n---\n","set":{"n":1},"out":"---\nn: 1.0\n---\n","whole":false}
+{"label":"p_patch10: string same as bool text","file":"---\nn: true\n---\n","set":{"n":"true"},"out":"---\nn: \"true\"\n---\n","whole":false}

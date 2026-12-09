@@ -1,0 +1,1 @@
+[[Projects/Garden#Beds|the beds]] ![[Diagram]]

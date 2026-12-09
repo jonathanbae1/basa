@@ -1,0 +1,179 @@
+{
+  "orphans_true": {
+    "nodes": [
+      "Atlas.md",
+      "Atlas/Field.md",
+      "Atlas/Map.md",
+      "Beacon.md",
+      "Cedar.md",
+      "Delta.md",
+      "Echo.md",
+      "Foxtrot.md",
+      "Garden.md",
+      "Harbor.md",
+      "Island.md",
+      "Journal.md",
+      "Notebook.md",
+      "Quiet.md",
+      "River.md"
+    ],
+    "links": [
+      {
+        "source": "Atlas.md",
+        "target": "Beacon.md"
+      },
+      {
+        "source": "Atlas.md",
+        "target": "Cedar.md"
+      },
+      {
+        "source": "Atlas.md",
+        "target": "Delta.md"
+      },
+      {
+        "source": "Atlas.md",
+        "target": "Echo.md"
+      },
+      {
+        "source": "Atlas/Field.md",
+        "target": "Atlas.md"
+      },
+      {
+        "source": "Atlas/Map.md",
+        "target": "Atlas/Field.md"
+      },
+      {
+        "source": "Cedar.md",
+        "target": "Delta.md"
+      },
+      {
+        "source": "Delta.md",
+        "target": "Echo.md"
+      },
+      {
+        "source": "Echo.md",
+        "target": "Foxtrot.md"
+      },
+      {
+        "source": "Foxtrot.md",
+        "target": "Garden.md"
+      },
+      {
+        "source": "Foxtrot.md",
+        "target": "Harbor.md"
+      },
+      {
+        "source": "Garden.md",
+        "target": "Cedar.md"
+      },
+      {
+        "source": "Harbor.md",
+        "target": "Island.md"
+      },
+      {
+        "source": "Island.md",
+        "target": "Beacon.md"
+      },
+      {
+        "source": "Journal.md",
+        "target": "Atlas.md"
+      },
+      {
+        "source": "Notebook.md",
+        "target": "Journal.md"
+      },
+      {
+        "source": "River.md",
+        "target": "Harbor.md"
+      }
+    ]
+  },
+  "orphans_false": {
+    "nodes": [
+      "Atlas.md",
+      "Atlas/Field.md",
+      "Atlas/Map.md",
+      "Beacon.md",
+      "Cedar.md",
+      "Delta.md",
+      "Echo.md",
+      "Foxtrot.md",
+      "Garden.md",
+      "Harbor.md",
+      "Island.md",
+      "Journal.md",
+      "Notebook.md",
+      "River.md"
+    ],
+    "links": [
+      {
+        "source": "Atlas.md",
+        "target": "Beacon.md"
+      },
+      {
+        "source": "Atlas.md",
+        "target": "Cedar.md"
+      },
+      {
+        "source": "Atlas.md",
+        "target": "Delta.md"
+      },
+      {
+        "source": "Atlas.md",
+        "target": "Echo.md"
+      },
+      {
+        "source": "Atlas/Field.md",
+        "target": "Atlas.md"
+      },
+      {
+        "source": "Atlas/Map.md",
+        "target": "Atlas/Field.md"
+      },
+      {
+        "source": "Cedar.md",
+        "target": "Delta.md"
+      },
+      {
+        "source": "Delta.md",
+        "target": "Echo.md"
+      },
+      {
+        "source": "Echo.md",
+        "target": "Foxtrot.md"
+      },
+      {
+        "source": "Foxtrot.md",
+        "target": "Garden.md"
+      },
+      {
+        "source": "Foxtrot.md",
+        "target": "Harbor.md"
+      },
+      {
+        "source": "Garden.md",
+        "target": "Cedar.md"
+      },
+      {
+        "source": "Harbor.md",
+        "target": "Island.md"
+      },
+      {
+        "source": "Island.md",
+        "target": "Beacon.md"
+      },
+      {
+        "source": "Journal.md",
+        "target": "Atlas.md"
+      },
+      {
+        "source": "Notebook.md",
+        "target": "Journal.md"
+      },
+      {
+        "source": "River.md",
+        "target": "Harbor.md"
+      }
+    ]
+  }
+}

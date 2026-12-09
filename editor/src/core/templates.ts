@@ -1,0 +1,1 @@
+export { findTemplatesPage } from './loader';

@@ -1,0 +1,14 @@
+hash line: "line one\n# two\n" -> "---\nk: |\n  line one\n  # two\n---\n"
+    read back: Some("{\"k\":\"line one\\n# two\\n\"}") error=None
+plain 2 lines trailing nl: "line one\nline two\n" -> "---\nk: |\n  line one\n  line two\n---\n"
+    read back: Some("{\"k\":\"line one\\nline two\\n\"}") error=None
+hash line no trailing nl: "line one\n# two" -> "---\nk: |-\n  line one\n  # two\n---\n"
+    read back: Some("{\"k\":\"line one\\n# two\"}") error=None
+dash line: "a\n- b\n" -> "---\nk: |\n  a\n  - b\n---\n"
+    read back: Some("{\"k\":\"a\\n- b\\n\"}") error=None
+colon line: "a\nb: c\n" -> "---\nk: |\n  a\n  b: c\n---\n"
+    read back: Some("{\"k\":\"a\\nb: c\\n\"}") error=None
+lines no hash: "a\nb\nc" -> "---\nk: |-\n  a\n  b\n  c\n---\n"
+    read back: Some("{\"k\":\"a\\nb\\nc\"}") error=None
+long second line: "a\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" -> "---\nk: |-\n  a\n  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n---\n"
+    read back: Some("{\"k\":\"a\\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}") error=None

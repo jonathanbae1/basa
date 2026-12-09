@@ -1,0 +1,351 @@
+// @vitest-environment happy-dom
+import { act, createElement, Fragment } from 'react';
+import { AllSelection, NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Editor } from '@tiptap/core';
+import { EditorBridge } from '../../bridge/bridge';
+import { setDebugTestMode } from '../../bridge/debug';
+import { KeystrokeMeter } from '../../bridge/metrics';
+import type { FlushReply } from '../../bridge/protocol';
+import type { DocNode } from '../../core/model';
+import { getState, run } from '../../host/workspace';
+import { PageTitle } from '../components/PageTitle';
+import { focusedEditor, ownsUndo } from './commits';
+import { PageEditor } from './PageEditor';
+
+const paragraph = (text: string): DocNode => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+const loadDoc = (local: string, remote: string): DocNode => ({ type: 'doc', content: [paragraph(local), paragraph(remote)] });
+const callbacks: Array<() => void> = [];
+
+beforeEach(() => { Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); });
+afterEach(() => {
+  for (const dispose of callbacks.splice(0)) dispose();
+  setDebugTestMode(false);
+});
+
+async function mountBody() {
+  const posted: Record<string, unknown>[] = [];
+  const bridge = new EditorBridge({
+    post: message => posted.push(message),
+    request: async message => { posted.push(message); return message.type === 'toast' ? { action: false } : { ok: true, items: [] }; },
+  }, new KeystrokeMeter(new EventTarget()));
+  const shell = document.createElement('div');
+  shell.className = 'view';
+  shell.innerHTML = '<div class="page-scroll"><article class="page"></article></div>';
+  document.body.append(shell);
+  const root = createRoot(shell.querySelector('article')!);
+  const fills: Editor[] = [];
+  const titleInput = { current: null as HTMLTextAreaElement | null };
+  callbacks.push(() => { act(() => root.unmount()); shell.remove(); });
+
+  const load = (pageId: string, generation: number, revision: string, doc: DocNode) => {
+    bridge.receive({ type: 'loadPage', pageId, generation, revision, doc, readOnly: false });
+  };
+  const render = async ({ editable = true, find = null, title = false }: { editable?: boolean; find?: string | null; title?: boolean } = {}) => {
+    const current = bridge.snapshot()!;
+    await act(async () => root.render(createElement(Fragment, null,
+      title ? createElement(PageTitle, { page: getState().pages[current.pageId]!, editable, onEnter: () => {}, inputRef: titleInput }) : null,
+      createElement(PageEditor, { key: current.pageId, ...current, editable, find, onExitTop: () => {}, onFilled: editor => {
+        fills.push(editor);
+        bridge.filled(editor);
+      } }),
+    )));
+  };
+  const flush = () => bridge.receive({ type: 'flush', pageId: bridge.snapshot()!.pageId }) as FlushReply;
+  const ack = (requestId: string | null, outcome: 'applied' | 'merged' | 'rejected', revision?: string) => bridge.receive({
+    type: 'ack', requestId, ok: outcome !== 'rejected', outcome,
+    ...(revision ? { revision } : { code: 'lock_timeout' }),
+  });
+  const patch = (fromRevision: string, toRevision: string, text: string) => bridge.receive({
+    type: 'patch', pageId: 'p', fromRevision, toRevision, ops: [{ op: 'replace', id: 'b12-1', node: paragraph(text) }],
+  });
+  bridge.receive({ type: 'debugEnable' });
+  bridge.receive({ type: 'debugHold', commits: true });
+  bridge.receive({ type: 'mirror', pages: [{ id: 'p', path: 'Shared.md', title: 'Shared', icon: null, parent: null }] });
+  load('p', 12, 'r0', loadDoc('alpha beta', 'other block'));
+  await render();
+  const editor = fills[0]!;
+  const dom = editor.view.dom;
+  const session = bridge.snapshot()!.session;
+  const key = (letter: string) => {
+    const mac = /Mac/.test(navigator.platform);
+    const event = new KeyboardEvent('keydown', { key: letter, code: `Key${letter.toUpperCase()}`, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true });
+    dom.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const typeAt = (position: number, text: string) => act(() => { editor.commands.insertContentAt(position, text); });
+  const writes = () => posted.filter(message => message.type === 'write');
+  return { bridge, dom, editor, session, shell, posted, fills, key, typeAt, render, load, ack, patch, flush, writes, titleInput };
+}
+
+it.each(['patch-first', 'write-first'] as const)('keeps both sides of an agent merge (%s) without filling again', async order => {
+  const page = await mountBody();
+  page.typeAt(2, ' local');
+  const caret = page.editor.state.selection.from;
+  if (order === 'patch-first') {
+    expect(page.patch('r0', 'agent', 'agent text')).toEqual({ applied: true });
+    const { requestId } = page.flush();
+    expect(page.writes()).toEqual([expect.objectContaining({ requestId, baseRevision: 'agent' })]);
+    page.ack(requestId, 'applied', 'merged');
+  } else {
+    const { requestId } = page.flush();
+    expect(page.patch('r0', 'agent', 'agent text')).toEqual({ applied: false, reason: 'inflight' });
+    page.ack(requestId, 'merged', 'agent');
+    expect(page.patch('agent', 'merged', 'agent text')).toEqual({ applied: true });
+  }
+  expect(page.dom.textContent).toBe('a locallpha betaagent text');
+  expect(page.editor.state.selection.from).toBe(caret);
+  expect(page.session.generation).toBe(12);
+  expect(page.fills).toEqual([page.editor]);
+  expect(page.flush()).toMatchObject({ requestId: null, dirty: false });
+});
+
+it('commits through Mod-S with the timer held, then settles a late ack without losing the tail', async () => {
+  const page = await mountBody();
+  page.typeAt(1, 'alpha: ');
+  expect(page.key('s')).toBe(true);
+  page.typeAt(1, 'bravo: ');
+  expect(page.key('s')).toBe(true);
+  expect(page.flush()).toMatchObject({ requestId: 'w1', dirty: true });
+  expect(page.writes()).toHaveLength(1);
+  page.ack('w1', 'applied', 'r1');
+  expect(page.flush()).toMatchObject({ requestId: 'w2', dirty: true });
+  expect(page.writes()[1]).toMatchObject({ baseRevision: 'r1', blocks: [{ node: paragraph('bravo: alpha: alpha beta') }] });
+  page.ack('w2', 'applied', 'r2');
+  const visible = page.dom.textContent;
+  const ids = page.session.blockIds();
+  page.ack('w1', 'applied', 'r1');
+  expect(page.session.baseRevision).toBe('r2');
+  expect(page.session.generation).toBe(12);
+  expect(page.session.blockIds()).toEqual(ids);
+  expect(page.dom.textContent).toBe(visible);
+  expect(page.flush()).toMatchObject({ requestId: null, dirty: false });
+});
+
+it('flushes edits made before reading mode and preserves the body until a refused leave save is retried', async () => {
+  const page = await mountBody();
+  page.typeAt(1, 'leaving: ');
+  await page.render({ editable: false });
+  expect(page.dom.getAttribute('contenteditable')).toBe('false');
+  expect(page.fills).toEqual([page.editor]);
+  const first = page.flush();
+  expect(first).toMatchObject({ requestId: 'w1', dirty: true, view: { selection: expect.any(Object) } });
+  page.ack(first.requestId, 'rejected');
+  expect(page.dom.textContent).toContain('leaving: alpha beta');
+  const retry = page.flush();
+  expect(retry).toMatchObject({ requestId: 'w2', dirty: true });
+  expect(page.writes().map(message => message.baseRevision)).toEqual(['r0', 'r0']);
+  page.ack(retry.requestId, 'applied', 'r1');
+  expect(page.flush()).toMatchObject({ requestId: null, dirty: false });
+  page.load('next', 30, 'other', loadDoc('new page', 'clean'));
+  await page.render();
+  expect(page.editor.isDestroyed).toBe(true);
+  expect(page.shell.querySelectorAll('.editor-host .tiptap')).toHaveLength(1);
+  expect(page.fills[1]?.state.doc.textContent).toBe('new pageclean');
+  expect(page.fills[1]?.commands.undo()).toBe(false);
+});
+
+it('posts title and property commands separately from the clean body flush', async () => {
+  const page = await mountBody();
+  await page.render({ title: true });
+  const title = page.titleInput.current!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(title, 'New shared title');
+    title.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  let flushed: FlushReply | undefined;
+  act(() => { flushed = page.flush(); });
+  expect(flushed).toMatchObject({ requestId: null, dirty: false });
+  const rename = page.posted.find(message => message.type === 'execute');
+  expect(rename).toMatchObject({ commands: [{ type: 'page.rename', id: 'p', title: 'New shared title' }] });
+  act(() => { page.bridge.receive({ type: 'commandResult', commandId: rename!.commandId, ok: true }); });
+  act(() => { expect(run({ type: 'page.setProperties', id: 'p', values: { Notes: 'settled by host' }, now: 0 }).ok).toBe(true); });
+  const property = page.posted.filter(message => message.type === 'execute').at(-1)!;
+  expect(property.commands).toMatchObject([{ type: 'page.setProperties', id: 'p' }]);
+  expect(page.flush()).toMatchObject({ requestId: null, dirty: false });
+  act(() => { page.bridge.receive({ type: 'commandResult', commandId: property.commandId, ok: false, error: 'lock_timeout' }); });
+  expect(getState().pages['p']?.properties.Notes).toBeUndefined();
+  expect(page.posted).toContainEqual(expect.objectContaining({ type: 'toast', message: 'lock_timeout' }));
+  expect(page.writes()).toEqual([]);
+});
+
+it('protects Korean text through synthetic composition, resync and a newest-only parked load', async () => {
+  const page = await mountBody();
+  const event = (kind: string) => act(() => page.dom.dispatchEvent(new Event(kind, { bubbles: true })));
+  event('compositionstart');
+  page.typeAt(1, '한국어 입력을 시험합니다 ');
+  expect(page.patch('r0', 'old-patch', 'ignored')).toEqual({ applied: false, reason: 'composing' });
+  const sending = page.flush();
+  expect(sending).toMatchObject({ requestId: 'w1', dirty: true });
+  expect(page.patch('r0', 'old-patch', 'ignored')).toEqual({ applied: false, reason: 'inflight' });
+  page.ack(sending.requestId, 'applied', 'r1');
+  event('compositionend');
+  expect(page.posted.filter(message => message.type === 'resync')).toEqual([{ type: 'resync', pageId: 'p' }]);
+  expect(page.patch('r1', 'r2', 'agent fifth-block update')).toEqual({ applied: true });
+  expect(page.dom.textContent).toBe('한국어 입력을 시험합니다 alpha betaagent fifth-block update');
+  event('compositionstart');
+  page.load('p', 13, 'old-load', loadDoc('old', 'ignored'));
+  page.load('p', 14, 'new-load', loadDoc('new', 'loaded'));
+  expect(page.session.baseRevision).toBe('r2');
+  event('compositionend');
+  expect(page.session.blockIds()).toEqual(['b14-0', 'b14-1']);
+  expect(page.dom.textContent).toBe('newloaded');
+  expect(page.fills).toEqual([page.editor]);
+  expect(page.editor.commands.undo()).toBe(false);
+});
+
+it('routes find, link editing, block select-all and direction-specific undo to the real body', async () => {
+  const page = await mountBody();
+  expect(page.dom.closest('.editor-host > .editor-surface > .tiptap.ProseMirror.prose[role="textbox"]')).toBe(page.dom);
+  expect(page.dom.getAttribute('aria-label')).toBe('Page content');
+  expect(focusedEditor()).toBe(page.editor);
+  expect(ownsUndo(page.dom)).toBe(false);
+  page.typeAt(1, 'X');
+  expect(ownsUndo(page.dom)).toBe(true);
+  expect(ownsUndo(page.dom, 'redo')).toBe(false);
+  expect(page.editor.commands.undo()).toBe(true);
+  expect(ownsUndo(page.dom, 'redo')).toBe(true);
+  await page.render({ find: 'OTHER' });
+  const selected = () => page.editor.state.doc.textBetween(page.editor.state.selection.from, page.editor.state.selection.to);
+  expect(selected()).toBe('other');
+  act(() => { expect(page.key('f')).toBe(true); });
+  const find = () => page.shell.querySelector<HTMLInputElement>('.find-bar input');
+  expect(find()?.value).toBe('other');
+  // The sibling bar queues a scroll on open. Let that frame run before closing it.
+  await act(async () => { await new Promise<number>(resolve => requestAnimationFrame(resolve)); });
+  act(() => page.shell.querySelector<HTMLButtonElement>('.find-bar button[aria-label*="Close"]')!.click());
+  expect(find()).toBeNull();
+  act(() => document.dispatchEvent(new CustomEvent('basa:find', { detail: 'not an editor seed' })));
+  expect(find()).toBeNull();
+  let link: Event | undefined;
+  page.dom.addEventListener('basa:edit-link', event => { link = event; });
+  page.editor.commands.setTextSelection({ from: 13, to: 18 });
+  act(() => { expect(page.key('k')).toBe(true); });
+  expect(link?.target).toBe(page.dom);
+  expect(page.key('a')).toBe(true);
+  expect(selected()).toBe('other block');
+  expect(page.key('a')).toBe(true);
+  expect(selected()).toBe('alpha betaother block');
+});
+
+it('copies an image reference alongside the selected body text as Markdown', async () => {
+  const page = await mountBody();
+  page.editor.commands.insertContentAt(page.editor.state.doc.content.size, {
+    type: 'image', attrs: { src: 'https://example.org/cat.png', alt: 'Cat' },
+  });
+  page.editor.view.dispatch(page.editor.state.tr.setSelection(new AllSelection(page.editor.state.doc)));
+  const data = new DataTransfer();
+  page.dom.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }));
+  expect(data.getData('text/plain')).toContain('alpha beta\n\nother block\n\n![Cat](https://example.org/cat.png)');
+});
+
+it('renders slash suggestions from the body’s mounted extension', async () => {
+  const page = await mountBody();
+  await act(async () => { page.editor.commands.insertContentAt(1, '/'); });
+  const menu = document.querySelector('.suggestion-menu[role="listbox"]');
+  expect(menu?.textContent).toContain('Heading 1');
+  await act(async () => {
+    page.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+  expect(document.querySelector('.suggestion-menu[role="listbox"]')).toBeNull();
+});
+
+// A click on a date mention leaves it selected as a node, and its menu opens. However the menu closes, the next character
+// typed has to land after the mention instead of replacing it (the real click and the real typing are checked in WebKit).
+describe('closing the menu of a date mention', () => {
+  const DAY = '2099-01-05';
+  const mention = { type: 'dateMention', attrs: { date: DAY } };
+  const paragraphs = (editor: Editor) => (editor.getJSON() as DocNode).content!;
+
+  // the page's text before the mention is "alpha beta"; the mention goes at the end of it, or in the middle
+  async function clickMention(where: 'end' | 'middle') {
+    const page = await mountBody();
+    const at = where === 'end' ? 11 : 7;
+    act(() => { page.editor.commands.insertContentAt(at, mention); });
+    // the focus the browser gives a clicked contenteditable that has a tab index; the mousedown selects the node
+    page.dom.tabIndex = 0;
+    page.dom.focus();
+    act(() => { page.editor.view.dispatch(page.editor.state.tr.setSelection(NodeSelection.create(page.editor.state.doc, at))); });
+    const button = page.dom.querySelector<HTMLButtonElement>('button.date-mention')!;
+    await act(async () => { button.click(); });
+    await act(async () => {});
+    expect(document.querySelector('[role="menu"][aria-label="Date"]')).not.toBeNull();
+    return { ...page, at, button };
+  }
+
+  // the character typed through ProseMirror's own text input handling, as the browser's typing reaches it
+  const type = (editor: Editor, text: string) => {
+    const { from, to } = editor.state.selection;
+    const handled = editor.view.someProp('handleTextInput', handler => handler(editor.view, from, to, text, () => editor.state.tr.insertText(text, from, to)));
+    if (!handled) editor.view.dispatch(editor.state.tr.insertText(text, from, to));
+  };
+  const escape = () => act(async () => {
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+  const pressOutside = () => act(async () => void document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', button: 0 })));
+  const menuItem = (label: RegExp) => [...document.querySelectorAll<HTMLButtonElement>('[role="menu"] .menu-item')]
+    .find(item => label.test(item.querySelector('.menu-label')?.textContent ?? ''))!;
+
+  const expectCaretAfter = (page: Awaited<ReturnType<typeof clickMention>>) => {
+    expect(page.editor.state.selection).toBeInstanceOf(TextSelection);
+    expect(page.editor.state.selection.empty).toBe(true);
+    expect(page.editor.state.selection.from).toBe(page.at + 1);
+    expect(document.activeElement).toBe(page.dom);
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  };
+
+  const mentionAt = (where: 'end' | 'middle') => where === 'end'
+    ? [{ type: 'text', text: 'alpha beta' }, mention]
+    : [{ type: 'text', text: 'alpha ' }, mention, { type: 'text', text: 'beta' }];
+  // the first paragraph once Z has been typed after the mention
+  const typedAfter = (where: 'end' | 'middle') => where === 'end'
+    ? [...mentionAt('end'), { type: 'text', text: 'Z' }]
+    : [{ type: 'text', text: 'alpha ' }, mention, { type: 'text', text: 'Zbeta' }];
+
+  describe.each([['end'], ['middle']] as const)('with the mention at the %s of the text', where => {
+    it.each([['Escape', escape], ['a press outside', pressOutside]] as const)('puts the caret after the mention on %s, and typing follows it', async (_name, close) => {
+      const page = await clickMention(where);
+      await close();
+      expectCaretAfter(page);
+      expect(paragraphs(page.editor)[0]!.content).toEqual(mentionAt(where));
+      type(page.editor, 'Z');
+      expect(paragraphs(page.editor)[0]!.content).toEqual(typedAfter(where));
+      expect(paragraphs(page.editor)[1]!.content).toEqual(paragraph('other block').content);
+    });
+
+    it('does the same after a reminder is chosen from the menu', async () => {
+      const page = await clickMention(where);
+      await act(async () => { menuItem(/9:00/).click(); });
+      await act(async () => {});
+      expectCaretAfter(page);
+      type(page.editor, 'Z');
+      expect(paragraphs(page.editor)[0]!.content).toEqual(typedAfter(where));
+    });
+  });
+
+  it('does the same when the menu hands over to the time picker and that is dismissed', async () => {
+    const page = await clickMention('end');
+    await act(async () => { menuItem(/another time/).click(); });
+    await act(async () => {});
+    expect(document.querySelector('.reminder-time')).not.toBeNull();
+    expect(page.editor.state.selection).toBeInstanceOf(TextSelection);
+    expect(page.editor.state.selection.from).toBe(page.at + 1);
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>('.reminder-time button')].find(b => b.textContent === 'Dismiss')!.click(); });
+    await act(async () => {});
+    expect(document.querySelector('.reminder-time')).toBeNull();
+    expect(page.editor.state.selection).toBeInstanceOf(TextSelection);
+    type(page.editor, 'Z');
+    expect(paragraphs(page.editor)[0]!.content).toEqual(typedAfter('end'));
+  });
+
+  it('leaves a caret that is not on the mention where it is', async () => {
+    const page = await clickMention('end');
+    page.editor.view.dispatch(page.editor.state.tr.setSelection(TextSelection.create(page.editor.state.doc, 3)));
+    await escape();
+    expect(page.editor.state.selection.from).toBe(3);
+    type(page.editor, 'Z');
+    expect(paragraphs(page.editor)[0]!.content![0]).toEqual({ type: 'text', text: 'alZpha beta' });
+    expect(paragraphs(page.editor)[0]!.content).toContainEqual(mention);
+  });
+});

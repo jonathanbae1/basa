@@ -1,0 +1,280 @@
+## bom only keeps
+  in : "\u{feff}---\na: 1\n---\n"
+  set: {"a":2}
+  out: "\u{feff}---\na: 2\n---\n"
+  whole=false
+## bom + closer eof
+  in : "\u{feff}---\na: 1\n---"
+  set: {"a":2}
+  out: "\u{feff}---\na: 2\n---"
+  whole=false
+## crlf entire
+  in : "---\r\na: 1\r\nb:\r\n  - x\r\n---\r\nbody\r\n"
+  set: {"a":2,"b":["y","z"]}
+  out: "---\r\na: 2\r\nb:\r\n  - y\r\n  - z\r\n---\r\nbody\r\n"
+  whole=false
+## crlf replace multi-line plain
+  in : "---\r\na: x\r\n  y\r\nb: 1\r\n---\r\n"
+  set: {"a":"q"}
+  out: "---\r\na: q\r\nb: 1\r\n---\r\n"
+  whole=false
+## crlf removal
+  in : "---\r\na: 1\r\n# c\r\nb: 2\r\nc: 3\r\n---\r\n"
+  set: {"b":null}
+  out: "---\r\na: 1\r\nc: 3\r\n---\r\n"
+  whole=false
+## crlf new multi-line string
+  in : "---\r\na: 1\r\n---\r\n"
+  set: {"b":"l1\nl2\n"}
+  out: "---\r\na: 1\r\nb: |\r\n  l1\r\n  l2\r\n---\r\n"
+  whole=false
+## crlf in value
+  in : "---\na: x\r\nb: 1\n---\n"
+  set: {"b":2}
+  out: "---\na: x\r\nb: 2\n---\n"
+  whole=false
+## lone cr in comment
+  in : "---\na: 1 # c\rd\nb: 2\n---\n"
+  set: {"b":3}
+  out: "---\na: 1\nb: 3\n---\n"
+  whole=true
+## opener lf closer crlf
+  in : "---\na: 1\n---\r\nbody"
+  set: {"b":3}
+  out: "---\na: 1\nb: 3\n---\r\nbody"
+  whole=false
+## opener crlf closer lf
+  in : "---\r\na: 1\r\n---\nbody"
+  set: {"b":3}
+  out: "---\r\na: 1\r\nb: 3\r\n---\nbody"
+  whole=false
+## last interior line has no terminator? (closer eof)
+  in : "---\na: 1\n---"
+  set: {"a":2}
+  out: "---\na: 2\n---"
+  whole=false
+## whole rewrite: opener terminator kept (crlf)
+  in : "---\r\n{a: 1}\r\n---\r\nbody"
+  set: {"b":2}
+  out: "---\r\na: 1\r\nb: 2\r\n---\r\nbody"
+  whole=true
+## whole rewrite: closer eof
+  in : "---\n{a: 1}\n---"
+  set: {"b":2}
+  out: "---\na: 1\nb: 2\n---\n"
+  whole=true
+## whole rewrite: dots closer
+  in : "---\n{a: 1}\n...\nbody"
+  set: {"b":2}
+  out: "---\na: 1\nb: 2\n---\nbody"
+  whole=true
+## whole rewrite: trailing space opener
+  in : "---  \n{a: 1}\n---\t\nbody"
+  set: {"b":2}
+  out: "---\na: 1\nb: 2\n---\nbody"
+  whole=true
+## whole rewrite: removes all keys
+  in : "---\n{a: 1}\n---\nbody"
+  set: {"a":null}
+  out: "body"
+  whole=false
+## whole rewrite: bom removes all
+  in : "\u{feff}---\r\n{a: 1}\r\n---\r\nbody"
+  set: {"a":null}
+  out: "\u{feff}body"
+  whole=false
+## whole rewrite: nested value
+  in : "---\n{a: 1}\n---\n"
+  set: {"b":{"c":[1,2]}}
+  out: "---\na: 1\nb:\n  c:\n    - 1\n    - 2\n---\n"
+  whole=true
+## whole rewrite: crlf multi-line string
+  in : "---\r\n{a: 1}\r\n---\r\n"
+  set: {"b":"x\ny"}
+  out: "---\r\na: 1\r\nb: |-\r\n  x\r\n  y\r\n---\r\n"
+  whole=true
+## whole rewrite: comments lost
+  in : "---\n# c\na: &x 1\nb: *x # d\n---\n"
+  set: {"c":2}
+  out: "---\na: 1\nb: 1\nc: 2\n---\n"
+  whole=true
+## whole rewrite: key order dup
+  in : "---\nb: 1\na: 2\nb: 3\n---\n"
+  set: {"c":2}
+  out: "---\nb: 3\na: 2\nc: 2\n---\n"
+  whole=true
+## whole rewrite: dup + set existing
+  in : "---\nb: 1\na: 2\nb: 3\n---\n"
+  set: {"b":9}
+  out: "---\nb: 9\na: 2\n---\n"
+  whole=true
+## whole rewrite: dup + remove
+  in : "---\nb: 1\na: 2\nb: 3\n---\n"
+  set: {"a":null}
+  out: "---\nb: 3\n---\n"
+  whole=true
+## decline text above first key
+  in : "---\n# c\n\"x\"\na: 1\n---\n"
+  set: {"b":2}
+  out: "---\n# c\n\"x\"\na: 1\n---\n"
+  whole=false
+## decline block scalar header with comment
+  in : "---\na: |  # c\n  x\n---\n"
+  set: {"a":"y"}
+  out: "---\na: y\n---\n"
+  whole=true
+## decline multiline next to comment
+  in : "---\na: x\n  y # c\nb: 1\n---\n"
+  set: {"a":"z"}
+  out: "---\na: z # c\nb: 1\n---\n"
+  whole=false
+## anchor on key only
+  in : "---\n&k a: 1\n---\n"
+  set: {"b":2}
+  out: "---\na: 1\nb: 2\n---\n"
+  whole=true
+## alias value untouched key changed
+  in : "---\na: &x 1\nb: *x\n---\n"
+  set: {"a":2}
+  out: "---\na: 2\nb: 1\n---\n"
+  whole=true
+## merge key
+  in : "---\n<<: {a: 1}\nb: 2\n---\n"
+  set: {"b":3}
+  out: "---\n<<: {a: 1}\nb: 3\n---\n"
+  whole=false
+## key null
+  in : "---\nnull: z\nb: 2\n---\n"
+  set: {"b":3}
+  out: "---\nnull: z\nb: 3\n---\n"
+  whole=false
+## key tilde
+  in : "---\n~: z\nb: 2\n---\n"
+  set: {"b":3}
+  out: "---\n~: z\nb: 3\n---\n"
+  whole=false
+## key true
+  in : "---\ntrue: z\nb: 2\n---\n"
+  set: {"b":3}
+  out: "---\ntrue: z\nb: 3\n---\n"
+  whole=false
+## key int
+  in : "---\n1: z\nb: 2\n---\n"
+  set: {"b":3}
+  out: "---\n1: z\nb: 3\n---\n"
+  whole=false
+## key int set
+  in : "---\n1: z\nb: 2\n---\n"
+  set: {"1":"y"}
+  out: "---\n1: y\nb: 2\n---\n"
+  whole=false
+## key quoted number
+  in : "---\n\"1\": z\nb: 2\n---\n"
+  set: {"1":"y"}
+  out: "---\n\"1\": y\nb: 2\n---\n"
+  whole=false
+## key with colon in quotes
+  in : "---\n\"a: b\": z\nc: 2\n---\n"
+  set: {"a: b":"y"}
+  out: "---\n\"a: b\": y\nc: 2\n---\n"
+  whole=false
+## number: leading plus
+  in : "---\nn: +3\n---\n"
+  set: {"n":4}
+  out: "---\nn: 4\n---\n"
+  whole=false
+## number: octal 0o
+  in : "---\nn: 0o17\n---\n"
+  set: {"n":64}
+  out: "---\nn: 0o100\n---\n"
+  whole=false
+## number: legacy octal 017
+  in : "---\nn: 017\n---\n"
+  set: {"n":64}
+  out: "---\nn: 64\n---\n"
+  whole=false
+## number: hex upper
+  in : "---\nn: 0XFF\n---\n"
+  set: {"n":16}
+  out: "---\nn: 16\n---\n"
+  whole=false
+## number: hex negative new
+  in : "---\nn: 0x10\n---\n"
+  set: {"n":-16}
+  out: "---\nn: -16\n---\n"
+  whole=false
+## number: hex fraction new
+  in : "---\nn: 0x10\n---\n"
+  set: {"n":1.5}
+  out: "---\nn: 1.5\n---\n"
+  whole=false
+## number: exp float new
+  in : "---\nn: 1.5e3\n---\n"
+  set: {"n":0.25}
+  out: "---\nn: 2.5e-1\n---\n"
+  whole=false
+## number: exp to int
+  in : "---\nn: 1e3\n---\n"
+  set: {"n":5}
+  out: "---\nn: 5e+0\n---\n"
+  whole=false
+## number: exp negative
+  in : "---\nn: 1e-3\n---\n"
+  set: {"n":0.00025}
+  out: "---\nn: 2.5e-4\n---\n"
+  whole=false
+## number: minfrac 4.50
+  in : "---\nn: 4.50\n---\n"
+  set: {"n":3}
+  out: "---\nn: 3.00\n---\n"
+  whole=false
+## number: minfrac 4.500
+  in : "---\nn: 4.500\n---\n"
+  set: {"n":3.14159}
+  out: "---\nn: 3.14159\n---\n"
+  whole=false
+## number: minfrac 4.0
+  in : "---\nn: 4.0\n---\n"
+  set: {"n":3}
+  out: "---\nn: 3.0\n---\n"
+  whole=false
+## number: minfrac new needs more digits
+  in : "---\nn: 4.50\n---\n"
+  set: {"n":3.14159}
+  out: "---\nn: 3.14159\n---\n"
+  whole=false
+## number: dot5
+  in : "---\nn: .5\n---\n"
+  set: {"n":3.5}
+  out: "---\nn: 3.5\n---\n"
+  whole=false
+## number: 5.
+  in : "---\nn: 5.\n---\n"
+  set: {"n":3.5}
+  out: "---\nn: 3.5\n---\n"
+  whole=false
+## number: inf
+  in : "---\nn: .inf\n---\n"
+  set: {"n":3}
+  out: "---\nn: 3\n---\n"
+  whole=false
+## number: string old
+  in : "---\nn: abc\n---\n"
+  set: {"n":3.5}
+  out: "---\nn: 3.5\n---\n"
+  whole=false
+## number: huge hex
+  in : "---\nn: 0x1A\n---\n"
+  set: {"n":1e+40}
+  out: "---\nn: 1e+40\n---\n"
+  whole=true
+## number: hex huge float 3.5e38
+  in : "---\nn: 0x1A\n---\n"
+  set: {"n":3.5e+38}
+  out: "---\nn: 3.5e+38\n---\n"
+  whole=true
+## number: hex 2^53
+  in : "---\nn: 0x1A\n---\n"
+  set: {"n":9007199254740992}
+  out: "---\nn: 0x20000000000000\n---\n"
+  whole=false

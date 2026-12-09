@@ -1,0 +1,512 @@
+[
+ {
+  "id": "wiki-callout-math",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Callout and math normalization."
+ },
+ {
+  "id": "callout-fold",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Callout normalization."
+ },
+ {
+  "id": "callout-icon",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Callout normalization."
+ },
+ {
+  "id": "table-header-column",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Table parsing."
+ },
+ {
+  "id": "table-plain",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Table parsing."
+ },
+ {
+  "id": "mixed-tasks",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Task-list normalization."
+ },
+ {
+  "id": "block-anchor",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Block anchor extraction."
+ },
+ {
+  "id": "image-width",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Image syntax."
+ },
+ {
+  "id": "remote-image",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Image syntax."
+ },
+ {
+  "id": "colour",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Color inline rule."
+ },
+ {
+  "id": "empty-lines",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Empty-line normalization."
+ },
+ {
+  "id": "nested-image",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Nested inline normalization."
+ },
+ {
+  "id": "nested-break",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Nested inline normalization."
+ },
+ {
+  "id": "callout-tones",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Callout conversion."
+ },
+ {
+  "id": "ordinary-quote",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Blockquote parsing."
+ },
+ {
+  "id": "notion-aside",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Aside block parsing."
+ },
+ {
+  "id": "inline-file",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Inline-file rule."
+ },
+ {
+  "id": "unresolved-wiki",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Unresolved wikilink."
+ },
+ {
+  "id": "frontmatter-edit",
+  "shape": "frontmatter-edit",
+  "partition": false,
+  "notes": "Edited frontmatter bytes."
+ },
+ {
+  "id": "frontmatter-comments",
+  "shape": "frontmatter-edit",
+  "partition": false,
+  "notes": "Preserves comments while editing."
+ },
+ {
+  "id": "notion-blocks",
+  "shape": "import",
+  "partition": false,
+  "notes": "Notion Markdown import."
+ },
+ {
+  "id": "quoted-csv",
+  "shape": "import",
+  "partition": false,
+  "notes": "CSV parsing."
+ },
+ {
+  "id": "escape-formatting",
+  "shape": "serialize",
+  "partition": false,
+  "notes": "Inline escaping."
+ },
+ {
+  "id": "escape-punctuation",
+  "shape": "serialize",
+  "partition": false,
+  "notes": "Inline escaping."
+ },
+ {
+  "id": "escape-wiki-math",
+  "shape": "serialize",
+  "partition": false,
+  "notes": "Inline escaping."
+ },
+ {
+  "id": "marked-whitespace",
+  "shape": "serialize",
+  "partition": false,
+  "notes": "Inline whitespace."
+ },
+ {
+  "id": "code-backticks",
+  "shape": "serialize",
+  "partition": false,
+  "notes": "Code fence serialization."
+ },
+ {
+  "id": "details-toggle",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Details block parsing."
+ },
+ {
+  "id": "notion-icon-one",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Notion icon feature."
+ },
+ {
+  "id": "notion-icon-two",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Notion icon feature."
+ },
+ {
+  "id": "heading-page",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Heading page parsing."
+ },
+ {
+  "id": "empty-document",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Empty document parsing."
+ },
+ {
+  "id": "math-in-code",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Math inline rule."
+ },
+ {
+  "id": "color-nearest",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Color inline rule."
+ },
+ {
+  "id": "blockquote-tip",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Callout conversion."
+ },
+ {
+  "id": "anchor-section",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Anchor-section handling."
+ },
+ {
+  "id": "frontmatter-simple",
+  "shape": "frontmatter-read",
+  "partition": false,
+  "notes": "Reads YAML frontmatter."
+ },
+ {
+  "id": "realistic-note-50",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Realistic Markdown parse."
+ },
+ {
+  "id": "realistic-note-65",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Realistic Markdown parse."
+ },
+ {
+  "id": "realistic-note-72",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Realistic Markdown parse."
+ },
+ {
+  "id": "realistic-note-260",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Realistic Markdown parse."
+ },
+ {
+  "id": "realistic-note-300",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Realistic Markdown parse."
+ },
+ {
+  "id": "realistic-note-306",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Realistic Markdown parse."
+ },
+ {
+  "id": "details-heading",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Details block parsing."
+ },
+ {
+  "id": "details-open",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Details block parsing."
+ },
+ {
+  "id": "details-closed",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Details block parsing."
+ },
+ {
+  "id": "details-marks",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Details marks."
+ },
+ {
+  "id": "columns-toc",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Columns and TOC."
+ },
+ {
+  "id": "wiki-resolved",
+  "shape": "parse",
+  "partition": true,
+  "notes": "Resolved wikilink."
+ },
+ {
+  "id": "storage-vault-163",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-101",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-277",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-frontmatter-162",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-frontmatter-101",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-86",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-75",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-frontmatter-178",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-321",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-frontmatter-59",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-176",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-151",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-frontmatter-133",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-53",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-431",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-frontmatter-119",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-111",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-376",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "storage-vault-128",
+  "shape": "vault-op",
+  "partition": false,
+  "notes": "Write operation; compares the page files."
+ },
+ {
+  "id": "file-resolve",
+  "shape": "other",
+  "partition": false,
+  "notes": "File resolution."
+ },
+ {
+  "id": "relative-file-path",
+  "shape": "other",
+  "partition": false,
+  "notes": "Relative path resolution."
+ },
+ {
+  "id": "wiki-current-title",
+  "shape": "serialize",
+  "partition": false,
+  "notes": "Current-page wikilink serialization."
+ },
+ {
+  "id": "notion-toc-import",
+  "shape": "import",
+  "partition": false,
+  "notes": "Importer TOC helper path."
+ },
+ {
+  "id": "relation-properties",
+  "shape": "other",
+  "partition": false,
+  "notes": "Relation-property parsing."
+ },
+ {
+  "id": "conflict-filenames",
+  "shape": "other",
+  "partition": false,
+  "notes": "Workspace import/export filename handling is not ported in M1–M3."
+ },
+ {
+  "id": "safe-filenames",
+  "shape": "other",
+  "partition": false,
+  "notes": "Safe filename/path handling."
+ },
+ {
+  "id": "import-frontmatter",
+  "shape": "import",
+  "partition": false,
+  "notes": "Imported page frontmatter."
+ },
+ {
+  "id": "import-heading",
+  "shape": "import",
+  "partition": false,
+  "notes": "Imported page heading."
+ },
+ {
+  "id": "frontmatter-random",
+  "shape": "frontmatter-read",
+  "partition": false,
+  "notes": "Reads YAML frontmatter."
+ },
+ {
+  "id": "workspace-import",
+  "shape": "other",
+  "partition": false,
+  "notes": "Workspace export/import module is not ported in M1–M3."
+ },
+ {
+  "id": "workspace-export",
+  "shape": "other",
+  "partition": false,
+  "notes": "Workspace export/import module is not ported in M1–M3."
+ },
+ {
+  "id": "sample-workspace-roundtrip",
+  "shape": "roundtrip",
+  "partition": false,
+  "notes": "Workspace export/import module is not ported in M1–M3."
+ },
+ {
+  "id": "notion-archive-tree",
+  "shape": "import",
+  "partition": false,
+  "notes": "Archive import plan."
+ },
+ {
+  "id": "notion-archive-links",
+  "shape": "import",
+  "partition": false,
+  "notes": "Archive import links."
+ },
+ {
+  "id": "table-cell-content",
+  "shape": "serialize",
+  "partition": false,
+  "notes": "Table cell serialization."
+ },
+ {
+  "id": "attachment-export-paths",
+  "shape": "other",
+  "partition": false,
+  "notes": "Workspace export/attachment export behavior is not ported in M1–M3."
+ }
+]

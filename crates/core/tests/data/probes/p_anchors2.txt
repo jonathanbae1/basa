@@ -1,0 +1,35 @@
+no-level start then h1: heading:NL | paragraph:x
+h2 then no-level heading: heading:S | paragraph:x
+h1 then no-level heading: heading:S | paragraph:x
+string level: heading:Str | paragraph:x | heading:H3 | heading:H2 | paragraph:end
+float level 2.5: heading:F | paragraph:x | heading:H3
+level 0: heading:L0 | paragraph:x | heading:H1 | paragraph:y
+level 9 then 9: heading:L9 | paragraph:x
+heading is last: heading:Last
+empty blockId + '^': paragraph:
+heading '^x' with anchor '^x' no blockId: None
+## heading_matches details
+" One " vs "one": true
+"\u{a0}One\u{a0}" vs "one": true
+"\u{feff}One" vs "one": false
+"ΟΔΟΣ" vs "οδος": true
+"ΟΔΟΣ" vs "οδοσ": false
+"İ" vs "i\u{307}": true
+"İ" vs "İ": true
+"İ" vs "i": true
+"ǅ" vs "ǆ": true
+"ǅ" vs "Ǆ": true
+"K" vs "k": true
+"K" vs "k": true
+"ß" vs "SS": false
+"ß" vs "ß": true
+"ẞ" vs "ß": true
+"a\tb" vs "a\tb": true
+"a\nb" vs "A\nB": true
+"tab\t" vs "tab": true
+numeric blockId vs ^5: None
+blockId deep in table cell: paragraph:
+blockId on text node: text:t
+heading in column: None
+empty doc: None
+non-doc root with heading child: heading:Q | paragraph:z

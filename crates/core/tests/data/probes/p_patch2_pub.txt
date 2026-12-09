@@ -1,0 +1,135 @@
+## remove first with leading comment
+  in : "---\n# lead\na: 1\nb: 2\n---\n"
+  set: {"a":null}
+  out: "---\nb: 2\n---\n"
+  whole=false
+## remove first, blank before b
+  in : "---\na: 1\n\nb: 2\n---\n"
+  set: {"a":null}
+  out: "---\n\nb: 2\n---\n"
+  whole=false
+## remove middle blank-above
+  in : "---\na: 1\n\nb: 2\n\nc: 3\n---\n"
+  set: {"b":null}
+  out: "---\na: 1\n\nc: 3\n---\n"
+  whole=false
+## remove middle, comment above and below
+  in : "---\na: 1\n# about b\nb: 2\n# about c\nc: 3\n---\n"
+  set: {"b":null}
+  out: "---\na: 1\n# about c\nc: 3\n---\n"
+  whole=false
+## remove middle, indented comment after b
+  in : "---\na: 1\nb: 2\n  # tail of b\nc: 3\n---\n"
+  set: {"b":null}
+  out: "---\na: 1\nc: 3\n---\n"
+  whole=false
+## remove last with trailing comments
+  in : "---\na: 1\nb: 2\n# end comment\n---\n"
+  set: {"b":null}
+  out: "---\na: 1\n\n# end comment\n---\n"
+  whole=false
+## remove only key with comment
+  in : "---\n# c\na: 1\n---\nbody"
+  set: {"a":null}
+  out: "body"
+  whole=false
+## remove only key, blank around
+  in : "---\n\na: 1\n\n---\nbody"
+  set: {"a":null}
+  out: "body"
+  whole=false
+## remove first, leading blank lines
+  in : "---\n\n\na: 1\nb: 2\n---\n"
+  set: {"a":null}
+  out: "---\nb: 2\n---\n"
+  whole=false
+## remove two adjacent
+  in : "---\na: 1\nb: 2\nc: 3\nd: 4\n---\n"
+  set: {"b":null,"c":null}
+  out: "---\na: 1\nd: 4\n---\n"
+  whole=false
+## remove two nonadjacent
+  in : "---\na: 1\nb: 2\nc: 3\nd: 4\n---\n"
+  set: {"a":null,"c":null}
+  out: "---\nb: 2\nd: 4\n---\n"
+  whole=false
+## remove last two
+  in : "---\na: 1\nb: 2\nc: 3\n---\n"
+  set: {"b":null,"c":null}
+  out: "---\na: 1\n---\n"
+  whole=false
+## remove block list entry
+  in : "---\na: 1\ntags:\n  - x\n  - y\nb: 2\n---\n"
+  set: {"tags":null}
+  out: "---\na: 1\nb: 2\n---\n"
+  whole=false
+## remove multi-line scalar
+  in : "---\na: 1\nt: |\n  l1\n  l2\nb: 2\n---\n"
+  set: {"t":null}
+  out: "---\na: 1\nb: 2\n---\n"
+  whole=false
+## remove key absent
+  in : "---\na: 1\n---\n"
+  set: {"zzz":null}
+  out: "---\na: 1\n---\n"
+  whole=false
+## remove from empty block
+  in : "---\n---\n"
+  set: {"zzz":null}
+  out: "---\n---\n"
+  whole=false
+## remove all with comments
+  in : "---\n# c1\na: 1\n# c2\nb: 2\n# end\n---\nbody"
+  set: {"a":null,"b":null}
+  out: "body"
+  whole=false
+## remove all crlf
+  in : "---\r\na: 1\r\nb: 2\r\n---\r\nbody"
+  set: {"a":null,"b":null}
+  out: "body"
+  whole=false
+## remove all no body
+  in : "---\na: 1\n---\n"
+  set: {"a":null}
+  out: ""
+  whole=false
+## remove all no body eof closer
+  in : "---\na: 1\n---"
+  set: {"a":null}
+  out: ""
+  whole=false
+## remove first and add other
+  in : "---\na: 1\nb: 2\n---\n"
+  set: {"a":null,"c":3}
+  out: "---\nb: 2\nc: 3\n---\n"
+  whole=false
+## remove all and add other
+  in : "---\na: 1\n---\n"
+  set: {"a":null,"c":3}
+  out: "---\nc: 3\n---\n"
+  whole=false
+## remove with set same key twice impossible; remove then unchanged
+  in : "---\na: 1\n---\n"
+  set: {"a":null,"a2":null}
+  out: ""
+  whole=false
+## remove entry whose comment after colon
+  in : "---\na: # about a\n  - x\nb: 1\n---\n"
+  set: {"a":null}
+  out: "---\nb: 1\n---\n"
+  whole=false
+## remove first when file has dots closer
+  in : "---\na: 1\nb: 2\n...\nbody"
+  set: {"a":null}
+  out: "---\nb: 2\n...\nbody"
+  whole=false
+## remove all dots closer
+  in : "---\na: 1\n...\nbody"
+  set: {"a":null}
+  out: "body"
+  whole=false
+## remove all, body begins blank
+  in : "---\na: 1\n---\n\nbody"
+  set: {"a":null}
+  out: "\nbody"
+  whole=false

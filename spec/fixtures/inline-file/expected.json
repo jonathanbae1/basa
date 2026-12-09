@@ -1,0 +1,30 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Read "
+        },
+        {
+          "type": "text",
+          "text": "the plan",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "plan.pdf"
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " first."
+        }
+      ]
+    }
+  ]
+}

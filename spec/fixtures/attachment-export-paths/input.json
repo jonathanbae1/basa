@@ -1,0 +1,85 @@
+{
+  "state": {
+    "pages": {
+      "a": {
+        "title": "Top",
+        "icon": null,
+        "kind": "page",
+        "order": 0,
+        "createdAt": 1,
+        "updatedAt": 1,
+        "trashedAt": null,
+        "archivedAt": null,
+        "hideTasks": false,
+        "favorite": false,
+        "dailyDate": null,
+        "lastOpenedAt": null,
+        "tags": [],
+        "properties": {},
+        "extra": {},
+        "database": null,
+        "cover": null,
+        "encrypted": false,
+        "id": "a",
+        "parentId": null
+      },
+      "b": {
+        "title": "Child",
+        "icon": null,
+        "kind": "page",
+        "order": 0,
+        "createdAt": 2,
+        "updatedAt": 2,
+        "trashedAt": null,
+        "archivedAt": null,
+        "hideTasks": false,
+        "favorite": false,
+        "dailyDate": null,
+        "lastOpenedAt": null,
+        "tags": [],
+        "properties": {},
+        "extra": {},
+        "database": null,
+        "cover": null,
+        "encrypted": false,
+        "id": "b",
+        "parentId": "a"
+      }
+    },
+    "docs": {
+      "a": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "image",
+            "attrs": {
+              "fileId": "f",
+              "alt": "x"
+            }
+          }
+        ]
+      },
+      "b": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "image",
+            "attrs": {
+              "fileId": "f",
+              "alt": "x"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "attachments": {
+    "f": {
+      "id": "f",
+      "name": "photo.png",
+      "type": "image/png",
+      "size": 1,
+      "createdAt": 0
+    }
+  }
+}

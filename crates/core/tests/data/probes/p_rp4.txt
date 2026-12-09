@@ -1,0 +1,72 @@
+## tab inner
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## two tabs
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## sp tab sp
+    title=Some("a   b"; chars=5 utf16=5) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## vt
+    title=Some("a\u{b}b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## ff
+    title=Some("a\u{c}b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## nel
+    title=Some("a\u{85}b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## cr
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## crlf
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## lf cr lf
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## nl tab nl
+    title=Some("a b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## tab edge
+    title=Some(" x "; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## nl edge
+    title=Some(" x "; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## two nl edge
+    title=Some(" x "; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## tabs only
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## nl tab only
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## nbsp mid
+    title=Some("a\u{a0}b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## ls
+    title=Some("a\u{2028}b"; chars=3 utf16=3) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## vt only
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## nel only
+    title=Some("\u{85}"; chars=1 utf16=1) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## nbsp only
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## ideographic space only
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## zwsp only
+    title=Some("\u{200b}"; chars=1 utf16=1) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## bom only
+    title=None icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]
+## zwsp x
+    title=Some("\u{200b}x"; chars=2 utf16=2) icon=None cover=None kind=None tags=[] id=None order=None fav=None hide=false
+    extra={} db=false error=None reports=[]

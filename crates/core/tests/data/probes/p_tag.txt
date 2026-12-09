@@ -1,0 +1,109 @@
+len 1 ascii: Some(1)
+len 50 ascii: Some(50)
+len 63 ascii: Some(63)
+len 64 ascii: Some(64)
+len 65 ascii: Some(65)
+len 100 ascii: Some(100)
+len 127 ascii: None
+len 128 ascii: None
+len 129 ascii: None
+len 199 ascii: None
+len 200 ascii: None
+len 201 ascii: None
+len 250 ascii: None
+len 255 ascii: None
+len 256 ascii: None
+len 257 ascii: None
+len 300 ascii: None
+len 40 hangul(3 bytes each): Some(40)
+len 60 hangul(3 bytes each): Some(60)
+len 63 hangul(3 bytes each): Some(63)
+len 64 hangul(3 bytes each): Some(64)
+len 65 hangul(3 bytes each): Some(65)
+len 85 hangul(3 bytes each): Some(85)
+len 86 hangul(3 bytes each): Some(86)
+len 100 hangul(3 bytes each): Some(100)
+len 200 hangul(3 bytes each): None
+#+199: None
+#+200: None
+#+201: None
+combining mark after a: "a\u{301}" -> None
+NFD é: "e\u{301}" -> None
+lone combining: "\u{301}" -> None
+hangul jamo: "한" -> Some("한")
+cjk: "漢字" -> Some("漢字")
+hiragana: "ひらがな" -> Some("ひらがな")
+katakana: "カタカナ" -> Some("カタカナ")
+arabic: "عربى" -> Some("عربى")
+arabic-indic digits only: "٣٣" -> Some("٣٣")
+arabic digits + letter: "٣a" -> Some("٣a")
+fullwidth digits: "１２" -> Some("１２")
+fullwidth letter: "Ａ" -> Some("Ａ")
+superscript 2: "²" -> Some("²")
+a²: "a²" -> Some("a²")
+roman numeral Ⅳ: "Ⅳ" -> Some("Ⅳ")
+ordinal ª: "ª" -> Some("ª")
+vulgar fraction ½: "½" -> Some("½")
+underscore only: "_" -> Some("_")
+dash only: "-" -> Some("-")
+slash only: "/" -> Some("/")
+digits and slash: "1/2" -> Some("1/2")
+digits and dash: "1-2" -> Some("1-2")
+digits and underscore: "1_2" -> Some("1_2")
+ascii digits: "123" -> None
+digit letter: "1a" -> Some("1a")
+letter digit: "a1" -> Some("a1")
+zero: "0" -> None
+math alnum: "𝐀" -> Some("𝐀")
+emoji ZWJ: "👨\u{200d}👩" -> None
+variation selector: "a\u{fe0f}" -> None
+tag char: "\u{e0041}" -> None
+apostrophe: "a'b" -> None
+plus: "a+b" -> None
+at: "@a" -> None
+colon: "a:b" -> None
+percent: "a%" -> None
+ampersand: "a&b" -> None
+tilde: "~a" -> None
+question: "a?" -> None
+equals: "a=b" -> None
+middle dot: "a·b" -> None
+hyphen U+2010: "a‐b" -> None
+en dash: "a–b" -> None
+full-width underscore: "a＿b" -> None
+sharp: "＃a" -> None
+ideographic space inside: "a\u{3000}b" -> None
+trailing ideographic space: "a\u{3000}" -> Some("a")
+leading BOM: "\u{feff}a" -> None
+trailing LS: "a\u{2028}" -> Some("a")
+hash then space then a: "# a" -> None
+hash after trim: " #a " -> Some("a")
+hash hash space: "## " -> None
+private use: "\u{e000}" -> None
+surrogate pair letter 𠀀: "𠀀" -> Some("𠀀")
+Å (A + ring): "A\u{30a}" -> None
+## read_tags string splitting
+"a,b" -> ["a", "b"]
+"a, b" -> ["a", "b"]
+"a ,b" -> ["a", "b"]
+"a;b" -> []
+"a\u{a0}b" -> ["a", "b"]
+"a\u{3000}b" -> ["a", "b"]
+"a\u{2028}b" -> ["a", "b"]
+"a\r\nb" -> ["a", "b"]
+"#a,#b" -> ["a", "b"]
+"a,,b" -> ["a", "b"]
+",a," -> ["a"]
+", ," -> []
+"# a" -> ["a"]
+"a #b" -> ["a", "b"]
+"a#b c" -> ["c"]
+"a/b c/d" -> ["a/b", "c/d"]
+"a,1,b" -> ["a", "b"]
+"  " -> []
+"\u{feff}a b" -> ["b"]
+## list item whitespace / normalization
+["a", "b", "d"]
+dedupe order: ["b", "a", "c"]
+dedupe after normalize: ["a"]
+string dupe: ["a", "b"]

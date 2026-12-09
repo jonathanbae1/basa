@@ -1,0 +1,70 @@
+## empty file: base="Note"
+   changed: {}
+## title set: base="Note"
+   changed: {"title":{"before":"Note","after":"T"}}
+## title none: file base: base="Note"
+   changed: {"icon":{"before":null,"after":"x"}}
+## title empty falls back to base: base="Note"
+   changed: {}
+## base empty -> Untitled?: base=""
+   changed: {}
+## base empty with fm: base=""
+   changed: {"icon":{"before":null,"after":"x"}}
+## base is a date and daily: base="2026-03-04"
+   changed: {"kind":{"before":"page","after":"journal"}}
+## base is date, no kind: base="2026-03-04"
+   changed: {"icon":{"before":null,"after":"x"}}
+## base date-like invalid: base="2026-13-04"
+   changed: {"kind":{"before":"page","after":"journal"}}
+## kind journal, base 2026-02-31: base="2026-02-31"
+   changed: {"kind":{"before":"page","after":"journal"}}
+## kind journal, base not a date: base="Weekly"
+   changed: {"kind":{"before":"page","after":"journal"}}
+## kind journal title explicit and date base: base="2026-03-04"
+   changed: {"title":{"before":"2026-03-04","after":"Mine"},"kind":{"before":"page","after":"journal"}}
+## kind templates: base="Templates"
+   changed: {"kind":{"before":"page","after":"templates"}}
+## kind database + db: base="DB"
+   changed: {"kind":{"before":"page","after":"database"},"database":{"before":null,"after":{"properties":[],"views":[]}}}
+## kind database no db: base="DB"
+   changed: {"kind":{"before":"page","after":"database"}}
+## kind canvas preset: base="X"
+   changed: {"kind":{"before":"canvas","after":"journal"}}
+## kind canvas stays w/o kind: base="X"
+   changed: {"icon":{"before":null,"after":"a"}}
+## kind none keeps preset kind: base="X"
+   changed: {"icon":{"before":null,"after":"a"}}
+## icon cover tags: base="N"
+   changed: {"icon":{"before":null,"after":"📚"},"tags":{"before":[],"after":["x","y"]},"cover":{"before":null,"after":"a.png"}}
+## icon none resets preset?: base="N"
+   changed: {"title":{"before":"N","after":"T"},"icon":{"before":"keep","after":null},"tags":{"before":["t"],"after":[]},"cover":{"before":"c","after":null}}
+## id/order/fav/hide: base="N"
+   changed: {"id":{"before":"pid","after":"abc"},"hideTasks":{"before":false,"after":true},"favorite":{"before":false,"after":true},"orderKey":{"before":null,"after":"i"},"favoriteKey":{"before":null,"after":"j"},"idStored":{"before":false,"after":true}}
+## id does not change meta.id: base="N"
+   changed: {"id":{"before":"pid","after":"abc"},"idStored":{"before":false,"after":true}}
+## fav absent resets?: base="N"
+   changed: {"title":{"before":"N","after":"T"},"hideTasks":{"before":true,"after":false},"favorite":{"before":true,"after":false}}
+## extra: base="N"
+   changed: {"extra":{"before":{},"after":{"foo":1,"bar":["a"]}}}
+## extra resets preset?: base="N"
+   changed: {"title":{"before":"N","after":"T"},"extra":{"before":{"old":1},"after":{}}}
+## properties untouched: base="N"
+   changed: {"extra":{"before":{},"after":{"status":"Done"}}}
+## error read: base="N"
+   changed: {}
+## title multi-line: base="N"
+   changed: {"title":{"before":"N","after":"a b"}}
+## daily date preset: base="2026-03-04"
+   changed: {"kind":{"before":"page","after":"journal"}}
+## encrypted/cover/trashed untouched: base="N"
+   changed: {"icon":{"before":null,"after":"a"}}
+## implied_title
+implied_title("Note", None) = "Note"
+implied_title("", None) = ""
+implied_title("  x  ", None) = "  x  "
+implied_title("2026-03-04", Some("2026-03-04")) = "Wednesday, March 4, 2026"
+implied_title("2026-03-04", None) = "2026-03-04"
+implied_title("Weekly", Some("2026-03-04")) = "Wednesday, March 4, 2026"
+implied_title("", Some("2026-03-04")) = "Wednesday, March 4, 2026"
+implied_title("a\nb", None) = "a\nb"
+implied_title("Note", Some("not a date")) = "Note"

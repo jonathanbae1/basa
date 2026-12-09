@@ -1,0 +1,589 @@
+{
+  "fixtures": [
+    {
+      "id": "wiki-callout-math",
+      "source": "Wiki links with heading and alias, an embed, a folded callout and math in one page.",
+      "input": "wiki-callout-math/input.md",
+      "expected": "wiki-callout-math/expected.json",
+      "recordedOutput": "wiki-callout-math/recorded-output.md"
+    },
+    {
+      "id": "callout-fold",
+      "source": "A folded callout with a width option.",
+      "input": "callout-fold/input.md",
+      "expected": "callout-fold/expected.json",
+      "recordedOutput": "callout-fold/recorded-output.md"
+    },
+    {
+      "id": "callout-icon",
+      "source": "A callout with an icon option.",
+      "input": "callout-icon/input.md",
+      "expected": "callout-icon/expected.json",
+      "recordedOutput": "callout-icon/recorded-output.md"
+    },
+    {
+      "id": "table-header-column",
+      "source": "A table marked as having a header column.",
+      "input": "table-header-column/input.md",
+      "expected": "table-header-column/expected.json",
+      "recordedOutput": "table-header-column/recorded-output.md"
+    },
+    {
+      "id": "table-plain",
+      "source": "A plain two-column table.",
+      "input": "table-plain/input.md",
+      "expected": "table-plain/expected.json",
+      "recordedOutput": "table-plain/recorded-output.md"
+    },
+    {
+      "id": "mixed-tasks",
+      "source": "A list that mixes task items, plain items and an empty task.",
+      "input": "mixed-tasks/input.md",
+      "expected": "mixed-tasks/expected.json",
+      "recordedOutput": "mixed-tasks/recorded-output.md"
+    },
+    {
+      "id": "block-anchor",
+      "source": "Block anchors on a paragraph, a task and a lone anchor line.",
+      "input": "block-anchor/input.md",
+      "expected": "block-anchor/expected.json",
+      "recordedOutput": "block-anchor/recorded-output.md"
+    },
+    {
+      "id": "image-width",
+      "source": "An image with a width in its alt text.",
+      "input": "image-width/input.md",
+      "expected": "image-width/expected.json",
+      "recordedOutput": "image-width/recorded-output.md"
+    },
+    {
+      "id": "remote-image",
+      "source": "An image with a remote address.",
+      "input": "remote-image/input.md",
+      "expected": "remote-image/expected.json",
+      "recordedOutput": "remote-image/recorded-output.md"
+    },
+    {
+      "id": "colour",
+      "source": "Text and highlight colours written as inline styles.",
+      "input": "colour/input.md",
+      "expected": "colour/expected.json",
+      "recordedOutput": "colour/recorded-output.md"
+    },
+    {
+      "id": "empty-lines",
+      "source": "Empty paragraphs written as line breaks.",
+      "input": "empty-lines/input.md",
+      "expected": "empty-lines/expected.json",
+      "recordedOutput": "empty-lines/recorded-output.md"
+    },
+    {
+      "id": "nested-image",
+      "source": "An image inside a nested list item.",
+      "input": "nested-image/input.md",
+      "expected": "nested-image/expected.json",
+      "recordedOutput": "nested-image/recorded-output.md",
+      "options": {
+        "resolveFile": {
+          "attachments/pic.png": {
+            "fileId": "attachments/pic.png",
+            "name": "attachments/pic.png",
+            "image": true
+          }
+        }
+      }
+    },
+    {
+      "id": "nested-break",
+      "source": "A line break inside a nested list item.",
+      "input": "nested-break/input.md",
+      "expected": "nested-break/expected.json",
+      "recordedOutput": "nested-break/recorded-output.md"
+    },
+    {
+      "id": "callout-tones",
+      "source": "Callout kinds in capitals, and a callout with a title on its first line.",
+      "input": "callout-tones/input.md",
+      "expected": "callout-tones/expected.json",
+      "recordedOutput": "callout-tones/recorded-output.md"
+    },
+    {
+      "id": "ordinary-quote",
+      "source": "A quote that is not a callout.",
+      "input": "ordinary-quote/input.md",
+      "expected": "ordinary-quote/expected.json",
+      "recordedOutput": "ordinary-quote/recorded-output.md"
+    },
+    {
+      "id": "notion-aside",
+      "source": "A Notion aside block with an emoji and text.",
+      "input": "notion-aside/input.md",
+      "expected": "notion-aside/expected.json",
+      "recordedOutput": "notion-aside/recorded-output.md"
+    },
+    {
+      "id": "inline-file",
+      "source": "A link to a file in a sentence.",
+      "input": "inline-file/input.md",
+      "expected": "inline-file/expected.json",
+      "recordedOutput": "inline-file/recorded-output.md"
+    },
+    {
+      "id": "unresolved-wiki",
+      "source": "A wiki link to a page that does not exist.",
+      "input": "unresolved-wiki/input.md",
+      "expected": "unresolved-wiki/expected.json",
+      "recordedOutput": "unresolved-wiki/recorded-output.md",
+      "options": {
+        "keepUnresolved": false
+      }
+    },
+    {
+      "id": "frontmatter-edit",
+      "source": "Editing properties in the frontmatter of an Obsidian note keeps unknown keys and spelling.",
+      "input": "frontmatter-edit/input.md",
+      "expected": "frontmatter-edit/expected.md",
+      "edit": "frontmatter-edit/edit.json"
+    },
+    {
+      "id": "frontmatter-comments",
+      "source": "Editing properties keeps comments and flow lists in the frontmatter.",
+      "input": "frontmatter-comments/input.md",
+      "expected": "frontmatter-comments/expected.md",
+      "edit": "frontmatter-comments/edit.json"
+    },
+    {
+      "id": "notion-blocks",
+      "source": "Notion export blocks: table of contents, coloured tasks and other tagged blocks.",
+      "input": "notion-blocks/input.md",
+      "expected": "notion-blocks/expected.json"
+    },
+    {
+      "id": "quoted-csv",
+      "source": "A CSV with quoted fields and doubled quotes.",
+      "input": "quoted-csv/input.csv",
+      "expected": "quoted-csv/expected.json"
+    },
+    {
+      "id": "escape-formatting",
+      "source": "Text that looks like formatting is escaped when serialized.",
+      "input": "escape-formatting/input.json",
+      "expected": "escape-formatting/expected.json"
+    },
+    {
+      "id": "escape-punctuation",
+      "source": "Punctuation that would change meaning is escaped when serialized.",
+      "input": "escape-punctuation/input.json",
+      "expected": "escape-punctuation/expected.json"
+    },
+    {
+      "id": "escape-wiki-math",
+      "source": "Wiki-link and math delimiters in plain text are escaped when serialized.",
+      "input": "escape-wiki-math/input.json",
+      "expected": "escape-wiki-math/expected.json"
+    },
+    {
+      "id": "marked-whitespace",
+      "source": "Whitespace at the edge of marked text moves outside the marks when serialized.",
+      "input": "marked-whitespace/input.json",
+      "expected": "marked-whitespace/expected.json"
+    },
+    {
+      "id": "code-backticks",
+      "source": "Inline code containing backticks gets a long enough fence.",
+      "input": "code-backticks/input.json",
+      "expected": "code-backticks/expected.json"
+    },
+    {
+      "id": "details-toggle",
+      "source": "A details block with a summary and a list.",
+      "input": "details-toggle/input.md",
+      "expected": "details-toggle/expected.json"
+    },
+    {
+      "id": "notion-icon-one",
+      "source": "A Notion aside whose icon is a custom emoji image.",
+      "input": "notion-icon-one/input.md",
+      "expected": "notion-icon-one/expected.json"
+    },
+    {
+      "id": "notion-icon-two",
+      "source": "A Notion aside whose icon is a bundled icon path.",
+      "input": "notion-icon-two/input.md",
+      "expected": "notion-icon-two/expected.json"
+    },
+    {
+      "id": "heading-page",
+      "source": "A page that starts with a heading, which becomes its title.",
+      "input": "heading-page/input.md",
+      "expected": "heading-page/expected.json"
+    },
+    {
+      "id": "empty-document",
+      "source": "An empty document.",
+      "input": "empty-document/input.md",
+      "expected": "empty-document/expected.json"
+    },
+    {
+      "id": "math-in-code",
+      "source": "Dollar and highlight markers inside inline code stay literal.",
+      "input": "math-in-code/input.md",
+      "expected": "math-in-code/expected.json"
+    },
+    {
+      "id": "color-nearest",
+      "source": "A text colour that is not a palette colour maps to the nearest one.",
+      "input": "color-nearest/input.md",
+      "expected": "color-nearest/expected.json"
+    },
+    {
+      "id": "blockquote-tip",
+      "source": "A callout with an open fold marker and a title.",
+      "input": "blockquote-tip/input.md",
+      "expected": "blockquote-tip/expected.json"
+    },
+    {
+      "id": "anchor-section",
+      "source": "Block anchors under nested headings.",
+      "input": "anchor-section/input.md",
+      "expected": "anchor-section/expected.json"
+    },
+    {
+      "id": "frontmatter-simple",
+      "source": "Reading simple frontmatter: dates, lists, numbers, booleans and null.",
+      "input": "frontmatter-simple/input.yaml",
+      "expected": "frontmatter-simple/expected.json"
+    },
+    {
+      "id": "realistic-note-50",
+      "source": "A realistic weekly-review note, variant 1.",
+      "input": "realistic-note-50/input.md",
+      "expected": "realistic-note-50/expected.json"
+    },
+    {
+      "id": "realistic-note-65",
+      "source": "A realistic weekly-review note, variant 2.",
+      "input": "realistic-note-65/input.md",
+      "expected": "realistic-note-65/expected.json"
+    },
+    {
+      "id": "realistic-note-72",
+      "source": "A realistic weekly-review note, variant 3.",
+      "input": "realistic-note-72/input.md",
+      "expected": "realistic-note-72/expected.json"
+    },
+    {
+      "id": "realistic-note-260",
+      "source": "A realistic weekly-review note, variant 4.",
+      "input": "realistic-note-260/input.md",
+      "expected": "realistic-note-260/expected.json"
+    },
+    {
+      "id": "realistic-note-300",
+      "source": "A realistic weekly-review note, variant 5.",
+      "input": "realistic-note-300/input.md",
+      "expected": "realistic-note-300/expected.json"
+    },
+    {
+      "id": "realistic-note-306",
+      "source": "A realistic weekly-review note, variant 6.",
+      "input": "realistic-note-306/input.md",
+      "expected": "realistic-note-306/expected.json"
+    },
+    {
+      "id": "details-heading",
+      "source": "A details block whose summary is a heading.",
+      "input": "details-heading/input.md",
+      "expected": "details-heading/expected.json"
+    },
+    {
+      "id": "details-open",
+      "source": "A details block that starts open.",
+      "input": "details-open/input.md",
+      "expected": "details-open/expected.json"
+    },
+    {
+      "id": "details-closed",
+      "source": "A details block that starts closed.",
+      "input": "details-closed/input.md",
+      "expected": "details-closed/expected.json"
+    },
+    {
+      "id": "details-marks",
+      "source": "A details summary with a link and emphasis.",
+      "input": "details-marks/input.md",
+      "expected": "details-marks/expected.json"
+    },
+    {
+      "id": "columns-toc",
+      "source": "A table-of-contents marker above a two-column layout.",
+      "input": "columns-toc/input.md",
+      "expected": "columns-toc/expected.json"
+    },
+    {
+      "id": "wiki-resolved",
+      "source": "Wiki links and an embed that resolve to existing pages.",
+      "input": "wiki-resolved/input.md",
+      "expected": "wiki-resolved/expected.json",
+      "options": {
+        "resolvePage": {
+          "Projects/Garden": "g"
+        }
+      }
+    },
+    {
+      "id": "storage-vault-163",
+      "source": "Treats empty folders as pages, except the attachments folder.",
+      "input": "storage-vault-163/input.json",
+      "operation": "storage-vault-163/operation.json",
+      "inputTree": "storage-vault-163/input",
+      "expectedTree": "storage-vault-163/expected"
+    },
+    {
+      "id": "storage-vault-101",
+      "source": "Renames the file and updates links in other files without touching the rest of them.",
+      "input": "storage-vault-101/input.json",
+      "operation": "storage-vault-101/operation.json",
+      "inputTree": "storage-vault-101/input",
+      "expectedTree": "storage-vault-101/expected"
+    },
+    {
+      "id": "storage-vault-277",
+      "source": "Treats a file that moved as the same page.",
+      "input": "storage-vault-277/input.json",
+      "operation": "storage-vault-277/operation.json",
+      "inputTree": "storage-vault-277/input",
+      "expectedTree": "storage-vault-277/expected"
+    },
+    {
+      "id": "storage-frontmatter-162",
+      "source": "Keeps the spelling of a key added outside Basa when it later fills a column.",
+      "input": "storage-frontmatter-162/input.json",
+      "operation": "storage-frontmatter-162/operation.json",
+      "inputTree": "storage-frontmatter-162/input",
+      "expectedTree": "storage-frontmatter-162/expected"
+    },
+    {
+      "id": "storage-frontmatter-101",
+      "source": "Fills a database column whatever the case of the key, and keeps the file spelling.",
+      "input": "storage-frontmatter-101/input.json",
+      "operation": "storage-frontmatter-101/operation.json",
+      "inputTree": "storage-frontmatter-101/input",
+      "expectedTree": "storage-frontmatter-101/expected"
+    },
+    {
+      "id": "storage-vault-86",
+      "source": "Changes only the frontmatter when only an icon or tags change.",
+      "input": "storage-vault-86/input.json",
+      "operation": "storage-vault-86/operation.json",
+      "inputTree": "storage-vault-86/input",
+      "expectedTree": "storage-vault-86/expected"
+    },
+    {
+      "id": "storage-vault-75",
+      "source": "Only rewrites the file that was edited and keeps unknown properties.",
+      "input": "storage-vault-75/input.json",
+      "operation": "storage-vault-75/operation.json",
+      "inputTree": "storage-vault-75/input",
+      "expectedTree": "storage-vault-75/expected"
+    },
+    {
+      "id": "storage-frontmatter-178",
+      "source": "Turns a folder of notes into a database with columns from their frontmatter.",
+      "input": "storage-frontmatter-178/input.json",
+      "operation": "storage-frontmatter-178/operation.json",
+      "inputTree": "storage-frontmatter-178/input",
+      "expectedTree": "storage-frontmatter-178/expected"
+    },
+    {
+      "id": "storage-vault-321",
+      "source": "Writes row properties as readable frontmatter and reads them back.",
+      "input": "storage-vault-321/input.json",
+      "operation": "storage-vault-321/operation.json",
+      "inputTree": "storage-vault-321/input",
+      "expectedTree": "storage-vault-321/expected"
+    },
+    {
+      "id": "storage-frontmatter-59",
+      "source": "Shows obsidian properties on the page and saves edits to them in place.",
+      "input": "storage-frontmatter-59/input.json",
+      "operation": "storage-frontmatter-59/operation.json",
+      "inputTree": "storage-frontmatter-59/input",
+      "expectedTree": "storage-frontmatter-59/expected"
+    },
+    {
+      "id": "storage-vault-176",
+      "source": "Creates files for new pages and suffixes duplicate names.",
+      "input": "storage-vault-176/input.json",
+      "operation": "storage-vault-176/operation.json",
+      "inputTree": "storage-vault-176/input",
+      "expectedTree": "storage-vault-176/expected"
+    },
+    {
+      "id": "storage-vault-151",
+      "source": "Remembers ids, order and favourites across restarts.",
+      "input": "storage-vault-151/input.json",
+      "operation": "storage-vault-151/operation.json",
+      "inputTree": "storage-vault-151/input",
+      "expectedTree": "storage-vault-151/expected"
+    },
+    {
+      "id": "storage-frontmatter-133",
+      "source": "Turns frontmatter into columns when a page moves into a database, and back when it leaves.",
+      "input": "storage-frontmatter-133/input.json",
+      "operation": "storage-frontmatter-133/operation.json",
+      "inputTree": "storage-frontmatter-133/input",
+      "expectedTree": "storage-frontmatter-133/expected"
+    },
+    {
+      "id": "storage-vault-53",
+      "source": "Reads pages, folders, links, images and canvases.",
+      "input": "storage-vault-53/input.json",
+      "operation": "storage-vault-53/operation.json",
+      "inputTree": "storage-vault-53/input",
+      "expectedTree": "storage-vault-53/expected"
+    },
+    {
+      "id": "storage-vault-431",
+      "source": "Daily notes keep their date names when an old note for that day is in the trash.",
+      "input": "storage-vault-431/input.json",
+      "operation": "storage-vault-431/operation.json",
+      "inputTree": "storage-vault-431/input",
+      "expectedTree": "storage-vault-431/expected"
+    },
+    {
+      "id": "storage-frontmatter-119",
+      "source": "Keeps a value the column can not hold instead of dropping it.",
+      "input": "storage-frontmatter-119/input.json",
+      "operation": "storage-frontmatter-119/operation.json",
+      "inputTree": "storage-frontmatter-119/input",
+      "expectedTree": "storage-frontmatter-119/expected"
+    },
+    {
+      "id": "storage-vault-111",
+      "source": "Moves pages with their folders and tidies up empty folders.",
+      "input": "storage-vault-111/input.json",
+      "operation": "storage-vault-111/operation.json",
+      "inputTree": "storage-vault-111/input",
+      "expectedTree": "storage-vault-111/expected"
+    },
+    {
+      "id": "storage-vault-376",
+      "source": "Names daily notes by date and titles them in words.",
+      "input": "storage-vault-376/input.json",
+      "operation": "storage-vault-376/operation.json",
+      "inputTree": "storage-vault-376/input",
+      "expectedTree": "storage-vault-376/expected"
+    },
+    {
+      "id": "storage-vault-128",
+      "source": "Keeps trashed pages in .trash and puts them back on restore.",
+      "input": "storage-vault-128/input.json",
+      "operation": "storage-vault-128/operation.json",
+      "inputTree": "storage-vault-128/input",
+      "expectedTree": "storage-vault-128/expected"
+    },
+    {
+      "id": "file-resolve",
+      "source": "Images and file links resolved against the attachment list.",
+      "input": "file-resolve/input.md",
+      "expected": "file-resolve/expected.json"
+    },
+    {
+      "id": "relative-file-path",
+      "source": "Relative file paths for an image and a file link are written under the attachments folder.",
+      "input": "relative-file-path/input.json",
+      "expected": "relative-file-path/expected.json"
+    },
+    {
+      "id": "wiki-current-title",
+      "source": "A wiki link written with the title the page has now.",
+      "input": "wiki-current-title/input.json",
+      "expected": "wiki-current-title/expected.json"
+    },
+    {
+      "id": "notion-toc-import",
+      "source": "A Notion table of contents turned into a list of in-page links.",
+      "input": "notion-toc-import/input.md",
+      "expected": "notion-toc-import/expected.json"
+    },
+    {
+      "id": "relation-properties",
+      "source": "Relation values as page titles, with an alias.",
+      "input": "relation-properties/input.json",
+      "expected": "relation-properties/expected.json"
+    },
+    {
+      "id": "conflict-filenames",
+      "source": "File names that mark a sync conflict copy.",
+      "input": "conflict-filenames/input.json",
+      "expected": "conflict-filenames/expected.json"
+    },
+    {
+      "id": "safe-filenames",
+      "source": "Titles turned into safe file names, including reserved and empty names.",
+      "input": "safe-filenames/input.json",
+      "expected": "safe-filenames/expected.json"
+    },
+    {
+      "id": "import-frontmatter",
+      "source": "Importing a note whose frontmatter holds a title, icon, tags and other keys.",
+      "input": "import-frontmatter/input.md",
+      "expected": "import-frontmatter/expected.json"
+    },
+    {
+      "id": "import-heading",
+      "source": "Importing a note whose first heading differs from its frontmatter title.",
+      "input": "import-heading/input.md",
+      "expected": "import-heading/expected.json"
+    },
+    {
+      "id": "frontmatter-random",
+      "source": "Reading frontmatter for twenty thousand generated inputs.",
+      "input": "frontmatter-random/input.json",
+      "expected": "frontmatter-random/expected.json"
+    },
+    {
+      "id": "workspace-import",
+      "source": "Importing a recorded workspace file into pages.",
+      "input": "workspace-import/input.json",
+      "expected": "workspace-import/expected.json"
+    },
+    {
+      "id": "workspace-export",
+      "source": "Exporting pages to files with their folders and links.",
+      "input": "workspace-export/input.json",
+      "expected": "workspace-export/expected.json"
+    },
+    {
+      "id": "sample-workspace-roundtrip",
+      "source": "A full sample workspace written out and read back.",
+      "input": "sample-workspace-roundtrip/input.json",
+      "expected": "sample-workspace-roundtrip/expected.json"
+    },
+    {
+      "id": "notion-archive-tree",
+      "source": "The page tree built from a Notion archive.",
+      "input": "notion-archive-tree/input.json",
+      "expected": "notion-archive-tree/expected.json"
+    },
+    {
+      "id": "notion-archive-links",
+      "source": "Links between pages of a Notion archive.",
+      "input": "notion-archive-links/input.json",
+      "expected": "notion-archive-links/expected.json"
+    },
+    {
+      "id": "table-cell-content",
+      "source": "Lists, images and other blocks inside table cells.",
+      "input": "table-cell-content/input.json",
+      "expected": "table-cell-content/expected.json"
+    },
+    {
+      "id": "attachment-export-paths",
+      "source": "Attachment paths when pages are exported at different depths.",
+      "input": "attachment-export-paths/input.json",
+      "expected": "attachment-export-paths/expected.json"
+    }
+  ]
+}

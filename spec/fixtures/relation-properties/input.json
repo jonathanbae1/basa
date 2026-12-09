@@ -1,0 +1,13 @@
+{
+  "prop": {
+    "id": "rel",
+    "name": "Projects",
+    "type": "relation",
+    "options": []
+  },
+  "values": [
+    "Garden",
+    "House"
+  ],
+  "alias": "[[A|alias]], [[B]]"
+}

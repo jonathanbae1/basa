@@ -1,0 +1,22 @@
+hangul 500: Some((500, 500))
+hangul 501: None
+astral 250: Some((250, 500))
+astral 251: None
+bytes 500 multi: Some((250, 250))
+bytes 501 multi: Some((251, 251))
+pad 500+2 spaces: Some((500, 500))
+pad 501+2: None
+a.b..c: "a.b..c" -> None
+..a: "..a" -> None
+a..: "a.." -> None
+a/./b: "a/./b" -> Some("a/./b")
+a/.../b: "a/.../b" -> None
+scheme-like after slash: "/a:b" -> Some("/a:b")
+scheme single letter: "a:" -> None
+digit start: "1a:b" -> Some("1a:b")
+plus scheme: "a+b:c" -> None
+dot scheme: "a.b:c" -> None
+colon first: ":a" -> Some(":a")
+tab then scheme: "\thttp://x" -> None
+scheme with space: "ht tp://x" -> Some("ht tp://x")
+uppercase path: "A/B.PNG" -> Some("A/B.PNG")

@@ -1,0 +1,25 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "rawBlock",
+      "attrs": {
+        "text": "<!-- note -->",
+        "blockId": "html0001"
+      }
+    },
+    {
+      "type": "rawBlock",
+      "attrs": {
+        "text": "<div class=\"x\">\n  hi\n</div>",
+        "blockId": "div00001"
+      }
+    },
+    {
+      "type": "tableOfContents",
+      "attrs": {
+        "blockId": "toc00001"
+      }
+    }
+  ]
+}

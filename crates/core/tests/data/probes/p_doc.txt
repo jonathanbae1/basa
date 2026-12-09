@@ -1,0 +1,129 @@
+## validate_doc
+not a doc: Err(NotADoc)
+empty doc: Ok(())
+depth 1: Ok(())
+depth 2: Ok(())
+depth 63: Ok(())
+depth 64: Ok(())
+depth 65: Ok(())
+depth 66: Err(TooDeep)
+depth 100: Err(TooDeep)
+nodes 1: Ok(())
+nodes 199999: Ok(())
+nodes 200000: Ok(())
+nodes 200001: Err(TooLarge)
+nodes 200002: Err(TooLarge)
+100000 paragraphs each with 1 text => 200001 nodes: Err(TooLarge)
+99999 paragraphs each with 1 text => 199999 nodes: Ok(())
+text with 300000 marks: Ok(())
+both: Err(TooLarge)
+unknown type: Ok(())
+deep second child (depth 65+?): Ok(())
+depth 100000: Err(TooDeep)
+## find_unknown_types
+["aaa", "alpha", "wobble", "zeta"]
+["nope"]
+["Paragraph"]
+all known: []
+## walk
+preorder: ["doc<-", "paragraph<doc", "text<paragraph", "text<paragraph", "heading<doc"]
+false skips children?: ["doc", "paragraph", "heading"]
+false at root: ["doc"]
+## readable_date
+"2026-01-05" -> "Jan 5, 2026"
+"2026-12-31" -> "Dec 31, 2026"
+"2026-02-31" -> "Feb 31, 2026"
+"2026-13-01" -> "2026-13-01"
+"0001-01-01" -> "Jan 1, 0001"
+"9999-12-31" -> "Dec 31, 9999"
+"2026-1-5" -> "2026-1-5"
+"" -> ""
+"2026-01-05T10:00" -> "2026-01-05T10:00"
+"2026-01-05 " -> "2026-01-05 "
+"abcd-ef-gh" -> "abcd-ef-gh"
+"２０２６-01-05" -> "２０２６-01-05"
+"2026-00-10" -> "2026-00-10"
+"2026-01-00" -> "2026-01-00"
+"2026-01-5x" -> "2026-01-5x"
+"2026-02-29" -> "Feb 29, 2026"
+"2024-02-29" -> "Feb 29, 2024"
+"2026-01-32" -> "Jan 32, 2026"
+"10000-01-01" -> "10000-01-01"
+"2026-01-05/2026-01-06" -> "2026-01-05/2026-01-06"
+## inline_text
+text: "hello"
+text none: ""
+hardBreak: "\n"
+pageLink alias: "A"
+pageLink label: "L"
+pageLink empty alias: ""
+pageLink none: ""
+pageLink no attrs: ""
+pageLink title: ""
+pageLink nonstring: "5"
+dateMention: "Mar 4, 2026"
+dateMention bad: "soon"
+dateMention none: ""
+inlineMath: "x^2"
+inlineMath none: ""
+image: ""
+htmlInline: ""
+footnoteRef: ""
+paragraph w/ children: "a\nbL"
+nested no text: "deep"
+heading: "H"
+unknown: ""
+text with content: "a"
+pageLink with content: "A"
+mathblock: ""
+## doc_to_plain_text
+simple: "one\ntwo"
+empty: ""
+empty paragraphs: "x"
+list: "a\nb"
+heading+br: "T\nU"
+codeBlock: "a\nb"
+table: "h1\nh2\nc1\nc2"
+image: "cat"
+image no alt: ""
+fileAttachment: "a.pdf"
+callout: "body"
+details: "sum\ninner"
+blockMath: "x=1"
+rawBlock: "zzz"
+button: ""
+columns: "L\nR"
+toc: ""
+hr: "a"
+figure: ""
+htmlEmbed: ""
+task: "done"
+pagelink inline: "see Other"
+whitespace para: "  \n a "
+blockquote nested: "q1\nq2"
+not doc root: "x"
+text root: ""
+empty text nodes: ""
+## is_doc_empty
+no content: true
+empty content: true
+one empty paragraph: true
+empty para content: true
+para empty text: false
+para blank text: false
+two empty paragraphs: false
+para with text: false
+heading empty: false
+hr: false
+empty para w/ attrs: true
+hardBreak para: false
+image: false
+empty bullet: false
+not a doc: paragraph: true
+para w/ pageLink: false
+para w/ math: false
+para text then empty para: false
+## file_ids_in_doc / remap_file_ids
+["", "f0", "f1", "f2"]
+{"type":"doc","content":[{"type":"image","attrs":{"fileId":"g1","src":"basa://files/f1"}},{"type":"paragraph","content":[{"type":"text","text":"x"},{"type":"image","attrs":{"fileId":"f2"}}]},{"type":"fileAttachment","attrs":{"fileId":"g1","name":"a"}},{"type":"fileAttachment","attrs":{"fileId":"","name":"b"}},{"type":"fileAttachment","attrs":{"fileId":5}},{"type":"image","attrs":{"src":"x.png"}},{"type":"htmlEmbed","attrs":{"fileId":"f3"}},{"type":"paragraph","attrs":{"fileId":"f4"}},{"type":"fileAttachment","attrs":{"fileId":null}},{"type":"image","attrs":{"fileId":"f0"}}]}
+unchanged when map empty: true

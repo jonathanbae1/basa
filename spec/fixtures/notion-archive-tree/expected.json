@@ -1,0 +1,340 @@
+{
+  "pages": [
+    {
+      "title": "Notes",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 5,
+      "updatedAt": 5,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "p5",
+      "parentId": null
+    },
+    {
+      "title": "Ideas",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 5,
+      "updatedAt": 5,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "p3",
+      "parentId": "p5"
+    },
+    {
+      "title": "Projects",
+      "icon": null,
+      "kind": "page",
+      "order": 1,
+      "createdAt": 5,
+      "updatedAt": 5,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "p0",
+      "parentId": null
+    },
+    {
+      "title": "Garden",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 5,
+      "updatedAt": 5,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "p1",
+      "parentId": "p0"
+    },
+    {
+      "title": "Reading",
+      "icon": null,
+      "kind": "database",
+      "order": 2,
+      "createdAt": 5,
+      "updatedAt": 5,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": {
+        "properties": [
+          {
+            "id": "p7",
+            "name": "Status",
+            "type": "select",
+            "options": [
+              {
+                "id": "p8",
+                "name": "Reading",
+                "color": "gray"
+              },
+              {
+                "id": "p9",
+                "name": "Next",
+                "color": "brown"
+              }
+            ]
+          }
+        ],
+        "views": [
+          {
+            "id": "p10",
+            "name": "Table",
+            "type": "table",
+            "filters": [],
+            "sorts": [],
+            "groupBy": null,
+            "dateProp": null,
+            "hidden": []
+          },
+          {
+            "id": "p11",
+            "name": "Board",
+            "type": "board",
+            "filters": [],
+            "sorts": [],
+            "groupBy": "p7",
+            "dateProp": null,
+            "hidden": []
+          }
+        ]
+      },
+      "cover": null,
+      "encrypted": false,
+      "id": "p4",
+      "parentId": null
+    },
+    {
+      "title": "Middlemarch",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 5,
+      "updatedAt": 5,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {
+        "p7": "p8"
+      },
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "p2",
+      "parentId": "p4"
+    },
+    {
+      "title": "Piranesi, a novel",
+      "icon": null,
+      "kind": "page",
+      "order": 2,
+      "createdAt": 5,
+      "updatedAt": 5,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {
+        "p7": "p9"
+      },
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "p12",
+      "parentId": "p4"
+    }
+  ],
+  "docs": {
+    "p0": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "See "
+            },
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "p1",
+                "label": "Garden"
+              }
+            },
+            {
+              "type": "text",
+              "text": " and the "
+            },
+            {
+              "type": "pageLink",
+              "attrs": {
+                "id": "p4",
+                "label": "Reading"
+              }
+            },
+            {
+              "type": "text",
+              "text": " list."
+            }
+          ]
+        },
+        {
+          "type": "image",
+          "attrs": {
+            "fileId": "p6",
+            "alt": ""
+          }
+        }
+      ]
+    },
+    "p1": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "taskList",
+          "content": [
+            {
+              "type": "taskItem",
+              "attrs": {
+                "checked": false
+              },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Order boards"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "p2": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "p3": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Loose idea"
+            }
+          ]
+        }
+      ]
+    },
+    "p4": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "p12": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    },
+    "p5": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph"
+        }
+      ]
+    }
+  },
+  "files": [
+    {
+      "meta": {
+        "id": "p6",
+        "name": "photo.png",
+        "type": "image/png",
+        "size": 4,
+        "createdAt": 5
+      },
+      "data": {
+        "0": 137,
+        "1": 80,
+        "2": 78,
+        "3": 71
+      }
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "original": "Notes/Plan.md",
+    "app": "your sync app"
+  },
+  {
+    "original": "Plan.md",
+    "app": "Syncthing"
+  },
+  {
+    "original": "Plan.md",
+    "app": "an older sync"
+  },
+  null,
+  null
+]

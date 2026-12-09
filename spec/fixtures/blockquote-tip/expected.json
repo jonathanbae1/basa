@@ -1,0 +1,25 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "callout",
+      "attrs": {
+        "tone": "tip",
+        "kind": "tip",
+        "title": "Remember",
+        "fold": "+"
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Water daily."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

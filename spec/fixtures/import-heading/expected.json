@@ -1,0 +1,47 @@
+{
+  "pages": [
+    {
+      "title": "Short",
+      "icon": null,
+      "kind": "page",
+      "order": 0,
+      "createdAt": 0,
+      "updatedAt": 0,
+      "trashedAt": null,
+      "archivedAt": null,
+      "hideTasks": false,
+      "favorite": false,
+      "dailyDate": null,
+      "lastOpenedAt": null,
+      "tags": [],
+      "properties": {},
+      "extra": {},
+      "database": null,
+      "cover": null,
+      "encrypted": false,
+      "id": "id2",
+      "parentId": null
+    }
+  ],
+  "docs": {
+    "id2": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 1
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "A longer heading"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "files": [],
+  "problems": []
+}

@@ -1,0 +1,281 @@
+{
+  "pages": [
+    {
+      "id": "oracle-1",
+      "path": "Board.canvas",
+      "title": "Board",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-2",
+      "path": "Ideas",
+      "title": "Ideas",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-3",
+      "path": "Ideas/Loose idea.md",
+      "title": "Loose idea",
+      "parent": "oracle-2",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-4",
+      "path": "Notes.md",
+      "title": "Notes",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-5",
+      "path": "Notes/Meeting.md",
+      "title": "Meeting",
+      "parent": "oracle-4",
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-6",
+      "path": "Projects.md",
+      "title": "Projects",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-7",
+      "path": "Projects/Garden.md",
+      "title": "Garden",
+      "parent": "oracle-6",
+      "outgoing": [
+        {
+          "targetId": "oracle-9",
+          "context": "Back to Welcome."
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-8",
+          "contexts": [
+            "An orchard beside Garden."
+          ]
+        },
+        {
+          "sourceId": "oracle-9",
+          "contexts": [
+            "See the garden."
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "oracle-8",
+      "path": "Projects/Orchard.md",
+      "title": "Orchard",
+      "parent": "oracle-6",
+      "outgoing": [
+        {
+          "targetId": "oracle-7",
+          "context": "An orchard beside Garden."
+        }
+      ],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-9",
+      "path": "Welcome.md",
+      "title": "Welcome",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-7",
+          "context": "See the garden."
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-7",
+          "contexts": [
+            "Back to Welcome."
+          ]
+        }
+      ],
+      "tags": [
+        "start"
+      ]
+    }
+  ],
+  "tags": [
+    {
+      "tag": "start",
+      "pages": [
+        "oracle-9"
+      ]
+    }
+  ],
+  "graph": {
+    "orphans": {
+      "nodes": [
+        {
+          "id": "oracle-1",
+          "label": "Board",
+          "kind": "page",
+          "pageId": "oracle-1",
+          "degree": 1,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-2",
+          "label": "Ideas",
+          "kind": "page",
+          "pageId": "oracle-2",
+          "degree": 0,
+          "group": "oracle-2"
+        },
+        {
+          "id": "oracle-3",
+          "label": "Loose idea",
+          "kind": "page",
+          "pageId": "oracle-3",
+          "degree": 0,
+          "group": "oracle-2"
+        },
+        {
+          "id": "oracle-4",
+          "label": "Notes",
+          "kind": "page",
+          "pageId": "oracle-4",
+          "degree": 0,
+          "group": "oracle-4"
+        },
+        {
+          "id": "oracle-5",
+          "label": "Meeting",
+          "kind": "page",
+          "pageId": "oracle-5",
+          "degree": 0,
+          "group": "oracle-4"
+        },
+        {
+          "id": "oracle-6",
+          "label": "Projects",
+          "kind": "page",
+          "pageId": "oracle-6",
+          "degree": 0,
+          "group": "oracle-6"
+        },
+        {
+          "id": "oracle-7",
+          "label": "Garden",
+          "kind": "page",
+          "pageId": "oracle-7",
+          "degree": 3,
+          "group": "oracle-6"
+        },
+        {
+          "id": "oracle-8",
+          "label": "Orchard",
+          "kind": "page",
+          "pageId": "oracle-8",
+          "degree": 1,
+          "group": "oracle-6"
+        },
+        {
+          "id": "oracle-9",
+          "label": "Welcome",
+          "kind": "page",
+          "pageId": "oracle-9",
+          "degree": 1,
+          "group": "oracle-9"
+        }
+      ],
+      "links": [
+        {
+          "source": "oracle-1",
+          "target": "oracle-7",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-7",
+          "target": "oracle-9",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-8",
+          "target": "oracle-7",
+          "kind": "link"
+        }
+      ]
+    },
+    "noOrphans": {
+      "nodes": [
+        {
+          "id": "oracle-1",
+          "label": "Board",
+          "kind": "page",
+          "pageId": "oracle-1",
+          "degree": 1,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-7",
+          "label": "Garden",
+          "kind": "page",
+          "pageId": "oracle-7",
+          "degree": 3,
+          "group": "oracle-6"
+        },
+        {
+          "id": "oracle-8",
+          "label": "Orchard",
+          "kind": "page",
+          "pageId": "oracle-8",
+          "degree": 1,
+          "group": "oracle-6"
+        },
+        {
+          "id": "oracle-9",
+          "label": "Welcome",
+          "kind": "page",
+          "pageId": "oracle-9",
+          "degree": 1,
+          "group": "oracle-9"
+        }
+      ],
+      "links": [
+        {
+          "source": "oracle-1",
+          "target": "oracle-7",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-7",
+          "target": "oracle-9",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-8",
+          "target": "oracle-7",
+          "kind": "link"
+        }
+      ]
+    }
+  },
+  "search": {},
+  "problems": [],
+  "unreadable": []
+}

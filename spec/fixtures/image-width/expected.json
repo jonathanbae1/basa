@@ -1,0 +1,14 @@
+{
+  "type": "doc",
+  "content": [
+    {
+      "type": "image",
+      "attrs": {
+        "fileId": null,
+        "src": "cat.png",
+        "alt": "A cat",
+        "width": 320
+      }
+    }
+  ]
+}

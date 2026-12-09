@@ -1,0 +1,56 @@
+[
+  {
+    "path": "Board.canvas",
+    "title": "Board",
+    "parent": null,
+    "kind": "canvas"
+  },
+  {
+    "path": "Ideas",
+    "title": "Ideas",
+    "parent": null,
+    "kind": "page"
+  },
+  {
+    "path": "Ideas/Loose idea.md",
+    "title": "Loose idea",
+    "parent": "Ideas",
+    "kind": "page"
+  },
+  {
+    "path": "Notes.md",
+    "title": "Notes",
+    "parent": null,
+    "kind": "page"
+  },
+  {
+    "path": "Notes/Meeting.md",
+    "title": "Meeting",
+    "parent": "Notes.md",
+    "kind": "page"
+  },
+  {
+    "path": "Projects.md",
+    "title": "Projects",
+    "parent": null,
+    "kind": "page"
+  },
+  {
+    "path": "Projects/Garden.md",
+    "title": "Garden",
+    "parent": "Projects.md",
+    "kind": "page"
+  },
+  {
+    "path": "Projects/Orchard.md",
+    "title": "Orchard",
+    "parent": "Projects.md",
+    "kind": "page"
+  },
+  {
+    "path": "Welcome.md",
+    "title": "Welcome",
+    "parent": null,
+    "kind": "page"
+  }
+]

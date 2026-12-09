@@ -1,0 +1,226 @@
+{
+ "youtube save \"https://youtu.be/dQw4w9WgXcQ\"": {
+  "doc": "image[src=\"https://youtu.be/dQw4w9WgXcQ\",alt=\"\"]",
+  "selection": "NodeSelection:0-1"
+ },
+ "youtube save \"https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5\"": {
+  "doc": "image[src=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5\",alt=\"\"]",
+  "selection": "NodeSelection:0-1"
+ },
+ "youtube save \"https://example.com/video\"": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "youtube save \"\"": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "youtube save \"  https://youtu.be/dQw4w9WgXcQ  \"": {
+  "doc": "image[src=\"https://youtu.be/dQw4w9WgXcQ\",alt=\"\"]",
+  "selection": "NodeSelection:0-1"
+ },
+ "youtube save \"dQw4w9WgXcQ\"": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "math save \"x^2\"": {
+  "doc": "blockMath[latex=\"x^2\"]",
+  "selection": "NodeSelection:0-1"
+ },
+ "math cancel": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "inlineMath save \"y\"": {
+  "doc": "paragraph{inlineMath[latex=\"y\"]}",
+  "selection": "TextSelection:2-2"
+ },
+ "inlineMath cancel": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "math save \"\"": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "inlineMath save \"  \"": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "linkedView pick null": {
+  "doc": "paragraph{pageLink[id=\"DB1\",label=\"Tracker\",embed=true] \" \"}",
+  "selection": "TextSelection:3-3"
+ },
+ "linkedView pick \"v1\"": {
+  "doc": "paragraph{pageLink[id=\"DB1\",label=\"Tracker\",anchor=\"view=v1\",embed=true] \" \"}",
+  "selection": "TextSelection:3-3"
+ },
+ "linkedView pick \"a b\"": {
+  "doc": "paragraph{pageLink[id=\"DB1\",label=\"Tracker\",anchor=\"view=a b\",embed=true] \" \"}",
+  "selection": "TextSelection:3-3"
+ },
+ "database done=true": {
+  "before": "paragraph{pageLink[id=\"DB9\",label=\"Untitled\"] \" \"}",
+  "after": "paragraph{pageLink[id=\"DB9\",label=\"Untitled\"] \" \"}",
+  "selection": "TextSelection:3-3"
+ },
+ "database done=false": {
+  "before": "paragraph{pageLink[id=\"DB9\",label=\"Untitled\"] \" \"}",
+  "after": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "inlineDatabase done=true": {
+  "before": "paragraph{pageLink[id=\"DB9\",label=\"Untitled\",embed=true] \" \"}",
+  "after": "paragraph{pageLink[id=\"DB9\",label=\"Untitled\",embed=true] \" \"}",
+  "selection": "TextSelection:3-3"
+ },
+ "inlineDatabase done=false": {
+  "before": "paragraph{pageLink[id=\"DB9\",label=\"Untitled\",embed=true] \" \"}",
+  "after": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "database createChild null": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1"
+ },
+ "highlight selection": {
+  "doc": "paragraph{\"hello\"*}",
+  "selection": "TextSelection:1-6"
+ },
+ "highlight caret": {
+  "doc": "paragraph{\"hello\"}",
+  "selection": "TextSelection:3-3",
+  "storedMarks": [
+   {
+    "type": "highlight",
+    "attrs": {
+     "color": null
+    }
+   }
+  ]
+ },
+ "highlight caret end": {
+  "doc": "paragraph{\"hello\"}",
+  "selection": "TextSelection:6-6",
+  "storedMarks": [
+   {
+    "type": "highlight",
+    "attrs": {
+     "color": null
+    }
+   }
+  ]
+ },
+ "h2 with range 2..6 over \"/xyz\"": {
+  "doc": "heading[level=2]{\"a\"}",
+  "selection": "TextSelection:2-2"
+ },
+ "divider with range 2..6": {
+  "doc": "paragraph{\"a\"} horizontalRule paragraph",
+  "selection": "TextSelection:5-5"
+ },
+ "date with range 2..6": {
+  "doc": "paragraph{\"a@\"}",
+  "selection": "TextSelection:3-3"
+ },
+ "table with range 2..6": {
+  "doc": "paragraph{\"a\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph} tableHeader[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph} tableCell[colspan=1,rowspan=1]{paragraph}}}",
+  "selection": "TextSelection:7-7"
+ },
+ "image none": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1",
+  "host": [
+   {
+    "call": "pickFiles",
+    "args": [
+     "image/*",
+     true
+    ]
+   }
+  ]
+ },
+ "image two": {
+  "doc": "image[fileId=\"attachments/one.png\",alt=\"one\"] fileAttachment[fileId=\"attachments/two.pdf\",name=\"two.pdf\",size=1] paragraph",
+  "selection": "TextSelection:3-3",
+  "host": [
+   {
+    "call": "pickFiles",
+    "args": [
+     "image/*",
+     true
+    ]
+   }
+  ]
+ },
+ "image refused": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1",
+  "host": [
+   {
+    "call": "pickFiles",
+    "args": [
+     "image/*",
+     true
+    ]
+   },
+   {
+    "call": "toast",
+    "args": [
+     "No space",
+     {
+      "tone": "error"
+     }
+    ]
+   }
+  ]
+ },
+ "file none": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1",
+  "host": [
+   {
+    "call": "pickFiles",
+    "args": [
+     "",
+     true
+    ]
+   }
+  ]
+ },
+ "file two": {
+  "doc": "image[fileId=\"attachments/one.png\",alt=\"one\"] fileAttachment[fileId=\"attachments/two.pdf\",name=\"two.pdf\",size=1] paragraph",
+  "selection": "TextSelection:3-3",
+  "host": [
+   {
+    "call": "pickFiles",
+    "args": [
+     "",
+     true
+    ]
+   }
+  ]
+ },
+ "file refused": {
+  "doc": "paragraph",
+  "selection": "TextSelection:1-1",
+  "host": [
+   {
+    "call": "pickFiles",
+    "args": [
+     "",
+     true
+    ]
+   },
+   {
+    "call": "toast",
+    "args": [
+     "No space",
+     {
+      "tone": "error"
+     }
+    ]
+   }
+  ]
+ }
+}

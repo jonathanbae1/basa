@@ -1,0 +1,32 @@
+{
+ "note": "stays TypeScript (HTML parser); golden for the TS test",
+ "audioSource": {
+  "<audio src=\"./song.mp3\"></audio>": "./song.mp3",
+  "<audio src=\"./song.mp3\"/>": "./song.mp3",
+  "<audio controls src=\"a.m4a\"></audio>": "a.m4a",
+  "<audio controls src=\"a.m4a\" preload=\"none\"></audio>": "a.m4a",
+  "<AUDIO SRC=\"a.m4a\"></AUDIO>": "a.m4a",
+  "<audio src='a.m4a'></audio>": "a.m4a",
+  "<audio src=a.m4a></audio>": "a.m4a",
+  "<audio src=\"a.m4a\"></audio>\n": "a.m4a",
+  " <audio src=\"a.m4a\"></audio> ": "a.m4a",
+  "<audio src=\"a.m4a\"></audio><p>other</p>": null,
+  "<p>x</p><audio src=\"a.m4a\"></audio>": null,
+  "<audio src=\"a.m4a\"></audio><audio src=\"b.m4a\"></audio>": null,
+  "<audio></audio>": null,
+  "<audio src=\"\"></audio>": "",
+  "<audio src=\"a.m4a\"><source src=\"b.m4a\"></audio>": "a.m4a",
+  "<audio><source src=\"b.m4a\"></audio>": null,
+  "<video src=\"a.mp4\"></video>": null,
+  "<audio src=\"a b.m4a\"></audio>": "a b.m4a",
+  "<audio src=\"https://example.com/a.mp3\"></audio>": "https://example.com/a.mp3",
+  "<audio src=\"a.m4a\">fallback</audio>": "a.m4a",
+  "<audio src=\"a.m4a\" ></audio >": "a.m4a",
+  "<audio data-src=\"x\" src=\"a.m4a\"></audio>": "a.m4a",
+  "<audio src=\"a.m4a\" src=\"b.m4a\"></audio>": "a.m4a",
+  "<audio src=\"a&amp;b.m4a\"></audio>": "a&b.m4a",
+  "<audio src=\"a.m4a\">": "a.m4a",
+  "text": null,
+  "": null
+ }
+}

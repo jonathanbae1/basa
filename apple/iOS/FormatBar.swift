@@ -1,0 +1,236 @@
+import SwiftUI
+import UIKit
+
+// New in Basa: the formatting bar above the iPhone's keyboard. It is the page web view's input
+// accessory (`EditorWKWebView.keyboardBar`), so it rises and falls with the keyboard. The editor reports what the caret
+// is in with `formatState` and runs each button's `format` (spec/BRIDGE.md, `editor/src/touch/formatBar.ts`); the host
+// turns the reports on with `formatBar` after every load of the editor. While the page's title or another field has the
+// keyboard, only the button that hides it shows.
+
+/// What the caret is in, as the editor last reported it.
+@MainActor
+final class FormatBarModel: ObservableObject {
+    @Published private(set) var focused = false
+    @Published private(set) var marks: Set<String> = []
+    @Published private(set) var href: String?
+    @Published private(set) var block = "other"
+    @Published private(set) var canIndent = false
+    @Published private(set) var canOutdent = false
+    @Published private(set) var canUndo = false
+    @Published private(set) var canRedo = false
+
+    func update(_ body: [String: Any]) {
+        focused = body["focused"] as? Bool ?? false
+        marks = Set((body["marks"] as? [String: Bool] ?? [:]).filter(\.value).keys)
+        href = body["href"] as? String
+        block = body["block"] as? String ?? "other"
+        canIndent = body["canIndent"] as? Bool ?? false
+        canOutdent = body["canOutdent"] as? Bool ?? false
+        canUndo = body["canUndo"] as? Bool ?? false
+        canRedo = body["canRedo"] as? Bool ?? false
+    }
+
+    /// For the probe.
+    var probeObject: [String: Any] {
+        ["focused": focused, "marks": marks.sorted(), "href": href ?? NSNull(), "block": block, "canIndent": canIndent,
+         "canOutdent": canOutdent, "canUndo": canUndo, "canRedo": canRedo]
+    }
+}
+
+final class FormatBarFeature: BridgeFeature {
+    unowned let host: PageHost
+    let model = FormatBarModel()
+    private let bar: UIHostingController<FormatBarView>
+
+    init(host: PageHost) {
+        self.host = host
+        bar = UIHostingController(rootView: FormatBarView(model: model, root: nil, run: { _, _ in }, editLink: {}))
+        bar.view.backgroundColor = .clear
+        bar.view.frame = CGRect(x: 0, y: 0, width: 0, height: 60)
+        bar.view.autoresizingMask = [.flexibleWidth]
+        bar.sizingOptions = []
+        bar.rootView = FormatBarView(
+            model: model, root: host.store.vaultRoot,
+            run: { [weak self] action, fields in self?.send(action, fields) },
+            editLink: { [weak self] in self?.editLink() }
+        )
+        // a new web view (the session restarted) gets the bar again
+        host.session.onWire.append { [weak self] controller in
+            (controller.webView as? EditorWKWebView)?.keyboardBar = self?.bar.view
+        }
+    }
+
+    func register(with router: BridgeRouter) {
+        router.register("formatState") { [weak self] body in
+            self?.model.update(body)
+            return nil
+        }
+    }
+
+    var messagesOnLoad: [HostMessage] { [.raw(["type": "formatBar", "enabled": true])] }
+
+    /// Sends `format`; the task's value is the editor's `ok`.
+    @discardableResult
+    private func send(_ action: String, _ fields: [String: Any] = [:]) -> Task<Bool, Never> {
+        let message = fields.merging(["type": "format", "action": action]) { $1 }
+        return Task {
+            let reply = try? await host.session.send(.raw(message)) as? [String: Any]
+            return reply?["ok"] as? Bool ?? false
+        }
+    }
+
+    /// The link of the picked words, or of the link at the caret: an address to apply, or nothing to remove it. With
+    /// nothing picked and no link at the caret, the address goes in as its own text.
+    private func editLink() {
+        guard let presenter = topController() else { return }
+        let current = model.href
+        let alert = UIAlertController(title: current == nil ? "Add Link" : "Edit Link", message: nil, preferredStyle: .alert)
+        alert.addTextField { field in
+            field.text = current
+            field.placeholder = "Address or path"
+            field.keyboardType = .URL
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+            field.clearButtonMode = .whileEditing
+            field.accessibilityIdentifier = "format.link.field"
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        if current != nil {
+            alert.addAction(UIAlertAction(title: "Remove Link", style: .destructive) { [weak self] _ in
+                self?.send("link", ["href": ""])
+            })
+        }
+        alert.addAction(UIAlertAction(title: current == nil ? "Add" : "Save", style: .default) { [weak self, weak alert] _ in
+            let text = alert?.textFields?.first?.text ?? ""
+            guard let self, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+            Task {
+                guard await self.send("link", ["href": text]).value == false, let presenter = self.topController() else { return }
+                let refused = UIAlertController(
+                    title: "Not a Link", message: "“\(text)” is not a web address, an email address or a path.",
+                    preferredStyle: .alert
+                )
+                refused.addAction(UIAlertAction(title: "OK", style: .default))
+                presenter.present(refused, animated: true)
+            }
+        })
+        presenter.present(alert, animated: true)
+    }
+
+    private func topController() -> UIViewController? {
+        var top = host.session.controller.webView.window?.rootViewController
+        while let presented = top?.presentedViewController { top = presented }
+        return top
+    }
+}
+
+/// The bar itself: one row that scrolls sideways, and the button that hides the keyboard at its end.
+struct FormatBarView: View {
+    @ObservedObject var model: FormatBarModel
+    /// The vault, whose accent the bar takes as the rest of the app does.
+    let root: URL?
+    /// Sends `format` with an action and its fields.
+    let run: (_ action: String, _ fields: [String: Any]) -> Void
+    let editLink: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if model.focused {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        tool("Insert Block", "plus", action: "insert", enabled: model.block != "codeBlock")
+                        blockMenu
+                        tool("Bold", "bold", action: "bold", active: model.marks.contains("bold"))
+                        tool("Italic", "italic", action: "italic", active: model.marks.contains("italic"))
+                        tool("Strikethrough", "strikethrough", action: "strike", active: model.marks.contains("strike"))
+                        tool("Code", "chevron.left.forwardslash.chevron.right", action: "code", active: model.marks.contains("code"))
+                        button("Link", "link", active: model.marks.contains("link"), action: editLink)
+                        button("To-do", "checklist", active: model.block == "taskList", enabled: model.block != "other") {
+                            run("turnInto", ["target": ["kind": model.block == "taskList" ? "paragraph" : "taskList"]])
+                        }
+                        tool("Link to Page", "doc.text", action: "pageLink", enabled: model.block != "codeBlock")
+                        tool("Outdent", "decrease.indent", action: "outdent", enabled: model.canOutdent)
+                        tool("Indent", "increase.indent", action: "indent", enabled: model.canIndent)
+                        tool("Undo", "arrow.uturn.backward", action: "undo", enabled: model.canUndo)
+                        tool("Redo", "arrow.uturn.forward", action: "redo", enabled: model.canRedo)
+                    }
+                    .padding(.horizontal, 6)
+                }
+                .scrollIndicators(.hidden)
+                .frame(height: 48)
+                .glassEffect(.regular, in: .capsule)
+            } else {
+                Spacer()
+            }
+            button("Hide Keyboard", "keyboard.chevron.compact.down") { run("blur", [:]) }
+                .frame(width: 48, height: 48)
+                .glassEffect(.regular, in: .circle)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .vaultAccent(root: root)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("format.bar")
+    }
+
+    private var blockMenu: some View {
+        Menu {
+            Section("Turn Into") {
+                turnItem("Text", "text.alignleft", ["kind": "paragraph"], is: "paragraph")
+                turnItem("Heading 1", "1.square", ["kind": "heading", "level": 1], is: "heading1")
+                turnItem("Heading 2", "2.square", ["kind": "heading", "level": 2], is: "heading2")
+                turnItem("Heading 3", "3.square", ["kind": "heading", "level": 3], is: "heading3")
+                turnItem("Bulleted List", "list.bullet", ["kind": "bulletList"], is: "bulletList")
+                turnItem("Numbered List", "list.number", ["kind": "orderedList"], is: "orderedList")
+                turnItem("To-do List", "checklist", ["kind": "taskList"], is: "taskList")
+                turnItem("Toggle List", "chevron.right.square", ["kind": "toggle"], is: "toggle")
+                turnItem("Quote", "text.quote", ["kind": "blockquote"], is: "blockquote")
+                turnItem("Code", "curlybraces", ["kind": "codeBlock"], is: "codeBlock")
+            }
+            .disabled(model.block == "other")
+            Section("Style") {
+                Toggle(isOn: Binding(get: { model.marks.contains("underline") }, set: { _ in run("underline", [:]) })) {
+                    Label("Underline", systemImage: "underline")
+                }
+                Toggle(isOn: Binding(get: { model.marks.contains("highlight") }, set: { _ in run("highlight", [:]) })) {
+                    Label("Highlight", systemImage: "highlighter")
+                }
+            }
+        } label: {
+            Image(systemName: "textformat")
+                .foregroundStyle(.primary)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .accessibilityLabel("Block Type")
+        .accessibilityIdentifier("format.Block Type")
+    }
+
+    private func turnItem(_ title: String, _ symbol: String, _ target: [String: Any], is kind: String) -> some View {
+        Button {
+            run("turnInto", ["target": target])
+        } label: {
+            Label(title, systemImage: model.block == kind ? "checkmark" : symbol)
+        }
+    }
+
+    private func tool(_ label: String, _ symbol: String, action: String, active: Bool = false, enabled: Bool = true) -> some View {
+        button(label, symbol, active: active, enabled: enabled) { run(action, [:]) }
+    }
+
+    private func button(
+        _ label: String, _ symbol: String, active: Bool = false, enabled: Bool = true, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .fontWeight(active ? .bold : .regular)
+                .frame(width: 44, height: 44)
+                .background(active ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(.clear), in: .circle)
+                .contentShape(.rect)
+        }
+        .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .accessibilityIdentifier("format.\(label)")
+    }
+}

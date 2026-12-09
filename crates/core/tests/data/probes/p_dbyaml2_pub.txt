@@ -1,0 +1,74 @@
+        text: ["id", "name", "type", "options", "display", "max", "description", "dateFormat"]
+      number: ["id", "name", "type", "options", "display", "max", "description", "dateFormat", "numberFormat", "currency", "decimals"]
+      select: ["id", "name", "type", "options", "display", "max", "description", "dateFormat"]
+ multiSelect: ["id", "name", "type", "options", "display", "max", "description", "dateFormat"]
+        date: ["id", "name", "type", "options", "display", "max", "description", "dateFormat"]
+    checkbox: ["id", "name", "type", "options", "display", "max", "description", "dateFormat"]
+         url: ["id", "name", "type", "options", "display", "max", "description", "dateFormat"]
+    relation: ["id", "name", "type", "options", "display", "max", "description", "dateFormat", "relation"]
+     formula: ["id", "name", "type", "options", "formula", "display", "max", "description", "dateFormat", "result", "numberFormat", "currency", "decimals"]
+     created: ["id", "name", "type", "options", "display", "max", "description", "dateFormat"]
+      edited: ["id", "name", "type", "options", "display", "max", "description", "dateFormat"]
+      rollup: ["id", "name", "type", "options", "display", "max", "description", "dateFormat", "rollup", "numberFormat", "currency", "decimals"]
+      button: ["id", "name", "type", "options", "display", "max", "description", "dateFormat", "button"]
+## views
+    table: ["id", "name", "type", "filters", "sorts", "groupBy", "dateProp", "hidden", "widths", "filterMode", "properties", "wrap", "pageIcons", "frozen", "groupOrder", "groupHidden", "calcs", "chart", "endProp", "zoom", "subItems", "subGroupBy"]
+    board: ["id", "name", "type", "filters", "sorts", "groupBy", "dateProp", "hidden", "widths", "filterMode", "properties", "wrap", "pageIcons", "frozen", "groupOrder", "groupHidden", "calcs", "chart", "endProp", "zoom", "subItems", "subGroupBy"]
+ calendar: ["id", "name", "type", "filters", "sorts", "groupBy", "dateProp", "hidden", "widths", "filterMode", "properties", "wrap", "pageIcons", "frozen", "groupOrder", "groupHidden", "calcs", "chart", "endProp", "zoom", "subItems", "subGroupBy"]
+     list: ["id", "name", "type", "filters", "sorts", "groupBy", "dateProp", "hidden", "widths", "filterMode", "properties", "wrap", "pageIcons", "frozen", "groupOrder", "groupHidden", "calcs", "chart", "endProp", "zoom", "subItems", "subGroupBy"]
+  gallery: ["id", "name", "type", "filters", "sorts", "groupBy", "dateProp", "hidden", "widths", "filterMode", "properties", "wrap", "pageIcons", "frozen", "groupOrder", "groupHidden", "calcs", "chart", "endProp", "zoom", "subItems", "subGroupBy"]
+    chart: ["id", "name", "type", "filters", "sorts", "groupBy", "dateProp", "hidden", "widths", "filterMode", "properties", "wrap", "pageIcons", "frozen", "groupOrder", "groupHidden", "calcs", "chart", "endProp", "zoom", "subItems", "subGroupBy"]
+ timeline: ["id", "name", "type", "filters", "sorts", "groupBy", "dateProp", "hidden", "widths", "filterMode", "properties", "wrap", "pageIcons", "frozen", "groupOrder", "groupHidden", "calcs", "chart", "endProp", "zoom", "subItems", "subGroupBy"]
+    bogus: ["id", "name", "type", "filters", "sorts", "groupBy", "dateProp", "hidden", "widths", "filterMode", "properties", "wrap", "pageIcons", "frozen", "groupOrder", "groupHidden", "calcs", "chart", "endProp", "zoom", "subItems", "subGroupBy"]
+## view field variants
+filterMode and: {"id":"v","name":"V","type":"table","filterMode":"and"}
+filterMode or: {"id":"v","name":"V","type":"table","filterMode":"or"}
+filterMode weird: {"id":"v","name":"V","type":"table","filterMode":"xor"}
+frozen 0: {"id":"v","name":"V","type":"table","frozen":0}
+frozen 3: {"id":"v","name":"V","type":"table","frozen":3}
+properties empty: {"id":"v","name":"V","type":"table","properties":[]}
+groupOrder empty: {"id":"v","name":"V","type":"table","groupOrder":[]}
+zoom day: {"id":"v","name":"V","type":"table","zoom":"day"}
+zoom weird: {"id":"v","name":"V","type":"table","zoom":"decade"}
+subItems weird: {"id":"v","name":"V","type":"table","subItems":"weird"}
+subItems flat: {"id":"v","name":"V","type":"table","subItems":"flat"}
+calcs weird fn: {"id":"v","name":"V","type":"table","calcs":{"a":"bogus"}}
+chart kind weird: {"id":"v","name":"V","type":"table","chart":{"kind":"pie","x":"s","y":{"function":"countAll"}}}
+chart sort weird: {"id":"v","name":"V","type":"table","chart":{"kind":"bar","x":"s","y":{"function":"countAll"},"sort":"zzz"}}
+hidden dup: {"id":"v","name":"V","type":"table","hidden":["a","a"]}
+widths float: {"id":"v","name":"V","type":"table","widths":{"a":1.5,"b":100}}
+widths nan-ish: {"id":"v","name":"V","type":"table","widths":{"a":1e+21}}
+## prop field variants
+max 0 on number: {"id":"p","name":"P","type":"number"}
+max 0 on formula: {"id":"p","name":"P","type":"formula"}
+max 0 on text: {"id":"p","name":"P","type":"text"}
+max 5 on number: {"id":"p","name":"P","type":"number"}
+max 5 on formula: {"id":"p","name":"P","type":"formula"}
+max 5 on text: {"id":"p","name":"P","type":"text"}
+max 2.5 on number: {"id":"p","name":"P","type":"number"}
+max 2.5 on formula: {"id":"p","name":"P","type":"formula"}
+max 2.5 on text: {"id":"p","name":"P","type":"text"}
+max neg on number: {"id":"p","name":"P","type":"number"}
+max neg on formula: {"id":"p","name":"P","type":"formula"}
+max neg on text: {"id":"p","name":"P","type":"text"}
+decimals 0 on number: {"id":"p","name":"P","type":"number","decimals":0}
+decimals 0 on formula: {"id":"p","name":"P","type":"formula","decimals":0}
+decimals 0 on text: {"id":"p","name":"P","type":"text"}
+decimals 7 on number: {"id":"p","name":"P","type":"number","decimals":7}
+decimals 7 on formula: {"id":"p","name":"P","type":"formula","decimals":7}
+decimals 7 on text: {"id":"p","name":"P","type":"text"}
+numberFormat number on number: {"id":"p","name":"P","type":"number","numberFormat":"number"}
+numberFormat number on formula: {"id":"p","name":"P","type":"formula","numberFormat":"number"}
+numberFormat number on text: {"id":"p","name":"P","type":"text"}
+numberFormat weird on number: {"id":"p","name":"P","type":"number","numberFormat":"weird"}
+numberFormat weird on formula: {"id":"p","name":"P","type":"formula","numberFormat":"weird"}
+numberFormat weird on text: {"id":"p","name":"P","type":"text"}
+display weird on number: {"id":"p","name":"P","type":"number"}
+display weird on formula: {"id":"p","name":"P","type":"formula"}
+display weird on text: {"id":"p","name":"P","type":"text"}
+result weird on number: {"id":"p","name":"P","type":"number"}
+result weird on formula: {"id":"p","name":"P","type":"formula","result":"weird"}
+result weird on text: {"id":"p","name":"P","type":"text"}
+currency lower on number: {"id":"p","name":"P","type":"number","currency":"usd"}
+currency lower on formula: {"id":"p","name":"P","type":"formula","currency":"usd"}
+currency lower on text: {"id":"p","name":"P","type":"text"}

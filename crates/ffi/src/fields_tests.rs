@@ -1,0 +1,581 @@
+//! `page.setIcon`, `page.setCover`, `page.setFavorite` and `task.setChecked` through `execute` on
+//! real vault folders, and the list reads `tags`, `pages_with_tag`, `tasks` and `favorites`.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use basa_vault::session::OpenOptions;
+use serde_json::{Value, json};
+
+use super::*;
+
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+struct Folder {
+    root: PathBuf,
+}
+
+impl Folder {
+    fn new(files: &[(&str, &str)]) -> Folder {
+        let root = std::env::temp_dir().join(format!(
+            "basa-fields-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        for (name, text) in files {
+            let path = root.join("vault").join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+        fs::create_dir_all(root.join("vault")).unwrap();
+        Folder { root }
+    }
+
+    fn vault(&self) -> PathBuf {
+        self.root.join("vault")
+    }
+
+    /// A fresh scan of the folder, as the next launch sees it.
+    fn open(&self) -> Arc<VaultHandle> {
+        let state = self
+            .root
+            .join(format!("state-{}", NEXT.fetch_add(1, Ordering::Relaxed)));
+        VaultHandle::open_with(
+            self.vault().to_str().unwrap(),
+            OpenOptions {
+                state_root: Some(state),
+            },
+        )
+        .unwrap()
+    }
+
+    fn read(&self, name: &str) -> String {
+        fs::read_to_string(self.vault().join(name)).unwrap()
+    }
+
+    fn copy_to(&self, other: &Path) {
+        fn walk(from: &Path, to: &Path) {
+            fs::create_dir_all(to).unwrap();
+            for entry in fs::read_dir(from).unwrap() {
+                let entry = entry.unwrap();
+                let dest = to.join(entry.file_name());
+                if entry.file_type().unwrap().is_dir() {
+                    walk(&entry.path(), &dest);
+                } else {
+                    fs::copy(entry.path(), dest).unwrap();
+                }
+            }
+        }
+        walk(&self.vault(), &other.join("vault"));
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+fn page(id: &str, extra: &str, body: &str) -> String {
+    format!("---\nid: \"{id}\"\n{extra}---\n{body}")
+}
+
+fn run(handle: &VaultHandle, commands: Value) -> Value {
+    run_with(handle, commands, json!({}))
+}
+
+fn run_with(handle: &VaultHandle, commands: Value, bases: Value) -> Value {
+    let request =
+        json!({"type": "execute", "commandId": "t", "commands": commands, "bases": bases});
+    serde_json::from_str(&handle.execute(request.to_string())).unwrap()
+}
+
+fn star(id: &str, index: Option<usize>) -> Value {
+    match index {
+        Some(index) => {
+            json!({"type": "page.setFavorite", "id": id, "favorite": true, "index": index})
+        }
+        None => json!({"type": "page.setFavorite", "id": id, "favorite": true}),
+    }
+}
+
+fn favorite_ids(handle: &VaultHandle) -> Vec<String> {
+    handle.favorites().into_iter().map(|p| p.id).collect()
+}
+
+fn ok(result: &Value) {
+    assert_eq!(result["ok"], json!(true), "{result}");
+}
+
+// ---------------------------------------------------------------- icon and cover
+
+#[test]
+fn icon_and_cover_change_exactly_their_own_frontmatter_line() {
+    let before = page("pa", "status: draft # keep\n", "# Heading\n\nbody  \n");
+    let folder = Folder::new(&[("A.md", &before)]);
+    let handle = folder.open();
+    let set = |kind: &str, value: Value| {
+        let mut command = json!({"type": kind, "id": "pa", "now": 1});
+        command[if kind == "page.setIcon" {
+            "icon"
+        } else {
+            "cover"
+        }] = value;
+        command
+    };
+
+    let result = run(&handle, json!([set("page.setIcon", json!("🌱"))]));
+    ok(&result);
+    assert_eq!(result["writePaths"], json!(["A.md"]));
+    let with_icon = folder.read("A.md");
+    assert_eq!(
+        with_icon,
+        page(
+            "pa",
+            "status: draft # keep\nicon: 🌱\n",
+            "# Heading\n\nbody  \n"
+        )
+    );
+    assert_eq!(handle.page_tree()[0].icon.as_deref(), Some("🌱"));
+
+    ok(&run(
+        &handle,
+        json!([set("page.setCover", json!("gradient-4"))]),
+    ));
+    assert_eq!(
+        folder.read("A.md"),
+        page(
+            "pa",
+            "status: draft # keep\nicon: 🌱\ncover: gradient-4\n",
+            "# Heading\n\nbody  \n"
+        )
+    );
+
+    ok(&run(
+        &handle,
+        json!([
+            set("page.setIcon", Value::Null),
+            set("page.setCover", Value::Null)
+        ]),
+    ));
+    assert_eq!(folder.read("A.md"), before);
+    assert_eq!(handle.page_tree()[0].icon, None);
+
+    // a refusal stops the batch and says which command
+    let result = run(
+        &handle,
+        json!([
+            set("page.setIcon", json!("🌱")),
+            set("page.setCover", json!("https://x.test/a.png")),
+            set("page.setIcon", Value::Null)
+        ]),
+    );
+    assert_eq!(result["ok"], json!(false));
+    assert_eq!(result["failedIndex"], json!(1));
+    assert_eq!(
+        folder.read("A.md"),
+        page(
+            "pa",
+            "status: draft # keep\nicon: 🌱\n",
+            "# Heading\n\nbody  \n"
+        )
+    );
+}
+
+// ---------------------------------------------------------------- favorites
+
+fn three_pages() -> Folder {
+    Folder::new(&[
+        ("A.md", &page("pa", "", "a\n")),
+        ("B.md", &page("pb", "", "b\n")),
+        ("C.md", &page("pc", "", "c\n")),
+    ])
+}
+
+#[test]
+fn starring_three_pages_and_moving_one_to_the_front_orders_the_favorites_after_a_rescan() {
+    let folder = three_pages();
+    let handle = folder.open();
+    assert!(handle.favorites().is_empty());
+    for id in ["pa", "pb", "pc"] {
+        ok(&run(&handle, json!([star(id, None)])));
+    }
+    assert_eq!(favorite_ids(&handle), ["pa", "pb", "pc"]);
+    assert_eq!(folder.read("A.md"), page("pa", "favorite: \"i\"\n", "a\n"));
+
+    // pc to the front: between(None, "i") and no other file changes
+    let before_b = folder.read("B.md");
+    let result = run(&handle, json!([star("pc", Some(0))]));
+    ok(&result);
+    assert_eq!(result["writePaths"], json!(["C.md"]));
+    assert_eq!(folder.read("B.md"), before_b);
+    assert_eq!(favorite_ids(&handle), ["pc", "pa", "pb"]);
+    assert_eq!(folder.read("C.md"), page("pc", "favorite: \"h\"\n", "c\n"));
+
+    // a rescan reads the same order from the files
+    let reopened = folder.open();
+    assert_eq!(favorite_ids(&reopened), ["pc", "pa", "pb"]);
+    let first = &reopened.favorites()[0];
+    assert_eq!((first.title.as_str(), first.path.len()), ("C", 0));
+
+    // between two favorites
+    ok(&run(&reopened, json!([star("pa", Some(2))])));
+    assert_eq!(favorite_ids(&folder.open()), ["pc", "pb", "pa"]);
+}
+
+#[test]
+fn unstarring_removes_the_key_and_the_flag() {
+    let folder = three_pages();
+    let handle = folder.open();
+    for id in ["pa", "pb"] {
+        ok(&run(&handle, json!([star(id, None)])));
+    }
+    ok(&run(
+        &handle,
+        json!([{"type": "page.setFavorite", "id": "pa", "favorite": false}]),
+    ));
+    assert_eq!(folder.read("A.md"), page("pa", "", "a\n"));
+    assert_eq!(favorite_ids(&handle), ["pb"]);
+    assert_eq!(favorite_ids(&folder.open()), ["pb"]);
+    let mirror: Value = serde_json::from_str(&handle.mirror_json()).unwrap();
+    let flags: Vec<(&str, bool)> = mirror
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["id"].as_str().unwrap(), p["favorite"].as_bool().unwrap()))
+        .collect();
+    assert_eq!(flags, [("pa", false), ("pb", true), ("pc", false)]);
+    // unstarring a page that is not starred writes nothing
+    let result = run(
+        &handle,
+        json!([{"type": "page.setFavorite", "id": "pc", "favorite": false}]),
+    );
+    ok(&result);
+    assert_eq!(result["writePaths"], json!([]));
+}
+
+#[test]
+fn two_devices_that_starred_different_pages_keep_both_and_a_tie_breaks_by_id() {
+    let base = three_pages();
+    let device_two = std::env::temp_dir().join(format!(
+        "basa-fields-dev2-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    base.copy_to(&device_two);
+    let two = Folder { root: device_two };
+
+    // each device starred one page while nothing was starred: both keys are "i"
+    ok(&run(&base.open(), json!([star("pa", None)])));
+    ok(&run(&two.open(), json!([star("pb", None)])));
+    // sync: each side's changed file reaches the other (the other side did not touch it)
+    fs::copy(base.vault().join("A.md"), two.vault().join("A.md")).unwrap();
+    fs::copy(two.vault().join("B.md"), base.vault().join("B.md")).unwrap();
+    for folder in [&base, &two] {
+        let handle = folder.open();
+        assert_eq!(favorite_ids(&handle), ["pa", "pb"], "equal keys sort by id");
+    }
+
+    // the next placement that sits between the tie renumbers it
+    let handle = two.open();
+    let result = run(&handle, json!([star("pc", Some(1))]));
+    ok(&result);
+    assert_eq!(favorite_ids(&handle), ["pa", "pc", "pb"]);
+    assert_eq!(favorite_ids(&two.open()), ["pa", "pc", "pb"]);
+    // the tie renumbers all three: every favorite's key changes from the tied "i"
+    let mut written: Vec<Value> = result["writePaths"].as_array().unwrap().clone();
+    written.sort_by_key(|v| v.as_str().unwrap().to_owned());
+    assert_eq!(written, [json!("A.md"), json!("B.md"), json!("C.md")]);
+    let keys = basa_core::order_key::spread(3);
+    assert_eq!(
+        two.read("A.md"),
+        page("pa", &format!("favorite: \"{}\"\n", keys[0]), "a\n")
+    );
+    assert_eq!(
+        two.read("C.md"),
+        page("pc", &format!("favorite: \"{}\"\n", keys[1]), "c\n")
+    );
+    assert_eq!(
+        two.read("B.md"),
+        page("pb", &format!("favorite: \"{}\"\n", keys[2]), "b\n")
+    );
+    let _ = fs::remove_dir_all(&base.root);
+}
+
+#[test]
+fn a_star_built_on_an_older_revision_merges_with_a_body_edit_made_since() {
+    let folder = Folder::new(&[("A.md", &page("pa", "", "a\n"))]);
+    let handle = folder.open();
+    let read = handle.read_page("pa".into()).unwrap();
+    // another device's edit reaches the file after the editor read it
+    fs::write(
+        folder.vault().join("A.md"),
+        page("pa", "", "a, edited elsewhere\n"),
+    )
+    .unwrap();
+    let result = run_with(
+        &handle,
+        json!([star("pa", None)]),
+        json!({"pa": read.revision}),
+    );
+    ok(&result);
+    assert_eq!(
+        folder.read("A.md"),
+        page("pa", "favorite: \"i\"\n", "a, edited elsewhere\n")
+    );
+}
+
+#[test]
+fn a_star_merges_with_an_icon_set_on_the_same_page_since_the_editor_read_it() {
+    let folder = Folder::new(&[("A.md", &page("pa", "", "a\n"))]);
+    let handle = folder.open();
+    let read = handle.read_page("pa".into()).unwrap();
+    ok(&run(
+        &handle,
+        json!([{"type": "page.setIcon", "id": "pa", "icon": "🌱", "now": 1}]),
+    ));
+    let result = run_with(
+        &handle,
+        json!([star("pa", None)]),
+        json!({"pa": read.revision}),
+    );
+    ok(&result);
+    assert_eq!(
+        folder.read("A.md"),
+        page("pa", "icon: 🌱\nfavorite: \"i\"\n", "a\n")
+    );
+}
+
+#[test]
+fn a_star_that_would_renumber_an_unwritable_favorite_is_refused_and_writes_nothing() {
+    let folder = Folder::new(&[
+        ("A.md", &page("pa", "favorite: \"i\"\n", "a\n")),
+        ("B.md", &page("pb", "favorite: \"i\"\n", "b\n")),
+        ("C.md", &page("pc", "", "c\n")),
+    ]);
+    let handle = folder.open();
+    // pb's frontmatter becomes unreadable after the scan
+    fs::write(folder.vault().join("B.md"), "---\n: [\n---\nb\n").unwrap();
+    let before = (folder.read("A.md"), folder.read("C.md"));
+    let result = run(&handle, json!([star("pc", Some(1))]));
+    assert_eq!(result["ok"], json!(false), "{result}");
+    assert_eq!((folder.read("A.md"), folder.read("C.md")), before);
+}
+
+#[test]
+fn an_invalid_favorite_value_is_not_a_favorite() {
+    let folder = Folder::new(&[
+        ("A.md", &page("pa", "favorite: true\n", "a\n")),
+        ("B.md", &page("pb", "favorite: \"Bad0\"\n", "b\n")),
+        ("C.md", &page("pc", "favorite: \"k\"\n", "c\n")),
+    ]);
+    assert_eq!(favorite_ids(&folder.open()), ["pc"]);
+}
+
+// ---------------------------------------------------------------- tasks
+
+const TASKS: &str =
+    "# List\n\n* [ ] one *em*   \n* [x] two\n  more\n\t* [ ] nested\n\ntext **b**   \n";
+
+#[test]
+fn checking_a_task_flips_one_checkbox_byte_and_nothing_else() {
+    let folder = Folder::new(&[("A.md", &page("pa", "", TASKS))]);
+    let handle = folder.open();
+    let before = folder.read("A.md");
+    let check = |index: usize, checked: bool| json!({"type": "task.setChecked", "pageId": "pa", "index": index, "checked": checked, "now": 1});
+
+    ok(&run(&handle, json!([check(0, true)])));
+    let after = folder.read("A.md");
+    let differing: Vec<usize> = (0..before.len())
+        .filter(|i| before.as_bytes()[*i] != after.as_bytes()[*i])
+        .collect();
+    assert_eq!(after.len(), before.len());
+    assert_eq!(differing, [before.find("[ ] one").unwrap() + 1]);
+    assert_eq!(after.replace("[x] one", "[ ] one"), before);
+
+    ok(&run(&handle, json!([check(1, false), check(2, true)])));
+    assert_eq!(
+        folder.read("A.md"),
+        before
+            .replace("[ ] one", "[x] one")
+            .replace("[x] two", "[ ] two")
+            .replace("[ ] nested", "[x] nested")
+    );
+
+    // already in the asked state: nothing is written
+    let result = run(&handle, json!([check(2, true)]));
+    ok(&result);
+    assert_eq!(result["writePaths"], json!([]));
+
+    // no such task: refused, nothing changes
+    let kept = folder.read("A.md");
+    let result = run(&handle, json!([check(3, true)]));
+    assert_eq!(result["ok"], json!(false));
+    assert_eq!(result["failedIndex"], json!(0));
+    assert!(
+        result["error"].as_str().unwrap().contains("no task 3"),
+        "{result}"
+    );
+    assert_eq!(folder.read("A.md"), kept);
+
+    // the list read follows the file
+    let listed: Vec<(u32, bool)> = handle
+        .tasks()
+        .iter()
+        .map(|t| (t.index, t.checked))
+        .collect();
+    assert_eq!(listed, [(0, true), (1, false), (2, true)]);
+}
+
+#[test]
+fn task_dates_are_separate_and_checking_preserves_the_marker() {
+    let folder = Folder::new(&[(
+        "A.md",
+        &page("pa", "", "- [ ] Call Meta 📅 2026-11-20\n- [ ] Undated\n"),
+    )]);
+    let handle = folder.open();
+    let rows: Vec<_> = handle
+        .tasks()
+        .into_iter()
+        .map(|t| (t.text, t.due))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("Call Meta".to_string(), Some("2026-11-20".to_string())),
+            ("Undated".to_string(), None),
+        ]
+    );
+    let before = folder.read("A.md");
+    ok(&run(
+        &handle,
+        json!([{"type": "task.setChecked", "pageId": "pa", "index": 0, "checked": true, "now": 1}]),
+    ));
+    assert_eq!(
+        folder.read("A.md"),
+        before.replace("[ ] Call Meta", "[x] Call Meta")
+    );
+    assert!(folder.read("A.md").contains("📅 2026-11-20"));
+}
+
+#[test]
+fn tasks_come_page_by_page_in_document_order_with_the_page_title_and_icon() {
+    let folder = Folder::new(&[
+        (
+            "B.md",
+            &page("pb", "icon: \"📌\"\n", "- [ ] b one\n- [x] b two\n"),
+        ),
+        (
+            "A.md",
+            &page(
+                "pa",
+                "",
+                "intro\n\n- [x] a one\n\n```\n- [ ] not a task\n```\n\n- [ ] a two\n",
+            ),
+        ),
+        ("C.md", &page("pc", "", "no tasks here\n")),
+    ]);
+    let handle = folder.open();
+    let rows: Vec<(String, Option<String>, u32, String, bool)> = handle
+        .tasks()
+        .into_iter()
+        .map(|t| (t.page_title, t.page_icon, t.index, t.text, t.checked))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("A".to_string(), None, 0, "a one".to_string(), true),
+            ("A".to_string(), None, 1, "a two".to_string(), false),
+            (
+                "B".to_string(),
+                Some("📌".to_string()),
+                0,
+                "b one".to_string(),
+                false
+            ),
+            (
+                "B".to_string(),
+                Some("📌".to_string()),
+                1,
+                "b two".to_string(),
+                true
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_task_lists_its_own_tags_then_its_pages() {
+    let folder = Folder::new(&[(
+        "A.md",
+        &page(
+            "pa",
+            "tags: [client]\n",
+            "- [ ] Ship #work #Client\n- [ ] plain\n",
+        ),
+    )]);
+    let handle = folder.open();
+    let rows: Vec<(String, Vec<String>)> = handle
+        .tasks()
+        .into_iter()
+        .map(|t| (t.text, t.tags))
+        .collect();
+    // the `#tags` of a task never reach its sibling: only the `tags:` property is the page's part
+    assert_eq!(
+        rows,
+        [
+            (
+                "Ship #work #Client".to_string(),
+                vec!["work".to_string(), "Client".to_string()]
+            ),
+            ("plain".to_string(), vec!["client".to_string()]),
+        ]
+    );
+}
+
+// ---------------------------------------------------------------- tags
+
+#[test]
+fn tags_count_pages_as_list_tags_does_and_a_tag_view_includes_subtags() {
+    let folder = Folder::new(&[
+        ("A.md", &page("pa", "tags: [Work, home]\n", "text\n")),
+        ("B.md", &page("pb", "", "an inline #work tag\n")),
+        ("C.md", &page("pc", "tags: [work/garden]\n", "text\n")),
+        (".trash/Gone.md", &page("pg", "tags: [work]\n", "text\n")),
+    ]);
+    let handle = folder.open();
+    let tags: Vec<(String, u32)> = handle
+        .tags()
+        .into_iter()
+        .map(|t| (t.name, t.count))
+        .collect();
+    assert_eq!(
+        tags,
+        [
+            ("home".to_string(), 1),
+            ("Work".to_string(), 2),
+            ("work/garden".to_string(), 1)
+        ]
+    );
+    // the same count the agent door reports: core's collect_tags over the same index
+    let core = basa_core::tags::collect_tags(&lock(&handle.shared.vault).index().state);
+    assert_eq!(
+        core.iter()
+            .map(|t| (t.tag.clone(), t.pages.len() as u32))
+            .collect::<Vec<_>>(),
+        tags
+    );
+
+    let mut tagged: Vec<String> = handle
+        .pages_with_tag("work".into())
+        .into_iter()
+        .map(|p| p.id)
+        .collect();
+    tagged.sort();
+    assert_eq!(tagged, ["pa", "pb", "pc"]);
+    assert!(handle.pages_with_tag("garden".into()).is_empty());
+    let one = &handle.pages_with_tag("Work/Garden".into())[0];
+    assert_eq!((one.id.as_str(), one.title.as_str()), ("pc", "C"));
+}

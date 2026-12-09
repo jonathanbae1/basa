@@ -1,0 +1,15 @@
+{
+  "files": [
+    {
+      "path": "Top.md",
+      "content": "# Top\n\n![x](attachments/photo.png)\n"
+    },
+    {
+      "path": "Top/Child.md",
+      "content": "# Child\n\n![x](../attachments/photo.png)\n"
+    }
+  ],
+  "attachments": {
+    "f": "attachments/photo.png"
+  }
+}

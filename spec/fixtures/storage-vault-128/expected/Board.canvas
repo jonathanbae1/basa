@@ -1,0 +1,29 @@
+{
+	"nodes": [
+		{
+			"id": "a",
+			"x": 0,
+			"y": 0,
+			"width": 200,
+			"height": 80,
+			"text": "hello",
+			"type": "text"
+		},
+		{
+			"id": "b",
+			"x": 300,
+			"y": 0,
+			"width": 200,
+			"height": 80,
+			"type": "file",
+			"file": ".trash/Projects/Garden.md"
+		}
+	],
+	"edges": [
+		{
+			"id": "e",
+			"fromNode": "a",
+			"toNode": "b"
+		}
+	]
+}

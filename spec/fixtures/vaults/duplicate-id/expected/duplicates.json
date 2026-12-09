@@ -1,0 +1,14 @@
+{
+  "id": "shared-id",
+  "mtimes": {
+    "Original.md": "2026-01-01T00:00:00Z",
+    "Copy.md": "2026-02-01T00:00:00Z",
+    "Normal.md": "2026-01-01T00:00:00Z"
+  },
+  "keeps_id": "Original.md",
+  "receives_new_id": "Copy.md",
+  "new_id": "generated",
+  "unique_ids": {
+    "Normal.md": "unique-id"
+  }
+}

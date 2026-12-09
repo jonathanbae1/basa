@@ -1,0 +1,13 @@
+0 options multiSelect: value=["id1","id2","id3","id4","id5","id6","id7","id8","id9","id10","id11","id12"] colors=["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red", "gray", "brown", "orange"]
+0 options select: value="id1" colors=["gray"]
+3 options multiSelect: value=["id1","id2","id3","id4","id5","id6","id7","id8","id9","id10","id11","id12"] colors=["yellow", "green", "blue", "purple", "pink", "red", "gray", "brown", "orange", "yellow", "green", "blue"]
+3 options select: value="id1" colors=["yellow"]
+select 1 option: ["brown"] prop options after=1
+select "  " => null
+select "" => null
+select " a " => "a"
+select "A" => "a"
+select "a" => "a"
+date "2026-01-02 /2026-01-05" => "2026-01-02/2026-01-05"
+date "2026-01-02\t/\t2026-01-05" => "2026-01-02/2026-01-05"
+date "2026-01-02\u{a0}/\u{a0}2026-01-05" => "2026-01-02/2026-01-05"

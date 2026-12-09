@@ -1,0 +1,90 @@
+## find_key
+exact: find_key("title") = Some("title")
+exact first key: find_key("Title") = Some("Title")
+ci only: find_key("title") = Some("TITLE")
+ci two, first wins?: find_key("title") = Some("TITLE")
+ci two reversed: find_key("title") = Some("Title")
+absent: find_key("title") = None
+unicode ci: find_key("école") = Some("ÉCOLE")
+unicode ci rev: find_key("ÉCOLE") = Some("école")
+ascii-only ci?: find_key("ǆ") = Some("ǅ")
+sharp s: find_key("straße") = None
+empty name: find_key("") = Some("")
+empty name absent: find_key("") = None
+trim?: find_key("title") = None
+kelvin: find_key("k") = Some("K")
+turkish i: find_key("i") = None
+final sigma: find_key("οδος") = Some("ΟΔΟΣ")
+## read_tags
+list: 2 items ["a", "b"]
+list spaces: 2 items ["a", "b"]
+list hash: 2 items ["a", "b/c"]
+list dup: 2 items ["a", "A"]
+string: 1 items ["a"]
+string comma: 3 items ["a", "b", "c"]
+string space: 3 items ["a", "b", "c"]
+string hash space: 2 items ["a", "b"]
+string comma+space: 3 items ["a", "b", "c"]
+string empty: 0 items []
+string spaces: 0 items []
+string hash only: 0 items []
+hash map: 0 items []
+null: 0 items []
+number: 0 items []
+bool: 0 items []
+list non-strings: 1 items ["a"]
+list nested: 0 items []
+list empty strings: 1 items ["a"]
+list with comma: 1 items ["c"]
+list with space: 0 items []
+slash tags: 4 items ["a/b", "/a", "a/", "a//b"]
+unicode: 3 items ["한글", "é", "Å"]
+upper: 2 items ["Tag", "TAG"]
+hash in middle: 0 items []
+double hash: 0 items []
+hash space: 0 items []
+dash underscore: 4 items ["a-b", "a_b", "-a", "_a"]
+numbers: 1 items ["1/2"]
+punct: 0 items []
+emoji: 0 items []
+long: 0 items []
+count: 1200 items first=Some("t0") last=Some("t1199")
+string with #tags: 2 items ["a", "b"]
+newline string: 2 items ["a", "b"]
+tab string: 2 items ["a", "b"]
+## normalize_tag
+normalize_tag("a") = Some("a")
+normalize_tag("#a") = Some("a")
+normalize_tag(" a ") = Some("a")
+normalize_tag("A") = Some("A")
+normalize_tag("a b") = None
+normalize_tag("a,b") = None
+normalize_tag("") = None
+normalize_tag("#") = None
+normalize_tag("##a") = None
+normalize_tag("a/b") = Some("a/b")
+normalize_tag("a//b") = Some("a//b")
+normalize_tag("/a") = Some("/a")
+normalize_tag("a/") = Some("a/")
+normalize_tag("#/a") = Some("/a")
+normalize_tag("#a/") = Some("a/")
+normalize_tag("a#") = None
+normalize_tag("한글") = Some("한글")
+normalize_tag("É") = Some("É")
+normalize_tag("a\tb") = None
+normalize_tag("a\nb") = None
+normalize_tag("\u{a0}a") = Some("a")
+normalize_tag("a-b") = Some("a-b")
+normalize_tag("1") = None
+normalize_tag("12/3") = Some("12/3")
+normalize_tag("a.b") = None
+normalize_tag("#a b") = None
+normalize_tag("\u{200b}a") = None
+normalize_tag("a\u{200b}") = None
+normalize_tag("ǅ") = Some("ǅ")
+normalize_tag("İ") = Some("İ")
+normalize_tag("ß") = Some("ß")
+normalize_tag("A/B/C") = Some("A/B/C")
+normalize_tag("#A") = Some("A")
+normalize_tag("a/ b") = None
+normalize_tag("a /b") = None

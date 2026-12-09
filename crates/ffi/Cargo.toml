@@ -1,0 +1,34 @@
+[package]
+name = "basa-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "basa_ffi"
+crate-type = ["lib", "staticlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+# Only the binding generator needs the uniffi CLI; the library itself stays free of it.
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+basa-core.workspace = true
+basa-vault.workspace = true
+basa-sync.workspace = true
+serde_json.workspace = true
+uniffi = "0.32"
+
+[dev-dependencies]
+sha2.workspace = true
+# the test-only fault hook of `basa_vault::batch`, to leave a batch half applied as a killed process does
+basa-vault = { workspace = true, features = ["fault-injection"] }

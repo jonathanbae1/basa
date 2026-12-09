@@ -1,0 +1,1484 @@
+{
+  "calls": {
+    "apply.append_evidence": {
+      "args": {
+        "base_revision": "<revision>",
+        "content": "Status update 2026-12-06: Applied, source Gmail message 19f3a1.",
+        "on_conflict": "reject",
+        "page": "Opportunities/Fictional Company 01.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "append_to_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true,
+            "noop": false
+          },
+          "outcome": "applied",
+          "reason": null,
+          "shape": {
+            "object": {
+              "base": "string",
+              "cleared": {
+                "array": null
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "noop": "boolean",
+              "outcome": "string",
+              "path": "string",
+              "results": {
+                "array": {
+                  "object": {
+                    "block_id": "null"
+                  }
+                }
+              },
+              "revision": "string",
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "apply.row_history": {
+      "args": {
+        "page": "Opportunities/Fictional Company 01.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "page_history",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true
+          },
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "id": "string",
+              "id_persisted": "boolean",
+              "kind": "string",
+              "path": "string",
+              "title": "string",
+              "versions": {
+                "array": {
+                  "object": {
+                    "kind": "string",
+                    "revision": "string",
+                    "source": "string",
+                    "t_ms": "integer",
+                    "time": "string",
+                    "writer": "string"
+                  }
+                }
+              }
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "apply.update_row": {
+      "args": {
+        "base_revision": "<revision>",
+        "on_conflict": "reject",
+        "properties": {
+          "Applied Date": "2026-12-06",
+          "Evidence Link": "https://example.com/mail/1",
+          "Evidence Status": "Verified",
+          "Next Action": "Wait for a reply",
+          "Next Action Date": "2026-12-13",
+          "Pipeline Temperature": "Hot",
+          "Stage Detail": "Application sent",
+          "Status": "Applied"
+        },
+        "row": "Opportunities/Fictional Company 01.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "update_row",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true,
+            "noop": false
+          },
+          "outcome": "applied",
+          "reason": null,
+          "shape": {
+            "object": {
+              "base": "string",
+              "cleared": {
+                "array": null
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "noop": "boolean",
+              "outcome": "string",
+              "path": "string",
+              "properties": {
+                "object": {
+                  "Applied Date": "string",
+                  "Company": "string",
+                  "Company Tier": "string",
+                  "Compensation Signal": "string",
+                  "Date Found": "string",
+                  "Estimated Salary Range": "string",
+                  "Europe Access Path": "string",
+                  "Evidence Link": "string",
+                  "Evidence Status": "string",
+                  "Fit Score": "integer",
+                  "Follow-up Due": "string",
+                  "Geography Fit": "string",
+                  "Job Post Date": "string",
+                  "Last Updated": "string",
+                  "Location": "string",
+                  "Next Action": "string",
+                  "Next Action Date": "string",
+                  "Notes": "string",
+                  "Pipeline Temperature": "string",
+                  "Portfolio Angle": "string",
+                  "Posting URL": "string",
+                  "Priority": "string",
+                  "Rejection Analysis": "string",
+                  "Related Materials": "string",
+                  "Resume Angle": "string",
+                  "Risks": "string",
+                  "Role": "string",
+                  "Role Family": "string",
+                  "Source": "string",
+                  "Stage Detail": "string",
+                  "Status": "string",
+                  "Target Market": "string",
+                  "Visa / Relocation Support": "string",
+                  "Work Mode": "string"
+                }
+              },
+              "revision": "string",
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "apply.update_row_stale": {
+      "args": {
+        "base_revision": "<revision>",
+        "on_conflict": "reject",
+        "properties": {
+          "Status": "Interview"
+        },
+        "row": "Opportunities/Fictional Company 01.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "update_row",
+      "variants": [
+        {
+          "code": "conflict",
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true,
+            "noop": false
+          },
+          "outcome": "rejected",
+          "reason": "conflict",
+          "shape": {
+            "object": {
+              "base": "string",
+              "cleared": {
+                "array": null
+              },
+              "code": "string",
+              "detail": {
+                "object": {
+                  "reason": "string",
+                  "regions": {
+                    "array": {
+                      "object": {
+                        "base": {
+                          "array": "integer"
+                        },
+                        "ours": {
+                          "array": "integer"
+                        },
+                        "theirs": {
+                          "array": "integer"
+                        },
+                        "unit": "string"
+                      }
+                    }
+                  },
+                  "why": "string"
+                }
+              },
+              "hint": "string",
+              "id": "string",
+              "id_persisted": "boolean",
+              "message": "string",
+              "noop": "boolean",
+              "outcome": "string",
+              "path": "string",
+              "revision": "string",
+              "title": "string"
+            }
+          },
+          "why": "regions"
+        }
+      ]
+    },
+    "create.row": {
+      "args": {
+        "content": "Status update 2026-12-06: row created from receipt.",
+        "parent": "Opportunities.md",
+        "properties": {
+          "Applied Date": "2026-12-06",
+          "Company Tier": "Tier 1",
+          "Posting URL": "https://example.com/jobs/agent",
+          "Priority": "High",
+          "Role": "Platform engineer",
+          "Role Family": "Engineering",
+          "Source": "Gmail",
+          "Status": "Applied"
+        },
+        "title": "Agent Example Co"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "create_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true,
+            "noop": false
+          },
+          "outcome": "applied",
+          "reason": null,
+          "shape": {
+            "object": {
+              "base": "null",
+              "cleared": {
+                "array": null
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "noop": "boolean",
+              "outcome": "string",
+              "path": "string",
+              "results": {
+                "array": null
+              },
+              "revision": "string",
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "create.row_read_back": {
+      "args": {
+        "page": "Opportunities/Agent Example Co.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "read_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "current": true,
+            "id_persisted": true
+          },
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "class": "string",
+              "conflict_copies": {
+                "array": null
+              },
+              "content": "string",
+              "current": "boolean",
+              "daily_date": "null",
+              "extra": {
+                "object": {}
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "kind": "string",
+              "parent": {
+                "object": {
+                  "id": "string",
+                  "id_persisted": "boolean",
+                  "kind": "string",
+                  "path": "string",
+                  "title": "string"
+                }
+              },
+              "path": "string",
+              "properties": {
+                "object": {
+                  "Applied Date": "string",
+                  "Company": "null",
+                  "Company Tier": "string",
+                  "Compensation Signal": "null",
+                  "Date Found": "null",
+                  "Estimated Salary Range": "null",
+                  "Europe Access Path": "null",
+                  "Evidence Link": "null",
+                  "Evidence Status": "null",
+                  "Fit Score": "null",
+                  "Follow-up Due": "null",
+                  "Geography Fit": "null",
+                  "Job Post Date": "null",
+                  "Last Updated": "null",
+                  "Location": "null",
+                  "Next Action": "null",
+                  "Next Action Date": "null",
+                  "Notes": "null",
+                  "Pipeline Temperature": "null",
+                  "Portfolio Angle": "null",
+                  "Posting URL": "string",
+                  "Priority": "string",
+                  "Rejection Analysis": "null",
+                  "Related Materials": "null",
+                  "Resume Angle": "null",
+                  "Risks": "null",
+                  "Role": "string",
+                  "Role Family": "string",
+                  "Source": "string",
+                  "Stage Detail": "null",
+                  "Status": "string",
+                  "Target Market": "null",
+                  "Visa / Relocation Support": "null",
+                  "Work Mode": "null"
+                }
+              },
+              "read_only": "null",
+              "revision": "string",
+              "tags": {
+                "array": null
+              },
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "create.unknown_option": {
+      "args": {
+        "parent": "Opportunities.md",
+        "properties": {
+          "Status": "Phoned"
+        },
+        "title": "Agent Unknown Option"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "create_page",
+      "variants": [
+        {
+          "code": "invalid",
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "noop": false
+          },
+          "outcome": "rejected",
+          "reason": "unknown_option",
+          "shape": {
+            "object": {
+              "base": "null",
+              "cleared": {
+                "array": null
+              },
+              "code": "string",
+              "detail": {
+                "object": {
+                  "name": "string",
+                  "options": {
+                    "array": "string"
+                  },
+                  "reason": "string",
+                  "type": "string",
+                  "value": "string"
+                }
+              },
+              "hint": "string",
+              "message": "string",
+              "noop": "boolean",
+              "outcome": "string",
+              "path": "string",
+              "revision": "null"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "dashboard.add_attachment": {
+      "args": {
+        "content": "<!doctype html><title>Dashboard</title><body><h1>141 applications</h1></body>",
+        "name": "application-dashboard-2026-12-06-0900.html"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "add_attachment",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {},
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "name": "string",
+              "path": "string",
+              "revision": "string",
+              "size": "integer"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "dashboard.edit_page_one_revision": {
+      "args": {
+        "base_revision": "<revision>",
+        "on_conflict": "reject",
+        "ops": [
+          {
+            "markdown": "[application-dashboard-2026-12-06-0900.html](attachments/application-dashboard-2026-12-06-0900.html)",
+            "op": "insert_after",
+            "target": {
+              "heading_path": [
+                "Job Applications",
+                "Dashboard"
+              ]
+            }
+          },
+          {
+            "markdown": "Previous snapshot · 1 December 2026, 18:29 KST: [application-dashboard-2026-12-01-1829.html](attachments/application-dashboard-2026-12-01-1829.html)",
+            "op": "replace",
+            "target": {
+              "heading_path": [
+                "Job Applications",
+                "Dashboard"
+              ],
+              "index": 0
+            }
+          },
+          {
+            "markdown": "<219 bytes of text>",
+            "op": "replace",
+            "target": {
+              "heading_path": [
+                "Job Applications",
+                "Dashboard"
+              ],
+              "index": 1
+            }
+          },
+          {
+            "op": "delete",
+            "target": {
+              "heading_path": [
+                "Job Applications",
+                "Dashboard"
+              ],
+              "index": 2
+            }
+          }
+        ],
+        "page": "Job Applications.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "edit_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true,
+            "noop": false
+          },
+          "outcome": "applied",
+          "reason": null,
+          "shape": {
+            "object": {
+              "base": "string",
+              "cleared": {
+                "array": null
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "noop": "boolean",
+              "outcome": "string",
+              "path": "string",
+              "results": {
+                "array": {
+                  "object": {
+                    "block_id": "null"
+                  }
+                }
+              },
+              "revision": "string",
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "dashboard.edit_page_stale_reject": {
+      "args": {
+        "base_revision": "<revision>",
+        "on_conflict": "reject",
+        "ops": [
+          {
+            "markdown": "Overlapping text.",
+            "op": "replace",
+            "target": {
+              "heading_path": [
+                "Job Applications",
+                "Dashboard"
+              ],
+              "index": 1
+            }
+          }
+        ],
+        "page": "Job Applications.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "edit_page",
+      "variants": [
+        {
+          "code": "conflict",
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true,
+            "noop": false
+          },
+          "outcome": "rejected",
+          "reason": "conflict",
+          "shape": {
+            "object": {
+              "base": "string",
+              "cleared": {
+                "array": null
+              },
+              "code": "string",
+              "detail": {
+                "object": {
+                  "reason": "string",
+                  "regions": {
+                    "array": {
+                      "object": {
+                        "base": {
+                          "array": "integer"
+                        },
+                        "ours": {
+                          "array": "integer"
+                        },
+                        "theirs": {
+                          "array": "integer"
+                        },
+                        "unit": "string"
+                      }
+                    }
+                  },
+                  "why": "string"
+                }
+              },
+              "hint": "string",
+              "id": "string",
+              "id_persisted": "boolean",
+              "message": "string",
+              "noop": "boolean",
+              "outcome": "string",
+              "path": "string",
+              "revision": "string",
+              "title": "string"
+            }
+          },
+          "why": "regions"
+        }
+      ]
+    },
+    "dashboard.read_blocks": {
+      "args": {
+        "format": "blocks",
+        "page": "Job Applications.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "read_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "current": true,
+            "id_persisted": true
+          },
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "blocks": {
+                "array": {
+                  "object": {
+                    "address": {
+                      "object": {
+                        "heading_path": {
+                          "array": "string"
+                        },
+                        "index": "integer"
+                      }
+                    },
+                    "block_id": "null",
+                    "grouped": "boolean",
+                    "index": "integer",
+                    "markdown": "string",
+                    "range": {
+                      "array": "integer"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "class": "string",
+              "conflict_copies": {
+                "array": null
+              },
+              "current": "boolean",
+              "daily_date": "null",
+              "extra": {
+                "object": {}
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "kind": "string",
+              "parent": "null",
+              "path": "string",
+              "properties": {
+                "object": {}
+              },
+              "read_only": "null",
+              "revision": "string",
+              "tags": {
+                "array": null
+              },
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "find.by_posting_url": {
+      "args": {
+        "database": "Opportunities.md",
+        "filter": [
+          {
+            "op": "is",
+            "property": "Posting URL",
+            "value": "https://example.com/jobs/1"
+          }
+        ]
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "list_rows",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {},
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "database": {
+                "object": {
+                  "id": "string",
+                  "id_persisted": "boolean",
+                  "kind": "string",
+                  "path": "string",
+                  "title": "string"
+                }
+              },
+              "properties": {
+                "array": {
+                  "object": {
+                    "computed": "boolean",
+                    "id": "string",
+                    "name": "string",
+                    "option_details": {
+                      "array": {
+                        "object": {
+                          "color": "string",
+                          "id": "string",
+                          "name": "string"
+                        }
+                      }
+                    },
+                    "options": {
+                      "array": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "rows": {
+                "array": {
+                  "object": {
+                    "id": "string",
+                    "id_persisted": "boolean",
+                    "kind": "string",
+                    "path": "string",
+                    "title": "string",
+                    "values": {
+                      "object": {
+                        "Applied Date": "string",
+                        "Company": "string",
+                        "Company Tier": "string",
+                        "Compensation Signal": "string",
+                        "Date Found": "string",
+                        "Estimated Salary Range": "string",
+                        "Europe Access Path": "string",
+                        "Evidence Link": "string",
+                        "Evidence Status": "string",
+                        "Fit Score": "integer",
+                        "Follow-up Due": "string",
+                        "Geography Fit": "string",
+                        "Job Post Date": "string",
+                        "Last Updated": "string",
+                        "Location": "string",
+                        "Next Action": "string",
+                        "Next Action Date": "string",
+                        "Notes": "string",
+                        "Pipeline Temperature": "string",
+                        "Portfolio Angle": "string",
+                        "Posting URL": "string",
+                        "Priority": "string",
+                        "Rejection Analysis": "string",
+                        "Related Materials": "string",
+                        "Resume Angle": "string",
+                        "Risks": "string",
+                        "Role": "string",
+                        "Role Family": "string",
+                        "Source": "string",
+                        "Stage Detail": "string",
+                        "Status": "string",
+                        "Target Market": "string",
+                        "Visa / Relocation Support": "string",
+                        "Work Mode": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "total": "integer"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "find.by_role": {
+      "args": {
+        "database": "Opportunities.md",
+        "filter": [
+          {
+            "op": "is",
+            "property": "Role",
+            "value": "Example role 01"
+          }
+        ]
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "list_rows",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {},
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "database": {
+                "object": {
+                  "id": "string",
+                  "id_persisted": "boolean",
+                  "kind": "string",
+                  "path": "string",
+                  "title": "string"
+                }
+              },
+              "properties": {
+                "array": {
+                  "object": {
+                    "computed": "boolean",
+                    "id": "string",
+                    "name": "string",
+                    "option_details": {
+                      "array": {
+                        "object": {
+                          "color": "string",
+                          "id": "string",
+                          "name": "string"
+                        }
+                      }
+                    },
+                    "options": {
+                      "array": "string"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "rows": {
+                "array": {
+                  "object": {
+                    "id": "string",
+                    "id_persisted": "boolean",
+                    "kind": "string",
+                    "path": "string",
+                    "title": "string",
+                    "values": {
+                      "object": {
+                        "Applied Date": "string",
+                        "Company": "string",
+                        "Company Tier": "string",
+                        "Compensation Signal": "string",
+                        "Date Found": "string",
+                        "Estimated Salary Range": "string",
+                        "Europe Access Path": "string",
+                        "Evidence Link": "string",
+                        "Evidence Status": "string",
+                        "Fit Score": "integer",
+                        "Follow-up Due": "string",
+                        "Geography Fit": "string",
+                        "Job Post Date": "string",
+                        "Last Updated": "string",
+                        "Location": "string",
+                        "Next Action": "string",
+                        "Next Action Date": "string",
+                        "Notes": "string",
+                        "Pipeline Temperature": "string",
+                        "Portfolio Angle": "string",
+                        "Posting URL": "string",
+                        "Priority": "string",
+                        "Rejection Analysis": "string",
+                        "Related Materials": "string",
+                        "Resume Angle": "string",
+                        "Risks": "string",
+                        "Role": "string",
+                        "Role Family": "string",
+                        "Source": "string",
+                        "Stage Detail": "string",
+                        "Status": "string",
+                        "Target Market": "string",
+                        "Visa / Relocation Support": "string",
+                        "Work Mode": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "total": "integer"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "get.row": {
+      "args": {
+        "page": "Opportunities/Fictional Company 01.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "read_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "current": true,
+            "id_persisted": true
+          },
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "class": "string",
+              "conflict_copies": {
+                "array": null
+              },
+              "content": "string",
+              "current": "boolean",
+              "daily_date": "null",
+              "extra": {
+                "object": {}
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "kind": "string",
+              "parent": {
+                "object": {
+                  "id": "string",
+                  "id_persisted": "boolean",
+                  "kind": "string",
+                  "path": "string",
+                  "title": "string"
+                }
+              },
+              "path": "string",
+              "properties": {
+                "object": {
+                  "Applied Date": "string",
+                  "Company": "string",
+                  "Company Tier": "string",
+                  "Compensation Signal": "string",
+                  "Date Found": "string",
+                  "Estimated Salary Range": "string",
+                  "Europe Access Path": "string",
+                  "Evidence Link": "string",
+                  "Evidence Status": "string",
+                  "Fit Score": "integer",
+                  "Follow-up Due": "string",
+                  "Geography Fit": "string",
+                  "Job Post Date": "string",
+                  "Last Updated": "string",
+                  "Location": "string",
+                  "Next Action": "string",
+                  "Next Action Date": "string",
+                  "Notes": "string",
+                  "Pipeline Temperature": "string",
+                  "Portfolio Angle": "string",
+                  "Posting URL": "string",
+                  "Priority": "string",
+                  "Rejection Analysis": "string",
+                  "Related Materials": "string",
+                  "Resume Angle": "string",
+                  "Risks": "string",
+                  "Role": "string",
+                  "Role Family": "string",
+                  "Source": "string",
+                  "Stage Detail": "string",
+                  "Status": "string",
+                  "Target Market": "string",
+                  "Visa / Relocation Support": "string",
+                  "Work Mode": "string"
+                }
+              },
+              "read_only": "null",
+              "revision": "string",
+              "tags": {
+                "array": null
+              },
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "http.bad_json": {
+      "args": "<not json>",
+      "signals": {
+        "http": {
+          "status": 400
+        }
+      },
+      "tool": "read_page",
+      "variants": [
+        {
+          "code": "invalid",
+          "doors": [
+            "http"
+          ],
+          "flags": {},
+          "outcome": null,
+          "reason": "bad_json",
+          "shape": {
+            "object": {
+              "code": "string",
+              "detail": {
+                "object": {
+                  "reason": "string"
+                }
+              },
+              "hint": "string",
+              "message": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "http.empty_body_is_no_arguments": {
+      "args": {},
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "list_tags",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {},
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "tags": {
+                "array": null
+              }
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "http.unknown_tool": {
+      "args": {},
+      "signals": {
+        "http": {
+          "status": 404
+        }
+      },
+      "tool": "no_such_tool",
+      "variants": [
+        {
+          "code": "invalid",
+          "doors": [
+            "http"
+          ],
+          "flags": {},
+          "outcome": null,
+          "reason": "bad_argument",
+          "shape": {
+            "object": {
+              "code": "string",
+              "detail": {
+                "object": {
+                  "argument": "string",
+                  "reason": "string"
+                }
+              },
+              "hint": "string",
+              "message": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "toggle.history": {
+      "args": {
+        "page": "Job Applications.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "page_history",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true
+          },
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "id": "string",
+              "id_persisted": "boolean",
+              "kind": "string",
+              "path": "string",
+              "title": "string",
+              "versions": {
+                "array": {
+                  "object": {
+                    "kind": "string",
+                    "revision": "string",
+                    "source": "string",
+                    "t_ms": "integer",
+                    "time": "string",
+                    "writer": "string"
+                  }
+                }
+              }
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "toggle.history_scribe": {
+      "args": {
+        "page": "Job Applications.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "page_history",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true
+          },
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "id": "string",
+              "id_persisted": "boolean",
+              "kind": "string",
+              "path": "string",
+              "title": "string",
+              "versions": {
+                "array": {
+                  "object": {
+                    "kind": "string",
+                    "revision": "string",
+                    "source": "string",
+                    "t_ms": "integer",
+                    "time": "string",
+                    "writer": "string"
+                  }
+                }
+              }
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "toggle.read_blocks": {
+      "args": {
+        "format": "blocks",
+        "page": "Job Applications.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "read_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "current": true,
+            "id_persisted": true
+          },
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "blocks": {
+                "array": {
+                  "object": {
+                    "address": {
+                      "object": {
+                        "heading_path": {
+                          "array": "string"
+                        },
+                        "index": "integer"
+                      }
+                    },
+                    "block_id": "null",
+                    "grouped": "boolean",
+                    "index": "integer",
+                    "markdown": "string",
+                    "range": {
+                      "array": "integer"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "class": "string",
+              "conflict_copies": {
+                "array": null
+              },
+              "current": "boolean",
+              "daily_date": "null",
+              "extra": {
+                "object": {}
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "kind": "string",
+              "parent": "null",
+              "path": "string",
+              "properties": {
+                "object": {}
+              },
+              "read_only": "null",
+              "revision": "string",
+              "tags": {
+                "array": null
+              },
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "toggle.read_blocks_after_open": {
+      "args": {
+        "format": "blocks",
+        "page": "Job Applications.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "read_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "current": true,
+            "id_persisted": true
+          },
+          "outcome": null,
+          "reason": null,
+          "shape": {
+            "object": {
+              "blocks": {
+                "array": {
+                  "object": {
+                    "address": {
+                      "object": {
+                        "heading_path": {
+                          "array": "string"
+                        },
+                        "index": "integer"
+                      }
+                    },
+                    "block_id": "null",
+                    "grouped": "boolean",
+                    "index": "integer",
+                    "markdown": "string",
+                    "range": {
+                      "array": "integer"
+                    },
+                    "type": "string"
+                  }
+                }
+              },
+              "class": "string",
+              "conflict_copies": {
+                "array": null
+              },
+              "current": "boolean",
+              "daily_date": "null",
+              "extra": {
+                "object": {}
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "kind": "string",
+              "parent": "null",
+              "path": "string",
+              "properties": {
+                "object": {}
+              },
+              "read_only": "null",
+              "revision": "string",
+              "tags": {
+                "array": null
+              },
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    },
+    "toggle.replace": {
+      "args": {
+        "base_revision": "<revision>",
+        "on_conflict": "reject",
+        "ops": [
+          {
+            "markdown": "<225 bytes of text>",
+            "op": "replace",
+            "target": {
+              "heading_path": [
+                "Job Applications",
+                "Dashboard"
+              ],
+              "index": 2
+            }
+          }
+        ],
+        "page": "Job Applications.md"
+      },
+      "signals": {
+        "http": {
+          "status": 200
+        }
+      },
+      "tool": "edit_page",
+      "variants": [
+        {
+          "code": null,
+          "doors": [
+            "http"
+          ],
+          "flags": {
+            "id_persisted": true,
+            "noop": false
+          },
+          "outcome": "applied",
+          "reason": null,
+          "shape": {
+            "object": {
+              "base": "string",
+              "cleared": {
+                "array": null
+              },
+              "id": "string",
+              "id_persisted": "boolean",
+              "noop": "boolean",
+              "outcome": "string",
+              "path": "string",
+              "results": {
+                "array": {
+                  "object": {
+                    "block_id": "null"
+                  }
+                }
+              },
+              "revision": "string",
+              "title": "string"
+            }
+          },
+          "why": null
+        }
+      ]
+    }
+  },
+  "format": 1
+}

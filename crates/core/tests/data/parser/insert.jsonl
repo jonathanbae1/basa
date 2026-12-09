@@ -1,0 +1,364 @@
+{"char":"\r","template":"lf","pos":0,"basa":"basa-ERR:mapping values are not allowed in this c"}
+{"char":"\r","template":"lf","pos":1,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":2,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":3,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":4,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":5,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":6,"basa":"basa-CHANGED {\"\\ra\":\"v1\"} lost:a newkey:\"\\ra\""}
+{"char":"\r","template":"lf","pos":7,"basa":"basa-CHANGED {\"a\\r\":\"v1\"} lost:a newkey:\"a\\r\""}
+{"char":"\r","template":"lf","pos":8,"basa":"basa-ERR:comment intercepting the multiline text "}
+{"char":"\r","template":"lf","pos":9,"basa":"basa-CHANGED {\"a\":\"\\rv1\"}"}
+{"char":"\r","template":"lf","pos":10,"basa":"basa-CHANGED {\"a\":\"v\\r1\"}"}
+{"char":"\r","template":"lf","pos":11,"basa":"basa-CHANGED {\"a\":\"v1\\r\"}"}
+{"char":"\r","template":"lf","pos":12,"basa":"basa-CHANGED {\"a\":\"v1 \\r# cm\"}"}
+{"char":"\r","template":"lf","pos":13,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":14,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":15,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":16,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":17,"basa":"basa-CHANGED {\"\\r\\\"q\\\"\":\"sq\"} lost:q newkey:\"\\r\\\"q\\\"\""}
+{"char":"\r","template":"lf","pos":18,"basa":"basa-CHANGED {\"\\rq\":\"sq\"} lost:q newkey:\"\\rq\""}
+{"char":"\r","template":"lf","pos":19,"basa":"basa-CHANGED {\"q\\r\":\"sq\"} lost:q newkey:\"q\\r\""}
+{"char":"\r","template":"lf","pos":20,"basa":"basa-ERR:invalid trailing content after double-qu"}
+{"char":"\r","template":"lf","pos":21,"basa":"basa-ERR:simple key expect ':' at byte 28 line 4 "}
+{"char":"\r","template":"lf","pos":22,"basa":"basa-CHANGED {\"q\":\"\\r'sq'\"}"}
+{"char":"\r","template":"lf","pos":23,"basa":"basa-CHANGED {\"q\":\"\\rsq\"}"}
+{"char":"\r","template":"lf","pos":24,"basa":"basa-CHANGED {\"q\":\"s\\rq\"}"}
+{"char":"\r","template":"lf","pos":25,"basa":"basa-CHANGED {\"q\":\"sq\\r\"}"}
+{"char":"\r","template":"lf","pos":26,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":27,"basa":"basa-CHANGED {\"\\rb\":\"lit\\n\"} lost:b newkey:\"\\rb\""}
+{"char":"\r","template":"lf","pos":28,"basa":"basa-CHANGED {\"b\\r\":\"lit\\n\"} lost:b newkey:\"b\\r\""}
+{"char":"\r","template":"lf","pos":29,"basa":"basa-ERR:simple key expect ':' at byte 39 line 6 "}
+{"char":"\r","template":"lf","pos":30,"basa":"basa-CHANGED {\"b\":\"\\r| lit\"}"}
+{"char":"\r","template":"lf","pos":31,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":32,"basa":"basa-ERR:simple key expect ':' at byte 39 line 6 "}
+{"char":"\r","template":"lf","pos":33,"basa":"basa-CHANGED {\"b\":\"\\r lit\\n\"}"}
+{"char":"\r","template":"lf","pos":34,"basa":"basa-CHANGED {\"b\":\"\\rlit\\n\"}"}
+{"char":"\r","template":"lf","pos":35,"basa":"basa-CHANGED {\"b\":\"l\\rit\\n\"}"}
+{"char":"\r","template":"lf","pos":36,"basa":"basa-CHANGED {\"b\":\"li\\rt\\n\"}"}
+{"char":"\r","template":"lf","pos":37,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":38,"basa":"basa-CHANGED {\"\\rc\":\"fold\\n\"} lost:c newkey:\"\\rc\""}
+{"char":"\r","template":"lf","pos":39,"basa":"basa-CHANGED {\"c\\r\":\"fold\\n\"} lost:c newkey:\"c\\r\""}
+{"char":"\r","template":"lf","pos":40,"basa":"basa-ERR:simple key expect ':' at byte 51 line 8 "}
+{"char":"\r","template":"lf","pos":41,"basa":"basa-CHANGED {\"c\":\"\\r> fold\"}"}
+{"char":"\r","template":"lf","pos":42,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":43,"basa":"basa-ERR:simple key expect ':' at byte 51 line 8 "}
+{"char":"\r","template":"lf","pos":44,"basa":"basa-CHANGED {\"c\":\"\\r fold\\n\"}"}
+{"char":"\r","template":"lf","pos":45,"basa":"basa-CHANGED {\"c\":\"\\rfold\\n\"}"}
+{"char":"\r","template":"lf","pos":46,"basa":"basa-CHANGED {\"c\":\"f\\rold\\n\"}"}
+{"char":"\r","template":"lf","pos":47,"basa":"basa-CHANGED {\"c\":\"fo\\rld\\n\"}"}
+{"char":"\r","template":"lf","pos":48,"basa":"basa-CHANGED {\"c\":\"fol\\rd\\n\"}"}
+{"char":"\r","template":"lf","pos":49,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":50,"basa":"basa-CHANGED {\"\\rd\":[\"x\",\"y\"]} lost:d newkey:\"\\rd\""}
+{"char":"\r","template":"lf","pos":51,"basa":"basa-CHANGED {\"d\\r\":[\"x\",\"y\"]} lost:d newkey:\"d\\r\""}
+{"char":"\r","template":"lf","pos":52,"basa":"basa-ERR:simple key expect ':' at byte 61 line 9 "}
+{"char":"\r","template":"lf","pos":53,"basa":"basa-CHANGED {\"d\":\"\\r[x, y]\"}"}
+{"char":"\r","template":"lf","pos":54,"basa":"basa-CHANGED {\"d\":[\"\\rx\",\"y\"]}"}
+{"char":"\r","template":"lf","pos":55,"basa":"basa-CHANGED {\"d\":[\"x\\r\",\"y\"]}"}
+{"char":"\r","template":"lf","pos":56,"basa":"basa-CHANGED {\"d\":[\"x\",\"\\r y\"]}"}
+{"char":"\r","template":"lf","pos":57,"basa":"basa-CHANGED {\"d\":[\"x\",\"\\ry\"]}"}
+{"char":"\r","template":"lf","pos":58,"basa":"basa-CHANGED {\"d\":[\"x\",\"y\\r\"]}"}
+{"char":"\r","template":"lf","pos":59,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":60,"basa":"basa-CHANGED {\"\\re\":{\"k\":\"v\"}} lost:e newkey:\"\\re\""}
+{"char":"\r","template":"lf","pos":61,"basa":"basa-CHANGED {\"e\\r\":{\"k\":\"v\"}} lost:e newkey:\"e\\r\""}
+{"char":"\r","template":"lf","pos":62,"basa":"basa-CHANGED {\"e:\\r {k\":\"v}\"} lost:e newkey:\"e:\\r {k\""}
+{"char":"\r","template":"lf","pos":63,"basa":"basa-ERR:mapping values are not allowed in this c"}
+{"char":"\r","template":"lf","pos":64,"basa":"basa-CHANGED {\"e\":{\"\\rk\":\"v\"}}"}
+{"char":"\r","template":"lf","pos":65,"basa":"basa-CHANGED {\"e\":{\"k\\r\":\"v\"}}"}
+{"char":"\r","template":"lf","pos":66,"basa":"basa-CHANGED {\"e\":{\"k:\\r v\":null}}"}
+{"char":"\r","template":"lf","pos":67,"basa":"basa-CHANGED {\"e\":{\"k\":\"\\rv\"}}"}
+{"char":"\r","template":"lf","pos":68,"basa":"basa-CHANGED {\"e\":{\"k\":\"v\\r\"}}"}
+{"char":"\r","template":"lf","pos":69,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":70,"basa":"basa-CHANGED {\"\\rf\":[\"i1\",\"i2\"]} lost:f newkey:\"\\rf\""}
+{"char":"\r","template":"lf","pos":71,"basa":"basa-CHANGED {\"f\\r\":[\"i1\",\"i2\"]} lost:f newkey:\"f\\r\""}
+{"char":"\r","template":"lf","pos":72,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":73,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"\r","template":"lf","pos":74,"basa":"basa-CHANGED {\"f\":\"\\r - i1 - i2\"}"}
+{"char":"\r","template":"lf","pos":75,"basa":"basa-CHANGED {\"f\":\"\\r- i1 - i2\"}"}
+{"char":"\r","template":"lf","pos":76,"basa":"basa-CHANGED {\"f\":\"-\\r i1 - i2\"}"}
+{"char":"\r","template":"lf","pos":77,"basa":"basa-CHANGED {\"f\":[\"\\ri1\",\"i2\"]}"}
+{"char":"\r","template":"lf","pos":78,"basa":"basa-CHANGED {\"f\":[\"i\\r1\",\"i2\"]}"}
+{"char":"\r","template":"lf","pos":79,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":80,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"\r","template":"lf","pos":81,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\r","template":"lf","pos":82,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"\r","template":"lf","pos":83,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"\r","template":"lf","pos":84,"basa":"basa-CHANGED {\"f\":[\"i1\",\"\\ri2\"]}"}
+{"char":"\r","template":"lf","pos":85,"basa":"basa-CHANGED {\"f\":[\"i1\",\"i\\r2\"]}"}
+{"char":"\r","template":"lf","pos":86,"basa":"basa-same"}
+{"char":"\r","template":"lf","pos":87,"basa":"basa-ERR:simple key expected at byte 88 line 14 c"}
+{"char":"\r","template":"crlf","pos":0,"basa":"basa-ERR:mapping values are not allowed in this c"}
+{"char":"\r","template":"crlf","pos":1,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":2,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":3,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":4,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":5,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":6,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":7,"basa":"basa-CHANGED {\"\\ra\":\"v1\"} lost:a newkey:\"\\ra\""}
+{"char":"\r","template":"crlf","pos":8,"basa":"basa-CHANGED {\"a\\r\":\"v1\"} lost:a newkey:\"a\\r\""}
+{"char":"\r","template":"crlf","pos":9,"basa":"basa-ERR:comment intercepting the multiline text "}
+{"char":"\r","template":"crlf","pos":10,"basa":"basa-CHANGED {\"a\":\"\\rv1\"}"}
+{"char":"\r","template":"crlf","pos":11,"basa":"basa-CHANGED {\"a\":\"v\\r1\"}"}
+{"char":"\r","template":"crlf","pos":12,"basa":"basa-CHANGED {\"a\":\"v1\\r\"}"}
+{"char":"\r","template":"crlf","pos":13,"basa":"basa-CHANGED {\"a\":\"v1 \\r# cm\"}"}
+{"char":"\r","template":"crlf","pos":14,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":15,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":16,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":17,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":18,"basa":"basa-same"}
+{"char":"\r","template":"crlf","pos":19,"basa":"basa-CHANGED {\"\\r\\\"q\\\"\":\"sq\"} lost:q newkey:\"\\r\\\"q\\\"\""}
+{"char":"\r","template":"crlf","pos":20,"basa":"basa-CHANGED {\"\\rq\":\"sq\"} lost:q newkey:\"\\rq\""}
+{"char":"\r","template":"crlf","pos":21,"basa":"basa-CHANGED {\"q\\r\":\"sq\"} lost:q newkey:\"q\\r\""}
+{"char":"\r","template":"crlf","pos":22,"basa":"basa-ERR:invalid trailing content after double-qu"}
+{"char":"\r","template":"crlf","pos":23,"basa":"basa-ERR:simple key expect ':' at byte 31 line 4 "}
+{"char":"\r","template":"crlf","pos":24,"basa":"basa-CHANGED {\"q\":\"\\r'sq'\"}"}
+{"char":"\r","template":"crlf","pos":25,"basa":"basa-CHANGED {\"q\":\"\\rsq\"}"}
+{"char":"\r","template":"crlf","pos":26,"basa":"basa-CHANGED {\"q\":\"s\\rq\"}"}
+{"char":"\r","template":"crlf","pos":27,"basa":"basa-CHANGED {\"q\":\"sq\\r\"}"}
+{"char":"\r","template":"crlf","pos":28,"basa":"basa-ERR:invalid trailing content after double-qu"}
+{"char":"\r","template":"crlf","pos":29,"basa":"basa-ERR:invalid trailing content after double-qu"}
+{"char":"\r","template":"crlf","pos":30,"basa":"basa-CHANGED {\"\\rb\":\"lit\\n\"} lost:b newkey:\"\\rb\""}
+{"char":"\r","template":"crlf","pos":31,"basa":"basa-CHANGED {\"b\\r\":\"lit\\n\"} lost:b newkey:\"b\\r\""}
+{"char":"\r","template":"crlf","pos":32,"basa":"basa-ERR:simple key expect ':' at byte 44 line 6 "}
+{"char":"\r","template":"crlf","pos":33,"basa":"basa-CHANGED {\"b\":\"\\r| lit\"}"}
+{"char":"\r","template":"crlf","pos":34,"basa":"basa-ERR:while scanning a block scalar, did not f"}
+{"char":"\r","template":"crlf","pos":35,"basa":"basa-ERR:while scanning a block scalar, did not f"}
+{"char":"\r","template":"crlf","pos":36,"basa":"basa-ERR:simple key expect ':' at byte 44 line 6 "}
+{"char":"\r","template":"crlf","pos":37,"basa":"basa-CHANGED {\"b\":\"\\r lit\\n\"}"}
+{"char":"\r","template":"crlf","pos":38,"basa":"basa-CHANGED {\"b\":\"\\rlit\\n\"}"}
+{"char":"\r","template":"crlf","pos":39,"basa":"basa-CHANGED {\"b\":\"l\\rit\\n\"}"}
+{"char":"\r","template":"crlf","pos":40,"basa":"basa-CHANGED {\"b\":\"li\\rt\\n\"}"}
+{"char":"\r","template":"crlf","pos":41,"basa":"basa-CHANGED {\"b\":\"lit\\r\\n\"}"}
+{"char":"\r","template":"crlf","pos":42,"basa":"basa-CHANGED {\"b\":\"lit\\r\\n\"}"}
+{"char":"\r","template":"crlf","pos":43,"basa":"basa-CHANGED {\"\\rc\":\"fold\\n\"} lost:c newkey:\"\\rc\""}
+{"char":"\r","template":"crlf","pos":44,"basa":"basa-CHANGED {\"c\\r\":\"fold\\n\"} lost:c newkey:\"c\\r\""}
+{"char":"\r","template":"crlf","pos":45,"basa":"basa-ERR:simple key expect ':' at byte 58 line 8 "}
+{"char":"\r","template":"crlf","pos":46,"basa":"basa-CHANGED {\"c\":\"\\r> fold\"}"}
+{"char":"\r","template":"crlf","pos":47,"basa":"basa-ERR:while scanning a block scalar, did not f"}
+{"char":"\r","template":"crlf","pos":48,"basa":"basa-ERR:while scanning a block scalar, did not f"}
+{"char":"\r","template":"crlf","pos":49,"basa":"basa-ERR:simple key expect ':' at byte 58 line 8 "}
+{"char":"\r","template":"crlf","pos":50,"basa":"basa-CHANGED {\"c\":\"\\r fold\\n\"}"}
+{"char":"\r","template":"crlf","pos":51,"basa":"basa-CHANGED {\"c\":\"\\rfold\\n\"}"}
+{"char":"\r","template":"crlf","pos":52,"basa":"basa-CHANGED {\"c\":\"f\\rold\\n\"}"}
+{"char":"\r","template":"crlf","pos":53,"basa":"basa-CHANGED {\"c\":\"fo\\rld\\n\"}"}
+{"char":"\r","template":"crlf","pos":54,"basa":"basa-CHANGED {\"c\":\"fol\\rd\\n\"}"}
+{"char":"\r","template":"crlf","pos":55,"basa":"basa-CHANGED {\"c\":\"fold\\r\\n\"}"}
+{"char":"\r","template":"crlf","pos":56,"basa":"basa-CHANGED {\"c\":\"fold\\r\\n\"}"}
+{"char":"\r","template":"crlf","pos":57,"basa":"basa-CHANGED {\"\\rd\":[\"x\",\"y\"]} lost:d newkey:\"\\rd\""}
+{"char":"\r","template":"crlf","pos":58,"basa":"basa-CHANGED {\"d\\r\":[\"x\",\"y\"]} lost:d newkey:\"d\\r\""}
+{"char":"\r","template":"crlf","pos":59,"basa":"basa-ERR:simple key expect ':' at byte 69 line 9 "}
+{"char":"\r","template":"crlf","pos":60,"basa":"basa-CHANGED {\"d\":\"\\r[x, y]\"}"}
+{"char":"\r","template":"crlf","pos":61,"basa":"basa-CHANGED {\"d\":[\"\\rx\",\"y\"]}"}
+{"char":"\r","template":"crlf","pos":62,"basa":"basa-CHANGED {\"d\":[\"x\\r\",\"y\"]}"}
+{"char":"\r","template":"crlf","pos":63,"basa":"basa-CHANGED {\"d\":[\"x\",\"\\r y\"]}"}
+{"char":"\r","template":"crlf","pos":64,"basa":"basa-CHANGED {\"d\":[\"x\",\"\\ry\"]}"}
+{"char":"\r","template":"crlf","pos":65,"basa":"basa-CHANGED {\"d\":[\"x\",\"y\\r\"]}"}
+{"char":"\r","template":"crlf","pos":66,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\r","template":"crlf","pos":67,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\r","template":"crlf","pos":68,"basa":"basa-CHANGED {\"\\re\":{\"k\":\"v\"}} lost:e newkey:\"\\re\""}
+{"char":"\r","template":"crlf","pos":69,"basa":"basa-CHANGED {\"e\\r\":{\"k\":\"v\"}} lost:e newkey:\"e\\r\""}
+{"char":"\r","template":"crlf","pos":70,"basa":"basa-CHANGED {\"e:\\r {k\":\"v}\"} lost:e newkey:\"e:\\r {k\""}
+{"char":"\r","template":"crlf","pos":71,"basa":"basa-ERR:mapping values are not allowed in this c"}
+{"char":"\r","template":"crlf","pos":72,"basa":"basa-CHANGED {\"e\":{\"\\rk\":\"v\"}}"}
+{"char":"\r","template":"crlf","pos":73,"basa":"basa-CHANGED {\"e\":{\"k\\r\":\"v\"}}"}
+{"char":"\r","template":"crlf","pos":74,"basa":"basa-CHANGED {\"e\":{\"k:\\r v\":null}}"}
+{"char":"\r","template":"crlf","pos":75,"basa":"basa-CHANGED {\"e\":{\"k\":\"\\rv\"}}"}
+{"char":"\r","template":"crlf","pos":76,"basa":"basa-CHANGED {\"e\":{\"k\":\"v\\r\"}}"}
+{"char":"\r","template":"crlf","pos":77,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\r","template":"crlf","pos":78,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\r","template":"crlf","pos":79,"basa":"basa-CHANGED {\"\\rf\":[\"i1\",\"i2\"]} lost:f newkey:\"\\rf\""}
+{"char":"\r","template":"crlf","pos":80,"basa":"basa-CHANGED {\"f\\r\":[\"i1\",\"i2\"]} lost:f newkey:\"f\\r\""}
+{"char":"\r","template":"crlf","pos":81,"basa":"basa-ERR:simple key expect ':' at byte 100 line 1"}
+{"char":"\r","template":"crlf","pos":82,"basa":"basa-ERR:simple key expect ':' at byte 100 line 1"}
+{"char":"\r","template":"crlf","pos":83,"basa":"basa-ERR:simple key expect ':' at byte 100 line 1"}
+{"char":"\r","template":"crlf","pos":84,"basa":"basa-CHANGED {\"f\":\"\\r - i1 - i2\"}"}
+{"char":"\r","template":"crlf","pos":85,"basa":"basa-CHANGED {\"f\":\"\\r- i1 - i2\"}"}
+{"char":"\r","template":"crlf","pos":86,"basa":"basa-CHANGED {\"f\":\"-\\r i1 - i2\"}"}
+{"char":"\r","template":"crlf","pos":87,"basa":"basa-CHANGED {\"f\":[\"\\ri1\",\"i2\"]}"}
+{"char":"\r","template":"crlf","pos":88,"basa":"basa-CHANGED {\"f\":[\"i\\r1\",\"i2\"]}"}
+{"char":"\r","template":"crlf","pos":89,"basa":"basa-CHANGED {\"f\":[\"i1\\r\",\"i2\"]}"}
+{"char":"\r","template":"crlf","pos":90,"basa":"basa-CHANGED {\"f\":[\"i1\\r\",\"i2\"]}"}
+{"char":"\r","template":"crlf","pos":91,"basa":"basa-ERR:simple key expect ':' at byte 100 line 1"}
+{"char":"\r","template":"crlf","pos":92,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\r","template":"crlf","pos":93,"basa":"basa-ERR:simple key expect ':' at byte 100 line 1"}
+{"char":"\r","template":"crlf","pos":94,"basa":"basa-ERR:simple key expect ':' at byte 100 line 1"}
+{"char":"\r","template":"crlf","pos":95,"basa":"basa-CHANGED {\"f\":[\"i1\",\"\\ri2\"]}"}
+{"char":"\r","template":"crlf","pos":96,"basa":"basa-CHANGED {\"f\":[\"i1\",\"i\\r2\"]}"}
+{"char":"\r","template":"crlf","pos":97,"basa":"basa-CHANGED {\"f\":[\"i1\",\"i2\\r\"]}"}
+{"char":"\r","template":"crlf","pos":98,"basa":"basa-CHANGED {\"f\":[\"i1\",\"i2\\r\"]}"}
+{"char":"\r","template":"crlf","pos":99,"basa":"basa-ERR:simple key expected at byte 100 line 14 "}
+{"char":"﻿","template":"lf","pos":0,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":1,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":2,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":3,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":4,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":5,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":6,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":7,"basa":"basa-CHANGED {\"a﻿\":\"v1\"} lost:a newkey:\"a﻿\""}
+{"char":"﻿","template":"lf","pos":8,"basa":"basa-ERR:comment intercepting the multiline text "}
+{"char":"﻿","template":"lf","pos":9,"basa":"basa-CHANGED {\"a\":\"﻿v1\"}"}
+{"char":"﻿","template":"lf","pos":10,"basa":"basa-CHANGED {\"a\":\"v﻿1\"}"}
+{"char":"﻿","template":"lf","pos":11,"basa":"basa-CHANGED {\"a\":\"v1﻿\"}"}
+{"char":"﻿","template":"lf","pos":12,"basa":"basa-CHANGED {\"a\":\"v1 ﻿# cm\"}"}
+{"char":"﻿","template":"lf","pos":13,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":14,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":15,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":16,"basa":"basa-same"}
+{"char":"﻿","template":"lf","pos":17,"basa":"basa-CHANGED {\"﻿\\\"q\\\"\":\"sq\"} lost:q newkey:\"﻿\\\"q\\\"\""}
+{"char":"﻿","template":"lf","pos":18,"basa":"basa-CHANGED {\"﻿q\":\"sq\"} lost:q newkey:\"﻿q\""}
+{"char":"﻿","template":"lf","pos":19,"basa":"basa-CHANGED {\"q﻿\":\"sq\"} lost:q newkey:\"q﻿\""}
+{"char":"﻿","template":"lf","pos":20,"basa":"basa-ERR:invalid trailing content after double-qu"}
+{"char":"﻿","template":"lf","pos":21,"basa":"basa-ERR:simple key expect ':' at byte 28 line 4 "}
+{"char":"﻿","template":"lf","pos":22,"basa":"basa-CHANGED {\"q\":\"﻿'sq'\"}"}
+{"char":"﻿","template":"lf","pos":23,"basa":"basa-CHANGED {\"q\":\"﻿sq\"}"}
+{"char":"﻿","template":"lf","pos":24,"basa":"basa-CHANGED {\"q\":\"s﻿q\"}"}
+{"char":"﻿","template":"lf","pos":25,"basa":"basa-CHANGED {\"q\":\"sq﻿\"}"}
+{"char":"﻿","template":"lf","pos":26,"basa":"basa-ERR:invalid trailing content after double-qu"}
+{"char":"﻿","template":"lf","pos":27,"basa":"basa-CHANGED {\"﻿b\":\"lit\\n\"} lost:b newkey:\"﻿b\""}
+{"char":"﻿","template":"lf","pos":28,"basa":"basa-CHANGED {\"b﻿\":\"lit\\n\"} lost:b newkey:\"b﻿\""}
+{"char":"﻿","template":"lf","pos":29,"basa":"basa-ERR:simple key expect ':' at byte 39 line 6 "}
+{"char":"﻿","template":"lf","pos":30,"basa":"basa-CHANGED {\"b\":\"﻿| lit\"}"}
+{"char":"﻿","template":"lf","pos":31,"basa":"basa-ERR:while scanning a block scalar, did not f"}
+{"char":"﻿","template":"lf","pos":32,"basa":"basa-ERR:simple key expect ':' at byte 39 line 6 "}
+{"char":"﻿","template":"lf","pos":33,"basa":"basa-CHANGED {\"b\":\"﻿ lit\\n\"}"}
+{"char":"﻿","template":"lf","pos":34,"basa":"basa-CHANGED {\"b\":\"﻿lit\\n\"}"}
+{"char":"﻿","template":"lf","pos":35,"basa":"basa-CHANGED {\"b\":\"l﻿it\\n\"}"}
+{"char":"﻿","template":"lf","pos":36,"basa":"basa-CHANGED {\"b\":\"li﻿t\\n\"}"}
+{"char":"﻿","template":"lf","pos":37,"basa":"basa-CHANGED {\"b\":\"lit﻿\\n\"}"}
+{"char":"﻿","template":"lf","pos":38,"basa":"basa-CHANGED {\"﻿c\":\"fold\\n\"} lost:c newkey:\"﻿c\""}
+{"char":"﻿","template":"lf","pos":39,"basa":"basa-CHANGED {\"c﻿\":\"fold\\n\"} lost:c newkey:\"c﻿\""}
+{"char":"﻿","template":"lf","pos":40,"basa":"basa-ERR:simple key expect ':' at byte 51 line 8 "}
+{"char":"﻿","template":"lf","pos":41,"basa":"basa-CHANGED {\"c\":\"﻿> fold\"}"}
+{"char":"﻿","template":"lf","pos":42,"basa":"basa-ERR:while scanning a block scalar, did not f"}
+{"char":"﻿","template":"lf","pos":43,"basa":"basa-ERR:simple key expect ':' at byte 51 line 8 "}
+{"char":"﻿","template":"lf","pos":44,"basa":"basa-CHANGED {\"c\":\"﻿ fold\\n\"}"}
+{"char":"﻿","template":"lf","pos":45,"basa":"basa-CHANGED {\"c\":\"﻿fold\\n\"}"}
+{"char":"﻿","template":"lf","pos":46,"basa":"basa-CHANGED {\"c\":\"f﻿old\\n\"}"}
+{"char":"﻿","template":"lf","pos":47,"basa":"basa-CHANGED {\"c\":\"fo﻿ld\\n\"}"}
+{"char":"﻿","template":"lf","pos":48,"basa":"basa-CHANGED {\"c\":\"fol﻿d\\n\"}"}
+{"char":"﻿","template":"lf","pos":49,"basa":"basa-CHANGED {\"c\":\"fold﻿\\n\"}"}
+{"char":"﻿","template":"lf","pos":50,"basa":"basa-CHANGED {\"﻿d\":[\"x\",\"y\"]} lost:d newkey:\"﻿d\""}
+{"char":"﻿","template":"lf","pos":51,"basa":"basa-CHANGED {\"d﻿\":[\"x\",\"y\"]} lost:d newkey:\"d﻿\""}
+{"char":"﻿","template":"lf","pos":52,"basa":"basa-ERR:simple key expect ':' at byte 61 line 9 "}
+{"char":"﻿","template":"lf","pos":53,"basa":"basa-CHANGED {\"d\":\"﻿[x, y]\"}"}
+{"char":"﻿","template":"lf","pos":54,"basa":"basa-CHANGED {\"d\":[\"﻿x\",\"y\"]}"}
+{"char":"﻿","template":"lf","pos":55,"basa":"basa-CHANGED {\"d\":[\"x﻿\",\"y\"]}"}
+{"char":"﻿","template":"lf","pos":56,"basa":"basa-CHANGED {\"d\":[\"x\",\"﻿ y\"]}"}
+{"char":"﻿","template":"lf","pos":57,"basa":"basa-CHANGED {\"d\":[\"x\",\"﻿y\"]}"}
+{"char":"﻿","template":"lf","pos":58,"basa":"basa-CHANGED {\"d\":[\"x\",\"y﻿\"]}"}
+{"char":"﻿","template":"lf","pos":59,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"﻿","template":"lf","pos":60,"basa":"basa-CHANGED {\"﻿e\":{\"k\":\"v\"}} lost:e newkey:\"﻿e\""}
+{"char":"﻿","template":"lf","pos":61,"basa":"basa-CHANGED {\"e﻿\":{\"k\":\"v\"}} lost:e newkey:\"e﻿\""}
+{"char":"﻿","template":"lf","pos":62,"basa":"basa-CHANGED {\"e:﻿ {k\":\"v}\"} lost:e newkey:\"e:﻿ {k\""}
+{"char":"﻿","template":"lf","pos":63,"basa":"basa-ERR:mapping values are not allowed in this c"}
+{"char":"﻿","template":"lf","pos":64,"basa":"basa-CHANGED {\"e\":{\"﻿k\":\"v\"}}"}
+{"char":"﻿","template":"lf","pos":65,"basa":"basa-CHANGED {\"e\":{\"k﻿\":\"v\"}}"}
+{"char":"﻿","template":"lf","pos":66,"basa":"basa-CHANGED {\"e\":{\"k:﻿ v\":null}}"}
+{"char":"﻿","template":"lf","pos":67,"basa":"basa-CHANGED {\"e\":{\"k\":\"﻿v\"}}"}
+{"char":"﻿","template":"lf","pos":68,"basa":"basa-CHANGED {\"e\":{\"k\":\"v﻿\"}}"}
+{"char":"﻿","template":"lf","pos":69,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"﻿","template":"lf","pos":70,"basa":"basa-CHANGED {\"﻿f\":[\"i1\",\"i2\"]} lost:f newkey:\"﻿f\""}
+{"char":"﻿","template":"lf","pos":71,"basa":"basa-CHANGED {\"f﻿\":[\"i1\",\"i2\"]} lost:f newkey:\"f﻿\""}
+{"char":"﻿","template":"lf","pos":72,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"﻿","template":"lf","pos":73,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"﻿","template":"lf","pos":74,"basa":"basa-CHANGED {\"f\":\"﻿ - i1 - i2\"}"}
+{"char":"﻿","template":"lf","pos":75,"basa":"basa-CHANGED {\"f\":\"﻿- i1 - i2\"}"}
+{"char":"﻿","template":"lf","pos":76,"basa":"basa-CHANGED {\"f\":\"-﻿ i1 - i2\"}"}
+{"char":"﻿","template":"lf","pos":77,"basa":"basa-CHANGED {\"f\":[\"﻿i1\",\"i2\"]}"}
+{"char":"﻿","template":"lf","pos":78,"basa":"basa-CHANGED {\"f\":[\"i﻿1\",\"i2\"]}"}
+{"char":"﻿","template":"lf","pos":79,"basa":"basa-CHANGED {\"f\":[\"i1﻿\",\"i2\"]}"}
+{"char":"﻿","template":"lf","pos":80,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"﻿","template":"lf","pos":81,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"﻿","template":"lf","pos":82,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"﻿","template":"lf","pos":83,"basa":"basa-ERR:simple key expect ':' at byte 88 line 13"}
+{"char":"﻿","template":"lf","pos":84,"basa":"basa-CHANGED {\"f\":[\"i1\",\"﻿i2\"]}"}
+{"char":"﻿","template":"lf","pos":85,"basa":"basa-CHANGED {\"f\":[\"i1\",\"i﻿2\"]}"}
+{"char":"﻿","template":"lf","pos":86,"basa":"basa-CHANGED {\"f\":[\"i1\",\"i2﻿\"]}"}
+{"char":"﻿","template":"lf","pos":87,"basa":"basa-ERR:simple key expected at byte 88 line 14 c"}
+{"char":"\t","template":"lf","pos":0,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":1,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":2,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":3,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":4,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":5,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":6,"basa":"basa-ERR:did not find expected <document start> a"}
+{"char":"\t","template":"lf","pos":7,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":8,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":9,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":10,"basa":"basa-CHANGED {\"a\":\"v\\t1\"}"}
+{"char":"\t","template":"lf","pos":11,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":12,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":13,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":14,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":15,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":16,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":17,"basa":"basa-ERR:comment intercepting the multiline text "}
+{"char":"\t","template":"lf","pos":18,"basa":"basa-CHANGED {\"\\tq\":\"sq\"} lost:q newkey:\"\\tq\""}
+{"char":"\t","template":"lf","pos":19,"basa":"basa-CHANGED {\"q\\t\":\"sq\"} lost:q newkey:\"q\\t\""}
+{"char":"\t","template":"lf","pos":20,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":21,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":22,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":23,"basa":"basa-CHANGED {\"q\":\"\\tsq\"}"}
+{"char":"\t","template":"lf","pos":24,"basa":"basa-CHANGED {\"q\":\"s\\tq\"}"}
+{"char":"\t","template":"lf","pos":25,"basa":"basa-CHANGED {\"q\":\"sq\\t\"}"}
+{"char":"\t","template":"lf","pos":26,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":27,"basa":"basa-ERR:tabs disallowed within this context (blo"}
+{"char":"\t","template":"lf","pos":28,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":29,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":30,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":31,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":32,"basa":"basa-ERR:a block scalar content cannot start with"}
+{"char":"\t","template":"lf","pos":33,"basa":"basa-CHANGED {\"b\":\"\\t lit\\n\"}"}
+{"char":"\t","template":"lf","pos":34,"basa":"basa-CHANGED {\"b\":\"\\tlit\\n\"}"}
+{"char":"\t","template":"lf","pos":35,"basa":"basa-CHANGED {\"b\":\"l\\tit\\n\"}"}
+{"char":"\t","template":"lf","pos":36,"basa":"basa-CHANGED {\"b\":\"li\\tt\\n\"}"}
+{"char":"\t","template":"lf","pos":37,"basa":"basa-CHANGED {\"b\":\"lit\\t\\n\"}"}
+{"char":"\t","template":"lf","pos":38,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\t","template":"lf","pos":39,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":40,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":41,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":42,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":43,"basa":"basa-ERR:a block scalar content cannot start with"}
+{"char":"\t","template":"lf","pos":44,"basa":"basa-CHANGED {\"c\":\"\\t fold\\n\"}"}
+{"char":"\t","template":"lf","pos":45,"basa":"basa-CHANGED {\"c\":\"\\tfold\\n\"}"}
+{"char":"\t","template":"lf","pos":46,"basa":"basa-CHANGED {\"c\":\"f\\told\\n\"}"}
+{"char":"\t","template":"lf","pos":47,"basa":"basa-CHANGED {\"c\":\"fo\\tld\\n\"}"}
+{"char":"\t","template":"lf","pos":48,"basa":"basa-CHANGED {\"c\":\"fol\\td\\n\"}"}
+{"char":"\t","template":"lf","pos":49,"basa":"basa-CHANGED {\"c\":\"fold\\t\\n\"}"}
+{"char":"\t","template":"lf","pos":50,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\t","template":"lf","pos":51,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":52,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":53,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":54,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":55,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":56,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":57,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":58,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":59,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":60,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\t","template":"lf","pos":61,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":62,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":63,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":64,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":65,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":66,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":67,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":68,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":69,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":70,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\t","template":"lf","pos":71,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":72,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":73,"basa":"basa-ERR:tabs disallowed within this context (blo"}
+{"char":"\t","template":"lf","pos":74,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\t","template":"lf","pos":75,"basa":"basa-ERR:while parsing a block mapping, did not f"}
+{"char":"\t","template":"lf","pos":76,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":77,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":78,"basa":"basa-CHANGED {\"f\":[\"i\\t1\",\"i2\"]}"}
+{"char":"\t","template":"lf","pos":79,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":80,"basa":"basa-ERR:while scanning a plain scalar, found a t"}
+{"char":"\t","template":"lf","pos":81,"basa":"basa-ERR:while scanning a plain scalar, found a t"}
+{"char":"\t","template":"lf","pos":82,"basa":"basa-ERR:while scanning a plain scalar, found a t"}
+{"char":"\t","template":"lf","pos":83,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":84,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":85,"basa":"basa-CHANGED {\"f\":[\"i1\",\"i\\t2\"]}"}
+{"char":"\t","template":"lf","pos":86,"basa":"basa-same"}
+{"char":"\t","template":"lf","pos":87,"basa":"basa-same"}

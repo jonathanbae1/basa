@@ -1,0 +1,1222 @@
+{
+  "pages": [
+    {
+      "id": "oracle-1",
+      "path": "Atlas.md",
+      "title": "Atlas",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-4",
+          "context": "See Beacon, tree, Delta, Echo, Missing."
+        },
+        {
+          "targetId": "oracle-5",
+          "context": "See Beacon, tree, Delta, Echo, Missing."
+        },
+        {
+          "targetId": "oracle-6",
+          "context": "See Beacon, tree, Delta, Echo, Missing."
+        },
+        {
+          "targetId": "oracle-7",
+          "context": "See Beacon, tree, Delta, Echo, Missing."
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-12",
+          "contexts": [
+            "A chronometer and Atlas."
+          ]
+        },
+        {
+          "sourceId": "oracle-4",
+          "contexts": [
+            "A lighthouse for Atlas. #shared"
+          ]
+        },
+        {
+          "sourceId": "oracle-2",
+          "contexts": [
+            "A sextant points to Atlas. #survey"
+          ]
+        }
+      ],
+      "tags": [
+        "maps",
+        "shared"
+      ]
+    },
+    {
+      "id": "oracle-2",
+      "path": "Atlas/Field.md",
+      "title": "Field",
+      "parent": "oracle-1",
+      "outgoing": [
+        {
+          "targetId": "oracle-1",
+          "context": "A sextant points to Atlas. #survey"
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-3",
+          "contexts": [
+            "Cartography and Field. #maps"
+          ]
+        }
+      ],
+      "tags": [
+        "maps",
+        "survey"
+      ]
+    },
+    {
+      "id": "oracle-3",
+      "path": "Atlas/Map.md",
+      "title": "Map",
+      "parent": "oracle-1",
+      "outgoing": [
+        {
+          "targetId": "oracle-2",
+          "context": "Cartography and Field. #maps"
+        }
+      ],
+      "backlinks": [],
+      "tags": [
+        "maps"
+      ]
+    },
+    {
+      "id": "oracle-4",
+      "path": "Beacon.md",
+      "title": "Beacon",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-1",
+          "context": "A lighthouse for Atlas. #shared"
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-11",
+          "contexts": [
+            "The island has a 나침반. Beacon"
+          ]
+        },
+        {
+          "sourceId": "oracle-1",
+          "contexts": [
+            "See Beacon, tree, Delta, Echo, Missing."
+          ]
+        }
+      ],
+      "tags": [
+        "shared"
+      ]
+    },
+    {
+      "id": "oracle-5",
+      "path": "Cedar.md",
+      "title": "Cedar",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-6",
+          "context": "The café has résumé notes. Delta"
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-9",
+          "contexts": [
+            "A botanical garden. Cedar"
+          ]
+        },
+        {
+          "sourceId": "oracle-1",
+          "contexts": [
+            "See Beacon, tree, Delta, Echo, Missing."
+          ]
+        }
+      ],
+      "tags": [
+        "forest"
+      ]
+    },
+    {
+      "id": "oracle-6",
+      "path": "Delta.md",
+      "title": "Delta",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-7",
+          "context": "Climb toward Echo. #travel"
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-5",
+          "contexts": [
+            "The café has résumé notes. Delta"
+          ]
+        },
+        {
+          "sourceId": "oracle-1",
+          "contexts": [
+            "See Beacon, tree, Delta, Echo, Missing."
+          ]
+        }
+      ],
+      "tags": [
+        "travel"
+      ]
+    },
+    {
+      "id": "oracle-7",
+      "path": "Echo.md",
+      "title": "Echo",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-8",
+          "context": "A quiet echo. Foxtrot"
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-6",
+          "contexts": [
+            "Climb toward Echo. #travel"
+          ]
+        },
+        {
+          "sourceId": "oracle-1",
+          "contexts": [
+            "See Beacon, tree, Delta, Echo, Missing."
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "oracle-8",
+      "path": "Foxtrot.md",
+      "title": "Foxtrot",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-9",
+          "context": "See Garden and Harbor."
+        },
+        {
+          "targetId": "oracle-10",
+          "context": "See Garden and Harbor."
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-7",
+          "contexts": [
+            "A quiet echo. Foxtrot"
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "oracle-9",
+      "path": "Garden.md",
+      "title": "Garden",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-5",
+          "context": "A botanical garden. Cedar"
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-8",
+          "contexts": [
+            "See Garden and Harbor."
+          ]
+        }
+      ],
+      "tags": [
+        "forest",
+        "growing"
+      ]
+    },
+    {
+      "id": "oracle-10",
+      "path": "Harbor.md",
+      "title": "Harbor",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-11",
+          "context": "A dock near Island. #travel"
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-15",
+          "contexts": [
+            "A stream toward Harbor. #water"
+          ]
+        },
+        {
+          "sourceId": "oracle-8",
+          "contexts": [
+            "See Garden and Harbor."
+          ]
+        }
+      ],
+      "tags": [
+        "travel"
+      ]
+    },
+    {
+      "id": "oracle-11",
+      "path": "Island.md",
+      "title": "Island",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-4",
+          "context": "The island has a 나침반. Beacon"
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-10",
+          "contexts": [
+            "A dock near Island. #travel"
+          ]
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "oracle-12",
+      "path": "Journal.md",
+      "title": "Journal",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-1",
+          "context": "A chronometer and Atlas."
+        }
+      ],
+      "backlinks": [
+        {
+          "sourceId": "oracle-13",
+          "contexts": [
+            "A quasar is recorded here. log"
+          ]
+        }
+      ],
+      "tags": [
+        "daily"
+      ]
+    },
+    {
+      "id": "oracle-13",
+      "path": "Notebook.md",
+      "title": "Notebook",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-12",
+          "context": "A quasar is recorded here. log"
+        }
+      ],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-14",
+      "path": "Quiet.md",
+      "title": "Quiet",
+      "parent": null,
+      "outgoing": [],
+      "backlinks": [],
+      "tags": []
+    },
+    {
+      "id": "oracle-15",
+      "path": "River.md",
+      "title": "River",
+      "parent": null,
+      "outgoing": [
+        {
+          "targetId": "oracle-10",
+          "context": "A stream toward Harbor. #water"
+        }
+      ],
+      "backlinks": [],
+      "tags": [
+        "water"
+      ]
+    }
+  ],
+  "tags": [
+    {
+      "tag": "daily",
+      "pages": [
+        "oracle-12"
+      ]
+    },
+    {
+      "tag": "forest",
+      "pages": [
+        "oracle-5",
+        "oracle-9"
+      ]
+    },
+    {
+      "tag": "growing",
+      "pages": [
+        "oracle-9"
+      ]
+    },
+    {
+      "tag": "maps",
+      "pages": [
+        "oracle-1",
+        "oracle-2",
+        "oracle-3"
+      ]
+    },
+    {
+      "tag": "shared",
+      "pages": [
+        "oracle-1",
+        "oracle-4"
+      ]
+    },
+    {
+      "tag": "survey",
+      "pages": [
+        "oracle-2"
+      ]
+    },
+    {
+      "tag": "travel",
+      "pages": [
+        "oracle-6",
+        "oracle-10"
+      ]
+    },
+    {
+      "tag": "water",
+      "pages": [
+        "oracle-15"
+      ]
+    }
+  ],
+  "graph": {
+    "orphans": {
+      "nodes": [
+        {
+          "id": "oracle-1",
+          "label": "Atlas",
+          "kind": "page",
+          "pageId": "oracle-1",
+          "degree": 6,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-2",
+          "label": "Field",
+          "kind": "page",
+          "pageId": "oracle-2",
+          "degree": 2,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-3",
+          "label": "Map",
+          "kind": "page",
+          "pageId": "oracle-3",
+          "degree": 1,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-4",
+          "label": "Beacon",
+          "kind": "page",
+          "pageId": "oracle-4",
+          "degree": 2,
+          "group": "oracle-4"
+        },
+        {
+          "id": "oracle-5",
+          "label": "Cedar",
+          "kind": "page",
+          "pageId": "oracle-5",
+          "degree": 3,
+          "group": "oracle-5"
+        },
+        {
+          "id": "oracle-6",
+          "label": "Delta",
+          "kind": "page",
+          "pageId": "oracle-6",
+          "degree": 3,
+          "group": "oracle-6"
+        },
+        {
+          "id": "oracle-7",
+          "label": "Echo",
+          "kind": "page",
+          "pageId": "oracle-7",
+          "degree": 3,
+          "group": "oracle-7"
+        },
+        {
+          "id": "oracle-8",
+          "label": "Foxtrot",
+          "kind": "page",
+          "pageId": "oracle-8",
+          "degree": 3,
+          "group": "oracle-8"
+        },
+        {
+          "id": "oracle-9",
+          "label": "Garden",
+          "kind": "page",
+          "pageId": "oracle-9",
+          "degree": 2,
+          "group": "oracle-9"
+        },
+        {
+          "id": "oracle-10",
+          "label": "Harbor",
+          "kind": "page",
+          "pageId": "oracle-10",
+          "degree": 3,
+          "group": "oracle-10"
+        },
+        {
+          "id": "oracle-11",
+          "label": "Island",
+          "kind": "page",
+          "pageId": "oracle-11",
+          "degree": 2,
+          "group": "oracle-11"
+        },
+        {
+          "id": "oracle-12",
+          "label": "Journal",
+          "kind": "page",
+          "pageId": "oracle-12",
+          "degree": 2,
+          "group": "oracle-12"
+        },
+        {
+          "id": "oracle-13",
+          "label": "Notebook",
+          "kind": "page",
+          "pageId": "oracle-13",
+          "degree": 1,
+          "group": "oracle-13"
+        },
+        {
+          "id": "oracle-14",
+          "label": "Quiet",
+          "kind": "page",
+          "pageId": "oracle-14",
+          "degree": 0,
+          "group": "oracle-14"
+        },
+        {
+          "id": "oracle-15",
+          "label": "River",
+          "kind": "page",
+          "pageId": "oracle-15",
+          "degree": 1,
+          "group": "oracle-15"
+        }
+      ],
+      "links": [
+        {
+          "source": "oracle-1",
+          "target": "oracle-4",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-1",
+          "target": "oracle-5",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-1",
+          "target": "oracle-6",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-1",
+          "target": "oracle-7",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-2",
+          "target": "oracle-1",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-3",
+          "target": "oracle-2",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-5",
+          "target": "oracle-6",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-6",
+          "target": "oracle-7",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-7",
+          "target": "oracle-8",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-8",
+          "target": "oracle-9",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-8",
+          "target": "oracle-10",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-9",
+          "target": "oracle-5",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-10",
+          "target": "oracle-11",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-11",
+          "target": "oracle-4",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-12",
+          "target": "oracle-1",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-13",
+          "target": "oracle-12",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-15",
+          "target": "oracle-10",
+          "kind": "link"
+        }
+      ]
+    },
+    "noOrphans": {
+      "nodes": [
+        {
+          "id": "oracle-1",
+          "label": "Atlas",
+          "kind": "page",
+          "pageId": "oracle-1",
+          "degree": 6,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-2",
+          "label": "Field",
+          "kind": "page",
+          "pageId": "oracle-2",
+          "degree": 2,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-3",
+          "label": "Map",
+          "kind": "page",
+          "pageId": "oracle-3",
+          "degree": 1,
+          "group": "oracle-1"
+        },
+        {
+          "id": "oracle-4",
+          "label": "Beacon",
+          "kind": "page",
+          "pageId": "oracle-4",
+          "degree": 2,
+          "group": "oracle-4"
+        },
+        {
+          "id": "oracle-5",
+          "label": "Cedar",
+          "kind": "page",
+          "pageId": "oracle-5",
+          "degree": 3,
+          "group": "oracle-5"
+        },
+        {
+          "id": "oracle-6",
+          "label": "Delta",
+          "kind": "page",
+          "pageId": "oracle-6",
+          "degree": 3,
+          "group": "oracle-6"
+        },
+        {
+          "id": "oracle-7",
+          "label": "Echo",
+          "kind": "page",
+          "pageId": "oracle-7",
+          "degree": 3,
+          "group": "oracle-7"
+        },
+        {
+          "id": "oracle-8",
+          "label": "Foxtrot",
+          "kind": "page",
+          "pageId": "oracle-8",
+          "degree": 3,
+          "group": "oracle-8"
+        },
+        {
+          "id": "oracle-9",
+          "label": "Garden",
+          "kind": "page",
+          "pageId": "oracle-9",
+          "degree": 2,
+          "group": "oracle-9"
+        },
+        {
+          "id": "oracle-10",
+          "label": "Harbor",
+          "kind": "page",
+          "pageId": "oracle-10",
+          "degree": 3,
+          "group": "oracle-10"
+        },
+        {
+          "id": "oracle-11",
+          "label": "Island",
+          "kind": "page",
+          "pageId": "oracle-11",
+          "degree": 2,
+          "group": "oracle-11"
+        },
+        {
+          "id": "oracle-12",
+          "label": "Journal",
+          "kind": "page",
+          "pageId": "oracle-12",
+          "degree": 2,
+          "group": "oracle-12"
+        },
+        {
+          "id": "oracle-13",
+          "label": "Notebook",
+          "kind": "page",
+          "pageId": "oracle-13",
+          "degree": 1,
+          "group": "oracle-13"
+        },
+        {
+          "id": "oracle-15",
+          "label": "River",
+          "kind": "page",
+          "pageId": "oracle-15",
+          "degree": 1,
+          "group": "oracle-15"
+        }
+      ],
+      "links": [
+        {
+          "source": "oracle-1",
+          "target": "oracle-4",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-1",
+          "target": "oracle-5",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-1",
+          "target": "oracle-6",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-1",
+          "target": "oracle-7",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-2",
+          "target": "oracle-1",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-3",
+          "target": "oracle-2",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-5",
+          "target": "oracle-6",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-6",
+          "target": "oracle-7",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-7",
+          "target": "oracle-8",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-8",
+          "target": "oracle-9",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-8",
+          "target": "oracle-10",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-9",
+          "target": "oracle-5",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-10",
+          "target": "oracle-11",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-11",
+          "target": "oracle-4",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-12",
+          "target": "oracle-1",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-13",
+          "target": "oracle-12",
+          "kind": "link"
+        },
+        {
+          "source": "oracle-15",
+          "target": "oracle-10",
+          "kind": "link"
+        }
+      ]
+    }
+  },
+  "search": {
+    "Atlas": [
+      {
+        "page": {
+          "title": "Atlas",
+          "icon": null,
+          "kind": "page",
+          "order": 0,
+          "createdAt": 1794467391167.264,
+          "updatedAt": 1794467391167.3472,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [
+            "maps",
+            "shared"
+          ],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-1",
+          "parentId": null
+        },
+        "score": 43.99999987860616,
+        "titleMatch": true,
+        "snippet": null,
+        "snippets": [],
+        "firstMatch": null,
+        "path": []
+      },
+      {
+        "page": {
+          "title": "Journal",
+          "icon": null,
+          "kind": "page",
+          "order": 9,
+          "createdAt": 1794467391168.2134,
+          "updatedAt": 1794467391168.242,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [
+            "daily"
+          ],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-12",
+          "parentId": null
+        },
+        "score": 8.999999878951368,
+        "titleMatch": false,
+        "snippet": {
+          "before": "A chronometer and ",
+          "match": "Atlas",
+          "after": "."
+        },
+        "snippets": [
+          {
+            "before": "A chronometer and ",
+            "match": "Atlas",
+            "after": "."
+          }
+        ],
+        "firstMatch": "Atlas",
+        "path": []
+      },
+      {
+        "page": {
+          "title": "Beacon",
+          "icon": null,
+          "kind": "page",
+          "order": 1,
+          "createdAt": 1794467391167.623,
+          "updatedAt": 1794467391167.669,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-4",
+          "parentId": null
+        },
+        "score": 8.999999878730303,
+        "titleMatch": false,
+        "snippet": {
+          "before": "A lighthouse for ",
+          "match": "Atlas",
+          "after": ". #shared"
+        },
+        "snippets": [
+          {
+            "before": "A lighthouse for ",
+            "match": "Atlas",
+            "after": ". #shared"
+          }
+        ],
+        "firstMatch": "Atlas",
+        "path": []
+      },
+      {
+        "page": {
+          "title": "Field",
+          "icon": null,
+          "kind": "page",
+          "order": 0,
+          "createdAt": 1794467391167.4548,
+          "updatedAt": 1794467391167.51,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [
+            "maps"
+          ],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-2",
+          "parentId": "oracle-1"
+        },
+        "score": 8.999999878668985,
+        "titleMatch": false,
+        "snippet": {
+          "before": "A sextant points to ",
+          "match": "Atlas",
+          "after": ". #survey"
+        },
+        "snippets": [
+          {
+            "before": "A sextant points to ",
+            "match": "Atlas",
+            "after": ". #survey"
+          }
+        ],
+        "firstMatch": "Atlas",
+        "path": [
+          "Atlas"
+        ]
+      }
+    ],
+    "quasar": [
+      {
+        "page": {
+          "title": "Notebook",
+          "icon": null,
+          "kind": "page",
+          "order": 10,
+          "createdAt": 1794467391168.273,
+          "updatedAt": 1794467391168.302,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-13",
+          "parentId": null
+        },
+        "score": 8.999999878974538,
+        "titleMatch": false,
+        "snippet": {
+          "before": "A ",
+          "match": "quasar",
+          "after": " is recorded here. log"
+        },
+        "snippets": [
+          {
+            "before": "A ",
+            "match": "quasar",
+            "after": " is recorded here. log"
+          }
+        ],
+        "firstMatch": "quasar",
+        "path": []
+      }
+    ],
+    "나침반": [
+      {
+        "page": {
+          "title": "Island",
+          "icon": null,
+          "kind": "page",
+          "order": 8,
+          "createdAt": 1794467391168.1533,
+          "updatedAt": 1794467391168.1836,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-11",
+          "parentId": null
+        },
+        "score": 8.999999878928856,
+        "titleMatch": false,
+        "snippet": {
+          "before": "the island has a ",
+          "match": "나침반",
+          "after": ". beacon"
+        },
+        "snippets": [
+          {
+            "before": "the island has a ",
+            "match": "나침반",
+            "after": ". beacon"
+          }
+        ],
+        "firstMatch": "나침반",
+        "path": []
+      }
+    ],
+    "cafe": [
+      {
+        "page": {
+          "title": "Cedar",
+          "icon": null,
+          "kind": "page",
+          "order": 2,
+          "createdAt": 1794467391167.7139,
+          "updatedAt": 1794467391167.7605,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [
+            "forest"
+          ],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-5",
+          "parentId": null
+        },
+        "score": 8.999999878765625,
+        "titleMatch": false,
+        "snippet": {
+          "before": "The ",
+          "match": "café",
+          "after": " has résumé notes. Delta"
+        },
+        "snippets": [
+          {
+            "before": "The ",
+            "match": "café",
+            "after": " has résumé notes. Delta"
+          }
+        ],
+        "firstMatch": "café",
+        "path": []
+      }
+    ],
+    "resume": [
+      {
+        "page": {
+          "title": "Cedar",
+          "icon": null,
+          "kind": "page",
+          "order": 2,
+          "createdAt": 1794467391167.7139,
+          "updatedAt": 1794467391167.7605,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [
+            "forest"
+          ],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-5",
+          "parentId": null
+        },
+        "score": 8.999999878765625,
+        "titleMatch": false,
+        "snippet": {
+          "before": "The café has ",
+          "match": "résumé",
+          "after": " notes. Delta"
+        },
+        "snippets": [
+          {
+            "before": "The café has ",
+            "match": "résumé",
+            "after": " notes. Delta"
+          }
+        ],
+        "firstMatch": "résumé",
+        "path": []
+      }
+    ],
+    "sextant": [
+      {
+        "page": {
+          "title": "Field",
+          "icon": null,
+          "kind": "page",
+          "order": 0,
+          "createdAt": 1794467391167.4548,
+          "updatedAt": 1794467391167.51,
+          "trashedAt": null,
+          "archivedAt": null,
+          "hideTasks": false,
+          "favorite": false,
+          "dailyDate": null,
+          "lastOpenedAt": null,
+          "tags": [
+            "maps"
+          ],
+          "properties": {},
+          "extra": {},
+          "database": null,
+          "cover": null,
+          "encrypted": false,
+          "id": "oracle-2",
+          "parentId": "oracle-1"
+        },
+        "score": 8.999999878668985,
+        "titleMatch": false,
+        "snippet": {
+          "before": "A ",
+          "match": "sextant",
+          "after": " points to Atlas. #survey"
+        },
+        "snippets": [
+          {
+            "before": "A ",
+            "match": "sextant",
+            "after": " points to Atlas. #survey"
+          }
+        ],
+        "firstMatch": "sextant",
+        "path": [
+          "Atlas"
+        ]
+      }
+    ],
+    "absentxyz": []
+  },
+  "problems": [],
+  "unreadable": []
+}

@@ -1,0 +1,88 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/vault", "crates/sync", "crates/app", "crates/wasm", "crates/ffi"]
+default-members = ["crates/core", "crates/vault", "crates/sync", "crates/app", "crates/ffi"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+basa-core = { path = "crates/core" }
+basa-vault = { path = "crates/vault" }
+basa-sync = { path = "crates/sync" }
+markdown-it = { version = "=0.6.1", default-features = false }
+saphyr-parser = "=0.3.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
+unicode-normalization = { version = "0.1", default-features = false }
+zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+# Lints of the crates under `crates/`: `clippy::pedantic` as warnings, which `cargo clippy --all-targets -- -D warnings`
+# turns into errors, minus the allow list below. Every allow carries its reason; a new allow needs one too.
+# `#![deny(unsafe_op_in_unsafe_fn)]` is a crate attribute in every one of them but `basa-ffi`, whose UniFFI scaffolding
+# generates `unsafe fn`s without inner `unsafe` blocks.
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+# Documentation requirements for an API nobody else calls: no crate here is published, and a `# Errors` section on 141
+# functions would restate each `Result` type.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+# Same: marking 317 internal functions `#[must_use]` adds noise, and `unused_must_use` already covers `Result`.
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+# Numeric casts are byte offsets, row indices, line numbers and timestamps bounded by the size of one file or database;
+# checking each site needs a range argument per site and a changed error path, which would alter behaviour.
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+# Subjective measures of style: function length, short names in numeric code (`a`, `b`, `i`, `j`), and look-alike names.
+too_many_lines = "allow"
+many_single_char_names = "allow"
+similar_names = "allow"
+struct_field_names = "allow"
+struct_excessive_bools = "allow"
+# Taking `String`, `Vec` or an options struct by value is the owned-argument API of the door, the UniFFI exports and the
+# serde-built requests; changing 112 signatures changes every caller for no behaviour.
+needless_pass_by_value = "allow"
+# `push_str(&format!(..))` and `.map(format!).collect::<String>()` read better than `write!` with an ignored `Result`.
+format_push_string = "allow"
+format_collect = "allow"
+# Two arms with one body stay apart where each names a distinct case of the format or the protocol.
+match_same_arms = "allow"
+# Vault file names are matched against the lowercase extensions the format defines (`.md`, `.json`); a case-insensitive
+# match would accept names the format says are not pages, which changes behaviour.
+case_sensitive_file_extension_comparisons = "allow"
+# Exact `f64` comparison is the defined behaviour in formula equality, query matching, list numbering and number
+# rounding (`half % 2.0 == 0.5`), and tests assert exact outputs; an epsilon would change what these accept.
+float_cmp = "allow"
+# `(2..)` searches for the first free name and always ends; the lint cannot see the predicate that stops it.
+maybe_infinite_iter = "allow"
+# Counting a byte in a slice needs no new dependency for two call sites.
+naive_bytecount = "allow"
+# A helper `fn`, `const` or `use` beside its only use, inside the function, reads better than one hoisted above it.
+items_after_statements = "allow"
+# A method kept on its type for one call shape (`self.binary`, `self.marked`), where an associated function would only move the call.
+unused_self = "allow"
+# The signature is fixed by something else: the wasm dispatch table's `Res<Value>`, a `cfg` twin on another platform
+# (`stamp`), or the fault-injection hook, whose real body returns an error.
+unnecessary_wraps = "allow"
+inline_always = "allow"
+# serde's `skip_serializing_if` and `serialize_with` call these through a reference.
+trivially_copy_pass_by_ref = "allow"
+
+# Size-first build of the web view's WebAssembly module (`crates/wasm`), selected with
+# `--profile release-wasm`; the editor loads it, so bytes matter more than speed.
+[profile.release-wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

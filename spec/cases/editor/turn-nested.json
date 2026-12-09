@@ -1,0 +1,707 @@
+{
+ "about": "turnInto with a text caret inside a nested block; doc is the whole document",
+ "results": {
+  "bulletItem": {
+   "paragraph": {
+    "doc": "paragraph{\"a\"} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading1": {
+    "doc": "heading[level=1]{\"a\"} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading2": {
+    "doc": "heading[level=2]{\"a\"} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading3": {
+    "doc": "heading[level=3]{\"a\"} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading4": {
+    "doc": "heading[level=4]{\"a\"} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading5": {
+    "doc": "heading[level=5]{\"a\"} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading6": {
+    "doc": "heading[level=6]{\"a\"} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:1-1"
+   },
+   "bulletList": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}} listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "orderedList": {
+    "doc": "orderedList[start=1]{listItem{paragraph{\"a\"}}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "taskList": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"a\"}}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle": {
+    "doc": "details[open=true]{detailsSummary{\"a\"} detailsContent{paragraph}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle1": {
+    "doc": "details[open=true]{detailsSummary[level=1]{\"a\"} detailsContent{paragraph}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle2": {
+    "doc": "details[open=true]{detailsSummary[level=2]{\"a\"} detailsContent{paragraph}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle3": {
+    "doc": "details[open=true]{detailsSummary[level=3]{\"a\"} detailsContent{paragraph}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle4": {
+    "doc": "details[open=true]{detailsSummary[level=4]{\"a\"} detailsContent{paragraph}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle5": {
+    "doc": "details[open=true]{detailsSummary[level=5]{\"a\"} detailsContent{paragraph}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle6": {
+    "doc": "details[open=true]{detailsSummary[level=6]{\"a\"} detailsContent{paragraph}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "blockquote": {
+    "doc": "blockquote{paragraph{\"a\"}} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:2-2"
+   },
+   "codeBlock": {
+    "doc": "codeBlock{\"a\"} bulletList{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:1-1"
+   }
+  },
+  "bulletItemSecond": {
+   "paragraph": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} paragraph{\"b\"}",
+    "selection": "TextSelection:8-8"
+   },
+   "heading1": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} heading[level=1]{\"b\"}",
+    "selection": "TextSelection:8-8"
+   },
+   "heading2": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} heading[level=2]{\"b\"}",
+    "selection": "TextSelection:8-8"
+   },
+   "heading3": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} heading[level=3]{\"b\"}",
+    "selection": "TextSelection:8-8"
+   },
+   "heading4": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} heading[level=4]{\"b\"}",
+    "selection": "TextSelection:8-8"
+   },
+   "heading5": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} heading[level=5]{\"b\"}",
+    "selection": "TextSelection:8-8"
+   },
+   "heading6": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} heading[level=6]{\"b\"}",
+    "selection": "TextSelection:8-8"
+   },
+   "bulletList": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}} listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "orderedList": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} orderedList[start=1]{listItem{paragraph{\"b\"}}}",
+    "selection": "TextSelection:10-10"
+   },
+   "taskList": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} taskList{taskItem[checked=false]{paragraph{\"b\"}}}",
+    "selection": "TextSelection:10-10"
+   },
+   "toggle": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} details[open=true]{detailsSummary{\"b\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:9-9"
+   },
+   "toggle1": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} details[open=true]{detailsSummary[level=1]{\"b\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:9-9"
+   },
+   "toggle2": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} details[open=true]{detailsSummary[level=2]{\"b\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:9-9"
+   },
+   "toggle3": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} details[open=true]{detailsSummary[level=3]{\"b\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:9-9"
+   },
+   "toggle4": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} details[open=true]{detailsSummary[level=4]{\"b\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:9-9"
+   },
+   "toggle5": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} details[open=true]{detailsSummary[level=5]{\"b\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:9-9"
+   },
+   "toggle6": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} details[open=true]{detailsSummary[level=6]{\"b\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:9-9"
+   },
+   "blockquote": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} blockquote{paragraph{\"b\"}}",
+    "selection": "TextSelection:9-9"
+   },
+   "codeBlock": {
+    "doc": "bulletList{listItem{paragraph{\"a\"}}} codeBlock{\"b\"}",
+    "selection": "TextSelection:8-8"
+   }
+  },
+  "taskItem": {
+   "paragraph": {
+    "doc": "paragraph{\"t\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading1": {
+    "doc": "heading[level=1]{\"t\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading2": {
+    "doc": "heading[level=2]{\"t\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading3": {
+    "doc": "heading[level=3]{\"t\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading4": {
+    "doc": "heading[level=4]{\"t\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading5": {
+    "doc": "heading[level=5]{\"t\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading6": {
+    "doc": "heading[level=6]{\"t\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "bulletList": {
+    "doc": "bulletList{listItem{paragraph{\"t\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "orderedList": {
+    "doc": "orderedList[start=1]{listItem{paragraph{\"t\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "taskList": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"t\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle": {
+    "doc": "details[open=true]{detailsSummary{\"t\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle1": {
+    "doc": "details[open=true]{detailsSummary[level=1]{\"t\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle2": {
+    "doc": "details[open=true]{detailsSummary[level=2]{\"t\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle3": {
+    "doc": "details[open=true]{detailsSummary[level=3]{\"t\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle4": {
+    "doc": "details[open=true]{detailsSummary[level=4]{\"t\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle5": {
+    "doc": "details[open=true]{detailsSummary[level=5]{\"t\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle6": {
+    "doc": "details[open=true]{detailsSummary[level=6]{\"t\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:3-3"
+   },
+   "blockquote": {
+    "doc": "blockquote{paragraph{\"t\"}}",
+    "selection": "TextSelection:2-2"
+   },
+   "codeBlock": {
+    "doc": "codeBlock{\"t\"}",
+    "selection": "TextSelection:1-1"
+   }
+  },
+  "quoteParagraph": {
+   "paragraph": {
+    "doc": "paragraph{\"q1\"} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading1": {
+    "doc": "heading[level=1]{\"q1\"} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading2": {
+    "doc": "heading[level=2]{\"q1\"} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading3": {
+    "doc": "heading[level=3]{\"q1\"} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading4": {
+    "doc": "heading[level=4]{\"q1\"} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading5": {
+    "doc": "heading[level=5]{\"q1\"} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading6": {
+    "doc": "heading[level=6]{\"q1\"} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:1-1"
+   },
+   "bulletList": {
+    "doc": "bulletList{listItem{paragraph{\"q1\"}}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:3-3"
+   },
+   "orderedList": {
+    "doc": "orderedList[start=1]{listItem{paragraph{\"q1\"}}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:3-3"
+   },
+   "taskList": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"q1\"}}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle": {
+    "doc": "details[open=true]{detailsSummary{\"q1\"} detailsContent{paragraph}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle1": {
+    "doc": "details[open=true]{detailsSummary[level=1]{\"q1\"} detailsContent{paragraph}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle2": {
+    "doc": "details[open=true]{detailsSummary[level=2]{\"q1\"} detailsContent{paragraph}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle3": {
+    "doc": "details[open=true]{detailsSummary[level=3]{\"q1\"} detailsContent{paragraph}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle4": {
+    "doc": "details[open=true]{detailsSummary[level=4]{\"q1\"} detailsContent{paragraph}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle5": {
+    "doc": "details[open=true]{detailsSummary[level=5]{\"q1\"} detailsContent{paragraph}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle6": {
+    "doc": "details[open=true]{detailsSummary[level=6]{\"q1\"} detailsContent{paragraph}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:4-4"
+   },
+   "blockquote": {
+    "doc": "blockquote{paragraph{\"q1\"}} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:2-2"
+   },
+   "codeBlock": {
+    "doc": "codeBlock{\"q1\"} blockquote{paragraph{\"q2\"}}",
+    "selection": "TextSelection:1-1"
+   }
+  },
+  "calloutParagraph": {
+   "paragraph": {
+    "doc": "paragraph{\"c1\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading1": {
+    "doc": "heading[level=1]{\"c1\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading2": {
+    "doc": "heading[level=2]{\"c1\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading3": {
+    "doc": "heading[level=3]{\"c1\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading4": {
+    "doc": "heading[level=4]{\"c1\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading5": {
+    "doc": "heading[level=5]{\"c1\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading6": {
+    "doc": "heading[level=6]{\"c1\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "bulletList": {
+    "doc": "bulletList{listItem{paragraph{\"c1\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "orderedList": {
+    "doc": "orderedList[start=1]{listItem{paragraph{\"c1\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "taskList": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"c1\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle": {
+    "doc": "details[open=true]{detailsSummary{\"c1\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle1": {
+    "doc": "details[open=true]{detailsSummary[level=1]{\"c1\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle2": {
+    "doc": "details[open=true]{detailsSummary[level=2]{\"c1\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle3": {
+    "doc": "details[open=true]{detailsSummary[level=3]{\"c1\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle4": {
+    "doc": "details[open=true]{detailsSummary[level=4]{\"c1\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle5": {
+    "doc": "details[open=true]{detailsSummary[level=5]{\"c1\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:4-4"
+   },
+   "toggle6": {
+    "doc": "details[open=true]{detailsSummary[level=6]{\"c1\"} detailsContent{paragraph}}",
+    "selection": "TextSelection:4-4"
+   },
+   "blockquote": {
+    "doc": "blockquote{paragraph{\"c1\"}}",
+    "selection": "TextSelection:2-2"
+   },
+   "codeBlock": {
+    "doc": "codeBlock{\"c1\"}",
+    "selection": "TextSelection:1-1"
+   }
+  },
+  "columnParagraph": {
+   "paragraph": {
+    "doc": "columns{column{paragraph{\"l\"}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "heading1": {
+    "doc": "columns{column{heading[level=1]{\"l\"}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "heading2": {
+    "doc": "columns{column{heading[level=2]{\"l\"}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "heading3": {
+    "doc": "columns{column{heading[level=3]{\"l\"}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "heading4": {
+    "doc": "columns{column{heading[level=4]{\"l\"}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "heading5": {
+    "doc": "columns{column{heading[level=5]{\"l\"}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "heading6": {
+    "doc": "columns{column{heading[level=6]{\"l\"}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "bulletList": {
+    "doc": "columns{column{bulletList{listItem{paragraph{\"l\"}}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "orderedList": {
+    "doc": "columns{column{orderedList[start=1]{listItem{paragraph{\"l\"}}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "taskList": {
+    "doc": "columns{column{taskList{taskItem[checked=false]{paragraph{\"l\"}}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "toggle": {
+    "doc": "columns{column{details[open=true]{detailsSummary{\"l\"} detailsContent{paragraph}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "toggle1": {
+    "doc": "columns{column{details[open=true]{detailsSummary[level=1]{\"l\"} detailsContent{paragraph}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "toggle2": {
+    "doc": "columns{column{details[open=true]{detailsSummary[level=2]{\"l\"} detailsContent{paragraph}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "toggle3": {
+    "doc": "columns{column{details[open=true]{detailsSummary[level=3]{\"l\"} detailsContent{paragraph}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "toggle4": {
+    "doc": "columns{column{details[open=true]{detailsSummary[level=4]{\"l\"} detailsContent{paragraph}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "toggle5": {
+    "doc": "columns{column{details[open=true]{detailsSummary[level=5]{\"l\"} detailsContent{paragraph}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "toggle6": {
+    "doc": "columns{column{details[open=true]{detailsSummary[level=6]{\"l\"} detailsContent{paragraph}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "blockquote": {
+    "doc": "columns{column{blockquote{paragraph{\"l\"}}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "codeBlock": {
+    "doc": "columns{column{codeBlock{\"l\"}} column{paragraph{\"r\"}}}",
+    "selection": "TextSelection:3-3"
+   }
+  },
+  "tableCellParagraph": {
+   "paragraph": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"x\"}}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "heading1": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=1]{\"x\"}}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "heading2": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=2]{\"x\"}}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "heading3": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=3]{\"x\"}}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "heading4": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=4]{\"x\"}}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "heading5": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=5]{\"x\"}}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "heading6": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{heading[level=6]{\"x\"}}}}",
+    "selection": "TextSelection:4-4"
+   },
+   "bulletList": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{bulletList{listItem{paragraph{\"x\"}}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "orderedList": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{orderedList[start=1]{listItem{paragraph{\"x\"}}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "taskList": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{taskList{taskItem[checked=false]{paragraph{\"x\"}}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "toggle": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary{\"x\"} detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "toggle1": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=1]{\"x\"} detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "toggle2": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=2]{\"x\"} detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "toggle3": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=3]{\"x\"} detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "toggle4": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=4]{\"x\"} detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "toggle5": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=5]{\"x\"} detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "toggle6": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{details[open=true]{detailsSummary[level=6]{\"x\"} detailsContent{paragraph}}}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "blockquote": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{blockquote{paragraph{\"x\"}}}}}",
+    "selection": "TextSelection:5-5"
+   },
+   "codeBlock": {
+    "doc": "table{tableRow{tableCell[colspan=1,rowspan=1]{codeBlock{\"x\"}}}}",
+    "selection": "TextSelection:4-4"
+   }
+  },
+  "toggleContentParagraph": {
+   "paragraph": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{paragraph{\"c\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "heading1": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{heading[level=1]{\"c\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "heading2": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{heading[level=2]{\"c\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "heading3": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{heading[level=3]{\"c\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "heading4": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{heading[level=4]{\"c\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "heading5": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{heading[level=5]{\"c\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "heading6": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{heading[level=6]{\"c\"}}}",
+    "selection": "TextSelection:6-6"
+   },
+   "bulletList": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{bulletList{listItem{paragraph{\"c\"}}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "orderedList": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{orderedList[start=1]{listItem{paragraph{\"c\"}}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "taskList": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{taskList{taskItem[checked=false]{paragraph{\"c\"}}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "toggle": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{details[open=true]{detailsSummary{\"c\"} detailsContent{paragraph}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "toggle1": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{details[open=true]{detailsSummary[level=1]{\"c\"} detailsContent{paragraph}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "toggle2": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{details[open=true]{detailsSummary[level=2]{\"c\"} detailsContent{paragraph}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "toggle3": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{details[open=true]{detailsSummary[level=3]{\"c\"} detailsContent{paragraph}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "toggle4": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{details[open=true]{detailsSummary[level=4]{\"c\"} detailsContent{paragraph}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "toggle5": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{details[open=true]{detailsSummary[level=5]{\"c\"} detailsContent{paragraph}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "toggle6": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{details[open=true]{detailsSummary[level=6]{\"c\"} detailsContent{paragraph}}}}",
+    "selection": "TextSelection:8-8"
+   },
+   "blockquote": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{blockquote{paragraph{\"c\"}}}}",
+    "selection": "TextSelection:7-7"
+   },
+   "codeBlock": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{codeBlock{\"c\"}}}",
+    "selection": "TextSelection:6-6"
+   }
+  },
+  "toggleSummary": {
+   "paragraph": {
+    "doc": "paragraph{\"S\"} paragraph{\"c\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading1": {
+    "doc": "heading[level=1]{\"S\"} paragraph{\"c\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading2": {
+    "doc": "heading[level=2]{\"S\"} paragraph{\"c\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading3": {
+    "doc": "heading[level=3]{\"S\"} paragraph{\"c\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading4": {
+    "doc": "heading[level=4]{\"S\"} paragraph{\"c\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading5": {
+    "doc": "heading[level=5]{\"S\"} paragraph{\"c\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "heading6": {
+    "doc": "heading[level=6]{\"S\"} paragraph{\"c\"}",
+    "selection": "TextSelection:1-1"
+   },
+   "bulletList": {
+    "doc": "bulletList{listItem{paragraph{\"S\"}}} paragraph{\"c\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "orderedList": {
+    "doc": "orderedList[start=1]{listItem{paragraph{\"S\"}}} paragraph{\"c\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "taskList": {
+    "doc": "taskList{taskItem[checked=false]{paragraph{\"S\"}}} paragraph{\"c\"}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle": {
+    "doc": "details[open=true]{detailsSummary{\"S\"} detailsContent{paragraph{\"c\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle1": {
+    "doc": "details[open=true]{detailsSummary[level=1]{\"S\"} detailsContent{paragraph{\"c\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle2": {
+    "doc": "details[open=true]{detailsSummary[level=2]{\"S\"} detailsContent{paragraph{\"c\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle3": {
+    "doc": "details[open=true]{detailsSummary[level=3]{\"S\"} detailsContent{paragraph{\"c\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle4": {
+    "doc": "details[open=true]{detailsSummary[level=4]{\"S\"} detailsContent{paragraph{\"c\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle5": {
+    "doc": "details[open=true]{detailsSummary[level=5]{\"S\"} detailsContent{paragraph{\"c\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "toggle6": {
+    "doc": "details[open=true]{detailsSummary[level=6]{\"S\"} detailsContent{paragraph{\"c\"}}}",
+    "selection": "TextSelection:3-3"
+   },
+   "blockquote": {
+    "doc": "blockquote{paragraph{\"S\"}} paragraph{\"c\"}",
+    "selection": "TextSelection:2-2"
+   },
+   "codeBlock": {
+    "doc": "codeBlock{\"S\"} paragraph{\"c\"}",
+    "selection": "TextSelection:1-1"
+   }
+  }
+ }
+}

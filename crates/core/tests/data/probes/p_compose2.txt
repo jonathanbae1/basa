@@ -1,0 +1,50 @@
+tag position: file=Some("---\na: 1\ntag: [x]\nb: 2\n---\n") managed={"tags":["x","y"]} extra={"a":1,"b":2}
+      => {"a":1,"b":2,"tags":["x","y"]}
+tag removed: file=Some("---\na: 1\ntag: [x]\nb: 2\n---\n") managed={} extra={"a":1,"b":2}
+      => {"a":1,"b":2}
+tags and tag both in file: file=Some("---\ntag: [x]\ntags: [y]\n---\n") managed={"tags":["y","z"]} extra={}
+      => {"tags":["y","z"]}
+tags and tag both, managed tags: file=Some("---\ntags: [y]\ntag: [x]\n---\n") managed={"tags":["y","z"]} extra={}
+      => {"tags":["y","z"]}
+Tags (cap) file key, managed tags: file=Some("---\nTags: [y]\n---\n") managed={"tags":["y","z"]} extra={"Tags":["y"]}
+      => {"Tags":["y"],"tags":["y","z"]}
+prop ci: status: file=Some("---\nstatus: Old\n---\n") managed={"Status":"New"} extra={}
+      => {"status":"New"}
+prop ci: STATUS: file=Some("---\nSTATUS: Old\n---\n") managed={"Status":"New"} extra={}
+      => {"STATUS":"New"}
+prop ci both: status & Status: file=Some("---\nstatus: Old\nStatus: Old2\n---\n") managed={"Status":"New"} extra={}
+      => {"Status":"New"}
+prop ci both reversed: file=Some("---\nStatus: Old2\nstatus: Old\n---\n") managed={"Status":"New"} extra={}
+      => {"Status":"New"}
+prop ci: two props same lower: file=Some("---\nstatus: Old\n---\n") managed={"Status":"New","STATUS":"N2"} extra={}
+      => {"status":"New","STATUS":"N2"}
+prop ci vs extra same key: file=Some("---\nstatus: Old\n---\n") managed={"Status":"New"} extra={"status":"E"}
+      => {"status":"E","Status":"New"}
+prop removed (not in managed): file=Some("---\nstatus: Old\nx: 1\n---\n") managed={} extra={"x":1}
+      => {"x":1}
+prop key in file but managed has other-case and extra has exact: file=Some("---\nStatus: Old\n---\n") managed={"status":"New"} extra={}
+      => {"Status":"New"}
+id file key id: file=Some("---\na: 1\nid: old\nb: 2\n---\n") managed={"id":"new"} extra={"a":1,"b":2}
+      => {"a":1,"id":"new","b":2}
+id removed (managed lacks id): file=Some("---\na: 1\nid: old\n---\n") managed={} extra={"a":1}
+      => {"a":1}
+order position: file=Some("---\na: 1\norder: i\nb: 2\n---\n") managed={"order":"j"} extra={"a":1,"b":2}
+      => {"a":1,"order":"j","b":2}
+favorite position: file=Some("---\nfavorite: i\na: 1\n---\n") managed={"favorite":"j"} extra={"a":1}
+      => {"favorite":"j","a":1}
+hideTasks removed: file=Some("---\nhideTasks: true\na: 1\n---\n") managed={} extra={"a":1}
+      => {"a":1}
+title position: file=Some("---\na: 1\ntitle: T\nb: 2\n---\n") managed={"title":"T2"} extra={"a":1,"b":2}
+      => {"a":1,"title":"T2","b":2}
+title removed then added again new position: file=Some("---\na: 1\n---\n") managed={"title":"T2"} extra={"a":1}
+      => {"a":1,"title":"T2"}
+kind/database: file=Some("---\nkind: database\nzz: 1\ndatabase:\n  properties: []\n---\n") managed={"kind":"database","database":{"properties":[],"views":[]}} extra={"zz":1}
+      => {"kind":"database","zz":1,"database":{"properties":[],"views":[]}}
+managed key unknown to source and extra has same lower: file=None managed={"Status":"N"} extra={"status":"E"}
+      => {"Status":"N","status":"E"}
+extra key in file but missing from extra arg: file=Some("---\nfoo: 1\nbar: 2\n---\n") managed={} extra={"bar":2}
+      => {"bar":2}
+file key null value: file=Some("---\nfoo:\nbar: 2\n---\n") managed={} extra={"foo":null,"bar":2}
+      => {"foo":null,"bar":2}
+aliases: file=Some("---\naliases: [a]\n---\n") managed={} extra={"aliases":["a","b"]}
+      => {"aliases":["a","b"]}
