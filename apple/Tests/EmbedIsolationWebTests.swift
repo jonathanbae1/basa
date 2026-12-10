@@ -128,6 +128,12 @@ final class EmbedEditorWebTests: XCTestCase {
         let store = embeds!
         session = EditorSession(opener: RecordingOpener(), vaultRoot: vault, embed: { store.html(for: $0) })
         embeds.register(with: session.router)
+        // The app answers `fileExists` in `EditorFiles`, a feature of the page host this test has no use for. Without an
+        // answer the editor shows an attached file as not synced yet and never loads it.
+        let root = vault!
+        session.router.register("fileExists") { body in
+            ["ok": (body["path"] as? String).flatMap { BasaSchemeHandler.safeFileURL(root: root, relative: $0) } != nil]
+        }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
     }
