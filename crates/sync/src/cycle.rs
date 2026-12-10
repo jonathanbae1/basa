@@ -1175,6 +1175,36 @@ impl Engine<'_> {
         self.report.advanced += 1;
     }
 
+    /// Whether this cycle pushed the page at `path` and the hub answered `applied`, holding `rev`: its own
+    /// revision of what was pushed (the hub may add the page's id), with nothing merged in and nothing
+    /// edited since.
+    fn hub_holds_pushed_page(&self, path: &str, rev: &str) -> bool {
+        self.state.pending.iter().any(|p| {
+            p.phase == Phase::Acked
+                && matches!(&p.request, Op::Put { .. })
+                && p.results.as_ref().is_some_and(|results| {
+                    results.first().is_some_and(|r| {
+                        r.outcome == Outcome::Applied
+                            && r.path.as_deref() == Some(path)
+                            && r.rev.as_deref() == Some(rev)
+                    })
+                })
+        })
+    }
+
+    /// Downloads the hub's page `rev` and keeps it for the base store. False when it cannot be had now.
+    fn retain_hub_page(&mut self, rev: &str) -> Result<bool, CycleError> {
+        let Fetched::Ready(scratch) = self.fetch(rev)? else {
+            return Ok(false);
+        };
+        let bytes = fs::read(&scratch.0)?;
+        if sha256_bytes(&bytes) != rev {
+            return Ok(false);
+        }
+        self.retain.insert(rev.to_owned(), bytes);
+        Ok(true)
+    }
+
     fn adopt_and_settle(&mut self, local: &Side, hub: &Manifest) -> Result<(), CycleError> {
         let acked: Acked = apply_acks(&self.state.base, &self.state.pending);
         let hub_side = Side {
@@ -1334,7 +1364,30 @@ impl Engine<'_> {
                             self.report.adopted_files.push(path.clone());
                         }
                     }
-                    Adoption::Deferred(reason) => self.defer(path, reason),
+                    Adoption::Deferred(reason) => {
+                        // The page was put here and deleted after the walk, and what the hub holds is
+                        // that very push (with the id it gave the page): nobody else edited it, so the
+                        // deletion is not an edit to be undone. The base takes the hub's page, and the
+                        // next round deletes it against that revision.
+                        if captured.is_some()
+                            && self.hub_holds_pushed_page(path, rev)
+                            && !still_there(&self.root.join(path))
+                            && self.retain_hub_page(rev)?
+                        {
+                            replace_item(
+                                &mut fin,
+                                item,
+                                BaseEntry {
+                                    path: path.clone(),
+                                    rev: rev.clone(),
+                                    id: id_of(item, path),
+                                },
+                            );
+                            self.replan = true;
+                        } else {
+                            self.defer(path, reason);
+                        }
+                    }
                 }
                 processed = self.tick(processed, &fin)?;
             }
