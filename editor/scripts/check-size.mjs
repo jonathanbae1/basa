@@ -30,11 +30,13 @@ if (!entry) throw new Error(`${dist}/index.html names no entry script`);
 const styles = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="\.\/([^"]+)"/g)].map((match) => match[1]);
 
 // chunk -> the chunks it imports statically (`from"./x.js"`, `import"./x.js"`) or loads with import(`./x.js`)
+// Chunk names are the bundle's own URLs, with `/` on every system: `path.posix`, so that on Windows a chunk reached
+// twice (as the entry, and from a chunk that imports it) is one name and counted once.
 function imports(chunk) {
   const source = readFileSync(path.join(dist, chunk), 'utf8');
-  const dir = path.dirname(chunk);
+  const dir = path.posix.dirname(chunk);
   const found = [...source.matchAll(/(?:\bfrom\s*|\bimport\s*|\bimport\(\s*)[`"']\.\/([^`"']+\.js)[`"']/g)];
-  return found.map((match) => path.join(dir, match[1]));
+  return found.map((match) => path.posix.join(dir, match[1]));
 }
 
 const startup = new Set();
@@ -45,7 +47,7 @@ while (queue.length > 0) {
   startup.add(chunk);
   // the entry's import() calls are the modules main.tsx loads before rendering; deeper import() calls are lazy
   const source = readFileSync(path.join(dist, chunk), 'utf8');
-  const lazy = new Set([...source.matchAll(/\bimport\(\s*[`"']\.\/([^`"']+\.js)[`"']\s*\)/g)].map((match) => path.join(path.dirname(chunk), match[1])));
+  const lazy = new Set([...source.matchAll(/\bimport\(\s*[`"']\.\/([^`"']+\.js)[`"']\s*\)/g)].map((match) => path.posix.join(path.posix.dirname(chunk), match[1])));
   for (const next of imports(chunk)) {
     if (!lazy.has(next) || chunk === entry) queue.push(next);
   }
