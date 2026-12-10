@@ -23,6 +23,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Every @tiptap package must be on the same version (npm refuses mixed ones), so all of them move together,
+      # whatever the update type. Listed before `editor`: a package joins the first group it matches.
+      tiptap:
+        patterns: ["@tiptap/*"]
       editor:
         patterns: ["*"]
         update-types: ["patch"]
