@@ -36,7 +36,7 @@ pub fn read_file(root: &Path, rel: &str) -> paths::Result<Vec<u8>> {
 
 /// The SHA-256 of `bytes` as 64 lowercase hex digits: the revision of a file.
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    basa_core::ops::hex(&Sha256::digest(bytes))
 }
 
 /// The bytes of the file at `path` when it holds at most `limit`, else `None`.

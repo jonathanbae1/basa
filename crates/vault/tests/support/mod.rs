@@ -83,7 +83,7 @@ pub fn hashes(root: &Path) -> Value {
     use sha2::{Digest, Sha256};
     let map: BTreeMap<_, _> = files(root)
         .into_iter()
-        .map(|(p, b)| (p, format!("{:x}", Sha256::digest(b))))
+        .map(|(p, b)| (p, basa_core::ops::hex(&Sha256::digest(b))))
         .collect();
     serde_json::to_value(map).unwrap()
 }

@@ -233,12 +233,16 @@ pub trait BaseStore {
 /// SHA-256 hex of bytes: the revision.
 pub fn revision_of(bytes: &[u8]) -> Revision {
     use sha2::{Digest, Sha256};
-    let digest = Sha256::digest(bytes);
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut out = String::with_capacity(64);
-    for b in digest {
-        out.push(char::from(HEX[usize::from(b >> 4)]));
-        out.push(char::from(HEX[usize::from(b & 15)]));
+    hex(&Sha256::digest(bytes))
+}
+
+/// Lowercase hex of bytes, two digits each: how hashes are written everywhere (revisions, sha256 fields).
+pub fn hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &byte in bytes {
+        out.push(char::from(DIGITS[usize::from(byte >> 4)]));
+        out.push(char::from(DIGITS[usize::from(byte & 15)]));
     }
     out
 }

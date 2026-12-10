@@ -263,7 +263,7 @@ pub(crate) fn hash_file(path: &Path) -> io::Result<(String, u64)> {
         hasher.update(&buffer[..n]);
         size += n as u64;
     }
-    Ok((format!("{:x}", hasher.finalize()), size))
+    Ok((basa_core::ops::hex(&hasher.finalize()), size))
 }
 
 /// The valid frontmatter `id:` of a page's bytes (ID-1), if it has one.
@@ -407,7 +407,7 @@ fn list_file(absolute: &Path, path: &str, cache: &mut HashCache) -> Option<WalkE
             File::open(absolute).ok()?.read_to_end(&mut bytes).ok()?;
             return Some(WalkEntry {
                 path: path.to_owned(),
-                rev: format!("{:x}", Sha256::digest(&bytes)),
+                rev: basa_core::ops::hex(&Sha256::digest(&bytes)),
                 size: bytes.len() as u64,
                 id: page_id_of_bytes(&bytes),
             });

@@ -20,7 +20,6 @@ use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 use tokio_util::io::ReaderStream;
 
-use super::files::hex;
 use super::hub::Hub;
 use super::manifest::is_markdown;
 use super::mcp_http;
@@ -30,6 +29,7 @@ use super::tokens::Principal;
 use crate::door::args::is_revision;
 use crate::door::replies::Failure;
 use crate::door::table::tool_spec;
+use basa_core::ops::hex;
 use basa_sync::protocol::PushRequest;
 
 /// A JSON request body (tool arguments, an MCP message) may be this long; `MAX_INPUT_BYTES` and

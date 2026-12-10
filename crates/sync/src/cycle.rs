@@ -316,14 +316,14 @@ fn sha256_file(path: &Path) -> io::Result<String> {
     loop {
         let n = file.read(&mut buffer)?;
         if n == 0 {
-            return Ok(format!("{:x}", hasher.finalize()));
+            return Ok(basa_core::ops::hex(&hasher.finalize()));
         }
         hasher.update(&buffer[..n]);
     }
 }
 
 fn sha256_bytes(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    basa_core::ops::hex(&Sha256::digest(bytes))
 }
 
 /// Copies `src` to `dst` (created, `fsync`ed) and returns the SHA-256 of what it copied; memory stays at one buffer.
@@ -341,7 +341,7 @@ fn copy_hashed(src: &Path, dst: &Path) -> io::Result<String> {
         to.write_all(&buffer[..n])?;
     }
     to.sync_all()?;
-    Ok(format!("{:x}", hasher.finalize()))
+    Ok(basa_core::ops::hex(&hasher.finalize()))
 }
 
 /// The revisions an op uploads: a `put`'s content, and the content of each page move (the hub can recreate a page

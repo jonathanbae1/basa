@@ -26,7 +26,7 @@ use basa_vault::sync_walk::{HashCache, walk};
 use sha2::{Digest, Sha256};
 
 pub fn sha(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    basa_core::ops::hex(&Sha256::digest(bytes))
 }
 
 pub fn page(id: &str, body: &str) -> Vec<u8> {
@@ -440,10 +440,18 @@ impl Transport for Link {
         let io = |e: std::io::Error| TransportError::Io(e.to_string());
         let target = self.hub.incoming.join(rev);
         fs::copy(src, &target).map_err(io)?;
+        // in blocks, as the hub does: a test of a large file's memory runs through here
         let mut file = fs::File::open(&target).map_err(io)?;
         let mut hasher = Sha256::new();
-        std::io::copy(&mut file, &mut hasher).map_err(io)?;
-        if format!("{:x}", hasher.finalize()) != rev {
+        let mut buffer = vec![0u8; 256 * 1024];
+        loop {
+            let n = std::io::Read::read(&mut file, &mut buffer).map_err(io)?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buffer[..n]);
+        }
+        if basa_core::ops::hex(&hasher.finalize()) != rev {
             let _ = fs::remove_file(&target);
             return Err(TransportError::Status {
                 status: 400,
