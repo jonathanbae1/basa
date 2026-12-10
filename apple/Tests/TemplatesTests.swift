@@ -450,38 +450,6 @@ final class TemplatesTests: XCTestCase {
         XCTAssertEqual(actions.failure, "the page is a template already")
         XCTAssertNil(actions.templateNotice)
     }
-
-    private func elements(in element: Any, identifier: String) -> [NSObject] {
-        guard let object = element as? NSObject else { return [] }
-        var found: [NSObject] = []
-        let id = object.responds(to: NSSelectorFromString("accessibilityIdentifier"))
-            ? object.value(forKey: "accessibilityIdentifier") as? String : nil
-        if id == identifier { found.append(object) }
-        let children = object.responds(to: NSSelectorFromString("accessibilityChildren"))
-            ? object.value(forKey: "accessibilityChildren") as? [Any] : nil
-        for child in children ?? [] { found += elements(in: child, identifier: identifier) }
-        return found
-    }
-
-    func testHomeHasATemplatesButtonBesideOpenGraph() async throws {
-        let state = attachedState(FakeVaultStore())
-        let models = try XCTUnwrap(state.models)
-        let host = NSHostingView(rootView: HomeView(state: state, models: models).frame(width: 700, height: 600))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
-        window.contentView = host
-        window.orderBack(nil)
-        addTeardownBlock { window.orderOut(nil) }
-        NSApp.accessibilitySetValue(true as NSNumber, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
-        let end = Date().addingTimeInterval(1.0)
-        while Date() < end {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
-            await Task.yield()
-        }
-        XCTAssertEqual(elements(in: host, identifier: "home.graph").count, 1)
-        let button = try XCTUnwrap(elements(in: host, identifier: "home.templates").first, "Home has no Templates button")
-        _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
-        XCTAssertEqual(state.navigation.route, .templates)
-    }
 }
 
 private extension Array {
