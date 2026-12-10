@@ -306,3 +306,30 @@ fn a_page_moved_and_edited_on_the_hub_arrives_moved_and_edited() {
     rig.settle(1);
     rig.assert_converged();
 }
+
+#[test]
+fn a_page_deleted_between_its_push_and_its_adoption_stays_deleted() {
+    let rig = rig(&["alice"]);
+    let alice = rig.dev("alice");
+    // A page without an `id:`: the hub gives it one when it takes the page, so the hub's page differs from the
+    // pushed bytes and the device adopts the hub's page in the same cycle. The page is deleted just before that.
+    alice.write("Draft.md", b"# Draft\n\nbody\n");
+    let delete_it = || {
+        if alice.exists("Draft.md") {
+            alice.remove("Draft.md");
+        }
+    };
+    let report = alice.cycle_with(basa_sync::Hooks {
+        before_adopt: Some(&delete_it),
+        ..Default::default()
+    });
+    assert_eq!(report.pushed.puts, 1, "{report:?}");
+
+    rig.settle(2);
+    assert!(!alice.exists("Draft.md"), "the deleted page came back");
+    assert!(
+        !rig.hub.exists("Draft.md"),
+        "the deletion never reached the hub"
+    );
+    rig.assert_converged();
+}
