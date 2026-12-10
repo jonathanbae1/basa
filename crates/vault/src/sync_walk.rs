@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The root directory as it appears in `SyncWalk::incomplete`.
 pub const ROOT_DIR: &str = ".";
@@ -54,15 +55,22 @@ pub struct SyncWalk {
 // ---------------------------------------------------------------------------------------------
 
 /// What identifies a file's bytes without reading them: a write cannot keep `ctime`, so a same-size
-/// edit with a restored `mtime` still differs.
+/// edit with a restored `mtime` still differs. A file system clock advances in steps (15.6 ms on
+/// Windows, a few ms on Linux), so a write within the step of the one stamped keeps every stamp; an
+/// entry is therefore trusted only when `ctime` was a whole `CLOCK_STEP` older than `stamped_ns`, the
+/// time the stamp was taken, and is hashed again otherwise.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct CacheEntry {
     size: u64,
     mtime_ns: i64,
     ctime_ns: i64,
     inode: u64,
+    stamped_ns: i64,
     rev: String,
 }
+
+/// Longer than the step of any file system clock the apps run on.
+const CLOCK_STEP: Duration = Duration::from_millis(100);
 
 #[derive(Serialize, Deserialize)]
 struct CacheFile {
@@ -70,7 +78,7 @@ struct CacheFile {
     entries: BTreeMap<String, CacheEntry>,
 }
 
-const CACHE_VERSION: u32 = 1;
+const CACHE_VERSION: u32 = 2;
 
 /// The revisions of non-Markdown files, keyed by path, valid while `(size, mtime, ctime, inode)` do
 /// not change. It is a cache: losing it costs time only, so a missing or unreadable file is an empty
@@ -421,12 +429,19 @@ fn list_file(absolute: &Path, path: &str, cache: &mut HashCache) -> Option<WalkE
             id: None,
         });
     }
+    let stamped_ns = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| {
+            i64::try_from(since.as_nanos()).unwrap_or(i64::MAX)
+        });
     let stamp = stamp(absolute, &meta);
+    let step = CLOCK_STEP.as_nanos() as i64;
     if let (Some((mtime_ns, ctime_ns, inode)), Some(known)) = (stamp, cache.entries.get(path))
         && known.size == meta.len()
         && known.mtime_ns == mtime_ns
         && known.ctime_ns == ctime_ns
         && known.inode == inode
+        && known.ctime_ns <= known.stamped_ns.saturating_sub(step)
     {
         return Some(WalkEntry {
             path: path.to_owned(),
@@ -444,6 +459,7 @@ fn list_file(absolute: &Path, path: &str, cache: &mut HashCache) -> Option<WalkE
                 mtime_ns,
                 ctime_ns,
                 inode,
+                stamped_ns,
                 rev: rev.clone(),
             },
         );
@@ -626,6 +642,8 @@ mod tests {
         let dir = TempDir::new("walk-ctime");
         let file = dir.path().join("pic.bin");
         fs::write(&file, b"aaaa").unwrap();
+        // older than a clock step, so the first walk's entry is trusted and only `ctime` can tell the edit
+        std::thread::sleep(CLOCK_STEP * 2);
         let mut cache = HashCache::default();
         let first = walk(dir.path(), &mut cache);
         assert_eq!(first.entries[0].rev, rev(b"aaaa"));
@@ -647,6 +665,7 @@ mod tests {
         let dir = TempDir::new("walk-cache-hit");
         let file = dir.path().join("big.bin");
         fs::write(&file, b"payload").unwrap();
+        std::thread::sleep(CLOCK_STEP * 2);
         let mut cache = HashCache::default();
         walk(dir.path(), &mut cache);
         // Plant a wrong revision under the file's own stamp: a cache hit must return it.
@@ -654,6 +673,18 @@ mod tests {
         cache.entries.get_mut("big.bin").unwrap().rev = planted.clone();
         let again = walk(dir.path(), &mut cache);
         assert_eq!(again.entries[0].rev, planted);
+    }
+
+    /// A write within the clock step of the stamped one can keep every stamp, so an entry hashed that soon after
+    /// its file changed is not trusted: the next walk reads the file again.
+    #[test]
+    fn a_file_hashed_within_a_clock_step_of_its_change_is_read_again() {
+        let dir = TempDir::new("walk-racy");
+        fs::write(dir.path().join("pic.bin"), b"aaaa").unwrap();
+        let mut cache = HashCache::default();
+        walk(dir.path(), &mut cache);
+        cache.entries.get_mut("pic.bin").unwrap().rev = "f".repeat(64);
+        assert_eq!(walk(dir.path(), &mut cache).entries[0].rev, rev(b"aaaa"));
     }
 
     #[test]

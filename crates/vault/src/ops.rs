@@ -184,8 +184,8 @@ pub(crate) fn same_file(a: &Path, b: &Path) -> io::Result<bool> {
     use winapi_util::file::information;
 
     // Win32 CreateFile flags: allow opening directories and open the link itself.
-    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x02000000;
-    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x00200000;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 
     let mut options = OpenOptions::new();
     options
@@ -394,10 +394,13 @@ mod tests {
         let kind = |parent: &Path| create_temp(parent).map(|_| ()).unwrap_err().kind();
         assert_eq!(kind(&dir.path().join("nope")), io::ErrorKind::NotFound);
         dir.write("afile", b"x");
-        assert_eq!(
-            kind(&dir.path().join("afile")),
+        // below a file: Windows answers that the path is not found
+        let below_a_file = if cfg!(windows) {
+            io::ErrorKind::NotFound
+        } else {
             io::ErrorKind::NotADirectory
-        );
+        };
+        assert_eq!(kind(&dir.path().join("afile")), below_a_file);
     }
 
     #[test]
@@ -671,7 +674,12 @@ mod tests {
         .unwrap();
         write_atomic(root, "new/deep/er/b.md", b"deep").unwrap();
         write_atomic(root, "empty.md", b"").unwrap();
-        write_atomic(root, "한글 이름 : x.md", b"k").unwrap();
+        // a `:` is a stream separator on Windows, so there the name is refused as an invalid vault path (PL-1)
+        let colon = write_atomic(root, "한글 이름 : x.md", b"k");
+        assert_eq!(
+            colon.map_err(|e| e.kind()).err(),
+            cfg!(windows).then_some(io::ErrorKind::InvalidInput)
+        );
         write_atomic(root, ".hidden/x.md", b"k").unwrap();
         assert_eq!(fs::read(root.join("w.md")).unwrap(), b"w2");
         assert_eq!(fs::read(root.join("sub/dir/w.md")).unwrap(), b"w3");
@@ -700,13 +708,19 @@ mod tests {
         let dir = TempDir::new("apply-write-errors");
         dir.write("a.md", b"a");
         fs::create_dir(dir.path().join("dir")).unwrap();
+        // Windows refuses to replace a folder with a file as access denied
+        let onto_a_folder = if cfg!(windows) {
+            io::ErrorKind::PermissionDenied
+        } else {
+            io::ErrorKind::IsADirectory
+        };
         assert_eq!(
             write_atomic(dir.path(), "dir", b"x").unwrap_err().kind(),
-            io::ErrorKind::IsADirectory
+            onto_a_folder
         );
         assert!(write_atomic(dir.path(), "a.md/child.md", b"x").is_err());
         let error = failure(dir.path(), &[write("dir", b"x")]);
-        assert!(matches!(&error.cause, OpCause::Io(e) if e.kind() == io::ErrorKind::IsADirectory));
+        assert!(matches!(&error.cause, OpCause::Io(e) if e.kind() == onto_a_folder));
         assert_eq!(tree(dir.path()), ["a.md", "dir/"]);
     }
 
@@ -721,7 +735,13 @@ mod tests {
             other => panic!("{other}"),
         };
         assert_eq!(kind("f.md"), io::ErrorKind::AlreadyExists);
-        assert_eq!(kind("f.md/sub"), io::ErrorKind::NotADirectory);
+        // Windows reports the file in the way of the folders to create
+        let below_a_file = if cfg!(windows) {
+            io::ErrorKind::AlreadyExists
+        } else {
+            io::ErrorKind::NotADirectory
+        };
+        assert_eq!(kind("f.md/sub"), below_a_file);
     }
 
     #[test]
@@ -791,9 +811,13 @@ mod tests {
             OpCause::Missing
         ));
         let below_a_file = failure(root, &[rename("a.md", "b.md/x.md")]);
-        assert!(
-            matches!(&below_a_file.cause, OpCause::Io(e) if e.kind() == io::ErrorKind::NotADirectory)
-        );
+        // a rename below a file creates the folders above the target, and on Windows that meets the file
+        let below = if cfg!(windows) {
+            io::ErrorKind::AlreadyExists
+        } else {
+            io::ErrorKind::NotADirectory
+        };
+        assert!(matches!(&below_a_file.cause, OpCause::Io(e) if e.kind() == below));
         let bad_target = failure(root, &[rename("Dir2", "../out")]);
         assert_eq!(bad_target.path, "Dir2");
         assert!(matches!(&bad_target.cause, OpCause::InvalidPath(p) if p == "../out"));

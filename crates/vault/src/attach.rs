@@ -494,8 +494,7 @@ mod tests {
     fn a_refusal_is_decided_before_the_lock_and_a_held_lock_times_out_with_nothing_stored() {
         let dir = TempDir::new("attach-lock");
         let mut vault = open(&dir);
-        let holder = fs::File::open(vault.root()).unwrap();
-        holder.lock().unwrap();
+        let holder = crate::lock::test_support::HeldElsewhere::take(vault.root());
         let started = std::time::Instant::now();
         assert_eq!(
             refused(&mut vault, "x.md", b"x"),
@@ -523,7 +522,7 @@ mod tests {
             other => panic!("{other:?}"),
         }
         assert!(!dir.path().join("v/attachments").exists());
-        holder.unlock().unwrap();
+        drop(holder);
         assert!(vault.store_attachment("locked.png", b"x", "t").is_ok());
     }
 

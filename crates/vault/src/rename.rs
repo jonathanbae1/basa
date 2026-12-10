@@ -1273,8 +1273,7 @@ mod tests {
                 ("Beta.md", &page("beta0001", "b\n")),
             ],
         );
-        let holder = fs::File::open(vault.root()).unwrap();
-        holder.lock().unwrap();
+        let holder = crate::lock::test_support::HeldElsewhere::take(vault.root());
         let started = std::time::Instant::now();
         let out = vault.rename_page(&"nope".to_owned(), "X", "tester");
         assert!(
@@ -1290,7 +1289,7 @@ mod tests {
             )
         );
         assert_eq!(out.path, "");
-        holder.unlock().unwrap();
+        drop(holder);
         let alpha = id_at(&vault, "Alpha.md");
         assert_eq!(
             vault.rename_page(&alpha, "Gamma", "tester").outcome,

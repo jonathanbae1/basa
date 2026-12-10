@@ -102,9 +102,15 @@ mod tests {
             Err(Error::Io { path, source })
                 if path == dir.path().join("missing.md") && source.kind() == io::ErrorKind::NotFound
         ));
+        // below a file: Windows answers that the path is not found
+        let below_a_file = if cfg!(windows) {
+            io::ErrorKind::NotFound
+        } else {
+            io::ErrorKind::NotADirectory
+        };
         assert!(matches!(
             read_file(dir.path(), "a.md/x"),
-            Err(Error::Io { source, .. }) if source.kind() == io::ErrorKind::NotADirectory
+            Err(Error::Io { source, .. }) if source.kind() == below_a_file
         ));
         assert!(matches!(
             read_file(dir.path(), "../x"),

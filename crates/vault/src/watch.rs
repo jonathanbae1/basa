@@ -147,6 +147,17 @@ impl Pending {
         let now = Instant::now();
         match event {
             Ok(event) if matches!(event.kind, EventKind::Access(_)) => return,
+            // An event about the parent's other entries (watched on Windows for WT-8) is not about the vault: it
+            // neither notes a path nor moves the cut of a batch.
+            Ok(event)
+                if !event.paths.is_empty()
+                    && event
+                        .paths
+                        .iter()
+                        .all(|path| to_relative(root, path).is_none()) =>
+            {
+                return;
+            }
             Ok(event) => {
                 let list = !matches!(event.kind, EventKind::Modify(kind) if !matches!(kind, ModifyKind::Name(_)));
                 for path in &event.paths {
@@ -391,6 +402,29 @@ mod tests {
         ];
         assert!(kept.iter().all(|rel| !ignored(rel)), "{kept:?}");
         assert!(dropped.iter().all(|rel| ignored(rel)), "{dropped:?}");
+    }
+
+    /// Activity beside the vault (its parent is watched on Windows) neither notes a path nor postpones the cut.
+    #[test]
+    fn an_event_beside_the_vault_does_not_move_the_cut() {
+        use notify::event::CreateKind;
+        let dir = TempDir::new("watch-beside");
+        let root = dir.path().join("v");
+        let event = |path: PathBuf| {
+            Ok(notify::Event::new(EventKind::Create(CreateKind::File)).add_path(path))
+        };
+        let mut pending = Pending::default();
+        pending.note(&root, event(root.join("a.md")));
+        let cut = pending.deadline();
+        pause(30);
+        pending.note(&root, event(dir.path().join("other-folder")));
+        assert_eq!(pending.deadline(), cut);
+        assert_eq!(pending.paths.keys().collect::<Vec<_>>(), ["a.md"]);
+        pending.note(&root, event(root.join("b.md")));
+        assert!(
+            pending.deadline() > cut,
+            "an event in the vault does move it"
+        );
     }
 
     #[test]
