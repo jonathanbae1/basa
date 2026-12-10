@@ -15,6 +15,7 @@ Outputs:
   brand/apple-touch-icon.png                   180 px, opaque, full bleed (iOS rounds it)
   brand/icon-mac.png                           1024 px macOS master (824 px tile, standard shadow)
   brand/banner.svg, banner.png                 README banner, 1600 x 500
+  brand/social-preview.svg, social-preview.png the banner's design at GitHub's social preview size, 1280 x 640
   apple/Shared/Assets.xcassets/AppIcon.appiconset   macOS 16@1x..512@2x (flat up to 64 px), ios-1024
 
 Needs Python 3 with fontTools and Pillow, and Google Chrome (headless) to rasterize SVG.
@@ -233,8 +234,8 @@ def hex_pattern(width, height, r):
     return "".join(out)
 
 
-def banner(font):
-    w, h, size, gap = 1600, 500, 300, 80
+def banner(font, w=1600, h=500):
+    size, gap = 300, 80
     _, end = lettering(font, "basa", size * 0.5, 0, 0)
     x0 = (w - (size + gap + end)) / 2
     d, _ = lettering(font, "basa", size * 0.5, x0 + size + gap, h / 2)
@@ -285,10 +286,12 @@ def main():
         "mark.svg": mark_svg("detail"), "mark-flat.svg": mark_svg("flat"), "favicon.svg": favicon(),
         "wordmark-light.svg": wordmark(font, INK), "wordmark-dark.svg": wordmark(font, PAPER),
         "banner.svg": banner(font),
+        "social-preview.svg": banner(font, 1280, 640),
     }
     for name, text in files.items():
         (BRAND / name).write_text(text)
     rasterize(BRAND / "banner.svg", BRAND / "banner.png", 1600, 500)
+    rasterize(BRAND / "social-preview.svg", BRAND / "social-preview.png", 1280, 640)
     cache = BRAND / ".cache"
     rasterize(BRAND / "favicon.svg", cache / "favicon-256.png", 256)
     Image.open(cache / "favicon-256.png").resize((32, 32), Image.LANCZOS).save(BRAND / "favicon-32.png")
