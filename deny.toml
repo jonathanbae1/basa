@@ -29,18 +29,6 @@ confidence-threshold = 0.9
 [advisories]
 # A new advisory fails the check; an accepted one is listed here with the reason (accepted 2026-12-08).
 ignore = [
-    # zip 8.6.0, whose fix is zip 9 (a major version that renames the metadata `import_apply.rs` reads for the
-    # UTF-8 name flag, so the Notion import changes with it). Basa reads archives with `ZipArchive::by_index` and
-    # `by_index_raw` only: it never calls `extract`, never uses `ZipStreamReader`, and does not enable `aes-crypto`
-    # or `legacy-zip`, so none of the vulnerable code is compiled in. Upgrade with the next import change.
-    { id = "RUSTSEC-2026-0367", reason = "SUID/SGID kept by `extract`, which Basa does not call" },
-    { id = "RUSTSEC-2026-0368", reason = "symlinks made by `extract`, which Basa does not call" },
-    { id = "RUSTSEC-2026-0369", reason = "permissions applied by `extract` and `ZipStreamReader`, neither used" },
-    { id = "RUSTSEC-2026-0429", reason = "`extract` on a symlink entry, which Basa does not call" },
-    { id = "RUSTSEC-2026-0545", reason = "AES entries; the `aes-crypto` feature is off" },
-    { id = "RUSTSEC-2026-0546", reason = "`extract` through symlink targets, which Basa does not call" },
-    { id = "RUSTSEC-2026-0547", reason = "legacy Shrink/Reduce/Implode decoders; the `legacy-zip` feature is off" },
-    { id = "RUSTSEC-2026-0548", reason = "`ZipStreamReader`, which Basa does not use" },
     # idna 0.3.0 comes through `mdurl` from the pinned `markdown-it =0.6.1` (the parser the format freeze fixes). The
     # flaw matters where a host name is compared in a privilege check; Basa only normalises link URLs in the parser
     # and never resolves or compares a host with the result.

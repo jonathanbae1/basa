@@ -20,7 +20,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11"
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 unicode-normalization = { version = "0.1", default-features = false }
-zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 # Lints of the crates under `crates/`: `clippy::pedantic` as warnings, which `cargo clippy --all-targets -- -D warnings`
 # turns into errors, minus the allow list below. Every allow carries its reason; a new allow needs one too.
