@@ -136,6 +136,27 @@ final class SidebarPeekLayerTests: XCTestCase {
         while Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
     }
 
+    /// Spins until `condition` holds or `timeout` passes; whether it held.
+    private func spin(until condition: () -> Bool, timeout: Double = 5) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while !condition(), Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+        return condition()
+    }
+
+    /// Presses Esc in `window` until the panel hides, or 5 s pass; whether it hid. The key is a shortcut of a button
+    /// in the shown panel, which exists only once SwiftUI has drawn the panel, a render after the phase turned `shown`.
+    private func pressEscape(in window: NSWindow, hiding peek: SidebarPeekModel) -> Bool {
+        spin(until: {
+            guard peek.phase != .hidden else { return true }
+            let escape = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}",
+                isARepeat: false, keyCode: 53)!
+            NSApp.sendEvent(escape)
+            return peek.phase == .hidden
+        })
+    }
+
     func testEscapeKeyHidesAShownPanel() {
         let peek = SidebarPeekModel()
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 800, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
@@ -148,15 +169,8 @@ final class SidebarPeekLayerTests: XCTestCase {
         peek.send(.sidebarHidden(true))
         peek.send(.edgeEntered(SidebarPeek.Pointer()))
         peek.send(.dwellElapsed(SidebarPeek.Pointer()))
-        spin(0.3)
-        XCTAssertEqual(peek.phase, .shown)
-        let escape = NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}",
-            isARepeat: false, keyCode: 53)!
-        NSApp.sendEvent(escape)
-        spin(0.2)
-        XCTAssertEqual(peek.phase, .hidden)
+        XCTAssertTrue(spin(until: { peek.phase == .shown }), "\(peek.phase)")
+        XCTAssertTrue(pressEscape(in: window, hiding: peek), "Esc did not hide the panel")
         window.close()
     }
 
@@ -169,31 +183,39 @@ final class SidebarPeekLayerTests: XCTestCase {
         window.contentView = NSHostingView(rootView: SidebarPeekLayer(peek: peek, width: 280) { Color.clear })
         window.makeKeyAndOrderFront(nil)
         spin(0.1)
-        var location = CGPoint(x: window.frame.minX + 2, y: window.frame.midY)
-        peek.pointerLocation = { location }
+        // The model looks at the pointer on its own loop (50 ms) after a 150 ms dwell, so the test waits on what the model
+        // read and on the phase rather than on fixed spans, which a loaded machine overruns.
+        let edge = CGPoint(x: window.frame.minX + 2, y: window.frame.midY)
+        let away = CGPoint(x: window.frame.minX + 200, y: window.frame.midY)
+        var location = away
+        var readsAway = 0, reads = 0
+        peek.pointerLocation = {
+            reads += 1
+            if location == away { readsAway += 1 }
+            return location
+        }
         peek.appIsActive = { true }
         peek.windowNumberAt = { _ in window.windowNumber }
         peek.send(.sidebarHidden(true))
+        // `send` itself reads the pointer; a read after it is the edge loop's, which then has the pointer away from the strip
+        readsAway = 0
         // the pointer arrives at the edge: the edge loop sees it and the dwell shows the panel
-        location.x = window.frame.minX + 200
-        spin(0.2)
-        location.x = window.frame.minX + 2
-        spin(0.5)
-        XCTAssertEqual(peek.phase, .shown)
-        let escape = NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}",
-            isARepeat: false, keyCode: 53)!
-        NSApp.sendEvent(escape)
-        // the pointer has not moved: well past the dwell, the panel stays hidden
-        spin(0.6)
+        XCTAssertTrue(spin(until: { readsAway > 0 }), "the edge loop never looked at the pointer")
+        location = edge
+        XCTAssertTrue(spin(until: { peek.phase == .shown }), "\(peek.phase)")
+        XCTAssertTrue(pressEscape(in: window, hiding: peek), "Esc did not hide the panel")
+        // the pointer has not moved: after the loop has looked at it several times, longer than the dwell, the panel
+        // stays hidden
+        reads = 0
+        XCTAssertTrue(spin(until: { reads >= 6 }), "the edge loop stopped looking")
+        spin(0.3)
         XCTAssertEqual(peek.phase, .hidden)
-        // it leaves the strip and comes back: a new peek
-        location.x = window.frame.minX + 200
-        spin(0.2)
-        location.x = window.frame.minX + 2
-        spin(0.5)
-        XCTAssertEqual(peek.phase, .shown)
+        // it leaves the strip, and once the loop has seen it away, comes back: a new peek
+        location = away
+        readsAway = 0
+        XCTAssertTrue(spin(until: { readsAway > 0 }), "the edge loop never saw the pointer leave")
+        location = edge
+        XCTAssertTrue(spin(until: { peek.phase == .shown }), "\(peek.phase)")
         window.close()
     }
 
