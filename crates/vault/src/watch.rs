@@ -15,7 +15,9 @@
 //! - WT-6 a batch is cut 150 ms after the last event, and at the latest 1 s after the first one not delivered.
 //! - WT-7 events that arrive during a callback are kept and delivered after it, in order.
 //! - WT-8 when the root disappears one batch carries the report `watch_root_missing`; nothing follows. Windows
-//!   reports nothing about the watched folder itself when it is renamed, so there its parent is watched too.
+//!   reports nothing about the watched folder itself when it is renamed, so there its parent is watched too; when
+//!   the parent cannot be watched (a folder that may be entered but not listed), the watcher still starts and checks
+//!   once a second while idle that the root exists.
 
 use crate::paths::{display, to_relative};
 use crate::scan::TEMP_MARKERS;
@@ -36,6 +38,8 @@ use std::time::{Duration, Instant};
 const QUIET: Duration = Duration::from_millis(150);
 /// A batch is cut this long after its first event at the latest, however many events keep arriving.
 const CEILING: Duration = Duration::from_secs(1);
+/// How often an idle watcher checks that the root exists, when no event would tell it (WT-8).
+const ROOT_CHECK: Duration = Duration::from_secs(1);
 
 /// What changed in the vault since the last batch.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -78,17 +82,19 @@ impl Watcher {
         backend
             .watch(&root, RecursiveMode::Recursive)
             .map_err(into_io)?;
+        // Windows reports nothing about the watched folder itself when it is renamed: its parent is watched for that,
+        // and when the parent cannot be watched the root is checked instead (WT-8).
         #[cfg(windows)]
-        if let Some(parent) = root.parent() {
-            backend
-                .watch(parent, RecursiveMode::NonRecursive)
-                .map_err(into_io)?;
-        }
+        let check_root = root
+            .parent()
+            .is_some_and(|parent| backend.watch(parent, RecursiveMode::NonRecursive).is_err());
+        #[cfg(not(windows))]
+        let check_root = false;
         let stopped = std::sync::Arc::new(AtomicBool::new(false));
         let flag = stopped.clone();
         let thread = thread::Builder::new()
             .name("basa-watch".into())
-            .spawn(move || run(&root, &receive, &on_batch, &flag))?;
+            .spawn(move || run(&root, &receive, &on_batch, &flag, check_root))?;
         Ok(Watcher {
             backend: Some(backend),
             stopped,
@@ -232,25 +238,33 @@ fn cut(root: &Path, pending: Pending, gone: &mut bool) -> Option<ChangeBatch> {
     })
 }
 
+/// Delivers the batches of `receive`'s events; with `check_root`, an idle watcher looks at the root every
+/// `ROOT_CHECK` (WT-8).
 fn run(
     root: &Path,
     receive: &mpsc::Receiver<Message>,
     on_batch: &impl Fn(ChangeBatch),
     stopped: &AtomicBool,
+    check_root: bool,
 ) {
     let (mut pending, mut gone) = (Pending::default(), false);
     loop {
-        let message = match pending.deadline() {
-            Some(deadline) => {
+        let idle = (check_root && !gone).then_some(ROOT_CHECK);
+        let message = match (pending.deadline(), idle) {
+            (Some(deadline), _) => {
                 receive.recv_timeout(deadline.saturating_duration_since(Instant::now()))
             }
-            None => receive.recv().map_err(|_| RecvTimeoutError::Disconnected),
+            (None, Some(every)) => receive.recv_timeout(every),
+            (None, None) => receive.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         match message {
             Ok(Message::Event(event)) if !gone => pending.note(root, event),
             Ok(Message::Event(_)) => {}
             Ok(Message::Stop) | Err(RecvTimeoutError::Disconnected) => return,
             Err(RecvTimeoutError::Timeout) => {
+                if check_root && !gone && fs::symlink_metadata(root).is_err() {
+                    pending.root_event = true;
+                }
                 let batch = cut(root, std::mem::take(&mut pending), &mut gone);
                 if stopped.load(Ordering::SeqCst) {
                     return;
@@ -768,5 +782,39 @@ mod tests {
         fs::rename(&moved, w.dir.path()).unwrap();
         fs::remove_dir_all(w.dir.path()).unwrap();
         assert!(w.batches(700).iter().all(|b| b.reports.is_empty()));
+    }
+
+    /// No event arrives here at all, as for a Windows root renamed under a parent that cannot be watched: the idle
+    /// check alone reports the root missing, once.
+    #[test]
+    fn without_events_the_root_check_reports_a_renamed_root_once() {
+        let dir = TempDir::new("watch-check");
+        let root = dir.path().join("v");
+        fs::create_dir(&root).unwrap();
+        let (send, receive) = mpsc::channel();
+        let log = Log::default();
+        let sink = log.clone();
+        let stopped = AtomicBool::new(false);
+        thread::scope(|scope| {
+            let (at, flag) = (&root, &stopped);
+            let watching = scope.spawn(move || {
+                let on_batch = |batch| sink.lock().unwrap().push((Instant::now(), batch));
+                run(at, &receive, &on_batch, flag, true);
+            });
+            pause(1300);
+            assert!(
+                log.lock().unwrap().is_empty(),
+                "a present root is not reported"
+            );
+            fs::rename(&root, dir.path().join("v-moved")).unwrap();
+            pause(2300);
+            send.send(Message::Stop).unwrap();
+            watching.join().unwrap();
+        });
+        let batches: Vec<ChangeBatch> = log.lock().unwrap().drain(..).map(|(_, b)| b).collect();
+        assert!(
+            matches!(&batches[..], [ChangeBatch { reports, .. }] if matches!(&reports[..], [Report::Other { code, .. }] if code == "watch_root_missing")),
+            "{batches:?}"
+        );
     }
 }
