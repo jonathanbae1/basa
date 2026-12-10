@@ -49,7 +49,9 @@ pub struct ImportPlan {
     pub reports: Vec<Report>,
 }
 
-pub fn decode_zip_name(raw: &[u8], _utf8_flag: bool) -> String {
+/// The name of a zip entry. A name that is valid UTF-8 is read as UTF-8 whether or not the entry sets the UTF-8 flag
+/// (general purpose bit 11), so an archive that leaves the flag off keeps its UTF-8 names; any other name is CP437.
+pub fn decode_zip_name(raw: &[u8]) -> String {
     if let Ok(text) = std::str::from_utf8(raw) {
         return text.into();
     }

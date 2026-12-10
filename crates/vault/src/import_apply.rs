@@ -23,7 +23,6 @@ use std::fs::{self, FileTimes};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
-use zip::HasZipMetadata;
 
 /// Names pages and files the way the vault's own writer does: a wiki link by file name (or path
 /// when the name is shared), a file by its path relative to the page that shows it.
@@ -283,9 +282,8 @@ pub fn entries_from_zip(bytes: &[u8]) -> Result<Export, ExportError> {
             let raw = archive
                 .by_index_raw(index)
                 .map_err(|e| ExportError::NotAZip(e.to_string()))?;
-            let flag = raw.get_metadata().is_utf8;
             (
-                decode_zip_name(raw.name_raw(), flag),
+                decode_zip_name(raw.name_raw()),
                 raw.is_dir(),
                 raw.is_symlink(),
             )
