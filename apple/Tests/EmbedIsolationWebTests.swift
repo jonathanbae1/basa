@@ -330,6 +330,13 @@ final class EmbedEditorWebTests: XCTestCase {
         var asked: [String] = []
         session.onOpenHtmlFile = { asked.append($0); return true }
         try await open([fileBlock("attachments/demo.html")])
+        // Open stays disabled until the host has answered fileExists and embedFolder; a click before that does nothing
+        var ready = false
+        for _ in 0..<100 where !ready {
+            ready = try await evaluate("return document.querySelector('.ProseMirror .file-block .file-open:enabled') !== null;") as? Bool == true
+            if !ready { try await Task.sleep(for: .milliseconds(100)) }
+        }
+        XCTAssertTrue(ready, "Open was never enabled")
         let clicked = try await evaluate("""
             const buttons = [...document.querySelectorAll('.ProseMirror .file-block button')];
             buttons.find((b) => b.textContent === 'Open')?.click();
