@@ -239,6 +239,48 @@ mod sys {
     }
 }
 
+/// Test helpers for code that must wait on, or time out against, another holder of the vault lock.
+#[cfg(test)]
+pub(crate) mod test_support {
+    use super::LockGuard;
+    use std::path::Path;
+    use std::sync::mpsc;
+    use std::thread::{self, JoinHandle};
+
+    /// The vault lock held by another thread, as another writer holds it, on every platform; released on drop.
+    pub struct HeldElsewhere {
+        release: Option<mpsc::Sender<()>>,
+        thread: Option<JoinHandle<()>>,
+    }
+
+    impl HeldElsewhere {
+        pub fn take(root: &Path) -> HeldElsewhere {
+            let root = root.to_path_buf();
+            let (held, taken) = mpsc::channel();
+            let (release, released) = mpsc::channel::<()>();
+            let thread = thread::spawn(move || {
+                let _guard = LockGuard::acquire(&root).expect("take the vault lock");
+                held.send(()).unwrap();
+                let _ = released.recv();
+            });
+            taken.recv().expect("the holder took the lock");
+            HeldElsewhere {
+                release: Some(release),
+                thread: Some(thread),
+            }
+        }
+    }
+
+    impl Drop for HeldElsewhere {
+        fn drop(&mut self) {
+            drop(self.release.take());
+            if let Some(thread) = self.thread.take() {
+                let _ = thread.join();
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

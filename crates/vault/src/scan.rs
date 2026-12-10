@@ -58,6 +58,13 @@ fn millis(time: io::Result<SystemTime>) -> Option<i64> {
     })
 }
 
+/// The entry's own metadata, read now, without following a link. `DirEntry::metadata` is that on Unix; on Windows it
+/// is the copy kept in the folder's listing, which NTFS updates lazily, so a time could lag and a file deleted after
+/// the listing would still be described (SC-12, SC-16).
+fn own_metadata(entry: &DirEntry) -> io::Result<Metadata> {
+    fs::symlink_metadata(entry.path())
+}
+
 /// The modification time and the birth time in milliseconds (SC-12).
 fn stamps(meta: &Metadata) -> (i64, i64) {
     let modified = millis(meta.modified()).unwrap_or(0);
@@ -160,7 +167,7 @@ impl Walk {
             Ok(inside) => inside,
             Err(error) => return self.skip(rel, format!("folder not readable: {error}")),
         };
-        let Ok(meta) = entry.metadata() else {
+        let Ok(meta) = own_metadata(entry) else {
             return self.skip(rel, "folder not readable: it changed during the scan");
         };
         let parent = rel.rsplit_once('/').map_or("", |(parent, _)| parent);
@@ -183,7 +190,7 @@ impl Walk {
     }
 
     fn file(&mut self, folder: &str, rel: &str, child: &Child) {
-        let meta = match child.entry.metadata() {
+        let meta = match own_metadata(&child.entry) {
             Ok(meta) => meta,
             Err(error) => return self.skip(rel, format!("page not readable: {error}")),
         };

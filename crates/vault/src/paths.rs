@@ -330,10 +330,11 @@ mod tests {
         let dir = TempDir::new("root");
         dir.write("v/sub/a.md", b"a");
         let vault = dir.path().join("v");
+        // spelled from the text a person reads: Windows does not normalize a `\\?\` path, so `/` or `..` there is a name
         let spellings = [
             vault.clone(),
-            PathBuf::from(format!("{}/", vault.display())),
-            vault.join("sub/.."),
+            PathBuf::from(format!("{}/", display(&vault))),
+            Path::new(&display(&vault)).join("sub/.."),
         ];
         for spelling in &spellings {
             assert_eq!(canonical_root(spelling).unwrap(), vault, "{spelling:?}");
