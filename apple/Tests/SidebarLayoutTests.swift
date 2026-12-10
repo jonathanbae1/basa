@@ -112,7 +112,7 @@ final class SidebarLayoutTests: XCTestCase {
     }
 
     /// The sidebar's three parts, hosted as the window stacks them, on a vault of three pages with one favorite.
-    private func hostSidebar() async throws -> NSView {
+    private func hostSidebar() async throws -> (view: NSView, state: AppState) {
         let state = AppState(picker: FixedFolderPicker(url: nil), events: StaticEventSource(access: .denied))
         state.attach(FakeVaultStore(favoriteIDs: ["orchard"]))
         let models = try XCTUnwrap(state.models)
@@ -135,16 +135,25 @@ final class SidebarLayoutTests: XCTestCase {
         // SwiftUI builds its accessibility tree only for a client that asked for it
         NSApp.accessibilitySetValue(true as NSNumber, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
         await spin(1.0)
-        return host
+        return (host, state)
     }
 
     func testTheSidebarKeepsTheIdentifiersTheUITestsUse() async throws {
-        let host = try await hostSidebar()
+        let host = try await hostSidebar().view
         for identifier in ["sidebar.header", "sidebar.vaultName", "sidebar.search", "sidebar.newPage", "sidebar.home", "sidebar.tasks",
                            "sidebar.inbox", "sidebar.calendar", "sidebar.pages.toggle", "sidebar.pages.sort", "sidebar.pages.add",
                            "sidebar.list", "sidebar.favorite.orchard", "sidebar.settings", "sidebar.tags", "sidebar.graph",
                            "sidebar.templates", "sidebar.trash"] {
             XCTAssertEqual(elements(in: host, identifier: identifier).count, 1, identifier)
         }
+    }
+
+    func testTheFootersTemplatesButtonOpensTemplates() async throws {
+        let (host, state) = try await hostSidebar()
+        XCTAssertNotEqual(state.navigation.route, .templates)
+        let button = try XCTUnwrap(elements(in: host, identifier: "sidebar.templates").first)
+        _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
+        await spin(0.5) // leaving the page for a route is asynchronous
+        XCTAssertEqual(state.navigation.route, .templates)
     }
 }
