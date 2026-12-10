@@ -40,9 +40,12 @@ if (prebuilt) {
 // Only the features the module already uses are enabled, so wasm-opt cannot introduce an instruction the web views
 // did not need before (bulk memory for memory.copy, saturating float-to-int for `as` casts).
 mkdirSync(path.dirname(asset), { recursive: true });
+// binaryen's wasm-opt is a Node script: run by this node, it needs no shell, which node_modules/.bin's launcher does on
+// Windows (a .cmd file there, which Node does not spawn without one).
 const opt = spawnSync(
-  path.join(root, 'editor', 'node_modules', '.bin', 'wasm-opt'),
-  ['-Oz', '--enable-bulk-memory', '--enable-bulk-memory-opt', '--enable-nontrapping-float-to-int', built, '-o', asset],
+  process.execPath,
+  [path.join(root, 'editor', 'node_modules', 'binaryen', 'bin', 'wasm-opt'),
+    '-Oz', '--enable-bulk-memory', '--enable-bulk-memory-opt', '--enable-nontrapping-float-to-int', built, '-o', asset],
   { stdio: 'inherit' },
 );
 if (opt.error || opt.status !== 0) {
