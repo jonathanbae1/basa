@@ -38,18 +38,18 @@ describe('EmojiPicker before its data is there', () => {
 });
 
 describe('loadEmoji', () => {
-  it('offers 1,914 emoji in the order of the data, one promise for every caller', async () => {
+  it('offers 1,923 emoji in the order of the data, one promise for every caller', async () => {
     const all = await loadEmoji();
-    expect(all).toHaveLength(1914);
+    expect(all).toHaveLength(1923);
     expect(loadEmoji()).toBe(loadEmoji());
     const sizes: Record<number, number> = {};
     for (const entry of all) sizes[entry.group] = (sizes[entry.group] ?? 0) + 1;
-    expect(sizes).toEqual({ 0: 171, 1: 388, 3: 160, 4: 131, 5: 219, 6: 85, 7: 266, 8: 224, 9: 270 });
+    expect(sizes).toEqual({ 0: 172, 1: 390, 3: 161, 4: 132, 5: 221, 6: 85, 7: 268, 8: 224, 9: 270 });
     expect(all.some((entry) => entry.group === 2)).toBe(false);
     expect(all.map((entry) => entry.order)).toEqual([...all.map((entry) => entry.order)].sort((a, b) => a - b));
     expect(Object.keys(all[0]!)).toEqual(['unicode', 'label', 'group', 'order', 'tags']);
     expect(all.find((entry) => entry.unicode === '🇰🇷')).toBeDefined();
-    expect(all.find((entry) => entry.unicode === '👍️')).toBeDefined();
+    expect(all.find((entry) => entry.unicode === '👍')).toBeDefined();
   });
 });
 
@@ -112,7 +112,7 @@ describe('EmojiPicker', () => {
       'All', 'Smileys', 'People', 'Nature', 'Food', 'Travel', 'Activities', 'Objects', 'Symbols', 'Flags',
     ]);
     expect(tabs.map((tab) => tab.className)).toEqual(['is-active', ...Array(9).fill('')]);
-    expect(grid()).toHaveLength(1914);
+    expect(grid()).toHaveLength(1923);
     expect(picker.querySelector('.emoji-top .button')).toBeNull();
   });
 
@@ -124,7 +124,7 @@ describe('EmojiPicker', () => {
     expect([...picker.querySelectorAll('.emoji-grid:not(.emoji-all) button')].map((button) => button.getAttribute('aria-label'))).toEqual(['😀', '🎉']);
     await click(picker.querySelector<HTMLElement>('[aria-label=Smileys]')!);
     expect(picker.querySelector('.emoji-section')).toBeNull();
-    expect(grid()).toHaveLength(171);
+    expect(grid()).toHaveLength(172);
     expect(picker.querySelector('[aria-label=Smileys]')!.getAttribute('aria-selected')).toBe('true');
     expect(picker.querySelector('[aria-label=Smileys]')!.className).toBe('is-active');
   });
@@ -137,9 +137,9 @@ describe('EmojiPicker', () => {
     ['flag korea', 2],
     ['face smiling', 22],
     ['1', 38],
-    ['a', 1483],
+    ['a', 1490],
     ['❤', 0],
-    [' ', 1914],
+    [' ', 1923],
     ['FACE  WITH', 44],
   ])('searching for %j finds %i', async (query, count) => {
     await open();
