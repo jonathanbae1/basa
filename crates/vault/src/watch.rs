@@ -9,17 +9,21 @@
 //! - WT-4 a path with a component starting with `.` is ignored, except a first component `.trash`; a path with a
 //!   component containing `.basa-tmp-` or an older version's temp marker is ignored.
 //! - WT-5 each noted path is looked at again when the batch is cut: a symlink is ignored, a regular file is
-//!   `changed`, a folder becomes the files below it, a missing path is `removed`.
+//!   `changed`, a folder becomes the files below it, a missing path is `removed`. A folder noted only for a change to
+//!   itself (a modification that is not a rename) holds no file an event did not name, and is not listed: Windows
+//!   reports the listing of a folder as such a change, so listing it would note it again.
 //! - WT-6 a batch is cut 150 ms after the last event, and at the latest 1 s after the first one not delivered.
 //! - WT-7 events that arrive during a callback are kept and delivered after it, in order.
-//! - WT-8 when the root disappears one batch carries the report `watch_root_missing`; nothing follows.
+//! - WT-8 when the root disappears one batch carries the report `watch_root_missing`; nothing follows. Windows
+//!   reports nothing about the watched folder itself when it is renamed, so there its parent is watched too.
 
 use crate::paths::{display, to_relative};
 use crate::scan::TEMP_MARKERS;
 use basa_core::report::Report;
 use basa_core::vault_paths::is_hidden_path;
+use notify::event::ModifyKind;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher as _};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -74,6 +78,12 @@ impl Watcher {
         backend
             .watch(&root, RecursiveMode::Recursive)
             .map_err(into_io)?;
+        #[cfg(windows)]
+        if let Some(parent) = root.parent() {
+            backend
+                .watch(parent, RecursiveMode::NonRecursive)
+                .map_err(into_io)?;
+        }
         let stopped = std::sync::Arc::new(AtomicBool::new(false));
         let flag = stopped.clone();
         let thread = thread::Builder::new()
@@ -118,7 +128,8 @@ fn ignored(rel: &str) -> bool {
 /// The events of one burst, until its batch is cut.
 #[derive(Default)]
 struct Pending {
-    paths: BTreeSet<String>,
+    /// Each noted path, with whether a folder there is listed when the batch is cut (WT-5).
+    paths: BTreeMap<String, bool>,
     reports: Vec<Report>,
     root_event: bool,
     first: Option<Instant>,
@@ -131,11 +142,12 @@ impl Pending {
         match event {
             Ok(event) if matches!(event.kind, EventKind::Access(_)) => return,
             Ok(event) => {
+                let list = !matches!(event.kind, EventKind::Modify(kind) if !matches!(kind, ModifyKind::Name(_)));
                 for path in &event.paths {
                     match to_relative(root, path) {
                         Some(rel) if rel.is_empty() => self.root_event = true,
                         Some(rel) if !ignored(&rel) => {
-                            self.paths.insert(rel);
+                            *self.paths.entry(rel).or_default() |= list;
                         }
                         _ => {}
                     }
@@ -186,12 +198,12 @@ fn files_below(root: &Path, rel: &str, changed: &mut BTreeSet<String>) {
 /// The batch for what was noted, looking at each path again now (WT-5).
 fn cut(root: &Path, pending: Pending, gone: &mut bool) -> Option<ChangeBatch> {
     let (mut changed, mut removed) = (BTreeSet::new(), BTreeSet::new());
-    for rel in &pending.paths {
+    for (rel, &list) in &pending.paths {
         match fs::symlink_metadata(root.join(rel)) {
             Ok(meta) if meta.is_file() => {
                 changed.insert(rel.clone());
             }
-            Ok(meta) if meta.is_dir() => files_below(root, rel, &mut changed),
+            Ok(meta) if meta.is_dir() && list => files_below(root, rel, &mut changed),
             Ok(_) => {}
             Err(error)
                 if matches!(
@@ -368,6 +380,39 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_is_listed_when_it_arrives_and_not_when_only_it_changed() {
+        use notify::event::{CreateKind, MetadataKind, RenameMode};
+        let dir = TempDir::new("watch-list");
+        dir.write("Folder/a.md", b"x");
+        let changed = |kinds: &[EventKind]| {
+            let mut pending = Pending::default();
+            for &kind in kinds {
+                let event = notify::Event::new(kind).add_path(dir.path().join("Folder"));
+                pending.note(dir.path(), Ok(event));
+            }
+            cut(dir.path(), pending, &mut false).map(|batch| batch.changed)
+        };
+        let itself = EventKind::Modify(ModifyKind::Any);
+        assert_eq!(changed(&[itself]), None);
+        assert_eq!(
+            changed(&[EventKind::Modify(ModifyKind::Metadata(
+                MetadataKind::WriteTime
+            ))]),
+            None
+        );
+        let listed = Some(vec!["Folder/a.md".to_owned()]);
+        assert_eq!(changed(&[EventKind::Create(CreateKind::Folder)]), listed);
+        assert_eq!(
+            changed(&[EventKind::Modify(ModifyKind::Name(RenameMode::To))]),
+            listed
+        );
+        assert_eq!(
+            changed(&[itself, EventKind::Create(CreateKind::Folder), itself]),
+            listed
+        );
+    }
+
+    #[test]
     fn a_start_on_a_missing_path_or_a_file_fails_and_a_root_may_be_spelled_around() {
         let _serial = SERIAL
             .lock()
@@ -389,7 +434,7 @@ mod tests {
         assert!(file.to_string().ends_with("f.md is not a folder"), "{file}");
         let log = Log::default();
         let sink = log.clone();
-        let spelled = PathBuf::from(format!("{}/", dir.path().display())).join("sub/..");
+        let spelled = PathBuf::from(format!("{}/", display(dir.path()))).join("sub/..");
         dir.write("sub/x.md", b"x");
         let started = Instant::now();
         let watcher = Watcher::start(&spelled, move |batch| {
@@ -714,7 +759,7 @@ mod tests {
         let reports: Vec<&Report> = batches.iter().flat_map(|b| &b.reports).collect();
         let text = format!(
             "the vault folder {} no longer exists",
-            w.dir.path().display()
+            display(w.dir.path())
         );
         assert!(
             matches!(reports[..], [Report::Other { code, message }] if code == "watch_root_missing" && *message == text),
