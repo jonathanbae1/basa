@@ -399,7 +399,7 @@ mod tests {
     }
 
     fn sha(bytes: &[u8]) -> String {
-        format!("{:x}", Sha256::digest(bytes))
+        basa_core::ops::hex(&Sha256::digest(bytes))
     }
 
     fn page(id: &str, body: &str) -> String {

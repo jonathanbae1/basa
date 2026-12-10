@@ -252,7 +252,7 @@ fn copy_hashed(source: &Path, dest: &mut File) -> io::Result<(Revision, u64)> {
         size += n as u64;
     }
     dest.sync_all()?;
-    Ok((format!("{:x}", hasher.finalize()), size))
+    Ok((basa_core::ops::hex(&hasher.finalize()), size))
 }
 
 /// `<stem> (conflict <writer> <date>).<ext>`, with ` 2`, ` 3` before the closing parenthesis
