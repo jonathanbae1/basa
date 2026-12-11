@@ -71,7 +71,8 @@ Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 �
 - **에이전트 접근:** `basa` CLI와 `basa mcp`가 같은 도구를 사용합니다. 동시 편집은 블록 단위로 병합되며 충돌하면 양쪽 버전을 보존합니다. [spec/AGENT-API.md](spec/AGENT-API.md)를 참고하세요.
 - **Notion 가져오기:** Notion의 “Markdown & CSV” 내보내기를 가져옵니다. [scripts/notion](scripts/notion/README.md)의 수집 스크립트를 사용하면 뷰와 속성 유형을 포함한 데이터베이스도 복원합니다.
 - **동기화:** 직접 운영하는 서버(`basa serve`)를 통해 동기화합니다.
-- **영어와 한국어:** 앱과 편집기는 시스템 언어나 앱별 언어 설정을 따릅니다.
+- **영어와 한국어:** 앱과 편집기는 시스템 언어를 따르며, Mac에서는 설정 > 일반에서, iPhone에서는 설정 > 앱 > Basa에서
+  언어를 따로 고를 수 있습니다.
 
 Basa는 초기 단계이며 한 사람이 만들고 있습니다. macOS 앱은 매일 사용하고 있으며 iPhone 앱은 `basa serve`를 통해 동기화합니다.
 

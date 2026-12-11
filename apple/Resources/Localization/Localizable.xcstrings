@@ -3008,6 +3008,16 @@
         }
       }
     },
+    "Language": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어"
+          }
+        }
+      }
+    },
     "Last 7 days": {
       "localizations": {
         "ko": {
@@ -4480,6 +4490,16 @@
         }
       }
     },
+    "Quit Basa and open it again to see the new language.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 언어는 Basa를 종료했다가 다시 열면 적용됩니다."
+          }
+        }
+      }
+    },
     "Quote": {
       "localizations": {
         "ko": {
@@ -5892,6 +5912,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "허브의 주소, 이 기기의 이름, 접속에 사용하는 토큰입니다."
+          }
+        }
+      }
+    },
+    "The language of menus, settings and the editor. System follows the languages of macOS.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴, 설정, 편집기에 쓰는 언어입니다. 시스템을 고르면 macOS의 언어를 따릅니다."
           }
         }
       }

@@ -98,7 +98,8 @@ answers automatically is the next stage and is not built yet.
 - **Notion import**: from a Notion "Markdown & CSV" export. With the capture script in
   [scripts/notion](scripts/notion/README.md), the import also rebuilds databases with their views and property types.
 - **Sync** through a small server you run yourself (`basa serve`).
-- **English and Korean**: the apps and the editor follow the system or per-app language.
+- **English and Korean**: the apps and the editor follow the system language, or the one chosen in Settings > General
+  on the Mac (Settings > Apps > Basa on the iPhone).
 
 Basa is early and built by one person. The macOS app is used daily; the iPhone app syncs through `basa serve`.
 
