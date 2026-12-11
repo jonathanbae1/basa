@@ -18,6 +18,6 @@ final class AppSettingsTests: XCTestCase {
 
     func testSidebarDensityHeights() {
         XCTAssertEqual(SidebarDensity.compact.rowHeight, 26)
-        XCTAssertEqual(SidebarDensity.comfortable.rowHeight, 30)
+        XCTAssertEqual(SidebarDensity.comfortable.rowHeight, 32)
     }
 }

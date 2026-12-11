@@ -11,7 +11,7 @@ enum SidebarDensity: String, CaseIterable, Sendable {
     var rowHeight: CGFloat {
         switch self {
         case .compact: 26
-        case .comfortable: 30
+        case .comfortable: 32
         }
     }
 }

@@ -103,7 +103,8 @@ struct ScreenSkeleton: View {
         }
         .frame(maxWidth: 788, alignment: .leading)
         .padding(.horizontal, PlatformMetrics.isTouch ? 16 : 28)
-        .padding(.vertical, 24)
+        .padding(.top, ScreenLayout.topInset)
+        .padding(.bottom, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .allowsHitTesting(false)
         .accessibilityHidden(true)

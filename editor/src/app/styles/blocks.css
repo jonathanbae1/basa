@@ -8,12 +8,13 @@
 /* Text blocks ------------------------------------------------------------------------------------------------ */
 .tiptap :where(p, ul, ol) { margin: 0; }
 .tiptap :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 0.5em; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; }
-:is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > * + :is(h1, h2, h3, h4, h5, h6) { margin-top: 1em; }
-/* Between blocks: a paragraph after a paragraph, and the blocks named here after anything, start 0.55em lower; a list
-   starts lower after anything but a list, so the lists of one run touch. */
+:is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > * + :is(h1, h2, h3, h4, h5, h6) { margin-top: var(--gap-heading); }
+/* Between blocks: a paragraph after a paragraph, and the blocks named here after anything, start --gap-block lower; a list
+   starts lower after anything but a list, so the lists of one run touch. A heading's own space above (--gap-heading) is
+   set above for a heading that follows a block only, so the first block of a page adds none. */
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > p + p,
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > * + :is(.callout, .toggle, .code-block, .tiptap-mathematics-render[data-type="block-math"], .file-block:not(.is-compact), blockquote),
-:is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > :not(ul, ol) + :is(ul, ol) { margin-top: 0.55em; }
+:is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > :not(ul, ol) + :is(ul, ol) { margin-top: var(--gap-block); }
 .tiptap h1 { color: var(--accent-ink); font-size: 1.72em; }
 .tiptap h2 { font-size: 1.36em; }
 .tiptap h2::before {
@@ -33,14 +34,14 @@
 
 /* Lists */
 .tiptap :is(ul, ol) { padding: 0 0 0 1.45em; }
-.tiptap li + li { margin-top: 0.2em; }
-.tiptap li > :is(ul, ol) { margin-top: 0.2em; }
+.tiptap li + li { margin-top: var(--gap-item); }
+.tiptap li > :is(ul, ol) { margin-top: var(--gap-item); }
 .tiptap li::marker { color: var(--accent); }
 
 /* Tasks: a box, then the text; a done task is muted and struck through by a line that draws itself. */
 .tiptap ul[data-type="taskList"] { padding-left: 1.6px; list-style: none; }
 .tiptap ul[data-type="taskList"] > li { display: flex; align-items: flex-start; gap: 0.6em; }
-.tiptap ul[data-type="taskList"] > li > label { display: flex; flex-shrink: 0; align-items: center; height: 1.7em; cursor: default; user-select: none; }
+.tiptap ul[data-type="taskList"] > li > label { display: flex; flex-shrink: 0; align-items: center; height: calc(var(--lh-page) * 1em); cursor: default; user-select: none; }
 .tiptap ul[data-type="taskList"] > li > div { flex: 1 1 0%; min-width: 0; }
 .tiptap ul[data-type="taskList"] input[type="checkbox"] {
   appearance: none;
@@ -111,7 +112,7 @@
 .callout[data-tone="warning"] { --tone: var(--tone-warning); --tone-fill: color-mix(in srgb, var(--tone-warning) 9%, transparent); }
 .callout[data-tone="danger"] { --tone: var(--tone-danger); --tone-fill: color-mix(in srgb, var(--tone-danger) 7%, transparent); }
 .callout { --tone-border: color-mix(in srgb, var(--tone) 22%, transparent); }
-.callout-icon { display: grid; place-items: center; width: 26px; height: 1.68em; margin-left: -2px; border-radius: var(--r-4); text-align: center; }
+.callout-icon { display: grid; place-items: center; width: 26px; height: calc(var(--lh-page) * 1em); margin-left: -2px; border-radius: var(--r-4); text-align: center; }
 .callout-icon:hover { background: var(--hover); }
 .callout-main { min-width: 0; }
 .callout-header { display: flex; align-items: center; gap: var(--sp-6); margin-bottom: var(--sp-2); }
@@ -145,7 +146,7 @@
 
 /* Toggle ----------------------------------------------------------------------------------------------------- */
 .toggle { display: flex; align-items: flex-start; gap: var(--sp-4); }
-.toggle > button { flex-shrink: 0; height: 1.7em; }
+.toggle > button { flex-shrink: 0; height: calc(var(--lh-page) * 1em); }
 .toggle > div { flex: 1 1 0%; min-width: 0; }
 .toggle summary { font-weight: 600; list-style: none; }
 .toggle summary::-webkit-details-marker { display: none; }
@@ -257,7 +258,7 @@ nav.toc .toc-empty { margin: 0; color: var(--text-3); }
   background: var(--surface-control);
   color: var(--text-2);
   font-size: var(--fs-ui-xs);
-  line-height: 1.68;
+  line-height: var(--lh-page);
   text-align: center;
   opacity: 0;
   transition: opacity var(--dur-2) var(--ease);
@@ -368,7 +369,7 @@ nav.toc .toc-empty { margin: 0; color: var(--text-3); }
   font-size: var(--fs-ui-sm);
   line-height: normal;
 }
-figure[data-align] { margin: 0.55em 40px 1em; }
+figure[data-align] { margin: var(--gap-block) 40px 1em; }
 figure[data-align] > figcaption { display: block; }
 
 .media-block { margin: var(--sp-8) 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-6); background: var(--surface-control); user-select: none; }
@@ -388,7 +389,7 @@ figure[data-align] > figcaption { display: block; }
   border-radius: var(--r-4);
   color: var(--text-3);
   font-size: 13px;
-  line-height: 1.68;
+  line-height: var(--lh-page);
   text-align: center;
 }
 
@@ -396,13 +397,13 @@ figure[data-align] > figcaption { display: block; }
   display: flex;
   align-items: center;
   gap: var(--sp-10);
-  margin-top: 0.55em;
+  margin-top: var(--gap-block);
   padding: var(--sp-10) var(--sp-12);
   border: 1px solid var(--line);
   border-radius: var(--r-6);
   background: var(--surface-control);
   font-size: 14.5px;
-  line-height: 1.68;
+  line-height: var(--lh-page);
   user-select: none;
 }
 .file-block::before { content: ""; display: block; flex-shrink: 0; width: 12px; height: 15px; border: 1px solid var(--text-3); border-radius: var(--r-2) var(--r-6) var(--r-2) var(--r-2); }
@@ -424,7 +425,7 @@ figure[data-align] > figcaption { display: block; }
   border-radius: var(--r-4);
   font-size: 1.15em;
   font-weight: 700;
-  line-height: 1.68;
+  line-height: var(--lh-page);
   text-align: center;
 }
 .inline-database-title:hover { background: var(--hover); }

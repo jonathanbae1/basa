@@ -649,6 +649,8 @@ struct TaskMeter: View {
 struct TaskRow: View {
     static let tagColumnWidth: CGFloat = 176
     static let dueColumnWidth: CGFloat = 92
+    /// Space above and below a row's text; with the 4 pt between rows it sets the pitch of the list.
+    static let verticalPadding: CGFloat = PlatformMetrics.isTouch ? 2 : 5
 
     let task: TaskItem
     var layout: TaskMetaLayout = .stacked
@@ -681,7 +683,7 @@ struct TaskRow: View {
                 if due { dueColumn }
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Self.verticalPadding)
     }
 
     private var taskText: some View {
