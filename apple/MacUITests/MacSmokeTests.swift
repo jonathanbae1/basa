@@ -95,6 +95,38 @@ final class MacSmokeTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [created], timeout: 15), .completed)
     }
 
+    func testSidebarRowActionsRenameHoveredPageWithoutOpeningIt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-fake-store", "YES", "-basa.sidebar.pagesExpanded", "YES"]
+        app.launch()
+        defer { app.terminate() }
+
+        let any = app.descendants(matching: .any)
+        let target = any["sidebar.row.projects"]
+        XCTAssertTrue(target.waitForExistence(timeout: 15))
+        let current = any["sidebar.row.lonely"]
+        XCTAssertTrue(current.waitForExistence(timeout: 10))
+        current.click()
+
+        func tab(_ title: String) -> XCUIElement {
+            any.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "tabs.tab.", title)).firstMatch
+        }
+        XCTAssertTrue(tab("Lonely page").waitForExistence(timeout: 10))
+
+        target.hover()
+        let actions = any["sidebar.actions.tree.projects"]
+        XCTAssertTrue(actions.waitForExistence(timeout: 5))
+        actions.click()
+
+        let rename = app.menuItems["Rename"]
+        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        rename.click()
+        XCTAssertTrue(any["sidebar.rename.projects"].waitForExistence(timeout: 5))
+        XCTAssertTrue(tab("Lonely page").exists)
+        XCTAssertFalse(tab("Projects").exists)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
     func testTrashCancelLeavesThePageAvailableToRestore() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
