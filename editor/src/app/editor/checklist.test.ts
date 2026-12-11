@@ -113,6 +113,51 @@ describe('Turn into To-do list and Checklist', () => {
     expect(saved(editor)).toBe('+ [ ] Packing\n  + [ ] Socks\n\n- [ ] Trip\n  - [ ] Book\n');
   });
 
+  // the item above already holds a nested list of the other kind: the indented item keeps its own kind in a list of its
+  // own beside that one, and the page reads back with the same kinds
+  it.each([
+    ['+ [ ] Packing\n  - [ ] Buy a bag\n+ [ ] Socks\n', 2, ['checklist', 'todo', 'checklist']],
+    ['- [ ] Trip\n  + [ ] Socks\n- [ ] Book\n', 2, ['todo', 'checklist', 'todo']],
+  ])('indents an item under one that holds a list of the other kind, keeping its kind: %j', (source, n, expected) => {
+    const editor = mount(source);
+    editor.commands.setTextSelection(item(editor, n).line);
+    expect(editor.commands.keyboardShortcut('Tab')).toBe(true);
+    expect(kinds(editor)).toEqual(expected);
+    const text = saved(editor);
+    expect(kinds(mount(text))).toEqual(expected);
+    expect(saved(mount(text))).toBe(text);
+  });
+
+  it('joins an indented item to the list already under the item above when that list is of its kind', () => {
+    const editor = mount('+ [ ] Packing\n  + [ ] Bag\n+ [ ] Socks\n');
+    editor.commands.setTextSelection(item(editor, 2).line);
+    editor.commands.keyboardShortcut('Tab');
+    expect(saved(editor)).toBe('+ [ ] Packing\n  + [ ] Bag\n  + [ ] Socks\n');
+  });
+
+  // Shift-Tab into a list of the other kind: the lifted item keeps its kind in a list of its own between the two halves
+  it.each([
+    ['- [ ] Trip\n  + [ ] Socks\n  + [ ] Charger\n- [ ] Book\n', 2,
+      '- [ ] Trip\n  + [ ] Socks\n\n+ [ ] Charger\n\n- [ ] Book\n', ['todo', 'checklist', 'checklist', 'todo']],
+    ['+ [ ] Packing\n  - [ ] Buy a bag\n+ [ ] Socks\n', 1,
+      '+ [ ] Packing\n\n- [ ] Buy a bag\n\n+ [ ] Socks\n', ['checklist', 'todo', 'checklist']],
+  ])('outdents an item into a list of the other kind, keeping its kind: %j', (source, n, expected, listKinds) => {
+    const editor = mount(source);
+    editor.commands.setTextSelection(item(editor, n).line);
+    expect(editor.commands.keyboardShortcut('Shift-Tab')).toBe(true);
+    expect(saved(editor)).toBe(expected);
+    expect(kinds(editor)).toEqual(listKinds);
+    editor.commands.undo();
+    expect(saved(editor)).toBe(source);
+  });
+
+  it('outdents into a list of the same kind as before: the item joins it', () => {
+    const editor = mount('+ [ ] Packing\n  + [ ] Bag\n+ [ ] Socks\n');
+    editor.commands.setTextSelection(item(editor, 1).line);
+    editor.commands.keyboardShortcut('Shift-Tab');
+    expect(saved(editor)).toBe('+ [ ] Packing\n+ [ ] Bag\n+ [ ] Socks\n');
+  });
+
   it('makes /todo a to-do list and /checklist a checklist from an empty line, and either one back into text from its own kind', () => {
     const editor = mount('\n');
     editor.commands.setTextSelection(1);
