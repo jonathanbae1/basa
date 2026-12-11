@@ -857,6 +857,7 @@ final class FakeVaultStore: VaultStore, @unchecked Sendable {
     func revert(_ id: PageID, old: Revision?, new: Revision) async throws -> RevertResult {
         try checkFailure()
         lock.withLock { state.revertCalls.append(RevertCall(pageID: id, old: old, new: new)) }
+        if let refusal = revertRefusals[id] { throw refusal }
         let written = try revertResult.get()
         // the core reads the file under its own lock: whatever it is now, edits that landed since the caller last read included
         let against = lock.withLock { () -> Revision in
@@ -907,6 +908,8 @@ final class FakeVaultStore: VaultStore, @unchecked Sendable {
     /// What `restore` and `revert` answer; a failure is a refusal, as the core's conflict or read-only reply.
     var restoreResult: Result<Revision, VaultStoreError> = .success("restored-revision")
     var revertResult: Result<Revision, VaultStoreError> = .success("reverted-revision")
+    /// Pages whose revert is refused, as the core's conflict; the other pages answer `revertResult`.
+    var revertRefusals: [PageID: VaultStoreError] = [:]
 
     /// An edit lands: the file of `id` is at `revision` from now on, as the next revert will find it.
     func setFileRevision(_ revision: Revision, for id: PageID) {

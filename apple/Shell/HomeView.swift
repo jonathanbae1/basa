@@ -82,7 +82,7 @@ struct HomeView: View {
             .accessibilityIdentifier("home.tasks")
             HomeTile(
                 systemImage: Route.inbox.systemImage, label: "Inbox",
-                title: latest.map { "\(VersionLabels.writer($0.writer)) · \(InboxChip.kindWord($0.kind))" } ?? "No changes",
+                title: latest.map { "\(VersionLabels.writer($0.writer)) · \(InboxLabels.kindWord($0.kind))" } ?? "No changes",
                 detail: latest.map {
                     ($0.title.isEmpty ? "Untitled" : $0.title) + " · " + VersionLabels.relative($0.date, now: now)
                 } ?? "Last 7 days",
