@@ -7,8 +7,10 @@ import SwiftUI
 //
 // The categories are drawn here, as the vault sidebar draws its rows, not by a `List(selection:)`: a list draws its
 // selection and its icons in the system accent, which showed beside controls in the vault's accent. The selected category
-// has the vault accent's faint fill (`rowBackground`), and the arrow keys move it while the list has the focus. One sidebar
-// background runs under the search field and the list.
+// has the vault accent's faint fill (`rowBackground`), and the arrow keys move it while the list has the focus. The list is a
+// card with four rounded corners floating over the pane, which runs under it to the window's left edge; its shadow falls on
+// the pane. The card is the theme's sidebar colour, or the under-page grey with no theme: no see-through material, which
+// showed the desktop through it.
 //
 // The editor preferences it changes are the per-vault UserDefaults object the editor also reads and writes (`VaultPreferences`);
 // the whole object goes to every open page after a change, so the open editor follows without a reload. The window keeps nothing
@@ -33,21 +35,29 @@ struct SettingsView: View {
     private var searching: Bool { SettingsCatalog.isSearching(query) }
 
     var body: some View {
-        HStack(spacing: 0) {
-            sidebar
-                .frame(width: 220)
-            Divider()
+        ZStack(alignment: .topLeading) {
             SettingsDetail(state: state, vault: vault, category: SettingsCategory.stored(storedCategory), query: query) { category in
                 choose(category)
             }
+            .padding(.leading, Self.sidebarWidth + 2 * Self.inset)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .shellBackground(.window)
+            sidebar
+                .frame(width: Self.sidebarWidth)
+                .frame(maxHeight: .infinity)
+                .clipShape(Self.cardShape)
+                .background { SettingsSidebarCard(shape: Self.cardShape) }
+                .padding(Self.inset)
         }
         .frame(minWidth: 720, idealWidth: 800, minHeight: 480, idealHeight: 560)
         .onChange(of: root, initial: true) { _, root in vault = VaultSettingsModel(root: root) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.view")
         .vaultAccent(root: root)
+        // no title and no title bar backing, as in the vault window: the columns' colours run up to the window's top edge
+        // (a system title bar stood as a grey band above a dark theme)
+        .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
     }
 
     /// Shows `category` and ends a search: the list and the Open buttons of the results choose a place, not a filter.
@@ -73,14 +83,12 @@ struct SettingsView: View {
             .onKeyPress(.upArrow) { step(-1) }
             .onKeyPress(.downArrow) { step(1) }
         }
-        .background {
-            ZStack {
-                SidebarMaterial()
-                ShellBackground(role: .sidebar)
-            }
-            .ignoresSafeArea()
-        }
     }
+
+    private static let sidebarWidth: CGFloat = 220
+    /// The gap around the list's card, as around the peeked sidebar (`SidebarPeekLayer`).
+    private static let inset: CGFloat = 8
+    private static let cardShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
     /// The category shown; none while a search shows its results.
     private var selected: SettingsCategory? { searching ? nil : SettingsCategory.stored(storedCategory) }
@@ -162,17 +170,18 @@ private struct SettingsCategoryRow: View {
     }
 }
 
-/// The system's sidebar material, behind the whole left column of the window.
-private struct SidebarMaterial: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = .sidebar
-        view.blendingMode = .behindWindow
-        view.state = .followsWindowActiveState
-        return view
-    }
+/// The list's card: its fill, a hairline edge and a shadow on the pane beside it. The shadow is the fill's alone, so it
+/// does not blur the rows (`CardLook`).
+private struct SettingsSidebarCard: View {
+    let shape: RoundedRectangle
+    @Environment(\.shellPalette) private var palette
 
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+    var body: some View {
+        shape
+            .fill(palette?.sidebar ?? Color(nsColor: .underPageBackgroundColor))
+            .shadow(color: .black.opacity(0.28), radius: 16, x: 3, y: 0)
+            .overlay(shape.strokeBorder(Color.primary.opacity(0.1)))
+    }
 }
 
 /// The editor preferences of the open vault as the window shows them. With no vault open it holds the defaults, changes nothing
