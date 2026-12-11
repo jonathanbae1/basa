@@ -75,7 +75,7 @@ const controls: Control[] = [
   ...['title', 'ref', 'shortcut'].flatMap((attr) => [
     { type: 'link', attr, mark: true }, { type: 'image', attr },
   ]),
-  { type: 'table', attr: 'align' }, { type: 'taskItem', attr: 'state' },
+  { type: 'table', attr: 'align' }, { type: 'taskItem', attr: 'state' }, { type: 'taskList', attr: 'checklist' },
   { type: 'doc', attr: 'definitions' },
   ...blockTypes.map((type) => ({ type, attr: 'blockId' })),
 ];

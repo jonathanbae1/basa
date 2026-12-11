@@ -74,8 +74,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -335,8 +340,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -496,8 +506,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -757,8 +772,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -1018,8 +1038,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -1537,7 +1562,7 @@
    },
    "entries": [
     {
-     "heading": "Checklist"
+     "heading": "To-do list"
     },
     {
      "label": "Colour",
@@ -1744,8 +1769,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -2000,8 +2030,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -2256,8 +2291,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -2512,8 +2552,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -3600,8 +3645,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -3856,8 +3906,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -5257,8 +5312,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {
@@ -5418,8 +5478,13 @@
        "checked": false
       },
       {
-       "label": "Checklist",
+       "label": "To-do list",
        "icon": "ListChecks",
+       "checked": false
+      },
+      {
+       "label": "Checklist",
+       "icon": "ListTodo",
        "checked": false
       },
       {

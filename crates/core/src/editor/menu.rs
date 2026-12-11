@@ -13,6 +13,9 @@ pub struct BlockFacts {
     pub title: Option<String>,
     pub align: Option<String>,
     pub file_id: Option<String>,
+    /// A `taskList` that is a checklist rather than a to-do list.
+    #[serde(default)]
+    pub checklist: bool,
     pub edited_known: bool,
     pub counts: Counts,
 }
@@ -146,9 +149,9 @@ fn heading(key: &'static str) -> MenuNode {
 
 fn current_item(facts: &BlockFacts) -> Option<&'static slash::SlashItem> {
     use slash::{
-        BULLET, CALLOUT, CODE, DIVIDER, FILE, H1, H2, H3, H4, H5, H6, IMAGE, MATH, ORDERED, QUOTE,
-        TABLE, TASK, TEXT, TOC, TOGGLE, TOGGLE_H1, TOGGLE_H2, TOGGLE_H3, TOGGLE_H4, TOGGLE_H5,
-        TOGGLE_H6,
+        BULLET, CALLOUT, CHECKLIST, CODE, DIVIDER, FILE, H1, H2, H3, H4, H5, H6, IMAGE, MATH,
+        ORDERED, QUOTE, TABLE, TASK, TEXT, TOC, TOGGLE, TOGGLE_H1, TOGGLE_H2, TOGGLE_H3, TOGGLE_H4,
+        TOGGLE_H5, TOGGLE_H6,
     };
     let level_index = || {
         facts
@@ -166,7 +169,7 @@ fn current_item(facts: &BlockFacts) -> Option<&'static slash::SlashItem> {
         }),
         "bulletList" => Some(&BULLET),
         "orderedList" => Some(&ORDERED),
-        "taskList" => Some(&TASK),
+        "taskList" => Some(if facts.checklist { &CHECKLIST } else { &TASK }),
         "blockquote" => Some(&QUOTE),
         "codeBlock" => Some(&CODE),
         "horizontalRule" => Some(&DIVIDER),

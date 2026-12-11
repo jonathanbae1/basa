@@ -4,7 +4,7 @@ import { NodeSelection, PluginKey, TextSelection } from '@tiptap/pm/state';
 import Suggestion from '@tiptap/suggestion';
 import {
   CalendarDays, ChevronRight, CodeXml, Columns2, Columns3, Heading, Heading1, Heading2, Heading3,
-  Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTree, Minus, Paperclip, Pilcrow,
+  Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus, Paperclip, Pilcrow,
   Quote, Sigma, Table, Table2, Workflow, type LucideIcon,
 } from 'lucide-react';
 import { slashItems, slashSearch, youtubeId, type InsertNode, type SlashAction } from '../../core/loader';
@@ -17,7 +17,7 @@ import { editMathNear } from './Extras';
 import { insertFiles } from './Media';
 import { viewAnchor } from './PageLink';
 import { renderSuggestion, type MenuItem } from './SuggestionMenu';
-import { listItemAtCursor, turnListItem } from './turnInto';
+import { listItemAtCursor, listKind, turnListItem } from './turnInto';
 
 export interface SlashOptions {
   createChild: (kind: 'database') => { id: string; done: Promise<boolean> } | null;
@@ -25,7 +25,7 @@ export interface SlashOptions {
 
 const icons: Readonly<Record<string, LucideIcon>> = {
   CalendarDays, ChevronRight, CodeXml, Columns2, Columns3, Heading, Heading1, Heading2, Heading3,
-  Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTree, Minus, Paperclip, Pilcrow,
+  Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus, Paperclip, Pilcrow,
   Quote, Sigma, Table, Table2, Workflow,
 };
 
@@ -208,14 +208,14 @@ function placeBlock(editor: Editor, block: PMNode, select: 'node' | 'after' | 'f
   return at;
 }
 
-function slashTurn(editor: Editor, target: Extract<SlashAction, { kind: 'turn' }>['target']) {
+export function slashTurn(editor: Editor, target: Extract<SlashAction, { kind: 'turn' }>['target']) {
   const { state } = editor;
   const { $from } = state.selection;
   const listPos = listItemAtCursor(editor);
   if (listPos !== null) {
     if (target.kind === 'callout') return;
-    const listKind = state.doc.resolve(listPos).parent.type.name;
-    turnListItem(editor, listPos, target.kind === listKind ? { kind: 'paragraph' } : target);
+    const current = listKind(state.doc.resolve(listPos).parent);
+    turnListItem(editor, listPos, target.kind === current ? { kind: 'paragraph' } : target);
     return;
   }
   switch (target.kind) {
@@ -235,6 +235,9 @@ function slashTurn(editor: Editor, target: Extract<SlashAction, { kind: 'turn' }
       return;
     case 'taskList':
       editor.commands.toggleTaskList();
+      return;
+    case 'checklist':
+      editor.chain().toggleTaskList().updateAttributes('taskList', { checklist: true }).run();
       return;
     case 'codeBlock':
       editor.commands.setCodeBlock();

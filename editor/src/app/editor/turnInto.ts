@@ -1,15 +1,21 @@
 import { Extension } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
-import { Fragment } from '@tiptap/pm/model';
+import { Fragment, Slice } from '@tiptap/pm/model';
 import type { Node as PMNode, NodeType, ResolvedPos } from '@tiptap/pm/model';
 import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
-import type { Transaction } from '@tiptap/pm/state';
+import type { EditorState, Transaction } from '@tiptap/pm/state';
+import { ReplaceAroundStep } from '@tiptap/pm/transform';
 import type { TurnTarget } from '../../core/loader';
 
 export type { TurnTarget } from '../../core/loader';
 
 function isItem(node: PMNode | null): node is PMNode {
   return node?.type.name === 'listItem' || node?.type.name === 'taskItem';
+}
+
+// the kind of a list as Turn into names it: a taskList that is a checklist is `checklist`, a to-do list `taskList`
+export function listKind(list: PMNode): string {
+  return list.type.name === 'taskList' && list.attrs.checklist ? 'checklist' : list.type.name;
 }
 
 export function listItemAtCursor(editor: Editor): number | null {
@@ -67,17 +73,19 @@ export function turnListItem(editor: Editor, pos: number, target: TurnTarget): b
   const { nodes } = schema;
   let caret: number | null;
 
-  if (kind === 'taskList' || kind === 'bulletList' || kind === 'orderedList') {
-    const task = kind === 'taskList';
+  if (kind === 'taskList' || kind === 'checklist' || kind === 'bulletList' || kind === 'orderedList') {
+    const task = kind === 'taskList' || kind === 'checklist';
     const itemType = task ? nodes.taskItem : nodes.listItem;
-    const listType = nodes[kind];
+    const listType = nodes[task ? 'taskList' : kind];
     if (!listType || !itemType || !itemType.validContent(item.content)) return false;
-    const changed = itemType.create(task ? { checked: item.attrs.checked === true } : null, item.content);
-    if (listType === at.list.type) {
+    // a to-do and a checklist item are the same node: it keeps its box, its custom state and its id
+    const attrs = !task ? null : item.type === itemType ? item.attrs : { checked: item.attrs.checked === true };
+    const changed = itemType.create(attrs, item.content);
+    if (listKind(at.list) === kind) {
       tr.replaceWith(pos, pos + item.nodeSize, changed);
       caret = pos + 2;
     } else {
-      const start = replaceItem(tr, at, [listType.create(null, changed)]);
+      const start = replaceItem(tr, at, [listType.create(kind === 'checklist' ? { checklist: true } : null, changed)]);
       caret = start === null ? null : start + 3;
     }
   } else {
@@ -180,6 +188,36 @@ export const IndentedLines = Extension.create({
       Enter: () => editLine(this.editor, 'Enter'),
       Backspace: () => editLine(this.editor, 'Backspace'),
       Delete: () => editLine(this.editor, 'Delete'),
+    };
+  },
+});
+
+// ProseMirror's sinkListItem wraps the indented items in a new list of the parent's node type and drops its attributes, so
+// an indented checklist item would become a to-do. Tab on a checklist item that gets a new list under the item above it
+// makes that list a checklist too, in the one step sinkListItem takes. An item that joins the list already under the item
+// above it takes that list's kind, as before: there this does nothing and Tab falls through to sinkListItem.
+function sinkChecklistItem(state: EditorState, tr: Transaction): boolean {
+  const { $from, $to } = tr.selection;
+  const item = state.schema.nodes.taskItem;
+  const range = item && $from.blockRange($to, (node) => node.childCount > 0 && node.firstChild!.type === item);
+  if (!range || range.startIndex === 0) return false;
+  const { parent } = range;
+  if (parent.type.name !== 'taskList' || !parent.attrs.checklist) return false;
+  const above = parent.child(range.startIndex - 1);
+  if (above.type !== item || above.lastChild?.type === parent.type) return false;
+  const nested = Fragment.from(item.create(null, Fragment.from(parent.type.create({ checklist: true }))));
+  tr.step(new ReplaceAroundStep(range.start - 1, range.end, range.start, range.end, new Slice(nested, 1, 0), 1, true));
+  tr.scrollIntoView();
+  return true;
+}
+
+export const IndentChecklist = Extension.create({
+  name: 'indentChecklist',
+  priority: 200,
+  addKeyboardShortcuts() {
+    return {
+      Tab: () => this.editor.isEditable && !this.editor.view.composing
+        && this.editor.commands.command(({ state, tr }) => sinkChecklistItem(state, tr)),
     };
   },
 });

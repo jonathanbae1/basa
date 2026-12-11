@@ -336,7 +336,7 @@ fn editor_table_boundary_errors_are_explicit() {
         (
             "slashSearch",
             json!(["", [], ["x"]]),
-            "slashSearch: titles has 0 entries and keywords has 1; expected 40",
+            "slashSearch: titles has 0 entries and keywords has 1; expected 41",
         ),
         ("blockCounts", json!([{}]), "argument 0 must be an array"),
         (

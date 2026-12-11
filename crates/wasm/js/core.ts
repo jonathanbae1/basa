@@ -1194,7 +1194,7 @@ export function planSetReverseLink(state: WorkspaceState, rowId: PageId, reverse
 export type SlashSection = 'basic' | 'media' | 'layout' | 'pagesAndData' | 'mathsAndDiagrams';
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export type TurnTarget =
-  | { kind: 'paragraph' | 'bulletList' | 'orderedList' | 'taskList' | 'blockquote' | 'codeBlock' }
+  | { kind: 'paragraph' | 'bulletList' | 'orderedList' | 'taskList' | 'checklist' | 'blockquote' | 'codeBlock' }
   | { kind: 'heading'; level: HeadingLevel }
   | { kind: 'toggle'; level?: HeadingLevel };
 export type InsertNode =
@@ -1237,6 +1237,8 @@ export interface BlockFacts {
   title?: string | null;
   align?: string | null;
   fileId?: string | null;
+  // a taskList that is a checklist rather than a to-do list
+  checklist?: boolean;
   editedKnown: boolean;
   counts: Counts;
 }

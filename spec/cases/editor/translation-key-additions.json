@@ -1,7 +1,7 @@
 {
  "about": "what A2-keys.json must hold so that every key named by the A6 tables exists with the observed English. status: new = not in A2-keys.json; required-now = in A2-keys.json as optional (required:false) and equal; value-changed = in A2-keys.json with another value, which would change the ranking (SL-11). Keys not listed are already required and equal.",
  "counts": {
-  "new": 14,
+  "new": 17,
   "required-now": 75,
   "value-changed": 9
  },
@@ -119,13 +119,28 @@
   },
   {
    "key": "slash.items.task.description",
-   "en": "Track tasks",
+   "en": "Tracked in Tasks, can have a due date",
    "status": "required-now"
   },
   {
    "key": "slash.items.task.keywords",
    "en": "todo task checkbox",
    "status": "required-now"
+  },
+  {
+   "key": "slash.items.checklist.description",
+   "en": "Boxes to tick, not in Tasks",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.checklist.keywords",
+   "en": "checklist checkbox tick boxes packing",
+   "status": "new"
+  },
+  {
+   "key": "slash.items.checklist.title",
+   "en": "Checklist",
+   "status": "new"
   },
   {
    "key": "slash.items.quote.description",

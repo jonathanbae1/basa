@@ -9,7 +9,10 @@ pub enum TurnKind {
     Heading,
     BulletList,
     OrderedList,
+    /// A to-do list: its items are tracked in Tasks and can have a due date.
     TaskList,
+    /// A checklist: boxes to tick that Tasks never lists.
+    Checklist,
     Blockquote,
     CodeBlock,
     Toggle,
@@ -58,6 +61,7 @@ static TARGETS: &[TurnEntry] = &[
     entry(&slash::BULLET, None),
     entry(&slash::ORDERED, None),
     entry(&slash::TASK, None),
+    entry(&slash::CHECKLIST, None),
     entry(&slash::TOGGLE, None),
     entry(&slash::TOGGLE_H1, None),
     entry(&slash::TOGGLE_H2, None),
@@ -80,6 +84,7 @@ pub fn is_turn_target(kind: &str, level: Option<i64>) -> Option<TurnTarget> {
         "bulletList" => TurnKind::BulletList,
         "orderedList" => TurnKind::OrderedList,
         "taskList" => TurnKind::TaskList,
+        "checklist" => TurnKind::Checklist,
         "blockquote" => TurnKind::Blockquote,
         "codeBlock" => TurnKind::CodeBlock,
         "toggle" => TurnKind::Toggle,
@@ -99,6 +104,8 @@ pub struct BlockKind {
     pub level: Option<u8>,
 }
 
+/// What the block at `node_type` is, for the format bar and the "Turn into" check mark. `parent_list_type` is the
+/// node name of the list an item sits in, or `checklist` for a `taskList` that is a checklist.
 pub fn block_kind(
     node_type: &str,
     parent_list_type: Option<&str>,

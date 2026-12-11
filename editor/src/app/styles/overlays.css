@@ -119,6 +119,16 @@ select.text-input { cursor: default; }
 .date-actions { justify-content: space-between; padding-top: var(--sp-8); }
 .reminder-time form { display: flex; align-items: center; gap: var(--sp-6); padding: var(--sp-6); }
 
+/* Due date picker: shortcuts above the month, the reminder times under it */
+.due-shortcuts { display: flex; gap: var(--sp-4); }
+.due-shortcuts .button { flex: 1 1 0%; }
+.due-popover .button[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-wash); color: var(--accent-ink); }
+.due-remind { display: flex; flex-direction: column; gap: var(--sp-6); padding: var(--sp-8) var(--sp-2) 0; border-top: 1px solid var(--line); }
+.due-heading { margin: 0; color: var(--text-2); font-size: var(--fs-ui-sm); font-weight: 600; }
+.due-note { margin: 0; color: var(--text-3); font-size: var(--fs-ui-xs); }
+.due-times { display: flex; flex-wrap: wrap; gap: var(--sp-4); }
+.due-other { display: flex; align-items: center; gap: var(--sp-6); }
+
 /* Menus: the block menu, the turn-into menu, context menus, the date menu and the paste menu */
 .menu { display: block; min-width: 220px; max-width: 320px; padding: var(--sp-4); overflow: auto; }
 .menu-layer .menu { max-height: max(120px, var(--available-height)); outline: none; }

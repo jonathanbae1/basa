@@ -79,6 +79,52 @@
 }
 .tiptap ul[data-type="taskList"] > li[data-checked="true"] > div > p { width: fit-content; max-width: 100%; background-size: 100% 1lh; color: var(--text-3); }
 
+/* A checklist is drawn lighter than a to-do: a smaller grey box and a grey tick, never the accent fill. */
+.tiptap ul[data-type="taskList"][data-checklist="true"] input[type="checkbox"] { grid-template: 12px / 12px; width: 14px; height: 14px; margin: 0 1px; border-radius: var(--r-3); background: transparent; }
+.tiptap ul[data-type="taskList"][data-checklist="true"] input[type="checkbox"]::after { width: 7px; height: 4px; border-color: var(--text-3); }
+.tiptap ul[data-type="taskList"][data-checklist="true"] input[type="checkbox"]:hover { border-color: var(--text-3); }
+.tiptap ul[data-type="taskList"][data-checklist="true"] input[type="checkbox"]:checked { border-color: var(--text-3); background: transparent; }
+
+/* The due date of a to-do: a chip after the text, with the marker text it is drawn from hidden (it stays in the page),
+   or, while the pointer or the caret is on the item, a faint calendar button. Today and overdue are in the warning
+   colour until the to-do is checked, and a checked to-do's date is grey. */
+.tiptap .due-marker { display: none; }
+.tiptap .due-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-left: 0.6em;
+  padding: 0 var(--sp-6);
+  border: 0;
+  border-radius: var(--r-4);
+  background: var(--hover);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.82em;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity var(--dur-3) var(--ease), background var(--dur-3) var(--ease);
+}
+.tiptap .due-chip:hover { background: var(--line); }
+.tiptap .due-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.tiptap .due-chip.is-today, .tiptap .due-chip.is-late { background: color-mix(in srgb, var(--tone-warning) 13%, transparent); color: var(--tone-warning); }
+/* the line that strikes a checked to-do runs under its whole first line: the opaque page colour keeps it off the chip */
+.tiptap .due-chip.is-done { background: var(--surface-page); box-shadow: -0.6em 0 0 var(--surface-page); color: var(--text-3); }
+.tiptap .due-time::before { content: "·"; margin-right: var(--sp-4); }
+.tiptap .due-icon { flex: none; width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* the empty button takes no room, so that it does not lengthen the line that strikes a checked to-do */
+.tiptap .due-chip.is-empty { position: absolute; margin-top: 0.5em; padding: 0 var(--sp-4); background: transparent; color: var(--text-3); opacity: 0; }
+.tiptap .due-chip.is-empty:focus-visible,
+.tiptap ul[data-type="taskList"] > li:hover:not(:has(li:hover)) > div > p > .due-chip.is-empty,
+.tiptap.ProseMirror-focused ul[data-type="taskList"] > li.has-caret > div > p > .due-chip.is-empty { opacity: 0.65; }
+.tiptap.ProseMirror-focused ul[data-type="taskList"] > li.has-caret > div > p > .due-chip.is-empty:hover,
+.tiptap ul[data-type="taskList"] > li:hover > div > p > .due-chip.is-empty:hover { opacity: 1; background: var(--hover); }
+.tiptap[contenteditable="false"] .due-chip { cursor: default; pointer-events: none; }
+.tiptap[contenteditable="false"] .due-chip.is-empty { display: none; }
+
 /* Quote and rule */
 .tiptap blockquote {
   margin: 0 0 1em;

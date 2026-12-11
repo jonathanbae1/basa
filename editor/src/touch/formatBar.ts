@@ -17,8 +17,8 @@ export interface FormatState {
   marks: Record<Mark, boolean>;
   // the address of the link at the caret, for the bar's link sheet
   href: string | null;
-  // what the block at the caret is: paragraph, heading1 … heading6, bulletList, orderedList, taskList, toggle,
-  // blockquote, codeBlock, or other (a table cell and the like, which the bar does not turn)
+  // what the block at the caret is: paragraph, heading1 … heading6, bulletList, orderedList, taskList (a to-do list),
+  // checklist, toggle, blockquote, codeBlock, or other (a table cell and the like, which the bar does not turn)
   block: string;
   canIndent: boolean;
   canOutdent: boolean;
@@ -26,7 +26,7 @@ export interface FormatState {
   canRedo: boolean;
 }
 
-const TURNABLE_KINDS = new Set(['paragraph', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock']);
+const TURNABLE_KINDS = new Set(['paragraph', 'bulletList', 'orderedList', 'taskList', 'checklist', 'blockquote', 'codeBlock']);
 
 // the block the caret is in, as the block menu would name it: a list item or a toggle rather than the line inside it,
 // a quote rather than its paragraph. null inside a table, whose cells the bar does not turn

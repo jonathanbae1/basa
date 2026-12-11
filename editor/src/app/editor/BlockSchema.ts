@@ -99,6 +99,17 @@ export const blockSchema: AnyExtension[] = [Extension.create({
         },
       },
       {
+        // a checklist is a taskList with `checklist: true` (FORMAT TASK-7); no attribute means a to-do list
+        types: ['taskList'],
+        attributes: {
+          checklist: {
+            default: null,
+            parseHTML: (element) => element.getAttribute('data-checklist') === 'true' ? true : null,
+            renderHTML: (attrs) => attrs.checklist ? { 'data-checklist': 'true' } : {},
+          },
+        },
+      },
+      {
         types: ['taskItem'],
         attributes: {
           state: {

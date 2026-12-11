@@ -101,7 +101,7 @@ fn slash_model() {
     let mut longer_keywords = keywords.clone();
     longer_keywords.push("x");
     for (t, k) in [
-        (&titles[..39], &keywords[..]),
+        (&titles[..40], &keywords[..]),
         (&titles, &longer_keywords),
         (&[][..], &[][..]),
         (&longer_titles, &longer_keywords),
@@ -110,7 +110,7 @@ fn slash_model() {
             assert_eq!(
                 slash_search(query, t, k).unwrap_err().to_string(),
                 format!(
-                    "slashSearch: titles has {} entries and keywords has {}; expected 40",
+                    "slashSearch: titles has {} entries and keywords has {}; expected 41",
                     t.len(),
                     k.len()
                 )
@@ -163,7 +163,7 @@ fn whitespace_and_fold() {
             ],
             "{c:?}"
         );
-        assert_eq!(hit_ids(&c.to_string()).len(), 40, "{c:?}");
+        assert_eq!(hit_ids(&c.to_string()).len(), 41, "{c:?}");
     }
     for c in ['\u{85}', '\u{180E}', '\u{200B}'] {
         assert!(hit_ids(&format!("toggle{c}heading")).is_empty());
@@ -191,4 +191,30 @@ fn whitespace_and_fold() {
     }
     assert_eq!(hit_ids("İnline"), ["inlineMath", "inlineDatabase"]);
     assert_eq!(hit_ids("K"), hit_ids("k"));
+}
+
+#[test]
+fn todo_and_checklist_are_found_by_their_own_names() {
+    let texts = texts();
+    let titles: Vec<_> = texts.titles.iter().map(String::as_str).collect();
+    let keywords: Vec<_> = texts.keywords.iter().map(String::as_str).collect();
+    let hit_ids = |q: &str| ids(&slash_search(q, &titles, &keywords).unwrap());
+    assert_eq!(hit_ids("checklist"), ["checklist"]);
+    assert_eq!(hit_ids("todo"), ["task"]);
+    assert_eq!(hit_ids("to-do"), ["task"]);
+    assert_eq!(hit_ids("check"), ["checklist", "task"]);
+    let turns = |id: &str| {
+        slash_items()
+            .iter()
+            .find(|item| item.id == id)
+            .map(|item| json!(item.action))
+    };
+    assert_eq!(
+        turns("task"),
+        Some(json!({"kind": "turn", "target": {"kind": "taskList"}}))
+    );
+    assert_eq!(
+        turns("checklist"),
+        Some(json!({"kind": "turn", "target": {"kind": "checklist"}}))
+    );
 }
