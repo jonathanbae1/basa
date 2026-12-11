@@ -57,6 +57,7 @@ pub(crate) fn tasks(state: &WorkspaceState) -> Vec<FfiTask> {
         .into_iter()
         .filter_map(|task| {
             let page = state.pages.get(&task.page_id)?;
+            let tags = task.tags();
             Some(FfiTask {
                 page_id: task.page_id,
                 page_title: page.display_title().to_owned(),
@@ -64,7 +65,9 @@ pub(crate) fn tasks(state: &WorkspaceState) -> Vec<FfiTask> {
                 index: count(task.index),
                 text: task.text,
                 due: task.due,
-                tags: task.tags,
+                tags,
+                own_tags: task.own_tags,
+                page_tags: task.page_tags,
                 checked: task.checked,
             })
         })

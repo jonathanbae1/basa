@@ -455,7 +455,7 @@ extension TaskItem {
     init(_ task: FfiTask) {
         self.init(
             pageID: task.pageId, pageTitle: task.pageTitle, pageIcon: task.pageIcon, index: Int(task.index),
-            text: task.text, checked: task.checked, due: task.due, tags: task.tags
+            text: task.text, checked: task.checked, due: task.due, ownTags: task.ownTags, pageTags: task.pageTags
         )
     }
 }

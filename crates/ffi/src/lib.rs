@@ -338,8 +338,13 @@ pub struct FfiTask {
     /// The last valid due date in the task text, without its marker, as YYYY-MM-DD.
     pub due: Option<String>,
     /// The `#tags` written in the task's text, then the page's `tags:` property, without
-    /// duplicates (FORMAT TASK-5); the task's `text` still holds its own tags.
+    /// duplicates (FORMAT TASK-5); the task's `text` still holds its own tags. This is the list
+    /// agents read; a screen that counts or groups tasks by tag uses `own_tags` and `page_tags`.
     pub tags: Vec<String>,
+    /// The `#tags` written in the task's text, in order of appearance.
+    pub own_tags: Vec<String>,
+    /// The page's `tags:` property without duplicates, the same for every task of the page.
+    pub page_tags: Vec<String>,
     pub checked: bool,
 }
 

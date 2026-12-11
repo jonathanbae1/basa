@@ -19,7 +19,29 @@ pub struct TaskRef {
     pub text: String,
     pub checked: bool,
     pub due: Option<String>,
-    pub tags: Vec<String>,
+    /// The `#tags` written in the task's own first paragraph, in order of appearance.
+    pub own_tags: Vec<String>,
+    /// The page's `tags:` property, which `tasks_in_doc` leaves empty and `collect_tasks` fills in. Duplicates that
+    /// differ only in case collapse, keeping the first spelling.
+    pub page_tags: Vec<String>,
+}
+
+impl TaskRef {
+    /// The task's own tags, then the page's tags the task does not already carry (FORMAT TASK-5): the list agents
+    /// read as the task's `tags`. A shell that counts or groups tasks by tag uses `own_tags` and `page_tags` apart, so
+    /// that a page with several tags does not list each of its tasks once per tag.
+    pub fn tags(&self) -> Vec<String> {
+        let mut seen: HashSet<String> =
+            self.own_tags.iter().map(|tag| tag.to_lowercase()).collect();
+        let mut tags = self.own_tags.clone();
+        tags.extend(
+            self.page_tags
+                .iter()
+                .filter(|tag| seen.insert(tag.to_lowercase()))
+                .cloned(),
+        );
+        tags
+    }
 }
 
 pub fn split_due(text: &str) -> (String, Option<String>) {
@@ -65,7 +87,8 @@ pub fn tasks_in_doc(page_id: &str, doc: &DocNode) -> Vec<TaskRef> {
                 text,
                 due,
                 checked: is_checked(node),
-                tags: inline_tags(para),
+                own_tags: inline_tags(para),
+                page_tags: Vec::new(),
             });
         }
         true
@@ -86,13 +109,18 @@ pub fn collect_tasks(state: &WorkspaceState) -> Vec<TaskRef> {
         let Some(doc) = state.docs.get(&page.id) else {
             continue;
         };
+        let mut seen = HashSet::new();
+        let page_tags: Vec<String> = page
+            .tags
+            .iter()
+            .filter(|tag| seen.insert(tag.to_lowercase()))
+            .cloned()
+            .collect();
         for mut task in tasks_in_doc(&page.id, doc)
             .into_iter()
             .filter(|task| !task.text.trim().is_empty())
         {
-            task.tags.extend(page.tags.iter().cloned());
-            let mut seen = HashSet::new();
-            task.tags.retain(|tag| seen.insert(tag.to_lowercase()));
+            task.page_tags.clone_from(&page_tags);
             result.push(task);
         }
     }

@@ -260,9 +260,11 @@ struct TaskItem: Hashable, Identifiable, Sendable {
     var text: String
     var checked: Bool
     var due: String? = nil
-    /// The `#tags` written in the task's text, then the page's `tags:` property, without duplicates. `text`
-    /// still holds the task's own tags.
-    var tags: [String] = []
+    /// The `#tags` written in the task's own text, in order of appearance. `text` still holds them.
+    var ownTags: [String] = []
+    /// The page's `tags:` property, the same for every task of the page. A screen that counts or groups tasks by tag
+    /// uses `ownTags` for the task and shows `pageTags` once, with the page.
+    var pageTags: [String] = []
 
     var id: String { "\(pageID):\(index)" }
 }
@@ -606,7 +608,7 @@ final class FakeVaultStore: VaultStore, @unchecked Sendable {
         generation: UInt64 = 1,
         tasks: [TaskItem] = [TaskItem(pageID: "orchard", pageTitle: "Orchard", pageIcon: nil, index: 0,
                                       text: "Plan the next note", checked: false, due: "2026-11-15",
-                                      tags: ["project/orchard", "writing"])],
+                                      ownTags: ["project/orchard", "writing"])],
         trashed: [TrashedPage] = [],
         favoriteIDs: [PageID] = [],
         failure: VaultStoreError? = nil
