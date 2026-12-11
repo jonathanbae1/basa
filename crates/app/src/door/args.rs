@@ -512,14 +512,8 @@ pub(super) fn local_date() -> Result<String, Failure> {
 
 /// `n` characters of `alphabet` (64 symbols) from the operating system's CSPRNG (ID-2).
 pub fn random_id(n: usize) -> Result<String, Failure> {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let mut bytes = vec![0u8; n];
-    basa_vault::os_random::fill(&mut bytes)
-        .map_err(|e| Failure::internal(format!("cannot read random bytes: {e}")))?;
-    Ok(bytes
-        .iter()
-        .map(|b| ALPHABET[(*b & 63) as usize] as char)
-        .collect())
+    basa_vault::os_random::id(n)
+        .map_err(|e| Failure::internal(format!("cannot read random bytes: {e}")))
 }
 
 pub fn now_ms() -> f64 {

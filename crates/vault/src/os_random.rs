@@ -3,6 +3,17 @@
 
 use std::io;
 
+/// A random identifier with the URL-safe alphabet used for page IDs (ID-2).
+pub fn id(len: usize) -> io::Result<String> {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    let mut bytes = vec![0; len];
+    fill(&mut bytes)?;
+    Ok(bytes
+        .into_iter()
+        .map(|b| ALPHABET[(b & 63) as usize] as char)
+        .collect())
+}
+
 /// Fills `buffer` with random bytes from the operating system.
 #[cfg(unix)]
 pub fn fill(buffer: &mut [u8]) -> io::Result<()> {

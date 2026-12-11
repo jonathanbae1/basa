@@ -19,17 +19,20 @@ struct MainWindow: View {
     var state: AppState
 
     var body: some View {
-        Group {
+        ZStack {
             if let models = state.models {
                 VaultSplitView(state: state, models: models)
             } else {
-                OpenVaultView(model: state.openVault)
+                OpenVaultView(model: state.openVault, onImportNotion: { state.notionImportShown = true })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("main.window")
         .vaultAccent(root: state.models?.store.vaultRoot)
+        .sheet(isPresented: Binding(get: { state.notionImportShown }, set: { state.notionImportShown = $0 })) {
+            NotionImportSheet(model: state.openVault)
+        }
         .task { await state.start() }
     }
 }
@@ -134,6 +137,7 @@ private struct VaultSplitView: View {
                                                alongside: state.openVault.currentPath),
                 onOpenVault: { path in Task { await state.switchVault(to: path) } },
                 onNewVault: { Task { await state.newVault() } },
+                onImportNotion: { state.notionImportShown = true },
                 onForgetVault: { state.openVault.forget(path: $0) },
                 appearanceShown: Binding(get: { state.vaultAppearanceShown }, set: { state.vaultAppearanceShown = $0 }),
                 onSearch: { state.showPalette() },

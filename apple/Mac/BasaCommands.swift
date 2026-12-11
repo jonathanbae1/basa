@@ -31,7 +31,11 @@ struct BasaCommands: Commands {
                 .appShortcut(.newTab)
                 .disabled(!hasVault)
             Button("New Vault…") { Task { await state.newVault() } }
+                .disabled(state.notionImportShown)
+            Button("Import from Notion…") { state.notionImportShown = true }
+                .disabled(state.notionImportShown || state.openVault.isOpening)
             Button("Open Vault…") { Task { await state.switchVault(to: nil) } }
+                .disabled(state.notionImportShown)
                 .appShortcut(.openVault)
         }
         // replaces the system's Close (⌘W): in the main window it closes the selected tab, and the window with its last

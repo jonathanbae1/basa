@@ -122,6 +122,10 @@ final class AppState {
     /// Why a new vault could not be made while another vault is open, shown over the window; the welcome window shows the
     /// reason itself, in `OpenVaultModel.errorMessage`.
     var vaultProblem: String?
+    #if os(macOS)
+    /// Whether the Mac's new-vault import sheet is shown.
+    var notionImportShown = false
+    #endif
     /// The daily note the last finished Today action returned, `nil` when it failed (read by the model probe).
     @ObservationIgnored private(set) var lastDailyNote: DailyNote?
     /// Counts the Today actions that have finished, with or without an error (read by the model probe).

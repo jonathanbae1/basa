@@ -10,11 +10,12 @@
 use crate::lock::{LockError, LockGuard};
 use crate::ops::write_atomic;
 use crate::session::VaultError;
-use basa_core::importer::plan::{Entry, ImportPlan, decode_zip_name};
+use basa_core::importer::notion_meta::NotionMeta;
+use basa_core::importer::plan::{Entry, ImportPlan, decode_zip_name, plan_import_with_meta};
 use basa_core::importer::report as finding;
 use basa_core::layout::{Layout, Placement, link_targets};
 use basa_core::markdown::{self, Namer};
-use basa_core::model::{PageId, PageMeta};
+use basa_core::model::{PageId, PageMeta, WorkspaceState};
 use basa_core::page_file::{compose_frontmatter, managed_frontmatter, render_page_text};
 use basa_core::report::Report;
 use basa_core::vault_paths::{basename, dirname, relative_path};
@@ -229,6 +230,63 @@ pub fn apply_plan(root: &Path, plan: &ImportPlan) -> Result<Applied, VaultError>
 /// Deepest folder of an export folder that is read; a deeper one is reported, not followed.
 const MAX_EXPORT_DEPTH: usize = 64;
 
+/// Reads the Notion "Markdown & CSV" export as delivered or unpacked, before any vault is written.
+pub fn read_notion_export(source: &Path) -> Result<Export, ExportError> {
+    let export = if source.is_dir() {
+        entries_from_dir(source)?
+    } else if source.is_file()
+        && source
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+    {
+        let bytes = fs::read(source).map_err(|error| ExportError::Io {
+            path: source.to_path_buf(),
+            source: error,
+        })?;
+        entries_from_zip(&bytes)?
+    } else {
+        return Err(ExportError::NotAnExport);
+    };
+    if !export.entries.iter().any(|e| {
+        e.path.rsplit_once('.').is_some_and(|(_, ext)| {
+            ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("csv")
+        })
+    }) {
+        return Err(ExportError::NoPageFiles);
+    }
+    Ok(export)
+}
+
+/// Plans a Notion export or a workspace capture for an empty vault, using fresh page IDs.
+pub fn plan_notion_import(
+    entries: &[Entry],
+    now: f64,
+    meta: Option<&NotionMeta>,
+) -> io::Result<ImportPlan> {
+    let mut random_error = None;
+    let mut new_id = || {
+        if random_error.is_none() {
+            match crate::os_random::id(16) {
+                Ok(id) => return id,
+                Err(error) => random_error = Some(error),
+            }
+        }
+        "x".to_string()
+    };
+    let plan = plan_import_with_meta(
+        &WorkspaceState::default(),
+        entries,
+        None,
+        &mut new_id,
+        now,
+        meta,
+    );
+    match random_error {
+        Some(error) => Err(error),
+        None => Ok(plan),
+    }
+}
+
 /// The files of an export and what could not be read from it.
 #[derive(Debug, Default, PartialEq)]
 pub struct Export {
@@ -240,6 +298,10 @@ pub struct Export {
 
 #[derive(Debug)]
 pub enum ExportError {
+    /// The source is neither a ZIP file nor a directory.
+    NotAnExport,
+    /// The export holds no Markdown or CSV page files.
+    NoPageFiles,
     /// The source is not a folder.
     NotADirectory(PathBuf),
     /// The bytes are not a readable zip archive.
@@ -253,6 +315,8 @@ pub enum ExportError {
 impl std::fmt::Display for ExportError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            ExportError::NotAnExport => f.write_str("is neither a .zip file nor a folder"),
+            ExportError::NoPageFiles => f.write_str("holds no .md or .csv file"),
             ExportError::NotADirectory(p) => write!(f, "not a folder: {}", p.display()),
             ExportError::NotAZip(why) => write!(f, "not a readable zip archive: {why}"),
             ExportError::Io { path, source } => write!(f, "{}: {source}", path.display()),
@@ -325,11 +389,9 @@ fn walk(dir: &Path, prefix: &str, depth: usize, export: &mut Export) -> Result<(
         path: path.to_path_buf(),
         source,
     };
-    let mut children: Vec<PathBuf> = std::fs::read_dir(dir)
-        .map_err(|e| io_error(dir, e))?
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .collect();
+    let mut children: Vec<PathBuf> = fs::read_dir(dir)
+        .and_then(|entries| entries.map(|entry| entry.map(|e| e.path())).collect())
+        .map_err(|e| io_error(dir, e))?;
     children.sort();
     for path in children {
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {

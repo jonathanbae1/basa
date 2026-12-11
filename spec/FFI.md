@@ -8,7 +8,7 @@ the generated types through the adapter that implements `VaultStore`
 
 1. **Proc-macros only.** UniFFI uses `uniffi::setup_scaffolding!()`; there is no UDL file.
    The build is `scripts/build-xcframework.sh`, which writes `apple/Generated/basa_ffi.swift`.
-2. **One object, plain records.** All vault access goes through one `uniffi::Object`, `VaultHandle`.
+2. **One object, plain records.** Access to an open vault goes through one `uniffi::Object`, `VaultHandle`.
    Results are flat `uniffi::Record`s (no recursive types, no maps). The two payloads that follow the
    core's own churn cross as **JSON strings**: the block tree (`doc_json`) and the index mirror
    (`mirror_json`). Their JSON is defined by the core and the bridge, not by this file.
@@ -28,6 +28,11 @@ the generated types through the adapter that implements `VaultStore`
    when it is there, else in the older folder when that was kept in place and holds it.
    `vault_own_file_to_write(root, name)` returns the path Basa writes it to, always in `.basa/`. `legacy_temp_marker()` returns the older layout's temporary-file
    marker. `legacy_folder_name()` returns the older layout's folder name.
+   On Apple targets, `import_notion_vault(source, target)` converts a Notion Markdown & CSV ZIP or
+   unpacked folder into a strictly new vault using the same importer as the CLI. It refuses a plan
+   with unreadable or skipped content and never publishes a partially written vault. The target is
+   published by an exclusive rename; an occupied name is not replaced. The returned strings describe
+   non-fatal conversion findings. This function does not open the vault.
 
 ## 2. Rust signatures
 The following signatures describe the read surface. Editing and other methods are described below.
@@ -347,6 +352,7 @@ constructor that is not named `new` becomes a `static func` and the class has no
 | `VaultError` | `enum VaultError: Swift.Error { case NotADirectory(path:), Io(path:message:), PageNotFound(pageId:), InvalidArgument(name:message:), WriteRefused(message:), Internal(message:) }` |
 | `VaultHandle::open_in(path, state_root)` | ``public static func `openIn`(path: String, stateRoot: String) throws -> VaultHandle`` |
 | `core_version()` | `func coreVersion() -> String` |
+| `import_notion_vault(source, target)` | `func importNotionVault(source: String, target: String) throws -> [String]` (Apple targets) |
 | `fixture_page(lines)` | `func fixturePage(lines: UInt32) -> String` |
 | `vault_own_file_to_read(root, name)` | `func vaultOwnFileToRead(root: String, name: String) -> String` |
 | `vault_own_file_to_write(root, name)` | `func vaultOwnFileToWrite(root: String, name: String) -> String` |

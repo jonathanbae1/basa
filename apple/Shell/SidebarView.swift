@@ -552,6 +552,8 @@ struct SidebarHeader: View {
     var onOpenVault: (String?) -> Void
     /// Asks for a place and a name and makes a vault there.
     var onNewVault: () -> Void
+    /// Starts a new vault from a Notion export when this platform offers it.
+    var onImportNotion: (() -> Void)? = nil
     /// Takes a vault out of the recent ones.
     var onForgetVault: (String) -> Void
     /// Whether the sheet of Vault Appearance… is shown.
@@ -581,6 +583,10 @@ struct SidebarHeader: View {
                 }
                 Button("New Vault…") { onNewVault() }
                     .accessibilityIdentifier("sidebar.vault.new")
+                if let onImportNotion {
+                    Button("Import from Notion…", action: onImportNotion)
+                        .accessibilityIdentifier("sidebar.vault.importNotion")
+                }
                 Button("Open Vault…") { onOpenVault(nil) }
                     .appShortcut(.openVault)
                     .accessibilityIdentifier("sidebar.vault.open")

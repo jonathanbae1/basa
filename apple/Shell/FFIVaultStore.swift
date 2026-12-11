@@ -57,6 +57,13 @@ final class FFIVaultStore: VaultStore, Sendable {
         return FFIVaultStore(handle: handle, vaultRoot: URL(fileURLWithPath: path, isDirectory: true), stateDirectory: state)
     }
 
+    #if os(macOS)
+    /// Creates a new vault from a Notion export without blocking the window.
+    static func importNotion(source: URL, target: URL) async throws -> [String] {
+        try await run { try importNotionVault(source: source.path, target: target.path) }
+    }
+    #endif
+
     func openPage(id: PageID) async throws -> any PageEditing {
         let handle = handle
         return try await Self.run { FFIPageEditing(session: try handle.openPage(pageId: id)) }
