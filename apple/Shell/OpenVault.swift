@@ -35,13 +35,13 @@ enum NewVaultFolder {
         var errorDescription: String? {
             switch self {
             case .notEmpty(let name):
-                "The folder “\(name)” is not empty, so it cannot be a new vault. Choose a new or empty folder, or use Open Vault… to open the pages it holds."
+                String(localized: "The folder “\(name)” is not empty, so it cannot be a new vault. Choose a new or empty folder, or use Open Vault… to open the pages it holds.")
             case .isFile(let name):
-                "“\(name)” is a file, not a folder. Choose another name for the new vault."
+                String(localized: "“\(name)” is a file, not a folder. Choose another name for the new vault.")
             case .parentMissing(let path):
-                "The folder \(path) does not exist, so the new vault cannot be made in it."
+                String(localized: "The folder \(path) does not exist, so the new vault cannot be made in it.")
             case .invalidName:
-                "Name the new vault with a folder name: not empty, and without a slash or a colon."
+                String(localized: "Name the new vault with a folder name: not empty, and without a slash or a colon.")
             }
         }
     }

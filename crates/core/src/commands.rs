@@ -166,6 +166,9 @@ pub enum Command {
         title: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         tz_offset_minutes: Option<i32>,
+        /// Copy the files as they are, without filling placeholders (`Starter::literal`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        literal: Option<bool>,
     },
     #[serde(rename = "page.applyTemplate")]
     PageApplyTemplate {

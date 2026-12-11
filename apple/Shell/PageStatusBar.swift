@@ -79,8 +79,8 @@ extension PageStatusBar {
     /// The routine "Saving…" or "Saved", which the toolbar shows; nil while the bar has to show an error or a conflict.
     var quietLabel: String? {
         switch state {
-        case .saved: "Saved"
-        case .saving: "Saving…"
+        case .saved: String(localized: "Saved")
+        case .saving: String(localized: "Saving…")
         case .error, .conflict: nil
         }
     }
@@ -92,13 +92,13 @@ enum EditedAgo {
     /// is not this year's). A date in the future (a clock that differs) reads "just now".
     static func text(modified: Date, now: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
         let seconds = now.timeIntervalSince(modified)
-        if seconds < 60 { return "Edited just now" }
-        if seconds < 3600 { return "Edited \(Int(seconds / 60)) min ago" }
-        if seconds < 86400 { return "Edited \(Int(seconds / 3600)) h ago" }
+        if seconds < 60 { return String(localized: "Edited just now") }
+        if seconds < 3600 { return String(localized: "Edited \(Int(seconds / 60)) min ago") }
+        if seconds < 86400 { return String(localized: "Edited \(Int(seconds / 3600)) h ago") }
         let sameYear = calendar.component(.year, from: modified) == calendar.component(.year, from: now)
         var style = Date.FormatStyle(locale: locale, calendar: calendar).month(.abbreviated).day()
         if !sameYear { style = style.year() }
-        return "Edited " + modified.formatted(style)
+        return String(localized: "Edited \(modified.formatted(style))")
     }
 }
 
@@ -158,13 +158,13 @@ struct PageSaveIndicator: View {
 
     /// "Saving…", else how long ago the file changed; nothing while the file's date is unknown.
     private var shownText: String? {
-        if status.state == .saving { return "Saving…" }
+        if status.state == .saving { return String(localized: "Saving…") }
         return modified.map { EditedAgo.text(modified: $0, now: now) }
     }
 
     private var tooltip: String {
-        guard status.state == .saved else { return "Saving…" }
-        let when = status.lastSavedAt.map { "Saved at " + $0.formatted(date: .omitted, time: .standard) } ?? "Saved"
+        guard status.state == .saved else { return String(localized: "Saving…") }
+        let when = status.lastSavedAt.map { String(localized: "Saved at \($0.formatted(date: .omitted, time: .standard))") } ?? String(localized: "Saved")
         return fileURL.map { "\(when)\n\($0.path)" } ?? when
     }
 }

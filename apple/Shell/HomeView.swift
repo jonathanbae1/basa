@@ -60,32 +60,32 @@ struct HomeView: View {
         let latest = inbox.changes.first
         return LazyVGrid(columns: columns, spacing: 12) {
             HomeTile(
-                systemImage: "calendar", label: "Today's note", title: noteExists ? "Open" : "Create",
+                systemImage: "calendar", label: String(localized: "Today's note"), title: noteExists ? String(localized: "Open") : String(localized: "Create"),
                 detail: now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()),
                 action: state.openToday
             )
             .accessibilityIdentifier("home.today")
             HomeTile(
-                systemImage: Route.calendar.systemImage, label: "Next event",
-                title: next?.title ?? "Nothing scheduled",
+                systemImage: Route.calendar.systemImage, label: String(localized: "Next event"),
+                title: next?.title ?? String(localized: "Nothing scheduled"),
                 detail: next.map { HomeAgenda.when($0, now: now) }
-                    ?? (state.calendars.access == .granted ? "Next 7 days" : "Calendar access is off"),
+                    ?? (state.calendars.access == .granted ? String(localized: "Next 7 days") : String(localized: "Calendar access is off")),
                 action: { state.tabs.open(route: .calendar) }
             )
             .accessibilityIdentifier("home.nextEvent")
             HomeTile(
-                systemImage: Route.tasks.systemImage, label: "Tasks", title: "\(tasks.openCount) open",
-                detail: due.overdue > 0 ? "\(due.thisWeek) due this week · \(due.overdue) overdue" : "\(due.thisWeek) due this week",
+                systemImage: Route.tasks.systemImage, label: String(localized: "Tasks"), title: String(localized: "\(tasks.openCount) open"),
+                detail: due.overdue > 0 ? String(localized: "\(due.thisWeek) due this week · \(due.overdue) overdue") : String(localized: "\(due.thisWeek) due this week"),
                 detailTone: due.overdue > 0 ? .orange : nil,
                 action: { state.tabs.open(route: .tasks) }
             )
             .accessibilityIdentifier("home.tasks")
             HomeTile(
-                systemImage: Route.inbox.systemImage, label: "Inbox",
-                title: latest.map { "\(VersionLabels.writer($0.writer)) · \(InboxLabels.kindWord($0.kind))" } ?? "No changes",
+                systemImage: Route.inbox.systemImage, label: String(localized: "Inbox"),
+                title: latest.map { "\(VersionLabels.writer($0.writer)) · \(InboxLabels.kindWord($0.kind))" } ?? String(localized: "No changes"),
                 detail: latest.map {
-                    ($0.title.isEmpty ? "Untitled" : $0.title) + " · " + VersionLabels.relative($0.date, now: now)
-                } ?? "Last 7 days",
+                    ($0.title.isEmpty ? String(localized: "Untitled") : $0.title) + " · " + VersionLabels.relative($0.date, now: now)
+                } ?? String(localized: "Last 7 days"),
                 badge: inbox.unreadCount > 0,
                 action: { state.tabs.open(route: .inbox) }
             )
@@ -109,7 +109,7 @@ struct HomeView: View {
             agendaError = nil
         } catch {
             weekEvents = []
-            agendaError = "Events could not be read: " + error.localizedDescription
+            agendaError = String(localized: "Events could not be read: \(error.localizedDescription)")
         }
     }
 
@@ -218,7 +218,7 @@ struct HomeView: View {
                         Button { state.tabs.open(node.id) } label: {
                             HStack(spacing: 8) {
                                 PageNodeIcon(node: node)
-                                Text(models.sidebar.displayTitle(of: node).isEmpty ? "Untitled" : models.sidebar.displayTitle(of: node))
+                                Text(models.sidebar.displayTitle(of: node).isEmpty ? String(localized: "Untitled") : models.sidebar.displayTitle(of: node))
                                     .lineLimit(1)
                                 let path = models.sidebar.parentPath(of: node.id)
                                 if !path.isEmpty {
@@ -275,7 +275,7 @@ struct HomeView: View {
         }
     }
 
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(PlatformMetrics.isTouch ? .subheadline.weight(.semibold) : .caption.weight(.semibold))
@@ -287,9 +287,9 @@ struct HomeView: View {
 
     static func greeting(at date: Date, calendar: Calendar = .current) -> String {
         switch calendar.component(.hour, from: date) {
-        case 5..<12: "Good morning"
-        case 12..<18: "Good afternoon"
-        default: "Good evening"
+        case 5..<12: String(localized: "Good morning")
+        case 12..<18: String(localized: "Good afternoon")
+        default: String(localized: "Good evening")
         }
     }
 
@@ -322,9 +322,9 @@ enum HomeAgenda {
 
         var title: String {
             switch self {
-            case .today: "Today"
-            case .tomorrow: "Tomorrow"
-            case .thisWeek: "This week"
+            case .today: String(localized: "Today")
+            case .tomorrow: String(localized: "Tomorrow")
+            case .thisWeek: String(localized: "This week")
             }
         }
     }
@@ -407,9 +407,9 @@ enum HomeAgenda {
         let weekday = span == .thisWeek ? item.day.formatted(.dateTime.weekday(.abbreviated)) + " " : ""
         switch item.kind {
         case .event(let event):
-            return weekday + (event.isAllDay ? "All day" : event.start.formatted(date: .omitted, time: .shortened))
+            return weekday + (event.isAllDay ? String(localized: "All day") : event.start.formatted(date: .omitted, time: .shortened))
         case .task:
-            return item.isOverdue ? "Overdue" : weekday + "Due"
+            return item.isOverdue ? String(localized: "Overdue") : weekday + String(localized: "Due")
         }
     }
 
@@ -424,11 +424,11 @@ enum HomeAgenda {
         let start = max(event.start, now)
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: start)).day ?? 0
         let day = switch days {
-        case ..<1: "Today"
-        case 1: "Tomorrow"
+        case ..<1: String(localized: "Today")
+        case 1: String(localized: "Tomorrow")
         default: start.formatted(.dateTime.weekday(.abbreviated))
         }
-        return event.isAllDay ? day + " · All day" : day + " " + event.start.formatted(date: .omitted, time: .shortened)
+        return event.isAllDay ? day + " · " + String(localized: "All day") : day + " " + event.start.formatted(date: .omitted, time: .shortened)
     }
 }
 

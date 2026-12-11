@@ -121,6 +121,24 @@ final class SidebarPeekTests: XCTestCase {
         XCTAssertEqual(peek.phase, .docked)
     }
 
+    /// The strip is wide enough to hit without being at the edge of the screen, and stays narrow where the traffic lights are.
+    func testStripIsWideBelowTheTitlebarAndNarrowInsideIt() {
+        let titlebar: CGFloat = 40
+        // 15 pt in, in the page's area: a peek
+        XCTAssertTrue(SidebarPeek.isInStrip(x: 15, fromTop: 300, titlebarHeight: titlebar))
+        XCTAssertTrue(SidebarPeek.isInStrip(x: SidebarPeek.edgeWidth, fromTop: 300, titlebarHeight: titlebar))
+        XCTAssertFalse(SidebarPeek.isInStrip(x: SidebarPeek.edgeWidth + 1, fromTop: 300, titlebarHeight: titlebar))
+        // the close button is 12 to 26 pt from the edge: the pointer over it, in the title bar, does not peek
+        XCTAssertFalse(SidebarPeek.isInStrip(x: 15, fromTop: 20, titlebarHeight: titlebar))
+        XCTAssertTrue(SidebarPeek.isInStrip(x: 3, fromTop: 20, titlebarHeight: titlebar))
+        // the first point below the title bar is the page's
+        XCTAssertTrue(SidebarPeek.isInStrip(x: 15, fromTop: titlebar, titlebarHeight: titlebar))
+        // outside the window, to its left, is not
+        XCTAssertFalse(SidebarPeek.isInStrip(x: -2, fromTop: 300, titlebarHeight: titlebar))
+        // a window with no title bar has the wide strip all the way up
+        XCTAssertTrue(SidebarPeek.isInStrip(x: 15, fromTop: 0, titlebarHeight: 0))
+    }
+
     func testHidingTheSidebarWhileItIsPeekedLeavesThePeek() {
         var peek = shownPeek()
         peek.send(.sidebarHidden(true))
@@ -216,6 +234,30 @@ final class SidebarPeekLayerTests: XCTestCase {
         XCTAssertTrue(spin(until: { readsAway > 0 }), "the edge loop never saw the pointer leave")
         location = edge
         XCTAssertTrue(spin(until: { peek.phase == .shown }), "\(peek.phase)")
+        window.close()
+    }
+
+    /// The model reads the pointer against the window's own title bar: 15 pt in below it is at the edge, 15 pt in beside the
+    /// traffic lights is not.
+    func testPointerAtEdgeFollowsTheWindowsTitlebar() {
+        let peek = SidebarPeekModel()
+        let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 800, height: 500), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: Color.clear)
+        window.makeKeyAndOrderFront(nil)
+        spin(0.1)
+        peek.window = window
+        peek.windowNumberAt = { _ in window.windowNumber }
+        let frame = window.frame
+        XCTAssertGreaterThan(frame.height - window.contentLayoutRect.maxY, 10, "the window has a title bar")
+        func atEdge(_ dx: CGFloat, fromTop: CGFloat) -> Bool {
+            peek.pointerLocation = { CGPoint(x: frame.minX + dx, y: frame.maxY - fromTop) }
+            return peek.pointer().atEdge
+        }
+        XCTAssertTrue(atEdge(15, fromTop: 200))
+        XCTAssertFalse(atEdge(25, fromTop: 200))
+        XCTAssertFalse(atEdge(15, fromTop: 10))
+        XCTAssertTrue(atEdge(3, fromTop: 10))
         window.close()
     }
 

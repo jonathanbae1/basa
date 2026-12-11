@@ -129,7 +129,7 @@ final class CommandRouter: BridgeFeature {
               let commandID = result["commandId"] as? String,
               let ok = result["ok"] as? Bool else {
             log.error("Invalid command result from store")
-            return .refused("The result of the change could not be read.")
+            return .refused(String(localized: "The result of the change could not be read."))
         }
         #if os(macOS)
         if AutomationProbe.shared.enabled {
@@ -148,7 +148,7 @@ final class CommandRouter: BridgeFeature {
         }
         // a refused batch may still have filled the page before its refusal; loading it again is harmless when it did not
         Self.reloadFilledPages(in: json)
-        return ok ? .applied : .refused(result["error"] as? String ?? "The change was refused.")
+        return ok ? .applied : .refused(result["error"] as? String ?? String(localized: "The change was refused."))
     }
 
     /// The pages a delivered batch filled with `page.applyTemplate` are loaded again by the tabs that show them: the file was

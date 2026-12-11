@@ -5,7 +5,7 @@ import os
 /// that were set are stored, never the defaults, so a changed default reaches every vault that never chose a value.
 struct VaultPreferences {
     static let defaults: [String: Any] = [
-        "locale": "en", "theme": "system", "font": "sans", "width": "comfortable",
+        "theme": "system", "font": "sans", "width": "comfortable",
         "accent": "violet", "colorful": true, "readingMode": false, "codeLanguage": "",
         "spellcheck": true, "reminders": [], "lastColor": NSNull()
     ]

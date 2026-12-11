@@ -141,7 +141,7 @@ function saveReminder(pageId: PageId, day: Date, hour: number, minute = 0): bool
   const time = momentOn(day, hour, minute);
   if (!notPast(time)) return false;
   addReminder(pageId, dateKey(day), hour, minute);
-  toast(t('reminders.set', { time: timeLabel(time, getPreferences().locale) }));
+  toast(t('reminders.set', { time: timeLabel(time) }));
   return true;
 }
 
@@ -149,7 +149,7 @@ export function dateMenuEntries(pageId: PageId, date: Date, pickTime: () => void
   const entries: MenuEntry[] = [{ icon: CalendarDays, label: t('reminders.openNote'), onSelect: () => openToday(date) }];
   const key = dateKey(date);
   if (key < dateKey(new Date())) return entries;
-  const { locale, notificationsAllowed } = getPreferences();
+  const { notificationsAllowed } = getPreferences();
   const current = remindersFor(pageId, key);
   entries.push({ heading: t('reminders.remindMe') });
   if (notificationsAllowed === false) {
@@ -162,7 +162,7 @@ export function dateMenuEntries(pageId: PageId, date: Date, pickTime: () => void
     const time = momentOn(date, hour);
     const checked = current.some(reminder => reminder.at === time.getTime());
     entries.push({
-      label: t('reminders.atHour', { time: timeLabel(time, locale) }), checked,
+      label: t('reminders.atHour', { time: timeLabel(time) }), checked,
       onSelect: () => { if (checked) removeReminders(pageId, key); else saveReminder(pageId, date, hour); },
     });
   }

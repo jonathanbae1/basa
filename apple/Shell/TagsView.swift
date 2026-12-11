@@ -88,7 +88,7 @@ struct TagsView: View {
                 ScreenSkeleton()
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    ScreenHeader(title: "Tags", systemImage: "number", count: model.tagsLoaded ? model.tags.count : nil, identifier: "tags")
+                    ScreenHeader(title: String(localized: "Tags"), systemImage: "number", count: model.tagsLoaded ? model.tags.count : nil, identifier: "tags")
                         .padding(.horizontal, Self.margin)
                         .padding(.top, 20)
                         .padding(.bottom, 12)
@@ -96,7 +96,7 @@ struct TagsView: View {
                         CollectionEmptyState(systemImage: "exclamationmark.triangle", message: error)
                             .padding(.horizontal, Self.margin)
                     } else if model.tags.isEmpty {
-                        CollectionEmptyState(systemImage: "number", message: "No tagged pages yet.")
+                        CollectionEmptyState(systemImage: "number", message: String(localized: "No tagged pages yet."))
                             .padding(.horizontal, Self.margin)
                             .accessibilityIdentifier("tags.empty")
                     } else if PlatformMetrics.isTouch {
@@ -157,7 +157,7 @@ struct TagsView: View {
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 if model.activeTag == tag, model.pagesLoaded {
-                    Text("\(model.pages.count) \(model.pages.count == 1 ? "page" : "pages")")
+                    Text("\(model.pages.count) pages")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                 }
@@ -171,7 +171,7 @@ struct TagsView: View {
             } else if model.activeTag != tag || !model.pagesLoaded {
                 TagPagesSkeleton().padding(.horizontal, Self.margin)
             } else if model.pages.isEmpty {
-                CollectionEmptyState(systemImage: "number", message: "No pages with #\(tag).")
+                CollectionEmptyState(systemImage: "number", message: String(localized: "No pages with #\(tag)."))
                     .padding(.horizontal, Self.margin)
             } else {
                 ScrollView {
@@ -210,7 +210,7 @@ private struct TagRow: View {
             .contentShape(Rectangle())
         }
         .hoverRowButton(isSelected: isSelected)
-        .accessibilityLabel("#\(tag.name), \(tag.count) \(tag.count == 1 ? "page" : "pages")")
+        .accessibilityLabel("#\(tag.name), " + String(localized: "\(tag.count) pages"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("tags.chip.\(tag.name)")
     }

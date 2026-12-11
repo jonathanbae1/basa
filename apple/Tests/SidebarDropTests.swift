@@ -99,4 +99,45 @@ final class SidebarDropTests: XCTestCase {
         let page = await dropped.value
         XCTAssertEqual(page, "B")
     }
+
+    // MARK: Files dropped from Finder
+
+    func testADropWithFileURLsIsAnImportAndATextDropStaysAPageMove() {
+        let treeDrag = PageDrag.Record(pageID: "A", source: .sidebar)
+        let editor = PageDrag.Record(pageID: "A", source: .editor)
+        XCTAssertTrue(SidebarFileDrop.accepts(carriesFileURLs: true, dragged: nil))
+        XCTAssertFalse(SidebarFileDrop.accepts(carriesFileURLs: false, dragged: treeDrag), "a page dragged inside the tree carries text only")
+        XCTAssertFalse(SidebarFileDrop.accepts(carriesFileURLs: false, dragged: nil))
+        XCTAssertTrue(SidebarFileDrop.accepts(carriesFileURLs: true, dragged: treeDrag), "the record of a cancelled tree drag does not hide Finder's files")
+        XCTAssertFalse(SidebarFileDrop.accepts(carriesFileURLs: true, dragged: editor), "a page block of the editor can carry its page's file URL: it moves the page")
+        // the reorder itself is untouched: the same plan as before for a text drop
+        XCTAssertEqual(move("B", .inside, "A"), SidebarMove(pageID: "B", parent: "A", index: 2))
+    }
+
+    func testOnlyMarkdownFilesAreImportedEachOnce() {
+        let urls = [
+            URL(fileURLWithPath: "/tmp/drop/a.md"), URL(fileURLWithPath: "/tmp/drop/B.MARKDOWN"),
+            URL(fileURLWithPath: "/tmp/drop/notes.txt"), URL(fileURLWithPath: "/tmp/drop/noextension"),
+            URL(fileURLWithPath: "/tmp/drop/a.md"), URL(string: "https://example.com/web.md")!,
+            URL(fileURLWithPath: "/tmp/drop/photo.png"),
+        ]
+        XCTAssertEqual(MarkdownImport.markdownFiles(in: urls).map(\.lastPathComponent), ["a.md", "B.MARKDOWN"])
+        XCTAssertEqual(MarkdownImport.markdownFiles(in: [URL(fileURLWithPath: "/tmp/drop/notes.txt")]), [], "nothing to import")
+    }
+
+    func testAFolderNamedLikeAMarkdownFileIsNotImported() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("drop-\(UUID().uuidString).md")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        XCTAssertEqual(MarkdownImport.markdownFiles(in: [folder]), [])
+    }
+
+    func testARowTakesImportedPagesAsSubpagesUnlessItCannotHoldSubpages() {
+        XCTAssertTrue(SidebarDrop.canTakeNewSubpage("A", in: tree))
+        XCTAssertTrue(SidebarDrop.canTakeNewSubpage("A1", in: tree), "a subpage can have subpages")
+        XCTAssertFalse(SidebarDrop.canTakeNewSubpage("DB", in: tree), "a database takes no subpages")
+        XCTAssertFalse(SidebarDrop.canTakeNewSubpage("R1", in: tree), "nor does a row of one")
+        XCTAssertFalse(SidebarDrop.canTakeNewSubpage("J", in: tree), "nor the journal")
+        XCTAssertFalse(SidebarDrop.canTakeNewSubpage("gone", in: tree))
+    }
 }

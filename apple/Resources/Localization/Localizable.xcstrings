@@ -1,0 +1,7165 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    " → ": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " → "
+          }
+        }
+      }
+    },
+    "#%@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%@"
+          }
+        }
+      }
+    },
+    "%@ %@ %lld pages": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: 페이지 %3$lld개 %2$@"
+          }
+        }
+      }
+    },
+    "%@ (hub)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (허브)"
+          }
+        }
+      }
+    },
+    "%@ (this Mac)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (이 Mac)"
+          }
+        }
+      }
+    },
+    "%@ accent": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 강조 색상"
+          }
+        }
+      }
+    },
+    "%@ file": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 파일"
+          }
+        }
+      }
+    },
+    "%@ is a dark theme and sets this.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 다크 테마이며 이 설정을 지정합니다."
+          }
+        }
+      }
+    },
+    "%@ is a light theme and sets this.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@은(는) 라이트 테마이며 이 설정을 지정합니다."
+          }
+        }
+      }
+    },
+    "%@ made %lld changes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: 변경 %2$lld개"
+          }
+        }
+      }
+    },
+    "%@ menu": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 메뉴"
+          }
+        }
+      }
+    },
+    "%@ sets the accent.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 테마가 강조 색상을 지정합니다."
+          }
+        }
+      }
+    },
+    "%@ to %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ~ %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@"
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %@, %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@, %4$@"
+          }
+        }
+      }
+    },
+    "%@, %@. Colors by their authors; see NOTICE.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@. 색상은 각 제작자의 것이며 NOTICE를 참고합니다."
+          }
+        }
+      }
+    },
+    "%@, keystroke samples so far: %lld, runs recorded: %lld/3": {
+      "shouldTranslate": false
+    },
+    "%@: %@ to %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ → %3$@"
+          }
+        }
+      }
+    },
+    "%@: %@, %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld changed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 변경"
+          }
+        }
+      }
+    },
+    "%lld changes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "변경 %lld개"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld changes have not been reviewed. Clearing only empties this list: no page is changed, and every change stays in the page's version history.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld change has not been reviewed. Clearing only empties this list: no page is changed, and every change stays in the page's version history."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld changes have not been reviewed. Clearing only empties this list: no page is changed, and every change stays in the page's version history."
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "확인하지 않은 변경이 %lld개 있습니다. 비우기는 이 목록만 비우며 페이지는 바뀌지 않고, 모든 변경 사항은 페이지의 버전 기록에 남습니다."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld conflicts kept as copies.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld conflict kept as a copy."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld conflicts kept as copies."
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "충돌 %lld개를 사본으로 보관했습니다."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld deleted": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 삭제"
+          }
+        }
+      }
+    },
+    "%lld due this week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 주 마감 %lld개"
+          }
+        }
+      }
+    },
+    "%lld due this week · %lld overdue": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 주 마감 %1$lld개 · 기한 초과 %2$lld개"
+          }
+        }
+      }
+    },
+    "%lld events": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld event"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld events"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "이벤트 %lld개"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 더 보기"
+          }
+        }
+      }
+    },
+    "%lld moved": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 이동"
+          }
+        }
+      }
+    },
+    "%lld nodes · %lld links": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노드 %1$lld개 · 링크 %2$lld개"
+          }
+        }
+      }
+    },
+    "%lld nodes, %lld links": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노드 %1$lld개, 링크 %2$lld개"
+          }
+        }
+      }
+    },
+    "%lld of %lld tasks done": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일 %2$lld개 중 %1$lld개 완료"
+          }
+        }
+      }
+    },
+    "%lld open": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미완료 %lld개"
+          }
+        }
+      }
+    },
+    "%lld pages": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld page"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld pages"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "페이지 %lld개"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld tasks": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld task"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tasks"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "할 일 %lld개"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld unread": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽지 않음 %lld개"
+          }
+        }
+      }
+    },
+    "+%lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld"
+          }
+        }
+      }
+    },
+    "+%lld more": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld개 더"
+          }
+        }
+      }
+    },
+    "1. Wait for \"armed\". 2. Tap inside the second block (the paragraph). 3. Type at least 200 characters with the on-screen keyboard. 4. Finish run. Three runs; relaunch the app between runs for cold starts.": {
+      "shouldTranslate": false
+    },
+    "99+": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "99+"
+          }
+        }
+      }
+    },
+    "A change is still being saved, so Basa did not close. Try again when the vault is free.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 사항을 아직 저장하는 중이어서 창을 닫지 않았습니다. 보관함 작업이 끝나면 다시 시도할 수 있습니다."
+          }
+        }
+      }
+    },
+    "A change is still being saved, so Basa did not quit. Try again when the vault is free.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 사항을 아직 저장하는 중이어서 Basa를 종료하지 않았습니다. 보관함 작업이 끝나면 다시 시도할 수 있습니다."
+          }
+        }
+      }
+    },
+    "A deleted page moves to this folder with its text unchanged, so it can be restored.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제한 페이지는 내용이 그대로인 채 이 폴더로 이동하므로 복원할 수 있습니다."
+          }
+        }
+      }
+    },
+    "A palette for the page and the window, in every vault. Default keeps the choices below.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 보관함의 페이지와 창에 적용되는 색상 팔레트입니다. 기본값을 선택하면 아래 설정이 유지됩니다."
+          }
+        }
+      }
+    },
+    "A repeating template could not make its page: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 템플릿이 페이지를 만들지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "A repeating template was skipped: %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 템플릿을 건너뛰었습니다: %@."
+          }
+        }
+      }
+    },
+    "A template with Repeat set makes its page once per period, on one device per vault: the one named on the vault's Templates page. Turning this on makes it this one.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복이 설정된 템플릿은 주기마다 한 번씩 페이지를 만들며, 보관함마다 한 기기에서만 실행됩니다. 그 기기는 보관함의 템플릿 페이지에 지정됩니다. 이 설정을 켜면 이 기기가 지정됩니다."
+          }
+        }
+      }
+    },
+    "A theme that ships with Basa already has the id \"%@\"; give yours another \"id\".": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa에 포함된 테마가 이미 \"%@\" id를 사용하고 있습니다. 다른 \"id\"를 지정해야 합니다."
+          }
+        }
+      }
+    },
+    "A vault is a folder of Markdown pages.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함은 마크다운 페이지가 들어 있는 폴더입니다."
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정보"
+          }
+        }
+      }
+    },
+    "Accent color": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "강조 색상"
+          }
+        }
+      }
+    },
+    "Access": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접근"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가"
+          }
+        }
+      }
+    },
+    "Add Files…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 추가…"
+          }
+        }
+      }
+    },
+    "Add Link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크 추가"
+          }
+        }
+      }
+    },
+    "Add to Favorites": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "즐겨찾기에 추가"
+          }
+        }
+      }
+    },
+    "Address or path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주소 또는 경로"
+          }
+        }
+      }
+    },
+    "Adds a theme file. Imported themes stay in Basa's settings on this Mac, never in a vault.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마 파일을 추가합니다. 가져온 테마는 이 Mac의 Basa 설정에 저장되며 보관함에는 저장되지 않습니다."
+          }
+        }
+      }
+    },
+    "Against current": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 버전과 비교"
+          }
+        }
+      }
+    },
+    "Agenda": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일정 목록"
+          }
+        }
+      }
+    },
+    "Agents": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체"
+          }
+        }
+      }
+    },
+    "All %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 %lld"
+          }
+        }
+      }
+    },
+    "All Templates…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 템플릿…"
+          }
+        }
+      }
+    },
+    "All day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종일"
+          }
+        }
+      }
+    },
+    "All pages, or only the page shown last and the pages linked to it": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 페이지, 또는 마지막으로 본 페이지와 그 페이지에 링크된 페이지만"
+          }
+        }
+      }
+    },
+    "All-day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종일"
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용됨"
+          }
+        }
+      }
+    },
+    "An agent with no entry may not change a database's schema. Add one by editing writers.json.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항목이 없는 에이전트는 데이터베이스 스키마를 변경할 수 없습니다. writers.json을 편집해 추가할 수 있습니다."
+          }
+        }
+      }
+    },
+    "An interrupted repeating page left %lld folders with no page: %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중단된 반복 페이지가 페이지 없는 폴더 %1$lld개를 남겼습니다: %2$@."
+          }
+        }
+      }
+    },
+    "An interrupted repeating page left a folder with no page: %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중단된 반복 페이지가 페이지 없는 폴더 1개를 남겼습니다: %@."
+          }
+        }
+      }
+    },
+    "Any tag · %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 태그 · %lld"
+          }
+        }
+      }
+    },
+    "Apache License 2.0.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apache License 2.0"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 스타일"
+          }
+        }
+      }
+    },
+    "Attachments": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첨부 파일"
+          }
+        }
+      }
+    },
+    "Automatic (the vault's accent)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 (보관함의 강조 색상)"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뒤로"
+          }
+        }
+      }
+    },
+    "Backlinks (%lld)…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백링크 (%lld)…"
+          }
+        }
+      }
+    },
+    "Basa": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa"
+          }
+        }
+      }
+    },
+    "Basa asks to send notifications when you set your first reminder.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫 미리 알림을 설정할 때 Basa가 알림 허용을 요청합니다."
+          }
+        }
+      }
+    },
+    "Basa can only add events to your calendars. Allow full access to see them.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa가 캘린더에 일정을 추가하는 것만 허용되어 있습니다. 일정을 보려면 전체 접근을 허용해야 합니다."
+          }
+        }
+      }
+    },
+    "Basa needs full calendar access to show events.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일정을 표시하려면 Basa에 캘린더 전체 접근 권한이 필요합니다."
+          }
+        }
+      }
+    },
+    "Basa shows the events of your Mac's calendars in Calendar and on Home.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa는 Mac 캘린더의 일정을 캘린더와 홈에 표시합니다."
+          }
+        }
+      }
+    },
+    "Blank Page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빈 페이지"
+          }
+        }
+      }
+    },
+    "Block Type": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "블록 유형"
+          }
+        }
+      }
+    },
+    "Bold": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "굵게"
+          }
+        }
+      }
+    },
+    "Bulleted List": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글머리 기호 목록"
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더"
+          }
+        }
+      }
+    },
+    "Calendar access": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더 접근"
+          }
+        }
+      }
+    },
+    "Calendar access is denied. Allow full access in System Settings.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더 접근이 거부되었습니다. 시스템 설정에서 전체 접근을 허용해야 합니다."
+          }
+        }
+      }
+    },
+    "Calendar access is not granted.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더 접근이 허용되지 않았습니다."
+          }
+        }
+      }
+    },
+    "Calendar access is off": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더 접근 꺼짐"
+          }
+        }
+      }
+    },
+    "Calendar access is off. Allow Basa in System Settings to see your events.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더 접근이 꺼져 있습니다. 일정을 보려면 시스템 설정에서 Basa를 허용해야 합니다."
+          }
+        }
+      }
+    },
+    "Calendar access is restricted on this Mac, so Basa cannot show your events.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac에서는 캘린더 접근이 제한되어 있어 Basa가 일정을 표시할 수 없습니다."
+          }
+        }
+      }
+    },
+    "Calendar access is restricted on this Mac.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac에서는 캘린더 접근이 제한되어 있습니다."
+          }
+        }
+      }
+    },
+    "Calendar access is restricted on this iPhone, so Basa cannot show your events.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iPhone에서는 캘린더 접근이 제한되어 있어 Basa가 일정을 표시할 수 없습니다."
+          }
+        }
+      }
+    },
+    "Calendars": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더"
+          }
+        }
+      }
+    },
+    "Calendars shown": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시할 캘린더"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "취소"
+          }
+        }
+      }
+    },
+    "Cannot read or write %@: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@을(를) 읽거나 쓸 수 없음: %2$@"
+          }
+        }
+      }
+    },
+    "Change Icon…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아이콘 변경…"
+          }
+        }
+      }
+    },
+    "Changes in this version": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 버전의 변경 사항"
+          }
+        }
+      }
+    },
+    "Characters…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문자…"
+          }
+        }
+      }
+    },
+    "Check spelling while typing": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "입력하는 동안 맞춤법 검사"
+          }
+        }
+      }
+    },
+    "Checked": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "체크됨"
+          }
+        }
+      }
+    },
+    "Checklist": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "체크리스트"
+          }
+        }
+      }
+    },
+    "Choose a tag to see its pages.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "태그를 선택하면 해당 페이지를 볼 수 있습니다."
+          }
+        }
+      }
+    },
+    "Choose a theme file. Its format is described in docs/themes.md.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마 파일을 선택합니다. 형식은 docs/themes.md에 설명되어 있습니다."
+          }
+        }
+      }
+    },
+    "Choose the folder of your vault.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 폴더를 선택합니다."
+          }
+        }
+      }
+    },
+    "Choose the folder to export “%@” to.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 내보낼 폴더를 선택합니다."
+          }
+        }
+      }
+    },
+    "Choose where the new vault goes, and name its folder.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 보관함을 만들 위치를 선택하고 폴더 이름을 지정합니다."
+          }
+        }
+      }
+    },
+    "Choose which calendars appear in Calendar and on Home.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더와 홈에 표시할 캘린더를 선택합니다."
+          }
+        }
+      }
+    },
+    "Choose which pages' tasks are listed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일을 표시할 페이지 선택"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "shouldTranslate": false
+    },
+    "Clear %lld reviewed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인한 %lld개 비우기"
+          }
+        }
+      }
+    },
+    "Clear %lld unreviewed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인하지 않은 %lld개 비우기"
+          }
+        }
+      }
+    },
+    "Clear Inbox…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수신함 비우기…"
+          }
+        }
+      }
+    },
+    "Clear all %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 모두 비우기"
+          }
+        }
+      }
+    },
+    "Clear filter": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필터 지우기"
+          }
+        }
+      }
+    },
+    "Clear search": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "검색어 지우기"
+          }
+        }
+      }
+    },
+    "Clear the Inbox?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수신함을 비우시겠습니까?"
+          }
+        }
+      }
+    },
+    "Cleared %lld changes from the Inbox": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Cleared %lld change from the Inbox"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Cleared %lld changes from the Inbox"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "수신함에서 변경 %lld개를 비웠습니다"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "닫기"
+          }
+        }
+      }
+    },
+    "Close %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 닫기"
+          }
+        }
+      }
+    },
+    "Close (Esc)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "닫기 (Esc)"
+          }
+        }
+      }
+    },
+    "Close Sidebar": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드바 닫기"
+          }
+        }
+      }
+    },
+    "Close Tab": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭 닫기"
+          }
+        }
+      }
+    },
+    "Code": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "코드"
+          }
+        }
+      }
+    },
+    "Collapse %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 접기"
+          }
+        }
+      }
+    },
+    "Collapse All": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 접기"
+          }
+        }
+      }
+    },
+    "Collapsed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접힘"
+          }
+        }
+      }
+    },
+    "Color": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "색상"
+          }
+        }
+      }
+    },
+    "Color theme": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "색상 테마"
+          }
+        }
+      }
+    },
+    "Colorful headings, lists and tags": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목, 목록, 태그에 색상 사용"
+          }
+        }
+      }
+    },
+    "Comfortable": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편안하게"
+          }
+        }
+      }
+    },
+    "Command Palette": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "명령 팔레트"
+          }
+        }
+      }
+    },
+    "Commands": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "명령"
+          }
+        }
+      }
+    },
+    "Compact": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좁게"
+          }
+        }
+      }
+    },
+    "Compare with": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비교 대상"
+          }
+        }
+      }
+    },
+    "Conflict copies:": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 사본:"
+          }
+        }
+      }
+    },
+    "Conflict copy": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 사본"
+          }
+        }
+      }
+    },
+    "Conflicts": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결"
+          }
+        }
+      }
+    },
+    "Connect Calendars…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더 연결…"
+          }
+        }
+      }
+    },
+    "Connect calendars to see your events": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더를 연결하면 일정을 볼 수 있습니다"
+          }
+        }
+      }
+    },
+    "Context": {
+      "shouldTranslate": false
+    },
+    "Copy Link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크 복사"
+          }
+        }
+      }
+    },
+    "Copy as Markdown": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마크다운으로 복사"
+          }
+        }
+      }
+    },
+    "Could not import the theme: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마를 가져오지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "Could not open the page: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 열지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "Could not save the setting: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정을 저장하지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "만들기"
+          }
+        }
+      }
+    },
+    "Create note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노트 만들기"
+          }
+        }
+      }
+    },
+    "Create page %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 만들기: %@"
+          }
+        }
+      }
+    },
+    "Create page “%@”": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 “%@” 만들기"
+          }
+        }
+      }
+    },
+    "Create the note of this day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 날의 노트 만들기"
+          }
+        }
+      }
+    },
+    "Created": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "생성됨"
+          }
+        }
+      }
+    },
+    "Creates daily note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데일리 노트 만들기"
+          }
+        }
+      }
+    },
+    "Creative": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창작"
+          }
+        }
+      }
+    },
+    "Current page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 페이지"
+          }
+        }
+      }
+    },
+    "Current version": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 버전"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다크"
+          }
+        }
+      }
+    },
+    "Database": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터베이스"
+          }
+        }
+      }
+    },
+    "Database with its views": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보기가 포함된 데이터베이스"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날짜"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값"
+          }
+        }
+      }
+    },
+    "Delete %@ for good": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 영구 삭제"
+          }
+        }
+      }
+    },
+    "Delete %lld pages forever?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld page forever?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Delete %lld pages forever?"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "페이지 %lld개를 영구 삭제하시겠습니까?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Delete Forever": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영구 삭제"
+          }
+        }
+      }
+    },
+    "Delete for good": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영구 삭제"
+          }
+        }
+      }
+    },
+    "Delete “%@” forever?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 영구 삭제하시겠습니까?"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제됨"
+          }
+        }
+      }
+    },
+    "Device name": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 이름"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버리기"
+          }
+        }
+      }
+    },
+    "Discard unsaved edits?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장하지 않은 편집 내용을 버리시겠습니까?"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 해제"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "닫기"
+          }
+        }
+      }
+    },
+    "Dock Sidebar": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드바 고정"
+          }
+        }
+      }
+    },
+    "Dock Sidebar  ⌃⌘S": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드바 고정  ⌃⌘S"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료"
+          }
+        }
+      }
+    },
+    "Done %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료 %lld"
+          }
+        }
+      }
+    },
+    "Due": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마감"
+          }
+        }
+      }
+    },
+    "Due %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마감 %lld"
+          }
+        }
+      }
+    },
+    "Due date": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마감일"
+          }
+        }
+      }
+    },
+    "Duplicate": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복제"
+          }
+        }
+      }
+    },
+    "Each page goes back to how it was before the change by %@, the newest change first. Edits made to a page since then stay unless they overlap it; the first change that cannot be reverted stops the rest, and the reason is shown beside it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 페이지가 %@의 변경 이전 상태로 돌아가며, 가장 최근 변경부터 되돌립니다. 그 뒤에 페이지에 한 편집은 겹치지 않는 한 그대로 남습니다. 되돌릴 수 없는 첫 변경에서 나머지를 중단하며, 그 이유는 해당 항목 옆에 표시됩니다."
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집"
+          }
+        }
+      }
+    },
+    "Edit Event": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일정 편집"
+          }
+        }
+      }
+    },
+    "Edit Link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크 편집"
+          }
+        }
+      }
+    },
+    "Edit Math": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수식 편집"
+          }
+        }
+      }
+    },
+    "Edit templates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿 편집"
+          }
+        }
+      }
+    },
+    "Edited": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집됨"
+          }
+        }
+      }
+    },
+    "Edited %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 편집함"
+          }
+        }
+      }
+    },
+    "Edited %lld h ago": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld시간 전에 편집함"
+          }
+        }
+      }
+    },
+    "Edited %lld min ago": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld분 전에 편집함"
+          }
+        }
+      }
+    },
+    "Edited just now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "방금 편집함"
+          }
+        }
+      }
+    },
+    "Editor": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집기"
+          }
+        }
+      }
+    },
+    "Emoji": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이모지"
+          }
+        }
+      }
+    },
+    "Empty Trash…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통 비우기…"
+          }
+        }
+      }
+    },
+    "Empty template": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빈 템플릿"
+          }
+        }
+      }
+    },
+    "Ends": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료"
+          }
+        }
+      }
+    },
+    "Enter a title.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목을 입력해야 합니다."
+          }
+        }
+      }
+    },
+    "Enter the hub's token.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허브 토큰을 입력해야 합니다."
+          }
+        }
+      }
+    },
+    "Events could not be read: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일정을 읽지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "Expand %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 펼치기"
+          }
+        }
+      }
+    },
+    "Expand All": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 펼치기"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "펼침"
+          }
+        }
+      }
+    },
+    "Export": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보내기"
+          }
+        }
+      }
+    },
+    "Export as Markdown": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마크다운으로 내보내기"
+          }
+        }
+      }
+    },
+    "Export as PDF": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF로 내보내기"
+          }
+        }
+      }
+    },
+    "Favorites": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "즐겨찾기"
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일"
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일"
+          }
+        }
+      }
+    },
+    "Files & links": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 및 링크"
+          }
+        }
+      }
+    },
+    "Files you attach to a page, or add here, are kept in the vault's attachments folder.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지에 첨부하거나 여기에서 추가한 파일은 보관함의 첨부 파일 폴더에 보관됩니다."
+          }
+        }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필터"
+          }
+        }
+      }
+    },
+    "Filter by name": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름으로 필터링"
+          }
+        }
+      }
+    },
+    "Filter by tag": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "태그로 필터링"
+          }
+        }
+      }
+    },
+    "Find": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "찾기"
+          }
+        }
+      }
+    },
+    "Find a page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 찾기"
+          }
+        }
+      }
+    },
+    "Finish run": {
+      "shouldTranslate": false
+    },
+    "Fit to window": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창에 맞추기"
+          }
+        }
+      }
+    },
+    "Folders not read completely": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완전히 읽지 못한 폴더"
+          }
+        }
+      }
+    },
+    "Font": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글꼴"
+          }
+        }
+      }
+    },
+    "Forward": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앞으로"
+          }
+        }
+      }
+    },
+    "Full": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일반"
+          }
+        }
+      }
+    },
+    "Go": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이동"
+          }
+        }
+      }
+    },
+    "Go to": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이동"
+          }
+        }
+      }
+    },
+    "Go to %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이동: %@"
+          }
+        }
+      }
+    },
+    "Good afternoon": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋은 오후입니다"
+          }
+        }
+      }
+    },
+    "Good evening": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋은 저녁입니다"
+          }
+        }
+      }
+    },
+    "Good morning": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "좋은 아침입니다"
+          }
+        }
+      }
+    },
+    "Granted": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용됨"
+          }
+        }
+      }
+    },
+    "Grants": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "권한"
+          }
+        }
+      }
+    },
+    "Graph": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래프 뷰"
+          }
+        }
+      }
+    },
+    "Group Tasks By": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일 그룹 기준"
+          }
+        }
+      }
+    },
+    "Group by": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹 기준"
+          }
+        }
+      }
+    },
+    "Group tasks by %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 기준으로 할 일 그룹화"
+          }
+        }
+      }
+    },
+    "Group the tasks by page, tag or due date": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지, 태그 또는 마감일별로 할 일 그룹화"
+          }
+        }
+      }
+    },
+    "Group: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그룹: %@"
+          }
+        }
+      }
+    },
+    "Heading 1": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목 1"
+          }
+        }
+      }
+    },
+    "Heading 2": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목 2"
+          }
+        }
+      }
+    },
+    "Heading 3": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목 3"
+          }
+        }
+      }
+    },
+    "Held by %@ since %@ for “%@”. ": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) %2$@부터 “%3$@” 때문에 보류함. "
+          }
+        }
+      }
+    },
+    "Hide Keyboard": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키보드 숨기기"
+          }
+        }
+      }
+    },
+    "Hide Sidebar": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드바 숨기기"
+          }
+        }
+      }
+    },
+    "Hide Tasks from Tasks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일에서 이 페이지의 할 일 숨기기"
+          }
+        }
+      }
+    },
+    "Hide This Page's Tasks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 페이지의 할 일 숨기기"
+          }
+        }
+      }
+    },
+    "Hide the change": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 내용 숨기기"
+          }
+        }
+      }
+    },
+    "Highlight": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하이라이트"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈"
+          }
+        }
+      }
+    },
+    "Hotkeys": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단축키"
+          }
+        }
+      }
+    },
+    "How tall the rows of the sidebar are.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드바 항목의 높이입니다."
+          }
+        }
+      }
+    },
+    "How wide the column of text is.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "텍스트 영역의 너비입니다."
+          }
+        }
+      }
+    },
+    "Hub": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허브"
+          }
+        }
+      }
+    },
+    "Hub URL": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허브 URL"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가져오기"
+          }
+        }
+      }
+    },
+    "Import a Theme": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마 가져오기"
+          }
+        }
+      }
+    },
+    "Import a theme": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마 가져오기"
+          }
+        }
+      }
+    },
+    "Imported": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가져옴"
+          }
+        }
+      }
+    },
+    "Imported %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 가져왔습니다."
+          }
+        }
+      }
+    },
+    "Imported %@. Some text is below the 4.5:1 contrast the bundled themes keep: ": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 가져왔습니다. 일부 텍스트가 기본 제공 테마가 지키는 4.5:1 대비에 미치지 못합니다: "
+          }
+        }
+      }
+    },
+    "Import…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가져오기…"
+          }
+        }
+      }
+    },
+    "In the %@ menu.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 메뉴에 있는 항목입니다."
+          }
+        }
+      }
+    },
+    "In this vault": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 보관함"
+          }
+        }
+      }
+    },
+    "Inbox": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수신함"
+          }
+        }
+      }
+    },
+    "Indent": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "들여쓰기"
+          }
+        }
+      }
+    },
+    "Insert Block": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "블록 삽입"
+          }
+        }
+      }
+    },
+    "Internal error: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내부 오류: %@"
+          }
+        }
+      }
+    },
+    "Invalid %@: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "올바르지 않은 %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Invalid date: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "올바르지 않은 날짜: %@"
+          }
+        }
+      }
+    },
+    "Italic": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기울임"
+          }
+        }
+      }
+    },
+    "Jump back in": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 페이지"
+          }
+        }
+      }
+    },
+    "Keep": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유지"
+          }
+        }
+      }
+    },
+    "Keep All Inbox Changes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수신함의 모든 변경 사항 유지"
+          }
+        }
+      }
+    },
+    "Keep all": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 유지"
+          }
+        }
+      }
+    },
+    "Keep every change in the list": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "목록의 모든 변경 사항 유지"
+          }
+        }
+      }
+    },
+    "Keep every change in this run": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 묶음의 모든 변경 사항 유지"
+          }
+        }
+      }
+    },
+    "Keep mine": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 버전 유지"
+          }
+        }
+      }
+    },
+    "Keep this change": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 변경 유지"
+          }
+        }
+      }
+    },
+    "Kept": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유지됨"
+          }
+        }
+      }
+    },
+    "Last 7 days": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 7일"
+          }
+        }
+      }
+    },
+    "Last Tab": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막 탭"
+          }
+        }
+      }
+    },
+    "Last sync": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막 동기화"
+          }
+        }
+      }
+    },
+    "Last tabs": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막 탭"
+          }
+        }
+      }
+    },
+    "Later": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중"
+          }
+        }
+      }
+    },
+    "Left for the next sync": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 동기화로 보류됨"
+          }
+        }
+      }
+    },
+    "Libron for English, RIDI Batang for Korean.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영문은 Libron, 한글은 리디바탕을 사용합니다."
+          }
+        }
+      }
+    },
+    "License": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "라이선스"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "라이트"
+          }
+        }
+      }
+    },
+    "Light, dark, or the same as macOS.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "라이트, 다크 또는 macOS와 동일하게 설정합니다."
+          }
+        }
+      }
+    },
+    "Link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크"
+          }
+        }
+      }
+    },
+    "Link to Page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 링크"
+          }
+        }
+      }
+    },
+    "Linked from": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결된 페이지"
+          }
+        }
+      }
+    },
+    "Links": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크"
+          }
+        }
+      }
+    },
+    "Lists a database's rows under it. Off keeps the sidebar short.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터베이스 아래에 해당 행을 나열합니다. 끄면 사이드바가 짧아집니다."
+          }
+        }
+      }
+    },
+    "Live refresh off": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 새로 고침 꺼짐"
+          }
+        }
+      }
+    },
+    "Load block": {
+      "shouldTranslate": false
+    },
+    "Local": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬"
+          }
+        }
+      }
+    },
+    "Location": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "위치"
+          }
+        }
+      }
+    },
+    "Made %lld pages from repeating templates.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 템플릿으로 페이지 %lld개를 만들었습니다."
+          }
+        }
+      }
+    },
+    "Made “%@” from its repeating template.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 템플릿으로 “%@”을(를) 만들었습니다."
+          }
+        }
+      }
+    },
+    "Make a page from “%@” now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”(으)로 지금 페이지 만들기"
+          }
+        }
+      }
+    },
+    "Make repeating pages on this device": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 반복 페이지 만들기"
+          }
+        }
+      }
+    },
+    "Makes a database": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터베이스를 만듦"
+          }
+        }
+      }
+    },
+    "Makes a page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 만듦"
+          }
+        }
+      }
+    },
+    "Makes a row of %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 행을 만듦"
+          }
+        }
+      }
+    },
+    "Manual Order": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "직접 정렬"
+          }
+        }
+      }
+    },
+    "Mark complete": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료로 표시"
+          }
+        }
+      }
+    },
+    "Mark incomplete": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미완료로 표시"
+          }
+        }
+      }
+    },
+    "Markdown…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마크다운…"
+          }
+        }
+      }
+    },
+    "Marks words the system does not know.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템이 알지 못하는 단어를 표시합니다."
+          }
+        }
+      }
+    },
+    "Merged": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "병합됨"
+          }
+        }
+      }
+    },
+    "Mono": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고정폭"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "월"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "더 보기"
+          }
+        }
+      }
+    },
+    "Move To…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이동…"
+          }
+        }
+      }
+    },
+    "Move to Trash": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통으로 이동"
+          }
+        }
+      }
+    },
+    "Move “%@” to…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 이동…"
+          }
+        }
+      }
+    },
+    "NOTICE": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOTICE"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름"
+          }
+        }
+      }
+    },
+    "Name the new vault with a folder name: not empty, and without a slash or a colon.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 보관함의 이름은 폴더 이름이어야 하며, 비어 있거나 슬래시 또는 콜론을 포함할 수 없습니다."
+          }
+        }
+      }
+    },
+    "New Database": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 데이터베이스"
+          }
+        }
+      }
+    },
+    "New Event": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 일정"
+          }
+        }
+      }
+    },
+    "New Page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 페이지"
+          }
+        }
+      }
+    },
+    "New Page from Template": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿으로 새 페이지"
+          }
+        }
+      }
+    },
+    "New Page from Template…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿으로 새 페이지…"
+          }
+        }
+      }
+    },
+    "New Subpage": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 하위 페이지"
+          }
+        }
+      }
+    },
+    "New Tab": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 탭"
+          }
+        }
+      }
+    },
+    "New Vault": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 보관함"
+          }
+        }
+      }
+    },
+    "New Vault…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 보관함…"
+          }
+        }
+      }
+    },
+    "New page in Pages": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 목록에 새 페이지"
+          }
+        }
+      }
+    },
+    "New run": {
+      "shouldTranslate": false
+    },
+    "New subpage in %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 새 하위 페이지"
+          }
+        }
+      }
+    },
+    "Next 7 days": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "향후 7일"
+          }
+        }
+      }
+    },
+    "Next daily note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 데일리 노트"
+          }
+        }
+      }
+    },
+    "Next event": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 일정"
+          }
+        }
+      }
+    },
+    "Next month": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 달"
+          }
+        }
+      }
+    },
+    "Next week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 주"
+          }
+        }
+      }
+    },
+    "No agent has changed a page in the last 7 days.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 7일 동안 페이지를 변경한 에이전트가 없습니다."
+          }
+        }
+      }
+    },
+    "No backlinks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백링크 없음"
+          }
+        }
+      }
+    },
+    "No changes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 사항 없음"
+          }
+        }
+      }
+    },
+    "No date": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날짜 없음"
+          }
+        }
+      }
+    },
+    "No file matches this name.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 이름과 일치하는 파일이 없습니다."
+          }
+        }
+      }
+    },
+    "No files yet": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 파일이 없습니다"
+          }
+        }
+      }
+    },
+    "No page with id %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "id가 %@인 페이지가 없음"
+          }
+        }
+      }
+    },
+    "No pages found": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 찾을 수 없음"
+          }
+        }
+      }
+    },
+    "No pages with #%@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%@ 태그가 있는 페이지가 없습니다."
+          }
+        }
+      }
+    },
+    "No result file yet.": {
+      "shouldTranslate": false
+    },
+    "No settings match “%@”.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”와(과) 일치하는 설정이 없습니다."
+          }
+        }
+      }
+    },
+    "No tag": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "태그 없음"
+          }
+        }
+      }
+    },
+    "No tagged pages yet.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "태그가 지정된 페이지가 아직 없습니다."
+          }
+        }
+      }
+    },
+    "No tasks match these filters.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 필터와 일치하는 할 일이 없습니다."
+          }
+        }
+      }
+    },
+    "No templates yet. Choose Save as Template in a page's menu, or start from a starter below.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 템플릿이 없습니다. 페이지 메뉴에서 템플릿으로 저장을 선택하거나 아래 스타터로 시작할 수 있습니다."
+          }
+        }
+      }
+    },
+    "No vault is open.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열려 있는 보관함이 없습니다."
+          }
+        }
+      }
+    },
+    "No writer is listed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "등록된 작성자 없음"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "없음"
+          }
+        }
+      }
+    },
+    "Not a Link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크가 아님"
+          }
+        }
+      }
+    },
+    "Not a folder: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "폴더가 아님: %@"
+          }
+        }
+      }
+    },
+    "Not granted": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용되지 않음"
+          }
+        }
+      }
+    },
+    "Not on the iPhone yet": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 iPhone에서 사용할 수 없습니다"
+          }
+        }
+      }
+    },
+    "Not synced": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동기화되지 않음"
+          }
+        }
+      }
+    },
+    "Notes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모"
+          }
+        }
+      }
+    },
+    "Nothing granted": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용된 항목 없음"
+          }
+        }
+      }
+    },
+    "Nothing is planned this month.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 달에는 계획된 일정이 없습니다."
+          }
+        }
+      }
+    },
+    "Nothing on this day.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 날은 일정이 없습니다."
+          }
+        }
+      }
+    },
+    "Nothing planned": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계획 없음"
+          }
+        }
+      }
+    },
+    "Nothing scheduled": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예정된 일정 없음"
+          }
+        }
+      }
+    },
+    "Notices": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고지 사항"
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알림"
+          }
+        }
+      }
+    },
+    "Notifications are off for Basa, so no reminder is scheduled. Turn them on in System Settings.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa의 알림이 꺼져 있어 미리 알림이 예약되지 않습니다. 시스템 설정에서 켤 수 있습니다."
+          }
+        }
+      }
+    },
+    "Notifications are off for Basa, so reminders will not appear. Turn them on in System Settings > Notifications.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa의 알림이 꺼져 있어 미리 알림이 표시되지 않습니다. 시스템 설정 > 알림에서 켤 수 있습니다."
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재"
+          }
+        }
+      }
+    },
+    "Numbered List": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번호 매기기 목록"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인"
+          }
+        }
+      }
+    },
+    "Off draws them all in gray.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끄면 모두 회색으로 표시됩니다."
+          }
+        }
+      }
+    },
+    "On this day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지난 오늘"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열기"
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 열기"
+          }
+        }
+      }
+    },
+    "Open %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미완료 %lld"
+          }
+        }
+      }
+    },
+    "Open Notification Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알림 설정 열기"
+          }
+        }
+      }
+    },
+    "Open Page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 열기"
+          }
+        }
+      }
+    },
+    "Open Sync": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동기화 열기"
+          }
+        }
+      }
+    },
+    "Open System Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정 열기"
+          }
+        }
+      }
+    },
+    "Open Templates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿 열기"
+          }
+        }
+      }
+    },
+    "Open Vault": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 열기"
+          }
+        }
+      }
+    },
+    "Open Vault…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 열기…"
+          }
+        }
+      }
+    },
+    "Open a vault to change its editor settings.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집기 설정을 바꾸려면 보관함을 열어야 합니다."
+          }
+        }
+      }
+    },
+    "Open a vault to choose which device makes its repeating pages.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 페이지를 만들 기기를 선택하려면 보관함을 열어야 합니다."
+          }
+        }
+      }
+    },
+    "Open a vault to sync it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동기화하려면 보관함을 열어야 합니다."
+          }
+        }
+      }
+    },
+    "Open in New Tab": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 탭에서 열기"
+          }
+        }
+      }
+    },
+    "Open in Tab": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭에서 열기"
+          }
+        }
+      }
+    },
+    "Open note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노트 열기"
+          }
+        }
+      }
+    },
+    "Open note, %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노트 열기, %@"
+          }
+        }
+      }
+    },
+    "Open pages read-only": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 읽기 전용으로 열기"
+          }
+        }
+      }
+    },
+    "Open the copy of %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 사본 열기"
+          }
+        }
+      }
+    },
+    "Open the note of this day": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 날의 노트 열기"
+          }
+        }
+      }
+    },
+    "Open this on the Mac.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac에서 열 수 있습니다."
+          }
+        }
+      }
+    },
+    "Open with": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 시 열기"
+          }
+        }
+      }
+    },
+    "Opening the vault…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함을 여는 중…"
+          }
+        }
+      }
+    },
+    "Opens daily note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데일리 노트 열기"
+          }
+        }
+      }
+    },
+    "Order the files by name, by date (newest first) or by size (largest first)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 이름순, 날짜순(최신 파일 먼저) 또는 크기순(큰 파일 먼저)으로 정렬합니다"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기타"
+          }
+        }
+      }
+    },
+    "Outdent": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내어쓰기"
+          }
+        }
+      }
+    },
+    "Overdue": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기한 초과"
+          }
+        }
+      }
+    },
+    "PDF…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF…"
+          }
+        }
+      }
+    },
+    "Page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지"
+          }
+        }
+      }
+    },
+    "Page Menu": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 메뉴"
+          }
+        }
+      }
+    },
+    "Page actions": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 동작"
+          }
+        }
+      }
+    },
+    "Page tag %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 태그 %@"
+          }
+        }
+      }
+    },
+    "Page width": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 너비"
+          }
+        }
+      }
+    },
+    "Pages": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지"
+          }
+        }
+      }
+    },
+    "Pages and text": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 및 텍스트"
+          }
+        }
+      }
+    },
+    "Pages in Tasks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일에 포함할 페이지"
+          }
+        }
+      }
+    },
+    "Pages in Tasks, %lld hidden": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일의 페이지, %lld개 숨김"
+          }
+        }
+      }
+    },
+    "Pages link to each other with Markdown links, and wiki links work too. Renaming or moving a page updates the links that point to it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지끼리 마크다운 링크로 연결되며 위키 링크도 사용할 수 있습니다. 페이지 이름을 바꾸거나 이동하면 해당 링크가 함께 업데이트됩니다."
+          }
+        }
+      }
+    },
+    "Pages open for reading only; turn this off to edit.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지가 읽기 전용으로 열립니다. 편집하려면 끕니다."
+          }
+        }
+      }
+    },
+    "Pages you move to the Trash wait here until you restore them or delete them for good.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통으로 이동한 페이지는 복원하거나 영구 삭제할 때까지 여기에 있습니다."
+          }
+        }
+      }
+    },
+    "Pages · %lld hidden": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 · %lld개 숨김"
+          }
+        }
+      }
+    },
+    "Parent and child": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상위와 하위"
+          }
+        }
+      }
+    },
+    "Paste the hub token": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허브 토큰 붙여넣기"
+          }
+        }
+      }
+    },
+    "Paused by %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@이(가) 일시 중지함"
+          }
+        }
+      }
+    },
+    "Personal": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개인"
+          }
+        }
+      }
+    },
+    "Pictures and files you add to a page are saved in this folder at the top of the vault. A name already taken gets a number added.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지에 추가한 사진과 파일은 보관함 최상위의 이 폴더에 저장됩니다. 이미 사용 중인 이름에는 번호가 붙습니다."
+          }
+        }
+      }
+    },
+    "Prepare (fresh page)": {
+      "shouldTranslate": false
+    },
+    "Preview": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리 보기"
+          }
+        }
+      }
+    },
+    "Preview, read-only": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리보기, 읽기 전용"
+          }
+        }
+      }
+    },
+    "Previews the file": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 미리 봅니다"
+          }
+        }
+      }
+    },
+    "Previous daily note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 데일리 노트"
+          }
+        }
+      }
+    },
+    "Previous month": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 달"
+          }
+        }
+      }
+    },
+    "Previous week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 주"
+          }
+        }
+      }
+    },
+    "Quote": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "인용"
+          }
+        }
+      }
+    },
+    "Received": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "받음"
+          }
+        }
+      }
+    },
+    "Recent": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근"
+          }
+        }
+      }
+    },
+    "Recent Vaults": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 보관함"
+          }
+        }
+      }
+    },
+    "Record attempt": {
+      "shouldTranslate": false
+    },
+    "Redo": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 실행"
+          }
+        }
+      }
+    },
+    "Refused by the hub": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허브가 거부함"
+          }
+        }
+      }
+    },
+    "Release": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "해제"
+          }
+        }
+      }
+    },
+    "Release and Sync": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "해제하고 동기화"
+          }
+        }
+      }
+    },
+    "Release and sync?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "해제하고 동기화하시겠습니까?"
+          }
+        }
+      }
+    },
+    "Reminder for %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 미리 알림"
+          }
+        }
+      }
+    },
+    "Reminder notifications": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리 알림 표시"
+          }
+        }
+      }
+    },
+    "Reminders appear as notifications, also when Basa is closed. They are kept on this Mac and do not sync.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa가 닫혀 있을 때도 미리 알림이 알림으로 표시됩니다. 이 Mac에만 저장되며 동기화되지 않습니다."
+          }
+        }
+      }
+    },
+    "Reminders you set on a date appear as notifications. They stay on this Mac and do not sync.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날짜에 설정한 미리 알림이 알림으로 표시됩니다. 이 Mac에만 저장되며 동기화되지 않습니다."
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제거"
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 제거"
+          }
+        }
+      }
+    },
+    "Remove Link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크 제거"
+          }
+        }
+      }
+    },
+    "Remove from Favorites": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "즐겨찾기에서 제거"
+          }
+        }
+      }
+    },
+    "Remove from Recent": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 항목에서 제거"
+          }
+        }
+      }
+    },
+    "Remove the changes from this list; no page is changed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 목록에서 변경 사항을 제거합니다. 페이지는 바뀌지 않습니다"
+          }
+        }
+      }
+    },
+    "Removed %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 제거했습니다."
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름 변경"
+          }
+        }
+      }
+    },
+    "Reopen %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 다시 열기"
+          }
+        }
+      }
+    },
+    "Reopen Closed Tab": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "닫은 탭 다시 열기"
+          }
+        }
+      }
+    },
+    "Repeating pages": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 페이지"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원"
+          }
+        }
+      }
+    },
+    "Restore %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 복원"
+          }
+        }
+      }
+    },
+    "Restore this version": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 버전 복원"
+          }
+        }
+      }
+    },
+    "Restore this version?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 버전을 복원하시겠습니까?"
+          }
+        }
+      }
+    },
+    "Restores to %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원 위치: %@"
+          }
+        }
+      }
+    },
+    "Restores to the top level": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최상위로 복원"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 시도"
+          }
+        }
+      }
+    },
+    "Reveal %@ in Finder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 %@ 보기"
+          }
+        }
+      }
+    },
+    "Reveal Vault in Finder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 보관함 보기"
+          }
+        }
+      }
+    },
+    "Reveal in Finder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 보기"
+          }
+        }
+      }
+    },
+    "Revert": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "되돌리기"
+          }
+        }
+      }
+    },
+    "Revert %lld changes?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 %lld개를 되돌리시겠습니까?"
+          }
+        }
+      }
+    },
+    "Revert all": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 되돌리기"
+          }
+        }
+      }
+    },
+    "Revert every change in this run, the newest first": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 묶음의 모든 변경을 최근 순으로 되돌리기"
+          }
+        }
+      }
+    },
+    "Revert this change": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 변경 되돌리기"
+          }
+        }
+      }
+    },
+    "Revert this change?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 변경을 되돌리시겠습니까?"
+          }
+        }
+      }
+    },
+    "Reverted": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "되돌림"
+          }
+        }
+      }
+    },
+    "Rows of %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 행"
+          }
+        }
+      }
+    },
+    "Run a command": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "명령 실행"
+          }
+        }
+      }
+    },
+    "Sans": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "산세리프"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장"
+          }
+        }
+      }
+    },
+    "Save as Template": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿으로 저장"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장됨"
+          }
+        }
+      }
+    },
+    "Saved at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 저장됨"
+          }
+        }
+      }
+    },
+    "Saved in the Keychain": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키체인에 저장됨"
+          }
+        }
+      }
+    },
+    "Saving…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장 중…"
+          }
+        }
+      }
+    },
+    "Schema changes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스키마 변경"
+          }
+        }
+      }
+    },
+    "Schema changes: add and change a database's properties and views.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스키마 변경: 데이터베이스의 속성과 보기를 추가하고 변경합니다."
+          }
+        }
+      }
+    },
+    "School": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "학교"
+          }
+        }
+      }
+    },
+    "Scope": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "검색"
+          }
+        }
+      }
+    },
+    "Search Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 검색"
+          }
+        }
+      }
+    },
+    "Search failed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "검색하지 못했습니다"
+          }
+        }
+      }
+    },
+    "Search pages": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 검색"
+          }
+        }
+      }
+    },
+    "Search pages, or > for commands": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 검색, 명령은 > 입력"
+          }
+        }
+      }
+    },
+    "Search settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 검색"
+          }
+        }
+      }
+    },
+    "Selects a tab by its number; the ninth is the last tab.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "번호로 탭을 선택합니다. 9번은 마지막 탭입니다."
+          }
+        }
+      }
+    },
+    "Sent": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보냄"
+          }
+        }
+      }
+    },
+    "Sentence: %@. Three attempts per context, each in a fresh block (Load block).": {
+      "shouldTranslate": false
+    },
+    "Serif": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세리프"
+          }
+        }
+      }
+    },
+    "Set on last run": {
+      "shouldTranslate": false
+    },
+    "Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정"
+          }
+        }
+      }
+    },
+    "Share %lld result file(s)": {
+      "shouldTranslate": false
+    },
+    "Show": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표시"
+          }
+        }
+      }
+    },
+    "Show %lld more": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 더 보기"
+          }
+        }
+      }
+    },
+    "Show %lld more lines": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld more line"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Show %lld more lines"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld줄 더 보기"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Show Backlinks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백링크 보기"
+          }
+        }
+      }
+    },
+    "Show Next Tab": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 탭 보기"
+          }
+        }
+      }
+    },
+    "Show Previous Tab": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 탭 보기"
+          }
+        }
+      }
+    },
+    "Show Tasks in Tasks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일에 이 페이지의 할 일 표시"
+          }
+        }
+      }
+    },
+    "Show database rows in the sidebar": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드바에 데이터베이스 행 표시"
+          }
+        }
+      }
+    },
+    "Show fewer": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "간략히 보기"
+          }
+        }
+      }
+    },
+    "Show fewer lines": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "줄 줄여서 보기"
+          }
+        }
+      }
+    },
+    "Show in Graph": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래프 뷰에서 보기"
+          }
+        }
+      }
+    },
+    "Show only the tasks tagged #%@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%@ 태그가 지정된 할 일만 표시"
+          }
+        }
+      }
+    },
+    "Show pages with no links": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크가 없는 페이지 표시"
+          }
+        }
+      }
+    },
+    "Show tasks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일 표시"
+          }
+        }
+      }
+    },
+    "Show the change": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 내용 표시"
+          }
+        }
+      }
+    },
+    "Show the open tasks, the ones with a due date, the done ones or all of them": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미완료, 마감일이 있는 항목, 완료한 항목 또는 전체 할 일을 표시"
+          }
+        }
+      }
+    },
+    "Show the tasks whatever their tags": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "태그와 관계없이 할 일 표시"
+          }
+        }
+      }
+    },
+    "Show today": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘 보기"
+          }
+        }
+      }
+    },
+    "Sidebar": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드바"
+          }
+        }
+      }
+    },
+    "Sidebar density": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드바 밀도"
+          }
+        }
+      }
+    },
+    "Size": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크기"
+          }
+        }
+      }
+    },
+    "Snapshot": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스냅샷"
+          }
+        }
+      }
+    },
+    "Sort": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정렬"
+          }
+        }
+      }
+    },
+    "Sort Pages": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 정렬"
+          }
+        }
+      }
+    },
+    "Sort by": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정렬 기준"
+          }
+        }
+      }
+    },
+    "Starters": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스타터"
+          }
+        }
+      }
+    },
+    "Starts": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작"
+          }
+        }
+      }
+    },
+    "Startup": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태"
+          }
+        }
+      }
+    },
+    "Strikethrough": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "취소선"
+          }
+        }
+      }
+    },
+    "Style": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서식"
+          }
+        }
+      }
+    },
+    "Switch, open or make a vault": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 전환, 열기 또는 만들기"
+          }
+        }
+      }
+    },
+    "Sync": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동기화"
+          }
+        }
+      }
+    },
+    "Sync failed: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동기화 실패: %@"
+          }
+        }
+      }
+    },
+    "Sync is on. The first sync has not finished.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동기화가 켜져 있습니다. 첫 동기화가 아직 끝나지 않았습니다."
+          }
+        }
+      }
+    },
+    "Sync is paused by %@: %@. ": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@이(가) 동기화를 일시 중지함: %2$@. "
+          }
+        }
+      }
+    },
+    "Sync now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 동기화"
+          }
+        }
+      }
+    },
+    "Sync status": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동기화 상태"
+          }
+        }
+      }
+    },
+    "Synced at %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 동기화됨"
+          }
+        }
+      }
+    },
+    "Syncing…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동기화 중…"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템"
+          }
+        }
+      }
+    },
+    "Tab %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭 %lld"
+          }
+        }
+      }
+    },
+    "Tab 1 to Tab 9": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탭 1~탭 9"
+          }
+        }
+      }
+    },
+    "Tag": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "태그"
+          }
+        }
+      }
+    },
+    "Tags": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "태그"
+          }
+        }
+      }
+    },
+    "Task options for %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 할 일 옵션"
+          }
+        }
+      }
+    },
+    "Tasks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일"
+          }
+        }
+      }
+    },
+    "Templates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿"
+          }
+        }
+      }
+    },
+    "Templates are pages under the vault's Templates page, so they sync and other apps read them.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿은 보관함의 템플릿 페이지 아래에 있는 페이지이므로 동기화되며 다른 앱에서도 읽을 수 있습니다."
+          }
+        }
+      }
+    },
+    "Templates page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿 페이지"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "텍스트"
+          }
+        }
+      }
+    },
+    "The Inbox is clear. Cleared changes stay in each page's version history.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수신함이 비어 있습니다. 비운 변경 사항은 각 페이지의 버전 기록에 남아 있습니다."
+          }
+        }
+      }
+    },
+    "The Keychain could not read the sync token: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키체인에서 동기화 토큰을 읽지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "The Keychain could not remove the sync token: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키체인에서 동기화 토큰을 제거하지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "The Keychain could not store the sync token: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키체인에 동기화 토큰을 저장하지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "The Keychain could not update the sync token: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키체인의 동기화 토큰을 업데이트하지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "The action could not be completed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업을 완료하지 못했습니다"
+          }
+        }
+      }
+    },
+    "The agent's job is published as it is now.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트의 작업이 현재 상태로 게시됩니다."
+          }
+        }
+      }
+    },
+    "The calendar no longer exists.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캘린더가 더 이상 없습니다."
+          }
+        }
+      }
+    },
+    "The change was refused.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경이 거부되었습니다."
+          }
+        }
+      }
+    },
+    "The cleared changes could not be saved, so they stay in the Inbox: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비운 변경 사항을 저장하지 못해 수신함에 그대로 남습니다: %@"
+          }
+        }
+      }
+    },
+    "The color of selection, buttons and links in this vault.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 보관함의 선택 영역, 버튼, 링크 색상입니다."
+          }
+        }
+      }
+    },
+    "The copy could not be updated.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사본을 업데이트하지 못했습니다."
+          }
+        }
+      }
+    },
+    "The copyright and the work Basa is derived from.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저작권과 Basa의 원작 정보입니다."
+          }
+        }
+      }
+    },
+    "The editor did not answer.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집기가 응답하지 않았습니다."
+          }
+        }
+      }
+    },
+    "The end is before the start.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료 시각이 시작 시각보다 앞섭니다."
+          }
+        }
+      }
+    },
+    "The event no longer exists.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일정이 더 이상 없습니다."
+          }
+        }
+      }
+    },
+    "The file is not a theme: it is not a JSON object.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마 파일이 아닙니다. JSON 객체가 아닙니다."
+          }
+        }
+      }
+    },
+    "The folder %@ does not exist, so the new vault cannot be made in it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 폴더가 없어 그 안에 새 보관함을 만들 수 없습니다."
+          }
+        }
+      }
+    },
+    "The folder that holds your pages as Markdown files.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 마크다운 파일로 보관하는 폴더입니다."
+          }
+        }
+      }
+    },
+    "The folder “%@” is not empty, so it cannot be a new vault. Choose a new or empty folder, or use Open Vault… to open the pages it holds.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 폴더가 비어 있지 않아 새 보관함으로 사용할 수 없습니다. 새 폴더나 빈 폴더를 선택하거나, 보관함 열기…로 폴더에 있는 페이지를 열 수 있습니다."
+          }
+        }
+      }
+    },
+    "The hold expired at %@; it stays until you release it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보류가 %@에 만료되었으며, 해제할 때까지 유지됩니다."
+          }
+        }
+      }
+    },
+    "The hold expires at %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보류는 %@에 만료됩니다."
+          }
+        }
+      }
+    },
+    "The hub's address, this device's name and the token that lets it in.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허브의 주소, 이 기기의 이름, 접속에 사용하는 토큰입니다."
+          }
+        }
+      }
+    },
+    "The list of cleared changes (%@) could not be read: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비운 변경 사항 목록(%1$@)을 읽지 못했습니다: %2$@"
+          }
+        }
+      }
+    },
+    "The new vault could not be made": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 보관함을 만들지 못했습니다"
+          }
+        }
+      }
+    },
+    "The open page could not be saved, so the vault was not switched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열려 있는 페이지를 저장하지 못해 보관함을 전환하지 않았습니다."
+          }
+        }
+      }
+    },
+    "The page cannot be saved.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 저장할 수 없습니다."
+          }
+        }
+      }
+    },
+    "The page could not be created.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 만들지 못했습니다."
+          }
+        }
+      }
+    },
+    "The page could not be printed to a PDF.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 PDF로 출력하지 못했습니다."
+          }
+        }
+      }
+    },
+    "The page could not be reloaded.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 다시 불러오지 못했습니다."
+          }
+        }
+      }
+    },
+    "The page could not be saved.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 저장하지 못했습니다."
+          }
+        }
+      }
+    },
+    "The page could not be saved. Leaving it now loses the edits made since the last save.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 저장하지 못했습니다. 지금 페이지를 나가면 마지막 저장 이후의 편집 내용이 사라집니다."
+          }
+        }
+      }
+    },
+    "The page did not settle.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 저장이 완료되지 않았습니다."
+          }
+        }
+      }
+    },
+    "The page goes back to how it was before this change by %@. Edits made to the page since then stay unless they overlap it; if they do, nothing is changed.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 이 변경 이전 상태로 페이지가 돌아갑니다. 그 뒤에 페이지에 한 편집은 겹치지 않는 한 그대로 남으며, 겹치면 아무것도 바뀌지 않습니다."
+          }
+        }
+      }
+    },
+    "The page is not shown in a window.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지가 창에 표시되어 있지 않습니다."
+          }
+        }
+      }
+    },
+    "The page will be replaced with the version from %@. The text it has now stays in the history.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지가 %@ 버전으로 바뀝니다. 현재 내용은 기록에 남습니다."
+          }
+        }
+      }
+    },
+    "The repeating pages could not be made.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 페이지를 만들지 못했습니다."
+          }
+        }
+      }
+    },
+    "The result of the change could not be read.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 결과를 읽지 못했습니다."
+          }
+        }
+      }
+    },
+    "The starter “%@” is not in the app.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱에 스타터 “%@”이(가) 없습니다."
+          }
+        }
+      }
+    },
+    "The template could not be applied.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿을 적용하지 못했습니다."
+          }
+        }
+      }
+    },
+    "The template could not be shown: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿을 표시하지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "The theme has format %@; this version of Basa reads format %lld.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마의 형식은 %1$@이지만, 이 버전의 Basa는 형식 %2$lld을(를) 읽습니다."
+          }
+        }
+      }
+    },
+    "The typeface of page text.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 텍스트의 글꼴입니다."
+          }
+        }
+      }
+    },
+    "The user's file of what each agent may do on this Mac. Edit it by hand: Basa never writes it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 에이전트가 이 Mac에서 할 수 있는 작업을 정의한 사용자 파일입니다. 직접 편집해야 하며 Basa는 이 파일을 쓰지 않습니다."
+          }
+        }
+      }
+    },
+    "The vault did not open": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함을 열지 못했습니다"
+          }
+        }
+      }
+    },
+    "The vault is not open.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함이 열려 있지 않습니다."
+          }
+        }
+      }
+    },
+    "The version of this build.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 빌드의 버전입니다."
+          }
+        }
+      }
+    },
+    "Theme": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마"
+          }
+        }
+      }
+    },
+    "There are no earlier versions of this page yet. They appear here as the page is saved again.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 페이지의 이전 버전이 아직 없습니다. 페이지를 다시 저장하면 여기에 표시됩니다."
+          }
+        }
+      }
+    },
+    "This calendar is read-only.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 캘린더는 읽기 전용입니다."
+          }
+        }
+      }
+    },
+    "This cannot be undone.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 작업은 되돌릴 수 없습니다."
+          }
+        }
+      }
+    },
+    "This cannot be undone. %lld pages link to it, and those links will break.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This cannot be undone. %lld page links to it, and that link will break."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This cannot be undone. %lld pages link to it, and those links will break."
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "이 작업은 되돌릴 수 없습니다. 페이지 %lld개가 이 페이지를 링크하고 있으며 해당 링크가 끊어집니다."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "This change deleted the page.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 변경에서 페이지가 삭제되었습니다."
+          }
+        }
+      }
+    },
+    "This is a preview of a template. Use the template to edit it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿 미리보기입니다. 편집하려면 템플릿을 사용해야 합니다."
+          }
+        }
+      }
+    },
+    "This is the current version.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 버전입니다."
+          }
+        }
+      }
+    },
+    "This is the earliest version that is still available.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용할 수 있는 가장 오래된 버전입니다."
+          }
+        }
+      }
+    },
+    "This page has a conflict.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 페이지에 충돌이 있습니다."
+          }
+        }
+      }
+    },
+    "This page is read-only.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 페이지는 읽기 전용입니다."
+          }
+        }
+      }
+    },
+    "This vault has no Templates page yet: make a template first.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 보관함에는 아직 템플릿 페이지가 없습니다. 먼저 템플릿을 만들어야 합니다."
+          }
+        }
+      }
+    },
+    "This week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이번 주"
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목"
+          }
+        }
+      }
+    },
+    "Title A–Z": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목순 (가나다)"
+          }
+        }
+      }
+    },
+    "To-do": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일 목록"
+          }
+        }
+      }
+    },
+    "To-do List": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일 목록"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘"
+          }
+        }
+      }
+    },
+    "Today's Note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘의 데일리 노트"
+          }
+        }
+      }
+    },
+    "Today's note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘의 노트"
+          }
+        }
+      }
+    },
+    "Toggle Backlinks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백링크 켜기/끄기"
+          }
+        }
+      }
+    },
+    "Toggle List": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "토글 목록"
+          }
+        }
+      }
+    },
+    "Token": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "토큰"
+          }
+        }
+      }
+    },
+    "Tomorrow": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내일"
+          }
+        }
+      }
+    },
+    "Top level": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최상위"
+          }
+        }
+      }
+    },
+    "Trash": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통"
+          }
+        }
+      }
+    },
+    "Trash Action Failed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통 작업 실패"
+          }
+        }
+      }
+    },
+    "Trash is empty": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통이 비어 있습니다"
+          }
+        }
+      }
+    },
+    "Trashed %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 휴지통으로 이동"
+          }
+        }
+      }
+    },
+    "Turn Into": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 블록으로 전환"
+          }
+        }
+      }
+    },
+    "Turn a page off to leave its tasks and its subpages’ tasks out of Tasks. The page keeps them.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지를 끄면 그 페이지와 하위 페이지의 할 일이 할 일 화면에서 제외됩니다. 페이지에는 그대로 남습니다."
+          }
+        }
+      }
+    },
+    "Unchecked": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "체크 안 됨"
+          }
+        }
+      }
+    },
+    "Underline": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밑줄"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 취소"
+          }
+        }
+      }
+    },
+    "Untitled": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목 없음"
+          }
+        }
+      }
+    },
+    "Untitled event": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목 없는 일정"
+          }
+        }
+      }
+    },
+    "Untitled task": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목 없는 할 일"
+          }
+        }
+      }
+    },
+    "Untitled template": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목 없는 템플릿"
+          }
+        }
+      }
+    },
+    "Use": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용"
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 사용"
+          }
+        }
+      }
+    },
+    "Use the file's version": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일의 버전 사용"
+          }
+        }
+      }
+    },
+    "Use this template": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 템플릿 사용"
+          }
+        }
+      }
+    },
+    "Vault": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함"
+          }
+        }
+      }
+    },
+    "Vault Appearance": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 모양"
+          }
+        }
+      }
+    },
+    "Vault Appearance…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 모양…"
+          }
+        }
+      }
+    },
+    "Vault Name:": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 이름:"
+          }
+        }
+      }
+    },
+    "Vault folder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 폴더"
+          }
+        }
+      }
+    },
+    "Verify": {
+      "shouldTranslate": false
+    },
+    "Version": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버전"
+          }
+        }
+      }
+    },
+    "Version History": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버전 기록"
+          }
+        }
+      }
+    },
+    "Version History…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버전 기록…"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보기"
+          }
+        }
+      }
+    },
+    "WebContent MB from Xcode": {
+      "shouldTranslate": false
+    },
+    "Week": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주"
+          }
+        }
+      }
+    },
+    "When this vault last synced, what was sent and received, and conflicts.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 보관함의 마지막 동기화 시각, 보내고 받은 내용, 충돌 정보입니다."
+          }
+        }
+      }
+    },
+    "Where Basa opens: on Home, or on the tabs you had open last.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa를 열 때 표시할 화면입니다. 홈 또는 마지막으로 열어 둔 탭을 선택할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Whether an agent may add and change a database's properties and views. A writer that is not listed may not.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 데이터베이스의 속성과 보기를 추가하고 바꿀 수 있는지 여부입니다. 목록에 없는 작성자는 할 수 없습니다."
+          }
+        }
+      }
+    },
+    "Wide": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "넓게"
+          }
+        }
+      }
+    },
+    "Window": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "윈도우"
+          }
+        }
+      }
+    },
+    "Work": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업무"
+          }
+        }
+      }
+    },
+    "Write refused: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "쓰기 거부됨: %@"
+          }
+        }
+      }
+    },
+    "Writers": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작성자"
+          }
+        }
+      }
+    },
+    "Writing": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작성"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어제"
+          }
+        }
+      }
+    },
+    "You": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나"
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확대"
+          }
+        }
+      }
+    },
+    "Zoom out": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "축소"
+          }
+        }
+      }
+    },
+    "and %lld more": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외 %lld개"
+          }
+        }
+      }
+    },
+    "changed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경"
+          }
+        }
+      }
+    },
+    "conflict copy": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 사본"
+          }
+        }
+      }
+    },
+    "created": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "생성"
+          }
+        }
+      }
+    },
+    "deleted": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제"
+          }
+        }
+      }
+    },
+    "done: %lld/3": {
+      "shouldTranslate": false
+    },
+    "edited": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집"
+          }
+        }
+      }
+    },
+    "finish run": {
+      "shouldTranslate": false
+    },
+    "fixture": {
+      "shouldTranslate": false
+    },
+    "has a note": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "노트 있음"
+          }
+        }
+      }
+    },
+    "hidden": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "숨김"
+          }
+        }
+      }
+    },
+    "hide": {
+      "shouldTranslate": false
+    },
+    "it has no page file": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 파일이 없음"
+          }
+        }
+      }
+    },
+    "it is in the Trash": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통에 있음"
+          }
+        }
+      }
+    },
+    "its database is not in the vault": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "해당 데이터베이스가 보관함에 없음"
+          }
+        }
+      }
+    },
+    "list": {
+      "shouldTranslate": false
+    },
+    "merged": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "병합"
+          }
+        }
+      }
+    },
+    "no": {
+      "shouldTranslate": false
+    },
+    "nothing": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "없음"
+          }
+        }
+      }
+    },
+    "paragraph": {
+      "shouldTranslate": false
+    },
+    "show": {
+      "shouldTranslate": false
+    },
+    "snapshot": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스냅샷"
+          }
+        }
+      }
+    },
+    "table": {
+      "shouldTranslate": false
+    },
+    "the page it repeats into is not in the vault": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 대상 페이지가 보관함에 없음"
+          }
+        }
+      }
+    },
+    "writers.json": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "writers.json"
+          }
+        }
+      }
+    },
+    "writers.json cannot be used": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "writers.json을 사용할 수 없음"
+          }
+        }
+      }
+    },
+    "yes": {
+      "shouldTranslate": false
+    },
+    "“%@” could not be imported: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 파일을 가져오지 못했습니다: %@"
+          }
+        }
+      }
+    },
+    "“%@” is a file, not a folder. Choose another name for the new vault.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”은(는) 폴더가 아니라 파일입니다. 새 보관함에 다른 이름을 지정해야 합니다."
+          }
+        }
+      }
+    },
+    "“%@” is inside the vault but is not one of its pages.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 파일은 보관함 안에 있지만 보관함의 페이지가 아닙니다."
+          }
+        }
+      }
+    },
+    "“%@” is missing from the vault.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함에 “%@”이(가) 없습니다."
+          }
+        }
+      }
+    },
+    "“%@” is not a text file that Basa can read.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 파일은 Basa가 읽을 수 있는 텍스트 파일이 아닙니다."
+          }
+        }
+      }
+    },
+    "“%@” is not a web address, an email address or a path.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”은(는) 웹 주소, 이메일 주소, 경로 중 어느 것도 아닙니다."
+          }
+        }
+      }
+    },
+    "“%@” moved to Trash": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 휴지통으로 이동했습니다"
+          }
+        }
+      }
+    },
+    "“%@” saved as a template": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”을(를) 템플릿으로 저장했습니다"
+          }
+        }
+      }
+    },
+    "…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "…"
+          }
+        }
+      }
+    },
+    "›": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "›"
+          }
+        }
+      }
+    },
+    "−%lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−%lld"
+          }
+        }
+      }
+    },
+    "⋯ %lld unchanged lines": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "⋯ %lld unchanged line"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "⋯ %lld unchanged lines"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "⋯ 변경되지 않은 줄 %lld개"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

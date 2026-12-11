@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 // New in Basa: the peek at a hidden sidebar, as Arc has it. While the sidebar is hidden
-// (`columnVisibility == .detailOnly`), holding the pointer within `SidebarPeek.edgeWidth` of the window's left edge for
-// `SidebarPeek.dwell` slides the sidebar in as an overlay over the detail column: the page and the toolbar row do not
+// (`columnVisibility == .detailOnly`), holding the pointer within `SidebarPeek.edgeWidth` (20 pt) of the window's left edge
+// for `SidebarPeek.dwell` slides the sidebar in as an overlay over the detail column: the page and the toolbar row do not
 // reflow, the panel has a shadow, and it is the same `sidebarColumn` the docked sidebar shows, so the selection and the
 // expanded branches are the same model state. The pointer leaving the panel (with a grace margin), Esc, or choosing a
 // row or a destination (the route changes) slides it out; the pin button, ⌃⌘S (the system's Toggle Sidebar) or the
@@ -14,17 +14,32 @@ import SwiftUI
 // `SidebarPeek` is the state machine as a pure type, `SidebarPeekModel` runs its timers and reads the pointer,
 // `SidebarPeekLayer` is the overlay. The peek is UI state that column visibility already holds: nothing is stored.
 // The pointer is followed without a view in the way of a click: while the sidebar is hidden, the model reads the pointer
-// twenty times a second and compares it with the 6 pt strip (nothing runs while the sidebar is shown, and the page's left
+// twenty times a second and compares it with the strip (nothing runs while the sidebar is shown, and the page's left
 // margin outside the strip is the page's); while the panel is shown it reads it ten times a second, which also sees it leave
 // the window by its top or bottom. (An AppKit tracking area and the window's mouse-moved events both missed a pointer that
 // arrives in steps.)
+//
+// The strip is 20 pt wide below the title bar and toolbar row, which a pointer reaches without being at the very edge of
+// the screen, and 6 pt inside that row: the window's close, minimize and zoom buttons begin 12 pt from the edge, and a
+// pointer going for one of them must not open the sidebar. The toolbar row's tabs and buttons start further in than both.
 //
 // Accessibility identifiers: `sidebar.peek` (the overlay panel), `sidebar.peek.pin` (the pin button).
 
 /// The peek at a hidden sidebar as a state machine: events in, the phase and one effect out. No timers and no AppKit.
 struct SidebarPeek: Equatable, Sendable {
-    /// How far from the window's left edge the pointer starts a peek.
-    static let edgeWidth: CGFloat = 6
+    /// How far from the window's left edge the pointer starts a peek, below the title bar. 20 pt is wide enough to hit
+    /// without being at the extreme edge of the screen, and still a thin sliver of the page's left margin, which the
+    /// dwell and the latch (a pointer that stays in the strip peeks once) keep from firing during normal work.
+    static let edgeWidth: CGFloat = 20
+    /// The same inside the title bar and toolbar row, where the traffic lights are: they begin 12 pt from the edge, so
+    /// the strip stays at the width that never reached them.
+    static let titlebarEdgeWidth: CGFloat = 6
+
+    /// Whether a pointer `x` points from the window's left edge and `fromTop` points below its top is in the strip.
+    /// `titlebarHeight` is the height of the title bar and toolbar row, 0 in a window without one.
+    static func isInStrip(x: CGFloat, fromTop: CGFloat, titlebarHeight: CGFloat) -> Bool {
+        x >= 0 && x <= (fromTop < titlebarHeight ? titlebarEdgeWidth : edgeWidth)
+    }
     /// How long the pointer stays at the edge before the sidebar slides in.
     static let dwell: Duration = .milliseconds(150)
     /// How far past the panel the pointer may wander before the panel slides out.
@@ -205,7 +220,8 @@ final class SidebarPeekModel {
         guard let window else { return pointer }
         let at = pointerLocation()
         // in the strip, and the window is what is under the pointer there, not another window in front of it
-        pointer.atEdge = at.x >= window.frame.minX && at.x <= window.frame.minX + SidebarPeek.edgeWidth
+        let titlebarHeight = window.frame.height - window.contentLayoutRect.maxY
+        pointer.atEdge = SidebarPeek.isInStrip(x: at.x - window.frame.minX, fromTop: window.frame.maxY - at.y, titlebarHeight: titlebarHeight)
             && at.y >= window.frame.minY && at.y <= window.frame.maxY
             && windowNumberAt(at) == window.windowNumber
         if window.styleMask.contains(.fullScreen) {

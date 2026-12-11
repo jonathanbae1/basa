@@ -110,7 +110,7 @@ enum MoveTargets {
     }
 
     /// Whether the "Top level" row belongs in the list: always for an empty query, otherwise when it matches.
-    static func offersTopLevel(query: String, label: String = "Top level") -> Bool {
+    static func offersTopLevel(query: String, label: String = String(localized: "Top level")) -> Bool {
         let needle = fold(query)
         return needle.isEmpty || fold(label).contains(needle)
     }

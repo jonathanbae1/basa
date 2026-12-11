@@ -12,6 +12,8 @@
 
 </div>
 
+English | [한국어](README.ko.md)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
   <img src="docs/images/board-light.png" alt="Basa on macOS: a page with a job-search database shown as a board grouped by status">
@@ -22,8 +24,8 @@
 Basa is a note-taking and knowledge app in the spirit of Notion, with two differences:
 
 - **Your notes are files.** A vault is a folder of ordinary `.md` files on your own disk. Pages, databases, views
-  and templates are all stored as Markdown and frontmatter, so you can open them in any editor, keep them in git
-  and use them offline. Nothing is kept in a server or in a format only Basa can read.
+  and templates are stored as Markdown and frontmatter, so you can open them in any editor, keep them in git
+  and use them offline. An optional self-hosted hub keeps a copy for sync.
 - **Agents are first-class writers.** A command-line tool and an MCP server let AI agents read and edit the vault
   with the same rules the app uses. Every write names the version it was based on, so an agent never overwrites
   your typing, and every agent change shows up in the app's Inbox with a diff and a Revert button.
@@ -50,6 +52,25 @@ you own. If it suits you, it's a great choice. Basa is for you if you want somet
 - **Open source, all of it.** Obsidian's app is closed source, and its sync is a paid add-on. Basa is Apache-2.0,
   sync server included, and you can run every part of it yourself.
 
+## Basa compared with Notion
+
+| | Basa | Notion |
+|---|---|---|
+| Where your notes live | Markdown files in a folder on your disk; the hub, if you run one, keeps a copy | Notion's servers |
+| Offline | Everything, always: the app reads and writes the files on your disk | Pages downloaded for offline use beforehand |
+| Large databases | Queried on your machine, with no round trip to a server (below) | Loaded from Notion's servers |
+| Footprint | A 16 MB download for the Mac app, a 6 MB command-line binary | A desktop app built on a web runtime |
+| AI agents | Any agent, through the CLI or MCP; writes are checked against the version read, and each one can be reverted from the Inbox | Notion AI and integrations through Notion's API |
+| Sync | A server you run yourself, Apache-2.0 | Notion's hosted service |
+| Lock-in | None: the files are the format, readable in any editor | Export to Markdown or HTML |
+
+The core that the apps and the CLI share is written in Rust. On an Apple M4 Pro, its benchmarks filter and sort a
+10,000-row database in about 4 ms and group it by status in under 0.3 ms, search 5,000 pages in about 5 ms, and
+open a 5,000-page vault in about 130 ms. These are measurements of the engine, not of the screen.
+
+Notion does things Basa does not: real-time editing with other people, comments, sharing and permissions, a web
+app, and apps for Windows and Android. The hub keeps your own devices in step; it is not a shared workspace.
+
 ## What it aims to be
 
 AI answers today end up scattered across chat histories, or copied into notes by hand. Basa's goal is a workspace
@@ -66,13 +87,18 @@ answers automatically is the next stage and is not built yet.
   formatting byte for byte.
 - **Databases**: table, board, list, gallery, calendar, chart and timeline views; formulas, relations, rollups,
   sub-items and templates. A row is a page; the schema lives in the database page's frontmatter.
-- **Tasks**: every `- [ ]` checkbox in the vault, with due dates and tags, in one list.
+- **Tasks**: every to-do in the vault, with due dates, reminder times and tags, in one list you can tick off.
+  Checklists (`+ [ ]`) are boxes that stay out of it.
+- **Files**: every attachment of the vault on one screen, with previews and the pages that link to it. Drop a file
+  anywhere on a page to attach it.
+- **Markdown in**: drop `.md` files on the sidebar to make them pages, or open them with Basa from Finder.
 - **Search, backlinks and a graph** of how pages link.
 - **Agent access**: the `basa` CLI and `basa mcp` share one set of tools. Concurrent edits are merged block by block;
   a real conflict keeps both versions. See [spec/AGENT-API.md](spec/AGENT-API.md).
 - **Notion import**: from a Notion "Markdown & CSV" export. With the capture script in
   [scripts/notion](scripts/notion/README.md), the import also rebuilds databases with their views and property types.
 - **Sync** through a small server you run yourself (`basa serve`).
+- **English and Korean**: the apps and the editor follow the system or per-app language.
 
 Basa is early and built by one person. The macOS app is used daily; the iPhone app syncs through `basa serve`.
 
@@ -110,6 +136,134 @@ cd apple && xcodegen && xcodebuild -project Basa.xcodeproj -scheme BasaMac \
   -configuration Debug -derivedDataPath build build
 open build/Build/Products/Debug/Basa.app
 ```
+
+## CLI and MCP
+
+Download a `basa` archive from the [latest release](https://github.com/jonathanbae1/basa/releases/latest):
+macOS Apple silicon and Intel, and Linux x86-64 are provided. Extract it and put the `basa` binary on your `PATH`.
+From a source checkout, install with `cargo install --path crates/app` or build with `cargo build --release -p basa`
+and use `target/release/basa`.
+
+These examples use a copy of the [example vault](examples/README.md). Replace the revision with the one returned
+by the preceding read:
+
+```sh
+cp -R examples/demo-vault /tmp/basa-demo
+basa page list --vault /tmp/basa-demo
+basa search "marketing" --vault /tmp/basa-demo
+basa page create --title "First note" --content "Hello" --vault /tmp/basa-demo
+basa page read "First note.md" --vault /tmp/basa-demo
+basa page edit "First note.md" --base-revision "$REVISION" --content "Updated" --vault /tmp/basa-demo
+basa tasks --vault /tmp/basa-demo
+basa db rows "Job Search" --vault /tmp/basa-demo
+basa import notion ~/Downloads/Export.zip --vault ~/notes-from-notion
+basa guide
+```
+
+Set `REVISION` to the `revision` from the read before running the edit. Import requires a Notion Markdown & CSV
+export and an empty or absent target vault. Commands normally print one JSON document per line; `watch` streams
+JSON lines, while help and `guide` print text. Read a page before changing it and pass its returned revision as
+`--base-revision`. Basa merges non-overlapping changes; an overlapping edit leaves the page unchanged and normally
+saves a conflict copy. Check the outcome and read again before resolving a conflict. See the
+[agent API](spec/AGENT-API.md) and [agent guide](docs/agent-guide.md).
+
+`basa mcp` speaks MCP over standard input and output. Give each agent a stable `--writer` name: its changes are
+attributed to that name in the app's Inbox, where you can inspect and revert them. Replace the paths below with
+absolute paths on your machine.
+
+Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json`) use:
+
+```json
+{
+  "mcpServers": {
+    "basa": {
+      "command": "/usr/local/bin/basa",
+      "args": ["mcp", "--vault", "/path/to/vault", "--writer", "claude"]
+    }
+  }
+}
+```
+
+Claude Code:
+
+```sh
+claude mcp add basa -- /usr/local/bin/basa mcp --vault /path/to/vault --writer claude
+```
+
+Codex (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.basa]
+command = "/usr/local/bin/basa"
+args = ["mcp", "--vault", "/path/to/vault", "--writer", "codex"]
+```
+
+## Self-hosting the hub
+
+The hub is the sync server for one vault. Install `basa` and `git` on the server, create a vault directory, then
+initialize it and issue a separate token for each device:
+
+```sh
+mkdir -p /srv/basa/vault /srv/basa/state
+export BASA_STATE_DIR=/srv/basa/state
+basa serve init --vault /srv/basa/vault
+basa serve token add laptop --vault /srv/basa/vault
+basa serve token list --vault /srv/basa/vault
+basa serve token revoke laptop --vault /srv/basa/vault
+basa serve --vault /srv/basa/vault --listen 127.0.0.1:7420
+```
+
+`token add` prints the token once; the hub keeps only its hash, so store it where the device can read it. The token's
+name is recorded as the writer of every change made with it. `token revoke` takes effect on the next request.
+`init` runs `git init` in the vault, and the hub commits each settled change there (after 5 s; change it with
+`--git-debounce-ms`); its own state (epoch, sequence, token hashes) goes in the state directory. `BASA_STATE_DIR`
+selects that directory: use the same value for `init`, the token commands and the server. The server binds loopback
+only (`127.0.0.1:7420` by default) and speaks plain HTTP.
+
+For example, after initializing as the `basa` service user, a systemd unit can run the hub:
+
+```ini
+[Unit]
+Description=Basa sync hub
+After=network.target
+
+[Service]
+User=basa
+Environment=BASA_STATE_DIR=/srv/basa/state
+ExecStart=/usr/local/bin/basa serve --vault /srv/basa/vault --listen 127.0.0.1:7420
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Give that user access to both directories. Put the hub behind HTTPS, for example with Caddy reverse-proxying to
+`127.0.0.1:7420` or Tailscale Serve. Basa's sync transport sends tokens over HTTPS only, except for HTTP to
+`127.0.0.1`. In the Mac app, open **Settings → Sync** and enter the hub URL and device token. For a CLI device,
+save its token alone in a private file and run a sync cycle:
+
+```sh
+chmod 600 /path/to/token
+basa sync --vault /path/to/local-vault --hub https://basa.example.com --token-file /path/to/token --device laptop
+```
+
+The first cycle saves the hub URL and device name; the token file is read on every run. To back up, stop the hub and
+copy the vault (with its `.git`) and the state directory. Protect the copies as you would your notes and passwords.
+
+### Agents through the hub
+
+The hub also serves MCP over HTTP at `/mcp` and every tool at `POST /v1/call/<tool>`, so an agent on another machine
+can work in the vault without a local copy. Give it a token of its own, made with `--agent` (such a token cannot use
+the sync routes), and have the client send it as `Authorization: Bearer <token>`:
+
+```sh
+basa serve token add assistant --agent --vault /srv/basa/vault
+claude mcp add --transport http basa https://basa.example.com/mcp --header "Authorization: Bearer <token>"
+```
+
+Its changes appear in each device's Inbox under the token's name. A token cannot change a database's schema unless it
+was made with `--schema`. Requests that carry an `Origin` header are refused unless the origin is allowed with
+`--allow-origin`.
 
 ## How it is built
 

@@ -2,16 +2,21 @@ name: Basa
 options:
   bundleIdPrefix: dev.basa
   createIntermediateGroups: true
+  developmentLanguage: en
   deploymentTarget:
     macOS: "26.0"
     iOS: "26.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.1.1"
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     GENERATE_INFOPLIST_FILE: YES
+    # The compiler lists every string literal the SwiftUI views localize, and the String Catalog under
+    # Resources/Localization carries their translations.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     # Mac and simulator builds are ad-hoc ("Sign to Run Locally"). Real iPhone builds sign with the team below (set
     # here, not in Xcode: regenerating with xcodegen drops edits made in Xcode).
     CODE_SIGN_STYLE: Manual
@@ -39,6 +44,8 @@ targets:
       - path: Resources/Themes
         type: folder
         buildPhase: resources
+      # the interface text in English and Korean, and the usage descriptions of Info.plist
+      - path: Resources/Localization
     dependencies:
       - framework: Frameworks/BasaFFI.xcframework
         embed: false
@@ -51,6 +58,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        # The Markdown document type (Finder's Open With, `AppState.openDocuments`): a list the INFOPLIST_KEY_ settings cannot hold.
+        # Xcode adds the generated keys to this file's.
+        INFOPLIST_FILE: Resources/MacInfo.plist
         # EventKit (Calendar route, Home, Settings). macOS ends the process at the first calendar request without this key.
         INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Basa shows your calendar events in the Calendar and on Home, and creates or changes events only when you ask it to."
         # No entitlements file: with the sandbox and the hardened runtime off below, calendar access needs none. The day
@@ -94,6 +104,7 @@ targets:
       - path: Resources/Themes
         type: folder
         buildPhase: resources
+      - path: Resources/Localization
     dependencies:
       - framework: Frameworks/BasaFFI.xcframework
         embed: false

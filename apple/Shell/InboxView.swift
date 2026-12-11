@@ -78,12 +78,12 @@ struct InboxDay: Identifiable, Hashable, Sendable {
     }
 
     static func title(of start: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
-        if calendar.isDate(start, inSameDayAs: now) { return "Today" }
+        if calendar.isDate(start, inSameDayAs: now) { return String(localized: "Today") }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(start, inSameDayAs: yesterday) {
-            return "Yesterday"
+            return String(localized: "Yesterday")
         }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = AppLocale.current
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.setLocalizedDateFormatFromTemplate("EEEEMMMd")
@@ -124,9 +124,10 @@ struct InboxRun: Identifiable, Hashable, Sendable {
     var headline: String {
         let writer = VersionLabels.writer(writer)
         let count = changes.count
-        guard Set(changes.map(\.pageID)).count == count else { return "\(writer) made \(count) changes" }
+        guard Set(changes.map(\.pageID)).count == count else { return String(localized: "\(writer) made \(count) changes") }
         let words = Set(changes.map { InboxLabels.kindWord($0.kind) })
-        return "\(writer) \(words.count == 1 ? words.first! : "changed") \(count) pages"
+        let word = words.count == 1 ? words.first! : String(localized: "changed")
+        return String(localized: "\(writer) \(word) \(count) pages")
     }
 
     /// "2 hours ago · 10:12 AM to 10:41 AM": how long ago the run ended, and when it began and ended.
@@ -134,7 +135,7 @@ struct InboxRun: Identifiable, Hashable, Sendable {
         let newest = changes[0].date
         let end = newest.formatted(date: .omitted, time: .shortened)
         let start = changes[changes.count - 1].date.formatted(date: .omitted, time: .shortened)
-        let times = start == end ? end : "\(start) to \(end)"
+        let times = start == end ? end : String(localized: "\(start) to \(end)")
         return "\(VersionLabels.relative(newest, now: now)) · \(times)"
     }
 }
@@ -302,8 +303,7 @@ final class InboxModel {
             // an entry whose change is older than the window is not listed any more, so it has nothing to hide
             cleared = Dictionary(try clearedState.load().filter { $0.changeMs >= floor }.map { ($0.id, $0) }) { first, _ in first }
         } catch {
-            self.clearError = "The list of cleared changes (\(InboxClearedState.fileName)) could not be read: "
-                + error.localizedDescription
+            self.clearError = String(localized: "The list of cleared changes (\(InboxClearedState.fileName)) could not be read: \(error.localizedDescription)")
         }
     }
 
@@ -450,7 +450,7 @@ final class InboxModel {
         }
         // a change that created the page has no old revision: the core reads it as the empty file, so the whole page is added
         guard let new = change.newRevision else {
-            state.diff = .unavailable("This change deleted the page.")
+            state.diff = .unavailable(String(localized: "This change deleted the page."))
             return
         }
         let old = change.oldRevision
@@ -621,7 +621,7 @@ final class InboxModel {
             clearError = nil
             return true
         } catch {
-            clearError = "The cleared changes could not be saved, so they stay in the Inbox: " + error.localizedDescription
+            clearError = String(localized: "The cleared changes could not be saved, so they stay in the Inbox: \(error.localizedDescription)")
             return false
         }
     }
@@ -678,7 +678,15 @@ struct InboxLineCounts: Hashable, Sendable {
 enum InboxLabels {
     /// The kind of write in a word: "edited", "merged", "created".
     static func kindWord(_ kind: String) -> String {
-        kind == "applied" ? "edited" : VersionLabels.kind(kind).lowercased()
+        switch kind {
+        case "applied": String(localized: "edited")
+        case "merged": String(localized: "merged")
+        case "created": String(localized: "created")
+        case "deleted": String(localized: "deleted")
+        case "conflict_copy": String(localized: "conflict copy")
+        case "snapshot": String(localized: "snapshot")
+        default: kind
+        }
     }
 
     /// Whether the write was an ordinary edit, which a row does not label.
@@ -711,7 +719,7 @@ struct InboxView: View {
     var body: some View {
         let model = models.inbox
         ScreenPage(
-            title: "Inbox", systemImage: Route.inbox.systemImage, count: model.unreadCount > 0 ? model.unreadCount : nil,
+            title: String(localized: "Inbox"), systemImage: Route.inbox.systemImage, count: model.unreadCount > 0 ? model.unreadCount : nil,
             identifier: "inbox", isLoaded: model.isLoaded
         ) {
             HStack(spacing: 8) {
@@ -737,7 +745,7 @@ struct InboxView: View {
                 CollectionEmptyState(
                     systemImage: "tray",
                     message: model.fetched.isEmpty
-                        ? "No agent has changed a page in the last 7 days." : "The Inbox is clear. Cleared changes stay in each page's version history."
+                        ? String(localized: "No agent has changed a page in the last 7 days.") : String(localized: "The Inbox is clear. Cleared changes stay in each page's version history.")
                 )
                 .accessibilityIdentifier("inbox.empty")
             } else {
@@ -797,14 +805,14 @@ struct InboxView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             let unreviewed = model.clearCounts.unreviewed
-            Text("\(unreviewed) \(unreviewed == 1 ? "change has" : "changes have") not been reviewed. Clearing only empties this list: no page is changed, and every change stays in the page's version history.")
+            Text("\(unreviewed) changes have not been reviewed. Clearing only empties this list: no page is changed, and every change stays in the page's version history.")
         }
     }
 
     private static func title(of request: InboxRevertRequest?) -> String {
         switch request {
-        case .run(let run): "Revert \(run.changes.count) changes?"
-        default: "Revert this change?"
+        case .run(let run): String(localized: "Revert \(run.changes.count) changes?")
+        default: String(localized: "Revert this change?")
         }
     }
 }
@@ -816,7 +824,7 @@ private struct InboxClearToastView: View {
     var onDismiss: () -> Void
 
     var body: some View {
-        let text = "Cleared \(toast.count) \(toast.count == 1 ? "change" : "changes") from the Inbox"
+        let text = String(localized: "Cleared \(toast.count) changes from the Inbox")
         HStack(spacing: 14) {
             Image(systemName: "xmark.bin")
                 .foregroundStyle(.secondary)
@@ -857,7 +865,7 @@ private struct InboxDayHeadingView: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(InboxDay.title(of: heading.start)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
-            Text("\(heading.count) \(heading.count == 1 ? "change" : "changes")").font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
+            Text("\(heading.count) changes").font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 2)
         .padding(.top, heading.isFirst ? 0 : 14)
@@ -935,6 +943,12 @@ private struct InboxChangeRow: View {
     var models: ShellModels
     var row: InboxRow
 
+    /// How far the chevron's box reaches past its 16 point glyph column on each side, and how tall it is, on the Mac, where
+    /// the box is 28 by 28 points: the glyph is 10 points, and a click that misses it by a few points did nothing. The
+    /// iPhone's box is `touchTarget()`'s.
+    private static let chevronSlop: CGFloat = PlatformMetrics.isTouch ? 0 : 6
+    private static let chevronHeight: CGFloat = 28
+
     /// Lines of an unfolded diff a row shows before "Show more lines".
     static let collapsedLines = 8
 
@@ -992,11 +1006,14 @@ private struct InboxChangeRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
         return layout {
             HStack(spacing: 8) {
-                chevron(item, suffix: suffix)
-                Circle()
-                    .fill(unread ? accent : Color.clear)
-                    .frame(width: 7, height: 7)
-                    .accessibilityHidden(true)
+                // the chevron's box is wider than its glyph on the Mac: the gap and the row's edge give back what it takes
+                HStack(spacing: 8 - Self.chevronSlop) {
+                    chevron(item, suffix: suffix)
+                    Circle()
+                        .fill(unread ? accent : Color.clear)
+                        .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
+                }
                 HStack(spacing: 8) {
                     if row.inRun {
                         pageButton(node: node, title: title, leading: nil)
@@ -1037,7 +1054,8 @@ private struct InboxChangeRow: View {
             }
             .fixedSize()
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 12 - Self.chevronSlop)
+        .padding(.trailing, 12)
         .frame(minHeight: 38)
         .padding(.vertical, PlatformMetrics.isTouch ? 6 : 0)
     }
@@ -1050,7 +1068,8 @@ private struct InboxChangeRow: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .rotationEffect(.degrees(item.isUnfolded ? 90 : 0))
-                .frame(width: 16, height: 22)
+                .frame(width: 16 + 2 * Self.chevronSlop, height: PlatformMetrics.isTouch ? 22 : Self.chevronHeight)
+                .contentShape(Rectangle())
                 .touchTarget()
         }
         .ringButton(cornerRadius: 4)
@@ -1061,7 +1080,7 @@ private struct InboxChangeRow: View {
 
     /// The page's icon and title, which open the page; `leading` is the writer and what it did, before the title.
     @ViewBuilder private func pageButton(node: PageNode?, title: String, leading: String?) -> some View {
-        let shown = title.isEmpty ? "Untitled" : title
+        let shown = title.isEmpty ? String(localized: "Untitled") : title
         let label = HStack(spacing: 6) {
             if let leading {
                 Text(leading).lineLimit(1).layoutPriority(1)
@@ -1143,7 +1162,7 @@ private struct InboxChangeRow: View {
                 DiffView(diff: cut.diff)
                 if cut.omitted > 0 || all {
                     Button { model.toggleAllLines(change) } label: {
-                        Text(all ? "Show fewer lines" : "Show \(cut.omitted) more \(cut.omitted == 1 ? "line" : "lines")")
+                        Text(all ? String(localized: "Show fewer lines") : String(localized: "Show \(cut.omitted) more lines"))
                             .font(.callout)
                             .touchTarget()
                     }

@@ -9,9 +9,9 @@ struct MacFolderPicker: VaultFolderPicking {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = false
-        panel.title = "Open Vault"
-        panel.message = "Choose the folder of your vault."
-        panel.prompt = "Open"
+        panel.title = String(localized: "Open Vault")
+        panel.message = String(localized: "Choose the folder of your vault.")
+        panel.prompt = String(localized: "Open")
         let response = await panel.begin()
         return response == .OK ? panel.url : nil
     }
@@ -22,10 +22,10 @@ struct MacFolderPicker: VaultFolderPicking {
         let panel = NSSavePanel()
         let delegate = NewVaultPanelDelegate()
         panel.delegate = delegate
-        panel.title = "New Vault"
-        panel.message = "Choose where the new vault goes, and name its folder."
-        panel.prompt = "Create"
-        panel.nameFieldLabel = "Vault Name:"
+        panel.title = String(localized: "New Vault")
+        panel.message = String(localized: "Choose where the new vault goes, and name its folder.")
+        panel.prompt = String(localized: "Create")
+        panel.nameFieldLabel = String(localized: "Vault Name:")
         panel.nameFieldStringValue = "Vault"
         panel.canCreateDirectories = true
         panel.showsTagField = false

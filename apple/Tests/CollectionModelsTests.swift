@@ -379,7 +379,7 @@ final class CollectionModelsTests: XCTestCase {
         XCTAssertNil(model(first).selectedTag, "choosing All forgets the tag")
     }
 
-    func testACheckedTaskLeavesTheOpenListAfterItsAnimationAndAnUncheckedOneStays() async throws {
+    func testATaskLeavesItsFilterAfterItsAnimationWhetherItWasCheckedOrUnchecked() async throws {
         let store = FakeVaultStore(tasks: sample)
         store.commandResult = accepted
         let model = TasksModel(store: store, commands: PageCommands(store: store), settleDelay: .milliseconds(30))
@@ -392,11 +392,14 @@ final class CollectionModelsTests: XCTestCase {
         XCTAssertFalse(model.groups.contains { $0.tasks.contains { $0.id == "a:0" } })
         XCTAssertFalse(model.openTasks(limit: 6).contains { $0.id == "a:0" })
 
-        // taking a check back from the Done list leaves the row where it is until the filter changes
+        // taking a check back from the Done list leaves the row listed while the change plays, then it goes too
         model.filter = .done
         await model.toggle(try XCTUnwrap(model.items.first { $0.id == "a:1" }))
-        try await Task.sleep(for: .milliseconds(300))
         XCTAssertTrue(model.groups.contains { $0.tasks.contains { $0.id == "a:1" } })
+        XCTAssertTrue(model.settling.contains("a:1"))
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertFalse(model.groups.contains { $0.tasks.contains { $0.id == "a:1" } })
+        XCTAssertTrue(model.settling.isEmpty)
     }
 
     // MARK: Tags

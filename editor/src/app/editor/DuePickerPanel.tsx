@@ -57,7 +57,7 @@ export default function DuePickerPanel({ editor, pos, anchor, onClose }: DuePick
     write({ due, remindAt: time });
     return true;
   };
-  const { locale, notificationsAllowed } = getPreferences();
+  const { notificationsAllowed } = getPreferences();
   const shortcuts: Array<[string, string]> = [
     [t('daily.today'), today],
     [t('daily.tomorrow'), dateKey(addDays(now, 1))],
@@ -84,7 +84,7 @@ export default function DuePickerPanel({ editor, pos, anchor, onClose }: DuePick
               return (
                 <button key={hour} type="button" className="button small" aria-pressed={chosen}
                   onClick={() => setTime(chosen ? null : time)}>
-                  {timeLabel(momentOn(day!, hour), locale)}
+                  {timeLabel(momentOn(day!, hour))}
                 </button>
               );
             })}

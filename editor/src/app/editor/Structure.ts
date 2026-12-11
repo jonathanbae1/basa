@@ -304,7 +304,7 @@ export function dateSuggestions(query: string, today = new Date()): Date[] {
   if (short) return [new Date(today.getFullYear(), Number(short[1]) - 1, Number(short[2]))];
   const relative = [dayOffset(today, 0), dayOffset(today, 1), dayOffset(today, -1), dayOffset(today, 7)];
   if (!term) return relative;
-  const labels = [t('daily.today'), t('daily.tomorrow'), t('daily.yesterday'), 'next week'];
+  const labels = [t('daily.today'), t('daily.tomorrow'), t('daily.yesterday'), t('due.nextWeek')];
   const dates = relative.filter((_, i) => labels[i]!.toLocaleLowerCase(dateLocale()).startsWith(term)
     || (i === 3 && 'week'.startsWith(term)));
   for (let i = 1; i <= 7; i++) {

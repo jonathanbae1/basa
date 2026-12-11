@@ -20,11 +20,11 @@ afterEach(() => {
 describe('DEFAULT_PREFERENCES', () => {
   it('is the object the shells repeat, with its keys in order and nothing frozen', () => {
     expect(DEFAULT_PREFERENCES).toEqual({
-      locale: 'en', theme: 'system', font: 'sans', width: 'comfortable', accent: 'violet', colorful: true,
+      theme: 'system', font: 'sans', width: 'comfortable', accent: 'violet', colorful: true,
       readingMode: false, codeLanguage: '', spellcheck: true, reminders: [], lastColor: null,
     });
     expect(Object.keys(DEFAULT_PREFERENCES)).toEqual([
-      'locale', 'theme', 'font', 'width', 'accent', 'colorful', 'readingMode', 'codeLanguage', 'spellcheck', 'reminders', 'lastColor',
+      'theme', 'font', 'width', 'accent', 'colorful', 'readingMode', 'codeLanguage', 'spellcheck', 'reminders', 'lastColor',
     ]);
     expect(Object.isFrozen(DEFAULT_PREFERENCES)).toBe(false);
   });

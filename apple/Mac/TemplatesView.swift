@@ -34,11 +34,11 @@ struct TemplatesView: View {
             if model.isLoaded {
                 VStack(spacing: 0) {
                     ScreenHeader(
-                        title: "Templates", systemImage: Route.templates.systemImage,
+                        title: String(localized: "Templates"), systemImage: Route.templates.systemImage,
                         count: model.index.all.isEmpty ? nil : model.index.all.count, identifier: "templates"
                     ) {
                         if let page = model.index.templatesPage {
-                            ScreenIconButton(title: "Edit templates", systemImage: "square.and.pencil", identifier: "templates.edit") {
+                            ScreenIconButton(title: String(localized: "Edit templates"), systemImage: "square.and.pencil", identifier: "templates.edit") {
                                 state.tabs.open(page)
                             }
                         }
@@ -84,11 +84,11 @@ struct TemplatesView: View {
     }
 
     @ViewBuilder private func vaultSection(_ model: TemplatesModel) -> some View {
-        section("In this vault") {
+        section(String(localized: "In this vault")) {
             if model.index.all.isEmpty {
                 CollectionEmptyState(
                     systemImage: Route.templates.systemImage,
-                    message: "No templates yet. Choose Save as Template in a page's menu, or start from a starter below."
+                    message: String(localized: "No templates yet. Choose Save as Template in a page's menu, or start from a starter below.")
                 )
                 .accessibilityIdentifier("templates.empty")
             } else {
@@ -112,7 +112,7 @@ struct TemplatesView: View {
     }
 
     @ViewBuilder private func startersSection(_ model: TemplatesModel) -> some View {
-        section("Starters") {
+        section(String(localized: "Starters")) {
             VStack(alignment: .leading, spacing: 20) {
                 ForEach(StarterCategories.groups(model.starters), id: \.category) { group in
                     VStack(alignment: .leading, spacing: 8) {
@@ -121,7 +121,7 @@ struct TemplatesView: View {
                         grid(group.starters.map { starter in
                             TemplateCard(
                                 icon: starter.icon, title: starter.title, summary: starter.summary,
-                                badge: starter.isDatabase ? "Database" : "Page", identifier: "templates.starter.\(starter.id)",
+                                badge: starter.isDatabase ? String(localized: "Database") : String(localized: "Page"), identifier: "templates.starter.\(starter.id)",
                                 useIdentifier: "templates.use.starter.\(starter.id)",
                                 action: { picker.select(.starter(starter.id)) },
                                 use: { state.useGalleryChoice(.starter(starter.id)) }
@@ -136,8 +136,8 @@ struct TemplatesView: View {
     private func card(for template: VaultTemplate, in model: TemplatesModel, isDefault: Bool) -> TemplateCard {
         TemplateCard(
             icon: template.icon, title: template.displayTitle,
-            summary: template.summary.isEmpty ? "Empty template" : template.summary,
-            badge: isDefault ? "Default" : (template.isDatabase ? "Database" : nil), identifier: "templates.card.\(template.id)",
+            summary: template.summary.isEmpty ? String(localized: "Empty template") : template.summary,
+            badge: isDefault ? String(localized: "Default") : (template.isDatabase ? String(localized: "Database") : nil), identifier: "templates.card.\(template.id)",
             useIdentifier: "templates.use.card.\(template.id)",
             action: { picker.select(.vault(template.id)) },
             use: { state.useGalleryChoice(.vault(template.id)) }

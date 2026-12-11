@@ -188,7 +188,7 @@ private struct TemplatePreviewTrail: View {
             HStack(spacing: 4) {
                 ForEach(Array(host.trail.enumerated()), id: \.element.id) { at, crumb in
                     if at > 0 { Image(systemName: "chevron.right").font(.system(size: 8)).foregroundStyle(.tertiary) }
-                    Button(crumb.title.isEmpty ? "Untitled" : crumb.title) { Task { await host.go(toTrail: at) } }
+                    Button(crumb.title.isEmpty ? String(localized: "Untitled") : crumb.title) { Task { await host.go(toTrail: at) } }
                         .buttonStyle(.plain)
                         .font(.caption)
                         .foregroundStyle(at == host.trail.count - 1 ? Color.primary : Color.accentColor)
@@ -198,7 +198,7 @@ private struct TemplatePreviewTrail: View {
                 }
             }
         } else {
-            Text(fallback + " · Preview, read-only")
+            Text(fallback + " · " + String(localized: "Preview, read-only"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

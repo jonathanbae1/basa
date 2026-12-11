@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 import SwiftUI
 
 /// Where a dragged page lands against the row under the pointer: above it, inside it (its last subpage), or below it.
@@ -89,6 +90,16 @@ enum SidebarDrop {
         guard let node = tree.node(target), canMove(moving, in: tree),
               !MoveTargets.subtree(of: moving, in: tree).contains(target) else { return false }
         if tree.node(moving)?.parentID == target { return true }
+        return takesSubpages(node, in: tree)
+    }
+
+    /// Whether a new page can be made under `target`, as an imported Markdown file is when it is dropped on the row: any page
+    /// that takes a moved page, with no moved page to rule out.
+    static func canTakeNewSubpage(_ target: PageID, in tree: PageTree) -> Bool {
+        tree.node(target).map { takesSubpages($0, in: tree) } ?? false
+    }
+
+    private static func takesSubpages(_ node: PageNode, in tree: PageTree) -> Bool {
         switch node.kind {
         case .database, .journal, .canvas: return false
         case .page, .templates: return parentKind(of: node, in: tree) != .database
@@ -135,8 +146,39 @@ enum SidebarDrop {
     }
 }
 
+/// Whether a drop on the sidebar brings files from outside the app (Markdown files from Finder, imported as pages) rather
+/// than a page to move.
+enum SidebarFileDrop {
+    #if os(macOS)
+    static let rowTypes: [UTType] = [.text, .fileURL]
+    #else
+    static let rowTypes: [UTType] = [.text]
+    #endif
+
+    /// A drop is a file drop when it carries file URLs and no page block of the editor is being dragged: such a block can
+    /// carry the file URL of the page it links to, and moving that page is what it means. A tree drag's record never
+    /// counts: it can outlive a cancelled drag, and a tree drag carries no file URL.
+    static func accepts(carriesFileURLs: Bool, dragged record: PageDrag.Record?) -> Bool {
+        carriesFileURLs && record?.source != .editor
+    }
+
+    @MainActor static func accepts(_ info: DropInfo) -> Bool {
+        #if os(macOS)
+        accepts(carriesFileURLs: info.hasItemsConforming(to: [.fileURL]), dragged: PageDrag.current)
+        #else
+        false
+        #endif
+    }
+
+    @MainActor static func importFiles(_ info: DropInfo, using actions: PageActions, under parent: PageID?) {
+        let providers = info.itemProviders(for: [.fileURL])
+        Task { await actions.importDropped(providers, under: parent) }
+    }
+}
+
 /// A drop on a row of the page tree: a page dragged from the tree, or a page block dragged out of the editor, moves beside
-/// the row or into it (`SidebarDrop`), and `target` shows where while the drag is over the row.
+/// the row or into it (`SidebarDrop`), and `target` shows where while the drag is over the row. Files dragged in from
+/// Finder (`SidebarFileDrop`) are imported as subpages of the row's page, which the row's outline shows.
 struct SidebarDropDelegate: DropDelegate {
     let targetID: PageID
     let rowHeight: CGFloat
@@ -156,9 +198,16 @@ struct SidebarDropDelegate: DropDelegate {
         return (zone, move)
     }
 
-    func validateDrop(info: DropInfo) -> Bool { moving != nil }
+    private var takesImport: Bool { SidebarDrop.canTakeNewSubpage(targetID, in: model.tree) }
+
+    func validateDrop(info: DropInfo) -> Bool { SidebarFileDrop.accepts(info) || moving != nil }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
+        if SidebarFileDrop.accepts(info) {
+            let shown = takesImport ? SidebarDropTarget(rowID: targetID, zone: .inside) : nil
+            if target != shown { target = shown }
+            return DropProposal(operation: takesImport ? .copy : .forbidden)
+        }
         let planned = plan(info)
         let shown = planned.map { SidebarDropTarget(rowID: targetID, zone: $0.zone) }
         if target != shown { target = shown }
@@ -170,6 +219,12 @@ struct SidebarDropDelegate: DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
+        if SidebarFileDrop.accepts(info) {
+            target = nil
+            guard takesImport else { return false }
+            SidebarFileDrop.importFiles(info, using: actions, under: targetID)
+            return true
+        }
         let planned = plan(info)
         target = nil
         // the record as it is at the drop: an end of drag reported while the item loads changes the live one only
@@ -201,25 +256,49 @@ struct SidebarDropDelegate: DropDelegate {
     }
 }
 
-/// Reorders the Favorites: a favorite dropped on another takes that one's position (`PageCommands.setFavorite` with an
-/// index). Only a drag that began on a favorite row counts.
+/// Reorders the Favorites when a favorite is dropped on another; imports Markdown files dropped on a favorite as its
+/// subpages, just like a drop on the same page in the tree.
 struct FavoriteDropDelegate: DropDelegate {
     let targetID: PageID
     let actions: PageActions
+    let model: SidebarModel
     @Binding var draggedID: PageID?
 
     private var accepts: Bool { draggedID != nil && draggedID != targetID }
 
-    func validateDrop(info: DropInfo) -> Bool { accepts }
+    func validateDrop(info: DropInfo) -> Bool { SidebarFileDrop.accepts(info) || accepts }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: accepts ? .move : .forbidden)
+        if SidebarFileDrop.accepts(info) {
+            return DropProposal(operation: SidebarDrop.canTakeNewSubpage(targetID, in: model.tree) ? .copy : .forbidden)
+        }
+        return DropProposal(operation: accepts ? .move : .forbidden)
     }
 
     func performDrop(info: DropInfo) -> Bool {
+        if SidebarFileDrop.accepts(info) {
+            guard SidebarDrop.canTakeNewSubpage(targetID, in: model.tree) else { return false }
+            SidebarFileDrop.importFiles(info, using: actions, under: targetID)
+            return true
+        }
         defer { draggedID = nil }
         guard let moving = draggedID else { return false }
         return actions.dropFavorite(moving, onto: targetID)
+    }
+}
+
+/// Markdown files dropped outside the page rows become top-level pages. A dragged page never lands here.
+struct SidebarFilesDropDelegate: DropDelegate {
+    let actions: PageActions
+
+    func validateDrop(info: DropInfo) -> Bool { SidebarFileDrop.accepts(info) }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .copy) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        guard SidebarFileDrop.accepts(info) else { return false }
+        SidebarFileDrop.importFiles(info, using: actions, under: nil)
+        return true
     }
 }
 

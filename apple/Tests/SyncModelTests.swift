@@ -548,12 +548,12 @@ private final class MemoryTokens: SyncTokenStoring, @unchecked Sendable {
     }
 
     func setToken(_ token: String, for vault: String) throws {
-        if failWrites { throw SyncKeychainError(status: -25293, action: "store") }
+        if failWrites { throw SyncKeychainError(status: -25293, action: .store) }
         lock.withLock { values[vault] = token }
     }
 
     func removeToken(for vault: String) throws {
-        if failRemoves { throw SyncKeychainError(status: -25293, action: "remove") }
+        if failRemoves { throw SyncKeychainError(status: -25293, action: .remove) }
         _ = lock.withLock { values.removeValue(forKey: vault) }
     }
 }

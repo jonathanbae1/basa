@@ -161,7 +161,7 @@ struct VaultAppearanceEditor: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Color").font(.caption).foregroundStyle(.secondary)
                 HStack(spacing: 6) {
-                    swatch(name: nil, fill: automaticColor, label: "Automatic (the vault's accent)")
+                    swatch(name: nil, fill: automaticColor, label: String(localized: "Automatic (the vault's accent)"))
                     ForEach(EditorSettings.accents, id: \.name) { accent in
                         swatch(name: accent.name, fill: dark ? accent.dark : accent.light, label: accent.name.capitalized)
                     }

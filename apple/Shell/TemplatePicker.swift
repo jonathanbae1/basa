@@ -28,6 +28,19 @@ enum StarterCategories {
             rank(a) != rank(b) ? rank(a) < rank(b) : a.localizedStandardCompare(b) == .orderedAscending
         }.map { ($0, named[$0] ?? []) }
     }
+
+    /// The heading of a category: the named categories are translated, any other is shown as the starter names it.
+    static func title(of category: String) -> String {
+        switch category {
+        case "Personal": String(localized: "Personal")
+        case "Work": String(localized: "Work")
+        case "School": String(localized: "School")
+        case "Creative": String(localized: "Creative")
+        case "Home": String(localized: "Home")
+        case fallback: String(localized: "Other")
+        default: category
+        }
+    }
 }
 
 /// The keys the picker answers, whatever the web view does with the keys it is given. Which key press is which is the
@@ -150,19 +163,20 @@ final class TemplatePickerModel {
         var groups: [Group] = []
         let index = templates.index
         if !index.pageTemplates.isEmpty {
-            groups.append(Group(id: "vault", title: "In this vault", entries: index.pageTemplates.map { entry($0, isDefault: false) }))
+            groups.append(Group(id: "vault", title: String(localized: "In this vault"), entries: index.pageTemplates.map { entry($0, isDefault: false) }))
         }
         if target == nil {
             for database in index.databases {
                 groups.append(Group(
-                    id: "database:" + database.id, title: "Rows of \(database.title.isEmpty ? "Untitled" : database.title)",
+                    id: "database:" + database.id,
+                    title: String(localized: "Rows of \(database.title.isEmpty ? String(localized: "Untitled") : database.title)"),
                     entries: database.templates.map { entry($0, isDefault: $0.id == database.defaultTemplate) }
                 ))
             }
         }
         for (category, starters) in StarterCategories.groups(templates.starters) {
-            groups.append(Group(id: "category:" + category, title: category, entries: starters.map { starter in
-                Entry(choice: .starter(starter.id), title: starter.title, icon: starter.icon, badge: starter.isDatabase ? "Database" : nil)
+            groups.append(Group(id: "category:" + category, title: StarterCategories.title(of: category), entries: starters.map { starter in
+                Entry(choice: .starter(starter.id), title: starter.title, icon: starter.icon, badge: starter.isDatabase ? String(localized: "Database") : nil)
             }))
         }
         return groups
@@ -176,16 +190,16 @@ final class TemplatePickerModel {
     var detail: Detail? {
         if let starter = templates.selectedStarter {
             return Detail(
-                title: starter.title, icon: starter.icon, kind: starter.isDatabase ? "Database with its views" : "Page",
+                title: starter.title, icon: starter.icon, kind: starter.isDatabase ? String(localized: "Database with its views") : String(localized: "Page"),
                 summary: starter.summary
             )
         }
         if let template = templates.selectedTemplate {
             let kind: String
             if let database = templates.index.database(of: template) {
-                kind = "Makes a row of \(database.title.isEmpty ? "Untitled" : database.title)"
+                kind = String(localized: "Makes a row of \(database.title.isEmpty ? String(localized: "Untitled") : database.title)")
             } else {
-                kind = template.isDatabase ? "Makes a database" : "Makes a page"
+                kind = template.isDatabase ? String(localized: "Makes a database") : String(localized: "Makes a page")
             }
             return Detail(title: template.displayTitle, icon: template.icon, kind: kind, summary: template.summary)
         }
@@ -195,7 +209,7 @@ final class TemplatePickerModel {
     private func entry(_ template: VaultTemplate, isDefault: Bool) -> Entry {
         Entry(
             choice: .vault(template.id), title: template.displayTitle, icon: template.icon,
-            badge: isDefault ? "Default" : (template.isDatabase ? "Database" : nil)
+            badge: isDefault ? String(localized: "Default") : (template.isDatabase ? String(localized: "Database") : nil)
         )
     }
 
@@ -297,7 +311,7 @@ final class TemplatePickerModel {
             await host.present(TemplatePreviewContent(store: store, root: id, vaultRoot: store.vaultRoot))
         case .starter(let name):
             guard let starter = templates.starters.first(where: { $0.id == name }) else {
-                failure = "The starter “\(name)” is not in the app."
+                failure = String(localized: "The starter “\(name)” is not in the app.")
                 return
             }
             do {

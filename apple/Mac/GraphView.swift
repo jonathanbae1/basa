@@ -132,7 +132,7 @@ struct GraphView: View {
         .overlay(alignment: .top) {
             VStack(alignment: .leading, spacing: 6) {
                 ScreenHeader(
-                    title: "Graph", systemImage: Route.graph.systemImage, count: model.snapshot.nodes.count, identifier: "graph"
+                    title: String(localized: "Graph"), systemImage: Route.graph.systemImage, count: model.snapshot.nodes.count, identifier: "graph"
                 ) { toolbar }
                 if let message = model.errorMessage {
                     Text(message)
@@ -185,10 +185,10 @@ struct GraphView: View {
                 .padding(.vertical, 3)
                 .background(Color.primary.opacity(0.06), in: Capsule())
             }
-            ScreenIconButton(title: "Find", systemImage: "magnifyingglass", identifier: "graph.find") {
+            ScreenIconButton(title: String(localized: "Find"), systemImage: "magnifyingglass", identifier: "graph.find") {
                 if finding { closeFind() } else { finding = true }
             }
-            ScreenIconButton(title: "Filter", systemImage: "line.3.horizontal.decrease", identifier: "graph.filter") {
+            ScreenIconButton(title: String(localized: "Filter"), systemImage: "line.3.horizontal.decrease", identifier: "graph.filter") {
                 showFilter.toggle()
             }
             .popover(isPresented: $showFilter, arrowEdge: .bottom) {
@@ -198,14 +198,14 @@ struct GraphView: View {
                     .padding(14)
                     .accessibilityIdentifier("graph.orphans")
             }
-            ScreenIconButton(title: "Zoom out", systemImage: "minus.magnifyingglass", identifier: "graph.zoomOut") {
+            ScreenIconButton(title: String(localized: "Zoom out"), systemImage: "minus.magnifyingglass", identifier: "graph.zoomOut") {
                 model.zoom(by: 0.8)
             }
-            ScreenIconButton(title: "Zoom in", systemImage: "plus.magnifyingglass", identifier: "graph.zoomIn") {
+            ScreenIconButton(title: String(localized: "Zoom in"), systemImage: "plus.magnifyingglass", identifier: "graph.zoomIn") {
                 model.zoom(by: 1.25)
             }
             ScreenIconButton(
-                title: "Fit to window", systemImage: "arrow.up.left.and.down.right.magnifyingglass", identifier: "graph.resetView"
+                title: String(localized: "Fit to window"), systemImage: "arrow.up.left.and.down.right.magnifyingglass", identifier: "graph.resetView"
             ) {
                 model.resetViewport()
             }
@@ -223,16 +223,16 @@ struct GraphView: View {
         let hasTags = nodes.contains { $0.kind == .tag }
         let hasChildren = model.snapshot.links.contains { $0.kind == .child }
         return HStack(spacing: 12) {
-            legendItem("Page") { Circle().fill(Self.palette[0]).frame(width: 8, height: 8) }
+            legendItem(String(localized: "Page")) { Circle().fill(Self.palette[0]).frame(width: 8, height: 8) }
             if hasTags {
-                legendItem("Tag") { Circle().fill(Self.tagColor).frame(width: 8, height: 8) }
+                legendItem(String(localized: "Tag")) { Circle().fill(Self.tagColor).frame(width: 8, height: 8) }
             }
             if model.navigation.lastPageID != nil {
-                legendItem("Current page") { Circle().strokeBorder(Color.primary, lineWidth: 2).frame(width: 9, height: 9) }
+                legendItem(String(localized: "Current page")) { Circle().strokeBorder(Color.primary, lineWidth: 2).frame(width: 9, height: 9) }
             }
-            legendItem("Link") { Rectangle().fill(Color.secondary.opacity(0.6)).frame(width: 14, height: 1) }
+            legendItem(String(localized: "Link")) { Rectangle().fill(Color.secondary.opacity(0.6)).frame(width: 14, height: 1) }
             if hasChildren {
-                legendItem("Parent and child") {
+                legendItem(String(localized: "Parent and child")) {
                     Path { path in
                         path.move(to: .zero)
                         path.addLine(to: CGPoint(x: 14, y: 0))

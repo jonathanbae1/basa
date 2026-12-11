@@ -161,7 +161,7 @@ private struct MovePageSheet: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     if MoveTargets.offersTopLevel(query: query) {
-                        MoveRow(icon: nil, systemImage: "tray.full", title: "Top level", detail: nil, indent: 0) {
+                        MoveRow(icon: nil, systemImage: "tray.full", title: String(localized: "Top level"), detail: nil, indent: 0) {
                             perform(parent: nil)
                         }
                         .accessibilityIdentifier("move.topLevel")

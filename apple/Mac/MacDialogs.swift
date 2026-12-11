@@ -13,7 +13,7 @@ final class MacDialogs: BridgeFeature {
         alert.window.setAccessibilityIdentifier("dialog.\(dialog.kind.rawValue)")
         let ok = alert.addButton(withTitle: dialog.confirmLabel)
         ok.setAccessibilityIdentifier("dialog.ok")
-        let cancel = alert.addButton(withTitle: "Cancel")
+        let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
         cancel.setAccessibilityIdentifier("dialog.cancel")
         cancel.keyEquivalent = "\u{1b}"
 

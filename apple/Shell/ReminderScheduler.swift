@@ -99,7 +99,7 @@ enum ReminderReconciler {
                 let identifier = identifier(vaultKey: vaultKey, reminderID: reminder.id)
                 wanted[identifier] = ReminderRequest(
                     identifier: identifier, vaultPath: vaultPath, pageID: reminder.pageID,
-                    title: title.isEmpty ? "Untitled" : title, body: "Reminder for \(reminder.date)", fire: reminder.at
+                    title: title.isEmpty ? String(localized: "Untitled") : title, body: String(localized: "Reminder for \(reminder.date)"), fire: reminder.at
                 )
             }
         }
@@ -197,7 +197,7 @@ final class ReminderScheduler {
     /// Set while the open vault has a reminder to schedule and notifications are off for Basa: the user sees why none fires.
     private(set) var notice: String?
 
-    static let deniedNotice = "Notifications are off for Basa, so reminders will not appear. Turn them on in System Settings > Notifications."
+    static let deniedNotice = String(localized: "Notifications are off for Basa, so reminders will not appear. Turn them on in System Settings > Notifications.")
 
     init(center: any NotificationCentering) { self.center = center }
 

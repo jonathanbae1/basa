@@ -39,9 +39,9 @@ enum TaskGrouping: String, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .page: "Page"
-        case .tag: "Tag"
-        case .due: "Due date"
+        case .page: String(localized: "Page")
+        case .tag: String(localized: "Tag")
+        case .due: String(localized: "Due date")
         }
     }
 }
@@ -118,12 +118,12 @@ enum TaskDueSpan: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .overdue: "Overdue"
-        case .today: "Today"
-        case .tomorrow: "Tomorrow"
-        case .thisWeek: "This week"
-        case .later: "Later"
-        case .none: "No date"
+        case .overdue: String(localized: "Overdue")
+        case .today: String(localized: "Today")
+        case .tomorrow: String(localized: "Tomorrow")
+        case .thisWeek: String(localized: "This week")
+        case .later: String(localized: "Later")
+        case .none: String(localized: "No date")
         }
     }
 
@@ -243,8 +243,10 @@ final class TasksModel {
         pending[id] = checked
         items[row].checked = checked
         clearTimer(id)
-        if (checked && filter != .all && filter != .done) || (!checked && filter == .done) { keptByFilter.insert(id) }
-        if checked {
+        // A task the new state takes out of the current filter stays listed while its change plays, then leaves.
+        let leavesFilter = (checked && filter != .all && filter != .done) || (!checked && filter == .done)
+        if leavesFilter { keptByFilter.insert(id) }
+        if checked || leavesFilter {
             settling.insert(id)
             timers[id] = Task { [weak self, settleDelay] in
                 do { try await Task.sleep(for: settleDelay) }
@@ -297,7 +299,7 @@ final class TasksModel {
                             pageTags: task.pageTags)
         case .tag:
             if let first = task.ownTags.first { return GroupKey(id: "tag:" + first.lowercased(), title: "#" + first) }
-            if task.pageTags.isEmpty { return GroupKey(id: "tag:", title: "No tag", rank: 1) }
+            if task.pageTags.isEmpty { return GroupKey(id: "tag:", title: String(localized: "No tag"), rank: 1) }
             return GroupKey(id: "tag:" + task.pageTags.map { $0.lowercased() }.joined(separator: " "),
                             title: task.pageTags.map { "#" + $0 }.joined(separator: " "))
         case .due:
@@ -419,7 +421,7 @@ struct TasksView: View {
         let groups = model.groups
         let layout = TaskMetaLayout.forTasks(groups.flatMap(\.tasks))
         ScreenPage(
-            title: "Tasks", systemImage: Route.tasks.systemImage, count: model.isLoaded ? model.openCount : nil,
+            title: String(localized: "Tasks"), systemImage: Route.tasks.systemImage, count: model.isLoaded ? model.openCount : nil,
             identifier: "tasks", isLoaded: model.isLoaded || model.errorMessage != nil
         ) {
         } content: {
@@ -432,7 +434,7 @@ struct TasksView: View {
             }
             if model.isLoaded {
                 if groups.isEmpty {
-                    CollectionEmptyState(systemImage: "checklist", message: "No tasks match these filters.")
+                    CollectionEmptyState(systemImage: "checklist", message: String(localized: "No tasks match these filters."))
                 }
                 ForEach(groups) { group in
                     groupSection(group, layout: layout)
@@ -447,7 +449,7 @@ struct TasksView: View {
 
     /// "Show": which tasks by status, with "Group" and "Pages" at the other end of the row (below it on a phone).
     @ViewBuilder private var showRow: some View {
-        let show = controlRow("Show") { statusButtons }
+        let show = controlRow(String(localized: "Show")) { statusButtons }
         let options = HStack(spacing: 6) { groupMenu; pagesButton }
         if PlatformMetrics.isTouch {
             VStack(alignment: .leading, spacing: 8) { show; options }
@@ -458,14 +460,14 @@ struct TasksView: View {
 
     /// "Tag": the tags written on the tasks; "Any tag" shows the tasks whatever their tags.
     private var tagRow: some View {
-        controlRow("Tag") {
+        controlRow(String(localized: "Tag")) {
             ScrollView(.horizontal) {
                 HStack(spacing: 5) {
-                    chip("Any tag · \(model.listedCount)", active: model.selectedTag == nil,
-                         help: "Show the tasks whatever their tags") { model.selectedTag = nil }
+                    chip(String(localized: "Any tag · \(model.listedCount)"), active: model.selectedTag == nil,
+                         help: String(localized: "Show the tasks whatever their tags")) { model.selectedTag = nil }
                     ForEach(model.tagCounts) { item in
                         chip("#\(item.tag) · \(item.count)", active: model.selectedTag?.lowercased() == item.tag.lowercased(),
-                             help: "Show only the tasks tagged #\(item.tag)") {
+                             help: String(localized: "Show only the tasks tagged #\(item.tag)")) {
                             model.selectedTag = item.tag
                         }
                     }
@@ -512,7 +514,7 @@ struct TasksView: View {
             }
             .pickerStyle(.inline)
         } label: {
-            optionLabel("Group: \(model.grouping.title)", systemImage: "rectangle.3.group", chevron: true)
+            optionLabel(String(localized: "Group: \(model.grouping.title)"), systemImage: "rectangle.3.group", chevron: true)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -525,7 +527,7 @@ struct TasksView: View {
 
     private var pagesButton: some View {
         Button { showsPages = true } label: {
-            optionLabel(hiddenPages == 0 ? "Pages" : "Pages · \(hiddenPages) hidden", systemImage: "eye", chevron: false)
+            optionLabel(hiddenPages == 0 ? String(localized: "Pages") : String(localized: "Pages · \(hiddenPages) hidden"), systemImage: "eye", chevron: false)
         }
         .buttonStyle(.plain)
         .ringButton(cornerRadius: CardRadius.control)
@@ -707,10 +709,41 @@ private struct TaskPagesSheet: View {
 }
 
 enum TaskMotion {
-    static let collapse: Animation = .easeInOut(duration: 0.18)
+    static let collapse: Animation = .easeInOut(duration: 0.25)
 
+    /// How a row or a group enters and leaves the list: it fades while the gap it leaves closes, so the rows below
+    /// slide up with it instead of jumping when it is gone.
     static func leaving(reduceMotion: Bool) -> AnyTransition {
-        reduceMotion ? .identity : .opacity.combined(with: .offset(y: -5))
+        reduceMotion ? .identity : AnyTransition(Settle())
+    }
+
+    private struct Settle: Transition {
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            Collapse(progress: phase.isIdentity ? 1 : 0) {
+                content.opacity(phase.isIdentity ? 1 : 0)
+            }
+            .clipped()
+        }
+    }
+
+    /// Lays its one child out at its own height scaled by `progress` (1: whole, 0: none), top-aligned.
+    private struct Collapse: Layout {
+        var progress: Double
+
+        var animatableData: Double {
+            get { progress }
+            set { progress = newValue }
+        }
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let size = subviews.first?.sizeThatFits(proposal) ?? .zero
+            return CGSize(width: size.width, height: size.height * progress)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, anchor: .topLeading,
+                                  proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
     }
 }
 
@@ -777,6 +810,7 @@ struct TaskRow: View {
             }
         }
         .padding(.vertical, Self.verticalPadding)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.26), value: task.checked)
     }
 
     private var taskText: some View {
@@ -859,6 +893,9 @@ struct TaskRow: View {
             }
         }
         .frame(width: 16, height: 16)
+        // An unchecked box is a stroke over a clear fill, and a button style hit-tests only what its label draws, so
+        // without a shape the centre of an empty box would pass the click through.
+        .contentShape(Rectangle())
         .scaleEffect(task.checked ? 1 : 0.92)
         .animation(reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.45), value: task.checked)
     }
@@ -868,9 +905,9 @@ struct TaskRow: View {
     ) -> (text: String, overdue: Bool, today: Bool)? {
         guard let key, let date = DailyNotes.date(of: key, calendar: calendar) else { return nil }
         let today = calendar.startOfDay(for: now)
-        if date == today { return ("Today", false, true) }
+        if date == today { return (String(localized: "Today"), false, true) }
         if date == calendar.date(byAdding: .day, value: 1, to: today).map(calendar.startOfDay(for:)) {
-            return ("Tomorrow", false, false)
+            return (String(localized: "Tomorrow"), false, false)
         }
         let formatter = DateFormatter()
         formatter.calendar = calendar

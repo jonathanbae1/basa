@@ -3,6 +3,7 @@ import type { PageMeta } from '../../core/model';
 import { getHost } from '../../host/EditorHost';
 import { toast } from '../../host/ui';
 import { run } from '../../host/workspace';
+import { t } from '../i18n';
 import { Popover } from './Popover';
 
 const GRADIENTS = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -26,25 +27,25 @@ export function CoverPicker({ page, anchor, onClose }: { page: PageMeta; anchor:
   };
 
   return (
-    <Popover anchor={anchor} onClose={onClose} label="Choose cover" className="cover-picker">
+    <Popover anchor={anchor} onClose={onClose} label={t('cover.choose')} className="cover-picker">
       <div className="cover-grid">
         {GRADIENTS.map((n) => (
           <button
             key={n}
             type="button"
             className={page.cover === `gradient-${n}` ? `cover-choice cover-gradient-${n} is-active` : `cover-choice cover-gradient-${n}`}
-            aria-label={`Gradient ${n}`}
+            aria-label={t('cover.gradient', { n })}
             onClick={() => choose(`gradient-${n}`)}
           />
         ))}
       </div>
       <div className="popover-actions">
         <button type="button" className="button small" onClick={() => void useImage()}>
-          Use an image
+          {t('cover.useImage')}
         </button>
         {page.cover ? (
           <button type="button" className="button small" onClick={() => choose(null)}>
-            Remove
+            {t('cover.remove')}
           </button>
         ) : null}
       </div>
@@ -69,10 +70,10 @@ export function CoverBanner({ page, editable }: { page: PageMeta; editable: bool
       {editable && (
         <div className="page-cover-actions">
           <button ref={change} type="button" className="button small" onClick={() => setPicking(true)}>
-            Change
+            {t('cover.change')}
           </button>
           <button type="button" className="button small" onClick={() => setCover(page, null)}>
-            Remove
+            {t('cover.remove')}
           </button>
           {picking && change.current && <CoverPicker page={page} anchor={change.current} onClose={() => setPicking(false)} />}
         </div>

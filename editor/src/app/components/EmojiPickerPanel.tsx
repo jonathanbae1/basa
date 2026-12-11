@@ -1,5 +1,6 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { t } from '../i18n';
 import { Emoji } from './Emoji';
 import { CATEGORIES, listFor, loadEmoji, readRecent, rememberEmoji } from './EmojiPicker';
 import type { EmojiEntry } from './EmojiPicker';
@@ -91,12 +92,12 @@ export default function EmojiPickerPanel({
     >
       <BaseCombobox.Portal>
         <BaseCombobox.Positioner className="combobox-layer" anchor={anchor} positionMethod="fixed" side="bottom" align="start" sideOffset={DISTANCE} collisionPadding={margin}>
-          <BaseCombobox.Popup className="popover panel-popover emoji-picker" aria-label="Choose icon" initialFocus finalFocus={false}>
+          <BaseCombobox.Popup className="popover panel-popover emoji-picker" aria-label={t('emoji.chooseIcon')} initialFocus finalFocus={false}>
             <div className="emoji-top">
               <BaseCombobox.Input
                 className="text-input"
-                aria-label="Search emoji"
-                placeholder="Search emoji"
+                aria-label={t('emoji.search')}
+                placeholder={t('emoji.search')}
                 onKeyDown={(event) => {
                   const first = shown?.[0];
                   if (event.key !== 'Enter' || highlighted.current !== undefined) return;
@@ -119,7 +120,7 @@ export default function EmojiPickerPanel({
               )}
             </div>
             {!searching && (
-              <div className="emoji-groups" role="tablist" aria-label="Emoji categories">
+              <div className="emoji-groups" role="tablist" aria-label={t('emoji.categories')}>
                 <button type="button" role="tab" aria-selected={category === null} className={category === null ? 'is-active' : ''} onClick={() => setCategory(null)}>
                   All
                 </button>
@@ -140,7 +141,7 @@ export default function EmojiPickerPanel({
             )}
             {!searching && category === null && remembered.length > 0 && (
               <>
-                <p className="emoji-section">Recent</p>
+                <p className="emoji-section">{t('emoji.recent')}</p>
                 <div className="emoji-grid">
                   {remembered.map((icon) => (
                     <button key={icon} type="button" className="emoji-choice" aria-label={icon} onClick={() => choose(icon)}>
@@ -151,11 +152,11 @@ export default function EmojiPickerPanel({
               </>
             )}
             {shown === null ? (
-              <div className="emoji-all" aria-label="Emoji">
-                <p className="muted">Loading…</p>
+              <div className="emoji-all" aria-label={t('emoji.emoji')}>
+                <p className="muted">{t('emoji.loading')}</p>
               </div>
             ) : (
-              <BaseCombobox.List className="emoji-all" aria-label="Emoji">
+              <BaseCombobox.List className="emoji-all" aria-label={t('emoji.emoji')}>
                 {(group: { value: string; items: EmojiEntry[] }) => (
                   <BaseCombobox.Group key={group.value} items={group.items}>
                     {rowsOf(group.items).map((row) => (

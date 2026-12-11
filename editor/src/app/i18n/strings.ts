@@ -22,6 +22,12 @@ export const en = {
   'daily.tomorrow': 'Tomorrow',
   'daily.yesterday': 'Yesterday',
 
+  'cover.choose': 'Choose cover',
+  'cover.gradient': 'Gradient {n}',
+  'cover.useImage': 'Use an image',
+  'cover.remove': 'Remove',
+  'cover.change': 'Change',
+
   'database.addAFilter': 'Add a filter',
   'database.addASort': 'Add a sort',
   'database.addAView': 'Add a view',
@@ -446,8 +452,17 @@ export const en = {
   'editor.videoFrom': 'A video from {host}',
   'editor.warning': 'Warning',
   'editor.youtubeUrl': 'YouTube URL',
+  'editor.editSource': 'Edit source',
+  'editor.openInBrowser': 'Open in browser',
 
   'emoji.emoji': 'Emoji',
+  'emoji.chooseIcon': 'Choose icon',
+  'emoji.search': 'Search emoji',
+  'emoji.categories': 'Emoji categories',
+  'emoji.recent': 'Recent',
+  'emoji.loading': 'Loading…',
+
+  'linkedFrom.title': 'Linked from',
 
   'page.addAProperty': 'Add a property',
   'page.newPropertyNameAria': 'New property name',
@@ -455,6 +470,9 @@ export const en = {
   'page.propertyNamePlaceholder': 'Property name',
   'page.titleAria': 'Page title',
   'page.untitled': 'Untitled',
+  'page.addIcon': 'Add icon',
+  'page.addCover': 'Add cover',
+  'page.addPropertyShort': 'Add property',
 
   'pageMenu.duplicate': 'Duplicate',
 

@@ -25,7 +25,7 @@ struct BacklinksView: View {
                 note(message, color: .red)
                     .accessibilityIdentifier("backlinks.error")
             } else if model.pageID != nil, model.backlinks.isEmpty, !model.isLoading {
-                note("No backlinks", color: .secondary)
+                note(String(localized: "No backlinks"), color: .secondary)
                     .accessibilityIdentifier("backlinks.empty")
             } else if !model.backlinks.isEmpty {
                 list

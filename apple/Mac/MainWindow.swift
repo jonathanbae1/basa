@@ -117,7 +117,7 @@ private struct VaultSplitView: View {
     /// The window's title: the page's title, with the draft being typed in its editor, or the name of the route.
     private var windowTitle: String {
         switch state.navigation.route {
-        case .home, .graph, .tasks, .tags, .tag, .trash, .calendar, .inbox, .templates, .htmlFile: state.navigation.route.title ?? "Basa"
+        case .home, .graph, .tasks, .tags, .tag, .trash, .calendar, .inbox, .templates, .files, .htmlFile: state.navigation.route.title ?? "Basa"
         case .page(let id): models.sidebar.displayTitle(of: id).flatMap { $0.isEmpty ? nil : $0 } ?? "Basa"
         }
     }
@@ -193,6 +193,7 @@ private struct VaultSplitView: View {
                 case .calendar: CalendarView(state: state, models: models).zIndex(2)
                 case .inbox: InboxView(state: state, models: models).zIndex(2)
                 case .templates: TemplatesView(state: state, models: models).zIndex(2)
+                case .files: FilesView(models: models).zIndex(2)
                 case .htmlFile(let path):
                     // a new view for each file: the web view belongs to one file
                     HtmlFileView(path: path, vaultRoot: models.store.vaultRoot).id(path).zIndex(2)
@@ -297,52 +298,53 @@ private struct VaultSplitView: View {
         let navigation = state.navigation
         func goTo(_ id: String, _ name: String, _ systemImage: String, _ shortcut: AppShortcut? = nil, listedByDefault: Bool = false,
                   run: @escaping () -> Void) -> PaletteCommand {
-            PaletteCommand(id: id, title: "Go to " + name, systemImage: systemImage, shortcut: shortcut?.display, goTo: true,
+            PaletteCommand(id: id, title: String(localized: "Go to \(name)"), systemImage: systemImage, shortcut: shortcut?.display, goTo: true,
                            listedByDefault: listedByDefault, run: run)
         }
         var commands = [
-            PaletteCommand(id: "newPage", title: "New Page", systemImage: "square.and.pencil", shortcut: AppShortcut.newPage.display) {
+            PaletteCommand(id: "newPage", title: String(localized: "New Page"), systemImage: "square.and.pencil", shortcut: AppShortcut.newPage.display) {
                 state.createPage()
             },
-            PaletteCommand(id: "newTab", title: "New Tab", systemImage: "plus.square.on.square", shortcut: AppShortcut.newTab.display) {
+            PaletteCommand(id: "newTab", title: String(localized: "New Tab"), systemImage: "plus.square.on.square", shortcut: AppShortcut.newTab.display) {
                 tabs.newTab()
             },
-            PaletteCommand(id: "closeTab", title: "Close Tab", systemImage: "xmark.square", shortcut: AppShortcut.closeTab.display) {
+            PaletteCommand(id: "closeTab", title: String(localized: "Close Tab"), systemImage: "xmark.square", shortcut: AppShortcut.closeTab.display) {
                 Task { await tabs.closeSelected() }
             },
-            goTo("home", "Home", Route.home.systemImage, .home) { navigation.show(.home) },
-            goTo("today", "Today's Note", AppState.NewItem.today.systemImage, .today, listedByDefault: true) { state.openToday() },
-            goTo("tasks", "Tasks", Route.tasks.systemImage, .tasks) { navigation.show(.tasks) },
-            goTo("inbox", "Inbox", Route.inbox.systemImage, .inbox) { navigation.show(.inbox) },
-            goTo("calendar", "Calendar", Route.calendar.systemImage, .calendar) { navigation.show(.calendar) },
-            goTo("graph", "Graph", Route.graph.systemImage, .graph, listedByDefault: true) { navigation.show(.graph) },
-            goTo("tags", "Tags", Route.tags.systemImage, listedByDefault: true) { navigation.show(.tags) },
-            goTo("templates", "Templates", Route.templates.systemImage, listedByDefault: true) { navigation.show(.templates) },
-            goTo("trash", "Trash", Route.trash.systemImage, listedByDefault: true) { navigation.show(.trash) },
+            goTo("home", String(localized: "Home"), Route.home.systemImage, .home) { navigation.show(.home) },
+            goTo("today", String(localized: "Today's Note"), AppState.NewItem.today.systemImage, .today, listedByDefault: true) { state.openToday() },
+            goTo("tasks", String(localized: "Tasks"), Route.tasks.systemImage, .tasks) { navigation.show(.tasks) },
+            goTo("inbox", String(localized: "Inbox"), Route.inbox.systemImage, .inbox) { navigation.show(.inbox) },
+            goTo("calendar", String(localized: "Calendar"), Route.calendar.systemImage, .calendar) { navigation.show(.calendar) },
+            goTo("graph", String(localized: "Graph"), Route.graph.systemImage, .graph, listedByDefault: true) { navigation.show(.graph) },
+            goTo("tags", String(localized: "Tags"), Route.tags.systemImage, listedByDefault: true) { navigation.show(.tags) },
+            goTo("templates", String(localized: "Templates"), Route.templates.systemImage, listedByDefault: true) { navigation.show(.templates) },
+            goTo("files", String(localized: "Files"), Route.files.systemImage, listedByDefault: true) { navigation.show(.files) },
+            goTo("trash", String(localized: "Trash"), Route.trash.systemImage, listedByDefault: true) { navigation.show(.trash) },
         ]
         commands += TemplatePaletteCommands.make(state: state)
         if tabs.canReopen {
-            commands.append(PaletteCommand(id: "reopenTab", title: "Reopen Closed Tab", systemImage: "arrow.uturn.backward",
+            commands.append(PaletteCommand(id: "reopenTab", title: String(localized: "Reopen Closed Tab"), systemImage: "arrow.uturn.backward",
                                            shortcut: AppShortcut.reopenClosedTab.display) { tabs.reopenClosed() })
         }
         if navigation.canGoBack {
-            commands.append(PaletteCommand(id: "back", title: "Back", systemImage: "chevron.left", shortcut: AppShortcut.back.display) { navigation.goBack() })
+            commands.append(PaletteCommand(id: "back", title: String(localized: "Back"), systemImage: "chevron.left", shortcut: AppShortcut.back.display) { navigation.goBack() })
         }
         if navigation.canGoForward {
-            commands.append(PaletteCommand(id: "forward", title: "Forward", systemImage: "chevron.right", shortcut: AppShortcut.forward.display) {
+            commands.append(PaletteCommand(id: "forward", title: String(localized: "Forward"), systemImage: "chevron.right", shortcut: AppShortcut.forward.display) {
                 navigation.goForward()
             })
         }
         if navigation.selectedID != nil {
-            commands.append(PaletteCommand(id: "backlinks", title: "Show Backlinks", systemImage: "link", shortcut: nil) {
+            commands.append(PaletteCommand(id: "backlinks", title: String(localized: "Show Backlinks"), systemImage: "link", shortcut: nil) {
                 state.backlinksOpen = true
             })
         }
-        commands.append(PaletteCommand(id: "settings", title: "Settings", systemImage: "gearshape", shortcut: "⌘,") { openSettings() })
-        commands.append(PaletteCommand(id: "newVault", title: "New Vault…", systemImage: "folder.badge.plus", shortcut: nil) {
+        commands.append(PaletteCommand(id: "settings", title: String(localized: "Settings"), systemImage: "gearshape", shortcut: "⌘,") { openSettings() })
+        commands.append(PaletteCommand(id: "newVault", title: String(localized: "New Vault…"), systemImage: "folder.badge.plus", shortcut: nil) {
             Task { await state.newVault() }
         })
-        commands.append(PaletteCommand(id: "openVault", title: "Open Vault…", systemImage: "folder", shortcut: AppShortcut.openVault.display) {
+        commands.append(PaletteCommand(id: "openVault", title: String(localized: "Open Vault…"), systemImage: "folder", shortcut: AppShortcut.openVault.display) {
             Task { await state.switchVault(to: nil) }
         })
         return commands

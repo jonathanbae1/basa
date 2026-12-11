@@ -51,7 +51,7 @@ struct SettingsRows: View {
     @ViewBuilder private func row(_ entry: SettingsEntry) -> some View {
         switch entry.id {
         case "general.launchRoute":
-            SettingsRow("Open with", detail: entry.detail) {
+            SettingsRow(String(localized: "Open with"), detail: entry.detail) {
                 Picker("Open with", selection: $launchRoute) {
                     Text("Home").tag(LaunchRoute.home.rawValue)
                     Text("Last tabs").tag(LaunchRoute.lastTabs.rawValue)
@@ -65,14 +65,14 @@ struct SettingsRows: View {
 
         case "editor.font":
             let serif = vault.text("font") == "serif"
-            SettingsRow("Font", detail: serif ? "Libron for English, RIDI Batang for Korean." : entry.detail,
+            SettingsRow(String(localized: "Font"), detail: serif ? String(localized: "Libron for English, RIDI Batang for Korean.") : entry.detail,
                         detailIdentifier: serif ? "settings.font.serifNote" : nil) {
-                popup("Font", key: "font", identifier: "settings.font", options: [("Sans", "sans"), ("Serif", "serif"), ("Mono", "mono")])
+                popup(String(localized: "Font"), key: "font", identifier: "settings.font", options: [(String(localized: "Sans"), "sans"), (String(localized: "Serif"), "serif"), (String(localized: "Mono"), "mono")])
             }
         case "editor.width":
-            SettingsRow("Page width", detail: entry.detail) {
-                popup("Page width", key: "width", identifier: "settings.width",
-                      options: [("Comfortable", "comfortable"), ("Wide", "wide"), ("Full", "full")])
+            SettingsRow(String(localized: "Page width"), detail: entry.detail) {
+                popup(String(localized: "Page width"), key: "width", identifier: "settings.width",
+                      options: [(String(localized: "Comfortable"), "comfortable"), (String(localized: "Wide"), "wide"), (String(localized: "Full"), "full")])
             }
         case "editor.colorful":
             SettingsRow(entry.label, detail: entry.detail) { toggle(entry.label, key: "colorful", identifier: "settings.colorful") }
@@ -84,13 +84,17 @@ struct SettingsRows: View {
         case "appearance.colorTheme": colorThemeRow(entry)
         case "appearance.theme":
             let chosen = chosenTheme
-            SettingsRow("Appearance", detail: chosen.map { "\($0.name) is a \($0.appearance.rawValue) theme and sets this." } ?? entry.detail) {
-                popup("Appearance", key: "theme", identifier: "settings.theme", options: [("System", "system"), ("Light", "light"), ("Dark", "dark")])
+            SettingsRow(String(localized: "Appearance"), detail: chosen.map {
+                $0.appearance == .dark
+                    ? String(localized: "\($0.name) is a dark theme and sets this.")
+                    : String(localized: "\($0.name) is a light theme and sets this.")
+            } ?? entry.detail) {
+                popup(String(localized: "Appearance"), key: "theme", identifier: "settings.theme", options: [(String(localized: "System"), "system"), (String(localized: "Light"), "light"), (String(localized: "Dark"), "dark")])
                     .disabled(chosen != nil)
             }
         case "appearance.accent":
             let chosen = chosenTheme
-            SettingsRow("Accent color", detail: chosen.map { "\($0.name) sets the accent." } ?? entry.detail) {
+            SettingsRow(String(localized: "Accent color"), detail: chosen.map { String(localized: "\($0.name) sets the accent.") } ?? entry.detail) {
                 if let chosen {
                     // the theme's own accent, the one color there is while a theme is chosen
                     Circle()
@@ -107,7 +111,7 @@ struct SettingsRows: View {
             }
         case "appearance.importTheme": importThemeRow(entry)
         case "appearance.density":
-            SettingsRow("Sidebar density", detail: entry.detail) {
+            SettingsRow(String(localized: "Sidebar density"), detail: entry.detail) {
                 Picker("Sidebar density", selection: $density) {
                     Text("Compact").tag(SidebarDensity.compact.rawValue)
                     Text("Comfortable").tag(SidebarDensity.comfortable.rawValue)
@@ -126,9 +130,9 @@ struct SettingsRows: View {
             }
 
         case "files.vault":
-            SettingsRow("Vault folder", detail: entry.detail) {
+            SettingsRow(String(localized: "Vault folder"), detail: entry.detail) {
                 HStack(spacing: 10) {
-                    SettingsValue(vaultRoot?.path ?? "No vault is open.")
+                    SettingsValue(vaultRoot?.path ?? String(localized: "No vault is open."))
                         .frame(maxWidth: 240, alignment: .trailing)
                     Button("Reveal in Finder") {
                         if let vaultRoot { NSWorkspace.shared.activateFileViewerSelecting([vaultRoot]) }
@@ -138,14 +142,14 @@ struct SettingsRows: View {
                 }
             }
         case "files.attachments":
-            SettingsRow("Attachments", detail: entry.detail) { SettingsValue("attachments/", monospaced: true) }
+            SettingsRow(String(localized: "Attachments"), detail: entry.detail) { SettingsValue("attachments/", monospaced: true) }
         case "files.trash":
-            SettingsRow("Trash", detail: entry.detail) { SettingsValue(".trash/", monospaced: true) }
+            SettingsRow(String(localized: "Trash"), detail: entry.detail) { SettingsValue(".trash/", monospaced: true) }
         case "files.links":
-            SettingsRow("Links", detail: entry.detail) { EmptyView() }
+            SettingsRow(String(localized: "Links"), detail: entry.detail) { EmptyView() }
 
         case "templates.page":
-            SettingsRow("Templates page", detail: entry.detail) {
+            SettingsRow(String(localized: "Templates page"), detail: entry.detail) {
                 Button("Open") {
                     state.navigation.show(.templates)
                     MainWindowReference.window?.makeKeyAndOrderFront(nil)
@@ -169,11 +173,11 @@ struct SettingsRows: View {
             }
 
         case "about.version":
-            SettingsRow("Version", detail: entry.detail) { SettingsValue(Self.version) }
+            SettingsRow(String(localized: "Version"), detail: entry.detail) { SettingsValue(Self.version) }
         case "about.license":
-            SettingsRow("License", detail: entry.detail) { SettingsValue("Apache-2.0") }
+            SettingsRow(String(localized: "License"), detail: entry.detail) { SettingsValue("Apache-2.0") }
         case "about.notice":
-            SettingsRow("Notices", detail: entry.detail) {
+            SettingsRow(String(localized: "Notices"), detail: entry.detail) {
                 if let url = Self.noticeURL {
                     Link("NOTICE", destination: url)
                         .accessibilityIdentifier("settings.about.notice")
@@ -223,7 +227,7 @@ struct SettingsRows: View {
         _ = themesRevision
         var sections: [(title: String, themes: [Theme])] = []
         for theme in ThemeLibrary.bundled {
-            let title = theme.origin?.name ?? "Other"
+            let title = theme.origin?.name ?? String(localized: "Other")
             if let index = sections.firstIndex(where: { $0.title == title }) {
                 sections[index].themes.append(theme)
             } else {
@@ -231,12 +235,12 @@ struct SettingsRows: View {
             }
         }
         let imported = ThemeLibrary.imported()
-        return imported.isEmpty ? sections : sections + [("Imported", imported)]
+        return imported.isEmpty ? sections : sections + [(String(localized: "Imported"), imported)]
     }
 
     private func colorThemeRow(_ entry: SettingsEntry) -> some View {
         let chosen = chosenTheme
-        return SettingsRow(entry.label, detail: chosen.flatMap { $0.origin.map { "\($0.name), \($0.license). Colors by their authors; see NOTICE." } } ?? entry.detail) {
+        return SettingsRow(entry.label, detail: chosen.flatMap { $0.origin.map { String(localized: "\($0.name), \($0.license). Colors by their authors; see NOTICE.") } } ?? entry.detail) {
             Picker(entry.label, selection: Binding(
                 get: { chosen?.id ?? "" },
                 set: { ThemeLibrary.choose($0.isEmpty ? nil : $0, vaultRoot: vaultRoot) }
@@ -264,7 +268,7 @@ struct SettingsRows: View {
                     Button("Remove \(removable.name)") {
                         ThemeLibrary.removeImported(id: removable.id)
                         ThemeLibrary.choose(nil, vaultRoot: vaultRoot)
-                        themeNote = ThemeNote(text: "Removed \(removable.name).", isError: false)
+                        themeNote = ThemeNote(text: String(localized: "Removed \(removable.name)."), isError: false)
                     }
                     .accessibilityIdentifier("settings.theme.remove")
                 }
@@ -287,22 +291,22 @@ struct SettingsRows: View {
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.title = "Import a Theme"
-        panel.message = "Choose a theme file. Its format is described in docs/themes.md."
-        panel.prompt = "Import"
+        panel.title = String(localized: "Import a Theme")
+        panel.message = String(localized: "Choose a theme file. Its format is described in docs/themes.md.")
+        panel.prompt = String(localized: "Import")
         Task { @MainActor in
             guard await panel.begin() == .OK, let url = panel.url else { return }
             do {
                 let imported = try ThemeLibrary.importTheme(from: url)
                 ThemeLibrary.choose(imported.theme.id, vaultRoot: vaultRoot)
                 if imported.contrastProblems.isEmpty {
-                    themeNote = ThemeNote(text: "Imported \(imported.theme.name).", isError: false)
+                    themeNote = ThemeNote(text: String(localized: "Imported \(imported.theme.name)."), isError: false)
                 } else {
-                    themeNote = ThemeNote(text: "Imported \(imported.theme.name). Some text is below the 4.5:1 contrast the bundled themes keep: "
+                    themeNote = ThemeNote(text: String(localized: "Imported \(imported.theme.name). Some text is below the 4.5:1 contrast the bundled themes keep: ")
                                           + imported.contrastProblems.prefix(2).joined(separator: " "), isError: false)
                 }
             } catch {
-                themeNote = ThemeNote(text: "Could not import the theme: \(error.localizedDescription)", isError: true)
+                themeNote = ThemeNote(text: String(localized: "Could not import the theme: \(error.localizedDescription)"), isError: true)
             }
         }
     }
@@ -341,14 +345,14 @@ struct SettingsRows: View {
 
     private static func status(_ authorization: ReminderAuthorization) -> String {
         switch authorization {
-        case .allowed: "Reminders appear as notifications, also when Basa is closed. They are kept on this Mac and do not sync."
-        case .denied: "Notifications are off for Basa, so no reminder is scheduled. Turn them on in System Settings."
-        case .notDetermined: "Basa asks to send notifications when you set your first reminder."
+        case .allowed: String(localized: "Reminders appear as notifications, also when Basa is closed. They are kept on this Mac and do not sync.")
+        case .denied: String(localized: "Notifications are off for Basa, so no reminder is scheduled. Turn them on in System Settings.")
+        case .notDetermined: String(localized: "Basa asks to send notifications when you set your first reminder.")
         }
     }
 
     private func repeating(_ entry: SettingsEntry) -> some View {
-        SettingsRow(entry.label, detail: store == nil ? "Open a vault to choose which device makes its repeating pages." : entry.detail) {
+        SettingsRow(entry.label, detail: store == nil ? String(localized: "Open a vault to choose which device makes its repeating pages.") : entry.detail) {
             Toggle(entry.label, isOn: Binding(
                 get: { repeats },
                 set: { on in
@@ -356,7 +360,7 @@ struct SettingsRows: View {
                     Task {
                         let done = await RepeatSettings.setScheduler(on, mirror: { try await store.mirrorJSON() }, execute: { await store.execute(json: $0) })
                         repeats = await RepeatSettings.isScheduler(mirror: { try await store.mirrorJSON() })
-                        repeatProblem = done ? nil : "This vault has no Templates page yet: make a template first."
+                        repeatProblem = done ? nil : String(localized: "This vault has no Templates page yet: make a template first.")
                         if on && done { state.runRepeatingNow() }
                     }
                 }
@@ -390,15 +394,15 @@ struct SettingsRows: View {
                 }
             }
         case .granted:
-            SettingsRow(entry.label, detail: entry.detail) { SettingsValue("Allowed") }
+            SettingsRow(entry.label, detail: entry.detail) { SettingsValue(String(localized: "Allowed")) }
         }
     }
 
     private static func accessReason(_ access: CalendarAccess) -> String {
         switch access {
-        case .denied: "Calendar access is denied. Allow full access in System Settings."
-        case .restricted: "Calendar access is restricted on this Mac."
-        case .writeOnly: "Basa needs full calendar access to show events."
+        case .denied: String(localized: "Calendar access is denied. Allow full access in System Settings.")
+        case .restricted: String(localized: "Calendar access is restricted on this Mac.")
+        case .writeOnly: String(localized: "Basa needs full calendar access to show events.")
         case .notDetermined, .granted: ""
         }
     }
@@ -447,17 +451,17 @@ struct SettingsRows: View {
     @ViewBuilder private var writers: some View {
         switch grants {
         case .success(let found) where found.writers.isEmpty:
-            SettingsRow("No writer is listed", detail: "An agent with no entry may not change a database's schema. Add one by editing writers.json.") {
-                SettingsValue("Not granted")
+            SettingsRow(String(localized: "No writer is listed"), detail: String(localized: "An agent with no entry may not change a database's schema. Add one by editing writers.json.")) {
+                SettingsValue(String(localized: "Not granted"))
             }
         case .success(let found):
             ForEach(found.writers, id: \.name) { writer in
-                SettingsRow(writer.name, detail: "Schema changes: add and change a database's properties and views.") {
-                    SettingsValue(writer.schema ? "Granted" : "Not granted")
+                SettingsRow(writer.name, detail: String(localized: "Schema changes: add and change a database's properties and views.")) {
+                    SettingsValue(writer.schema ? String(localized: "Granted") : String(localized: "Not granted"))
                 }
             }
         case .failure(let error):
-            SettingsRow("writers.json cannot be used", detail: error.localizedDescription) { SettingsValue("Nothing granted") }
+            SettingsRow(String(localized: "writers.json cannot be used"), detail: error.localizedDescription) { SettingsValue(String(localized: "Nothing granted")) }
         case nil:
             EmptyView()
         }

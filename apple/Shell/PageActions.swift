@@ -369,9 +369,9 @@ final class PageActions {
             panel.canChooseFiles = false
             panel.allowsMultipleSelection = false
             panel.canCreateDirectories = true
-            panel.title = "Export as Markdown"
-            panel.message = "Choose the folder to export “\(title(of: id))” to."
-            panel.prompt = "Export"
+            panel.title = String(localized: "Export as Markdown")
+            panel.message = String(localized: "Choose the folder to export “\(title(of: id))” to.")
+            panel.prompt = String(localized: "Export")
             guard await panel.begin() == .OK, let folder = panel.url else { return }
             do {
                 let written = try await store.exportMarkdown(pageID: id, to: folder)

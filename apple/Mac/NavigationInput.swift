@@ -560,7 +560,7 @@ final class NavigationInputMonitor {
 
     private func title(of route: Route) -> String {
         switch route {
-        case .page(let id): return state.models?.sidebar.displayTitle(of: id) ?? "Untitled"
+        case .page(let id): return state.models?.sidebar.displayTitle(of: id) ?? String(localized: "Untitled")
         default: return route.title ?? ""
         }
     }

@@ -367,16 +367,19 @@ fn locked(
                 (path, set)
             }
         };
-        let bytes = page_bytes(page, &id, values, set);
+        let bytes = page_bytes(page, &id, values, starter.literal, set);
+        let (bytes, for_relink) = if starter.literal {
+            (bytes, None)
+        } else {
+            (bytes.clone(), Some(bytes))
+        };
         let request = WriteRequest {
             path: path.clone(),
             base: onto
                 .as_ref()
                 .filter(|_| page.part == Part::Root)
                 .map(|onto| onto.revision.clone()),
-            change: Change::Replace {
-                bytes: bytes.clone(),
-            },
+            change: Change::Replace { bytes },
             writer: writer.to_owned(),
             resolves: Vec::new(),
             snapshot: Snapshot::IfDue,
@@ -399,13 +402,15 @@ fn locked(
                 folders.extend(dirs_below(&path, &folder, false));
             }
             revisions.insert(id.clone(), revision.clone());
-            written.push(Written {
-                source: page.path.clone(),
-                id,
-                path,
-                bytes,
-                revision,
-            });
+            if let Some(bytes) = for_relink {
+                written.push(Written {
+                    source: page.path.clone(),
+                    id,
+                    path,
+                    bytes,
+                    revision,
+                });
+            }
         } else {
             let message = done
                 .outcome
@@ -523,15 +528,16 @@ fn rolled_back(
     (RenameOutcome::rejected("", code, message), true)
 }
 
-/// The bytes of a page of the starter as it is written: a page that is not a template is filled, every page gets
-/// its id and no `favorite:`, and `set` says the rest.
+/// The bytes of a page of the starter as it is written: a page that is not a template is filled (unless the starter is
+/// `literal`), every page gets its id and no `favorite:`, and `set` says the rest.
 fn page_bytes(
     page: &StarterPage,
     id: &PageId,
     values: &TemplateValues,
+    literal: bool,
     mut set: Map<String, Value>,
 ) -> Vec<u8> {
-    let source = if page.part == Part::Template {
+    let source = if page.part == Part::Template || literal {
         page.text.clone().into_bytes()
     } else {
         fill_bytes(

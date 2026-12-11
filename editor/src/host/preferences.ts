@@ -30,8 +30,6 @@ export interface Reminder {
 }
 
 export interface Preferences {
-  // the language of the interface
-  locale: string;
   // light or dark, or the operating system's setting
   theme: ThemePreference;
   // the typeface of page text
@@ -58,7 +56,7 @@ export interface Preferences {
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  locale: 'en', theme: 'system', font: 'sans', width: 'comfortable', accent: 'violet', colorful: true,
+  theme: 'system', font: 'sans', width: 'comfortable', accent: 'violet', colorful: true,
   readingMode: false, codeLanguage: '', spellcheck: true, reminders: [], lastColor: null,
 };
 

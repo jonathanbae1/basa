@@ -253,7 +253,7 @@ final class CalendarModel {
     /// not a real date, or a vault that refuses the write, sets `errorMessage` and opens nothing.
     func openDay(_ dateKey: String) async {
         guard LocalDateKey.isValid(dateKey) else {
-            openError = "Invalid date: \(dateKey)"
+            openError = String(localized: "Invalid date: \(dateKey)")
             return
         }
         if let note = DailyNotes.byDate(in: sidebar.tree)[dateKey] {

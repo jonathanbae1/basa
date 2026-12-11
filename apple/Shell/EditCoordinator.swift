@@ -215,7 +215,7 @@ final class PageEditFlow {
                 try await Self.offMain { try await editing.refreshConflictCopy(copy: copy, docJSON: docJSON) }
             } catch {
                 editLog.error("refresh_conflict_copy failed: \(String(describing: error), privacy: .public)")
-                show(.error("The copy could not be updated."))
+                show(.error(String(localized: "The copy could not be updated.")))
                 return ["ok": false, "file": NSNull()]
             }
             copyCurrent = true
@@ -269,7 +269,7 @@ final class PageEditFlow {
         var ack: [String: Any]
         var extra: [String: Any]?
         if readOnly {
-            ack = Self.rejection(requestId, code: "read_only", error: "This page is read-only.")
+            ack = Self.rejection(requestId, code: "read_only", error: String(localized: "This page is read-only."))
         } else if let json = Self.encode(request) {
             await gate(pageID, requestId)
             let editing = editing
@@ -286,7 +286,7 @@ final class PageEditFlow {
         case "merged": outcome = .merged
         case "conflict": outcome = .conflict
         default:
-            outcome = .rejected(code: ack["code"] as? String, message: ack["error"] as? String ?? "The page could not be saved.")
+            outcome = .rejected(code: ack["code"] as? String, message: ack["error"] as? String ?? String(localized: "The page could not be saved."))
         }
         var record: [String: Any] = ["requestId": requestId, "outcome": outcomeName, "at": Date().timeIntervalSince1970]
         if let revision = ack["revision"] { record["revision"] = revision }
@@ -502,7 +502,7 @@ final class PageEditFlow {
             _ = await transmit(.raw(message))
         } catch {
             editLog.error("reload failed: \(String(describing: error), privacy: .public)")
-            show(.error("The page could not be reloaded."))
+            show(.error(String(localized: "The page could not be reloaded.")))
         }
     }
 
@@ -604,7 +604,7 @@ final class PageEditFlow {
             if conflicted { return await leaveConflicted() }
             switch await flushNow() {
             case .unknown:
-                show(.error("The editor did not answer."))
+                show(.error(String(localized: "The editor did not answer.")))
                 return .cancelled("flush_failed")
             case .clean:
                 if writing || patchTo != nil || settleActive { continue }
@@ -621,7 +621,7 @@ final class PageEditFlow {
             case .dirty(nil):
                 if conflicted { return await leaveConflicted() }
                 if writing || patchTo != nil || settleActive { continue }
-                show(.error("The page cannot be saved."))
+                show(.error(String(localized: "The page cannot be saved.")))
                 return .cancelled("flush_stuck")
             }
         }
@@ -650,7 +650,7 @@ final class PageEditFlow {
     }
 
     private func unsettled() -> LeaveResult {
-        show(.error("The page did not settle."))
+        show(.error(String(localized: "The page did not settle.")))
         return .cancelled("flush_unsettled")
     }
 
@@ -977,7 +977,7 @@ final class EditCoordinator: BridgeFeature {
         guard let router = host.commandRouter else { return .proceed }
         let drain = await router.drain(timeout: EditTiming().writeWait)
         let message: String
-        if drain.timedOut { message = "The page did not settle." }
+        if drain.timedOut { message = String(localized: "The page did not settle.") }
         else if let refusal = drain.refusal { message = refusal }
         else { return .proceed }
         showError(message, in: host)
@@ -1006,9 +1006,10 @@ final class EditCoordinator: BridgeFeature {
             guard await coordinator.leave(kind).allowsLeaving else { return false }
         }
         guard await NativeCommands.drain(timeout: nativeWait) else {
-            for coordinator in live.compactMap(\.value) { coordinator.showError("The page did not settle.", in: coordinator.host) }
-            let action = kind == .windowClose ? "close" : "quit"
-            onNativeDrainTimeout?("A change is still being saved, so Basa did not \(action). Try again when the vault is free.")
+            for coordinator in live.compactMap(\.value) { coordinator.showError(String(localized: "The page did not settle."), in: coordinator.host) }
+            onNativeDrainTimeout?(kind == .windowClose
+                ? String(localized: "A change is still being saved, so Basa did not close. Try again when the vault is free.")
+                : String(localized: "A change is still being saved, so Basa did not quit. Try again when the vault is free."))
             return false
         }
         return true

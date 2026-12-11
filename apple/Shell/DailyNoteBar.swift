@@ -13,7 +13,7 @@ struct DailyNoteBar: View {
         let nearby = DailyNotes.neighbours(of: dateKey, in: notes)
         if let day = DailyNotes.date(of: dateKey, calendar: calendar) {
             HStack(spacing: 6) {
-                step(to: nearby.previous, label: "Previous daily note", symbol: "chevron.left")
+                step(to: nearby.previous, label: String(localized: "Previous daily note"), symbol: "chevron.left")
                 Button {
                     pickerDate = day
                 } label: {
@@ -34,7 +34,7 @@ struct DailyNoteBar: View {
                         .id(pageID)
                     }
                 }
-                step(to: nearby.next, label: "Next daily note", symbol: "chevron.right")
+                step(to: nearby.next, label: String(localized: "Next daily note"), symbol: "chevron.right")
                 Spacer(minLength: 4)
                 Button {
                     state.openDay(LocalDateKey.string(calendar: calendar))
@@ -75,11 +75,11 @@ private struct DailyMonthPicker: View {
         let today = LocalDateKey.string(calendar: calendar)
         VStack(spacing: 8) {
             HStack {
-                monthButton(-1, symbol: "chevron.left", label: "Previous month")
+                monthButton(-1, symbol: "chevron.left", label: String(localized: "Previous month"))
                 Spacer()
                 Text(month.formatted(.dateTime.month(.wide).year())).font(.headline)
                 Spacer()
-                monthButton(1, symbol: "chevron.right", label: "Next month")
+                monthButton(1, symbol: "chevron.right", label: String(localized: "Next month"))
             }
             LazyVGrid(columns: columns, spacing: 2) {
                 ForEach(0..<7) { offset in

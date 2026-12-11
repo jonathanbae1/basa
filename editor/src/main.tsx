@@ -18,6 +18,10 @@ import { moveOlderKeys } from './host/storageKeys';
 // initCore resolved, so none of them runs before the module is there. A static import would run first.
 async function main(): Promise<void> {
   await initCore(`${import.meta.env.BASE_URL}basa_wasm.wasm`);
+  // before any module reads a text: the language is the host's (navigator.languages). The table of a language other than
+  // English is a chunk of its own, loaded here only when that language is chosen.
+  const { initLocale } = await import('./app/i18n');
+  await initLocale();
   moveOlderKeys();
   const [{ createTransport, EditorBridge }, { KeystrokeMeter }, { effectiveAppearance }, { applyColorTheme }, { App }] = await Promise.all([
     import('./bridge/bridge'),

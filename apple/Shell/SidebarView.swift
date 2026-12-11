@@ -7,7 +7,7 @@ import SwiftUI
 // a dot while something is unread, Calendar), the Favorites while there are any (drag to reorder), and the Pages section,
 // which takes the rest of the height: its header has a Sort menu (manual order or title A–Z, kept per vault in
 // UserDefaults, never in a page) and + (a new top-level page), and only the page tree under it scrolls. `SidebarFooter`
-// is the bottom row: Settings, a divider, Tags, Graph, Templates and Trash as icons with tooltips, and the sync mark on
+// is the bottom row: Settings, a divider, Tags, Graph, Templates, Files and Trash as icons with tooltips, and the sync mark on
 // the right. Recents are not in the sidebar: Home's "Jump back in" and the palette list them.
 // It reads `SidebarModel`; a button moves `Navigation`, and the button of a route is highlighted while it is shown.
 // A page's row has the context menu `PageRowMenu` and renames inline; ⌘⌫ trashes the selected row.
@@ -19,7 +19,7 @@ import SwiftUI
 //
 // The Mac and the iPhone show this same sidebar (the iPhone in a drawer, `IOSRootView`). On the iPhone a row, a
 // destination and an icon are a finger's height (44 points), the vault has no menu (the app has one vault, in its
-// container), the footer keeps Settings and the sync mark and puts Tags and Trash into a labelled More menu (touch has no
+// container), the footer keeps Settings and the sync mark and puts Tags, Files and Trash into a labelled More menu (touch has no
 // tooltips; the graph and the template gallery are Mac views), and what the Mac shows on hover is always there: a row's
 // chevron has a column of its own before its icon, and its New Subpage button is shown. The keyboard handling of the list
 // is the Mac's only.
@@ -33,8 +33,8 @@ import SwiftUI
 // `sidebar.row.<pageID>` (label: the title; the selected row has the selected trait), `sidebar.rename.<pageID>` (the
 // title field of a row being renamed), `sidebar.toggle.<pageID>` (the icon of a row with children, a chevron while the
 // row is hovered, that expands or collapses it), `sidebar.add.<pageID>` (the button that creates a subpage, shown on
-// hover), `sidebar.settings`, `sidebar.tags`, `sidebar.graph`, `sidebar.templates`, `sidebar.trash` (the footer's icons;
-// on the iPhone the last two of Tags and Trash are the items of `sidebar.more`), `sidebar.sync` (the footer's sync mark,
+// hover), `sidebar.settings`, `sidebar.tags`, `sidebar.graph`, `sidebar.templates`, `sidebar.files`, `sidebar.trash` (the footer's icons;
+// on the iPhone Tags, Files and Trash are the items of `sidebar.more`), `sidebar.sync` (the footer's sync mark,
 // absent while the vault does not sync; the value is `syncing`, `synced`, `waiting`, `held: <holder>` or `error:
 // <message>`), `sidebar.error`.
 
@@ -59,8 +59,8 @@ enum SidebarSort: String, CaseIterable, Sendable {
 
     var name: String {
         switch self {
-        case .manual: "Manual Order"
-        case .title: "Title A–Z"
+        case .manual: String(localized: "Manual Order")
+        case .title: String(localized: "Title A–Z")
         }
     }
 
@@ -203,6 +203,11 @@ struct SidebarView: View {
             }
         }
         .environment(\.sidebarRowHeight, rowHeight)
+        #if os(macOS)
+        // Markdown files from Finder dropped anywhere but on a page row become top-level pages (a row takes them as subpages)
+        .contentShape(Rectangle())
+        .onDrop(of: [.fileURL], delegate: SidebarFilesDropDelegate(actions: pageActions))
+        #endif
         .onChange(of: showDatabaseRows, initial: true) { _, shown in model.showDatabaseRows = shown }
         .onChange(of: SidebarSort.key(for: model.store.vaultRoot), initial: true) { sort = SidebarSort.stored(for: model.store.vaultRoot) }
         .task {
@@ -232,28 +237,28 @@ struct SidebarView: View {
         let unread = models.inbox.unreadCount
         return HStack(spacing: 2) {
             SidebarDestinationButton(
-                title: "Home", shortcut: SidebarShortcuts.home, systemImage: "house", identifier: "sidebar.home",
+                title: String(localized: "Home"), shortcut: SidebarShortcuts.home, systemImage: "house", identifier: "sidebar.home",
                 isSelected: route == .home
             ) {
                 model.navigation.show(.home)
                 onPick()
             }
             SidebarDestinationButton(
-                title: "Tasks", shortcut: SidebarShortcuts.tasks, systemImage: "checkmark.square", identifier: "sidebar.tasks",
-                isSelected: route == .tasks, count: openTasks, value: openTasks > 0 ? "\(openTasks) open" : ""
+                title: String(localized: "Tasks"), shortcut: SidebarShortcuts.tasks, systemImage: "checkmark.square", identifier: "sidebar.tasks",
+                isSelected: route == .tasks, count: openTasks, value: openTasks > 0 ? String(localized: "\(openTasks) open") : ""
             ) {
                 model.tabs.open(route: .tasks)
                 onPick()
             }
             SidebarDestinationButton(
-                title: "Inbox", shortcut: SidebarShortcuts.inbox, systemImage: "tray", identifier: "sidebar.inbox",
-                isSelected: route == .inbox, showsDot: unread > 0, value: unread > 0 ? "\(unread) unread" : ""
+                title: String(localized: "Inbox"), shortcut: SidebarShortcuts.inbox, systemImage: "tray", identifier: "sidebar.inbox",
+                isSelected: route == .inbox, showsDot: unread > 0, value: unread > 0 ? String(localized: "\(unread) unread") : ""
             ) {
                 model.tabs.open(route: .inbox)
                 onPick()
             }
             SidebarDestinationButton(
-                title: "Calendar", shortcut: SidebarShortcuts.calendar, systemImage: "calendar", identifier: "sidebar.calendar",
+                title: String(localized: "Calendar"), shortcut: SidebarShortcuts.calendar, systemImage: "calendar", identifier: "sidebar.calendar",
                 isSelected: route == .calendar
             ) {
                 model.tabs.open(route: .calendar)
@@ -288,13 +293,13 @@ struct SidebarView: View {
                         draggedFavoriteID = node.id
                         return NSItemProvider(object: node.id as NSString)
                     }
-                    .onDrop(of: [.text], delegate: FavoriteDropDelegate(
-                        targetID: node.id, actions: pageActions, draggedID: $draggedFavoriteID
+                    .onDrop(of: SidebarFileDrop.rowTypes, delegate: FavoriteDropDelegate(
+                        targetID: node.id, actions: pageActions, model: model, draggedID: $draggedFavoriteID
                     ))
                 }
             }
             VStack(alignment: .leading, spacing: 0) {
-                SidebarSectionTitle(title: "Favorites")
+                SidebarSectionTitle(title: String(localized: "Favorites"))
                 if nodes.count > Self.favoritesShown {
                     ScrollView { rows }
                         .frame(height: CGFloat(Self.favoritesShown) * (rowHeight + SidebarMetrics.rowGap))
@@ -389,7 +394,7 @@ struct SidebarView: View {
                     PageDrag.began(row.id, from: .sidebar)
                     return NSItemProvider(object: row.id as NSString)
                 }
-                .onDrop(of: [.text], delegate: SidebarDropDelegate(
+                .onDrop(of: SidebarFileDrop.rowTypes, delegate: SidebarDropDelegate(
                     targetID: row.id,
                     rowHeight: rowHeight,
                     model: model,
@@ -477,6 +482,7 @@ enum SidebarShortcuts {
     static let graph: String? = AppShortcut.graph.display
     static let tags: String? = AppShortcut.tags.display
     static let templates: String? = AppShortcut.templates.display
+    static let files: String? = AppShortcut.files.display
     static let trash: String? = AppShortcut.trash.display
     static let settings: String? = "⌘,"
     static let openVault: String? = AppShortcut.openVault.display
@@ -490,6 +496,7 @@ enum SidebarShortcuts {
     static let graph: String? = nil
     static let tags: String? = nil
     static let templates: String? = nil
+    static let files: String? = nil
     static let trash: String? = nil
     static let settings: String? = nil
     static let openVault: String? = nil
@@ -501,6 +508,7 @@ enum SidebarShortcuts {
         case .tags: tags
         case .graph: graph
         case .templates: templates
+        case .files: files
         case .trash: trash
         default: nil
         }
@@ -598,7 +606,7 @@ struct SidebarHeader: View {
             .menuStyle(.button)
             .hoverRowButton()
             .menuIndicator(.hidden)
-            .help(SidebarShortcuts.tooltip("Switch, open or make a vault", SidebarShortcuts.openVault))
+            .help(SidebarShortcuts.tooltip(String(localized: "Switch, open or make a vault"), SidebarShortcuts.openVault))
             .accessibilityLabel(vaultName)
             .accessibilityIdentifier("sidebar.vaultName")
             .sheet(isPresented: $appearanceShown) {
@@ -619,7 +627,7 @@ struct SidebarHeader: View {
             Spacer(minLength: 0)
             Button(action: onSearch) { SidebarIcon(systemImage: "magnifyingglass") }
                 .hoverRowButton()
-                .help(SidebarShortcuts.tooltip("Search", SidebarShortcuts.search))
+                .help(SidebarShortcuts.tooltip(String(localized: "Search"), SidebarShortcuts.search))
                 .accessibilityLabel("Search")
                 .accessibilityIdentifier("sidebar.search")
             Menu {
@@ -633,7 +641,7 @@ struct SidebarHeader: View {
             .menuStyle(.button)
             .hoverRowButton()
             .menuIndicator(.hidden)
-            .help(SidebarShortcuts.tooltip("New Page", SidebarShortcuts.newPage))
+            .help(SidebarShortcuts.tooltip(String(localized: "New Page"), SidebarShortcuts.newPage))
             .accessibilityLabel("New Page")
             .accessibilityIdentifier("sidebar.newPage")
         }
@@ -716,7 +724,7 @@ struct SidebarHeader: View {
     #endif
 }
 
-/// The bottom of the sidebar. On the Mac: Settings, a divider, then Tags, Graph, Templates and Trash as icons with
+/// The bottom of the sidebar. On the Mac: Settings, a divider, then Tags, Graph, Templates, Files and Trash as icons with
 /// tooltips, and the sync status mark (when the vault syncs) on the right. On the iPhone, which has no tooltips: Settings
 /// (its sheet), a labelled More menu with the screens, and the sync mark. Opening a vault is in the vault menu.
 struct SidebarFooter: View {
@@ -731,15 +739,15 @@ struct SidebarFooter: View {
     /// The screens of the footer, in order. The graph and the template gallery are Mac views.
     static var screens: [Route] {
         #if os(iOS)
-        [.tags, .trash]
+        [.tags, .files, .trash]
         #else
-        [.tags, .graph, .templates, .trash]
+        [.tags, .graph, .templates, .files, .trash]
         #endif
     }
 
     /// The name of a footer screen, and the identifier its button has.
     static func title(of route: Route) -> String { route.title ?? "" }
-    static func identifier(of route: Route) -> String { "sidebar." + (route.title ?? "").lowercased() }
+    static func identifier(of route: Route) -> String { "sidebar." + route.identifierName }
 
     private var route: Route { models.sidebar.navigation.route }
 
@@ -758,7 +766,7 @@ struct SidebarFooter: View {
             #if os(macOS)
             SettingsLink { SidebarIcon(systemImage: "gearshape") }
                 .hoverRowButton()
-                .help(SidebarShortcuts.tooltip("Settings", SidebarShortcuts.settings))
+                .help(SidebarShortcuts.tooltip(String(localized: "Settings"), SidebarShortcuts.settings))
                 .accessibilityLabel("Settings")
                 .accessibilityIdentifier("sidebar.settings")
             Divider()
@@ -1159,7 +1167,7 @@ private struct SidebarRowView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(row.isExpanded ? "Collapse \(title)" : "Expand \(title)")
+            .accessibilityLabel(row.isExpanded ? String(localized: "Collapse \(title)") : String(localized: "Expand \(title)"))
             .accessibilityIdentifier("sidebar.toggle.\(row.id)")
         } else {
             Color.clear.frame(width: Self.disclosureWidth)
