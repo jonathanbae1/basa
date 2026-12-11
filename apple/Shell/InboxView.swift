@@ -935,6 +935,12 @@ private struct InboxChangeRow: View {
     var models: ShellModels
     var row: InboxRow
 
+    /// How far the chevron's box reaches past its 16 point glyph column on each side, and how tall it is, on the Mac, where
+    /// the box is 28 by 28 points: the glyph is 10 points, and a click that misses it by a few points did nothing. The
+    /// iPhone's box is `touchTarget()`'s.
+    private static let chevronSlop: CGFloat = PlatformMetrics.isTouch ? 0 : 6
+    private static let chevronHeight: CGFloat = 28
+
     /// Lines of an unfolded diff a row shows before "Show more lines".
     static let collapsedLines = 8
 
@@ -992,11 +998,14 @@ private struct InboxChangeRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
         return layout {
             HStack(spacing: 8) {
-                chevron(item, suffix: suffix)
-                Circle()
-                    .fill(unread ? accent : Color.clear)
-                    .frame(width: 7, height: 7)
-                    .accessibilityHidden(true)
+                // the chevron's box is wider than its glyph on the Mac: the gap and the row's edge give back what it takes
+                HStack(spacing: 8 - Self.chevronSlop) {
+                    chevron(item, suffix: suffix)
+                    Circle()
+                        .fill(unread ? accent : Color.clear)
+                        .frame(width: 7, height: 7)
+                        .accessibilityHidden(true)
+                }
                 HStack(spacing: 8) {
                     if row.inRun {
                         pageButton(node: node, title: title, leading: nil)
@@ -1037,7 +1046,8 @@ private struct InboxChangeRow: View {
             }
             .fixedSize()
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 12 - Self.chevronSlop)
+        .padding(.trailing, 12)
         .frame(minHeight: 38)
         .padding(.vertical, PlatformMetrics.isTouch ? 6 : 0)
     }
@@ -1050,7 +1060,8 @@ private struct InboxChangeRow: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .rotationEffect(.degrees(item.isUnfolded ? 90 : 0))
-                .frame(width: 16, height: 22)
+                .frame(width: 16 + 2 * Self.chevronSlop, height: PlatformMetrics.isTouch ? 22 : Self.chevronHeight)
+                .contentShape(Rectangle())
                 .touchTarget()
         }
         .ringButton(cornerRadius: 4)
