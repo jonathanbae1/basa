@@ -100,5 +100,6 @@ xcrun stapler validate "$dmg"
 spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
 spctl --assess --type execute --verbose=2 "$stage/Basa.app"
 
-shasum -a 256 "$dmg" | tee "$dmg.sha256"
+# From the DMG's folder, so the file names the DMG alone and `shasum -c` works where it is downloaded.
+(cd "$out" && shasum -a 256 "$(basename "$dmg")") | tee "$dmg.sha256"
 echo "== $dmg"
