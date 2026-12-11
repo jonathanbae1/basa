@@ -57,6 +57,12 @@ targets:
         # either is turned on, add com.apple.security.personal-information.calendars (a CODE_SIGN_ENTITLEMENTS file).
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: NO
+      configs:
+        # A Debug build (Xcode's Run, the test host of `xcodebuild test`) keeps its own preferences, apart from an
+        # installed Release Basa: it does not reopen that app's recent vaults, so it never asks for their folders or for
+        # the sync token kept in the Keychain for them.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: dev.basa.mac.dev
     postCompileScripts:
       - name: Copy EditorBundle
         script: |
