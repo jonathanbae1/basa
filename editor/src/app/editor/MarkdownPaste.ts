@@ -59,6 +59,16 @@ export const MarkdownPaste = Extension.create<{ resolvePage: (title: string) => 
           const clipboard = event.clipboardData;
           if (!clipboard || clipboard.getData('text/html')) return false;
           const text = clipboard.getData('text/plain');
+          const copiedPage = /^\[\[([^\[\]\r\n]+)\]\]$/.exec(text);
+          const { $from } = view.state.selection;
+          if (copiedPage && !$from.parent.type.spec.code && !$from.marks().some((mark) => mark.type.spec.code)) {
+            const id = resolvePage(copiedPage[1]!);
+            const pageLink = view.state.schema.nodes.pageLink;
+            if (id && pageLink) {
+              view.dispatch(view.state.tr.replaceSelectionWith(pageLink.create({ id, label: copiedPage[1] })).scrollIntoView());
+              return true;
+            }
+          }
           if (!looksLikeMarkdown(text)) return false;
           try {
             const parsed = view.state.schema.nodeFromJSON(markdownToDoc(text, { resolvePage }));

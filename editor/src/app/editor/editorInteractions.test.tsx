@@ -261,6 +261,33 @@ describe('editor interactions', () => {
     expect(chips.map((chip) => [chip.textContent, chip.className, chip.dataset.tag])).toEqual(tables.tagChips);
   });
 
+  it('pastes a copied page as an inline link without changing unrelated content', () => {
+    const resolvePage = (title: string) => title === 'Garden' ? 'garden' : null;
+    const editor = mount([PageLink.configure({ getTitle: () => 'Garden' }), MarkdownPaste.configure({ resolvePage })], '<p>before after</p>');
+    editor.commands.setTextSelection(8);
+    paste(editor, '[[Garden]]');
+    expect(editor.view.dom.querySelector('a.page-link')?.textContent).toContain('Garden');
+    expect(editor.getJSON().content?.[0]?.content).toMatchObject([
+      { type: 'text', text: 'before ' },
+      { type: 'pageLink', attrs: { id: 'garden', label: 'Garden' } },
+      { type: 'text', text: 'after' },
+    ]);
+    for (const text of ['[[Missing]]', 'ordinary text', 'https://example.test']) {
+      editor.commands.clearContent();
+      paste(editor, text);
+      expect(editor.getText()).toBe(text);
+      expect(editor.view.dom.querySelector('a.page-link')).toBeNull();
+    }
+    editor.commands.clearContent();
+    paste(editor, '**bold**');
+    expect(editor.getHTML()).toBe('<p><strong>bold</strong></p>');
+    editor.commands.setContent('<pre><code></code></pre>');
+    editor.commands.setTextSelection(1);
+    paste(editor, '[[Garden]]');
+    expect(editor.getText()).toBe('[[Garden]]');
+    expect(editor.view.dom.querySelector('a.page-link')).toBeNull();
+  });
+
   it('prefers rich HTML and converts only all-checkbox HTML bullet lists', () => {
     const editor = mount([TaskList, TaskItem, MarkdownPaste]);
     paste(editor, '# Heading', '<p><em>HTML</em></p>');
