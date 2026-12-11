@@ -243,8 +243,10 @@ final class TasksModel {
         pending[id] = checked
         items[row].checked = checked
         clearTimer(id)
-        if (checked && filter != .all && filter != .done) || (!checked && filter == .done) { keptByFilter.insert(id) }
-        if checked {
+        // A task the new state takes out of the current filter stays listed while its change plays, then leaves.
+        let leavesFilter = (checked && filter != .all && filter != .done) || (!checked && filter == .done)
+        if leavesFilter { keptByFilter.insert(id) }
+        if checked || leavesFilter {
             settling.insert(id)
             timers[id] = Task { [weak self, settleDelay] in
                 do { try await Task.sleep(for: settleDelay) }
@@ -707,10 +709,41 @@ private struct TaskPagesSheet: View {
 }
 
 enum TaskMotion {
-    static let collapse: Animation = .easeInOut(duration: 0.18)
+    static let collapse: Animation = .easeInOut(duration: 0.25)
 
+    /// How a row or a group enters and leaves the list: it fades while the gap it leaves closes, so the rows below
+    /// slide up with it instead of jumping when it is gone.
     static func leaving(reduceMotion: Bool) -> AnyTransition {
-        reduceMotion ? .identity : .opacity.combined(with: .offset(y: -5))
+        reduceMotion ? .identity : AnyTransition(Settle())
+    }
+
+    private struct Settle: Transition {
+        func body(content: Content, phase: TransitionPhase) -> some View {
+            Collapse(progress: phase.isIdentity ? 1 : 0) {
+                content.opacity(phase.isIdentity ? 1 : 0)
+            }
+            .clipped()
+        }
+    }
+
+    /// Lays its one child out at its own height scaled by `progress` (1: whole, 0: none), top-aligned.
+    private struct Collapse: Layout {
+        var progress: Double
+
+        var animatableData: Double {
+            get { progress }
+            set { progress = newValue }
+        }
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let size = subviews.first?.sizeThatFits(proposal) ?? .zero
+            return CGSize(width: size.width, height: size.height * progress)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, anchor: .topLeading,
+                                  proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
     }
 }
 
@@ -777,6 +810,7 @@ struct TaskRow: View {
             }
         }
         .padding(.vertical, Self.verticalPadding)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.26), value: task.checked)
     }
 
     private var taskText: some View {
@@ -859,6 +893,9 @@ struct TaskRow: View {
             }
         }
         .frame(width: 16, height: 16)
+        // An unchecked box is a stroke over a clear fill, and a button style hit-tests only what its label draws, so
+        // without a shape the centre of an empty box would pass the click through.
+        .contentShape(Rectangle())
         .scaleEffect(task.checked ? 1 : 0.92)
         .animation(reduceMotion ? nil : .spring(duration: 0.28, bounce: 0.45), value: task.checked)
     }
