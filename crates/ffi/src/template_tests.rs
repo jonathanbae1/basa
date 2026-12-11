@@ -239,6 +239,49 @@ fn a_single_page_starter_is_a_folder_of_one_page_and_the_old_single_file_command
 }
 
 #[test]
+fn a_literal_folder_is_imported_as_written_with_a_numeric_suffix_for_a_taken_name() {
+    const BODY: &str =
+        "# Notes\n\nHi {{title}} on {{date}}\n\n[Itself](Templates.md)\n![Plot](images/plot.png)\n";
+    let text = format!("---\ntags: [work]\nid: \"stale\"\n---\n{BODY}");
+    let (handle, root) = fixture(&files());
+    let import = |id: &str, parent: Value| {
+        run(
+            &handle,
+            json!([{
+                "type": "page.createFromFolder", "id": id, "parentId": parent, "now": NOW,
+                "files": [{"path": "Templates.md", "text": text}], "literal": true
+            }]),
+        )
+    };
+    for (id, parent) in [
+        (NEW, Value::Null),
+        (NEW2, Value::Null),
+        ("Nw5_x9Lm-0aBcD2e", json!(PLAIN)),
+    ] {
+        let result = import(id, parent);
+        assert_eq!(result["ok"], true, "{result}");
+    }
+    let first = fs::read_to_string(root.join("vault/Templates 2.md")).unwrap();
+    assert!(
+        first.contains("tags: [work]")
+            && first.contains(&format!("id: \"{NEW}\""))
+            && first.ends_with(BODY)
+            && !first.contains("stale"),
+        "{first}"
+    );
+    // the second page keeps its title: the file name has a number, so `title:` carries the name the page was given
+    let second = fs::read_to_string(root.join("vault/Templates 3.md")).unwrap();
+    assert!(
+        second.contains("title: Templates") && second.ends_with(BODY),
+        "{second}"
+    );
+    assert!(root.join("vault/Plain/Templates.md").is_file());
+    let mirror = mirror(&handle);
+    assert_eq!(entry(&mirror, NEW2)["title"], "Templates");
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn the_shells_new_database_is_a_database_page_with_one_table_view() {
     let (handle, root) = fixture(&[]);
     let result = run(

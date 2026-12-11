@@ -69,6 +69,9 @@ pub struct Starter {
     /// The file name of the root without its extension; `Below` pages sit in the folder of this name.
     pub root_stem: String,
     pub pages: Vec<StarterPage>,
+    /// The pages are copied as they are: no `{{title}}`, `{{date}}`, `{{time}}` or `{{date+N}}` is filled in a title,
+    /// a property or a body. A starter of the app is filled; Markdown a person brought in is not.
+    pub literal: bool,
 }
 
 impl Starter {
@@ -116,6 +119,13 @@ fn check_path(path: &str) -> Result<(), Rejection> {
 /// (`frontmatter_error`), and a `templateFor` that is not on a page of `Templates/` or does not name a database
 /// page of the starter (`starter_template_for`).
 pub fn read_starter(files: &[StarterFile]) -> Result<Starter, Rejection> {
+    read_starter_for_copy(files, false)
+}
+
+pub(crate) fn read_starter_for_copy(
+    files: &[StarterFile],
+    literal: bool,
+) -> Result<Starter, Rejection> {
     if files.is_empty() {
         return Err(invalid("starter_empty", "the starter has no files".into()));
     }
@@ -152,7 +162,7 @@ pub fn read_starter(files: &[StarterFile]) -> Result<Starter, Rejection> {
         ));
     };
     let root_stem = strip_extension(&root.path).to_owned();
-    if root_stem.eq_ignore_ascii_case(TEMPLATES_DIR) {
+    if root_stem.eq_ignore_ascii_case(TEMPLATES_DIR) && !(literal && files.len() == 1) {
         return Err(invalid(
             "starter_root",
             format!("the root page cannot be named {TEMPLATES_DIR}"),
@@ -212,7 +222,11 @@ pub fn read_starter(files: &[StarterFile]) -> Result<Starter, Rejection> {
             .then_with(|| a.path.split('/').count().cmp(&b.path.split('/').count()))
             .then_with(|| a.path.cmp(&b.path))
     });
-    let starter = Starter { root_stem, pages };
+    let starter = Starter {
+        root_stem,
+        pages,
+        literal,
+    };
     for page in &starter.pages {
         let Some(target) = &page.template_for else {
             continue;

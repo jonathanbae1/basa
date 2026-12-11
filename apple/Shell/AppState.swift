@@ -132,6 +132,11 @@ final class AppState {
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var repeatRunner: RepeatRunner?
     @ObservationIgnored private var repeatNoticeTimer: Task<Void, Never>?
+    /// Markdown files the system asked the app to open (`openDocuments`), until the open vault can take them.
+    @ObservationIgnored private var pendingDocuments: [URL] = []
+    @ObservationIgnored private var openingDocuments = false
+    /// `start()` has run to its end: a vault is open, or the welcome window is waiting for one.
+    @ObservationIgnored private var startFinished = false
 
     init(
         picker: any VaultFolderPicking,
@@ -185,6 +190,65 @@ final class AppState {
             // a plain launch opens the vault that was open last; the welcome window is left for a first run or a vault
             // that no longer opens (it shows why)
             await openVault.reopenLast()
+        }
+        startFinished = true
+        await openPendingDocuments()
+    }
+
+    /// Markdown files Finder (Open With, or a double click once Basa is the default) or `open` handed to the app. A file inside
+    /// the open vault opens its page in a tab; a file outside it is imported as a new top-level page, which opens. They wait
+    /// for the launch to finish, so a file that started the app is handled once the last vault is open.
+    func openDocuments(_ urls: [URL]) {
+        pendingDocuments += MarkdownImport.markdownFiles(in: urls)
+        guard startFinished, !pendingDocuments.isEmpty else { return }
+        Task { await openPendingDocuments() }
+    }
+
+    private func openPendingDocuments() async {
+        guard !openingDocuments else { return }
+        openingDocuments = true
+        defer { openingDocuments = false }
+        while !pendingDocuments.isEmpty {
+            let urls = pendingDocuments
+            pendingDocuments = []
+            await open(documents: urls)
+        }
+    }
+
+    /// With no vault open, the open-vault flow (the folder picker) runs first, and the files follow once a vault is open; a
+    /// cancelled picker drops them.
+    private func open(documents urls: [URL]) async {
+        if models == nil {
+            guard await openVault.chooseAndOpen() else { return }
+        }
+        guard let models else { return }
+        // the store's own answer: the sidebar's tree may be a read that a newer one replaced, or older than a page just made
+        let tree: PageTree
+        do {
+            tree = PageTree(nodes: try await models.store.pageTree())
+        } catch {
+            models.actions.failure = PageActions.message(for: error)
+            return
+        }
+        var pages: [PageID] = []
+        var problems: [String] = []
+        for url in urls {
+            switch MarkdownImport.locate(url, vaultRoot: models.store.vaultRoot, tree: tree) {
+            case .page(let id): pages.append(id)
+            case .outside: pages += await models.actions.importMarkdown([url], under: nil)
+            case .notAPage:
+                let name = url.lastPathComponent
+                problems.append(String(localized: "“\(name)” is inside the vault but is not one of its pages."))
+            }
+        }
+        if !problems.isEmpty { models.actions.failure = problems.joined(separator: "\n") }
+        let tabs = models.tabs
+        for id in pages {
+            if let tab = tabs.tabs.first(where: { $0.navigation.selectedID == id }) {
+                tabs.select(tab.id)
+            } else {
+                tabs.newTab(.page(id))
+            }
         }
     }
 

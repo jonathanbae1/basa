@@ -58,6 +58,9 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        # The Markdown document type (Finder's Open With, `AppState.openDocuments`): a list the INFOPLIST_KEY_ settings cannot hold.
+        # Xcode adds the generated keys to this file's.
+        INFOPLIST_FILE: Resources/MacInfo.plist
         # EventKit (Calendar route, Home, Settings). macOS ends the process at the first calendar request without this key.
         INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Basa shows your calendar events in the Calendar and on Home, and creates or changes events only when you ask it to."
         # No entitlements file: with the sandbox and the hardened runtime off below, calendar access needs none. The day

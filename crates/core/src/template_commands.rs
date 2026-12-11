@@ -14,7 +14,7 @@ use crate::commands::{Command, PageFiles, Planned, normalize_title};
 use crate::model::{PageId, PageKind, PageMeta, WorkspaceState};
 use crate::ops::{RejectCode, Rejection, WriteRequest};
 use crate::page_file::{read_page_text, take_properties};
-use crate::starter::{Starter, expand_day_offsets, read_starter};
+use crate::starter::{Starter, expand_day_offsets, read_starter, read_starter_for_copy};
 use crate::templates::{
     TEMPLATES_TITLE, TemplateValues, fill_bytes, fill_template, local_date_time,
 };
@@ -457,10 +457,11 @@ pub(crate) fn plan(
             files,
             title,
             tz_offset_minutes,
+            literal,
         } => (|| {
             check_new_id(pages, id)?;
             check_parent(pages, parent_id.as_ref(), None)?;
-            let starter = read_starter(files)?;
+            let starter = read_starter_for_copy(files, literal.unwrap_or(false))?;
             let (title, values) =
                 starter_title(&starter, title.as_deref(), *now, *tz_offset_minutes);
             Ok(vec![Planned::CreateFromFolder {
@@ -533,6 +534,7 @@ fn starter_title(
     let title = match given.map(normalize_title).filter(|t| !t.is_empty()) {
         Some(title) => title,
         None => match starter.root().title.as_deref() {
+            Some(own) if starter.literal => title_or_untitled(own),
             Some(own) => title_or_untitled(&fill_template(own, &blank)),
             None => title_or_untitled(&starter.root_stem),
         },
@@ -555,10 +557,14 @@ fn starter_root(
     now: f64,
 ) -> Result<PageMeta, Rejection> {
     let path = free_path(pages, parent.map_or("", folder_of), title)?;
-    let filled = fill_bytes(
-        expand_day_offsets(&starter.root().text, values.date.date).as_bytes(),
-        values,
-    );
+    let filled = if starter.literal {
+        starter.root().text.clone().into_bytes()
+    } else {
+        fill_bytes(
+            expand_day_offsets(&starter.root().text, values.date.date).as_bytes(),
+            values,
+        )
+    };
     let name = strip_extension(basename(&path)).to_owned();
     let mut set = Map::new();
     set.insert("id".into(), Value::String(id.clone()));
@@ -885,10 +891,11 @@ pub(crate) fn reduce(
             files,
             title,
             tz_offset_minutes,
+            literal,
         } => (|| {
             check_new_id(pages, id)?;
             let parent = check_parent(pages, parent_id.as_ref(), None)?.cloned();
-            let starter = read_starter(files)?;
+            let starter = read_starter_for_copy(files, literal.unwrap_or(false))?;
             let (title, values) =
                 starter_title(&starter, title.as_deref(), *now, *tz_offset_minutes);
             let page = starter_root(pages, parent.as_ref(), id, &starter, &title, &values, *now)?;
@@ -1591,6 +1598,7 @@ mod tests {
             files: starter_files(),
             title: title.map(Into::into),
             tz_offset_minutes: Some(540),
+            literal: None,
         }
     }
 
@@ -1610,6 +1618,7 @@ mod tests {
                 files: vec![file("A.md", "x")],
                 title: None,
                 tz_offset_minutes: Some(540),
+                literal: None,
             }
         );
         assert_eq!(command.page_id().map(String::as_str), Some("n"));
@@ -1671,6 +1680,7 @@ mod tests {
             files,
             title: None,
             tz_offset_minutes: None,
+            literal: None,
         };
         assert_eq!(
             refused(with_files(vec![file("Plan.md", "---\n: [\n---\nx")])).reason(),
@@ -1741,6 +1751,41 @@ mod tests {
                 .reason(),
             Some("exists")
         );
+    }
+
+    #[test]
+    fn a_literal_starter_keeps_placeholders_in_its_title_and_text() {
+        let command = |literal| Command::PageCreateFromFolder {
+            id: "n".into(),
+            parent_id: None,
+            now: NOW,
+            files: vec![file(
+                "Notes.md",
+                "---\ntitle: \"Log {{date}}\"\n---\nHi {{title}} on {{date}}\n",
+            )],
+            title: None,
+            tz_offset_minutes: Some(540),
+            literal,
+        };
+        let state = state();
+        let Planned::CreateFromFolder { title, starter, .. } =
+            planned_one_in(&state, &command(Some(true)))
+        else {
+            panic!()
+        };
+        assert_eq!(title, "Log {{date}}");
+        assert!(starter.literal);
+        // without the flag the placeholders are filled, as for a starter of the app
+        let Planned::CreateFromFolder { title, starter, .. } =
+            planned_one_in(&state, &command(None))
+        else {
+            panic!()
+        };
+        assert_eq!(title, "Log 2026-11-15");
+        assert!(!starter.literal);
+        let mut pages = state.pages;
+        reduce(&mut pages, &command(Some(true))).unwrap().unwrap();
+        assert_eq!(pages["n"].title, "Log {{date}}");
     }
 
     // ---- page.applyTemplate

@@ -17,6 +17,8 @@ struct BasaMacApp: App {
         let state = AppState(picker: MacFolderPicker())
         _state = State(initialValue: state)
         navigationInput = NavigationInputMonitor(state: state)
+        // Finder's Open With and `open` reach the app delegate (`application(_:open:)`), which exists before this runs
+        MacAppDelegate.openDocuments = { [state] urls in state.openDocuments(urls) }
         // from the first key or click on: the keyboard's focus ring is drawn only after a key (`FocusRing`)
         _ = InputModality.shared
     }
@@ -29,10 +31,9 @@ struct BasaMacApp: App {
     }()
 
     var body: some Scene {
-        // a WindowGroup without an id is named after its content's type, which in a Debug build includes a code address
-        // that changes with every build: AppKit saved the window and sidebar frames under a new name each time, and the
-        // app's defaults had grown to 5,000 such keys
-        WindowGroup(id: "vault") {
+        // The vault and tabs are shared app state. Opening a document brings up this window, not another editor for
+        // the same tab.
+        Window("Basa", id: "vault") {
             if harness {
                 ContentView()
                     .frame(minWidth: 640, minHeight: 640)
@@ -75,8 +76,24 @@ struct BasaMacApp: App {
 /// edits (CP-11).
 @MainActor
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    /// Takes the files the system asks the app to open (`application(_:open:)`); `BasaMacApp` sets it.
+    static var openDocuments: (([URL]) -> Void)?
+
     private var leaving = false
     private var left = false
+
+    /// Finder's Open With and `open` arrive here. On a cold document launch SwiftUI creates the vault window without
+    /// ordering it front.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard urls.contains(where: MarkdownImport.isMarkdown) else { return }
+        Self.openDocuments?(urls)
+        Task { @MainActor in
+            guard let window = MainWindowReference.window else { return }
+            application.activate()
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !left, EditCoordinator.hasOpenPages else { return .terminateNow }

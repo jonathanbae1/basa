@@ -203,6 +203,11 @@ struct SidebarView: View {
             }
         }
         .environment(\.sidebarRowHeight, rowHeight)
+        #if os(macOS)
+        // Markdown files from Finder dropped anywhere but on a page row become top-level pages (a row takes them as subpages)
+        .contentShape(Rectangle())
+        .onDrop(of: [.fileURL], delegate: SidebarFilesDropDelegate(actions: pageActions))
+        #endif
         .onChange(of: showDatabaseRows, initial: true) { _, shown in model.showDatabaseRows = shown }
         .onChange(of: SidebarSort.key(for: model.store.vaultRoot), initial: true) { sort = SidebarSort.stored(for: model.store.vaultRoot) }
         .task {
@@ -288,8 +293,8 @@ struct SidebarView: View {
                         draggedFavoriteID = node.id
                         return NSItemProvider(object: node.id as NSString)
                     }
-                    .onDrop(of: [.text], delegate: FavoriteDropDelegate(
-                        targetID: node.id, actions: pageActions, draggedID: $draggedFavoriteID
+                    .onDrop(of: SidebarFileDrop.rowTypes, delegate: FavoriteDropDelegate(
+                        targetID: node.id, actions: pageActions, model: model, draggedID: $draggedFavoriteID
                     ))
                 }
             }
@@ -389,7 +394,7 @@ struct SidebarView: View {
                     PageDrag.began(row.id, from: .sidebar)
                     return NSItemProvider(object: row.id as NSString)
                 }
-                .onDrop(of: [.text], delegate: SidebarDropDelegate(
+                .onDrop(of: SidebarFileDrop.rowTypes, delegate: SidebarDropDelegate(
                     targetID: row.id,
                     rowHeight: rowHeight,
                     model: model,

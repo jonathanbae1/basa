@@ -164,6 +164,21 @@ final class PageCommands {
         return id
     }
 
+    /// Imports the Markdown file `text` as a new page under `parent` (`nil`: the top level): a one-file starter that the core
+    /// copies as written (`literal`), so `{{date}}` and the like stay in the text. The page is titled by the file's own
+    /// `title:` when it has one, else by `stem`, the file's name without its extension; a name that is taken gets a numeric
+    /// suffix. The frontmatter stays, except the `id:` (the page gets a new one) and the keys that belong to the vault's
+    /// own bookkeeping. Returns the new page's id.
+    @discardableResult
+    func importMarkdown(_ text: String, named stem: String, under parent: PageID?) async throws -> PageID {
+        let id = makeID()
+        try await run([
+            "type": "page.createFromFolder", "id": id, "parentId": parent ?? NSNull(), "now": nowMillis,
+            "files": [["path": MarkdownImport.starterPath(forStem: stem), "text": text]], "literal": true,
+        ])
+        return id
+    }
+
     /// Fills the empty page `page` from the template page `templateID` (`page.applyTemplate`): the page keeps its id and its
     /// place, and takes the template's body, icon, cover and properties with the tokens filled for the local day; the
     /// template's subpages become its children. The core refuses a page that has a body, properties or subpages. A tab that
