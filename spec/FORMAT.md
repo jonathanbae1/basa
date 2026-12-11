@@ -758,7 +758,9 @@ writes nothing.
   links, as for page tags), in order of appearance, followed by the page's `tags` property (frontmatter only: the
   `#tags` of the page's other tasks and text are not the page's part, so a `#work` on one task never tags its
   siblings). Duplicates that differ only in case collapse, keeping the first spelling. A nested tag such as
-  `project/basa` stays as written, and `text` keeps the tags in it.
+  `project/basa` stays as written, and `text` keeps the tags in it. A read that lists tasks for a screen also reports the two parts apart, the tags
+  written on the task and the page's `tags` property, so that a page with several tags does not count or group each of
+  its tasks once per tag; the combined list above stays the `tags` of a task that agents read.
 - TASK-6 **Box.** A bullet item is a task when its first text is `[`, then nothing, a space, a no-break space, `x` or
   `X`, or one custom state character, then `]`, then white space or the end of the line. The state character is
   none of: white space, a digit (any Unicode numeric character), `[`, `]`, `^`. A box holding a digit, such as the

@@ -535,6 +535,35 @@ fn a_task_lists_its_own_tags_then_its_pages() {
     );
 }
 
+#[test]
+fn a_task_reports_its_own_tags_and_its_pages_apart() {
+    let folder = Folder::new(&[(
+        "A.md",
+        &page(
+            "pa",
+            "tags: [basa, local-ai, Basa]\n",
+            "- [ ] Ship #work #basa\n- [ ] plain\n",
+        ),
+    )]);
+    let handle = folder.open();
+    let rows: Vec<(Vec<String>, Vec<String>)> = handle
+        .tasks()
+        .into_iter()
+        .map(|t| (t.own_tags, t.page_tags))
+        .collect();
+    let page_tags = vec!["basa".to_string(), "local-ai".to_string()];
+    assert_eq!(
+        rows,
+        [
+            (
+                vec!["work".to_string(), "basa".to_string()],
+                page_tags.clone()
+            ),
+            (Vec::new(), page_tags),
+        ]
+    );
+}
+
 // ---------------------------------------------------------------- tags
 
 #[test]

@@ -231,9 +231,12 @@ impl Door {
                 && subtree
                     .as_ref()
                     .is_none_or(|ids| ids.contains(task.page_id.as_str()))
-                && tag
-                    .as_ref()
-                    .is_none_or(|t| task.tags.iter().any(|tag| tag.to_lowercase() == *t))
+                && tag.as_ref().is_none_or(|t| {
+                    task.own_tags
+                        .iter()
+                        .chain(&task.page_tags)
+                        .any(|tag| tag.to_lowercase() == *t)
+                })
         });
         let selected = tasks
             .get(offset..(offset + limit).min(tasks.len()))
@@ -252,7 +255,7 @@ impl Door {
                             json!({
                                 "page_id": page.id, "path": page.path, "title": page.display_title(),
                                 "item_index": item_path.last().copied().unwrap_or(0), "item_path": item_path,
-                                "text": task.text, "done": task.checked, "tags": task.tags,
+                                "text": task.text, "done": task.checked, "tags": task.tags(),
                             }),
                             view,
                         );

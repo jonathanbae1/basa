@@ -1,10 +1,19 @@
 import SwiftUI
 import Observation
 
-// The Tasks screen: every task of every page. A status filter (Open, Due, Done, All), tag chips with their counts and a
-// Group-by menu (page, tag, due date, kept per vault as UI state, never in a page). A group shows three rows until it is
-// opened, the due date has a column of its own (today and overdue in the warning colour), and each group has a done/total
-// meter. The header is the shared `ScreenHeader`; the screen shows `ScreenSkeleton` until the tasks are read.
+// The Tasks screen: every task of every page. Its controls say what they do: "Show" (the status filter: Open, Due, Done,
+// All), "Tag" (chips for the tags written on the tasks, with their counts, and "Any tag"), a "Group: …" menu (page, tag,
+// due date, kept per vault as UI state, never in a page) and "Pages" (which pages' tasks are listed). A group shows three
+// rows until it is opened, the due date has a column of its own (today and overdue in the warning colour), and each group
+// has a done/total meter. The header is the shared `ScreenHeader`; the screen shows `ScreenSkeleton` until the tasks are
+// read.
+//
+// Tags: a task has its own `#tags` and its page has `tags:`. The chips, the tag filter and a row's tags use the task's own
+// tags only, so a task is counted once per tag it carries and a page with two tags does not put every task under both
+// chips. Group by tag lists a task once: under its first own tag, else under one heading for its page's whole tag set
+// ("#a #b"), else under "No tag". A page's tags are shown once, on the heading of its group (Group by page). A chip is
+// offered only for tags written on a task, so the filter matches exactly the tasks the chip counted; a page tag is
+// not a chip, because it would count every task of the page.
 //
 // Accessibility identifiers: `tasks.view`, `tasks.header`, `tasks.count`, `tasks.filter`, `tasks.grouping`, `tasks.pages`,
 // `tasks.group.<groupID>`, `tasks.more.<groupID>`, `tasks.progress.<groupID>`, `tasks.hide.<pageID>`,
@@ -45,6 +54,8 @@ struct TaskGroup: Identifiable {
     let icon: String?
     /// The page a page group stands for; `nil` for a tag or a due span.
     let pageID: PageID?
+    /// The tags of the page a page group stands for, shown once on its heading; empty for a tag or a due span.
+    let pageTags: [String]
     var tasks: [TaskItem]
     /// How many of the group's tasks are done, over every task of the group whatever the filters show.
     var progress: TaskProgress
@@ -97,7 +108,7 @@ enum TaskMetaLayout: Equatable {
     /// A phone is too narrow for columns.
     static func forTasks(_ tasks: [TaskItem]) -> TaskMetaLayout {
         if PlatformMetrics.isTouch { return .stacked }
-        return .columns(tags: tasks.contains { !$0.tags.isEmpty }, due: tasks.contains { $0.due != nil })
+        return .columns(tags: tasks.contains { !$0.ownTags.isEmpty }, due: tasks.contains { $0.due != nil })
     }
 }
 
@@ -269,25 +280,29 @@ final class TasksModel {
         }
     }
 
-    /// The headings a task is listed under: its page, each of its tags (none: "No tag"), or its due span.
+    /// The headings a task is listed under: its page, one tag heading (none: "No tag"), or its due span.
     private struct GroupKey {
         var id: String
         var title: String
         var icon: String? = nil
         var pageID: PageID? = nil
+        var pageTags: [String] = []
         var rank = 0
     }
 
-    private static func keys(of task: TaskItem, by grouping: TaskGrouping, now: Date, calendar: Calendar) -> [GroupKey] {
+    private static func key(of task: TaskItem, by grouping: TaskGrouping, now: Date, calendar: Calendar) -> GroupKey {
         switch grouping {
         case .page:
-            return [GroupKey(id: task.pageID, title: task.pageTitle, icon: task.pageIcon, pageID: task.pageID)]
+            return GroupKey(id: task.pageID, title: task.pageTitle, icon: task.pageIcon, pageID: task.pageID,
+                            pageTags: task.pageTags)
         case .tag:
-            if task.tags.isEmpty { return [GroupKey(id: "tag:", title: "No tag", rank: 1)] }
-            return task.tags.map { GroupKey(id: "tag:" + $0.lowercased(), title: "#" + $0) }
+            if let first = task.ownTags.first { return GroupKey(id: "tag:" + first.lowercased(), title: "#" + first) }
+            if task.pageTags.isEmpty { return GroupKey(id: "tag:", title: "No tag", rank: 1) }
+            return GroupKey(id: "tag:" + task.pageTags.map { $0.lowercased() }.joined(separator: " "),
+                            title: task.pageTags.map { "#" + $0 }.joined(separator: " "))
         case .due:
             let span = TaskDueSpan.of(task.due, now: now, calendar: calendar)
-            return [GroupKey(id: "due:\(span)", title: span.title, rank: span.rawValue)]
+            return GroupKey(id: "due:\(span)", title: span.title, rank: span.rawValue)
         }
     }
 
@@ -301,25 +316,22 @@ final class TasksModel {
         var groupIndex: [String: Int] = [:]
         var ranks: [String: Int] = [:]
         for task in tasks {
-            let keys = keys(of: task, by: grouping, now: now, calendar: calendar)
-            for key in keys {
-                progress[key.id, default: TaskProgress(done: 0, total: 0)].total += 1
-                if task.checked { progress[key.id]?.done += 1 }
-            }
+            let key = key(of: task, by: grouping, now: now, calendar: calendar)
+            progress[key.id, default: TaskProgress(done: 0, total: 0)].total += 1
+            if task.checked { progress[key.id]?.done += 1 }
             guard filter.includes(task) || keeping.contains(task.id) else { continue }
-            if let selection, let descendant, !task.tags.contains(where: {
+            if let selection, let descendant, !task.ownTags.contains(where: {
                 let name = $0.lowercased()
                 return name == selection || name.hasPrefix(descendant)
             }) { continue }
-            for key in keys {
-                if let existing = groupIndex[key.id] {
-                    groups[existing].tasks.append(task)
-                } else {
-                    groupIndex[key.id] = groups.count
-                    ranks[key.id] = key.rank
-                    groups.append(TaskGroup(id: key.id, title: key.title, icon: key.icon, pageID: key.pageID,
-                                            tasks: [task], progress: TaskProgress(done: 0, total: 0)))
-                }
+            if let existing = groupIndex[key.id] {
+                groups[existing].tasks.append(task)
+            } else {
+                groupIndex[key.id] = groups.count
+                ranks[key.id] = key.rank
+                groups.append(TaskGroup(id: key.id, title: key.title, icon: key.icon, pageID: key.pageID,
+                                        pageTags: key.pageTags, tasks: [task],
+                                        progress: TaskProgress(done: 0, total: 0)))
             }
         }
         for index in groups.indices { groups[index].progress = progress[groups[index].id] ?? groups[index].progress }
@@ -337,7 +349,7 @@ final class TasksModel {
         var counts: [String: TaskTagCount] = [:]
         for task in tasks {
             var seen: Set<String> = []
-            for tag in task.tags {
+            for tag in task.ownTags {
                 var prefix = tag[...]
                 while !prefix.isEmpty {
                     let key = prefix.lowercased()
@@ -390,12 +402,15 @@ struct TasksView: View {
     let state: AppState
     let models: ShellModels
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.shellPalette) private var palette
     @State private var showsPages = false
     /// The groups opened past their first three rows; opening is a view state of this visit only.
     @State private var openGroups: Set<String> = []
 
     /// A group longer than this shows this many rows until it is opened.
     static let collapsedRows = 3
+    /// The width of the grey word before a control row ("Show", "Tag"), so that the two rows' controls line up.
+    static let controlLabelWidth: CGFloat = 36
 
     private var model: TasksModel { models.tasks }
     private var hiddenPages: Int { models.commands.hiddenPages.count }
@@ -407,20 +422,11 @@ struct TasksView: View {
             title: "Tasks", systemImage: Route.tasks.systemImage, count: model.isLoaded ? model.openCount : nil,
             identifier: "tasks", isLoaded: model.isLoaded || model.errorMessage != nil
         ) {
-            ScreenIconMenu(title: "Group by \(model.grouping.title.lowercased())", systemImage: "rectangle.3.group",
-                           identifier: "tasks.grouping") {
-                Picker("Group by", selection: Binding(get: { model.grouping }, set: { model.grouping = $0 })) {
-                    ForEach(TaskGrouping.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.inline)
-            }
-            ScreenIconButton(
-                title: hiddenPages == 0 ? "Choose which pages' tasks are listed" : "Pages in Tasks · \(hiddenPages) hidden",
-                systemImage: "eye", identifier: "tasks.pages"
-            ) { showsPages = true }
         } content: {
-            statusButtons
-            tagChips
+            VStack(alignment: .leading, spacing: 10) {
+                showRow
+                tagRow
+            }
             if let error = model.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
             }
@@ -439,8 +445,53 @@ struct TasksView: View {
         .sheet(isPresented: $showsPages) { TaskPagesSheet(models: models) }
     }
 
+    /// "Show": which tasks by status, with "Group" and "Pages" at the other end of the row (below it on a phone).
+    @ViewBuilder private var showRow: some View {
+        let show = controlRow("Show") { statusButtons }
+        let options = HStack(spacing: 6) { groupMenu; pagesButton }
+        if PlatformMetrics.isTouch {
+            VStack(alignment: .leading, spacing: 8) { show; options }
+        } else {
+            HStack(spacing: 12) { show; Spacer(minLength: 0); options }
+        }
+    }
+
+    /// "Tag": the tags written on the tasks; "Any tag" shows the tasks whatever their tags.
+    private var tagRow: some View {
+        controlRow("Tag") {
+            ScrollView(.horizontal) {
+                HStack(spacing: 5) {
+                    chip("Any tag · \(model.listedCount)", active: model.selectedTag == nil,
+                         help: "Show the tasks whatever their tags") { model.selectedTag = nil }
+                    ForEach(model.tagCounts) { item in
+                        chip("#\(item.tag) · \(item.count)", active: model.selectedTag?.lowercased() == item.tag.lowercased(),
+                             help: "Show only the tasks tagged #\(item.tag)") {
+                            model.selectedTag = item.tag
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Filter by tag")
+        .accessibilityIdentifier("tasks.tags")
+    }
+
+    /// A control with a short grey word before it that says what the control does.
+    private func controlRow<Control: View>(_ label: String, @ViewBuilder _ control: () -> Control) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .frame(width: Self.controlLabelWidth, alignment: .leading)
+                .accessibilityHidden(true)
+            control()
+        }
+    }
+
     private var statusButtons: some View {
-        Picker("Status", selection: Binding(get: { model.filter }, set: { model.filter = $0 })) {
+        Picker("Show", selection: Binding(get: { model.filter }, set: { model.filter = $0 })) {
             Text("Open \(model.openCount)").tag(TaskFilter.open)
             Text("Due \(model.dueCount)").tag(TaskFilter.due)
             Text("Done \(model.doneCount)").tag(TaskFilter.done)
@@ -449,24 +500,58 @@ struct TasksView: View {
         .labelsHidden()
         .pickerStyle(.segmented)
         .fixedSize(horizontal: true, vertical: false)
+        .help("Show the open tasks, the ones with a due date, the done ones or all of them")
+        .accessibilityLabel("Show tasks")
         .accessibilityIdentifier("tasks.filter")
     }
 
-    private var tagChips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 5) {
-                chip("All · \(model.listedCount)", active: model.selectedTag == nil) { model.selectedTag = nil }
-                ForEach(model.tagCounts) { item in
-                    chip("#\(item.tag) · \(item.count)", active: model.selectedTag?.lowercased() == item.tag.lowercased()) {
-                        model.selectedTag = item.tag
-                    }
-                }
+    private var groupMenu: some View {
+        Menu {
+            Picker("Group by", selection: Binding(get: { model.grouping }, set: { model.grouping = $0 })) {
+                ForEach(TaskGrouping.allCases, id: \.self) { Text($0.title).tag($0) }
             }
+            .pickerStyle(.inline)
+        } label: {
+            optionLabel("Group: \(model.grouping.title)", systemImage: "rectangle.3.group", chevron: true)
         }
-        .scrollIndicators(.hidden)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Group the tasks by page, tag or due date")
+        .accessibilityLabel("Group tasks by \(model.grouping.title.lowercased())")
+        .accessibilityIdentifier("tasks.grouping")
     }
 
-    private func chip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+    private var pagesButton: some View {
+        Button { showsPages = true } label: {
+            optionLabel(hiddenPages == 0 ? "Pages" : "Pages · \(hiddenPages) hidden", systemImage: "eye", chevron: false)
+        }
+        .buttonStyle(.plain)
+        .ringButton(cornerRadius: CardRadius.control)
+        .help("Choose which pages' tasks are listed")
+        .accessibilityLabel(hiddenPages == 0 ? "Choose which pages' tasks are listed" : "Pages in Tasks, \(hiddenPages) hidden")
+        .accessibilityIdentifier("tasks.pages")
+    }
+
+    /// The look of a button that changes the list rather than filters it: control radius and a hairline border, where the
+    /// filters are filled capsules.
+    private func optionLabel(_ title: String, systemImage: String, chevron: Bool) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: systemImage)
+            Text(title)
+            if chevron { Image(systemName: "chevron.down").font(.caption2.weight(.semibold)) }
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .overlay(RoundedRectangle(cornerRadius: CardRadius.control)
+            .strokeBorder(palette?.separator ?? Color.hairline, lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: CardRadius.control))
+        .touchTarget()
+    }
+
+    private func chip(_ title: String, active: Bool, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(.callout)
                 .padding(.horizontal, 8).padding(.vertical, 4)
@@ -475,6 +560,7 @@ struct TasksView: View {
                 .touchTarget()
         }
         .ringButton(cornerRadius: 13)
+        .help(help)
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
@@ -524,14 +610,21 @@ struct TasksView: View {
 
     @ViewBuilder private func groupTitle(_ group: TaskGroup) -> some View {
         if let pageID = group.pageID {
-            Button { state.tabs.open(pageID) } label: {
-                HStack {
-                    PageRefIcon(icon: group.icon)
-                    Text(group.title).font(.headline)
+            HStack(spacing: 8) {
+                Button { state.tabs.open(pageID) } label: {
+                    HStack {
+                        PageRefIcon(icon: group.icon)
+                        Text(group.title).font(.headline)
+                    }
+                    .touchTarget()
                 }
-                .touchTarget()
+                .ringButton(cornerRadius: 4)
+                // The page's own tags, once, here and not on each of its rows.
+                ForEach(group.pageTags, id: \.self) { tag in
+                    Text("#\(tag)").lineLimit(1).cardChip()
+                        .accessibilityLabel("Page tag \(tag)")
+                }
             }
-            .ringButton(cornerRadius: 4)
         } else {
             Text(group.title).font(.headline).touchTarget()
         }
@@ -675,7 +768,7 @@ struct TaskRow: View {
                 }
                 .ringButton(cornerRadius: 4)
                 .accessibilityIdentifier("tasks.text.\(task.pageID).\(task.index)")
-                if layout == .stacked, task.due != nil || !task.tags.isEmpty { metadata }
+                if layout == .stacked, task.due != nil || !task.ownTags.isEmpty { metadata }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if case .columns(let tags, let due) = layout {
@@ -706,7 +799,7 @@ struct TaskRow: View {
         ScrollView(.horizontal) {
             HStack(spacing: 6) {
                 dueLabelView
-                ForEach(task.tags, id: \.self) { tag in tagButton(tag) }
+                ForEach(task.ownTags, id: \.self) { tag in tagButton(tag) }
             }
         }
         .scrollIndicators(.hidden)
@@ -714,7 +807,7 @@ struct TaskRow: View {
 
     /// The tags in a column of fixed width, right-aligned when they fit and scrolling when they do not.
     private var tagColumn: some View {
-        let chips = HStack(spacing: 6) { ForEach(task.tags, id: \.self) { tag in tagButton(tag) } }
+        let chips = HStack(spacing: 6) { ForEach(task.ownTags, id: \.self) { tag in tagButton(tag) } }
         return ViewThatFits(in: .horizontal) {
             chips.fixedSize()
             ScrollView(.horizontal) { chips }.scrollIndicators(.hidden)
@@ -803,7 +896,7 @@ extension TaskItem {
             return text
         }
         var shown = trimmedEnd(Substring(text))
-        let chips = Set(tags.map { $0.lowercased() })
+        let chips = Set(ownTags.map { $0.lowercased() })
         while true {
             let start = shown.lastIndex(where: \.isWhitespace).map(shown.index(after:)) ?? shown.startIndex
             let word = shown[start...]

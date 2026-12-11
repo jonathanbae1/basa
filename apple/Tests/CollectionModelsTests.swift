@@ -9,7 +9,7 @@ final class CollectionModelsTests: XCTestCase {
     private func task(
         _ page: String, _ index: Int, _ text: String, checked: Bool, title: String? = nil, tags: [String] = []
     ) -> TaskItem {
-        TaskItem(pageID: page, pageTitle: title ?? page.capitalized, pageIcon: nil, index: index, text: text, checked: checked, tags: tags)
+        TaskItem(pageID: page, pageTitle: title ?? page.capitalized, pageIcon: nil, index: index, text: text, checked: checked, ownTags: tags)
     }
 
     private lazy var sample = [
@@ -54,7 +54,7 @@ final class CollectionModelsTests: XCTestCase {
 
     private func dated(_ page: String, _ index: Int, due: String?, checked: Bool = false, tags: [String] = []) -> TaskItem {
         TaskItem(pageID: page, pageTitle: page.capitalized, pageIcon: nil, index: index, text: "t\(index)", checked: checked,
-                 due: due, tags: tags)
+                 due: due, ownTags: tags)
     }
 
     func testTheDueFilterListsOpenTasksWithADate() {
@@ -79,13 +79,58 @@ final class CollectionModelsTests: XCTestCase {
         XCTAssertNil(today.pageID, "a due span is no page")
     }
 
-    func testGroupingByTagListsATaskUnderEachOfItsTagsAndUntaggedLast() {
+    func testGroupingByTagListsATaskOnceUnderItsFirstOwnTagAndUntaggedLast() {
         let tasks = [
             dated("a", 0, due: nil, tags: ["work", "home"]), dated("a", 1, due: nil), dated("b", 0, due: nil, tags: ["work"]),
         ]
         let groups = TasksModel.grouped(of: tasks, filter: .open, by: .tag)
-        XCTAssertEqual(groups.map(\.title), ["#home", "#work", "No tag"])
-        XCTAssertEqual(groups.map { $0.tasks.map(\.id) }, [["a:0"], ["a:0", "b:0"], ["a:1"]])
+        XCTAssertEqual(groups.map(\.title), ["#work", "No tag"])
+        XCTAssertEqual(groups.map { $0.tasks.map(\.id) }, [["a:0", "b:0"], ["a:1"]])
+    }
+
+    /// A page with `tags: [basa, local-ai]` and tasks that carry no tag of their own.
+    private func pageTaggedTasks() -> [TaskItem] {
+        func item(_ page: String, _ index: Int, own: [String] = [], page tags: [String]) -> TaskItem {
+            TaskItem(pageID: page, pageTitle: page.capitalized, pageIcon: nil, index: index, text: "t\(page)\(index)",
+                     checked: false, ownTags: own, pageTags: tags)
+        }
+        return [
+            item("a", 0, page: ["basa", "local-ai"]), item("a", 1, page: ["basa", "local-ai"]),
+            item("a", 2, own: ["urgent", "basa"], page: ["basa", "local-ai"]), item("b", 0, page: []),
+        ]
+    }
+
+    func testAPageWithTwoTagsAndTasksWithoutOwnTagsGroupsAndCountsEachTaskOnce() {
+        let tasks = pageTaggedTasks()
+        let groups = TasksModel.grouped(of: tasks, filter: .open, by: .tag)
+        XCTAssertEqual(groups.map(\.title), ["#basa #local-ai", "#urgent", "No tag"], "one heading for the page's whole tag set")
+        XCTAssertEqual(groups.map { $0.tasks.map(\.id) }, [["a:0", "a:1"], ["a:2"], ["b:0"]])
+        XCTAssertEqual(groups.reduce(0) { $0 + $1.tasks.count }, tasks.count, "every task is listed once")
+        XCTAssertEqual(groups.map(\.progress.total), [2, 1, 1], "so is every task of the meters")
+    }
+
+    func testTagChipsCountOnlyTheTagsWrittenOnTheTasks() {
+        let counts = TasksModel.tagCounts(of: pageTaggedTasks())
+        XCTAssertEqual(counts.map(\.tag), ["basa", "urgent"], "the page's tags are no chips")
+        XCTAssertEqual(counts.map(\.count), [1, 1])
+    }
+
+    func testTheTagFilterMatchesOwnTagsOnlyAndAPageGroupKeepsItsPageTagsOnce() {
+        let tasks = pageTaggedTasks()
+        let filtered = TasksModel.grouped(of: tasks, filter: .open, tag: "basa").flatMap { $0.tasks.map(\.id) }
+        XCTAssertEqual(filtered, ["a:2"], "the chip's count and the rows it leaves agree")
+        let pages = TasksModel.grouped(of: tasks, filter: .open, by: .page)
+        XCTAssertEqual(pages.map(\.pageTags), [["basa", "local-ai"], []])
+    }
+
+    func testARowShowsOnlyItsOwnTags() {
+        let tasks = pageTaggedTasks()
+        XCTAssertEqual(TaskMetaLayout.forTasks(Array(tasks[..<2])), PlatformMetrics.isTouch ? .stacked : .columns(tags: false, due: false),
+                       "tasks that carry only their page's tags get no tag column")
+        XCTAssertEqual(TaskMetaLayout.forTasks(tasks), PlatformMetrics.isTouch ? .stacked : .columns(tags: true, due: false))
+        let item = TaskItem(pageID: "a", pageTitle: "A", pageIcon: nil, index: 0, text: "ship #basa", checked: false,
+                            ownTags: [], pageTags: ["basa"])
+        XCTAssertEqual(item.displayText, "ship #basa", "a page tag is no chip of the row, so the text keeps what it says")
     }
 
     func testTheGroupingIsKeptPerVaultAsUIState() {
@@ -119,7 +164,7 @@ final class CollectionModelsTests: XCTestCase {
 
     func testARowDrawsWithoutTheTrailingTagsItsChipsShow() {
         func shown(_ text: String, tags: [String]) -> String {
-            TaskItem(pageID: "p", pageTitle: "P", pageIcon: nil, index: 0, text: text, checked: false, tags: tags).displayText
+            TaskItem(pageID: "p", pageTitle: "P", pageIcon: nil, index: 0, text: text, checked: false, ownTags: tags).displayText
         }
         XCTAssertEqual(shown("Prepare the interview #jobs", tags: ["jobs"]), "Prepare the interview")
         XCTAssertEqual(shown("Call Ann #Work  #home ", tags: ["work", "home"]), "Call Ann", "several trailing tags, any case")

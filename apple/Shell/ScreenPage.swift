@@ -56,24 +56,3 @@ struct ScreenPage<Actions: View, Content: View>: View {
         .accessibilityIdentifier("\(identifier).view")
     }
 }
-
-/// A header action that opens a menu: an icon like `ScreenIconButton`, with a tooltip.
-struct ScreenIconMenu<MenuContent: View>: View {
-    let title: String
-    let systemImage: String
-    let identifier: String
-    @ViewBuilder var content: () -> MenuContent
-
-    var body: some View {
-        Menu(content: content) {
-            Image(systemName: systemImage)
-        }
-        .menuStyle(.button)
-        .buttonStyle(ToolbarIconButtonStyle())
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help(title)
-        .accessibilityLabel(title)
-        .accessibilityIdentifier(identifier)
-    }
-}
