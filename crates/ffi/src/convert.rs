@@ -359,15 +359,9 @@ pub(crate) fn graph(state: &WorkspaceState, options: &FfiGraphOptions) -> FfiGra
 
 // ---------------------------------------------------------------- change origin
 
-/// Whether a change of `path` is reported in `FfiChangeEvent::files`: a file that is not a page (`.md`, `.canvas`) and
-/// that is neither hidden nor in the trash.
+/// Whether a change of `path` is reported in `FfiChangeEvent::files`: a file the Files list shows (`is_listed_file`).
 pub(crate) fn is_reported_file(path: &str) -> bool {
-    use basa_core::vault_paths::{is_hidden_path, is_in_trash};
-    let lower = path.to_lowercase();
-    !is_hidden_path(path)
-        && !is_in_trash(path)
-        && !lower.ends_with(".md")
-        && !lower.ends_with(".canvas")
+    basa_vault::files::is_listed_file(path)
 }
 
 /// `Coordinated` when the journal knows the current bytes of every changed page as written through

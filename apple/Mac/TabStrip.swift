@@ -49,7 +49,7 @@ struct TabPath: Equatable {
             return TabPath(parents: parents, title: lookup(id).map(\.title) ?? "Untitled")
         case .tag(let name):
             return TabPath(parents: [Crumb(id: "tags", title: "Tags", route: .tags)], title: "#" + name)
-        case .home, .graph, .tasks, .tags, .trash, .calendar, .inbox, .templates, .htmlFile:
+        case .home, .graph, .tasks, .tags, .trash, .calendar, .inbox, .templates, .files, .htmlFile:
             return TabPath(parents: [], title: route.title ?? "")
         }
     }

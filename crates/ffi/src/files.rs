@@ -1,4 +1,4 @@
-//! Attachment storage and page HTML for the FFI.
+//! Attachment storage, the vault's file listing and page HTML for the FFI.
 
 use std::sync::Arc;
 
@@ -7,7 +7,7 @@ use basa_core::markdown::Namer;
 use basa_core::page_html::{RenderContext, doc_to_html};
 use basa_vault::session::PageRef;
 
-use crate::{Shared, VaultError, convert, lock};
+use crate::{FfiVaultFile, Shared, VaultError, convert, lists, lock};
 
 /// The JSON `FileMeta` of the stored file.
 pub(crate) fn store_file(
@@ -21,6 +21,38 @@ pub(crate) fn store_file(
     serde_json::to_string(&meta).map_err(|error| VaultError::Internal {
         message: error.to_string(),
     })
+}
+
+/// The files that are not pages, each with the pages that link it. The disk is walked without the vault lock.
+pub(crate) fn list_files(shared: &Arc<Shared>) -> Vec<FfiVaultFile> {
+    let (root, mut links) = {
+        let vault = lock(&shared.vault);
+        (vault.root().to_path_buf(), vault.file_links())
+    };
+    let Ok(found) = basa_vault::files::list_files(&root) else {
+        return Vec::new();
+    };
+    let vault = lock(&shared.vault);
+    let state = &vault.index().state;
+    found
+        .into_iter()
+        .map(|file| {
+            let mut linked_from: Vec<_> = links
+                .remove(&file.path)
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|id| state.pages.get(id))
+                .map(|page| lists::page_ref(state, page))
+                .collect();
+            linked_from.sort_by_key(|page| (page.title.to_lowercase(), page.id.clone()));
+            FfiVaultFile {
+                path: file.path,
+                size: file.size,
+                modified_at: file.modified_ms as f64,
+                linked_from,
+            }
+        })
+        .collect()
 }
 
 struct IndexNamer<'a>(&'a Loaded);
@@ -107,6 +139,52 @@ mod tests {
         assert_eq!(
             fs::read(temp.0.join("vault").join(value["id"].as_str().unwrap())).unwrap(),
             [1, 2, 3]
+        );
+    }
+
+    #[test]
+    fn list_files_names_every_file_that_is_not_a_page_and_the_pages_that_link_it() {
+        let temp = TempVault::new();
+        let vault = temp.0.join("vault");
+        fs::create_dir_all(vault.join("attachments")).unwrap();
+        fs::create_dir_all(vault.join(".trash")).unwrap();
+        fs::write(vault.join("attachments/report.pdf"), b"PDF").unwrap();
+        fs::write(vault.join("attachments/unused.zip"), b"ZIPZIP").unwrap();
+        fs::write(vault.join("loose.txt"), b"t").unwrap();
+        fs::write(vault.join(".trash/old.png"), b"x").unwrap();
+        fs::write(
+            vault.join("Plan.md"),
+            "---\nid: \"plan\"\n---\n[report.pdf](attachments/report.pdf)\n",
+        )
+        .unwrap();
+        let handle = temp.open();
+        let listed = handle.list_files();
+        let paths: Vec<_> = listed.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                "attachments/report.pdf",
+                "attachments/unused.zip",
+                "loose.txt"
+            ]
+        );
+        assert_eq!(listed[0].size, 3);
+        assert!(listed[0].modified_at > 0.0);
+        let linked: Vec<_> = listed[0]
+            .linked_from
+            .iter()
+            .map(|p| p.id.as_str())
+            .collect();
+        assert_eq!(linked, ["plan"]);
+        assert!(listed[1].linked_from.is_empty());
+
+        let stored: serde_json::Value =
+            serde_json::from_str(&handle.store_file("new.png".into(), vec![9]).unwrap()).unwrap();
+        assert!(
+            handle
+                .list_files()
+                .iter()
+                .any(|f| f.path == stored["id"].as_str().unwrap())
         );
     }
 

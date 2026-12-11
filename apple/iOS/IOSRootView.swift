@@ -327,6 +327,7 @@ private struct IOSDetail: View {
         case .trash: TrashView(models: models)
         case .calendar: CalendarView(state: state, models: models)
         case .inbox: InboxView(state: state, models: models)
+        case .files: FilesView(models: models)
         case .graph, .templates, .htmlFile:
             // the graph, the template gallery and the HTML viewer are Mac views
             ContentUnavailableView(

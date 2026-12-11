@@ -106,6 +106,9 @@ struct BasaCommands: Commands {
             Button("Trash") { state.navigation.show(.trash) }
                 .appShortcut(.trash)
                 .disabled(!hasVault)
+            Button("Files") { state.navigation.show(.files) }
+                .appShortcut(.files)
+                .disabled(!hasVault)
         }
         CommandMenu("Page") {
             Group {

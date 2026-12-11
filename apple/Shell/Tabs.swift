@@ -11,7 +11,7 @@ import Observation
 // their histories are not.
 
 extension Route {
-    /// `home`, `graph`, `tasks`, `tags`, `trash`, `calendar`, `inbox`, `templates`, `tag:<name>`, `page:<id>` or `htmlfile:<path>`: the form the tabs are stored in
+    /// `home`, `graph`, `tasks`, `tags`, `trash`, `calendar`, `inbox`, `templates`, `files`, `tag:<name>`, `page:<id>` or `htmlfile:<path>`: the form the tabs are stored in
     /// and the probes report.
     var key: String {
         switch self {
@@ -23,6 +23,7 @@ extension Route {
         case .calendar: "calendar"
         case .inbox: "inbox"
         case .templates: "templates"
+        case .files: "files"
         case .htmlFile(let path): "htmlfile:" + path
         case .tag(let name): "tag:" + name
         case .page(let id): "page:" + id
@@ -39,6 +40,7 @@ extension Route {
         case "calendar": self = .calendar
         case "inbox": self = .inbox
         case "templates": self = .templates
+        case "files": self = .files
         default:
             if key.hasPrefix("page:"), key.count > 5 {
                 self = .page(String(key.dropFirst(5)))

@@ -624,6 +624,28 @@ no journal record gets. Swift: `FfiTrashedPage { id, title: String, icon: String
 restoreTo: String? }`. The change events of these commands name the pages whose paths changed in `changed` and the
 pages that are gone (`page.deleteForever`, `trash.empty`) in `removed`.
 
+### Files
+
+One read on `VaultHandle`, no `Result`: the files of the vault that are not pages, for the Files screen.
+
+```rust
+impl VaultHandle {
+    pub fn list_files(&self) -> Vec<FfiVaultFile>;
+}
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiVaultFile {
+    pub path: String, pub size: u64, pub modified_at: f64, pub linked_from: Vec<FfiPageRef>,
+}
+```
+
+`list_files()` / `listFiles() -> [FfiVaultFile]` walks the vault folder, reading metadata only (it opens no file and
+holds the vault lock only to read the index), and lists every file that is not a page (`.md`, `.canvas`), not hidden
+(a name starting with a dot, at any depth), not in `.trash/` and not a temp file; a symbolic link is not followed.
+These are the paths the change events name in `files`. The list is sorted by path; a root that cannot be read gives an
+empty list. `path` is vault-relative and `/`-separated, the `fileId` of an image or attachment block, `modifiedAt` is
+milliseconds since the epoch. `linkedFrom` holds the pages outside the trash whose image or attachment blocks name the
+file, by title ignoring case, then by id. The store of a new file is `store_file`, not this read.
+
 ### Move and copy
 
 No new method: `page.move` and `page.duplicate` run through `VaultHandle.execute` ([BRIDGE.md](BRIDGE.md), the command

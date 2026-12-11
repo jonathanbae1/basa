@@ -14,7 +14,7 @@ fn count(value: usize) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
 }
 
-fn page_ref(state: &WorkspaceState, page: &PageMeta) -> FfiPageRef {
+pub(crate) fn page_ref(state: &WorkspaceState, page: &PageMeta) -> FfiPageRef {
     let mut path: Vec<String> = ancestors_of(&state.pages, &page.id)
         .into_iter()
         .map(|ancestor| ancestor.display_title().to_owned())

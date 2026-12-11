@@ -7,7 +7,7 @@ import SwiftUI
 // a dot while something is unread, Calendar), the Favorites while there are any (drag to reorder), and the Pages section,
 // which takes the rest of the height: its header has a Sort menu (manual order or title A–Z, kept per vault in
 // UserDefaults, never in a page) and + (a new top-level page), and only the page tree under it scrolls. `SidebarFooter`
-// is the bottom row: Settings, a divider, Tags, Graph, Templates and Trash as icons with tooltips, and the sync mark on
+// is the bottom row: Settings, a divider, Tags, Graph, Templates, Files and Trash as icons with tooltips, and the sync mark on
 // the right. Recents are not in the sidebar: Home's "Jump back in" and the palette list them.
 // It reads `SidebarModel`; a button moves `Navigation`, and the button of a route is highlighted while it is shown.
 // A page's row has the context menu `PageRowMenu` and renames inline; ⌘⌫ trashes the selected row.
@@ -19,7 +19,7 @@ import SwiftUI
 //
 // The Mac and the iPhone show this same sidebar (the iPhone in a drawer, `IOSRootView`). On the iPhone a row, a
 // destination and an icon are a finger's height (44 points), the vault has no menu (the app has one vault, in its
-// container), the footer keeps Settings and the sync mark and puts Tags and Trash into a labelled More menu (touch has no
+// container), the footer keeps Settings and the sync mark and puts Tags, Files and Trash into a labelled More menu (touch has no
 // tooltips; the graph and the template gallery are Mac views), and what the Mac shows on hover is always there: a row's
 // chevron has a column of its own before its icon, and its New Subpage button is shown. The keyboard handling of the list
 // is the Mac's only.
@@ -33,8 +33,8 @@ import SwiftUI
 // `sidebar.row.<pageID>` (label: the title; the selected row has the selected trait), `sidebar.rename.<pageID>` (the
 // title field of a row being renamed), `sidebar.toggle.<pageID>` (the icon of a row with children, a chevron while the
 // row is hovered, that expands or collapses it), `sidebar.add.<pageID>` (the button that creates a subpage, shown on
-// hover), `sidebar.settings`, `sidebar.tags`, `sidebar.graph`, `sidebar.templates`, `sidebar.trash` (the footer's icons;
-// on the iPhone the last two of Tags and Trash are the items of `sidebar.more`), `sidebar.sync` (the footer's sync mark,
+// hover), `sidebar.settings`, `sidebar.tags`, `sidebar.graph`, `sidebar.templates`, `sidebar.files`, `sidebar.trash` (the footer's icons;
+// on the iPhone Tags, Files and Trash are the items of `sidebar.more`), `sidebar.sync` (the footer's sync mark,
 // absent while the vault does not sync; the value is `syncing`, `synced`, `waiting`, `held: <holder>` or `error:
 // <message>`), `sidebar.error`.
 
@@ -477,6 +477,7 @@ enum SidebarShortcuts {
     static let graph: String? = AppShortcut.graph.display
     static let tags: String? = AppShortcut.tags.display
     static let templates: String? = AppShortcut.templates.display
+    static let files: String? = AppShortcut.files.display
     static let trash: String? = AppShortcut.trash.display
     static let settings: String? = "⌘,"
     static let openVault: String? = AppShortcut.openVault.display
@@ -490,6 +491,7 @@ enum SidebarShortcuts {
     static let graph: String? = nil
     static let tags: String? = nil
     static let templates: String? = nil
+    static let files: String? = nil
     static let trash: String? = nil
     static let settings: String? = nil
     static let openVault: String? = nil
@@ -501,6 +503,7 @@ enum SidebarShortcuts {
         case .tags: tags
         case .graph: graph
         case .templates: templates
+        case .files: files
         case .trash: trash
         default: nil
         }
@@ -716,7 +719,7 @@ struct SidebarHeader: View {
     #endif
 }
 
-/// The bottom of the sidebar. On the Mac: Settings, a divider, then Tags, Graph, Templates and Trash as icons with
+/// The bottom of the sidebar. On the Mac: Settings, a divider, then Tags, Graph, Templates, Files and Trash as icons with
 /// tooltips, and the sync status mark (when the vault syncs) on the right. On the iPhone, which has no tooltips: Settings
 /// (its sheet), a labelled More menu with the screens, and the sync mark. Opening a vault is in the vault menu.
 struct SidebarFooter: View {
@@ -731,9 +734,9 @@ struct SidebarFooter: View {
     /// The screens of the footer, in order. The graph and the template gallery are Mac views.
     static var screens: [Route] {
         #if os(iOS)
-        [.tags, .trash]
+        [.tags, .files, .trash]
         #else
-        [.tags, .graph, .templates, .trash]
+        [.tags, .graph, .templates, .files, .trash]
         #endif
     }
 

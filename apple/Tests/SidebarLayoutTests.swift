@@ -72,7 +72,7 @@ final class SidebarLayoutTests: XCTestCase {
         XCTAssertEqual(SidebarShortcuts.inbox, "⌃⌘3")
         XCTAssertEqual(SidebarShortcuts.calendar, "⌃⌘4")
         // every icon of the footer names its shortcut
-        XCTAssertEqual(SidebarFooter.screens.map(SidebarShortcuts.footer), ["⌃⌘5", "⇧⌘G", "⌃⌘6", "⌃⌘7"])
+        XCTAssertEqual(SidebarFooter.screens.map(SidebarShortcuts.footer), ["⌃⌘5", "⇧⌘G", "⌃⌘6", "⌃⌘8", "⌃⌘7"])
         XCTAssertEqual(AppShortcut.today.display, "⌥⌘T", "Today's note moved from ⇧⌘D")
         XCTAssertEqual(SidebarShortcuts.tooltip("Search", SidebarShortcuts.search), "Search  ⌘P")
         XCTAssertEqual(SidebarShortcuts.tooltip("Tags", nil), "Tags")

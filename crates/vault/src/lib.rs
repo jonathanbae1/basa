@@ -6,6 +6,7 @@ pub mod base_store;
 pub mod batch;
 pub mod duplicate;
 pub mod export;
+pub mod files;
 pub mod history;
 pub mod idempotency;
 pub mod import_apply;

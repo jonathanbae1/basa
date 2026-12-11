@@ -47,6 +47,8 @@ final class ShellModels {
     let tasks: TasksModel
     let tags: TagsModel
     let trash: TrashModel
+    /// The files of the vault that are not pages (the Files route).
+    let files: FilesModel
     /// What the page menus, the star and the Trash toast do to a page.
     let actions: PageActions
     /// The calendar route: a month or a week of notes, tasks and events.
@@ -73,6 +75,7 @@ final class ShellModels {
         tasks = TasksModel(store: store, commands: commands)
         tags = TagsModel(store: store)
         trash = TrashModel(store: store, commands: commands)
+        files = FilesModel(store: store)
         actions = PageActions(store: store, commands: commands, tabs: tabs, sidebar: sidebar, favorites: favorites)
         calendar = CalendarModel(store: store, tabs: tabs, sidebar: sidebar, tasks: tasks, calendars: calendars)
         inbox = InboxModel(store: store)
@@ -485,6 +488,7 @@ final class AppState {
             await models.tags.reload()
         }
         if shown.contains(.trash) { await models.trash.reload() }
+        if shown.contains(.files) { await models.files.reload() }
         if shown.contains(.calendar) { await models.calendar.reload() }
         if shown.contains(.templates) { await models.templates.reload() }
         // a page trashed loses its reminders' requests, a page restored gets them back

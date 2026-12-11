@@ -27,6 +27,8 @@ enum Route: Hashable, Sendable {
     case inbox
     /// The template gallery: the vault's templates and the starters shipped with the app.
     case templates
+    /// The files of the vault that are not pages: the attachments, with the pages that link each.
+    case files
     /// An `.html` file of the vault shown by itself, filling the detail column; the vault-relative path. Reached from the
     /// Open button of an HTML file's frame in a page (spec/BRIDGE.md `openHtmlFile`).
     case htmlFile(String)
@@ -54,6 +56,7 @@ enum Route: Hashable, Sendable {
         case .calendar: "Calendar"
         case .inbox: "Inbox"
         case .templates: "Templates"
+        case .files: "Files"
         case .htmlFile(let path): HtmlFileLocation.name(of: path)
         }
     }
@@ -79,6 +82,7 @@ enum Route: Hashable, Sendable {
         case .calendar: "calendar"
         case .inbox: "tray"
         case .templates: "doc.on.doc"
+        case .files: "paperclip"
         case .htmlFile: "globe"
         }
     }

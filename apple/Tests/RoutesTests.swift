@@ -194,7 +194,7 @@ final class RoutesTests: XCTestCase {
     func testOnlyTheGraphAndAnHtmlFileKeepTheSidewaysScrollForThemselves() {
         XCTAssertTrue(Route.graph.ownsSidewaysScroll)
         XCTAssertTrue(Route.htmlFile("a.html").ownsSidewaysScroll)
-        for route in [Route.home, .page("a"), .tasks, .tags, .tag("x"), .trash, .calendar, .inbox, .templates] {
+        for route in [Route.home, .page("a"), .tasks, .tags, .tag("x"), .trash, .calendar, .inbox, .templates, .files] {
             XCTAssertFalse(route.ownsSidewaysScroll, route.key)
         }
     }

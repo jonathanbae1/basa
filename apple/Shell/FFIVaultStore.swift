@@ -156,6 +156,11 @@ final class FFIVaultStore: VaultStore, Sendable {
         return try await Self.run { handle.trash().map(TrashedPage.init) }
     }
 
+    func files() async throws -> [VaultFile] {
+        let handle = handle
+        return try await Self.run { handle.listFiles().map(VaultFile.init) }
+    }
+
     func exportMarkdown(pageID: PageID, to directory: URL) async throws -> URL {
         let handle = handle
         let destination = directory.path
@@ -466,6 +471,16 @@ extension TrashedPage {
         self.init(
             id: page.id, title: page.title, icon: page.icon, path: page.path,
             trashedAt: Date(timeIntervalSince1970: Double(page.trashedAt) / 1000), restoreTo: page.restoreTo
+        )
+    }
+}
+
+extension VaultFile {
+    /// `modifiedAt` is milliseconds since 1970.
+    init(_ file: FfiVaultFile) {
+        self.init(
+            path: file.path, size: Int64(clamping: file.size),
+            modified: Date(timeIntervalSince1970: file.modifiedAt / 1000), linkedFrom: file.linkedFrom.map(PageRef.init)
         )
     }
 }

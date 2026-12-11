@@ -368,6 +368,18 @@ pub struct FfiTrashedPage {
     pub restore_to: Option<String>,
 }
 
+/// A file of the vault that is not a page, as the Files view lists it.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiVaultFile {
+    /// The vault-relative path, `/`-separated: the `fileId` the pages link the file by.
+    pub path: String,
+    pub size: u64,
+    /// Milliseconds since the Unix epoch: the file's modification time.
+    pub modified_at: f64,
+    /// The pages that are not in the trash and hold the file as an image or attachment block, by title.
+    pub linked_from: Vec<FfiPageRef>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiChangeOrigin {
     /// A write that went through the core's write path (this process or another one).
@@ -869,6 +881,13 @@ impl VaultHandle {
     /// and `trash.empty` act on them through `execute`.
     pub fn trash(&self) -> Vec<FfiTrashedPage> {
         trash::trash(&self.shared)
+    }
+
+    /// The files of the vault that are not pages (`attachments/` and anywhere else), sorted by path; hidden
+    /// paths and the trash are left out. A listing the disk cannot give is empty. Each file names the pages that
+    /// link it.
+    pub fn list_files(&self) -> Vec<FfiVaultFile> {
+        files::list_files(&self.shared)
     }
 
     /// Every tag of the pages that are not trashed or archived, with its page count, sorted by name

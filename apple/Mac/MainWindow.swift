@@ -117,7 +117,7 @@ private struct VaultSplitView: View {
     /// The window's title: the page's title, with the draft being typed in its editor, or the name of the route.
     private var windowTitle: String {
         switch state.navigation.route {
-        case .home, .graph, .tasks, .tags, .tag, .trash, .calendar, .inbox, .templates, .htmlFile: state.navigation.route.title ?? "Basa"
+        case .home, .graph, .tasks, .tags, .tag, .trash, .calendar, .inbox, .templates, .files, .htmlFile: state.navigation.route.title ?? "Basa"
         case .page(let id): models.sidebar.displayTitle(of: id).flatMap { $0.isEmpty ? nil : $0 } ?? "Basa"
         }
     }
@@ -193,6 +193,7 @@ private struct VaultSplitView: View {
                 case .calendar: CalendarView(state: state, models: models).zIndex(2)
                 case .inbox: InboxView(state: state, models: models).zIndex(2)
                 case .templates: TemplatesView(state: state, models: models).zIndex(2)
+                case .files: FilesView(models: models).zIndex(2)
                 case .htmlFile(let path):
                     // a new view for each file: the web view belongs to one file
                     HtmlFileView(path: path, vaultRoot: models.store.vaultRoot).id(path).zIndex(2)
@@ -318,6 +319,7 @@ private struct VaultSplitView: View {
             goTo("graph", "Graph", Route.graph.systemImage, .graph, listedByDefault: true) { navigation.show(.graph) },
             goTo("tags", "Tags", Route.tags.systemImage, listedByDefault: true) { navigation.show(.tags) },
             goTo("templates", "Templates", Route.templates.systemImage, listedByDefault: true) { navigation.show(.templates) },
+            goTo("files", "Files", Route.files.systemImage, listedByDefault: true) { navigation.show(.files) },
             goTo("trash", "Trash", Route.trash.systemImage, listedByDefault: true) { navigation.show(.trash) },
         ]
         commands += TemplatePaletteCommands.make(state: state)

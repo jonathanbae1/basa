@@ -66,7 +66,7 @@ fn own_metadata(entry: &DirEntry) -> io::Result<Metadata> {
 }
 
 /// The modification time and the birth time in milliseconds (SC-12).
-fn stamps(meta: &Metadata) -> (i64, i64) {
+pub(crate) fn stamps(meta: &Metadata) -> (i64, i64) {
     let modified = millis(meta.modified()).unwrap_or(0);
     (modified, millis(meta.created()).unwrap_or(modified))
 }

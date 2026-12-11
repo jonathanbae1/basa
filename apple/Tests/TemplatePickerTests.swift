@@ -60,6 +60,7 @@ final class TripwireStore: VaultStore, @unchecked Sendable {
     func tasks() async throws -> [TaskItem] { try await inner.tasks() }
     func favorites() async throws -> [PageRef] { try await inner.favorites() }
     func trash() async throws -> [TrashedPage] { try await inner.trash() }
+    func files() async throws -> [VaultFile] { try await inner.files() }
     func exportMarkdown(pageID: PageID, to directory: URL) async throws -> URL { try await inner.exportMarkdown(pageID: pageID, to: directory) }
     func pageMarkdown(pageID: PageID) async throws -> String { try await inner.pageMarkdown(pageID: pageID) }
     func versions(of id: PageID) async throws -> [PageVersion] { try await inner.versions(of: id) }

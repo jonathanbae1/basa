@@ -279,6 +279,20 @@ struct TrashedPage: Hashable, Identifiable, Sendable {
     var restoreTo: String?
 }
 
+/// A file of the vault that is not a page: an attachment, or any other file kept beside the pages. `path` is
+/// vault-relative, the name pages link the file by; `linkedFrom` are the pages outside the Trash that hold it as an image
+/// or an attachment, by title.
+struct VaultFile: Hashable, Identifiable, Sendable {
+    var path: String
+    var size: Int64
+    var modified: Date
+    var linkedFrom: [PageRef] = []
+
+    var id: String { path }
+    /// The file's name, the last part of `path`.
+    var name: String { path.split(separator: "/").last.map(String.init) ?? path }
+}
+
 // MARK: Version history and agent inbox
 
 /// Where one entry of a page's version list comes from.
@@ -502,6 +516,9 @@ protocol VaultStore: Sendable {
     /// The trashed pages, newest first.
     func trash() async throws -> [TrashedPage]
 
+    /// The files of the vault that are not pages, by path, each with the pages that link it.
+    func files() async throws -> [VaultFile]
+
     /// Writes the page as Markdown into `directory` and returns the path written (a file, or a folder when the page
     /// has attachments).
     func exportMarkdown(pageID: PageID, to directory: URL) async throws -> URL
@@ -581,6 +598,7 @@ final class FakeVaultStore: VaultStore, @unchecked Sendable {
         var continuations: [UUID: AsyncStream<VaultChange>.Continuation] = [:]
         var tasks: [TaskItem]
         var trashed: [TrashedPage]
+        var files: [VaultFile]
         var favoriteIDs: [PageID]
         var executed: [String] = []
         var versions: [PageID: [PageVersion]] = [:]
@@ -610,10 +628,11 @@ final class FakeVaultStore: VaultStore, @unchecked Sendable {
                                       text: "Plan the next note", checked: false, due: "2026-11-15",
                                       ownTags: ["project/orchard", "writing"])],
         trashed: [TrashedPage] = [],
+        files: [VaultFile] = [],
         favoriteIDs: [PageID] = [],
         failure: VaultStoreError? = nil
     ) {
-        state = State(pages: pages, links: links, generation: generation, tasks: tasks, trashed: trashed,
+        state = State(pages: pages, links: links, generation: generation, tasks: tasks, trashed: trashed, files: files,
                       favoriteIDs: favoriteIDs)
         self.failure = failure
     }
@@ -810,6 +829,11 @@ final class FakeVaultStore: VaultStore, @unchecked Sendable {
     func trash() async throws -> [TrashedPage] {
         try checkFailure()
         return lock.withLock { state.trashed.sorted { $0.trashedAt > $1.trashedAt } }
+    }
+
+    func files() async throws -> [VaultFile] {
+        try checkFailure()
+        return lock.withLock { state.files }
     }
 
     func exportMarkdown(pageID: PageID, to directory: URL) async throws -> URL {
