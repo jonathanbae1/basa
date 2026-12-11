@@ -4,9 +4,64 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
-## [Unreleased]
+## [0.1.1]
 
-- **Korean**: the Mac and iPhone apps and the editor are translated into Korean and follow the system or per-app language; English stays the fallback.
+Files, Markdown import, Korean, and a calmer, faster day-to-day: tasks you can tick where you see them and an Inbox
+that stays quick on a busy day.
+
+### New
+
+- **Bring your Markdown in by dragging it.** Drop `.md` files on the sidebar and each becomes a page, at the top
+  level or under the page you drop it on. Basa is also listed under Finder's Open With for Markdown files (and can be
+  made the default): a file in the open vault opens as its page, a file from elsewhere is imported into it.
+- **Every attachment in one place.** A new Files screen (sidebar, or ⌃⌘8) lists the vault's files that are not
+  pages, with previews, sizes, dates and the pages that link to each. Filter, sort, Quick Look, Reveal in Finder,
+  or add files from there.
+- **Attach a file by dropping it anywhere on a page.** PDFs, archives, audio, video or any other file dropped on
+  the margin, the title or below the last block is stored and attached, not just a drop on the text.
+- **Basa speaks Korean.** The Mac and iPhone apps and the editor follow your system or per-app language, with
+  terms you know from Notion and Obsidian; English stays the fallback for anything untranslated.
+- **Checklists apart from to-dos.** `/checklist` makes boxes that never show up in Tasks (a packing list, the steps
+  of a recipe); `/todo` stays tracked. Turn into converts between them, and Tab and Shift-Tab keep each item's kind.
+- **Due dates and reminders right on the to-do.** A to-do's date shows as a chip (Today, Tomorrow, Dec 15) that
+  opens a picker with a calendar and a reminder time, and warns when the task is due or overdue.
+
+### Better
+
+- **Tick tasks off from the Tasks screen.** Clicking the middle of an empty checkbox now completes the task (only
+  its outline took clicks before), and finished tasks fade and close their gap instead of jumping out of the list.
+- **A task counts once.** A page's tags no longer multiply its tasks across tag chips and groups; rows show the
+  task's own tags and the page's tags appear once on its heading. Tags that differ only in case are one tag.
+- **An Inbox that keeps up with your agents.** Changes are grouped by writer and time, with Keep all and Revert
+  all per run. With 500 agent changes in a day the Inbox now settles in 6 ms instead of 5.9 s, and Keep takes 46 ms
+  instead of 1.7 s. The arrow that unfolds a change is easier to hit.
+- **The hidden sidebar is easier to reach.** With the sidebar collapsed, it slides in when the pointer rests within
+  20 points of the window's left edge, not only at the very edge.
+- **More room to read.** More space between lines, list items, sidebar rows and task rows, and at the top of a page;
+  Settings shows its categories on a card over the pane.
+- **iPhone editing.** Indent and Outdent on the format bar keep the caret where it was.
+- **The emoji picker** has the Emoji 17.0 set.
+
+### Fixed
+
+- A page deleted on one device right after it was first synced no longer comes back on the next sync.
+- Opening a vault that another Basa was opening at the same moment no longer reports a failed folder rename.
+
+### Under the hood
+
+- HTTPS to a hub uses rustls with aws-lc-rs, which adds the hybrid post-quantum key exchange; the `zip` update
+  closes the advisories 0.1.0 listed as ignored.
+- The README covers the CLI and MCP setup for Claude Desktop, Claude Code, Codex and Cursor, running your own hub
+  (with a systemd unit, HTTPS and backups), agents through the hub, and how Basa compares with Notion. It is also
+  available in Korean ([README.ko.md](README.ko.md)).
+
+### Vaults and agents
+
+- The vault format gains two lines, both written only when you use the new controls: a `+ [ ]` list is a checklist,
+  and a date marker may carry a time (`📅 2026-12-15 09:00`) that sets a reminder. Basa 0.1.0 reads the first as
+  to-dos and keeps the time as part of the task's text; it rewrites neither.
+- Agents: `list_tasks` reports `remind_at` and leaves the time out of `text`; checklist items are not listed as tasks.
+  The `tags` field is unchanged. Nothing was removed from the agent tools.
 
 ## [0.1.0]
 

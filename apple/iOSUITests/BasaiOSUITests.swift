@@ -9,7 +9,7 @@ final class BasaiOSUITests: XCTestCase {
         let lines = app.staticTexts["ffi-lines"]
         XCTAssertTrue(version.waitForExistence(timeout: 20))
         XCTAssertTrue(lines.waitForExistence(timeout: 20))
-        XCTAssertEqual(version.label, "core_version: 0.1.0")
+        XCTAssertEqual(version.label, "core_version: 0.1.1")
         XCTAssertEqual(lines.label, "fixture_page(1200): 1200 lines, 20399 bytes")
     }
 }

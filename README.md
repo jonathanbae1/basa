@@ -87,13 +87,18 @@ answers automatically is the next stage and is not built yet.
   formatting byte for byte.
 - **Databases**: table, board, list, gallery, calendar, chart and timeline views; formulas, relations, rollups,
   sub-items and templates. A row is a page; the schema lives in the database page's frontmatter.
-- **Tasks**: every `- [ ]` checkbox in the vault, with due dates and tags, in one list.
+- **Tasks**: every to-do in the vault, with due dates, reminder times and tags, in one list you can tick off.
+  Checklists (`+ [ ]`) are boxes that stay out of it.
+- **Files**: every attachment of the vault on one screen, with previews and the pages that link to it. Drop a file
+  anywhere on a page to attach it.
+- **Markdown in**: drop `.md` files on the sidebar to make them pages, or open them with Basa from Finder.
 - **Search, backlinks and a graph** of how pages link.
 - **Agent access**: the `basa` CLI and `basa mcp` share one set of tools. Concurrent edits are merged block by block;
   a real conflict keeps both versions. See [spec/AGENT-API.md](spec/AGENT-API.md).
 - **Notion import**: from a Notion "Markdown & CSV" export. With the capture script in
   [scripts/notion](scripts/notion/README.md), the import also rebuilds databases with their views and property types.
 - **Sync** through a small server you run yourself (`basa serve`).
+- **English and Korean**: the apps and the editor follow the system or per-app language.
 
 Basa is early and built by one person. The macOS app is used daily; the iPhone app syncs through `basa serve`.
 
