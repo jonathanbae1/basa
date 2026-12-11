@@ -599,7 +599,7 @@ pub(super) fn list_tasks() -> Value {
             ("done", boolean()),
             tag_list(),
         ]),
-        [("due", text())],
+        [("due", text()), ("remind_at", text())],
     ));
     object([("total", index()), ("tasks", array(entry))])
 }

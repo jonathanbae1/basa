@@ -19,6 +19,8 @@ pub struct TaskRef {
     pub text: String,
     pub checked: bool,
     pub due: Option<String>,
+    /// The `HH:MM` local time written after the date, when there is one (FORMAT TASK-1).
+    pub remind_at: Option<String>,
     /// The `#tags` written in the task's own first paragraph, in order of appearance. Tags that differ only in case
     /// collapse, keeping the first spelling.
     pub own_tags: Vec<String>,
@@ -45,7 +47,29 @@ impl TaskRef {
     }
 }
 
-pub fn split_due(text: &str) -> (String, Option<String>) {
+/// A task paragraph's text read for its due marker (FORMAT TASK-1 to TASK-3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DueSplit {
+    /// The text without the selected marker, its date and its time.
+    pub text: String,
+    /// The selected marker's date, `YYYY-MM-DD`.
+    pub due: Option<String>,
+    /// The selected marker's time, `HH:MM`, local time.
+    pub remind_at: Option<String>,
+}
+
+/// The `HH:MM` that opens `rest` after optional spaces or tabs, when white space or the end follows it.
+fn leading_time(rest: &str) -> Option<(&str, &str)> {
+    let rest = rest.trim_start_matches([' ', '\t']);
+    let (time, tail) = rest.split_at_checked(5)?;
+    let b = time.as_bytes();
+    let digit = |i: usize| b[i].is_ascii_digit().then(|| b[i] - b'0');
+    let (h, m) = (digit(0)? * 10 + digit(1)?, digit(3)? * 10 + digit(4)?);
+    (b[2] == b':' && h < 24 && m < 60 && tail.chars().next().is_none_or(char::is_whitespace))
+        .then_some((time, tail))
+}
+
+pub fn split_due(text: &str) -> DueSplit {
     for (start, _) in text.rmatch_indices('📅') {
         let rest = &text[start + '📅'.len_utf8()..];
         let date = rest
@@ -59,6 +83,10 @@ pub fn split_due(text: &str) -> (String, Option<String>) {
         if !valid || tail.chars().next().is_some_and(|c| !c.is_whitespace()) {
             continue;
         }
+        let (remind_at, tail) = match leading_time(tail) {
+            Some((time, tail)) => (Some(time.to_owned()), tail),
+            None => (None, tail),
+        };
         let (left, right) = (text[..start].trim(), tail.trim());
         let display = if left.is_empty() {
             right.to_owned()
@@ -67,26 +95,50 @@ pub fn split_due(text: &str) -> (String, Option<String>) {
         } else {
             format!("{left} {right}")
         };
-        return (display, Some(key.to_owned()));
+        return DueSplit {
+            text: display,
+            due: Some(key.to_owned()),
+            remind_at,
+        };
     }
-    (text.to_owned(), None)
+    DueSplit {
+        text: text.to_owned(),
+        due: None,
+        remind_at: None,
+    }
 }
 
 fn is_checked(task: &DocNode) -> bool {
     task.attr("checked").and_then(Value::as_bool) == Some(true)
 }
 
+/// Every to-do of the page, in document order. `index` counts every checkbox item, checklist items included
+/// (FORMAT TASK-7), because `set_task_checked` and the agents' item paths count them that way; checklist items are
+/// skipped without renumbering the rest.
 pub fn tasks_in_doc(page_id: &str, doc: &DocNode) -> Vec<TaskRef> {
     let mut tasks = Vec::new();
-    walk(doc, &mut |node, _| {
+    let mut index = 0;
+    walk(doc, &mut |node, parent| {
         if node.kind == "taskItem" {
+            let item = index;
+            index += 1;
+            if parent
+                .is_some_and(|list| list.attr("checklist").and_then(Value::as_bool) == Some(true))
+            {
+                return true;
+            }
             let para = node.children().iter().find(|p| p.kind == "paragraph");
-            let (text, due) = split_due(&para.map(inline_text).unwrap_or_default());
-            tasks.push(TaskRef {
-                page_id: page_id.to_owned(),
-                index: tasks.len(),
+            let DueSplit {
                 text,
                 due,
+                remind_at,
+            } = split_due(&para.map(inline_text).unwrap_or_default());
+            tasks.push(TaskRef {
+                page_id: page_id.to_owned(),
+                index: item,
+                text,
+                due,
+                remind_at,
                 checked: is_checked(node),
                 own_tags: first_spellings(inline_tags(para)),
                 page_tags: Vec::new(),

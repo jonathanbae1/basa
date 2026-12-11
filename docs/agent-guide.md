@@ -27,8 +27,9 @@ over MCP each tool carries the same descriptions and examples.
   and only comes from a read or a write reply.
 - To edit one block, read with `format: "blocks"`, copy that block's `address` into an operation of
   `edit_page`, and send only that operation. The rest of the file keeps its bytes.
-- Basa understands plain Markdown: tasks `- [ ] text`, a due date `📅 YYYY-MM-DD` inside the task, tags
-  `#tag` in the text or `tags:` in the frontmatter, links `[[Page Title]]`, callouts `> [!note] Title`,
+- Basa understands plain Markdown: tasks `- [ ] text`, a due date `📅 YYYY-MM-DD` inside the task (add
+  ` HH:MM` after the date, `📅 YYYY-MM-DD 09:00`, for a reminder at that local time), checklist items
+  `+ [ ] text` (boxes to tick that are not tasks), tags `#tag` in the text or `tags:` in the frontmatter, links `[[Page Title]]`, callouts `> [!note] Title`,
   pipe tables. Do not write the page title as a `# Title` heading; the title is the file name.
 - Give each agent its own writer name (letters, digits, `_`, `-`, up to 32); `app`, `sync` and `hub` are
   Basa's own and refused. The person sees every change an agent made, with its writer name, in the app's
@@ -276,7 +277,9 @@ Write plain CommonMark with these conventions. Anything else is kept as text exa
 |---|---|---|
 | Heading | `## Title` | Headings give `heading_path` addresses. Do not repeat the page title as `# Title` |
 | Task | `- [ ] text`, done: `- [x] text` | |
-| Task due date | `- [ ] Send invoice 📅 2026-12-01` | `📅` then `YYYY-MM-DD`, inside the task text; the last valid one wins; Basa never rewrites it |
+| Task due date | `- [ ] Send invoice 📅 2026-12-01` | `📅` then `YYYY-MM-DD`, inside the task text; the last valid one wins; `list_tasks` reports it as `due` |
+| Task reminder | `- [ ] Send invoice 📅 2026-12-01 09:00` | ` HH:MM` (24-hour, two digits each, local time) right after the date; `list_tasks` reports it as `remind_at`. `9:00` or `25:00` is not a time and stays in the text |
+| Checklist item | `+ [ ] Passport`, ticked: `+ [x] Passport` | A `+` list is a checklist: its items are not tasks, so `list_tasks` skips them and a `📅` in them is plain text. Read them with the page. `-` and `*` lists stay tasks |
 | Tag | `#tag` in a paragraph or task, or `tags:` in the frontmatter | `#` after a space or at the start; letters, digits, `_ - /`; not inside code or links. A page's tags include the `#tags` in its text |
 | Link | `[[Page Title]]`, `[[Folder/Page]]`, `[[Page#Heading]]`, `[[Page\|shown text]]` | a bare title resolves to the page with that file name closest to the vault root; use `Folder/Page` when two pages share a name |
 | Embed | `![[Page]]`, `![[image.png]]` | |

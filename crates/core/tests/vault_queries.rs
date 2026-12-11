@@ -416,7 +416,7 @@ fn checkboxes_keep_ordinals_and_preserve_unrelated_bytes() {
         ]
     );
     assert_eq!(
-        split_due("A📅2024-02-29 B 📅1900-02-29").0,
+        split_due("A📅2024-02-29 B 📅1900-02-29").text,
         "A B 📅1900-02-29"
     );
     assert_eq!(

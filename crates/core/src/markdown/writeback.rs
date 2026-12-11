@@ -9,6 +9,7 @@ use crate::{
     envelope::{LIMITS, Page, SpanKind, parse_page},
     model::DocNode,
 };
+use serde_json::Value;
 use std::borrow::Cow;
 use std::ops::Range;
 
@@ -131,6 +132,7 @@ impl UnitIntent {
 pub(crate) struct Sig {
     kind: String,
     items: Option<usize>,
+    checklist: bool,
     id: Option<String>,
 }
 
@@ -148,6 +150,7 @@ pub(crate) fn real_sigs(blocks: &[DocNode]) -> Vec<Sig> {
                 "bulletList" | "taskList" | "orderedList"
             )
             .then(|| node.children().len()),
+            checklist: node.attr("checklist").and_then(Value::as_bool) == Some(true),
             id: block_id(node).map(str::to_owned),
         })
         .collect()

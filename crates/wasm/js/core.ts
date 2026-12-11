@@ -561,6 +561,11 @@ export function isBlockAnchor(anchor: string): boolean {
   return call('isBlockAnchor', [anchor]) as boolean;
 }
 
+// A task paragraph's text read for its due marker: the text without the marker, its date and its time
+export function splitDue(text: string): { text: string; due: string | null; remindAt: string | null } {
+  return call('splitDue', [text]) as { text: string; due: string | null; remindAt: string | null };
+}
+
 // local calendar date as yyyy mm dd joined by hyphens
 export function dateKey(date: Date): string {
   return call('dateKey', [date.getFullYear(), date.getMonth() + 1, date.getDate()]) as string;

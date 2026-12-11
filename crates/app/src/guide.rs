@@ -42,6 +42,8 @@ mod tests {
             "resolves",
             "Inbox",
             "📅",
+            "HH:MM",
+            "+ [ ] text",
             "[[Page Title]]",
             "sync_hold",
             "sync_release",

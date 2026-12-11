@@ -91,10 +91,13 @@ fn task(item: &mut DocNode) {
     }
 }
 
+/// Splits list items into runs of ordinary and task items. `checklist` marks the task runs of a `+` list (FORMAT
+/// TASK-7); ordinary items of that list stay ordinary bullets.
 pub(super) fn list_runs(
     items: impl IntoIterator<Item = DocNode>,
     ordered: Option<u64>,
     task_html: bool,
+    checklist: bool,
 ) -> Vec<DocNode> {
     if let Some(start) = ordered {
         return vec![
@@ -116,7 +119,11 @@ pub(super) fn list_runs(
         {
             last.content.as_mut().unwrap().push(item);
         } else {
-            result.push(DocNode::new(kind).with_content(vec![item]));
+            let mut list = DocNode::new(kind).with_content(vec![item]);
+            if kind == "taskList" && checklist {
+                at(&mut list, "checklist", json!(true));
+            }
+            result.push(list);
         }
     }
     result

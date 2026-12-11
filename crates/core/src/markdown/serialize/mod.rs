@@ -321,7 +321,12 @@ impl Writer<'_> {
                             })
                             .unwrap_or(' ')
                     };
-                    (format!("- [{state}] "), 2)
+                    let bullet = if flag(list_node, "checklist") {
+                        '+'
+                    } else {
+                        '-'
+                    };
+                    (format!("{bullet} [{state}] "), 2)
                 }
                 _ => ("- ".into(), 2),
             };
@@ -573,6 +578,10 @@ impl Writer<'_> {
                             },
                         )
                     }
+                    "taskList" if flag(node, "checklist") => (
+                        "ul",
+                        "<ul data-type=\"taskList\" data-checklist=\"true\">".into(),
+                    ),
                     "taskList" => ("ul", "<ul data-type=\"taskList\">".into()),
                     _ => ("ul", "<ul>".into()),
                 };

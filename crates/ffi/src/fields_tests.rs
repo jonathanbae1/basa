@@ -430,6 +430,36 @@ fn checking_a_task_flips_one_checkbox_byte_and_nothing_else() {
 }
 
 #[test]
+fn a_reminder_time_is_separate_and_checklist_items_are_not_listed() {
+    let folder = Folder::new(&[(
+        "A.md",
+        &page(
+            "pa",
+            "",
+            "- [ ] Call 📅 2026-11-20 09:30\n\n+ [ ] Socks 📅 2026-11-21\n\n- [ ] Pay 📅 2026-11-22\n",
+        ),
+    )]);
+    let handle = folder.open();
+    let rows: Vec<_> = handle
+        .tasks()
+        .into_iter()
+        .map(|t| (t.index, t.text, t.due, t.remind_at))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (
+                0,
+                "Call".to_string(),
+                Some("2026-11-20".to_string()),
+                Some("09:30".to_string())
+            ),
+            (2, "Pay".to_string(), Some("2026-11-22".to_string()), None),
+        ]
+    );
+}
+
+#[test]
 fn task_dates_are_separate_and_checking_preserves_the_marker() {
     let folder = Folder::new(&[(
         "A.md",

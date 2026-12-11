@@ -440,3 +440,65 @@ fn tasks_filter_by_status_due_date_tag_and_subtree_and_locate_nested_items() {
         assert_eq!(reply.get("/detail/argument"), "due_before");
     }
 }
+
+#[test]
+fn list_tasks_reports_the_reminder_time_and_skips_checklist_items() {
+    let v = TestVault::with_files(
+        "queries-reminders",
+        &[(
+            "Trip.md",
+            concat!(
+                "---\nid: trip\n---\n",
+                "- [ ] Call Meta 📅 2026-12-15 09:30 #work\n- [ ] Book 📅 2026-12-16\n\n",
+                "+ [ ] Socks 📅 2026-12-15 08:00\n+ [x] Passport\n\n",
+                "- [ ] Pay 📅 2026-12-17 9:00\n"
+            )
+            .as_bytes(),
+        )],
+    );
+    let cli = v.cli();
+    let mut mcp = v.mcp("query-reader");
+    let reply = tasks(
+        &cli,
+        &mut mcp,
+        &["--status", "all"],
+        json!({"status":"all"}),
+        &["Call Meta #work", "Book", "Pay 9:00"],
+        3,
+    );
+    let rows = reply["tasks"].as_array().unwrap();
+    assert_eq!(rows[0]["due"], "2026-12-15");
+    assert_eq!(rows[0]["remind_at"], "09:30");
+    assert_eq!(rows[1]["due"], "2026-12-16");
+    assert!(rows[1].get("remind_at").is_none(), "{}", rows[1]);
+    assert_eq!(rows[2]["due"], "2026-12-17");
+    assert!(rows[2].get("remind_at").is_none(), "{}", rows[2]);
+    // the to-do after the checklist is still addressed by its own list position
+    assert_eq!(rows[2]["item_path"], json!([0]));
+    for row in rows {
+        let block = addressed_block(&cli, row);
+        assert!(
+            block["markdown"]
+                .as_str()
+                .unwrap()
+                .contains(row["text"].as_str().unwrap().split(' ').next().unwrap())
+        );
+    }
+    // the date filters compare the date alone
+    tasks(
+        &cli,
+        &mut mcp,
+        &["--due-before", "2026-12-16"],
+        json!({"due_before":"2026-12-16"}),
+        &["Call Meta #work"],
+        1,
+    );
+    tasks(
+        &cli,
+        &mut mcp,
+        &["--due-after", "2026-12-15", "--due-before", "2026-12-17"],
+        json!({"due_after":"2026-12-15","due_before":"2026-12-17"}),
+        &["Book"],
+        1,
+    );
+}
