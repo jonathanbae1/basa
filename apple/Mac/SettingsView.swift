@@ -213,7 +213,7 @@ final class VaultSettingsModel {
             EditorPreferences.broadcast(merged)
             if key == "theme" { EditorSettings.applyAppearance(of: preferences) }
         } catch {
-            errorMessage = "Could not save the setting: \(error.localizedDescription)"
+            errorMessage = String(localized: "Could not save the setting: \(error.localizedDescription)")
         }
     }
 }
@@ -307,7 +307,7 @@ private struct SettingsDetail: View {
                             title(found.category.title, size: .title3)
                             if found.category == .sync {
                                 SettingsGroup {
-                                    SettingsRow("Sync", detail: found.entries.map(\.detail).joined(separator: " ")) {
+                                    SettingsRow(String(localized: "Sync"), detail: found.entries.map(\.detail).joined(separator: " ")) {
                                         Button("Open Sync") { show(.sync) }
                                             .accessibilityIdentifier("settings.search.openSync")
                                     }

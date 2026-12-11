@@ -29,19 +29,19 @@ extension PageActions {
 enum VersionLabels {
     /// "You" for this app's writes, "Snapshot" for a history snapshot, otherwise the writer's own name.
     static func writer(_ writer: String, snapshot: Bool = false) -> String {
-        if snapshot { return "Snapshot" }
-        return writer == "app" ? "You" : writer
+        if snapshot { return String(localized: "Snapshot") }
+        return writer == "app" ? String(localized: "You") : writer
     }
 
     /// The journal's kind of write in words.
     static func kind(_ kind: String) -> String {
         switch kind {
-        case "applied": "Edited"
-        case "merged": "Merged"
-        case "created": "Created"
-        case "deleted": "Deleted"
-        case "conflict_copy": "Conflict copy"
-        case "snapshot": "Snapshot"
+        case "applied": String(localized: "Edited")
+        case "merged": String(localized: "Merged")
+        case "created": String(localized: "Created")
+        case "deleted": String(localized: "Deleted")
+        case "conflict_copy": String(localized: "Conflict copy")
+        case "snapshot": String(localized: "Snapshot")
         default: kind
         }
     }
@@ -51,15 +51,14 @@ enum VersionLabels {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .full
         formatter.dateTimeStyle = .named
-        // the shell's text is English, so the time is too
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = AppLocale.current
         return formatter.localizedString(for: date, relativeTo: now)
     }
 
     /// The date and the time to the minute, for the tooltip.
     static func absolute(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US")
+        formatter.locale = AppLocale.current
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)
@@ -70,7 +69,7 @@ extension PageVersion {
     /// "You", the agent's name or "Snapshot".
     var writerLabel: String { VersionLabels.writer(writer, snapshot: source == .snapshot) }
     /// "Current version", "Edited", "Snapshot"…
-    var kindLabel: String { source == .current ? "Current version" : VersionLabels.kind(source == .snapshot ? "snapshot" : kind) }
+    var kindLabel: String { source == .current ? String(localized: "Current version") : VersionLabels.kind(source == .snapshot ? "snapshot" : kind) }
 }
 
 // MARK: - Model
@@ -200,14 +199,14 @@ final class VersionHistoryModel {
         switch comparison {
         case .previous:
             guard index + 1 < versions.count else {
-                diffState = .unavailable("This is the earliest version that is still available.")
+                diffState = .unavailable(String(localized: "This is the earliest version that is still available."))
                 return
             }
             from = versions[index + 1].revision
             to = selected.source == .current ? nil : selected.revision
         case .current:
             guard selected.source != .current else {
-                diffState = .unavailable("This is the current version.")
+                diffState = .unavailable(String(localized: "This is the current version."))
                 return
             }
             from = selected.revision
@@ -245,7 +244,7 @@ struct VersionHistorySheet: View {
             HStack {
                 Text("Version History")
                     .font(.headline)
-                Text(request.title.isEmpty ? "Untitled" : request.title)
+                Text(request.title.isEmpty ? String(localized: "Untitled") : request.title)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Spacer()
@@ -290,7 +289,7 @@ struct VersionHistorySheet: View {
         } else if !model.hasHistory {
             CollectionEmptyState(
                 systemImage: "clock.arrow.circlepath",
-                message: "There are no earlier versions of this page yet. They appear here as the page is saved again."
+                message: String(localized: "There are no earlier versions of this page yet. They appear here as the page is saved again.")
             )
             .frame(maxHeight: .infinity)
             .padding(.horizontal, PlatformMetrics.isTouch ? 20 : 60)
@@ -401,12 +400,12 @@ private struct VersionRow: View {
     var onSelect: () -> Void
 
     var body: some View {
-        let relative = version.source == .current ? "Now" : VersionLabels.relative(version.date)
+        let relative = version.source == .current ? String(localized: "Now") : VersionLabels.relative(version.date)
         Button(action: onSelect) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(relative)
                     .fontWeight(.medium)
-                Text(version.source == .snapshot ? "Snapshot" : "\(version.writerLabel) · \(version.kindLabel)")
+                Text(version.source == .snapshot ? String(localized: "Snapshot") : "\(version.writerLabel) · \(version.kindLabel)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

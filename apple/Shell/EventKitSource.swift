@@ -86,11 +86,11 @@ actor EventKitSource: EventSource {
     /// first occurrence is not the one that changes. `requestAccess()` is not called: without full access this throws.
     func save(_ draft: EventDraft) async throws -> CalendarEvent {
         if let reason = draft.validationMessage { throw EventSaveError.invalid(reason) }
-        guard Self.currentAccess() == .granted else { throw EventSaveError.invalid("Calendar access is not granted.") }
+        guard Self.currentAccess() == .granted else { throw EventSaveError.invalid(String(localized: "Calendar access is not granted.")) }
         let stored = draft.normalized(calendar: .current)
         let eventStore = store()
         guard let target = eventStore.calendar(withIdentifier: stored.calendarID) else {
-            throw EventSaveError.invalid("The calendar no longer exists.")
+            throw EventSaveError.invalid(String(localized: "The calendar no longer exists."))
         }
         guard target.allowsContentModifications else { throw EventSaveError.readOnlyCalendar }
         let event: EKEvent

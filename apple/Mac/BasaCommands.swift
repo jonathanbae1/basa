@@ -112,7 +112,7 @@ struct BasaCommands: Commands {
         }
         CommandMenu("Page") {
             Group {
-                Button(shownPage.map { actions?.isFavorite($0) == true } == true ? "Remove from Favorites" : "Add to Favorites") {
+                Button(shownPage.map { actions?.isFavorite($0) == true } == true ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites")) {
                     if let page = shownPage { actions?.toggleFavorite(page) }
                 }
                 Button("Change Icon…") { if let page = shownPage { actions?.changeIcon(of: page) } }
@@ -153,7 +153,7 @@ struct BasaCommands: Commands {
                 .appShortcut(.previousTab)
                 .disabled(state.tabs.tabs.count < 2)
             ForEach(1..<10) { number in
-                Button(number == 9 ? "Last Tab" : "Tab \(number)") { state.tabs.selectNumber(number) }
+                Button(number == 9 ? String(localized: "Last Tab") : String(localized: "Tab \(number)")) { state.tabs.selectNumber(number) }
                     .appShortcut(.tab(number))
                     .disabled(number != 9 && number > state.tabs.tabs.count)
             }

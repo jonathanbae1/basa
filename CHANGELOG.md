@@ -4,6 +4,10 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
+## [Unreleased]
+
+- **Korean**: the Mac and iPhone apps and the editor are translated into Korean and follow the system or per-app language; English stays the fallback.
+
 ## [0.1.0]
 
 The first public release: the Mac app for Apple silicon (a signed and notarized DMG) and the `basa` command-line

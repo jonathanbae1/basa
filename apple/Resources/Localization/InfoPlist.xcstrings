@@ -1,0 +1,16 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCalendarsFullAccessUsageDescription": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basa는 캘린더와 홈에 캘린더 일정을 표시하며, 사용자가 요청할 때만 일정을 만들거나 변경합니다."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -84,32 +84,32 @@ final class FormatBarFeature: BridgeFeature {
     private func editLink() {
         guard let presenter = topController() else { return }
         let current = model.href
-        let alert = UIAlertController(title: current == nil ? "Add Link" : "Edit Link", message: nil, preferredStyle: .alert)
+        let alert = UIAlertController(title: current == nil ? String(localized: "Add Link") : String(localized: "Edit Link"), message: nil, preferredStyle: .alert)
         alert.addTextField { field in
             field.text = current
-            field.placeholder = "Address or path"
+            field.placeholder = String(localized: "Address or path")
             field.keyboardType = .URL
             field.autocapitalizationType = .none
             field.autocorrectionType = .no
             field.clearButtonMode = .whileEditing
             field.accessibilityIdentifier = "format.link.field"
         }
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         if current != nil {
-            alert.addAction(UIAlertAction(title: "Remove Link", style: .destructive) { [weak self] _ in
+            alert.addAction(UIAlertAction(title: String(localized: "Remove Link"), style: .destructive) { [weak self] _ in
                 self?.send("link", ["href": ""])
             })
         }
-        alert.addAction(UIAlertAction(title: current == nil ? "Add" : "Save", style: .default) { [weak self, weak alert] _ in
+        alert.addAction(UIAlertAction(title: current == nil ? String(localized: "Add") : String(localized: "Save"), style: .default) { [weak self, weak alert] _ in
             let text = alert?.textFields?.first?.text ?? ""
             guard let self, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
             Task {
                 guard await self.send("link", ["href": text]).value == false, let presenter = self.topController() else { return }
                 let refused = UIAlertController(
-                    title: "Not a Link", message: "“\(text)” is not a web address, an email address or a path.",
+                    title: String(localized: "Not a Link"), message: String(localized: "“\(text)” is not a web address, an email address or a path."),
                     preferredStyle: .alert
                 )
-                refused.addAction(UIAlertAction(title: "OK", style: .default))
+                refused.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 presenter.present(refused, animated: true)
             }
         })
@@ -206,7 +206,7 @@ struct FormatBarView: View {
         .accessibilityIdentifier("format.Block Type")
     }
 
-    private func turnItem(_ title: String, _ symbol: String, _ target: [String: Any], is kind: String) -> some View {
+    private func turnItem(_ title: LocalizedStringKey, _ symbol: String, _ target: [String: Any], is kind: String) -> some View {
         Button {
             run("turnInto", ["target": target])
         } label: {
@@ -214,12 +214,12 @@ struct FormatBarView: View {
         }
     }
 
-    private func tool(_ label: String, _ symbol: String, action: String, active: Bool = false, enabled: Bool = true) -> some View {
+    private func tool(_ label: LocalizedStringResource, _ symbol: String, action: String, active: Bool = false, enabled: Bool = true) -> some View {
         button(label, symbol, active: active, enabled: enabled) { run(action, [:]) }
     }
 
     private func button(
-        _ label: String, _ symbol: String, active: Bool = false, enabled: Bool = true, action: @escaping () -> Void
+        _ label: LocalizedStringResource, _ symbol: String, active: Bool = false, enabled: Bool = true, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
@@ -230,8 +230,9 @@ struct FormatBarView: View {
         }
         .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
         .disabled(!enabled)
-        .accessibilityLabel(label)
+        .accessibilityLabel(Text(label))
         .accessibilityAddTraits(active ? .isSelected : [])
-        .accessibilityIdentifier("format.\(label)")
+        // named by the English text, so a test finds the button in any language
+        .accessibilityIdentifier("format.\(label.key)")
     }
 }

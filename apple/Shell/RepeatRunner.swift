@@ -63,7 +63,7 @@ struct RepeatReport: Equatable, Sendable {
         report.orphans = list("repeatOrphans").map {
             Orphan(templateID: text($0, "templateId"), id: text($0, "id"), path: text($0, "path"), title: text($0, "title"))
         }
-        if !ok && report.failed.isEmpty { report.error = result["error"] as? String ?? "The repeating pages could not be made." }
+        if !ok && report.failed.isEmpty { report.error = result["error"] as? String ?? String(localized: "The repeating pages could not be made.") }
         return report
     }
 
@@ -71,14 +71,17 @@ struct RepeatReport: Equatable, Sendable {
     var message: String? {
         var lines: [String] = []
         if made.count == 1, let one = made.first {
-            lines.append("Made “\(one.title)” from its repeating template.")
+            lines.append(String(localized: "Made “\(one.title)” from its repeating template."))
         } else if made.count > 1 {
-            lines.append("Made \(made.count) pages from repeating templates.")
+            lines.append(String(localized: "Made \(made.count) pages from repeating templates."))
         }
-        for item in failed { lines.append("A repeating template could not make its page: \(item.error)") }
-        for item in skipped { lines.append("A repeating template was skipped: \(Self.reasonText(item.reason)).") }
+        for item in failed { lines.append(String(localized: "A repeating template could not make its page: \(item.error)")) }
+        for item in skipped { lines.append(String(localized: "A repeating template was skipped: \(Self.reasonText(item.reason)).")) }
         if !orphans.isEmpty {
-            lines.append("An interrupted repeating page left \(orphans.count == 1 ? "a folder" : "\(orphans.count) folders") with no page: \(orphans.map(\.path).joined(separator: ", ")).")
+            let paths = orphans.map(\.path).joined(separator: ", ")
+            lines.append(orphans.count == 1
+                ? String(localized: "An interrupted repeating page left a folder with no page: \(paths).")
+                : String(localized: "An interrupted repeating page left \(orphans.count) folders with no page: \(paths)."))
         }
         if let error { lines.append(error) }
         return lines.isEmpty ? nil : lines.joined(separator: " ")
@@ -86,10 +89,10 @@ struct RepeatReport: Equatable, Sendable {
 
     private static func reasonText(_ reason: String) -> String {
         switch reason {
-        case "repeat_into_missing": "the page it repeats into is not in the vault"
-        case "template_for_missing": "its database is not in the vault"
-        case "no_file": "it has no page file"
-        case "in_trash": "it is in the Trash"
+        case "repeat_into_missing": String(localized: "the page it repeats into is not in the vault")
+        case "template_for_missing": String(localized: "its database is not in the vault")
+        case "no_file": String(localized: "it has no page file")
+        case "in_trash": String(localized: "it is in the Trash")
         default: reason
         }
     }

@@ -45,7 +45,7 @@ export function mountDatabase(
     settleBatch(id, result.ok);
     return result;
   });
-  setHost({ execute, executeAcknowledged: async (commands: Command[]) => execute(commands), getPreferences: () => ({ locale: 'en', vaultKey: TEST_VAULT }), subscribePreferences: () => () => {}, toast: vi.fn() } as unknown as EditorHost);
+  setHost({ execute, executeAcknowledged: async (commands: Command[]) => execute(commands), getPreferences: () => ({ vaultKey: TEST_VAULT }), subscribePreferences: () => () => {}, toast: vi.fn() } as unknown as EditorHost);
   return {
     execute,
     database: () => getMirror().pages['db']!.database!,

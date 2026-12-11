@@ -30,7 +30,7 @@ struct DiffView: View {
                     if index > 0 {
                         let gap = Self.unchangedLines(between: diff.hunks[index - 1], and: hunk)
                         if gap > 0 {
-                            Text("⋯ \(gap) unchanged \(gap == 1 ? "line" : "lines")")
+                            Text("⋯ \(gap) unchanged lines")
                                 .font(.caption)
                                 .foregroundStyle(.tertiary)
                                 .padding(.horizontal, 6)

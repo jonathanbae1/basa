@@ -283,7 +283,7 @@ private struct IOSShell: View {
     private var pageTitle: String {
         guard let id = state.navigation.selectedID else { return "" }
         let title = models.sidebar.displayTitle(of: id) ?? ""
-        return title.isEmpty ? "Untitled" : title
+        return title.isEmpty ? String(localized: "Untitled") : title
     }
 }
 
@@ -383,7 +383,7 @@ private struct IOSSearchView: View {
                     ForEach(recents) { node in
                         Button { open(node.id) } label: {
                             Label {
-                                Text(node.title.isEmpty ? "Untitled" : node.title).foregroundStyle(.primary)
+                                Text(node.title.isEmpty ? String(localized: "Untitled") : node.title).foregroundStyle(.primary)
                             } icon: {
                                 PageGlyph(icon: node.icon, kind: node.kind)
                             }
@@ -422,7 +422,7 @@ private struct SearchHitRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
                 PageGlyph(icon: hit.icon, kind: .page)
-                Text(hit.title.isEmpty ? "Untitled" : hit.title)
+                Text(hit.title.isEmpty ? String(localized: "Untitled") : hit.title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)

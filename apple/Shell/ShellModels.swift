@@ -46,18 +46,34 @@ enum Route: Hashable, Sendable {
     /// its file name.
     var title: String? {
         switch self {
-        case .home: "Home"
+        case .home: String(localized: "Home")
         case .page: nil
-        case .graph: "Graph"
-        case .tasks: "Tasks"
-        case .tags: "Tags"
+        case .graph: String(localized: "Graph")
+        case .tasks: String(localized: "Tasks")
+        case .tags: String(localized: "Tags")
         case .tag(let name): "#" + name
-        case .trash: "Trash"
-        case .calendar: "Calendar"
-        case .inbox: "Inbox"
-        case .templates: "Templates"
-        case .files: "Files"
+        case .trash: String(localized: "Trash")
+        case .calendar: String(localized: "Calendar")
+        case .inbox: String(localized: "Inbox")
+        case .templates: String(localized: "Templates")
+        case .files: String(localized: "Files")
         case .htmlFile(let path): HtmlFileLocation.name(of: path)
+        }
+    }
+
+    /// The name of a screen in English, lowercase, which the accessibility identifiers of its buttons are built from: they
+    /// do not change with the language the person reads the app in. Empty for a route that has no screen name.
+    var identifierName: String {
+        switch self {
+        case .home: "home"
+        case .graph: "graph"
+        case .tasks: "tasks"
+        case .tags: "tags"
+        case .trash: "trash"
+        case .calendar: "calendar"
+        case .inbox: "inbox"
+        case .templates: "templates"
+        case .page, .tag, .htmlFile: ""
         }
     }
 
@@ -552,7 +568,7 @@ final class SidebarModel {
     /// The title the sidebar and the window show for a page: the draft while there is one.
     func displayTitle(of node: PageNode) -> String {
         guard let draft = titleDrafts[node.id] else { return node.title }
-        return draft.isEmpty ? "Untitled" : draft
+        return draft.isEmpty ? String(localized: "Untitled") : draft
     }
 
     /// The displayed title of a page of the tree, `nil` when the tree does not hold it.

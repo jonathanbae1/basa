@@ -416,7 +416,7 @@ final class PageHost: ObservableObject {
                 try await coordinator?.open(id, includeMirror: includeMirror, restore: restore)
                 errorMessage = nil
             } catch {
-                errorMessage = "Could not open the page: \(error)"
+                errorMessage = String(localized: "Could not open the page: \(error)")
             }
         }
         opening = task
@@ -427,9 +427,9 @@ final class PageHost: ObservableObject {
     func confirmDiscardUnsaved() async -> Bool {
         #if os(macOS)
         guard let window = session.controller.webView.window, let dialog = EditorDialog([
-            "kind": "confirm", "title": "Discard unsaved edits?",
-            "body": "The page could not be saved. Leaving it now loses the edits made since the last save.",
-            "confirmLabel": "Discard", "danger": true,
+            "kind": "confirm", "title": String(localized: "Discard unsaved edits?"),
+            "body": String(localized: "The page could not be saved. Leaving it now loses the edits made since the last save."),
+            "confirmLabel": String(localized: "Discard"), "danger": true,
         ]) else { return false }
         return await MacDialogs.present(dialog, in: window) as? Bool == true
         #else

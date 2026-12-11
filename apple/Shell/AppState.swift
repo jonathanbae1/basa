@@ -234,8 +234,8 @@ final class AppState {
         EditCoordinator.isFreshPage = { [weak models] id in models?.actions.isFresh(id) ?? false }
         TemplateStripFeature.hooks = TemplateStripFeature.Hooks(
             applyStarter: { [weak models] id, name in
-                guard let templates = models?.templates else { return "The vault is not open." }
-                return await templates.apply(.starter(name), to: id) ? nil : (templates.errorMessage ?? "The template could not be applied.")
+                guard let templates = models?.templates else { return String(localized: "The vault is not open.") }
+                return await templates.apply(.starter(name), to: id) ? nil : (templates.errorMessage ?? String(localized: "The template could not be applied."))
             },
             browse: { [weak self] id in self?.applyRequest = TemplateApplyRequest(pageID: id) }
         )
@@ -353,7 +353,7 @@ final class AppState {
                 let result = await store.execute(json: String(decoding: data, as: UTF8.self))
                 let object = try JSONSerialization.jsonObject(with: Data(result.utf8)) as? [String: Any]
                 guard object?["ok"] as? Bool == true else {
-                    throw VaultStoreError.writeRefused(message: object?["error"] as? String ?? "The page could not be created.")
+                    throw VaultStoreError.writeRefused(message: object?["error"] as? String ?? String(localized: "The page could not be created."))
                 }
                 models?.actions.noteCreated(id)
                 if inNewTab { tabs.newTab(.page(id)) } else { origin.select(id) }
@@ -372,10 +372,10 @@ final class AppState {
 
         var title: String {
             switch self {
-            case .page: "Blank Page"
-            case .today: "Today's Note"
-            case .database: "New Database"
-            case .fromTemplate: "All Templates…"
+            case .page: String(localized: "Blank Page")
+            case .today: String(localized: "Today's Note")
+            case .database: String(localized: "New Database")
+            case .fromTemplate: String(localized: "All Templates…")
             }
         }
 
@@ -500,7 +500,7 @@ final class AppState {
 /// The open page could not be left (its save was refused or did not settle), so the other vault was not opened. The
 /// page's status bar shows why.
 struct VaultSwitchCancelled: LocalizedError {
-    var errorDescription: String? { "The open page could not be saved, so the vault was not switched." }
+    var errorDescription: String? { String(localized: "The open page could not be saved, so the vault was not switched.") }
 }
 
 @MainActor

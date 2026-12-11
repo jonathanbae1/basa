@@ -23,10 +23,10 @@ describe('HostPrefs', () => {
     const unsubscribe = host.subscribePreferences(listener);
     host.setPreferences({ theme: 'dark' });
     expect(host.getPreferences().theme).toBe('dark');
-    preferences.resolve({ ...DEFAULT_PREFERENCES, locale: 'ko', theme: 'light' });
+    preferences.resolve({ ...DEFAULT_PREFERENCES, font: 'serif', theme: 'light' });
     await preferences.promise;
     await Promise.resolve();
-    expect(host.getPreferences()).toMatchObject({ locale: 'ko', theme: 'dark' });
+    expect(host.getPreferences()).toMatchObject({ font: 'serif', theme: 'dark' });
     expect(listener).toHaveBeenCalledTimes(2);
     expect(request).toHaveBeenCalledWith({ type: 'preferences', operation: 'set', patch: { theme: 'dark' } });
     unsubscribe();
@@ -77,9 +77,9 @@ describe('HostPrefs', () => {
     const dispatch = new Dispatch(() => {});
     const host = new HostPrefs(hostContext({ request, post: vi.fn() }, dispatch));
     dispatch.dispatch({ type: 'preferencesChanged', values: { ...DEFAULT_PREFERENCES, theme: 'dark' } });
-    preferences.resolve({ ...DEFAULT_PREFERENCES, theme: 'light', locale: 'ko' });
+    preferences.resolve({ ...DEFAULT_PREFERENCES, theme: 'light', font: 'serif' });
     await preferences.promise;
     await Promise.resolve();
-    expect(host.getPreferences()).toMatchObject({ theme: 'dark', locale: 'en' });
+    expect(host.getPreferences()).toMatchObject({ theme: 'dark', font: 'sans' });
   });
 });

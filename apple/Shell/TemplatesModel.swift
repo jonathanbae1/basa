@@ -44,7 +44,7 @@ struct VaultTemplate: Identifiable, Equatable, Sendable {
     var displayTitle: String {
         let trimmed = title.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty || trimmed.range(of: #"^Untitled( \d+)?$"#, options: .regularExpression) != nil {
-            return "Untitled template"
+            return String(localized: "Untitled template")
         }
         return title
     }
@@ -199,7 +199,7 @@ enum StarterLibrary {
         guard FileManager.default.fileExists(atPath: base.appendingPathComponent("\(name).md").path),
               let walker = FileManager.default.enumerator(at: base, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
         else {
-            throw VaultStoreError.invalidArgument(name: "starter", message: "The starter “\(name)” is not in the app.")
+            throw VaultStoreError.invalidArgument(name: "starter", message: String(localized: "The starter “\(name)” is not in the app."))
         }
         var files: [StarterFile] = []
         for case let url as URL in walker where url.pathExtension == "md" {
@@ -457,7 +457,7 @@ final class TemplatesModel {
 
     /// The title of the open preview.
     var selectedTitle: String? {
-        selectedStarter?.title ?? selectedTemplate.map { $0.title.isEmpty ? "Untitled" : $0.title }
+        selectedStarter?.title ?? selectedTemplate.map { $0.title.isEmpty ? String(localized: "Untitled") : $0.title }
     }
 
     /// Where a choice is made: a template of a database makes a row of it, everything else a page under `parent` (`nil`: the
@@ -470,7 +470,7 @@ final class TemplatesModel {
     /// The files of the starter named `name`, read off the main actor: a starter is a few dozen small files.
     private func files(ofStarter name: String) async throws -> [StarterFile] {
         guard let starter = starters.first(where: { $0.id == name }) else {
-            throw VaultStoreError.invalidArgument(name: "starter", message: "The starter “\(name)” is not in the app.")
+            throw VaultStoreError.invalidArgument(name: "starter", message: String(localized: "The starter “\(name)” is not in the app."))
         }
         let folder = starter.folder
         return try await Task.detached(priority: .userInitiated) { try StarterLibrary.files(in: folder, named: name) }.value
@@ -527,10 +527,10 @@ enum TemplatePaletteCommands {
     @MainActor
     static func make(state: AppState) -> [PaletteCommand] {
         [
-            PaletteCommand(id: "newDatabase", title: "New Database", systemImage: AppState.NewItem.database.systemImage, shortcut: nil) {
+            PaletteCommand(id: "newDatabase", title: String(localized: "New Database"), systemImage: AppState.NewItem.database.systemImage, shortcut: nil) {
                 state.perform(.database)
             },
-            PaletteCommand(id: "newFromTemplate", title: "New Page from Template", systemImage: AppState.NewItem.fromTemplate.systemImage,
+            PaletteCommand(id: "newFromTemplate", title: String(localized: "New Page from Template"), systemImage: AppState.NewItem.fromTemplate.systemImage,
                            shortcut: nil) {
                 state.perform(.fromTemplate)
             },

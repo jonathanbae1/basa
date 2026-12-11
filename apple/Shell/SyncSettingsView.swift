@@ -16,10 +16,10 @@ import SwiftUI
 enum SyncText {
     static func counts(_ counts: SyncCounts) -> String {
         var parts: [String] = []
-        if counts.puts > 0 { parts.append("\(counts.puts) changed") }
-        if counts.moves > 0 { parts.append("\(counts.moves) moved") }
-        if counts.deletes > 0 { parts.append("\(counts.deletes) deleted") }
-        return parts.isEmpty ? "nothing" : parts.joined(separator: ", ")
+        if counts.puts > 0 { parts.append(String(localized: "\(counts.puts) changed")) }
+        if counts.moves > 0 { parts.append(String(localized: "\(counts.moves) moved")) }
+        if counts.deletes > 0 { parts.append(String(localized: "\(counts.deletes) deleted")) }
+        return parts.isEmpty ? String(localized: "nothing") : parts.joined(separator: ", ")
     }
 
     static func time(_ date: Date) -> String {
@@ -30,27 +30,27 @@ enum SyncText {
     static func summary(_ status: SyncModel.Status) -> String? {
         switch status {
         case .off: nil
-        case .waiting: "Sync is on. The first sync has not finished."
-        case .syncing: "Syncing…"
-        case let .held(hold): "Sync is paused by \(hold.holder): \(hold.reason). " + expiry(hold)
+        case .waiting: String(localized: "Sync is on. The first sync has not finished.")
+        case .syncing: String(localized: "Syncing…")
+        case let .held(hold): String(localized: "Sync is paused by \(hold.holder): \(hold.reason). ") + expiry(hold)
         case let .synced(date, conflicts):
-            "Synced at \(date.formatted(date: .omitted, time: .shortened))"
-                + (conflicts > 0 ? ". \(conflicts) conflict\(conflicts == 1 ? "" : "s") kept as copies." : "")
-        case let .failed(message): "Sync failed: \(message)"
+            String(localized: "Synced at \(date.formatted(date: .omitted, time: .shortened))")
+                + (conflicts > 0 ? ". " + String(localized: "\(conflicts) conflicts kept as copies.") : "")
+        case let .failed(message): String(localized: "Sync failed: \(message)")
         }
     }
 
     static func expiry(_ hold: SyncHold) -> String {
         let time = hold.expires.formatted(date: .omitted, time: .shortened)
         return hold.expired
-            ? "The hold expired at \(time); it stays until you release it."
-            : "The hold expires at \(time)."
+            ? String(localized: "The hold expired at \(time); it stays until you release it.")
+            : String(localized: "The hold expires at \(time).")
     }
 
     /// What Sync now asks while sync is held.
     static func releaseQuestion(_ hold: SyncHold) -> String {
-        "Held by \(hold.holder) since \(hold.taken.formatted(date: .omitted, time: .shortened)) for “\(hold.reason)”. "
-            + "Release and sync?"
+        String(localized: "Held by \(hold.holder) since \(hold.taken.formatted(date: .omitted, time: .shortened)) for “\(hold.reason)”. ")
+            + String(localized: "Release and sync?")
     }
 }
 
@@ -268,9 +268,9 @@ private struct SyncForm: View {
                 LabeledContent("Received", value: SyncText.counts(report.adopted))
                     .accessibilityIdentifier("settings.sync.received")
                 conflicts(report)
-                notes("Left for the next sync", report.deferred, id: "deferred")
-                notes("Refused by the hub", report.rejected, id: "rejected")
-                notes("Not synced", report.excluded, id: "excluded")
+                notes(String(localized: "Left for the next sync"), report.deferred, id: "deferred")
+                notes(String(localized: "Refused by the hub"), report.rejected, id: "rejected")
+                notes(String(localized: "Not synced"), report.excluded, id: "excluded")
                 folders(report)
                 if !report.warnings.isEmpty {
                     Text(report.warnings.joined(separator: "\n"))
@@ -328,7 +328,7 @@ private struct SyncForm: View {
     }
 
     @ViewBuilder private func folders(_ report: SyncReport) -> some View {
-        let all = report.incompleteLocal.map { "\($0) (this Mac)" } + report.incompleteHub.map { "\($0) (hub)" }
+        let all = report.incompleteLocal.map { String(localized: "\($0) (this Mac)") } + report.incompleteHub.map { String(localized: "\($0) (hub)") }
         if !all.isEmpty {
             LabeledContent("Folders not read completely", value: "\(all.count)")
             VStack(alignment: .leading, spacing: 2) {

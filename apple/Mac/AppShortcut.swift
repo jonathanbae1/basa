@@ -12,10 +12,10 @@ struct AppShortcut: Identifiable {
     let key: KeyEquivalent
     let modifiers: EventModifiers
 
-    private init(_ id: String, _ title: String, menu: String, _ key: KeyEquivalent, _ modifiers: EventModifiers = .command) {
+    private init(_ id: String, _ title: LocalizedStringResource, menu: LocalizedStringResource, _ key: KeyEquivalent, _ modifiers: EventModifiers = .command) {
         self.id = id
-        self.title = title
-        self.menu = menu
+        self.title = String(localized: title)
+        self.menu = String(localized: menu)
         self.key = key
         self.modifiers = modifiers
     }
@@ -50,7 +50,9 @@ struct AppShortcut: Identifiable {
 
     /// The shortcut of the Window menu item that selects tab `number` (1 to 9; 9 is the last tab).
     static func tab(_ number: Int) -> AppShortcut {
-        AppShortcut("tab\(number)", number == 9 ? "Last Tab" : "Tab \(number)", menu: "Window", KeyEquivalent(Character(String(number))))
+        number == 9
+            ? AppShortcut("tab9", "Last Tab", menu: "Window", KeyEquivalent("9"))
+            : AppShortcut("tab\(number)", "Tab \(number)", menu: "Window", KeyEquivalent(Character(String(number))))
     }
 
     /// Every shortcut in menu order. The tabs ⌘1 to ⌘9 are one line, `tabNumbers`.

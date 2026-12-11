@@ -84,8 +84,8 @@ enum EventSaveError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .readOnlyCalendar: return "This calendar is read-only."
-        case .notFound: return "The event no longer exists."
+        case .readOnlyCalendar: return String(localized: "This calendar is read-only.")
+        case .notFound: return String(localized: "The event no longer exists.")
         case .invalid(let reason): return reason
         }
     }
@@ -94,8 +94,8 @@ enum EventSaveError: LocalizedError, Equatable {
 extension EventDraft {
     /// Why this draft cannot be saved, or nil: the title is not blank and the end is not before the start.
     var validationMessage: String? {
-        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Enter a title." }
-        if end < start { return "The end is before the start." }
+        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return String(localized: "Enter a title.") }
+        if end < start { return String(localized: "The end is before the start.") }
         return nil
     }
 
@@ -211,9 +211,9 @@ final class StaticEventSource: EventSource, @unchecked Sendable {
         if let reason = draft.validationMessage { throw EventSaveError.invalid(reason) }
         let stored = draft.normalized(calendar: calendar)
         let saved: CalendarEvent = try lock.withLock {
-            guard state.access == .granted else { throw EventSaveError.invalid("Calendar access is not granted.") }
+            guard state.access == .granted else { throw EventSaveError.invalid(String(localized: "Calendar access is not granted.")) }
             guard let target = state.calendars.first(where: { $0.id == stored.calendarID }) else {
-                throw EventSaveError.invalid("The calendar no longer exists.")
+                throw EventSaveError.invalid(String(localized: "The calendar no longer exists."))
             }
             guard target.isWritable else { throw EventSaveError.readOnlyCalendar }
             let eventID: String

@@ -46,9 +46,9 @@ struct TabPath: Equatable {
                 parents.insert(Crumb(id: current, title: node.title, route: .page(current)), at: 0)
                 parent = node.parent
             }
-            return TabPath(parents: parents, title: lookup(id).map(\.title) ?? "Untitled")
+            return TabPath(parents: parents, title: lookup(id).map(\.title) ?? String(localized: "Untitled"))
         case .tag(let name):
-            return TabPath(parents: [Crumb(id: "tags", title: "Tags", route: .tags)], title: "#" + name)
+            return TabPath(parents: [Crumb(id: "tags", title: String(localized: "Tags"), route: .tags)], title: "#" + name)
         case .home, .graph, .tasks, .tags, .trash, .calendar, .inbox, .templates, .files, .htmlFile:
             return TabPath(parents: [], title: route.title ?? "")
         }
@@ -440,7 +440,7 @@ struct TabStrip: View {
         TabPath.make(route: tab.navigation.route) { id in
             sidebar.tree.node(id).map { node in
                 let title = sidebar.displayTitle(of: node)
-                return (title.isEmpty ? "Untitled" : title, node.parentID)
+                return (title.isEmpty ? String(localized: "Untitled") : title, node.parentID)
             }
         }
     }

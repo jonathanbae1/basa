@@ -174,12 +174,12 @@ struct SearchPalette: View {
 
     /// The title above the row at `index` when it starts a group: Recent, the commands, or the "Go to" entries.
     private func sectionTitle(at index: Int, in rows: [Item]) -> String? {
-        if isCommandMode { return index == 0 ? "Commands" : nil }
+        if isCommandMode { return index == 0 ? String(localized: "Commands") : nil }
         switch rows[index] {
-        case .recent: return index == 0 ? "Recent" : nil
+        case .recent: return index == 0 ? String(localized: "Recent") : nil
         case .command(let command) where command.goTo:
             if index > 0, case .command(let before) = rows[index - 1], before.goTo { return nil }
-            return "Go to"
+            return String(localized: "Go to")
         default: return nil
         }
     }

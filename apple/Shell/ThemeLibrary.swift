@@ -71,7 +71,7 @@ enum ThemeLibrary {
         let data = try Data(contentsOf: url)
         let theme = try Theme.parse(data)
         if bundled.contains(where: { $0.id == theme.id }) {
-            throw ThemeError.invalid(["A theme that ships with Basa already has the id \"\(theme.id)\"; give yours another \"id\"."])
+            throw ThemeError.invalid([String(localized: "A theme that ships with Basa already has the id \"\(theme.id)\"; give yours another \"id\".")])
         }
         guard let text = String(data: data, encoding: .utf8) else { throw ThemeError.notJSON }
         var stored = defaults.stringArray(forKey: AppSettings.importedThemesKey) ?? []

@@ -2,6 +2,7 @@ name: Basa
 options:
   bundleIdPrefix: dev.basa
   createIntermediateGroups: true
+  developmentLanguage: en
   deploymentTarget:
     macOS: "26.0"
     iOS: "26.0"
@@ -12,6 +13,10 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     GENERATE_INFOPLIST_FILE: YES
+    # The compiler lists every string literal the SwiftUI views localize, and the String Catalog under
+    # Resources/Localization carries their translations.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     # Mac and simulator builds are ad-hoc ("Sign to Run Locally"). Real iPhone builds sign with the team below (set
     # here, not in Xcode: regenerating with xcodegen drops edits made in Xcode).
     CODE_SIGN_STYLE: Manual
@@ -39,6 +44,8 @@ targets:
       - path: Resources/Themes
         type: folder
         buildPhase: resources
+      # the interface text in English and Korean, and the usage descriptions of Info.plist
+      - path: Resources/Localization
     dependencies:
       - framework: Frameworks/BasaFFI.xcframework
         embed: false
@@ -94,6 +101,7 @@ targets:
       - path: Resources/Themes
         type: folder
         buildPhase: resources
+      - path: Resources/Localization
     dependencies:
       - framework: Frameworks/BasaFFI.xcframework
         embed: false

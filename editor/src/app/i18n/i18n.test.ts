@@ -8,10 +8,11 @@ import { slashItems, turnTargets } from '../../core/loader';
 import a2Additions from '../../../../spec/cases/editor/translation-key-additions.json';
 import menuLabels from '../../../../spec/cases/editor/menu-label-keys.json';
 import slashTexts from '../../../../spec/cases/editor/slash-texts.json';
-import { dateLocale, t, tp } from '.';
+import { dateLocale, initLocale, pickLocale, t, tp } from '.';
 import { colorLabel, filterLabel, propLabel, relativeLabel, viewLabel, viewName } from './labels';
 import golden from './golden.json';
 import { en } from './strings';
+import { ko } from './strings.ko';
 import type { TranslationKey } from './types';
 
 const key = (text: string) => text as TranslationKey;
@@ -302,5 +303,55 @@ describe('label tables', () => {
       const other = type === 'board' ? 'Table' : 'Board';
       expect(viewName({ name: other, type })).toBe(other);
     }
+  });
+});
+
+describe('Korean', () => {
+  const korean = ko as Record<string, string>;
+  const english = en as Record<string, string>;
+  const placeholders = (text: string) => [...text.matchAll(/\{([A-Za-z]+)\}/g)].map((match) => match[1]!).sort();
+  afterEach(() => initLocale(['en']));
+
+  it('has exactly the keys of the English table', () => {
+    expect(Object.keys(korean).sort()).toEqual(Object.keys(english).sort());
+  });
+
+  it.each(Object.keys(english))('%s keeps the placeholders of the English text', (name) => {
+    expect(placeholders(korean[name]!), name).toEqual(placeholders(english[name]!));
+    expect(korean[name]!.trim(), name).not.toBe('');
+  });
+
+  it('is chosen from the languages the host reports, in order, and falls back to English', () => {
+    expect(pickLocale(['ko'])).toBe('ko');
+    expect(pickLocale(['ko-KR', 'en-US'])).toBe('ko');
+    expect(pickLocale(['ja', 'ko-KR', 'en'])).toBe('ko');
+    expect(pickLocale(['en-US', 'ko'])).toBe('en');
+    expect(pickLocale(['fr-FR', 'de'])).toBe('en');
+    expect(pickLocale([])).toBe('en');
+  });
+
+  it('answers t, tp and dateLocale in Korean once chosen', async () => {
+    await initLocale(['ko-KR']);
+    expect(t('common.open')).toBe('열기');
+    expect(t('database.openTitle', { title: 'A' })).toBe('A 열기');
+    expect(tp('database.rows', 3)).toBe('행 3개');
+    expect(tp('database.suggestColumns', 1, { names: 'A' })).toBe('아직 열이 아닌 속성이 1개 있습니다: A.');
+    expect(dateLocale()).toBe('ko');
+    expect(new Date(2026, 11, 6).toLocaleDateString(dateLocale(), { weekday: 'long' })).toBe('일요일');
+    expect(propLabel('multiSelect')).toBe('다중 선택');
+    expect(t(key('nope.nothing'))).toBe('nope.nothing');
+  });
+
+  it('reads a key the Korean table lacks from the English one, and its singular from the same language', async () => {
+    await initLocale(['ko']);
+    const saved = korean['database.rows']!;
+    delete korean['database.rows'];
+    try {
+      expect(t('database.rows', { count: 2 })).toBe('2 rows');
+      expect(tp('database.rows', 1)).toBe('1 row');
+    } finally {
+      korean['database.rows'] = saved;
+    }
+    expect(tp('database.rows', 1)).toBe('행 1개');
   });
 });

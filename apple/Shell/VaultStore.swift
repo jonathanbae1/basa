@@ -418,12 +418,12 @@ enum VaultStoreError: Error, Hashable, Sendable {
 extension VaultStoreError: LocalizedError {
     var errorDescription: String? {
         switch self {
-        case let .notADirectory(path): return "Not a folder: \(path)"
-        case let .io(path, message): return "Cannot read or write \(path): \(message)"
-        case let .pageNotFound(pageID): return "No page with id \(pageID)"
-        case let .invalidArgument(name, message): return "Invalid \(name): \(message)"
-        case let .writeRefused(message): return "Write refused: \(message)"
-        case let .internalFailure(message): return "Internal error: \(message)"
+        case let .notADirectory(path): return String(localized: "Not a folder: \(path)")
+        case let .io(path, message): return String(localized: "Cannot read or write \(path): \(message)")
+        case let .pageNotFound(pageID): return String(localized: "No page with id \(pageID)")
+        case let .invalidArgument(name, message): return String(localized: "Invalid \(name): \(message)")
+        case let .writeRefused(message): return String(localized: "Write refused: \(message)")
+        case let .internalFailure(message): return String(localized: "Internal error: \(message)")
         }
     }
 }
@@ -1195,7 +1195,7 @@ final class FakeVaultStore: VaultStore, @unchecked Sendable {
         for page in pages {
             nodes[page.id] = GraphNode(
                 id: page.id,
-                label: page.title.isEmpty ? "Untitled" : page.title,
+                label: page.title.isEmpty ? String(localized: "Untitled") : page.title,
                 kind: .page,
                 pageID: page.id,
                 degree: 0,

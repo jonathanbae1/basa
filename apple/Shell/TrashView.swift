@@ -8,21 +8,19 @@ enum TrashAlert: Equatable {
 
     var title: String {
         switch self {
-        case let .delete(page, _): "Delete “\(page.title)” forever?"
-        case let .empty(count): "Delete \(count) \(count == 1 ? "page" : "pages") forever?"
-        case .failure: "Trash Action Failed"
+        case let .delete(page, _): String(localized: "Delete “\(page.title)” forever?")
+        case let .empty(count): String(localized: "Delete \(count) pages forever?")
+        case .failure: String(localized: "Trash Action Failed")
         }
     }
 
     var message: String {
         switch self {
         case let .failure(message): return message
-        case let .delete(_, links) where links == 1:
-            return "This cannot be undone. 1 page links to it, and that link will break."
-        case let .delete(_, links) where links > 1:
-            return "This cannot be undone. \(links) pages link to it, and those links will break."
+        case let .delete(_, links) where links > 0:
+            return String(localized: "This cannot be undone. \(links) pages link to it, and those links will break.")
         default:
-            return "This cannot be undone."
+            return String(localized: "This cannot be undone.")
         }
     }
 }
@@ -113,12 +111,12 @@ final class TrashModel {
     }
 
     static func restoreLabel(for page: TrashedPage) -> String {
-        "Restores to \(page.restoreTo ?? "the top level")"
+        page.restoreTo.map { String(localized: "Restores to \($0)") } ?? String(localized: "Restores to the top level")
     }
 
     static func trashedLabel(for page: TrashedPage, now: Date = Date()) -> String {
         let relative = RelativeDateTimeFormatter().localizedString(for: page.trashedAt, relativeTo: now)
-        return "Trashed \(relative)"
+        return String(localized: "Trashed \(relative)")
     }
 }
 
@@ -142,9 +140,9 @@ struct TrashView: View {
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     ScreenHeader(
-                        title: "Trash", systemImage: "trash", count: model.pages.isEmpty ? nil : model.pages.count, identifier: "trash"
+                        title: String(localized: "Trash"), systemImage: "trash", count: model.pages.isEmpty ? nil : model.pages.count, identifier: "trash"
                     ) {
-                        ScreenIconButton(title: "Empty Trash…", systemImage: "trash.slash", identifier: "trash.emptyTrash") {
+                        ScreenIconButton(title: String(localized: "Empty Trash…"), systemImage: "trash.slash", identifier: "trash.emptyTrash") {
                             model.requestEmpty()
                         }
                         .disabled(model.pages.isEmpty || model.isWriting)
@@ -164,7 +162,7 @@ struct TrashView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("trash.view")
         .task { await model.reload() }
-        .alert(model.alert?.title ?? "Trash", isPresented: Binding(
+        .alert(model.alert?.title ?? String(localized: "Trash"), isPresented: Binding(
             get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }
         ), presenting: model.alert) { alert in
             switch alert {
@@ -264,7 +262,7 @@ private struct TrashRow: View {
         HStack(alignment: .top, spacing: 10) {
             PageRefIcon(icon: page.icon)
             VStack(alignment: .leading, spacing: 2) {
-                Text(page.title.isEmpty ? "Untitled" : page.title)
+                Text(page.title.isEmpty ? String(localized: "Untitled") : page.title)
                     .lineLimit(1)
                 Text("\(TrashModel.trashedLabel(for: page)) · \(TrashModel.restoreLabel(for: page))")
                     .font(.caption)

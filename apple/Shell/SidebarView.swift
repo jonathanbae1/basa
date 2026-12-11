@@ -59,8 +59,8 @@ enum SidebarSort: String, CaseIterable, Sendable {
 
     var name: String {
         switch self {
-        case .manual: "Manual Order"
-        case .title: "Title A–Z"
+        case .manual: String(localized: "Manual Order")
+        case .title: String(localized: "Title A–Z")
         }
     }
 
@@ -232,28 +232,28 @@ struct SidebarView: View {
         let unread = models.inbox.unreadCount
         return HStack(spacing: 2) {
             SidebarDestinationButton(
-                title: "Home", shortcut: SidebarShortcuts.home, systemImage: "house", identifier: "sidebar.home",
+                title: String(localized: "Home"), shortcut: SidebarShortcuts.home, systemImage: "house", identifier: "sidebar.home",
                 isSelected: route == .home
             ) {
                 model.navigation.show(.home)
                 onPick()
             }
             SidebarDestinationButton(
-                title: "Tasks", shortcut: SidebarShortcuts.tasks, systemImage: "checkmark.square", identifier: "sidebar.tasks",
-                isSelected: route == .tasks, count: openTasks, value: openTasks > 0 ? "\(openTasks) open" : ""
+                title: String(localized: "Tasks"), shortcut: SidebarShortcuts.tasks, systemImage: "checkmark.square", identifier: "sidebar.tasks",
+                isSelected: route == .tasks, count: openTasks, value: openTasks > 0 ? String(localized: "\(openTasks) open") : ""
             ) {
                 model.tabs.open(route: .tasks)
                 onPick()
             }
             SidebarDestinationButton(
-                title: "Inbox", shortcut: SidebarShortcuts.inbox, systemImage: "tray", identifier: "sidebar.inbox",
-                isSelected: route == .inbox, showsDot: unread > 0, value: unread > 0 ? "\(unread) unread" : ""
+                title: String(localized: "Inbox"), shortcut: SidebarShortcuts.inbox, systemImage: "tray", identifier: "sidebar.inbox",
+                isSelected: route == .inbox, showsDot: unread > 0, value: unread > 0 ? String(localized: "\(unread) unread") : ""
             ) {
                 model.tabs.open(route: .inbox)
                 onPick()
             }
             SidebarDestinationButton(
-                title: "Calendar", shortcut: SidebarShortcuts.calendar, systemImage: "calendar", identifier: "sidebar.calendar",
+                title: String(localized: "Calendar"), shortcut: SidebarShortcuts.calendar, systemImage: "calendar", identifier: "sidebar.calendar",
                 isSelected: route == .calendar
             ) {
                 model.tabs.open(route: .calendar)
@@ -294,7 +294,7 @@ struct SidebarView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 0) {
-                SidebarSectionTitle(title: "Favorites")
+                SidebarSectionTitle(title: String(localized: "Favorites"))
                 if nodes.count > Self.favoritesShown {
                     ScrollView { rows }
                         .frame(height: CGFloat(Self.favoritesShown) * (rowHeight + SidebarMetrics.rowGap))
@@ -601,7 +601,7 @@ struct SidebarHeader: View {
             .menuStyle(.button)
             .hoverRowButton()
             .menuIndicator(.hidden)
-            .help(SidebarShortcuts.tooltip("Switch, open or make a vault", SidebarShortcuts.openVault))
+            .help(SidebarShortcuts.tooltip(String(localized: "Switch, open or make a vault"), SidebarShortcuts.openVault))
             .accessibilityLabel(vaultName)
             .accessibilityIdentifier("sidebar.vaultName")
             .sheet(isPresented: $appearanceShown) {
@@ -622,7 +622,7 @@ struct SidebarHeader: View {
             Spacer(minLength: 0)
             Button(action: onSearch) { SidebarIcon(systemImage: "magnifyingglass") }
                 .hoverRowButton()
-                .help(SidebarShortcuts.tooltip("Search", SidebarShortcuts.search))
+                .help(SidebarShortcuts.tooltip(String(localized: "Search"), SidebarShortcuts.search))
                 .accessibilityLabel("Search")
                 .accessibilityIdentifier("sidebar.search")
             Menu {
@@ -636,7 +636,7 @@ struct SidebarHeader: View {
             .menuStyle(.button)
             .hoverRowButton()
             .menuIndicator(.hidden)
-            .help(SidebarShortcuts.tooltip("New Page", SidebarShortcuts.newPage))
+            .help(SidebarShortcuts.tooltip(String(localized: "New Page"), SidebarShortcuts.newPage))
             .accessibilityLabel("New Page")
             .accessibilityIdentifier("sidebar.newPage")
         }
@@ -742,7 +742,7 @@ struct SidebarFooter: View {
 
     /// The name of a footer screen, and the identifier its button has.
     static func title(of route: Route) -> String { route.title ?? "" }
-    static func identifier(of route: Route) -> String { "sidebar." + (route.title ?? "").lowercased() }
+    static func identifier(of route: Route) -> String { "sidebar." + route.identifierName }
 
     private var route: Route { models.sidebar.navigation.route }
 
@@ -761,7 +761,7 @@ struct SidebarFooter: View {
             #if os(macOS)
             SettingsLink { SidebarIcon(systemImage: "gearshape") }
                 .hoverRowButton()
-                .help(SidebarShortcuts.tooltip("Settings", SidebarShortcuts.settings))
+                .help(SidebarShortcuts.tooltip(String(localized: "Settings"), SidebarShortcuts.settings))
                 .accessibilityLabel("Settings")
                 .accessibilityIdentifier("sidebar.settings")
             Divider()
@@ -1162,7 +1162,7 @@ private struct SidebarRowView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(row.isExpanded ? "Collapse \(title)" : "Expand \(title)")
+            .accessibilityLabel(row.isExpanded ? String(localized: "Collapse \(title)") : String(localized: "Expand \(title)"))
             .accessibilityIdentifier("sidebar.toggle.\(row.id)")
         } else {
             Color.clear.frame(width: Self.disclosureWidth)

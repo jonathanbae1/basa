@@ -13,16 +13,16 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: "General"
-        case .editor: "Editor"
-        case .appearance: "Appearance"
-        case .files: "Files & links"
-        case .templates: "Templates"
-        case .calendar: "Calendar"
-        case .sync: "Sync"
-        case .agents: "Agents"
-        case .hotkeys: "Hotkeys"
-        case .about: "About"
+        case .general: String(localized: "General")
+        case .editor: String(localized: "Editor")
+        case .appearance: String(localized: "Appearance")
+        case .files: String(localized: "Files & links")
+        case .templates: String(localized: "Templates")
+        case .calendar: String(localized: "Calendar")
+        case .sync: String(localized: "Sync")
+        case .agents: String(localized: "Agents")
+        case .hotkeys: String(localized: "Hotkeys")
+        case .about: String(localized: "About")
         }
     }
 
@@ -58,6 +58,24 @@ struct SettingsEntry: Identifiable, Equatable {
     let detail: String
     /// Words that find the row without being on it: the names of its controls.
     var keywords: [String] = []
+
+    /// The text is written as literals in the catalog, which become the localized text of the current language here.
+    init(id: String, category: SettingsCategory, section: LocalizedStringResource, label: LocalizedStringResource,
+         detail: LocalizedStringResource, keywords: [String] = []) {
+        self.init(id: id, category: category, resolvedSection: String(localized: section), resolvedLabel: String(localized: label),
+                  resolvedDetail: String(localized: detail), keywords: keywords)
+    }
+
+    /// For text that is already in the current language.
+    init(id: String, category: SettingsCategory, resolvedSection: String, resolvedLabel: String, resolvedDetail: String,
+         keywords: [String] = []) {
+        self.id = id
+        self.category = category
+        self.section = resolvedSection
+        self.label = resolvedLabel
+        self.detail = resolvedDetail
+        self.keywords = keywords
+    }
 
     /// Whether the row changes an editor preference of the open vault, which has nowhere to be kept while no vault is open.
     var needsVault: Bool { category == .editor || id == "appearance.theme" || id == "appearance.accent" }
@@ -162,11 +180,13 @@ enum SettingsCatalog {
 
     private static let hotkeys: [SettingsEntry] =
         AppShortcut.all.map { shortcut in
-            SettingsEntry(id: "hotkeys." + shortcut.id, category: .hotkeys, section: shortcut.menu + " menu", label: shortcut.title,
-                          detail: "In the \(shortcut.menu) menu.", keywords: [shortcut.display])
+            SettingsEntry(id: "hotkeys." + shortcut.id, category: .hotkeys,
+                          resolvedSection: String(localized: "\(shortcut.menu) menu"), resolvedLabel: shortcut.title,
+                          resolvedDetail: String(localized: "In the \(shortcut.menu) menu."), keywords: [shortcut.display])
         } + [
-            SettingsEntry(id: "hotkeys.tabs", category: .hotkeys, section: "Window menu", label: "Tab 1 to Tab 9",
-                          detail: "Selects a tab by its number; the ninth is the last tab.", keywords: [AppShortcut.tabNumbers]),
+            SettingsEntry(id: "hotkeys.tabs", category: .hotkeys,
+                          resolvedSection: String(localized: "\(String(localized: "Window")) menu"), resolvedLabel: String(localized: "Tab 1 to Tab 9"),
+                          resolvedDetail: String(localized: "Selects a tab by its number; the ninth is the last tab."), keywords: [AppShortcut.tabNumbers]),
         ]
 
     private static let about: [SettingsEntry] = [

@@ -26,19 +26,19 @@ struct EditorDialog {
             self.title = title
             self.value = value
             self.body = ""
-            self.confirmLabel = "Save"
+            self.confirmLabel = String(localized: "Save")
         case .math:
             guard let value = payload["value"] as? String, payload["block"] is Bool else { return nil }
-            self.title = "Edit Math"
+            self.title = String(localized: "Edit Math")
             self.value = value
             self.body = ""
-            self.confirmLabel = "Save"
+            self.confirmLabel = String(localized: "Save")
         case .emoji:
             guard let title = payload["title"] as? String else { return nil }
             self.title = title
             self.value = payload["current"] as? String ?? ""
             self.body = ""
-            self.confirmLabel = "OK"
+            self.confirmLabel = String(localized: "OK")
         }
         self.danger = payload["danger"] as? Bool ?? false
     }

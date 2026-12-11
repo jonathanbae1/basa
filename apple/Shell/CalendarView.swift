@@ -154,7 +154,7 @@ struct CalendarView: View {
                 .fixedSize()
                 .padding(.horizontal, 6)
             if canCreate {
-                ScreenIconButton(title: "New Event", systemImage: "plus", identifier: "calendar.newEvent") {
+                ScreenIconButton(title: String(localized: "New Event"), systemImage: "plus", identifier: "calendar.newEvent") {
                     let today = model.days.first(where: \.isToday)?.dateKey
                     newEvent(on: today ?? LocalDateKey.string(for: model.anchor, calendar: model.calendar))
                 }
@@ -172,9 +172,9 @@ struct CalendarView: View {
 
     #if os(macOS)
     private func macSteps(_ model: CalendarModel) -> some View {
-        let unit = model.mode == .week ? "week" : "month"
+        let weeks = model.mode == .week
         return HStack(spacing: 2) {
-            ScreenIconButton(title: "Previous \(unit)", systemImage: "chevron.left", identifier: "calendar.previous") {
+            ScreenIconButton(title: weeks ? String(localized: "Previous week") : String(localized: "Previous month"), systemImage: "chevron.left", identifier: "calendar.previous") {
                 Task { await model.step(-1) }
             }
             Button("Today") { Task { await model.showToday() } }
@@ -182,7 +182,7 @@ struct CalendarView: View {
                 .controlSize(.small)
                 .help("Show today")
                 .accessibilityIdentifier("calendar.today")
-            ScreenIconButton(title: "Next \(unit)", systemImage: "chevron.right", identifier: "calendar.next") {
+            ScreenIconButton(title: weeks ? String(localized: "Next week") : String(localized: "Next month"), systemImage: "chevron.right", identifier: "calendar.next") {
                 Task { await model.step(1) }
             }
         }
@@ -262,9 +262,12 @@ struct CalendarView: View {
 
     private var deniedMessage: String {
         switch state.calendars.access {
-        case .restricted: "Calendar access is restricted on this \(PlatformMetrics.isTouch ? "iPhone" : "Mac"), so Basa cannot show your events."
-        case .writeOnly: "Basa can only add events to your calendars. Allow full access to see them."
-        default: "Calendar access is off. Allow Basa in System Settings to see your events."
+        case .restricted:
+            PlatformMetrics.isTouch
+                ? String(localized: "Calendar access is restricted on this iPhone, so Basa cannot show your events.")
+                : String(localized: "Calendar access is restricted on this Mac, so Basa cannot show your events.")
+        case .writeOnly: String(localized: "Basa can only add events to your calendars. Allow full access to see them.")
+        default: String(localized: "Calendar access is off. Allow Basa in System Settings to see your events.")
         }
     }
 
@@ -358,7 +361,7 @@ private struct CalendarAgendaList: View {
                     Button { state.tabs.open(note.id) } label: {
                         HStack(spacing: 6) {
                             PageNodeIcon(node: note, width: 18)
-                            Text(note.title.isEmpty ? "Untitled" : note.title)
+                            Text(note.title.isEmpty ? String(localized: "Untitled") : note.title)
                                 .lineLimit(1)
                             Spacer(minLength: 0)
                         }
@@ -369,7 +372,7 @@ private struct CalendarAgendaList: View {
                     }
                     .buttonStyle(.plain)
                     .help("Open the note of this day")
-                    .accessibilityLabel("Open note, " + day.date.formatted(date: .complete, time: .omitted))
+                    .accessibilityLabel(String(localized: "Open note, \(day.date.formatted(date: .complete, time: .omitted))"))
                     .accessibilityIdentifier("calendar.note.\(day.dateKey)")
                 }
                 ForEach(day.entries) { entry in
@@ -519,9 +522,9 @@ private struct CalendarCompactDayCell: View {
     /// "Thursday, December 3, 2026, 2 events, 1 task, has a note": what the dots and the number stand for.
     private var label: String {
         var parts = [day.date.formatted(date: .complete, time: .omitted)]
-        if !day.events.isEmpty { parts.append(day.events.count == 1 ? "1 event" : "\(day.events.count) events") }
-        if !day.tasks.isEmpty { parts.append(day.tasks.count == 1 ? "1 task" : "\(day.tasks.count) tasks") }
-        if day.note != nil { parts.append("has a note") }
+        if !day.events.isEmpty { parts.append(String(localized: "\(day.events.count) events")) }
+        if !day.tasks.isEmpty { parts.append(String(localized: "\(day.tasks.count) tasks")) }
+        if day.note != nil { parts.append(String(localized: "has a note")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -659,7 +662,7 @@ private struct CalendarEntryRow: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
-                Text(event.title.isEmpty ? "Untitled event" : event.title)
+                Text(event.title.isEmpty ? String(localized: "Untitled event") : event.title)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
@@ -687,7 +690,7 @@ private struct CalendarEntryRow: View {
             HStack(spacing: 4) {
                 Image(systemName: task.checked ? "checkmark.square" : "square")
                     .foregroundStyle(.secondary)
-                Text(task.text.isEmpty ? "Untitled task" : task.text)
+                Text(task.text.isEmpty ? String(localized: "Untitled task") : task.text)
                     .strikethrough(task.checked)
                     .foregroundStyle(task.checked ? .secondary : .primary)
                     .lineLimit(1)
@@ -725,7 +728,7 @@ private struct EventDetailsView: View {
                 Circle()
                     .fill(Color(hex: info?.colorHex ?? 0x808080))
                     .frame(width: 8, height: 8)
-                Text(event.title.isEmpty ? "Untitled event" : event.title)
+                Text(event.title.isEmpty ? String(localized: "Untitled event") : event.title)
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -777,10 +780,10 @@ private struct EventDetailsView: View {
                 last = event.end.addingTimeInterval(-1)
             }
             if calendar.isDate(event.start, inSameDayAs: last) {
-                return event.start.formatted(date: .complete, time: .omitted) + " · All day"
+                return event.start.formatted(date: .complete, time: .omitted) + " · " + String(localized: "All day")
             }
             return event.start.formatted(date: .abbreviated, time: .omitted) + " – "
-                + last.formatted(date: .abbreviated, time: .omitted) + " · All day"
+                + last.formatted(date: .abbreviated, time: .omitted) + " · " + String(localized: "All day")
         }
         if calendar.isDate(event.start, inSameDayAs: event.end) {
             return event.start.formatted(date: .complete, time: .omitted) + " · "

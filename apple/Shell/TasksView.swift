@@ -39,9 +39,9 @@ enum TaskGrouping: String, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .page: "Page"
-        case .tag: "Tag"
-        case .due: "Due date"
+        case .page: String(localized: "Page")
+        case .tag: String(localized: "Tag")
+        case .due: String(localized: "Due date")
         }
     }
 }
@@ -118,12 +118,12 @@ enum TaskDueSpan: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .overdue: "Overdue"
-        case .today: "Today"
-        case .tomorrow: "Tomorrow"
-        case .thisWeek: "This week"
-        case .later: "Later"
-        case .none: "No date"
+        case .overdue: String(localized: "Overdue")
+        case .today: String(localized: "Today")
+        case .tomorrow: String(localized: "Tomorrow")
+        case .thisWeek: String(localized: "This week")
+        case .later: String(localized: "Later")
+        case .none: String(localized: "No date")
         }
     }
 
@@ -299,7 +299,7 @@ final class TasksModel {
                             pageTags: task.pageTags)
         case .tag:
             if let first = task.ownTags.first { return GroupKey(id: "tag:" + first.lowercased(), title: "#" + first) }
-            if task.pageTags.isEmpty { return GroupKey(id: "tag:", title: "No tag", rank: 1) }
+            if task.pageTags.isEmpty { return GroupKey(id: "tag:", title: String(localized: "No tag"), rank: 1) }
             return GroupKey(id: "tag:" + task.pageTags.map { $0.lowercased() }.joined(separator: " "),
                             title: task.pageTags.map { "#" + $0 }.joined(separator: " "))
         case .due:
@@ -421,7 +421,7 @@ struct TasksView: View {
         let groups = model.groups
         let layout = TaskMetaLayout.forTasks(groups.flatMap(\.tasks))
         ScreenPage(
-            title: "Tasks", systemImage: Route.tasks.systemImage, count: model.isLoaded ? model.openCount : nil,
+            title: String(localized: "Tasks"), systemImage: Route.tasks.systemImage, count: model.isLoaded ? model.openCount : nil,
             identifier: "tasks", isLoaded: model.isLoaded || model.errorMessage != nil
         ) {
         } content: {
@@ -434,7 +434,7 @@ struct TasksView: View {
             }
             if model.isLoaded {
                 if groups.isEmpty {
-                    CollectionEmptyState(systemImage: "checklist", message: "No tasks match these filters.")
+                    CollectionEmptyState(systemImage: "checklist", message: String(localized: "No tasks match these filters."))
                 }
                 ForEach(groups) { group in
                     groupSection(group, layout: layout)
@@ -449,7 +449,7 @@ struct TasksView: View {
 
     /// "Show": which tasks by status, with "Group" and "Pages" at the other end of the row (below it on a phone).
     @ViewBuilder private var showRow: some View {
-        let show = controlRow("Show") { statusButtons }
+        let show = controlRow(String(localized: "Show")) { statusButtons }
         let options = HStack(spacing: 6) { groupMenu; pagesButton }
         if PlatformMetrics.isTouch {
             VStack(alignment: .leading, spacing: 8) { show; options }
@@ -460,14 +460,14 @@ struct TasksView: View {
 
     /// "Tag": the tags written on the tasks; "Any tag" shows the tasks whatever their tags.
     private var tagRow: some View {
-        controlRow("Tag") {
+        controlRow(String(localized: "Tag")) {
             ScrollView(.horizontal) {
                 HStack(spacing: 5) {
-                    chip("Any tag · \(model.listedCount)", active: model.selectedTag == nil,
-                         help: "Show the tasks whatever their tags") { model.selectedTag = nil }
+                    chip(String(localized: "Any tag · \(model.listedCount)"), active: model.selectedTag == nil,
+                         help: String(localized: "Show the tasks whatever their tags")) { model.selectedTag = nil }
                     ForEach(model.tagCounts) { item in
                         chip("#\(item.tag) · \(item.count)", active: model.selectedTag?.lowercased() == item.tag.lowercased(),
-                             help: "Show only the tasks tagged #\(item.tag)") {
+                             help: String(localized: "Show only the tasks tagged #\(item.tag)")) {
                             model.selectedTag = item.tag
                         }
                     }
@@ -514,7 +514,7 @@ struct TasksView: View {
             }
             .pickerStyle(.inline)
         } label: {
-            optionLabel("Group: \(model.grouping.title)", systemImage: "rectangle.3.group", chevron: true)
+            optionLabel(String(localized: "Group: \(model.grouping.title)"), systemImage: "rectangle.3.group", chevron: true)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -527,7 +527,7 @@ struct TasksView: View {
 
     private var pagesButton: some View {
         Button { showsPages = true } label: {
-            optionLabel(hiddenPages == 0 ? "Pages" : "Pages · \(hiddenPages) hidden", systemImage: "eye", chevron: false)
+            optionLabel(hiddenPages == 0 ? String(localized: "Pages") : String(localized: "Pages · \(hiddenPages) hidden"), systemImage: "eye", chevron: false)
         }
         .buttonStyle(.plain)
         .ringButton(cornerRadius: CardRadius.control)
@@ -905,9 +905,9 @@ struct TaskRow: View {
     ) -> (text: String, overdue: Bool, today: Bool)? {
         guard let key, let date = DailyNotes.date(of: key, calendar: calendar) else { return nil }
         let today = calendar.startOfDay(for: now)
-        if date == today { return ("Today", false, true) }
+        if date == today { return (String(localized: "Today"), false, true) }
         if date == calendar.date(byAdding: .day, value: 1, to: today).map(calendar.startOfDay(for:)) {
-            return ("Tomorrow", false, false)
+            return (String(localized: "Tomorrow"), false, false)
         }
         let formatter = DateFormatter()
         formatter.calendar = calendar

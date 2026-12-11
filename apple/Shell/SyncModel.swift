@@ -138,12 +138,19 @@ protocol SyncTokenStoring: Sendable {
 }
 
 struct SyncKeychainError: LocalizedError {
+    enum Action { case read, update, store, remove }
+
     var status: OSStatus
-    var action: String
+    var action: Action
 
     var errorDescription: String? {
         let text = SecCopyErrorMessageString(status, nil) as String? ?? "status \(status)"
-        return "The Keychain could not \(action) the sync token: \(text)"
+        switch action {
+        case .read: return String(localized: "The Keychain could not read the sync token: \(text)")
+        case .update: return String(localized: "The Keychain could not update the sync token: \(text)")
+        case .store: return String(localized: "The Keychain could not store the sync token: \(text)")
+        case .remove: return String(localized: "The Keychain could not remove the sync token: \(text)")
+        }
     }
 }
 
@@ -174,7 +181,7 @@ struct KeychainTokenStore: SyncTokenStoring {
         var found: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &found)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = found as? Data else { throw SyncKeychainError(status: status, action: "read") }
+        guard status == errSecSuccess, let data = found as? Data else { throw SyncKeychainError(status: status, action: .read) }
         return String(data: data, encoding: .utf8)
     }
 
@@ -182,21 +189,21 @@ struct KeychainTokenStore: SyncTokenStoring {
         let data = Data(token.utf8)
         let updated = SecItemUpdate(query(vault) as CFDictionary, [kSecValueData: data] as CFDictionary)
         if updated == errSecSuccess { return }
-        guard updated == errSecItemNotFound else { throw SyncKeychainError(status: updated, action: "update") }
+        guard updated == errSecItemNotFound else { throw SyncKeychainError(status: updated, action: .update) }
         var item = query(vault)
         item[kSecValueData] = data
         let added = SecItemAdd(item as CFDictionary, nil)
-        guard added == errSecSuccess else { throw SyncKeychainError(status: added, action: "store") }
+        guard added == errSecSuccess else { throw SyncKeychainError(status: added, action: .store) }
     }
 
     func removeToken(for vault: String) throws {
         let status = SecItemDelete(query(vault) as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw SyncKeychainError(status: status, action: "remove") }
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw SyncKeychainError(status: status, action: .remove) }
     }
 }
 
 struct SyncSetupError: LocalizedError {
-    var errorDescription: String? { "Enter the hub's token." }
+    var errorDescription: String? { String(localized: "Enter the hub's token.") }
 }
 
 // MARK: - Model

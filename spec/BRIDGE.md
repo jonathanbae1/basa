@@ -119,6 +119,11 @@ sets every token as a custom property `--<name>` on the root element, so the the
 a later message with another theme or `null` takes the earlier properties away. A shell that never sends it keeps the
 default look.
 
+The editor's language is not a preference and the shell sends none: the editor reads `navigator.languages` once, when it
+starts, and uses the first language it has a table for (English and Korean; any other, or a host that reports none, gives
+English; a text a table lacks is shown in English). A web view reports the languages of the app it is in, so a shell that
+is translated into a language shows the editor in it too.
+
 `Command` is the union of the commands `execute` accepts, as the Rust core serializes them
 (`crates/core/src/commands.rs`). [EditorHost.ts](../editor/src/host/EditorHost.ts) declares the subset the editor
 issues; the shell's own surfaces send the rest:

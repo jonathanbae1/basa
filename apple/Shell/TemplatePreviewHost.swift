@@ -41,7 +41,7 @@ final class TemplatePreviewHost: ObservableObject {
         case failed(String)
     }
 
-    static let readOnlyMessage = "This is a preview of a template. Use the template to edit it."
+    static let readOnlyMessage = String(localized: "This is a preview of a template. Use the template to edit it.")
     private static let log = Logger(subsystem: "dev.basa", category: "template-preview")
 
     /// The pages shown inside the preview, the template's own page first; the last is on screen.
@@ -230,7 +230,7 @@ final class TemplatePreviewHost: ObservableObject {
     /// A write of a read-only page is refused as the page flow refuses it (`read_only`).
     private func reject(write body: [String: Any]) {
         let ack = HostMessage.ack(
-            requestId: body["requestId"] as? String ?? "", ok: false, revision: nil, error: "This page is read-only.",
+            requestId: body["requestId"] as? String ?? "", ok: false, revision: nil, error: String(localized: "This page is read-only."),
             outcome: .rejected, code: "read_only"
         )
         Task { [link] in _ = try? await link.send(ack) }
@@ -271,7 +271,7 @@ final class TemplatePreviewHost: ObservableObject {
     }
 
     private static func message(for error: Error) -> String {
-        (error as? LocalizedError)?.errorDescription ?? "The template could not be shown: \(error.localizedDescription)"
+        (error as? LocalizedError)?.errorDescription ?? String(localized: "The template could not be shown: \(error.localizedDescription)")
     }
 }
 

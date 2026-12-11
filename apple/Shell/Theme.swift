@@ -61,8 +61,8 @@ enum ThemeError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .notJSON: "The file is not a theme: it is not a JSON object."
-        case .unsupportedFormat(let version): "The theme has format \(version.map(String.init) ?? "none"); this version of Basa reads format \(Theme.formatVersion)."
+        case .notJSON: String(localized: "The file is not a theme: it is not a JSON object.")
+        case .unsupportedFormat(let version): String(localized: "The theme has format \(version.map(String.init) ?? "none"); this version of Basa reads format \(Theme.formatVersion).")
         case .invalid(let problems): problems.prefix(4).joined(separator: " ") + (problems.count > 4 ? " (and \(problems.count - 4) more)" : "")
         }
     }

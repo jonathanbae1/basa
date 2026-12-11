@@ -15,20 +15,20 @@ enum PagePDFExport {
     /// Asks where to save, prints the page of `host` there, and shows the file in Finder.
     static func run(host: PageHost, title: String) async throws {
         let webView = host.session.controller.webView
-        guard let window = webView.window else { throw Failure(message: "The page is not shown in a window.") }
+        guard let window = webView.window else { throw Failure(message: String(localized: "The page is not shown in a window.")) }
 
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
         panel.nameFieldStringValue = fileName(for: title) + ".pdf"
-        panel.title = "Export as PDF"
-        panel.prompt = "Export"
+        panel.title = String(localized: "Export as PDF")
+        panel.prompt = String(localized: "Export")
         panel.canCreateDirectories = true
         guard await panel.begin() == .OK, let url = panel.url else { return }
 
         let restoreTheme = try await forceLightTheme(in: host)
         let printed = await printPDF(webView, to: url, title: title, in: window)
         await restoreTheme()
-        guard printed else { throw Failure(message: "The page could not be printed to a PDF.") }
+        guard printed else { throw Failure(message: String(localized: "The page could not be printed to a PDF.")) }
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
