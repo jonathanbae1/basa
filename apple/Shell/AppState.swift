@@ -402,14 +402,19 @@ final class AppState {
         // the page opens in the tab that asked for it, even when the reader switched tabs while the command ran
         let origin = navigation
         Task {
+            let id: PageID
             do {
-                let id = try await models.commands.createPage(under: parent, title: title)
+                id = try await models.commands.createPage(under: parent, title: title)
                 models.actions.noteCreated(id)
-                if inNewTab { tabs.newTab(.page(id)) } else { origin.select(id) }
                 errorMessage = nil
+            } catch let saved as SavedSubpageWithoutLink {
+                id = saved.id
+                errorMessage = saved.localizedDescription
             } catch {
                 errorMessage = error.localizedDescription
+                return
             }
+            if inNewTab { tabs.newTab(.page(id)) } else { origin.select(id) }
         }
     }
 
@@ -468,13 +473,18 @@ final class AppState {
         guard let commands = models?.commands else { return }
         let origin = navigation
         Task {
+            let id: PageID
             do {
-                let id = try await commands.createDatabase(under: parent)
-                if inNewTab { tabs.newTab(.page(id)) } else { origin.select(id) }
+                id = try await commands.createDatabase(under: parent)
                 errorMessage = nil
+            } catch let saved as SavedSubpageWithoutLink {
+                id = saved.id
+                errorMessage = saved.localizedDescription
             } catch {
                 errorMessage = PageActions.message(for: error)
+                return
             }
+            if inNewTab { tabs.newTab(.page(id)) } else { origin.select(id) }
         }
     }
 
@@ -488,7 +498,7 @@ final class AppState {
             gallery.templatesTarget = TemplatesTarget()
             // in the tab that asked: the reader may have switched tabs while the command ran
             if inNewTab { tabs.newTab(.page(id)) } else { gallery.select(id) }
-            errorMessage = nil
+            errorMessage = templates.errorMessage
         }
     }
 

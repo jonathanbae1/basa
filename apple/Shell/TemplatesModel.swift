@@ -493,6 +493,10 @@ final class TemplatesModel {
             errorMessage = nil
             selection = nil
             return id
+        } catch let saved as SavedSubpageWithoutLink {
+            errorMessage = saved.localizedDescription
+            selection = nil
+            return saved.id
         } catch {
             errorMessage = PageActions.message(for: error)
             return nil

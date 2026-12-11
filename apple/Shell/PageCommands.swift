@@ -10,6 +10,21 @@ import Observation
 // Every batch is registered in `NativeCommands` while it runs. The shell sends these from untracked tasks, with no
 // editor involved (a Home tab has no open page), so quit and window close wait on that registry rather than on a page.
 
+/// The child was saved, so callers can still show it even when a late parent write was refused.
+struct SavedSubpageWithoutLink: LocalizedError {
+    let id: PageID
+    let path: String?
+    let reason: String
+
+    var errorDescription: String? {
+        if let path {
+            String(localized: "The subpage was saved at “\(path)”, but its link could not be added to the parent page: \(reason)")
+        } else {
+            String(localized: "The subpage was saved (page ID: \(id) in the sidebar), but its link could not be added to the parent page: \(reason)")
+        }
+    }
+}
+
 @MainActor @Observable
 final class PageCommands {
     private let store: any VaultStore
@@ -241,23 +256,37 @@ final class PageCommands {
         } else {
             false
         }
-        if let parent, !parentIsDatabase { try await EditCoordinator.saveBeforeNativeEdit(of: parent, in: store) }
+        guard let parent, !parentIsDatabase else {
+            try await execute(command)
+            return
+        }
+        try await EditCoordinator.saveBeforeNativeEdit(of: parent, in: store)
+        let editing = try await store.openPage(id: parent)
+        let base = try await loadParentEdit(editing)
         try await execute(command)
-        guard let parent, !parentIsDatabase else { return }
         do {
-            try await appendLink(to: id, in: parent)
+            // The new page may resolve a previously unresolved link in the parent body. Read it back in that case
+            // so the resolved link counts and we do not add a second one.
+            let current = if Self.hasPageLink(in: base.doc, matching: { $0["target"] is String }) {
+                try await loadParentEdit(editing)
+            } else {
+                base
+            }
+            try await appendLink(to: id, in: parent, editing: editing, base: current)
         } catch {
-            // The child and any template contents are already saved. Do not hide that or undo creation by deleting it.
-            throw VaultStoreError.writeRefused(message: String(localized:
-                "The subpage was created, but its link could not be added to the parent page: \(error.localizedDescription)"
-            ))
+            // Never roll back by deleting a saved child; still open it and report the link failure.
+            let path = try? await store.readPage(id: id).path
+            throw SavedSubpageWithoutLink(id: id, path: path, reason: error.localizedDescription)
         }
     }
 
-    /// A separate edit session appends the block against a known revision, so the core, not the shell, merges concurrent
-    /// writes and serializes the link. Open editors handle the resulting store change through their normal patch path.
-    private func appendLink(to child: PageID, in parent: PageID) async throws {
-        let editing = try await store.openPage(id: parent)
+    private struct ParentEdit {
+        let doc: [String: Any]
+        let revision: Revision
+        let generation: Int
+    }
+
+    private func loadParentEdit(_ editing: any PageEditing) async throws -> ParentEdit {
         guard let load = PageEditFlow.parse(try await editing.load()),
               let doc = load["doc"] as? [String: Any],
               let revision = load["revision"] as? String,
@@ -269,17 +298,22 @@ final class PageCommands {
             let reason = load["readOnlyReason"] as? [String: Any]
             throw VaultStoreError.writeRefused(message: reason?["message"] as? String ?? String(localized: "The parent page is read-only."))
         }
-        if Self.links(to: child, in: doc) { return }
-        let blocks = doc["content"] as? [[String: Any]] ?? []
+        return ParentEdit(doc: doc, revision: revision, generation: generation)
+    }
+
+    /// Reuse the validated revision and let the core merge concurrent changes and serialize the link.
+    private func appendLink(to child: PageID, in parent: PageID, editing: any PageEditing, base: ParentEdit) async throws {
+        if Self.hasPageLink(in: base.doc, matching: { $0["id"] as? String == child }) { return }
+        let blocks = base.doc["content"] as? [[String: Any]] ?? []
         let placeholder = blocks.count == 1 && blocks[0]["type"] as? String == "paragraph"
             && blocks[0]["content"] == nil && blocks[0]["attrs"] == nil
         let count = placeholder ? 0 : blocks.count
-        let prefix = "b\(generation)-"
+        let prefix = "b\(base.generation)-"
         let newID = "\(prefix)\(blocks.count)"
         var order = (0..<count).map { "\(prefix)\($0)" }
         order.append(newID)
         let write: [String: Any] = [
-            "type": "write", "requestId": UUID().uuidString, "pageId": parent, "baseRevision": revision, "order": order,
+            "type": "write", "requestId": UUID().uuidString, "pageId": parent, "baseRevision": base.revision, "order": order,
             "blocks": [["id": newID, "node": ["type": "paragraph", "content": [
                 ["type": "pageLink", "attrs": ["id": child]],
             ]]]],
@@ -296,11 +330,11 @@ final class PageCommands {
         }
     }
 
-    private static func links(to id: PageID, in node: [String: Any]) -> Bool {
-        if node["type"] as? String == "pageLink", (node["attrs"] as? [String: Any])?["id"] as? String == id {
-            return true
+    private static func hasPageLink(in node: [String: Any], matching: ([String: Any]) -> Bool) -> Bool {
+        if node["type"] as? String == "pageLink", let attrs = node["attrs"] as? [String: Any] {
+            return matching(attrs)
         }
-        return (node["content"] as? [[String: Any]])?.contains { links(to: id, in: $0) } ?? false
+        return (node["content"] as? [[String: Any]])?.contains { hasPageLink(in: $0, matching: matching) } ?? false
     }
 
     private func run(_ command: [String: Any], bases: [String: String] = [:]) async throws {

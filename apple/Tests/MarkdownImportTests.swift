@@ -93,6 +93,8 @@ final class MarkdownImportTests: XCTestCase {
     func testSubpageLinkKeepsTheParentsPendingEditAndTargetsTheNewChild() async throws {
         // Another page with the same display title must not capture the new link.
         try Data("---\nid: other\n---\n".utf8).write(to: vault.appendingPathComponent("Untitled.md"))
+        let readOnlyText = "---\nid: readonly\n---\n" + String(repeating: "x", count: 4_000_000)
+        _ = try write("Read only.md", readOnlyText, in: vault)
         let models = try await models()
         let editing = try await models.store.openPage(id: "plain")
         let link = FakeLink()
@@ -124,6 +126,16 @@ final class MarkdownImportTests: XCTestCase {
             .compactMap { ($0["attrs"] as? [String: Any])?["id"] as? String }
         XCTAssertEqual(ids, [child])
         XCTAssertTrue(inlines.contains { $0["text"] as? String == "A page with a pending edit." })
+
+        do {
+            _ = try await models.commands.createPage(under: "readonly", title: "Must not exist")
+            XCTFail("expected the read-only parent to prevent creation")
+        } catch {
+            XCTAssertFalse(error is SavedSubpageWithoutLink, "the refusal must precede child creation")
+        }
+        let pages = try await models.store.pageTree()
+        XCTAssertFalse(pages.contains { $0.parentID == "readonly" })
+        XCTAssertEqual(try vaultText("Read only.md"), readOnlyText)
     }
 
     func testOtherFilesAreIgnoredAndAFileThatCannotBeReadDoesNotStopTheRest() async throws {
