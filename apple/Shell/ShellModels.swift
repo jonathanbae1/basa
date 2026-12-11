@@ -73,6 +73,7 @@ enum Route: Hashable, Sendable {
         case .calendar: "calendar"
         case .inbox: "inbox"
         case .templates: "templates"
+        case .files: "files"
         case .page, .tag, .htmlFile: ""
         }
     }
