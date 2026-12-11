@@ -422,3 +422,19 @@ fn editor_target_validator_is_lenient_about_json_number_encoding() {
         json!({"kind":"paragraph","level":null})
     );
 }
+
+#[test]
+fn split_due_reports_the_text_date_and_reminder_time_of_a_task_paragraph() {
+    assert_eq!(
+        ok("splitDue", json!(["Pay rent 📅 2026-12-15 09:00 today"])),
+        json!({"text": "Pay rent today", "due": "2026-12-15", "remindAt": "09:00"})
+    );
+    assert_eq!(
+        ok("splitDue", json!(["Pay rent 📅 2026-12-15 9:00"])),
+        json!({"text": "Pay rent 9:00", "due": "2026-12-15", "remindAt": null})
+    );
+    assert_eq!(
+        ok("splitDue", json!(["Pay rent"])),
+        json!({"text": "Pay rent", "due": null, "remindAt": null})
+    );
+}

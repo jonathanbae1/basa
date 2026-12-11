@@ -65,6 +65,7 @@ pub(crate) fn tasks(state: &WorkspaceState) -> Vec<FfiTask> {
                 index: count(task.index),
                 text: task.text,
                 due: task.due,
+                remind_at: task.remind_at,
                 tags,
                 own_tags: task.own_tags,
                 page_tags: task.page_tags,

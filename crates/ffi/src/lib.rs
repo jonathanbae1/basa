@@ -325,7 +325,7 @@ pub struct FfiPageRef {
     pub updated_at: f64,
 }
 
-/// One task as listed by the Tasks route, with its page title and icon (FFI Tasks, FORMAT TASK-1–6).
+/// One task as listed by the Tasks route, with its page title and icon (FFI Tasks, FORMAT TASK-1–8).
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct FfiTask {
     pub page_id: String,
@@ -337,6 +337,8 @@ pub struct FfiTask {
     pub text: String,
     /// The last valid due date in the task text, without its marker, as YYYY-MM-DD.
     pub due: Option<String>,
+    /// The `HH:MM` local time written after the due date, when there is one (FORMAT TASK-1).
+    pub remind_at: Option<String>,
     /// The `#tags` written in the task's text, then the page's `tags:` property, without
     /// duplicates (FORMAT TASK-5); the task's `text` still holds its own tags. This is the list
     /// agents read; a screen that counts or groups tasks by tag uses `own_tags` and `page_tags`.

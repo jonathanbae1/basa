@@ -577,7 +577,8 @@ pub struct FfiPageRef {
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct FfiTask {
     pub page_id: String, pub page_title: String, pub page_icon: Option<String>, pub index: u32,
-    pub text: String, pub due: Option<String>, pub tags: Vec<String>, pub checked: bool,
+    pub text: String, pub due: Option<String>, pub remind_at: Option<String>, pub tags: Vec<String>,
+    pub checked: bool,
 }
 ```
 
@@ -585,15 +586,15 @@ pub struct FfiTask {
 |---|---|
 | `tags()` / `tags() -> [FfiTag]` | `core::tags::collect_tags` over the pages that are not trashed, not inside a trashed page, not archived and not inside an archived page. A page's tags are its `tags:` property and the `#tags` in its text, without duplicates. `count` is the number of such pages that carry exactly that tag, the count of the agent door's `list_tags`; a page tagged `project/garden` does not count for `project`. Tags that differ only in case are one tag, named by the first spelling met in path order. Sorted by name ignoring case. |
 | `pages_with_tag(tag)` / `pagesWithTag(tag:) -> [FfiPageRef]` | The pages carrying `tag` or a subtag of it (`tag_matches`: `project` finds `project/garden`, case ignored, `projects` does not match), most recently updated first, then by path. An unknown tag gives an empty list. |
-| `tasks()` / `tasks() -> [FfiTask]` | `core::tasks::collect_tasks`: the tasks of every page that is not trashed, archived or hiding its tasks (`hide_tasks` on it or an ancestor), page by page in the core's path order and in document order inside a page. `index` is the task's position in its page, the `index` of `task.setChecked`; `text` is the task's first paragraph as plain text, trimmed, without the selected due marker and date when present; `due` is that date as `YYYY-MM-DD` or `None` (FORMAT TASK-1–4). `tags` is the task's own `#tags` followed by the page's `tags:` property, without duplicates, `[]` when there are none (FORMAT TASK-5); the `#tags` of other tasks on the page are not included, and `text` keeps the task's own tags. `page_title` is the display title. A task inside a table cell is listed and counted in the index, and `task.setChecked` refuses it with `unsupported_task`. Pages the core holds no block tree for (over a limit) have no tasks here. |
+| `tasks()` / `tasks() -> [FfiTask]` | `core::tasks::collect_tasks`: the tasks of every page that is not trashed, archived or hiding its tasks (`hide_tasks` on it or an ancestor), page by page in the core's path order and in document order inside a page. `index` is the task's position in its page, the `index` of `task.setChecked`; `text` is the task's first paragraph as plain text, trimmed, without the selected due marker and date when present; `due` is that date as `YYYY-MM-DD` or `None`, and `remind_at` is the `HH:MM` local time written after it or `None`, cut from `text` as well (FORMAT TASK-1–4). `index` counts every checkbox item of the page, but the items of a checklist (a `+` list, FORMAT TASK-7) are not listed, so the indexes of the listed tasks can skip numbers. `tags` is the task's own `#tags` followed by the page's `tags:` property, without duplicates, `[]` when there are none (FORMAT TASK-5); the `#tags` of other tasks on the page are not included, and `text` keeps the task's own tags. `page_title` is the display title. A task inside a table cell is listed and counted in the index, and `task.setChecked` refuses it with `unsupported_task`. Pages the core holds no block tree for (over a limit) have no tasks here. |
 | `favorites()` / `favorites() -> [FfiPageRef]` | The starred pages (`favorite:` holds a valid key, FORMAT FAV-1) that are not in the trash nor inside a trashed page, in favorite order: key in byte order, equal keys by `id` (FAV-2). |
 
 `FfiPageRef.path` is the titles of the ancestors, the top-level page first, the page itself excluded, as
 `FfiSearchHit.path` (and not the vault-relative file path of `FfiPageNode.path`). `updated_at` is milliseconds since
 the epoch, the unit of `PageMeta::updated_at`. Swift names: `FfiTag { name: String, count: UInt32 }`,
 `FfiPageRef { id, title: String, icon: String?, path: [String], updatedAt: Double }`,
-`FfiTask { pageId, pageTitle: String, pageIcon: String?, index: UInt32, text: String, due: String?, tags: [String],
-checked: Bool }`.
+`FfiTask { pageId, pageTitle: String, pageIcon: String?, index: UInt32, text: String, due: String?,
+remindAt: String?, tags: [String], checked: Bool }`.
 
 `VaultHandle.execute` and `bases`: a command's page absent from `bases` is written against the file's current
 revision; see [BRIDGE.md](BRIDGE.md) under `Command`.

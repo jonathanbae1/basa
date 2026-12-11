@@ -1868,7 +1868,9 @@ Only tasks in the app's Tasks view are listed (for example, no templates or page
 `item_index` is the zero-based position in the checkbox's own list; `item_path` gives the zero-based child
 positions from the addressed block to the item, so nested lists are unambiguous. Tasks themselves are not
 individually addressable blocks. `due` is included only when a valid `📅` date was found and removed from
-`text` (FORMAT TASK-1 to TASK-3). `tags` follows FORMAT TASK-5.
+`text` (FORMAT TASK-1 to TASK-3); `remind_at`, `HH:MM` in local time, is included only when that marker has a
+time, which is removed from `text` as well. Items of a checklist (a `+` list, FORMAT TASK-7) are not tasks and are
+not listed; `item_index` and `item_path` still count them. `tags` follows FORMAT TASK-5.
 
 ```json
 {

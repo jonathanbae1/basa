@@ -251,7 +251,10 @@ impl Mapper<'_> {
                 .iter()
                 .map(|child| item(self.children(&child.children)));
             let ordered = token.cast::<OrderedList>().map(|l| u64::from(l.start));
-            let nodes = list_runs(items, ordered, false);
+            let checklist = token
+                .cast::<BulletList>()
+                .is_some_and(|list| list.marker == '+');
+            let nodes = list_runs(items, ordered, false, checklist);
             let group = (root && nodes.len() > 1).then_some(GroupConstruct::List);
             out.push(Unit {
                 start,
@@ -475,6 +478,7 @@ impl Mapper<'_> {
         let mut items = Vec::new();
         let mut inline = Vec::new();
         let task_html = open.value("data-type") == Some("taskList");
+        let checklist = task_html && open.value("data-checklist") == Some("true");
         let ordered = open.is("ol").then(|| {
             open.value("start")
                 .and_then(|s| s.parse::<u64>().ok())
@@ -515,7 +519,7 @@ impl Mapper<'_> {
         if items.is_empty() {
             Vec::new()
         } else {
-            list_runs(items, ordered, task_html)
+            list_runs(items, ordered, task_html, checklist)
         }
     }
 }

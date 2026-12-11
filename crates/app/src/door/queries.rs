@@ -262,6 +262,9 @@ impl Door {
                         if let Some(due) = &task.due {
                             entry["due"] = json!(due);
                         }
+                        if let Some(remind_at) = &task.remind_at {
+                            entry["remind_at"] = json!(remind_at);
+                        }
                         entries.push(entry);
                     }
                     task_index += 1;

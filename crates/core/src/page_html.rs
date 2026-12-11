@@ -216,7 +216,13 @@ impl Renderer<'_> {
                 out.push_str("</ol>");
             }
             "taskList" => {
-                out.push_str("<ul class=\"tasks\">");
+                let class =
+                    if n.attr("checklist").and_then(serde_json::Value::as_bool) == Some(true) {
+                        "tasks checklist"
+                    } else {
+                        "tasks"
+                    };
+                write!(out, "<ul class=\"{class}\">").unwrap();
                 self.nodes(nodes, "\n", out);
                 out.push_str("</ul>");
             }
@@ -442,5 +448,27 @@ mod tests {
             doc_to_html(&doc, &ctx).unwrap_err().to_string(),
             "no heading or block missing"
         );
+    }
+
+    #[test]
+    fn a_checklist_is_marked_and_a_to_do_list_is_not() {
+        let item = |text| {
+            json!({"type":"taskItem","attrs":{"checked":false},"content":[
+                {"type":"paragraph","content":[{"type":"text","text":text}]}]})
+        };
+        let doc = serde_json::from_value(json!({"type":"doc","content":[
+            {"type":"taskList","content":[item("Pay")]},
+            {"type":"taskList","attrs":{"checklist":true},"content":[item("Socks")]}
+        ]}))
+        .unwrap();
+        let ctx = RenderContext {
+            namer: &NoNamer,
+            page_dir: "",
+            files_base: "basa://files/",
+            anchor: None,
+        };
+        let html = doc_to_html(&doc, &ctx).unwrap();
+        assert!(html.starts_with("<ul class=\"tasks\">"), "{html}");
+        assert!(html.contains("\n<ul class=\"tasks checklist\">"), "{html}");
     }
 }

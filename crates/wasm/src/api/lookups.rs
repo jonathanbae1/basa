@@ -5,7 +5,7 @@ use super::{Args, Func, Res, page_from, with_state};
 use basa_core::daily::{Date, date_key, parse_date_key};
 use basa_core::model::{COLORS, PageMeta, PropType, WorkspaceState};
 use basa_core::{
-    anchors, database, frontmatter, links, migrations, page_file, recurring, search, tags,
+    anchors, database, frontmatter, links, migrations, page_file, recurring, search, tags, tasks,
     templates, tree,
 };
 use basa_core::{
@@ -17,6 +17,7 @@ use serde_json::{Map, Value, json};
 pub const TABLE: &[(&str, Func)] = &[
     ("constants", constants),
     ("isBlockAnchor", is_block_anchor),
+    ("splitDue", split_due_of),
     ("dateKey", date_key_of),
     ("parseDateKey", parse_date_key_of),
     ("pageIdFromHref", page_id_from_href),
@@ -87,6 +88,13 @@ const CALLOUT_TONES: [&str; 4] = ["note", "tip", "warning", "danger"];
 
 fn is_block_anchor(args: &Args) -> Res<Value> {
     Ok(json!(anchors::is_block_anchor(args.str(0)?)))
+}
+
+/// A task paragraph's text read for its due marker (FORMAT TASK-1 to TASK-3): `{text, due, remindAt}`, the last two
+/// `null` when there is no valid marker or no valid time.
+fn split_due_of(args: &Args) -> Res<Value> {
+    let split = tasks::split_due(args.str(0)?);
+    Ok(json!({"text": split.text, "due": split.due, "remindAt": split.remind_at}))
 }
 
 /// `[year, month (1 to 12), day]` of a local calendar date, as the loader reads it from `Date`.

@@ -39,7 +39,7 @@ or `basa`), `source_url` (omitted when the source has no URL), `source_model`, a
 
 ## Markdown mapping
 
-Basa parses CommonMark with HTML, tables and strikethrough enabled. A block that a write changes is serialized afresh, so its syntax is not generally byte-preserved; a block the write does not change keeps its source bytes. Markdown nodes include headings, paragraphs, quotes, lists, code fences, horizontal rules, tables and inline bold, italic, strike, underline, code and links. Basa emits `-` bullets, numbered lists using `.`, fenced code and `---`; empty paragraphs between blocks are `<br>`.
+Basa parses CommonMark with HTML, tables and strikethrough enabled. A block that a write changes is serialized afresh, so its syntax is not generally byte-preserved; a block the write does not change keeps its source bytes. Markdown nodes include headings, paragraphs, quotes, lists, code fences, horizontal rules, tables and inline bold, italic, strike, underline, code and links. Basa emits `-` bullets (`+` for a checklist, TASK-7), numbered lists using `.`, fenced code and `---`; empty paragraphs between blocks are `<br>`.
 
 | Feature | Read/write representation |
 |---|---|
@@ -49,7 +49,7 @@ Basa parses CommonMark with HTML, tables and strikethrough enabled. A block that
 | Paragraph ids | A final whitespace-delimited `^id`, 1–64 letters, digits or hyphens, is a paragraph attribute; a nonempty paragraph writes it back. Block ids of other block types are in BID-1 to BID-8. |
 | Columns and details | Columns use `<div data-columns>` and nested `<div data-column>` wrappers; toggles use `<details>` with optional `open`, `<summary>` and optional heading tags. LAY-1 gives the exact form of columns. |
 | Tables | Pipe tables use the first row as header, and the editor's table controls keep row 0 as the header. `<!-- header-column -->` marks a first header column; lists inside cells use HTML tags, pipes are escaped, line breaks use `<br>`. Serialization emits unaligned `---` separators, or `:---`, `:---:`, `---:` where a column has an alignment. |
-| Tasks | Empty `[ ]`, `[]`, nonbreaking-space and checked `[x]`/`[X]` prefixes are recognized; output is `- [ ]` or `- [x]`. Mixed ordinary and task items are split. TASK-6 gives the exact box. |
+| Tasks | Empty `[ ]`, `[]`, nonbreaking-space and checked `[x]`/`[X]` prefixes are recognized; output is `- [ ]` or `- [x]`, and `+ [ ]` or `+ [x]` for a checklist (TASK-7). Mixed ordinary and task items are split. TASK-6 gives the exact box. |
 | Images and attachments | Markdown images and wiki embeds resolve files; image sizes in alt text accept `alt\|300`, `alt\|300x200`, or embed numeric size, and serialization writes width as `![alt\|300](path)`. Standalone non-image files become attachment blocks; inline file links remain links. |
 | Comments and tags | `<!-- toc -->` becomes a table-of-contents node; `<!-- header-column -->` modifies a table. Other block HTML, including comments, is stored as a raw block; inline `#tag` remains text, with tags also read from frontmatter. |
 
@@ -747,13 +747,21 @@ writes nothing.
 
 - TASK-1 **Syntax.** In a task's first paragraph as read by `tasks_in_doc`, a due marker is `📅` (U+1F4C5), optionally
   followed by U+FE0F, then zero or more spaces or tabs and a `YYYY-MM-DD` real Gregorian date valid under DAY-1.
-  The date must be followed by whitespace or the end of the text.
-- TASK-2 **Selection.** When several valid due markers occur, the last valid marker supplies the due date.
-- TASK-3 **Reads.** Task reads report the selected date separately and remove its marker and date from `text`,
-  collapsing whitespace around the gap to one space and trimming the result. With no valid marker, `text` is unchanged
-  and the due date is absent; an invalid date remains text.
-- TASK-4 **No marker writes.** Basa never writes or normalises the marker. Checking a task changes only the checkbox
-  byte, leaving the date intact. Other Obsidian Tasks signs such as `⏳`, `🛫`, `✅` and `🔁` remain text.
+  The date must be followed by whitespace or the end of the text. After the date, optionally spaces or tabs and a
+  time `HH:MM` (`00` to `23`, `00` to `59`, two digits each), then whitespace or the end of the text, give the
+  marker a reminder time. Anything else after the date, such as `9:00`, `25:00`, `09:60` or `09:00x`, is text.
+- TASK-2 **Selection.** When several valid due markers occur, the last valid marker supplies the due date and its
+  own time; the time of an earlier marker is ignored.
+- TASK-3 **Reads.** Task reads report the selected date (`due`) and its time (`remind_at`) separately and remove the
+  marker, the date and the time from `text`, collapsing whitespace around the gap to one space and trimming the
+  result. The time is local time on the device that reads it. With no valid marker, `text` is unchanged and the due
+  date is absent; an invalid date remains text; a date without a valid time has no `remind_at`.
+- TASK-4 **Marker writes.** Basa writes the marker only when the person sets, changes or clears it with the date chip
+  on a to-do or the Due cell of the Tasks view: `📅 YYYY-MM-DD` or `📅 YYYY-MM-DD HH:MM`. Setting replaces the selected
+  marker in place; when there is none, the marker is appended to the checkbox's own line, before a trailing `^id`.
+  Clearing removes every valid marker of the paragraph, so an older one does not come back. Checking a task changes
+  only the checkbox byte, leaving the date and time intact. Other Obsidian Tasks signs such as `⏳`, `🛫`, `✅` and
+  `🔁` remain text.
 - TASK-5 **Tags.** A task's tags are the tags `inline_tags` reads from its first paragraph (`#tag` outside code and
   links, as for page tags), in order of appearance, followed by the page's `tags` property (frontmatter only: the
   `#tags` of the page's other tasks and text are not the page's part, so a `#work` on one task never tags its
@@ -768,12 +776,29 @@ writes nothing.
   ordinary bullet item, with its text unchanged, and is not read by `tasks_in_doc`, not counted by task reads and not
   rendered as a checkbox. `[^1]` is a footnote reference, and a box of two or more characters (`[12]`, `[ab]`) is not a
   state either.
+- TASK-7 **Checklist.** A bullet list whose bullet character is `+` and whose item starts with a TASK-6 box is a
+  checklist. Its items are not tasks: no task read lists them, and a `📅` in them is text. `-` and `*` lists stay
+  to-do lists, and ordered lists are never tasks. The `taskList` node of a checklist has the attribute
+  `checklist: true`; a node without it is a to-do list. Each list decides for itself, so `- [ ] Trip` with
+  `  + [ ] Socks` under it is a to-do holding a checklist. A change of bullet character starts a new list in
+  CommonMark, so one list never mixes kinds: a to-do list directly followed by a checklist is two blocks, and
+  ordinary items in a `+` list are split off and written with `-`, as ordinary items among tasks always are. A
+  checklist is written `+ [ ] ` (state `x` or a custom character as in TASK-6); inside a table cell it is
+  `<ul data-type="taskList" data-checklist="true">`, and the HTML export gives the list the classes
+  `tasks checklist`. The index of a task (as `task.setChecked` and the agents' `item_path` use it) counts every
+  checkbox item of the page, checklist items included, so listing the to-dos skips numbers but never renumbers
+  them.
+- TASK-8 **Reminder.** A reminder exists for an unchecked task whose selected marker has a time (TASK-1), on a page
+  that is not in the trash, archived or under Templates. Hiding a page's tasks (`hide_tasks`) hides them from the
+  Tasks view only; a reminder set there still exists.
 
 Examples: `- [ ] Call Meta 📅 2026-11-20` reads as text `Call Meta` and due `2026-11-20`;
 `Before 📅2026-11-20 after` reads as `Before after` with the same due date. In
 `First 📅 2026-11-20 then 📅️ 2026-11-21`, the last marker (with U+FE0F) supplies `2026-11-21`, leaving
 `First 📅 2026-11-20 then` as text. `📅 2026-02-31`, `2026-11-20` without the emoji, and
-`📅 2026-11-20x` have no valid marker and stay unchanged.
+`📅 2026-11-20x` have no valid marker and stay unchanged. `- [ ] Pay rent 📅 2026-12-15 09:00 today` reads as
+text `Pay rent today`, due `2026-12-15` and `remind_at` `09:00`; `📅 2026-12-15 9:00` and `📅 2026-12-15 25:00` have a
+due date and no reminder, and keep the time as text. `+ [ ] Passport` is a checklist item and is not read as a task.
 
 ### Block ids `^id`
 

@@ -373,7 +373,7 @@ title, modification time and snippets. A body hit includes the best matching blo
             positional: None,
             args: &[
                 arg("title", Kind::Text, true, "Page title, 1 to 500 characters. It becomes the file name; do not repeat it as a heading in content."),
-                arg("content", MARKDOWN, false, "Markdown body, written as supplied. Tasks are \"- [ ] text\", a due date is \"📅 YYYY-MM-DD\" inside the task, tags are #tag, links are [[Page Title]], callouts are \"> [!note] Title\"."),
+                arg("content", MARKDOWN, false, "Markdown body, written as supplied. Tasks are \"- [ ] text\", a due date is \"📅 YYYY-MM-DD\" inside the task and \"📅 YYYY-MM-DD HH:MM\" adds a reminder at that local time, \"+ [ ] text\" is a checklist item that is not a task, tags are #tag, links are [[Page Title]], callouts are \"> [!note] Title\"."),
                 arg("parent", Kind::Page, false, "A page: its id, or its vault-relative path ending in .md."),
                 arg("tags", Kind::TextList, false, "Tags for the frontmatter, without the #.").with_flag("tag"),
                 arg("properties", OBJECT, false, "Row values by property name, for example {\"Status\":\"Applied\"}; only when parent is a database."),
@@ -385,7 +385,7 @@ title, modification time and snippets. A body hit includes the best matching blo
         description: "Create a page and return its id, path and revision. Never replaces a file; a name already \
 taken gets a numeric suffix. title is the page's name, so do not repeat it as a # heading in content. \
 Give parent to create a subpage, or a database page to create a row (properties then sets its values, except computed ones, which are refused). \
-content is Markdown: tasks \"- [ ] text 📅 2026-12-01 #tag\", links [[Page Title]], callouts \"> [!note] \
+content is Markdown: tasks \"- [ ] text 📅 2026-12-01 #tag\" (add a time, \"📅 2026-12-01 09:00\", for a reminder), checklist items \"+ [ ] text\" (not tasks), links [[Page Title]], callouts \"> [!note] \
 Title\", pipe tables; tags go to the page's frontmatter. The reply is an outcome (applied, conflict or \
 rejected) like edit_page's.",
         example: || json!({
@@ -921,7 +921,8 @@ title, a snippet, and the enclosing top-level block's address (as in read_page f
         command: ("tasks", ""),
         title: "List vault tasks",
         description: "List tasks from the vault's Tasks view, including their page, top-level block address, \
-position inside the block, text, done state, tags and due date when present. Filters combine.",
+position inside the block, text, done state, tags, due date and reminder time (remind_at, HH:MM local time) when \
+present. Checklist items (\"+ [ ]\") are not tasks and are not listed. Filters combine.",
         example: || json!({ "overdue": true, "date": "2026-12-10", "tag": "work/review", "parent": "Projects/Plan.md" }),
         effect: Effect::Read,
         reply: output::list_tasks,
