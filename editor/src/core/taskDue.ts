@@ -1,0 +1,1 @@
+export { splitDue } from './loader';

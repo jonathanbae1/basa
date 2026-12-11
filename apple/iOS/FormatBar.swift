@@ -182,6 +182,7 @@ struct FormatBarView: View {
                 turnItem("Bulleted List", "list.bullet", ["kind": "bulletList"], is: "bulletList")
                 turnItem("Numbered List", "list.number", ["kind": "orderedList"], is: "orderedList")
                 turnItem("To-do List", "checklist", ["kind": "taskList"], is: "taskList")
+                turnItem("Checklist", "checklist.unchecked", ["kind": "checklist"], is: "checklist")
                 turnItem("Toggle List", "chevron.right.square", ["kind": "toggle"], is: "toggle")
                 turnItem("Quote", "text.quote", ["kind": "blockquote"], is: "blockquote")
                 turnItem("Code", "curlybraces", ["kind": "codeBlock"], is: "codeBlock")

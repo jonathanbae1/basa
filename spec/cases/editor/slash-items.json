@@ -35,7 +35,7 @@
    "icon": "Workflow",
    "hint": null,
    "section": "pagesAndData",
-   "blankOrder": 35,
+   "blankOrder": 36,
    "action": {
     "kind": "insertBlock",
     "node": {
@@ -215,6 +215,22 @@
    }
   },
   {
+   "id": "checklist",
+   "titleKey": "slash.items.checklist.title",
+   "descriptionKey": "slash.items.checklist.description",
+   "keywordsKey": "slash.items.checklist.keywords",
+   "icon": "ListTodo",
+   "hint": null,
+   "section": "basic",
+   "blankOrder": 10,
+   "action": {
+    "kind": "turn",
+    "target": {
+     "kind": "checklist"
+    }
+   }
+  },
+  {
    "id": "quote",
    "titleKey": "slash.items.quote.title",
    "descriptionKey": "slash.items.quote.description",
@@ -222,7 +238,7 @@
    "icon": "Quote",
    "hint": "\"",
    "section": "basic",
-   "blankOrder": 17,
+   "blankOrder": 18,
    "action": {
     "kind": "turn",
     "target": {
@@ -238,7 +254,7 @@
    "icon": "CodeXml",
    "hint": "```",
    "section": "basic",
-   "blankOrder": 20,
+   "blankOrder": 21,
    "action": {
     "kind": "turn",
     "target": {
@@ -254,7 +270,7 @@
    "icon": "Minus",
    "hint": "---",
    "section": "basic",
-   "blankOrder": 19,
+   "blankOrder": 20,
    "action": {
     "kind": "insertBlock",
     "node": {
@@ -271,7 +287,7 @@
    "icon": "Info",
    "hint": null,
    "section": "basic",
-   "blankOrder": 18,
+   "blankOrder": 19,
    "action": {
     "kind": "turn",
     "target": {
@@ -288,7 +304,7 @@
    "icon": "ChevronRight",
    "hint": ">",
    "section": "basic",
-   "blankOrder": 10,
+   "blankOrder": 11,
    "action": {
     "kind": "turn",
     "target": {
@@ -304,7 +320,7 @@
    "icon": "ChevronRight",
    "hint": null,
    "section": "basic",
-   "blankOrder": 11,
+   "blankOrder": 12,
    "action": {
     "kind": "turn",
     "target": {
@@ -321,7 +337,7 @@
    "icon": "ChevronRight",
    "hint": null,
    "section": "basic",
-   "blankOrder": 12,
+   "blankOrder": 13,
    "action": {
     "kind": "turn",
     "target": {
@@ -338,7 +354,7 @@
    "icon": "ChevronRight",
    "hint": null,
    "section": "basic",
-   "blankOrder": 13,
+   "blankOrder": 14,
    "action": {
     "kind": "turn",
     "target": {
@@ -355,7 +371,7 @@
    "icon": "ChevronRight",
    "hint": null,
    "section": "basic",
-   "blankOrder": 14,
+   "blankOrder": 15,
    "action": {
     "kind": "turn",
     "target": {
@@ -372,7 +388,7 @@
    "icon": "ChevronRight",
    "hint": null,
    "section": "basic",
-   "blankOrder": 15,
+   "blankOrder": 16,
    "action": {
     "kind": "turn",
     "target": {
@@ -389,7 +405,7 @@
    "icon": "ChevronRight",
    "hint": null,
    "section": "basic",
-   "blankOrder": 16,
+   "blankOrder": 17,
    "action": {
     "kind": "turn",
     "target": {
@@ -406,7 +422,7 @@
    "icon": "Image",
    "hint": null,
    "section": "media",
-   "blankOrder": 21,
+   "blankOrder": 22,
    "action": {
     "kind": "pickFiles",
     "accept": "image/*",
@@ -421,7 +437,7 @@
    "icon": "Image",
    "hint": null,
    "section": "media",
-   "blankOrder": 22,
+   "blankOrder": 23,
    "action": {
     "kind": "sourceDialog",
     "titleKey": "editor.youtubeUrl",
@@ -437,7 +453,7 @@
    "icon": "CodeXml",
    "hint": null,
    "section": "media",
-   "blankOrder": 23,
+   "blankOrder": 24,
    "action": {
     "kind": "insertBlock",
     "node": {
@@ -457,7 +473,7 @@
    "icon": "Paperclip",
    "hint": null,
    "section": "media",
-   "blankOrder": 24,
+   "blankOrder": 25,
    "action": {
     "kind": "pickFiles",
     "accept": "",
@@ -472,7 +488,7 @@
    "icon": "Table",
    "hint": null,
    "section": "layout",
-   "blankOrder": 27,
+   "blankOrder": 28,
    "action": {
     "kind": "insertBlock",
     "node": {
@@ -492,7 +508,7 @@
    "icon": "Sigma",
    "hint": "$$",
    "section": "mathsAndDiagrams",
-   "blankOrder": 36,
+   "blankOrder": 37,
    "action": {
     "kind": "mathDialog",
     "block": true
@@ -506,7 +522,7 @@
    "icon": "Sigma",
    "hint": "$\u2026$",
    "section": "mathsAndDiagrams",
-   "blankOrder": 37,
+   "blankOrder": 38,
    "action": {
     "kind": "mathDialog",
     "block": false
@@ -520,7 +536,7 @@
    "icon": "Highlighter",
    "hint": "==",
    "section": "mathsAndDiagrams",
-   "blankOrder": 39,
+   "blankOrder": 40,
    "action": {
     "kind": "toggleMark",
     "mark": "highlight"
@@ -534,7 +550,7 @@
    "icon": "Table2",
    "hint": null,
    "section": "pagesAndData",
-   "blankOrder": 32,
+   "blankOrder": 33,
    "action": {
     "kind": "createChild",
     "embed": false
@@ -548,7 +564,7 @@
    "icon": "Table2",
    "hint": null,
    "section": "pagesAndData",
-   "blankOrder": 33,
+   "blankOrder": 34,
    "action": {
     "kind": "createChild",
     "embed": true
@@ -562,7 +578,7 @@
    "icon": "Table2",
    "hint": null,
    "section": "pagesAndData",
-   "blankOrder": 34,
+   "blankOrder": 35,
    "action": {
     "kind": "linkedViewPicker"
    }
@@ -575,7 +591,7 @@
    "icon": "Columns2",
    "hint": null,
    "section": "layout",
-   "blankOrder": 25,
+   "blankOrder": 26,
    "action": {
     "kind": "insertBlock",
     "node": {
@@ -593,7 +609,7 @@
    "icon": "Columns3",
    "hint": null,
    "section": "layout",
-   "blankOrder": 26,
+   "blankOrder": 27,
    "action": {
     "kind": "insertBlock",
     "node": {
@@ -611,7 +627,7 @@
    "icon": "ListTree",
    "hint": null,
    "section": "layout",
-   "blankOrder": 28,
+   "blankOrder": 29,
    "action": {
     "kind": "insertBlock",
     "node": {
@@ -628,7 +644,7 @@
    "icon": "Workflow",
    "hint": null,
    "section": "mathsAndDiagrams",
-   "blankOrder": 38,
+   "blankOrder": 39,
    "action": {
     "kind": "insertBlock",
     "node": {
@@ -649,7 +665,7 @@
    "icon": "CalendarDays",
    "hint": "@",
    "section": "pagesAndData",
-   "blankOrder": 31,
+   "blankOrder": 32,
    "action": {
     "kind": "insertText",
     "text": "@"
@@ -663,7 +679,7 @@
    "icon": "Link2",
    "hint": "![[",
    "section": "pagesAndData",
-   "blankOrder": 30,
+   "blankOrder": 31,
    "action": {
     "kind": "insertText",
     "text": "![["
@@ -677,7 +693,7 @@
    "icon": "Link2",
    "hint": "[[",
    "section": "pagesAndData",
-   "blankOrder": 29,
+   "blankOrder": 30,
    "action": {
     "kind": "insertText",
     "text": "[["

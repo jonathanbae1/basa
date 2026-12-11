@@ -15,6 +15,7 @@ fn turn_targets_have_the_expected_order_and_payload() {
         ("bullet", "List", "bulletList", None),
         ("ordered", "ListOrdered", "orderedList", None),
         ("task", "ListChecks", "taskList", None),
+        ("checklist", "ListTodo", "checklist", None),
         ("toggle", "ChevronRight", "toggle", None),
         ("toggleH1", "ChevronRight", "toggle", Some(1)),
         ("toggleH2", "ChevronRight", "toggle", Some(2)),
@@ -56,6 +57,7 @@ fn touch_bar_accepts_only_valid_heading_levels_and_ignores_other_levels() {
         "bulletList",
         "orderedList",
         "taskList",
+        "checklist",
         "blockquote",
         "codeBlock",
     ] {
@@ -92,6 +94,7 @@ fn block_kind_matches_the_observed_top_level_blocks_and_list_context() {
         ("listItem", "orderedList"),
         ("listItem", "bulletList"),
         ("taskItem", "taskList"),
+        ("taskItem", "checklist"),
     ] {
         assert_eq!(
             json!(block_kind(node, Some(list), Some(4))),

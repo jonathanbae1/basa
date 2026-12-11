@@ -329,3 +329,17 @@ fn inline_tables_compare_labels_icons_shortcuts_and_selection_predicates() {
         }
     }
 }
+
+#[test]
+fn a_task_list_menu_is_headed_by_its_kind() {
+    let heading = |checklist: bool| {
+        let facts: BlockFacts = serde_json::from_value(json!({
+            "nodeType": "taskList", "text": "", "checklist": checklist,
+            "counts": {"words": 0, "characters": 0}, "editedKnown": false,
+        }))
+        .unwrap();
+        json!(block_menu(&facts).1)[0]["label"]["key"].clone()
+    };
+    assert_eq!(heading(false), "slash.items.task.title");
+    assert_eq!(heading(true), "slash.items.checklist.title");
+}

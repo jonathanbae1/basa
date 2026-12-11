@@ -14,6 +14,7 @@ import { Callout, FindReplace } from './Blocks';
 import { BlockSelect } from './BlockSelect';
 import { Button } from './Button';
 import { ClickBelow } from './ClickBelow';
+import { DueChip, type DueChipRequest } from './DueChip';
 import { BlockIds, blockSchema } from './BlockSchema';
 import { inlineSchema } from './InlineSchema';
 import { EmojiSuggest } from './EmojiSuggest';
@@ -29,7 +30,7 @@ import { SlashCommand } from './SlashCommand';
 import { Column, Columns, DateMention, TableOfContents } from './Structure';
 import { TableControls, type TableMenuRequest } from './TableControls';
 import { tableLayout } from './TableLayout';
-import { IndentedLines, KeepTab, lineContent } from './turnInto';
+import { IndentChecklist, IndentedLines, KeepTab, lineContent } from './turnInto';
 
 interface ExtensionOptions extends PageLinkOptions {
   onBlockMenu(request: BlockMenuRequest): void;
@@ -39,6 +40,7 @@ interface ExtensionOptions extends PageLinkOptions {
   createChild(kind: 'database'): { id: string; done: Promise<boolean> } | null;
   openDate(date: Date): void;
   dateMenu?(date: Date, anchor: HTMLElement): void;
+  dueChip?(request: DueChipRequest): void;
 }
 
 const quote = Blockquote.extend({
@@ -121,18 +123,18 @@ const placeholder = Placeholder.configure({
 const toggle = Details.configure({ persist: true, HTMLAttributes: { class: 'toggle' } });
 
 export function createExtensions(options: ExtensionOptions): AnyExtension[] {
-  const { onBlockMenu, onTableMenu, resolvePage, openTag, createChild, openDate, dateMenu, ...pageLink } = options;
+  const { onBlockMenu, onTableMenu, resolvePage, openTag, createChild, openDate, dateMenu, dueChip, ...pageLink } = options;
   const { resolveTarget, findPages } = pageLink;
   return [
     BlockIds, ...blockSchema, ...inlineSchema, ...tableLayout, ...htmlEmbed,
     Button.configure({ findPages, resolveTarget }), ...pasteLimit,
     starter, quote, toggleShortcut, Code.extend({ excludes: '' }), CodeBlock,
     Highlight, TextColor, RawBlock, ...mathExtensions(), MathViewTracker, Tags(openTag),
-    TaskList, TaskItem.configure({ nested: true }), IndentedLines, KeepTab,
+    TaskList, TaskItem.configure({ nested: true }), IndentedLines, IndentChecklist, KeepTab,
     Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
     placeholder, PageLink.configure(pageLink), SlashCommand.configure({ createChild }), EmojiSuggest,
     Image, FileAttachment, FileDrop, Callout, Columns, Column, TableOfContents,
-    DateMention.configure({ findPages, openDate, ...(dateMenu && { dateMenu }) }),
+    DateMention.configure({ findPages, openDate, ...(dateMenu && { dateMenu }) }), DueChip.configure(dueChip ? { openDue: dueChip } : {}),
     toggle, toggleTitle, DetailsContent, FindReplace, PasteMenu, ClickBelow, LongUrl,
     BlockHandle.configure({ onMenu: onBlockMenu }),
     TableControls.configure(onTableMenu ? { onMenu: onTableMenu } : {}),

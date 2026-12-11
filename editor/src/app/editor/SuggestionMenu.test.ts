@@ -141,9 +141,9 @@ describe('the slash suggestion adapter', () => {
   it('renders the observed blank groups and converts the live range selected by Tab', async () => {
     const live = start({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'prefix ' }] }] });
     await act(async () => { live.commands.insertContent('/'); });
-    expect(rows()).toHaveLength(40);
+    expect(rows()).toHaveLength(41);
     expect(sections()).toEqual(['Basic blocks', 'Media', 'Layout', 'Pages and data', 'Maths and diagrams']);
-    expect(title(rows()[21]!)).toBe('Image');
+    expect(title(rows()[22]!)).toBe('Image');
     expect(document.querySelector('.suggestion-menu')?.closest('.suggestion-layer')).not.toBeNull();
     expect(document.querySelector('.suggestion-menu')?.closest('.tiptap')).toBeNull();
     await act(async () => { live.commands.insertContent('héad'); });

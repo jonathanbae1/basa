@@ -29,11 +29,13 @@ import { blockShortcuts } from './BlockActions';
 import { blockMenuAt, type BlockMenuRequest } from './BlockHandle';
 import { findMatches } from './Blocks';
 import { BlockMenu, FormattingMenu, LinkMenu, TableGripMenu, openHref } from './EditorMenus';
+import { DuePicker } from './DuePicker';
 import { FindBar } from './FindBar';
 import type { PageLinkOptions } from './PageLink';
 import type { TableMenuRequest } from './TableControls';
 import { focusedEditor, registerCommit, setFocusedEditor } from './commits';
 import { createExtensions } from './extensions';
+import { momentOn, notPast, timeLabel } from './reminderTime';
 import { titleHandoff } from './titleHandoff';
 
 interface Props {
@@ -50,7 +52,8 @@ interface Props {
 type Control =
   | { kind: 'block'; request: BlockMenuRequest }
   | { kind: 'table'; request: TableMenuRequest }
-  | { kind: 'date' | 'time'; date: Date; anchor: HTMLElement };
+  | { kind: 'date' | 'time'; date: Date; anchor: HTMLElement }
+  | { kind: 'due'; pos: number; anchor: DOMRect };
 
 type DatabaseMount = { key: number; target: HTMLElement; id: PageId; view: string | null };
 
@@ -134,20 +137,9 @@ function pageKeys(commit: () => void) {
   });
 }
 
-function momentOn(day: Date, hour: number, minute = 0): Date {
-  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute);
-}
-
-function timeLabel(time: Date, locale: string): string {
-  return time.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-}
-
 function saveReminder(pageId: PageId, day: Date, hour: number, minute = 0): boolean {
   const time = momentOn(day, hour, minute);
-  if (time.getTime() <= Date.now()) {
-    toast(t('reminders.inThePast'), { tone: 'error' });
-    return false;
-  }
+  if (!notPast(time)) return false;
   addReminder(pageId, dateKey(day), hour, minute);
   toast(t('reminders.set', { time: timeLabel(time, getPreferences().locale) }));
   return true;
@@ -250,6 +242,10 @@ export function PageEditor(props: Props): JSX.Element {
   const canEdit = editable && !locked;
   const close = () => setControl(null);
   const closeMention = () => { if (body) leaveMention(body, close); else close(); };
+  // A press on the chip that has the picker open closes the picker on pointer down, and its click would open it again:
+  // a click that comes right after the picker closed is that press.
+  const dueClosed = useRef(0);
+  const closeDue = () => { dueClosed.current = performance.now(); closeMention(); };
 
   useLayoutEffect(() => { liveProps.current = props; });
   useLayoutEffect(() => {
@@ -293,6 +289,7 @@ export function PageEditor(props: Props): JSX.Element {
           openTag,
           openDate: openToday,
           dateMenu: (date, element) => setControl({ kind: 'date', date, anchor: element }),
+          dueChip: request => { if (performance.now() - dueClosed.current > 300) setControl({ kind: 'due', ...request }); },
           mountEmbed(id, target, _editable, viewName) {
             if (!livePage(id)?.database) return null;
             const inside = document.createElement('span');
@@ -369,6 +366,7 @@ export function PageEditor(props: Props): JSX.Element {
         <LinkMenu editor={body} />
         {control?.kind === 'block' && <BlockMenu editor={body} request={control.request} pageTitle={page ? displayTitle(page) : ''} updatedAt={page?.updatedAt ?? null} onClose={close} />}
         {control?.kind === 'table' && <TableGripMenu editor={body} request={control.request} onClose={close} />}
+        {control?.kind === 'due' && <DuePicker editor={body} pos={control.pos} anchor={control.anchor} onClose={closeDue} />}
       </>}
       {control?.kind === 'date' && <Menu anchor={control.anchor} label={t('reminders.dateMenu')} onClose={closeMention}
         entries={dateMenuEntries(pageId, control.date, () => setControl({ ...control, kind: 'time' }))} />}

@@ -380,7 +380,7 @@ div.toc
 
 ### 3.6 Text blocks and marks
 
-Elements inside `.tiptap.prose` carry no classes. Headings, paragraphs, lists, quotes, rules, inline marks, task lists (`ul[data-type=taskList] > li[data-checked]` with `label > input` and `div`; `data-state` on the extra task states `/ -`), footnote refs (`sup[data-e2-footnote-ref]`), block ids (no visible styling), colours and highlights (`span.text-<c>`, `mark.bg-<c>`).
+Elements inside `.tiptap.prose` carry no classes. Headings, paragraphs, lists, quotes, rules, inline marks, task lists (`ul[data-type=taskList] > li[data-checked]` with `label > input` and `div`; `data-state` on the extra task states `/ -`; `data-checklist="true"` on the list of a checklist; a to-do's due date is a `button.due-chip` widget at the end of its first line, with the marker text it is drawn from in a hidden `span.due-marker`), footnote refs (`sup[data-e2-footnote-ref]`), block ids (no visible styling), colours and highlights (`span.text-<c>`, `mark.bg-<c>`).
 
 <!-- generated:begin 3.6 -->
 ```

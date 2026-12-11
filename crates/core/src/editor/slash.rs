@@ -209,6 +209,7 @@ catalog! {
     BULLET: "bullet", "List", Some("-"), Basic, turn(TurnKind::BulletList, None);
     ORDERED: "ordered", "ListOrdered", Some("1."), Basic, turn(TurnKind::OrderedList, None);
     TASK: "task", "ListChecks", Some("[ ]"), Basic, turn(TurnKind::TaskList, None);
+    CHECKLIST: "checklist", "ListTodo", None, Basic, turn(TurnKind::Checklist, None);
     QUOTE: "quote", "Quote", Some("\""), Basic, turn(TurnKind::Blockquote, None);
     CODE: "code", "CodeXml", Some("```"), Basic, turn(TurnKind::CodeBlock, None);
     DIVIDER: "divider", "Minus", Some("---"), Basic, InsertBlock { node: HorizontalRule, select: InsertSelect::After };
@@ -264,6 +265,7 @@ const BLANK: &[SlashHit] = grouped_hits![
     BULLET,
     ORDERED,
     TASK,
+    CHECKLIST,
     TOGGLE,
     TOGGLE_H1,
     TOGGLE_H2,

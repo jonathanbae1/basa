@@ -7,7 +7,7 @@ import {
   ArrowDown, ArrowDownToLine, ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, ArrowUp, ArrowUpToLine,
   Bold, CaseLower, CaseUpper, ChevronRight, Code, CodeXml, Copy, Download, ExternalLink, Eye, EyeOff, FaceSlightlySmiling,
   Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Highlighter, Image, Info, Italic, Link2, Link2Off,
-  List, ListChecks, ListOrdered, Palette, Pencil, Pilcrow, Quote, Repeat, Strikethrough, Trash, Type, Underline,
+  List, ListChecks, ListOrdered, ListTodo, Palette, Pencil, Pilcrow, Quote, Repeat, Strikethrough, Trash, Type, Underline,
   type LucideIcon,
 } from 'lucide-react';
 import { Fragment as ReactFragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
@@ -36,13 +36,13 @@ import {
   deleteColumn, deleteRow, duplicateColumn, duplicateRow, insertColumn, insertRow,
   moveColumn, moveRow, setHeaderColumn, tableShape,
 } from './tableCommands';
-import { listItemAtCursor, turnListItem, type TurnTarget } from './turnInto';
+import { listItemAtCursor, listKind, turnListItem, type TurnTarget } from './turnInto';
 
 const icons: Readonly<Record<string, LucideIcon>> = {
   ArrowDown, ArrowDownToLine, ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, ArrowUp, ArrowUpToLine,
   Bold, CaseLower, CaseUpper, ChevronRight, Code, CodeXml, Copy, Download, ExternalLink, Eye, EyeOff, FaceSlightlySmiling,
   Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Highlighter, Image, Info, Italic, Link2, Link2Off,
-  List, ListChecks, ListOrdered, Palette, Pencil, Pilcrow, Quote, Repeat, Strikethrough, Trash, Type, Underline,
+  List, ListChecks, ListOrdered, ListTodo, Palette, Pencil, Pilcrow, Quote, Repeat, Strikethrough, Trash, Type, Underline,
 };
 
 function menuIcon(name: string): LucideIcon | undefined {
@@ -100,7 +100,7 @@ export function currentKind(editor: Editor, pos: number): { kind: string; level:
   const node = doc.nodeAt(pos);
   if (!node) return null;
   const type = node.type.name;
-  const parent = type === 'listItem' || type === 'taskItem' ? doc.resolve(pos).parent.type.name : null;
+  const parent = type === 'listItem' || type === 'taskItem' ? listKind(doc.resolve(pos).parent) : null;
   return blockKind(type, parent, blockLevel(node));
 }
 
@@ -158,10 +158,13 @@ function turnTextblock(editor: Editor, node: PMNode, target: TurnTarget): { bloc
     }
     case 'bulletList':
     case 'orderedList':
-    case 'taskList': {
-      const list = nodes[target.kind];
-      const item = nodes[target.kind === 'taskList' ? 'taskItem' : 'listItem'];
-      return list && item ? { block: list.create(null, item.create(null, paragraph)), text: 3 } : undefined;
+    case 'taskList':
+    case 'checklist': {
+      const task = target.kind === 'taskList' || target.kind === 'checklist';
+      const list = nodes[task ? 'taskList' : target.kind];
+      const item = nodes[task ? 'taskItem' : 'listItem'];
+      const attrs = target.kind === 'checklist' ? { checklist: true } : null;
+      return list && item ? { block: list.create(attrs, item.create(null, paragraph)), text: 3 } : undefined;
     }
   }
 }
@@ -213,7 +216,7 @@ export function turnInto(editor: Editor, pos: number, target: TurnTarget): void 
     for (let depth = $leaf.depth; depth > 0; depth--) {
       const kind = $leaf.node(depth).type.name;
       if (kind !== 'listItem' && kind !== 'taskItem') continue;
-      if (root === target.kind && (root === 'bulletList' || root === 'taskList' || root === 'orderedList')) return;
+      if (root.endsWith('List') && listKind(node) === target.kind) return;
       turnListItem(editor, $leaf.before(depth), target);
       return;
     }
@@ -255,7 +258,7 @@ export function setHeading(editor: Editor, level: HeadingLevel): void {
 
 function blockFacts(node: PMNode, counts: BlockFacts['counts'], editedKnown: boolean): BlockFacts {
   const { tone, icon, title, align, fileId } = node.attrs;
-  return { nodeType: node.type.name, level: blockLevel(node), text: node.textContent, tone, icon, title, align, fileId, counts, editedKnown };
+  return { nodeType: node.type.name, level: blockLevel(node), text: node.textContent, tone, icon, title, align, fileId, checklist: node.attrs.checklist === true, counts, editedKnown };
 }
 
 function imageAction(editor: Editor, pos: number, id: string) {

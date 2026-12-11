@@ -48,7 +48,7 @@ assert.equal(core.youtubeId('https://www.youtube.com/watch?v=aaaaaaaaaaa&v=bbbbb
 function throws(call, prefix) {
   assert.throws(call, (error) => error instanceof core.CoreError && error.message.startsWith(prefix), prefix);
 }
-throws(() => core.slashSearch('', titles.slice(1), keywords), 'slashSearch: titles has 39 entries and keywords has 40; expected 40');
+throws(() => core.slashSearch('', titles.slice(1), keywords), 'slashSearch: titles has 40 entries and keywords has 41; expected 41');
 throws(() => core.blockCounts({}), 'argument 0 must be an array');
 throws(() => core.mediaKind(null), 'argument 0 must be a string');
 throws(() => core.tableGripMenu('other', 0, 1, 1, false), 'argument 0: unknown variant');

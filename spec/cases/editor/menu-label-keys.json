@@ -35,7 +35,7 @@
    "key": "editor.changeIcon"
   },
   "Checklist": {
-   "key": "slash.items.task.title"
+   "key": "slash.items.checklist.title"
   },
   "Code block": {
    "key": "slash.items.code.title"
@@ -207,6 +207,9 @@
   },
   "Tip": {
    "key": "editor.tip"
+  },
+  "To-do list": {
+   "key": "slash.items.task.title"
   },
   "Toggle": {
    "key": "slash.items.toggle.title"
