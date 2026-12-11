@@ -59,8 +59,10 @@ final class FFIVaultStore: VaultStore, Sendable {
 
     #if os(macOS)
     /// Creates a new vault from a Notion export without blocking the window.
-    static func importNotion(source: URL, target: URL) async throws -> [String] {
-        try await run { try importNotionVault(source: source.path, target: target.path) }
+    static func importNotion(source: URL, target: URL, activeVault: URL?) async throws -> [String] {
+        try await run {
+            try importNotionVault(source: source.path, target: target.path, activeVault: activeVault?.path)
+        }
     }
     #endif
 

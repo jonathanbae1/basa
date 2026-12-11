@@ -3,24 +3,28 @@
 use crate::{VaultError, convert::now_ms};
 use basa_core::report::Report;
 use basa_vault::import_apply::{
-    Export, ExportError, apply_plan, plan_notion_import, read_notion_export,
+    Export, ExportError, apply_plan_to_staging, plan_notion_import, read_notion_export,
 };
 use std::ffi::CString;
 use std::fs;
 use std::io;
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
+use std::path::{Path, PathBuf};
 
 /// Import a Markdown & CSV ZIP or its unpacked folder into an absent vault path.
 /// Returns conversion notes; any skipped content or write error prevents publication.
 #[uniffi::export]
-pub fn import_notion_vault(source: String, target: String) -> Result<Vec<String>, VaultError> {
-    let target = Path::new(&target);
-    match fs::symlink_metadata(target) {
-        Ok(_) => return Err(occupied(target)),
+pub fn import_notion_vault(
+    source: String,
+    target: String,
+    active_vault: Option<String>,
+) -> Result<Vec<String>, VaultError> {
+    let target = resolve_target(Path::new(&target), active_vault.as_deref().map(Path::new))?;
+    match fs::symlink_metadata(&target) {
+        Ok(_) => return Err(occupied(&target)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-        Err(error) => return Err(path_error(target, &error)),
+        Err(error) => return Err(path_error(&target, &error)),
     }
     let source = Path::new(&source);
     let Export {
@@ -47,8 +51,8 @@ pub fn import_notion_vault(source: String, target: String) -> Result<Vec<String>
             "The export has no importable pages. No vault was created.",
         ));
     }
-    let applied = in_staged_vault(target, |root| {
-        apply_plan(root, &plan).map_err(|error| refused(error.to_string()))
+    let applied = in_staged_vault(&target, |root| {
+        apply_plan_to_staging(root, &plan).map_err(|error| refused(error.to_string()))
     })?;
     skipped.extend(applied.reports);
     Ok(skipped.into_iter().filter_map(conversion_note).collect())
@@ -75,6 +79,28 @@ fn conversion_note(report: Report) -> Option<String> {
         Report::Other { message, .. } => Some(message),
         _ => None,
     }
+}
+
+fn resolve_target(target: &Path, active_vault: Option<&Path>) -> Result<PathBuf, VaultError> {
+    let invalid_name = || refused("Choose a location and a name for the new vault.");
+    let name = target.file_name().ok_or_else(invalid_name)?;
+    let parent = target
+        .parent()
+        .filter(|_| target.is_absolute())
+        .ok_or_else(invalid_name)?;
+    let resolved = fs::canonicalize(parent).map_err(|error| path_error(parent, &error))?;
+    if let Some(active_vault) = active_vault {
+        let active =
+            fs::metadata(active_vault).map_err(|error| path_error(active_vault, &error))?;
+        // Identity works even when the filesystem admits different spellings of the same folder.
+        for path in resolved.ancestors() {
+            let ancestor = fs::metadata(path).map_err(|error| path_error(path, &error))?;
+            if (active.dev(), active.ino()) == (ancestor.dev(), ancestor.ino()) {
+                return Err(refused("Choose a location outside the open vault."));
+            }
+        }
+    }
+    Ok(resolved.join(name))
 }
 
 fn in_staged_vault<T>(
@@ -155,6 +181,8 @@ fn path_error(path: &Path, error: &io::Error) -> VaultError {
 mod tests {
     use super::*;
     use crate::VaultHandle;
+    use basa_core::{importer::plan::ImportPlan, model::PageMeta};
+    use std::os::unix::fs::symlink;
 
     #[test]
     fn notion_import_publishes_only_complete_new_vaults() {
@@ -170,6 +198,7 @@ mod tests {
             import_notion_vault(
                 source.to_str().unwrap().into(),
                 target.to_str().unwrap().into(),
+                None,
             )
         };
         let target = root.join("Imported");
@@ -185,6 +214,47 @@ mod tests {
         let before = fs::read(target.join(&child.path)).unwrap();
         assert!(import(&archive, &target).is_err());
         assert_eq!(fs::read(target.join(&child.path)).unwrap(), before);
+
+        let alias = root.join("Alias");
+        symlink(target.join("Projects"), &alias).unwrap();
+        let nested = alias.join("Nested");
+        let error = import_notion_vault(
+            archive.to_str().unwrap().into(),
+            nested.to_str().unwrap().into(),
+            Some(target.to_str().unwrap().into()),
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(error.contains("outside the open vault"), "{error}");
+        assert!(!nested.exists());
+
+        let spelling = root.join("Spelling Check");
+        fs::create_dir(&spelling).unwrap();
+        let names = ["Café.md", "Cafe\u{301}.md"];
+        fs::write(spelling.join(names[0]), b"").unwrap();
+        let aliases_on_volume = spelling.join(names[1]).exists();
+        let plan = ImportPlan {
+            pages: names
+                .into_iter()
+                .enumerate()
+                .map(|(i, name)| PageMeta::new(format!("TestPage{i}"), None, name.into()))
+                .collect(),
+            ..ImportPlan::default()
+        };
+        let normalized = root.join("Normalized");
+        let result = in_staged_vault(&normalized, |root| {
+            apply_plan_to_staging(root, &plan).map_err(|error| refused(error.to_string()))
+        });
+        if aliases_on_volume {
+            assert!(result.unwrap_err().to_string().contains(names[1]));
+            assert!(!normalized.exists());
+        } else {
+            result.unwrap();
+            assert_ne!(
+                fs::read(normalized.join(names[0])).unwrap(),
+                fs::read(normalized.join(names[1])).unwrap(),
+            );
+        }
 
         let broken = root.join("Broken Export");
         fs::create_dir(&broken).unwrap();

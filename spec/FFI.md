@@ -28,9 +28,10 @@ the generated types through the adapter that implements `VaultStore`
    when it is there, else in the older folder when that was kept in place and holds it.
    `vault_own_file_to_write(root, name)` returns the path Basa writes it to, always in `.basa/`. `legacy_temp_marker()` returns the older layout's temporary-file
    marker. `legacy_folder_name()` returns the older layout's folder name.
-   On Apple targets, `import_notion_vault(source, target)` converts a Notion Markdown & CSV ZIP or
-   unpacked folder into a strictly new vault using the same importer as the CLI. It refuses a plan
-   with unreadable or skipped content and never publishes a partially written vault. The target is
+   On Apple targets, `import_notion_vault(source, target, active_vault)` converts a Notion Markdown & CSV
+   ZIP or unpacked folder into a strictly new vault using the same importer as the CLI. It refuses
+   destinations inside the active vault if provided, even through a symbolic link. Unreadable or
+   skipped content and destination filename collisions abort the import. The finished vault is
    published by an exclusive rename; an occupied name is not replaced. The returned strings describe
    non-fatal conversion findings. This function does not open the vault.
 
@@ -352,7 +353,7 @@ constructor that is not named `new` becomes a `static func` and the class has no
 | `VaultError` | `enum VaultError: Swift.Error { case NotADirectory(path:), Io(path:message:), PageNotFound(pageId:), InvalidArgument(name:message:), WriteRefused(message:), Internal(message:) }` |
 | `VaultHandle::open_in(path, state_root)` | ``public static func `openIn`(path: String, stateRoot: String) throws -> VaultHandle`` |
 | `core_version()` | `func coreVersion() -> String` |
-| `import_notion_vault(source, target)` | `func importNotionVault(source: String, target: String) throws -> [String]` (Apple targets) |
+| `import_notion_vault(source, target, active_vault)` | `func importNotionVault(source: String, target: String, activeVault: String?) throws -> [String]` (Apple targets) |
 | `fixture_page(lines)` | `func fixturePage(lines: UInt32) -> String` |
 | `vault_own_file_to_read(root, name)` | `func vaultOwnFileToRead(root: String, name: String) -> String` |
 | `vault_own_file_to_write(root, name)` | `func vaultOwnFileToWrite(root: String, name: String) -> String` |

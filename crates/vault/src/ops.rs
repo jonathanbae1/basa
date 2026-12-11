@@ -223,6 +223,20 @@ pub fn write_atomic(root: &Path, rel: &str, bytes: &[u8]) -> io::Result<()> {
     write_confined(&confine_io(root, rel)?, bytes)
 }
 
+/// Creates a file exclusively in a private tree that the caller publishes only after all writes succeed.
+pub(crate) fn write_new_in_staging(root: &Path, rel: &str, bytes: &[u8]) -> io::Result<()> {
+    let path = confine_io(root, rel)?;
+    let parent = path.parent().unwrap_or(&path);
+    fs::create_dir_all(parent)?;
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    sync_dir(parent)
+}
+
 fn write_confined(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let parent = path.parent().unwrap_or(path);
     fs::create_dir_all(parent)?;

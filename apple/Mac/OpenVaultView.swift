@@ -91,9 +91,15 @@ struct NotionImportSheet: View {
     var model: OpenVaultModel
     @Environment(\.dismiss) private var dismiss
     @State private var source: URL?
-    @State private var busy = false
+    @State private var operation: Operation?
     @State private var problem: String?
     @State private var notes: [String]?
+
+    private enum Operation {
+        case choosingExport, choosingDestination, importing
+    }
+
+    private var busy: Bool { operation != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -114,12 +120,7 @@ struct NotionImportSheet: View {
                 exportInstructions
                 HStack {
                     Button("Choose Export…") {
-                        Task {
-                            if let picked = await MacFolderPicker().pickNotionExport() {
-                                source = picked
-                                problem = nil
-                            }
-                        }
+                        Task { await chooseExport() }
                     }
                     .accessibilityIdentifier("notionImport.choose")
                     if let source {
@@ -138,7 +139,7 @@ struct NotionImportSheet: View {
                         .accessibilityIdentifier("notionImport.error")
                 }
                 HStack {
-                    if busy {
+                    if operation == .importing {
                         ProgressView("Importing…")
                             .controlSize(.small)
                             .accessibilityIdentifier("notionImport.progress")
@@ -161,6 +162,7 @@ struct NotionImportSheet: View {
         .padding(24)
         .frame(width: 444)
         .interactiveDismissDisabled(busy)
+        .onDisappear { operation = nil }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("notionImport.sheet")
     }
@@ -178,14 +180,25 @@ struct NotionImportSheet: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private func chooseExport() async {
+        guard !busy else { return }
+        operation = .choosingExport
+        defer { operation = nil }
+        guard let picked = await MacFolderPicker().pickNotionExport(), operation == .choosingExport else { return }
+        source = picked
+        problem = nil
+    }
+
     private func createVault(from source: URL) async {
         guard !busy else { return }
-        guard let target = await MacFolderPicker().pickNewVaultFolder(requiresUnusedName: true) else { return }
-        busy = true
+        operation = .choosingDestination
+        defer { operation = nil }
+        guard let target = await MacFolderPicker().pickNewVaultFolder(requiresUnusedName: true),
+              operation == .choosingDestination else { return }
+        operation = .importing
         problem = nil
-        defer { busy = false }
         do {
-            var findings = try await FFIVaultStore.importNotion(source: source, target: target)
+            var findings = try await FFIVaultStore.importNotion(source: source, target: target, activeVault: model.store?.vaultRoot)
             if !(await model.open(path: target.path)) {
                 findings.insert(String(localized: "The imported vault is saved at \(target.path). Use Open Vault… to open it later."), at: 0)
                 if let reason = model.errorMessage { findings.insert(reason, at: 1) }

@@ -5,10 +5,10 @@
 //! Creating a page is its first write, so each page file carries its `id:` (ID-5); a database
 //! row also carries its `order:` key. The target must not hold any of the paths the plan names: an
 //! import never replaces a file. The whole write runs under the vault lock and every file goes
-//! through `ops::write_atomic`.
+//! through the vault's confined writers.
 
 use crate::lock::{LockError, LockGuard};
-use crate::ops::write_atomic;
+use crate::ops::{write_atomic, write_new_in_staging};
 use crate::session::VaultError;
 use basa_core::importer::notion_meta::NotionMeta;
 use basa_core::importer::plan::{Entry, ImportPlan, decode_zip_name, plan_import_with_meta};
@@ -149,6 +149,20 @@ fn set_page_times(root: &Path, pages: &[PageMeta]) -> Vec<Report> {
 /// (each of them whole: `write_atomic` never leaves a partial file). A time that cannot be set is a
 /// report, not a failure.
 pub fn apply_plan(root: &Path, plan: &ImportPlan) -> Result<Applied, VaultError> {
+    apply(root, plan, write_atomic)
+}
+
+/// Writes the plan into a private staging vault, refusing even name collisions that only the
+/// destination filesystem knows about. The caller must discard the staging vault on error.
+pub fn apply_plan_to_staging(root: &Path, plan: &ImportPlan) -> Result<Applied, VaultError> {
+    apply(root, plan, write_new_in_staging)
+}
+
+fn apply(
+    root: &Path,
+    plan: &ImportPlan,
+    write: impl Fn(&Path, &str, &[u8]) -> io::Result<()>,
+) -> Result<Applied, VaultError> {
     if !root.is_dir() {
         return Err(VaultError::NotADirectory(root.to_path_buf()));
     }
@@ -215,7 +229,7 @@ pub fn apply_plan(root: &Path, plan: &ImportPlan) -> Result<Applied, VaultError>
         }
     }
     for (rel, bytes) in &writes {
-        write_atomic(root, rel, bytes).map_err(|e| io_error(root, rel, e))?;
+        write(root, rel, bytes).map_err(|e| io_error(root, rel, e))?;
     }
     let reports = set_page_times(root, &plan.pages);
     Ok(Applied {
