@@ -153,14 +153,14 @@ export function PageTitle({
     <>
       {icon && (
         <div className="page-icon-row">
-          <button ref={iconTrigger} type="button" className="page-icon" aria-label="Change icon" disabled={!editable}
+          <button ref={iconTrigger} type="button" className="page-icon" aria-label={t('editor.changeIcon')} disabled={!editable}
             onClick={(event) => setIconAnchor(event.currentTarget)}><Emoji emoji={icon} /></button>
         </div>
       )}
       {editable && (!icon || !page.cover || canAddProperty) && <div className="page-header-actions">
-        {!icon && <button ref={iconTrigger} type="button" className="add-icon" onClick={(event) => setIconAnchor(event.currentTarget)}><Smile size={14} /> Add icon</button>}
-        {!page.cover && <button type="button" className="add-icon" onClick={(event) => setCoverAnchor(event.currentTarget)}><ImageIcon size={14} /> Add cover</button>}
-        {canAddProperty && <button type="button" className="add-icon" onClick={onAddProperty}><ListPlus size={14} /> Add property</button>}
+        {!icon && <button ref={iconTrigger} type="button" className="add-icon" onClick={(event) => setIconAnchor(event.currentTarget)}><Smile size={14} /> {t('page.addIcon')}</button>}
+        {!page.cover && <button type="button" className="add-icon" onClick={(event) => setCoverAnchor(event.currentTarget)}><ImageIcon size={14} /> {t('page.addCover')}</button>}
+        {canAddProperty && <button type="button" className="add-icon" onClick={onAddProperty}><ListPlus size={14} /> {t('page.addPropertyShort')}</button>}
       </div>}
       {iconAnchor && editable && <EmojiPicker anchor={iconAnchor} current={page.icon}
         onClose={() => setIconAnchor(null)} onPick={(icon) => run({ type: 'page.setIcon', id: page.id, icon, now: Date.now() })} />}

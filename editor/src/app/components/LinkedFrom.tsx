@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { EditorBridge } from '../../bridge/bridge';
 import type { BacklinksReply } from '../../bridge/protocol';
 import { subscribeMirror } from '../../host/mirror';
+import { t } from '../i18n';
 import { Emoji } from './Emoji';
 import { ownIcon } from './ownIcon';
 
@@ -31,8 +32,8 @@ export function LinkedFrom({ pageId, bridge }: { pageId: string; bridge: EditorB
   }, [bridge, pageId]);
 
   if (!items.length) return null;
-  return <section className="linked-from" aria-label="Linked from">
-    <h2>Linked from</h2>
+  return <section className="linked-from" aria-label={t('linkedFrom.title')}>
+    <h2>{t('linkedFrom.title')}</h2>
     {items.map((item) => <button type="button" className="linked-from-row" key={item.pageId}
       onClick={() => bridge.host.openPage(item.pageId, null, null)}>
       <span className="linked-from-icon">{item.icon && ownIcon(item.icon) !== null ? <Emoji emoji={item.icon} /> : <FileText size={15} strokeWidth={1.75} />}</span>

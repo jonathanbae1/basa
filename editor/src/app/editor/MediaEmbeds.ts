@@ -35,7 +35,7 @@ export function youtubeEmbed(dom: HTMLElement, id: string): HTMLElement {
   const open = document.createElement('button');
   open.type = 'button';
   open.className = 'button small';
-  open.textContent = 'Open in browser';
+  open.textContent = t('editor.openInBrowser');
   const transport = createTransport();
   const embedId = `youtube-${++nextEmbedId}`;
   const href = `https://www.youtube.com/watch?v=${id}`;

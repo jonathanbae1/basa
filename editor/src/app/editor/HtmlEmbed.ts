@@ -101,7 +101,7 @@ export const HtmlEmbed = Node.create({
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'button small';
-      edit.textContent = 'Edit source';
+      edit.textContent = t('editor.editSource');
       const { frame, dispose } = createEmbedFrame('HTML embed');
       dom.append(edit, frame);
 

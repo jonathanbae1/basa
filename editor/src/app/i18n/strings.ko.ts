@@ -25,6 +25,12 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'daily.tomorrow': '내일',
   'daily.yesterday': '어제',
 
+  'cover.choose': '커버 선택',
+  'cover.gradient': '그라데이션 {n}',
+  'cover.useImage': '이미지 사용',
+  'cover.remove': '제거',
+  'cover.change': '변경',
+
   'database.addAFilter': '필터 추가',
   'database.addASort': '정렬 추가',
   'database.addAView': '보기 추가',
@@ -449,8 +455,17 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'editor.videoFrom': '동영상 출처: {host}',
   'editor.warning': '경고',
   'editor.youtubeUrl': 'YouTube URL',
+  'editor.editSource': '소스 편집',
+  'editor.openInBrowser': '브라우저에서 열기',
 
   'emoji.emoji': '이모지',
+  'emoji.chooseIcon': '아이콘 선택',
+  'emoji.search': '이모지 검색',
+  'emoji.categories': '이모지 분류',
+  'emoji.recent': '최근 사용',
+  'emoji.loading': '불러오는 중…',
+
+  'linkedFrom.title': '백링크',
 
   'page.addAProperty': '속성 추가',
   'page.newPropertyNameAria': '새 속성 이름',
@@ -458,6 +473,9 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'page.propertyNamePlaceholder': '속성 이름',
   'page.titleAria': '페이지 제목',
   'page.untitled': '제목 없음',
+  'page.addIcon': '아이콘 추가',
+  'page.addCover': '커버 추가',
+  'page.addPropertyShort': '속성 추가',
 
   'pageMenu.duplicate': '복제',
 
