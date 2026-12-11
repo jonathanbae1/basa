@@ -189,6 +189,14 @@ describe('observed block editing surfaces', () => {
     expect(duplicate.attrs.blockId).toBeNull();
     expect(duplicate.firstChild?.attrs.blockId).toBeNull();
     expect(duplicate.firstChild?.textContent).toBe('Content');
+
+    const headingPos = editor.state.doc.content.size;
+    editor.commands.insertContentAt(headingPos, { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Heading' }] });
+    expect(linkable(editor, headingPos)).toBe(true);
+    copyBlockLink(editor, headingPos, 'Title');
+    const headingId = editor.state.doc.nodeAt(headingPos)!.attrs.blockId;
+    expect(headingId).toMatch(/^[a-z0-9]+$/);
+    expect(copied).toHaveBeenLastCalledWith(`[[Title#^${headingId}]]`);
   });
 
   it('matches both margin directions and clips the rectangle lifetime to the drag', () => {
