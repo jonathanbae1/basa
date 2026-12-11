@@ -4,6 +4,7 @@
 import type { Editor } from '@tiptap/core';
 import { currentKind, normalizeHref, turnInto } from '../app/editor/EditorMenus';
 import type { TurnTarget } from '../app/editor/turnInto';
+import { indentListItem, outdentListItem } from '../app/editor/turnInto';
 import { edgePadding } from '../app/components/safeArea';
 import { setNativeFormatBar } from './keyboardBar';
 
@@ -174,9 +175,11 @@ export class FormatBar {
         return { ok: chain().redo().run() };
       // what Tab and Shift-Tab do there, so a list item moves in and out as it does with a keyboard
       case 'indent':
-        return { ok: chain().keyboardShortcut('Tab').run() };
+        editor.commands.focus();
+        return { ok: indentListItem(editor) };
       case 'outdent':
-        return { ok: chain().keyboardShortcut('Shift-Tab').run() };
+        editor.commands.focus();
+        return { ok: outdentListItem(editor) };
       case 'link':
         return this.link(editor, message.href);
       case 'turnInto': {

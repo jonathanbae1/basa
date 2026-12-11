@@ -15,6 +15,7 @@ import { createExtensions } from './extensions';
 import { listItemAtCursor, turnListItem } from './turnInto';
 import { turnInto } from './EditorMenus';
 import { slashTurn } from './SlashCommand';
+import { FormatBar } from '../../touch/formatBar';
 
 const editors: Editor[] = [];
 function mount(source: string, dueChip?: (request: DueChipRequest) => void): Editor {
@@ -53,6 +54,11 @@ const kinds = (editor: Editor) => {
   return found;
 };
 const chip = (editor: Editor) => editor.view.dom.querySelector<HTMLElement>('.due-chip');
+// a key as the keyboard sends it: the handlers dispatch what they make, as in the app
+function press(editor: Editor, key: string, shiftKey = false): boolean {
+  const event = new KeyboardEvent('keydown', { key, shiftKey });
+  return Boolean(editor.view.someProp('handleKeyDown', (handle) => handle(editor.view, event)));
+}
 
 describe('a checklist page', () => {
   it.each([
@@ -144,7 +150,7 @@ describe('Turn into To-do list and Checklist', () => {
   ])('outdents an item into a list of the other kind, keeping its kind: %j', (source, n, expected, listKinds) => {
     const editor = mount(source);
     editor.commands.setTextSelection(item(editor, n).line);
-    expect(editor.commands.keyboardShortcut('Shift-Tab')).toBe(true);
+    expect(press(editor, 'Tab', true)).toBe(true);
     expect(saved(editor)).toBe(expected);
     expect(kinds(editor)).toEqual(listKinds);
     editor.commands.undo();
@@ -154,8 +160,26 @@ describe('Turn into To-do list and Checklist', () => {
   it('outdents into a list of the same kind as before: the item joins it', () => {
     const editor = mount('+ [ ] Packing\n  + [ ] Bag\n+ [ ] Socks\n');
     editor.commands.setTextSelection(item(editor, 1).line);
-    editor.commands.keyboardShortcut('Shift-Tab');
+    press(editor, 'Tab', true);
     expect(saved(editor)).toBe('+ [ ] Packing\n+ [ ] Bag\n+ [ ] Socks\n');
+  });
+
+  // the phone's Outdent and Indent buttons move the item as Shift-Tab and Tab do, and the caret stays where it was in it
+  it.each([
+    ['outdent', '- [ ] Trip\n  + [ ] Socks\n  + [ ] Charger\n- [ ] Book\n', '- [ ] Trip\n  + [ ] Socks\n\n+ [ ] Charger\n\n- [ ] Book\n'],
+    ['indent', '+ [ ] Packing\n  - [ ] Buy a bag\n+ [ ] Charger\n', '+ [ ] Packing\n  - [ ] Buy a bag\n  + [ ] Charger\n'],
+  ])('the format bar\'s %s keeps the item\'s kind and the caret in it', (action, source, expected) => {
+    const editor = mount(source);
+    const bar = new FormatBar(() => {});
+    bar.attach(editor);
+    editor.commands.setTextSelection(item(editor, 2).line + 4);
+    expect(bar.run({ action })).toEqual({ ok: true });
+    expect(saved(editor)).toBe(expected);
+    const { $from, empty } = editor.state.selection;
+    expect(empty).toBe(true);
+    expect($from.parent.textContent).toBe('Charger');
+    expect($from.parentOffset).toBe(4);
+    bar.attach(null);
   });
 
   it('makes /todo a to-do list and /checklist a checklist from an empty line, and either one back into text from its own kind', () => {

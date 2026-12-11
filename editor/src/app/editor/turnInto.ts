@@ -220,9 +220,7 @@ function sinkTaskItem(state: EditorState, tr: Transaction): boolean {
 
 // Shift-Tab lifts items into the list around their own (ProseMirror's liftListItem), where they take that list's kind. When
 // that list is of the other kind, the lifted items are split off into a list of their own kind between its two halves, so an
-// outdented checklist item stays a checklist item and an outdented to-do a to-do. The result goes out as one step that
-// replaces the outer list: Tiptap's keyboardShortcut command, which the phone's Outdent button runs, maps every captured
-// step through the ones before it again, which misplaces the later steps of a transaction of several.
+// outdented checklist item stays a checklist item and an outdented to-do a to-do.
 function liftTaskItem(editor: Editor): boolean {
   const { state } = editor;
   const item = state.schema.nodes.taskItem;
@@ -260,12 +258,32 @@ function liftTaskItem(editor: Editor): boolean {
     lifted = before + 1;
   }
   done.setNodeMarkup(lifted, undefined, { ...list.attrs, checklist: checklist ? true : null });
-  const start = $from.before(range.depth - 2);
-  const end = start + outer.nodeSize + done.doc.content.size - state.doc.content.size;
-  const step = state.tr.replaceWith(start, start + outer.nodeSize, done.doc.slice(start, end).content);
-  step.setSelection(TextSelection.create(step.doc, done.selection.from, done.selection.to));
-  editor.view.dispatch(step.scrollIntoView());
+  editor.view.dispatch(done.scrollIntoView());
   return true;
+}
+
+// the list item the caret is in, the innermost when lists are nested
+function itemAtCaret(editor: Editor): string | null {
+  const { $from } = editor.state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if (isItem($from.node(depth))) return $from.node(depth).type.name;
+  }
+  return null;
+}
+
+// Tab and Shift-Tab on a list item, for the phone's Indent and Outdent buttons. They run here rather than through Tiptap's
+// keyboardShortcut command, which replays only the steps of what it captured: it drops the selection the outdent sets and
+// maps each later step through the earlier ones again.
+export function indentListItem(editor: Editor): boolean {
+  if (editor.commands.command(({ state, tr }) => sinkTaskItem(state, tr))) return true;
+  const name = itemAtCaret(editor);
+  return name !== null && editor.commands.sinkListItem(name);
+}
+
+export function outdentListItem(editor: Editor): boolean {
+  if (liftTaskItem(editor)) return true;
+  const name = itemAtCaret(editor);
+  return name !== null && editor.commands.liftListItem(name);
 }
 
 export const IndentTaskItem = Extension.create({
