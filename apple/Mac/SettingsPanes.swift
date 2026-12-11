@@ -22,6 +22,15 @@ struct SettingsRows: View {
     @State private var repeats = false
     @State private var repeatProblem: String?
     @State private var grants: Result<AgentGrants, Error>?
+    @State private var language = Self.chosenLanguage
+
+    /// The languages Basa is translated into, by their codes (`en`, `ko`).
+    private static let languages = Bundle.main.localizations.filter { $0 != "Base" }
+    private static var chosenLanguage: String {
+        AppSettings.appLanguage(in: .standard, domain: Bundle.main.bundleIdentifier ?? "", among: languages)
+    }
+    /// The choice Basa runs with: read once, before this window can change it.
+    private static let runningLanguage = chosenLanguage
 
     private var calendars: CalendarsModel { state.calendars }
     private var store: (any VaultStore)? { state.models?.store }
@@ -60,6 +69,31 @@ struct SettingsRows: View {
                 .pickerStyle(.menu)
                 .fixedSize()
                 .accessibilityIdentifier("settings.launchRoute")
+            }
+        case "general.language":
+            SettingsRow(entry.label, detail: entry.detail) {
+                Picker(entry.label, selection: Binding(get: { language }, set: {
+                    language = $0
+                    AppSettings.setAppLanguage($0, in: .standard)
+                })) {
+                    Text("System").tag("")
+                    ForEach(Self.languages, id: \.self) { code in
+                        // each language by its own name, so a person who cannot read the current one still finds theirs
+                        Text(verbatim: Locale(identifier: code).localizedString(forLanguageCode: code) ?? code).tag(code)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .accessibilityIdentifier("settings.language")
+            } footer: {
+                if language != Self.runningLanguage {
+                    Text("Quit Basa and open it again to see the new language.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("settings.language.note")
+                }
             }
         case "general.reminders": reminders(entry)
 

@@ -93,6 +93,9 @@ enum SettingsCatalog {
     static let entries: [SettingsEntry] = general + editor + appearance + files + templates + calendar + sync + agents + hotkeys + about
 
     private static let general: [SettingsEntry] = [
+        SettingsEntry(id: "general.language", category: .general, section: "Language", label: "Language",
+                      detail: "The language of menus, settings and the editor. System follows the languages of macOS.",
+                      keywords: ["english", "korean", "한국어", "locale"]),
         SettingsEntry(id: "general.launchRoute", category: .general, section: "Startup", label: "Open with",
                       detail: "Where Basa opens: on Home, or on the tabs you had open last."),
         SettingsEntry(id: "general.reminders", category: .general, section: "Notifications", label: "Reminder notifications",

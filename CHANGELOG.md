@@ -20,7 +20,8 @@ that stays quick on a busy day.
 - **Attach a file by dropping it anywhere on a page.** PDFs, archives, audio, video or any other file dropped on
   the margin, the title or below the last block is stored and attached, not just a drop on the text.
 - **Basa speaks Korean.** The Mac and iPhone apps and the editor follow your system or per-app language, with
-  terms you know from Notion and Obsidian; English stays the fallback for anything untranslated.
+  terms you know from Notion and Obsidian; English stays the fallback for anything untranslated. On the Mac,
+  Settings > General > Language switches Basa alone between System, English and 한국어.
 - **Checklists apart from to-dos.** `/checklist` makes boxes that never show up in Tasks (a packing list, the steps
   of a recipe); `/todo` stays tracked. Turn into converts between them, and Tab and Shift-Tab keep each item's kind.
 - **Due dates and reminders right on the to-do.** A to-do's date shows as a chip (Today, Tomorrow, Dec 15) that
