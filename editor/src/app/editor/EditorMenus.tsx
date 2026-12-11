@@ -37,6 +37,7 @@ import {
   moveColumn, moveRow, setHeaderColumn, tableShape,
 } from './tableCommands';
 import { listItemAtCursor, listKind, turnListItem, type TurnTarget } from './turnInto';
+import { selectionToolbarDelay } from './selectionToolbar';
 
 const icons: Readonly<Record<string, LucideIcon>> = {
   ArrowDown, ArrowDownToLine, ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, ArrowUp, ArrowUpToLine,
@@ -563,6 +564,23 @@ const formattingVisible: BubbleMenuProps['shouldShow'] = ({ editor, state, eleme
 
 export function FormattingMenu({ editor }: { editor: Editor }) {
   const [panel, setPanel] = useState<'colour' | 'link' | null>(null);
+  const delay = useRef<{ isBlocked: () => boolean } | null>(null);
+  const shouldShow = useMemo<NonNullable<BubbleMenuProps['shouldShow']>>(
+    () => (props) => !delay.current?.isBlocked() && !!formattingVisible?.(props), [],
+  );
+  useEffect(() => {
+    const control = selectionToolbarDelay(editor.view.dom,
+      () => editor.commands.setMeta('basa-formatting', 'hide'),
+      () => {
+        const { selection } = editor.state;
+        if (editor.isEditable && !nativeFormatBar() && editor.view.hasFocus()
+          && selection instanceof TextSelection && !selection.empty && !selection.$from.parent.type.spec.code) {
+          editor.commands.setMeta('basa-formatting', 'show');
+        }
+      });
+    delay.current = control;
+    return () => { delay.current = null; control.destroy(); };
+  }, [editor]);
   // Changing BubbleMenu options dispatches a transaction, which this component subscribes to.
   const options = useMemo(() => ({ placement: 'top' as const, offset: 6, onHide: () => setPanel(null) }), []);
   useEditorState({ editor, selector: ({ transactionNumber }) => transactionNumber });
@@ -582,7 +600,7 @@ export function FormattingMenu({ editor }: { editor: Editor }) {
     lowercase: () => changeCase(editor, (text) => text.toLowerCase()),
   };
   const { $from } = editor.state.selection;
-  return <BubbleMenu editor={editor} pluginKey="basa-formatting" shouldShow={formattingVisible} updateDelay={0}
+  return <BubbleMenu editor={editor} pluginKey="basa-formatting" shouldShow={shouldShow} updateDelay={0}
     options={options} className="toolbar popover" role="toolbar" aria-label={t('editor.formattingAria')}>
     {panel === 'link' ? <LinkForm editor={editor} initial={editor.getAttributes('link').href ?? ''} onClose={close} />
       : panel === 'colour' ? <ColourPanel editor={editor} onClose={close} />
