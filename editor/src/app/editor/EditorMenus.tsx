@@ -576,6 +576,7 @@ export function FormattingMenu({ editor }: { editor: Editor }) {
         if (editor.isEditable && !nativeFormatBar() && editor.view.hasFocus()
           && selection instanceof TextSelection && !selection.empty && !selection.$from.parent.type.spec.code) {
           editor.commands.setMeta('basa-formatting', 'show');
+          editor.commands.setMeta('basa-formatting', 'updatePosition');
         }
       });
     delay.current = control;
