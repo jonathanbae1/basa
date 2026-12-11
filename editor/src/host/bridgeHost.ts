@@ -158,6 +158,10 @@ export class BridgeHost implements EditorHost {
     return this.hostEmbeds.subscribeEmbeds(listener);
   }
 
+  readPageHtml(id: PageId, anchor: string | null): Promise<string | null> {
+    return this.hostEmbeds.readPageHtml(id, anchor);
+  }
+
   openDialog(dialog: Dialog): void {
     return this.hostDialogs.openDialog(dialog);
   }

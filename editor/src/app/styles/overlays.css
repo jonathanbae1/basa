@@ -96,6 +96,37 @@ select.text-input { cursor: default; }
 }
 .popover-actions { display: flex; flex-wrap: wrap; gap: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
 
+/* Page peek uses the same anchored panel, with a header that stays put when the page scrolls. */
+.panel-popover.page-peek {
+  width: min(440px, calc(100vw - 32px));
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.page-peek-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  padding: var(--sp-8) var(--sp-10) var(--sp-8) var(--sp-14);
+  border-bottom: 1px solid var(--line);
+}
+.page-peek-head h2 { margin: 0; font-size: var(--fs-ui); font-weight: 600; overflow-wrap: anywhere; }
+.page-peek-body {
+  padding: var(--sp-12) var(--sp-14);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.page-peek-body > div > :first-child, .page-peek-body > p { margin-top: 0; }
+.page-peek-body > div > :last-child, .page-peek-body > p { margin-bottom: 0; }
+.page-peek-body :is(img, video) { max-width: 100%; height: auto; }
+.page-peek-body figure { margin-inline: 0; }
+.page-peek-body pre { overflow: auto; }
+.page-peek-body a { cursor: text; }
+
 /* Date popover: a month of days, in the shape of the other pickers' panels */
 .date-popover { min-width: 0; gap: var(--sp-6); padding: var(--sp-8); }
 .date-head { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2) 0 var(--sp-6); }

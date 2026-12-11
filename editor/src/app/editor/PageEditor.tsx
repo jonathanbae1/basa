@@ -2,7 +2,7 @@ import { Editor, Extension } from '@tiptap/core';
 import type { Slice } from '@tiptap/pm/model';
 import { AllSelection, NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { EditorContent } from '@tiptap/react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { JSX } from 'react';
 import { createPortal } from 'react-dom';
@@ -53,7 +53,8 @@ type Control =
   | { kind: 'block'; request: BlockMenuRequest }
   | { kind: 'table'; request: TableMenuRequest }
   | { kind: 'date' | 'time'; date: Date; anchor: HTMLElement }
-  | { kind: 'due'; pos: number; anchor: DOMRect };
+  | { kind: 'due'; pos: number; anchor: DOMRect }
+  | { kind: 'peek'; pageId: PageId; destination: string | null; anchor: HTMLAnchorElement };
 
 type DatabaseMount = { key: number; target: HTMLElement; id: PageId; view: string | null };
 
@@ -94,6 +95,43 @@ function pageLinks(pageId: PageId): PageLinkOptions {
     },
     renderEmbed: (id, anchor) => host.embedHtml(id, anchor),
   };
+}
+
+function PagePeekBody({ pageId, destination }: { pageId: PageId; destination: string | null }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [message, setMessage] = useState<string | null>(() => t('editor.peekLoading'));
+
+  useEffect(() => {
+    let open = true;
+    const host = getHost();
+    const target = body.current!;
+    void host.readPageHtml(pageId, destination).then((html) => {
+      if (!open) return;
+      if (html === null) {
+        setMessage(t('editor.peekUnavailable'));
+        return;
+      }
+      // The host renders inert HTML, but its links must not navigate out of the peek.
+      const preview = document.createElement('template');
+      preview.innerHTML = html;
+      const fragment = preview.content;
+      if (!fragment.textContent?.trim() && !fragment.querySelector('img, hr')) {
+        setMessage(t('editor.peekEmpty'));
+        return;
+      }
+      for (const link of fragment.querySelectorAll('a[href]')) link.removeAttribute('href');
+      target.replaceChildren(fragment);
+      setMessage(null);
+    });
+    return () => { open = false; };
+  }, [pageId, destination]);
+
+  return (
+    <div className="page-peek-body" tabIndex={0}>
+      <div ref={body} />
+      {message && <p className="muted" role="status">{message}</p>}
+    </div>
+  );
 }
 
 function copyText(slice: Slice): string {
@@ -283,6 +321,8 @@ export function PageEditor(props: Props): JSX.Element {
         ...createExtensions({
           ...links,
           onBlockMenu: openBlock,
+          peek: (id, destination, anchor) => setControl((active) => active?.kind === 'peek' && active.anchor === anchor
+            ? null : { kind: 'peek', pageId: id, destination, anchor }),
           onTableMenu: request => setControl({ kind: 'table', request }),
           resolvePage: links.resolveTarget,
           createChild: kind => createLinkedPage({ parentId: pageId, kind }),
@@ -357,6 +397,8 @@ export function PageEditor(props: Props): JSX.Element {
   }, [body, anchor]);
 
   const shell = body?.view.dom.closest('.view');
+  const peek = control?.kind === 'peek' ? control : null;
+  const peekTitle = peek ? titleOf(peek.pageId) ?? peek.anchor.textContent ?? '' : '';
   return (
     <div className="editor-host">
       {!body && <div className="editor-loading" aria-hidden="true">{[1, 0.92, 0.97, 0.6].map((share) => <div key={share} className="loading-bar" style={{ width: `${share * 100}%` }} />)}</div>}
@@ -371,6 +413,16 @@ export function PageEditor(props: Props): JSX.Element {
       {control?.kind === 'date' && <Menu anchor={control.anchor} label={t('reminders.dateMenu')} onClose={closeMention}
         entries={dateMenuEntries(pageId, control.date, () => setControl({ ...control, kind: 'time' }))} />}
       {control?.kind === 'time' && <ReminderTime pageId={pageId} date={control.date} anchor={control.anchor} close={closeMention} />}
+      {peek && (
+        <Popover anchor={peek.anchor} placement="right-start" label={t('editor.peekTitle', { title: peekTitle })}
+          className="page-peek" onClose={close}>
+          <div className="page-peek-head">
+            <h2>{peekTitle}</h2>
+            <button type="button" className="icon-button" aria-label={t('common.dismiss')} onClick={close}><X size={16} aria-hidden="true" /></button>
+          </div>
+          <PagePeekBody key={JSON.stringify([peek.pageId, peek.destination])} pageId={peek.pageId} destination={peek.destination} />
+        </Popover>
+      )}
       {body && query && shell && createPortal(<FindBar editor={body} seed={query} onClose={() => setQuery(null)} />, shell)}
       {mounts.map(mount => createPortal(<EmbeddedDatabase pageId={mount.id} editable={canEdit} view={mount.view} />, mount.target, mount.key))}
     </div>

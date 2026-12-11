@@ -20,6 +20,7 @@ export interface PageLinkOptions {
   getIcon?(id: PageId): string | null;
   subscribe(listener: () => void): () => void;
   open(id: PageId, anchor: string | null): void;
+  peek?(id: PageId, anchor: string | null, origin: HTMLAnchorElement): void;
   findPages(query: string): { id: PageId; title: string; path: string }[];
   createPage(title: string): PageId | null;
   resolveTarget(target: string): PageId | null;
@@ -129,6 +130,14 @@ export const PageLink = Node.create<PageLinkOptions>({
         a.classList.toggle('is-unresolved', unresolved);
         a.href = effective && !missing ? `#/page/${effective}` : '#';
         a.title = missing ? t('editor.linkTrashed') : target && unresolved ? t('editor.linkCreate', { target }) : currentTitle ?? '';
+        if (effective && currentTitle !== null && options.peek) {
+          a.title = t('editor.peekHint', { title: currentTitle });
+          a.tabIndex = 0;
+          a.setAttribute('aria-keyshortcuts', 'Space');
+        } else {
+          a.removeAttribute('tabindex');
+          a.removeAttribute('aria-keyshortcuts');
+        }
         a.replaceChildren();
         if (effective && !missing) {
           a.dataset.pageId = effective;
@@ -166,11 +175,30 @@ export const PageLink = Node.create<PageLinkOptions>({
         }
       }
 
+      function destinationAnchor() {
+        const { anchor } = node.attrs as LinkAttrs;
+        return viewOfAnchor(anchor) === null ? anchor : null;
+      }
+
+      // Option-click must not move ProseMirror's selection before the preview takes focus.
+      a.addEventListener('mousedown', (event) => {
+        if (event.button === 0 && event.altKey && options.peek) event.preventDefault();
+      });
+      a.addEventListener('keydown', (event) => {
+        if (event.key !== ' ' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            !effective || currentTitle === null || !options.peek) return;
+        event.preventDefault();
+        if (!event.repeat) options.peek(effective, destinationAnchor(), a);
+      });
       a.addEventListener('click', (event) => {
         event.preventDefault();
-        const { target, anchor } = node.attrs as LinkAttrs;
+        if (options.peek && event.altKey) {
+          if (effective && currentTitle !== null) options.peek(effective, destinationAnchor(), a);
+          return;
+        }
+        const { target } = node.attrs as LinkAttrs;
         if (effective) {
-          if (currentTitle !== null) options.open(effective, viewOfAnchor(anchor) === null ? anchor : null);
+          if (currentTitle !== null) options.open(effective, destinationAnchor());
           return;
         }
         if (!target) return;
