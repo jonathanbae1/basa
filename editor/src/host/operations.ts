@@ -16,10 +16,10 @@ export function createPage(
 
 // a page the caller links to at once: the id is usable immediately (the overlay has the page), and `done` says whether
 // the host made it, so a link to a page that was refused can be taken out again
-export function createLinkedPage(options: { parentId: PageId; kind: 'page' | 'database' }): { id: PageId; done: Promise<boolean> } {
+export function createLinkedPage(options: { parentId: PageId; kind: 'page' | 'database'; title?: string }): { id: PageId; done: Promise<boolean> } {
   const id = newPageId();
   const done = getHost()
-    .executeAcknowledged([{ type: 'page.create', id, parentId: options.parentId, title: '', kind: options.kind, now: Date.now() }])
+    .executeAcknowledged([{ type: 'page.create', id, parentId: options.parentId, title: options.title ?? '', kind: options.kind, now: Date.now() }])
     .then((result) => result.ok);
   return { id, done };
 }

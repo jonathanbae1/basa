@@ -396,30 +396,15 @@ final class AppState {
         }
     }
 
-    /// The New Page command: creates a page with the `page.create` command, through the same store call the editor's
-    /// commands use, and shows it, in a new tab when `inNewTab`. Without `parent` the page is top-level; with one
-    /// it is a subpage, and the sidebar expands the parent to show it.
+    /// Creates and opens a blank page, in a new tab when requested. A subpage is also linked from its parent.
     func createPage(under parent: PageID? = nil, title: String = "Untitled", inNewTab: Bool = false) {
-        guard let store = models?.store else { return }
-        let id = PageCommands.randomID()
-        let create: [String: Any] = [
-            "type": "page.create", "id": id, "parentId": parent.map { $0 as Any } ?? NSNull(),
-            "now": (Date().timeIntervalSince1970 * 1000).rounded(), "title": title,
-        ]
-        let request: [String: Any] = [
-            "type": "execute", "commandId": UUID().uuidString, "commands": [create], "bases": [id: NSNull()],
-        ]
+        guard let models else { return }
         // the page opens in the tab that asked for it, even when the reader switched tabs while the command ran
         let origin = navigation
         Task {
             do {
-                let data = try JSONSerialization.data(withJSONObject: request)
-                let result = await store.execute(json: String(decoding: data, as: UTF8.self))
-                let object = try JSONSerialization.jsonObject(with: Data(result.utf8)) as? [String: Any]
-                guard object?["ok"] as? Bool == true else {
-                    throw VaultStoreError.writeRefused(message: object?["error"] as? String ?? String(localized: "The page could not be created."))
-                }
-                models?.actions.noteCreated(id)
+                let id = try await models.commands.createPage(under: parent, title: title)
+                models.actions.noteCreated(id)
                 if inNewTab { tabs.newTab(.page(id)) } else { origin.select(id) }
                 errorMessage = nil
             } catch {

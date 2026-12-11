@@ -21,6 +21,12 @@ final class NewPageTemplatesTests: XCTestCase {
     private func okStore() -> FakeVaultStore {
         let store = FakeVaultStore()
         store.commandResult = #"{"type":"commandResult","commandId":"x","ok":true,"revisions":{},"writePaths":[]}"#
+        for id in ["P", "Q"] {
+            store.editingSessions[id] = FakePageEditing(
+                load: .success(TestJSON.loadPage()),
+                writes: [[TestJSON.ack("write", "applied", revision: "next")]]
+            )
+        }
         return store
     }
 

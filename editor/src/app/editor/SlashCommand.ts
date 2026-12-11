@@ -15,7 +15,7 @@ import { openLinkedViewPicker } from '../components/database/LinkedViewPicker';
 import { t } from '../i18n';
 import { editMathNear } from './Extras';
 import { insertFiles } from './Media';
-import { viewAnchor } from './PageLink';
+import { removeRefusedLinks, viewAnchor } from './PageLink';
 import { renderSuggestion, type MenuItem } from './SuggestionMenu';
 import { listItemAtCursor, listKind, turnListItem } from './turnInto';
 
@@ -145,9 +145,7 @@ function runAction(editor: Editor, action: SlashAction, options: SlashOptions) {
       if (!child) break;
       const title = getState().pages[child.id]?.title || t('page.untitled');
       insertPageLink(editor, child.id, title, action.embed, null);
-      void child.done.then((kept) => {
-        if (!kept && !editor.isDestroyed) removeLinksTo(editor, child.id);
-      });
+      void removeRefusedLinks(editor, child);
       break;
     }
     case 'linkedViewPicker': {
@@ -269,19 +267,3 @@ function insertPageLink(editor: Editor, id: string, label: string, embed: boolea
   editor.commands.insertContent([{ type: 'pageLink', attrs: { id, label, anchor, ...(embed && { embed }) } }, { type: 'text', text: ' ' }]);
 }
 
-export function removeLinksTo(editor: Editor, id: string): void {
-  const ranges: Range[] = [];
-  const { state } = editor;
-  state.doc.descendants((node, pos, parent, index) => {
-    if (node.type.name !== 'pageLink' || node.attrs.id !== id) return;
-    const next = parent?.maybeChild(index + 1);
-    ranges.push({ from: pos, to: pos + node.nodeSize + (next?.text?.startsWith(' ') ? 1 : 0) });
-  });
-  if (!ranges.length) return;
-  const tr = state.tr.setMeta('addToHistory', false);
-  for (let i = ranges.length - 1; i >= 0; i--) {
-    const { from, to } = ranges[i]!;
-    tr.delete(from, to);
-  }
-  editor.view.dispatch(tr);
-}

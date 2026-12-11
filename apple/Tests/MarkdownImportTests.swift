@@ -86,6 +86,44 @@ final class MarkdownImportTests: XCTestCase {
         let node = try XCTUnwrap(models.sidebar.tree.node(selected))
         XCTAssertEqual(node.title, "Quarterly plan")
         XCTAssertEqual(node.parentID, "plain")
+        let backlinks = try await models.store.backlinks(of: selected)
+        XCTAssertEqual(backlinks.map(\.sourceID), ["plain"])
+    }
+
+    func testSubpageLinkKeepsTheParentsPendingEditAndTargetsTheNewChild() async throws {
+        // Another page with the same display title must not capture the new link.
+        try Data("---\nid: other\n---\n".utf8).write(to: vault.appendingPathComponent("Untitled.md"))
+        let models = try await models()
+        let editing = try await models.store.openPage(id: "plain")
+        let link = FakeLink()
+        let flow = PageEditFlow(pageID: "plain", editing: editing, link: link)
+        try await flow.start(leading: [])
+        let load = try XCTUnwrap(link.delivered.last)
+        let revision = try XCTUnwrap(load["revision"] as? String)
+        let generation = try XCTUnwrap(load["generation"] as? Int)
+        let pendingEdit: [String: Any] = [
+            "type": "write", "requestId": "pending", "pageId": "plain", "baseRevision": revision,
+            "blocks": [["id": "b\(generation)-0", "node": ["type": "paragraph", "content": [
+                ["type": "text", "text": "A page with a pending edit."],
+            ]]]],
+        ]
+        var pending = true
+        link.script = { [weak flow] message in
+            guard message["type"] as? String == "flush", pending else { return nil }
+            pending = false
+            flow?.handleWrite(pendingEdit)
+            return ["dirty": true, "requestId": "pending"]
+        }
+        try await flow.saveBeforeNativeEdit()
+        let child = try await models.commands.createPage(under: "plain", title: "Untitled")
+        let parent = try await models.store.readPage(id: "plain")
+        let doc = try XCTUnwrap(PageEditFlow.parse(parent.docJSON))
+        let blocks = try XCTUnwrap(doc["content"] as? [[String: Any]])
+        let inlines = blocks.flatMap { $0["content"] as? [[String: Any]] ?? [] }
+        let ids = inlines.filter { $0["type"] as? String == "pageLink" }
+            .compactMap { ($0["attrs"] as? [String: Any])?["id"] as? String }
+        XCTAssertEqual(ids, [child])
+        XCTAssertTrue(inlines.contains { $0["text"] as? String == "A page with a pending edit." })
     }
 
     func testOtherFilesAreIgnoredAndAFileThatCannotBeReadDoesNotStopTheRest() async throws {
