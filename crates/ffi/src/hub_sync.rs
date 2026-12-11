@@ -373,7 +373,10 @@ mod tests {
         }
     }
 
-    /// A device vault in a temp folder, a subscriber on it, and the folder.
+    /// A device vault in a temp folder, a subscriber on it, and the folder. The subscriber is registered without
+    /// starting the filesystem watcher: a watcher batch takes the vault mutex, which the stub hub's probe cannot tell
+    /// from the cycle holding it, and publishes a `Direct` event at a time of its own. The cycle never relies on the
+    /// watcher (`run` publishes what it adopted), so every event here comes from `run` or a test's own batch.
     fn device(files: &[(&str, &str)]) -> (Arc<VaultHandle>, Receiver<FfiChangeEvent>, PathBuf) {
         let root = std::env::temp_dir().join(format!(
             "basa-hub-sync-{}-{}",
@@ -394,7 +397,7 @@ mod tests {
         )
         .unwrap();
         let (send, receive) = mpsc::channel();
-        handle.subscribe(Arc::new(Recorder(Mutex::new(send))));
+        handle.registry.add(Arc::new(Recorder(Mutex::new(send))));
         (handle, receive, root)
     }
 
@@ -766,11 +769,12 @@ mod tests {
         // the same load gives the same node, so the open page needs no patch: its view fills in from the event
         assert_eq!(attachments_of(&session.load().unwrap()), first_load);
 
-        // a cycle that adopts nothing more publishes nothing itself (the watcher may still report the file it saw written)
+        // a cycle that adopts nothing more publishes nothing
         run(&handle.shared, &hub, "mac");
-        while let Ok(event) = events.recv_timeout(Duration::from_millis(300)) {
-            assert_eq!(event.origin, FfiChangeOrigin::Direct, "{event:?}");
-        }
+        assert!(
+            no_event(&events),
+            "a cycle that adopts nothing must not wake the views"
+        );
         fs::remove_dir_all(root).unwrap();
     }
 
