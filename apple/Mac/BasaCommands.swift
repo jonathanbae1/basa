@@ -137,7 +137,7 @@ struct BasaCommands: Commands {
                 .pickerStyle(.inline)
             }
             .disabled(!hasVault || state.navigation.route != .tasks)
-            Button("Mark All Inbox Changes as Read") { state.models?.inbox.markAllRead() }
+            Button("Keep All Inbox Changes") { state.models?.inbox.markAllRead() }
                 .disabled(!hasVault || state.navigation.route != .inbox || (state.models?.inbox.unreadCount ?? 0) == 0)
             Button("Clear Inbox…") { state.models?.inbox.requestClear() }
                 .disabled(!hasVault || state.navigation.route != .inbox || (state.models?.inbox.changes.isEmpty ?? true))

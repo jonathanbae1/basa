@@ -216,12 +216,12 @@ final class VersionModelsTests: XCTestCase {
         let target = change("a", "a2", ago: 30, old: "a1")
         let (model, store) = await inbox([target])
         model.requestRevert(target)
-        XCTAssertEqual(model.pendingRevert, target, "a revert asks first")
+        XCTAssertEqual(model.pendingRevert, .change(target), "a revert asks first")
 
         await model.revert(target)
         XCTAssertEqual(store.revertCalls, [FakeVaultStore.RevertCall(pageID: "a", old: "a1", new: "a2")])
         XCTAssertNil(model.pendingRevert)
-        XCTAssertTrue(model.reverted.contains(target.id))
+        XCTAssertTrue(model.state(for: target).isReverted)
         XCTAssertTrue(model.isRead(target))
         XCTAssertFalse(model.canRevert(target), "a reverted change is not reverted twice")
     }
@@ -232,8 +232,8 @@ final class VersionModelsTests: XCTestCase {
         store.revertResult = .failure(.writeRefused(message: "the page changed in the same lines"))
 
         await model.revert(target)
-        XCTAssertEqual(model.revertErrors[target.id], "the page changed in the same lines")
-        XCTAssertFalse(model.reverted.contains(target.id))
+        XCTAssertEqual(model.state(for: target).revertError, "the page changed in the same lines")
+        XCTAssertFalse(model.state(for: target).isReverted)
         XCTAssertFalse(model.isRead(target))
         XCTAssertTrue(model.canRevert(target), "the user may try again")
     }
@@ -258,11 +258,11 @@ final class VersionModelsTests: XCTestCase {
 
         await model.toggleExpanded(edit)
         XCTAssertEqual(store.diffCalls, [FakeVaultStore.DiffCall(pageID: "a", from: "a1", to: "a2")])
-        XCTAssertEqual(model.diffStates[edit.id], .loaded(PageDiff(frontmatter: [], hunks: [], identical: true)))
-        XCTAssertTrue(model.expanded.contains(edit.id))
+        XCTAssertEqual(model.state(for: edit).diff, .loaded(PageDiff(frontmatter: [], hunks: [], identical: true)))
+        XCTAssertTrue(model.state(for: edit).isUnfolded)
 
         await model.toggleExpanded(edit)
-        XCTAssertFalse(model.expanded.contains(edit.id))
+        XCTAssertFalse(model.state(for: edit).isUnfolded)
         await model.toggleExpanded(edit)
         XCTAssertEqual(store.diffCalls.count, 1, "the diff is read once")
 
@@ -274,10 +274,10 @@ final class VersionModelsTests: XCTestCase {
         await model.toggleExpanded(creation)
         XCTAssertEqual(store.diffCalls.last, FakeVaultStore.DiffCall(pageID: "b", from: nil, to: "b1"),
                        "a created page is compared with the empty file")
-        XCTAssertEqual(model.diffStates[creation.id], .loaded(created))
+        XCTAssertEqual(model.state(for: creation).diff, .loaded(created))
 
         await model.toggleExpanded(deletion)
-        guard case .unavailable = model.diffStates[deletion.id] else { return XCTFail("a deleted page has no new revision") }
+        guard case .unavailable? = model.state(for: deletion).diff else { return XCTFail("a deleted page has no new revision") }
         XCTAssertEqual(store.diffCalls.count, 2, "a deletion reads no diff")
     }
 
@@ -338,7 +338,7 @@ final class VersionModelsTests: XCTestCase {
         let (model, _) = await inbox([target])
         model.keep(target)
         XCTAssertTrue(model.isRead(target))
-        XCTAssertTrue(model.kept.contains(target.id))
+        XCTAssertTrue(model.state(for: target).isKept)
         model.undoKeep(target)
         XCTAssertFalse(model.isRead(target))
         XCTAssertEqual(model.unreadCount, 1)
@@ -357,7 +357,7 @@ final class VersionModelsTests: XCTestCase {
             FakeVaultStore.RevertCall(pageID: "a", old: "a1", new: "a2"),
             FakeVaultStore.RevertCall(pageID: "a", old: "cur", new: "written"),
         ], "the second call undoes the first by a merge on the file as it is")
-        XCTAssertFalse(model.reverted.contains(target.id))
+        XCTAssertFalse(model.state(for: target).isReverted)
         XCTAssertFalse(model.isRead(target))
         XCTAssertTrue(model.canRevert(target))
     }
@@ -374,6 +374,191 @@ final class VersionModelsTests: XCTestCase {
         await model.undoRevert(target)
         XCTAssertEqual(store.revertCalls.last, FakeVaultStore.RevertCall(pageID: "a", old: "b+e", new: "written"),
                        "the undo goes back to the file the revert was built on, so the edit is not undone with it")
+    }
+
+    // MARK: Runs
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }
+
+    func testChangesOfOneWriterWithinThirtyMinutesOfEachOtherAreOneRun() {
+        // newest first: 10 min between the first two, exactly 30 between the second and third, 30 min and 1 s to the fourth
+        let runs = InboxRun.group([
+            change("a", "a1", ago: 100), change("b", "b1", ago: 700), change("c", "c1", ago: 2500),
+            change("d", "d1", ago: 4301),
+        ])
+        XCTAssertEqual(runs.map { $0.changes.compactMap(\.newRevision) }, [["a1", "b1", "c1"], ["d1"]])
+        XCTAssertEqual(runs[0].id, "a.a1", "a run is named by its newest change")
+    }
+
+    func testTheGapIsMeasuredFromTheNeighbouringChangeNotFromTheStartOfTheRun() {
+        // 25 minutes apart each: the run covers 75 minutes
+        let runs = InboxRun.group([
+            change("a", "a1", ago: 0), change("b", "b1", ago: 1500), change("c", "c1", ago: 3000), change("d", "d1", ago: 4500),
+        ])
+        XCTAssertEqual(runs.count, 1)
+    }
+
+    func testAnotherWriterEndsTheRunEvenWithinTheGap() {
+        let runs = InboxRun.group([
+            change("a", "a1", ago: 60, writer: "claude"), change("b", "b1", ago: 120, writer: "claude"),
+            change("c", "c1", ago: 180, writer: "omp"), change("d", "d1", ago: 240, writer: "claude"),
+        ])
+        XCTAssertEqual(runs.map { $0.changes.compactMap(\.newRevision) }, [["a1", "b1"], ["c1"], ["d1"]])
+        XCTAssertEqual(runs.map(\.writer), ["claude", "omp", "claude"])
+    }
+
+    func testARunDoesNotCrossMidnight() {
+        // the fixed "now" is 22:13:20 UTC: 22 h 13 min 20 s ago is midnight, so these two are a minute apart but a day apart
+        let midnight = 22.0 * 3600 + 13 * 60 + 20
+        let days = InboxModel.byDay([change("a", "a1", ago: midnight - 20), change("b", "b1", ago: midnight + 40)], calendar: utc)
+        let items = InboxItem.flatten(days)
+        XCTAssertEqual(days.count, 2)
+        XCTAssertEqual(items.count, 4, "two day headings and two rows: no header joins them")
+        guard case .row(let first) = items[1], case .row(let second) = items[3] else { return XCTFail("rows follow each heading") }
+        XCTAssertEqual([first.position, second.position], [.single, .single])
+    }
+
+    func testAChangeAloneIsOneRowThatNamesItsWriter() {
+        let items = InboxItem.flatten(InboxModel.byDay([change("a", "a1", ago: 60)], calendar: utc))
+        XCTAssertEqual(items.count, 2)
+        guard case .day(let heading) = items[0], case .row(let row) = items[1] else { return XCTFail("a heading and a row") }
+        XCTAssertEqual(heading.count, 1)
+        XCTAssertTrue(heading.isFirst)
+        XCTAssertEqual(row.position, .single)
+        XCTAssertFalse(row.inRun, "the row names the writer itself")
+    }
+
+    func testARunIsAHeaderOverItsRowsAndTheLastRowEndsTheBlock() {
+        let changes = [change("a", "a1", ago: 60), change("b", "b1", ago: 120, kind: "created"), change("c", "c1", ago: 180)]
+        let items = InboxItem.flatten(InboxModel.byDay(changes, calendar: utc))
+        XCTAssertEqual(items.count, 5)
+        guard case .runHeader(let run) = items[1] else { return XCTFail("the header follows the day") }
+        XCTAssertEqual(run.headline, "claude changed 3 pages", "the kinds differ")
+        let rows = items.dropFirst(2).compactMap { item -> InboxRow? in if case .row(let row) = item { row } else { nil } }
+        XCTAssertEqual(rows.map(\.position), [.middle, .middle, .last])
+        XCTAssertTrue(rows.allSatisfy(\.inRun))
+        XCTAssertEqual(Set(items.map(\.id)).count, items.count, "every item has its own identity")
+    }
+
+    func testTheHeadlineNamesTheKindThePagesAndTheWriter() {
+        let edits = InboxRun(changes: [change("a", "a1", ago: 60, writer: "omp"), change("b", "b1", ago: 120, writer: "omp")])
+        XCTAssertEqual(edits.headline, "omp edited 2 pages")
+        let merges = InboxRun(changes: [change("a", "a1", ago: 60, kind: "merged"), change("b", "b1", ago: 120, kind: "merged")])
+        XCTAssertEqual(merges.headline, "claude merged 2 pages")
+        let repeats = InboxRun(changes: [change("a", "a2", ago: 60), change("a", "a1", ago: 120)])
+        XCTAssertEqual(repeats.headline, "claude made 2 changes", "one page twice is not two pages")
+    }
+
+    func testKeepAllOnARunKeepsItsChangesAndNoOthers() async {
+        let inRun = [change("a", "a1", ago: 60), change("b", "b1", ago: 120)]
+        let other = change("c", "c1", ago: 400, writer: "omp")
+        let (model, _) = await inbox(inRun + [other])
+        XCTAssertEqual(model.unreadCount, 3)
+        model.keep(InboxRun(changes: inRun))
+        XCTAssertEqual(model.unreadCount, 1)
+        XCTAssertTrue(inRun.allSatisfy { model.isRead($0) && model.state(for: $0).isKept })
+        XCTAssertFalse(model.isRead(other))
+        model.undoKeep(inRun[0])
+        XCTAssertEqual(model.unreadCount, 2)
+        XCTAssertFalse(model.state(for: inRun[0]).isRead)
+    }
+
+    func testRevertAllGoesNewestFirstAndStopsAtTheFirstRefusal() async {
+        // a is the oldest and c the newest; the core refuses b
+        let changes = [change("a", "a1", ago: 300, old: "a0"), change("b", "b1", ago: 200, old: "b0"), change("c", "c1", ago: 100, old: "c0")]
+        let (model, store) = await inbox(changes)
+        store.revertRefusals["b"] = .writeRefused(message: "the page changed in the same lines")
+        let run = InboxRun(changes: changes.reversed())
+
+        model.requestRevert(run)
+        XCTAssertEqual(model.pendingRevert, .run(run), "a revert of a run asks first")
+        XCTAssertTrue(store.revertCalls.isEmpty)
+
+        await model.revert(run)
+        XCTAssertNil(model.pendingRevert)
+        XCTAssertEqual(store.revertCalls, [
+            FakeVaultStore.RevertCall(pageID: "c", old: "c0", new: "c1"),
+            FakeVaultStore.RevertCall(pageID: "b", old: "b0", new: "b1"),
+        ], "the run stops at the refusal: a is not tried")
+        XCTAssertTrue(model.state(for: changes[2]).isReverted)
+        XCTAssertFalse(model.state(for: changes[1]).isReverted)
+        XCTAssertEqual(model.state(for: changes[1]).revertError, "the page changed in the same lines", "the reason is on the refused change")
+        XCTAssertNil(model.state(for: changes[0]).revertError)
+        XCTAssertFalse(model.state(for: changes[0]).isReverted)
+        XCTAssertTrue(model.canRevert(changes[1]), "the user may try again")
+    }
+
+    func testRevertAllSkipsWhatCannotBeRevertedAndWhatIsAlreadyReverted() async {
+        let done = change("a", "a2", ago: 100, old: "a1")
+        let deleted = change("b", nil, ago: 200, old: "b1", kind: "deleted")
+        let todo = change("c", "c1", ago: 300, old: "c0")
+        let (model, store) = await inbox([done, deleted, todo])
+        await model.revert(done)
+        let run = InboxRun(changes: [done, deleted, todo])
+
+        await model.revert(run)
+        XCTAssertEqual(store.revertCalls.map(\.pageID), ["a", "c"], "a was reverted before, b has no revision to undo")
+        XCTAssertTrue(model.state(for: todo).isReverted)
+        XCTAssertTrue(model.isRead(todo))
+
+        model.requestRevert(run)
+        XCTAssertNil(model.pendingRevert, "nothing is left to revert")
+    }
+
+    // MARK: Cost
+
+    /// Set by an observation's change handler, which runs outside the test's isolation.
+    private final class Fired: @unchecked Sendable { var value = false }
+
+    func testAReloadThatFindsTheSameChangesChangesNothingTheViewsObserve() async {
+        let (model, _) = await inbox([change("a", "a1", ago: 60), change("b", "b1", ago: 120)])
+        let fired = Fired()
+        withObservationTracking {
+            _ = model.fetched
+            _ = model.changes
+            _ = model.items
+            _ = model.unreadCount
+            _ = model.isLoaded
+        } onChange: { fired.value = true }
+        await model.reload()
+        XCTAssertFalse(fired.value)
+    }
+
+    func testKeepingOneChangeLeavesTheStateOfTheOthersAlone() async {
+        let first = change("a", "a1", ago: 60)
+        let second = change("b", "b1", ago: 120)
+        let (model, _) = await inbox([first, second])
+        let other = model.state(for: second)
+        let fired = Fired()
+        withObservationTracking {
+            _ = other.isRead
+            _ = other.isKept
+            _ = other.isUnfolded
+            _ = other.diff
+            _ = other.revertError
+        } onChange: { fired.value = true }
+        model.keep(first)
+        await model.toggleExpanded(first)
+        XCTAssertFalse(fired.value, "a row reads only its own change's state")
+        XCTAssertTrue(model.state(for: first).isKept)
+    }
+
+    func testTheLineCountsComeWithTheLoadedDiff() async {
+        let target = change("a", "a2", ago: 60, old: "a1")
+        let (model, store) = await inbox([target])
+        let lines = [DiffLine(kind: .removed, text: "x"), DiffLine(kind: .added, text: "y"), DiffLine(kind: .added, text: "z"),
+                     DiffLine(kind: .context, text: "same")]
+        store.setDiff(PageDiff(frontmatter: [], hunks: [DiffHunk(oldStart: 1, newStart: 1, lines: lines)], identical: false),
+                      of: "a", from: "a1", to: "a2")
+        XCTAssertNil(model.state(for: target).lineCounts)
+        XCTAssertTrue(store.diffCalls.isEmpty, "nothing is read until a row asks")
+        await model.loadDiff(target)
+        XCTAssertEqual(model.state(for: target).lineCounts, InboxLineCounts(added: 2, removed: 1))
+        XCTAssertFalse(model.state(for: target).isUnfolded, "the counts need the diff, not an unfolded row")
     }
 
     // MARK: Clear Inbox
