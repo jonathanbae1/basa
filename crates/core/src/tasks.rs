@@ -19,7 +19,8 @@ pub struct TaskRef {
     pub text: String,
     pub checked: bool,
     pub due: Option<String>,
-    /// The `#tags` written in the task's own first paragraph, in order of appearance.
+    /// The `#tags` written in the task's own first paragraph, in order of appearance. Tags that differ only in case
+    /// collapse, keeping the first spelling.
     pub own_tags: Vec<String>,
     /// The page's `tags:` property, which `tasks_in_doc` leaves empty and `collect_tasks` fills in. Duplicates that
     /// differ only in case collapse, keeping the first spelling.
@@ -87,7 +88,7 @@ pub fn tasks_in_doc(page_id: &str, doc: &DocNode) -> Vec<TaskRef> {
                 text,
                 due,
                 checked: is_checked(node),
-                own_tags: inline_tags(para),
+                own_tags: first_spellings(inline_tags(para)),
                 page_tags: Vec::new(),
             });
         }
@@ -109,13 +110,7 @@ pub fn collect_tasks(state: &WorkspaceState) -> Vec<TaskRef> {
         let Some(doc) = state.docs.get(&page.id) else {
             continue;
         };
-        let mut seen = HashSet::new();
-        let page_tags: Vec<String> = page
-            .tags
-            .iter()
-            .filter(|tag| seen.insert(tag.to_lowercase()))
-            .cloned()
-            .collect();
+        let page_tags = first_spellings(page.tags.clone());
         for mut task in tasks_in_doc(&page.id, doc)
             .into_iter()
             .filter(|task| !task.text.trim().is_empty())
@@ -125,6 +120,13 @@ pub fn collect_tasks(state: &WorkspaceState) -> Vec<TaskRef> {
         }
     }
     result
+}
+
+/// `tags` without the ones that repeat an earlier tag in another case, in order.
+fn first_spellings(mut tags: Vec<String>) -> Vec<String> {
+    let mut seen = HashSet::new();
+    tags.retain(|tag| seen.insert(tag.to_lowercase()));
+    tags
 }
 
 fn edit_task(doc: &mut DocNode, mut index: usize, checked: bool, source_edit: bool) -> bool {

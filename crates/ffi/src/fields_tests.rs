@@ -564,6 +564,24 @@ fn a_task_reports_its_own_tags_and_its_pages_apart() {
     );
 }
 
+#[test]
+fn tags_that_differ_only_in_case_are_one_tag_keeping_the_first_spelling() {
+    let folder = Folder::new(&[(
+        "A.md",
+        &page(
+            "pa",
+            "tags: [Client, client, WORK]\n",
+            "- [ ] Ship #Work #work #client\n",
+        ),
+    )]);
+    let handle = folder.open();
+    let task = handle.tasks().into_iter().next().unwrap();
+    assert_eq!(task.own_tags, ["Work", "client"]);
+    assert_eq!(task.page_tags, ["Client", "WORK"]);
+    // the merged list agents read: the task's spellings first, nothing repeated in another case
+    assert_eq!(task.tags, ["Work", "client"]);
+}
+
 // ---------------------------------------------------------------- tags
 
 #[test]
