@@ -199,6 +199,26 @@ describe('a right click on a block', () => {
 });
 
 describe('the block menu', () => {
+  it('turns the selected list item into text without changing its siblings', async () => {
+    make([{ type: 'bulletList', content: [
+      { type: 'listItem', content: [p('First')] },
+      { type: 'listItem', content: [p('Second')] },
+    ] }]);
+    const pos = 1;
+    const before = editor.state.selection;
+    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+    await open({ pos, before, rect: new DOMRect() });
+    const search = document.querySelector<HTMLInputElement>('.menu-search')!;
+    press(search, { key: 'ArrowDown' });
+    press(search, { key: 'ArrowRight' });
+    await until(() => expect(menus()).toHaveLength(2));
+    act(() => item('Text', menus()[1]!).click());
+    expect(editor.getJSON().content).toMatchObject([
+      { type: 'paragraph', content: [{ text: 'First' }] },
+      { type: 'bulletList', content: [{ type: 'listItem', content: [{ content: [{ text: 'Second' }] }] }] },
+    ]);
+  });
+
   it('lists turn into and colour as submenus, then the block actions', async () => {
     make([p('Hello brave new world')]);
     await open(rightClick(0)!);

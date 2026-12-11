@@ -332,7 +332,7 @@ pub fn block_menu(facts: &BlockFacts) -> (MenuSurface, Vec<MenuNode>) {
     }
     if matches!(
         kind,
-        "paragraph" | "heading" | "details" | "blockquote" | "codeBlock"
+        "paragraph" | "heading" | "details" | "blockquote" | "codeBlock" | "listItem" | "taskItem"
     ) {
         entries.push(turn_menu(current));
     }
