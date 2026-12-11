@@ -7016,6 +7016,16 @@
     "yes": {
       "shouldTranslate": false
     },
+    "“%@” could not be imported: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 파일을 가져오지 못했습니다: %@"
+          }
+        }
+      }
+    },
     "“%@” is a file, not a folder. Choose another name for the new vault.": {
       "localizations": {
         "ko": {
@@ -7026,12 +7036,32 @@
         }
       }
     },
+    "“%@” is inside the vault but is not one of its pages.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 파일은 보관함 안에 있지만 보관함의 페이지가 아닙니다."
+          }
+        }
+      }
+    },
     "“%@” is missing from the vault.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "보관함에 “%@”이(가) 없습니다."
+          }
+        }
+      }
+    },
+    "“%@” is not a text file that Basa can read.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” 파일은 Basa가 읽을 수 있는 텍스트 파일이 아닙니다."
           }
         }
       }
