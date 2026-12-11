@@ -30,7 +30,7 @@ import { SlashCommand } from './SlashCommand';
 import { Column, Columns, DateMention, TableOfContents } from './Structure';
 import { TableControls, type TableMenuRequest } from './TableControls';
 import { tableLayout } from './TableLayout';
-import { IndentChecklist, IndentedLines, KeepTab, lineContent } from './turnInto';
+import { IndentTaskItem, IndentedLines, KeepTab, lineContent } from './turnInto';
 
 interface ExtensionOptions extends PageLinkOptions {
   onBlockMenu(request: BlockMenuRequest): void;
@@ -130,7 +130,7 @@ export function createExtensions(options: ExtensionOptions): AnyExtension[] {
     Button.configure({ findPages, resolveTarget }), ...pasteLimit,
     starter, quote, toggleShortcut, Code.extend({ excludes: '' }), CodeBlock,
     Highlight, TextColor, RawBlock, ...mathExtensions(), MathViewTracker, Tags(openTag),
-    TaskList, TaskItem.configure({ nested: true }), IndentedLines, IndentChecklist, KeepTab,
+    TaskList, TaskItem.configure({ nested: true }), IndentedLines, IndentTaskItem, KeepTab,
     Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
     placeholder, PageLink.configure(pageLink), SlashCommand.configure({ createChild }), EmojiSuggest,
     Image, FileAttachment, FileDrop, Callout, Columns, Column, TableOfContents,

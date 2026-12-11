@@ -5,6 +5,7 @@ import type { Node as PMNode, NodeType, ResolvedPos } from '@tiptap/pm/model';
 import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 import { ReplaceAroundStep } from '@tiptap/pm/transform';
+import { liftListItem } from '@tiptap/pm/schema-list';
 import type { TurnTarget } from '../../core/loader';
 
 export type { TurnTarget } from '../../core/loader';
@@ -192,32 +193,89 @@ export const IndentedLines = Extension.create({
   },
 });
 
-// ProseMirror's sinkListItem wraps the indented items in a new list of the parent's node type and drops its attributes, so
-// an indented checklist item would become a to-do. Tab on a checklist item that gets a new list under the item above it
-// makes that list a checklist too, in the one step sinkListItem takes. An item that joins the list already under the item
-// above it takes that list's kind, as before: there this does nothing and Tab falls through to sinkListItem.
-function sinkChecklistItem(state: EditorState, tr: Transaction): boolean {
+// ProseMirror's sinkListItem wraps the indented items in a new list of the parent's node type and drops its attributes, and
+// joins them to a list already under the item above whatever that list's kind: a checklist item would become a to-do, or
+// a to-do a checklist item. Tab on a to-do or checklist item therefore makes the new list itself, of the items' own kind,
+// as the last child of the item above, beside a nested list of the other kind if there is one (in Markdown a change of
+// bullet starts a new list). Only when the item above already ends in a list of the same kind does Tab fall through to
+// sinkListItem, which joins that list.
+function sinkTaskItem(state: EditorState, tr: Transaction): boolean {
   const { $from, $to } = tr.selection;
   const item = state.schema.nodes.taskItem;
   const range = item && $from.blockRange($to, (node) => node.childCount > 0 && node.firstChild!.type === item);
   if (!range || range.startIndex === 0) return false;
   const { parent } = range;
-  if (parent.type.name !== 'taskList' || !parent.attrs.checklist) return false;
+  if (parent.type.name !== 'taskList') return false;
   const above = parent.child(range.startIndex - 1);
-  if (above.type !== item || above.lastChild?.type === parent.type) return false;
-  const nested = Fragment.from(item.create(null, Fragment.from(parent.type.create({ checklist: true }))));
+  if (above.type !== item) return false;
+  const checklist = Boolean(parent.attrs.checklist);
+  const last = above.lastChild;
+  if (last?.type === parent.type && Boolean(last.attrs.checklist) === checklist) return false;
+  const list = parent.type.create(checklist ? { checklist: true } : null);
+  const nested = Fragment.from(item.create(null, Fragment.from(list)));
   tr.step(new ReplaceAroundStep(range.start - 1, range.end, range.start, range.end, new Slice(nested, 1, 0), 1, true));
   tr.scrollIntoView();
   return true;
 }
 
-export const IndentChecklist = Extension.create({
-  name: 'indentChecklist',
+// Shift-Tab lifts items into the list around their own (ProseMirror's liftListItem), where they take that list's kind. When
+// that list is of the other kind, the lifted items are split off into a list of their own kind between its two halves, so an
+// outdented checklist item stays a checklist item and an outdented to-do a to-do. The result goes out as one step that
+// replaces the outer list: Tiptap's keyboardShortcut command, which the phone's Outdent button runs, maps every captured
+// step through the ones before it again, which misplaces the later steps of a transaction of several.
+function liftTaskItem(editor: Editor): boolean {
+  const { state } = editor;
+  const item = state.schema.nodes.taskItem;
+  if (!item) return false;
+  const { $from, $to } = state.selection;
+  const range = $from.blockRange($to, (node) => node.childCount > 0 && node.firstChild!.type === item);
+  if (!range || range.depth < 2) return false;
+  const inner = range.parent;
+  const outer = $from.node(range.depth - 2);
+  if (inner.type.name !== 'taskList' || $from.node(range.depth - 1).type !== item || outer.type !== inner.type) return false;
+  const checklist = Boolean(inner.attrs.checklist);
+  if (Boolean(outer.attrs.checklist) === checklist) return false;
+  const count = range.endIndex - range.startIndex;
+  let tr: Transaction | undefined;
+  if (!liftListItem(item)(state, (lifted) => { tr = lifted; }) || !tr) return false;
+  const done: Transaction = tr;
+  // the selection is in the first lifted item, now a child of the outer list
+  const $at = done.selection.$from;
+  let depth = $at.depth;
+  while (depth > 0 && $at.node(depth).type !== item) depth -= 1;
+  const listDepth = depth - 1;
+  const list = $at.node(listDepth);
+  const first = $at.index(listDepth);
+  const last = first + count;
+  let before = 0;
+  let after = 0;
+  list.forEach((_child, offset, index) => {
+    if (index === first) before = $at.start(listDepth) + offset;
+    if (index === last) after = $at.start(listDepth) + offset;
+  });
+  if (last < list.childCount) done.split(after, 1);
+  let lifted = $at.before(listDepth);
+  if (first > 0) {
+    done.split(before, 1);
+    lifted = before + 1;
+  }
+  done.setNodeMarkup(lifted, undefined, { ...list.attrs, checklist: checklist ? true : null });
+  const start = $from.before(range.depth - 2);
+  const end = start + outer.nodeSize + done.doc.content.size - state.doc.content.size;
+  const step = state.tr.replaceWith(start, start + outer.nodeSize, done.doc.slice(start, end).content);
+  step.setSelection(TextSelection.create(step.doc, done.selection.from, done.selection.to));
+  editor.view.dispatch(step.scrollIntoView());
+  return true;
+}
+
+export const IndentTaskItem = Extension.create({
+  name: 'indentTaskItem',
   priority: 200,
   addKeyboardShortcuts() {
     return {
       Tab: () => this.editor.isEditable && !this.editor.view.composing
-        && this.editor.commands.command(({ state, tr }) => sinkChecklistItem(state, tr)),
+        && this.editor.commands.command(({ state, tr }) => sinkTaskItem(state, tr)),
+      'Shift-Tab': () => this.editor.isEditable && !this.editor.view.composing && liftTaskItem(this.editor),
     };
   },
 });
