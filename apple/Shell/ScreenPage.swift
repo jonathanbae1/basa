@@ -11,6 +11,10 @@ enum ScreenLayout {
     /// The width of the column of a main screen's content.
     static let maxWidth: CGFloat = 788
     static var horizontalPadding: CGFloat { PlatformMetrics.isTouch ? 16 : 28 }
+    /// The space between the toolbar row and a screen's header; `ScreenSkeleton` leaves the same.
+    static var topInset: CGFloat { PlatformMetrics.isTouch ? 24 : 32 }
+    /// The space between the groups, filters and chips of a screen's content.
+    static var groupSpacing: CGFloat { PlatformMetrics.isTouch ? 20 : 28 }
 }
 
 struct ScreenPage<Actions: View, Content: View>: View {
@@ -32,11 +36,11 @@ struct ScreenPage<Actions: View, Content: View>: View {
                                  actions: actions)
                         .frame(maxWidth: ScreenLayout.maxWidth, alignment: .leading)
                         .padding(.horizontal, ScreenLayout.horizontalPadding)
-                        .padding(.top, 24)
+                        .padding(.top, ScreenLayout.topInset)
                         .padding(.bottom, 12)
                         .frame(maxWidth: .infinity)
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 20) { content() }
+                        VStack(alignment: .leading, spacing: ScreenLayout.groupSpacing) { content() }
                             .frame(maxWidth: ScreenLayout.maxWidth, alignment: .leading)
                             .padding(.horizontal, ScreenLayout.horizontalPadding)
                             .padding(.top, 4)

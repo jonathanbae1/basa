@@ -56,9 +56,9 @@ final class SidebarRevealTests: XCTestCase {
     }
 
     /// Asserts that row `index` of the tree is inside the viewport. The tree ends the content (4 pt of padding below),
-    /// and its rows are 30 pt high with 1 pt between them, so the row's top follows from the content height.
+    /// and its rows are 32 pt high with 2 pt between them, so the row's top follows from the content height.
     private func assertTargetInView(_ scroller: NSScrollView, index: Int, _ message: String) {
-        let pitch = SidebarDensity.comfortable.rowHeight + 1
+        let pitch = SidebarDensity.comfortable.rowHeight + SidebarMetrics.rowGap
         let content = scroller.documentView?.frame.height ?? 0
         let rowTop = content - 4 - CGFloat(rowCount - index) * pitch
         let offset = scroller.contentView.bounds.origin.y

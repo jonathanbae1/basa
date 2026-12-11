@@ -75,7 +75,15 @@
   --fs-ui-sm: 12.5px;
   --fs-ui-xs: 11.5px;
   --fs-page: 16px;
-  --lh-page: 1.68;
+  --lh-page: 1.72;
+  /* Spacing of the page: the space above the title and below it, above the first block, between blocks, between the items of a list
+     and above a heading. The em ones follow the page's font size. */
+  --page-top: 56px;
+  --title-above: 32px;
+  --title-below: 22px;
+  --gap-block: 0.8em;
+  --gap-item: 0.35em;
+  --gap-heading: 1.4em;
 
   /* space, radius */
   --sp-2: 2px; --sp-4: 4px; --sp-6: 6px; --sp-8: 8px; --sp-10: 10px; --sp-12: 12px;
@@ -186,12 +194,12 @@ button:disabled { cursor: default; }
 .page {
   max-width: 832px;
   margin: 0 auto;
-  padding: var(--sp-40) var(--sp-56) 35vh;
+  padding: var(--page-top) var(--sp-56) 35vh;
 }
 .page.width-wide { max-width: 1192px; }
 .page:is(.width-full, .page-database) { max-width: none; margin: 0 max(32px, calc((100% - 1277px) / 2)); }
-.page.font-serif { --fs-page: 18px; --lh-page: 1.7; font-family: var(--font-serif); }
-.page.font-mono { --fs-page: 14.5px; --lh-page: 1.75; font-family: var(--font-mono); }
+.page.font-serif { --fs-page: 18px; --lh-page: 1.74; font-family: var(--font-serif); }
+.page.font-mono { --fs-page: 14.5px; --lh-page: 1.79; font-family: var(--font-mono); }
 
 /* The editor root: caret in the accent, no focus outline, the placeholder of the empty current block. */
 .tiptap {

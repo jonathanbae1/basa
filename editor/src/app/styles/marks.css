@@ -88,7 +88,7 @@ svg.page-link-icon { width: 1em; height: 1em; margin-right: 0.28em; vertical-ali
 .date-mention:hover { background: var(--accent-wash); }
 
 /* Raw block and button block */
-.raw-block { position: relative; margin-top: 0.55em; border: 1px dashed var(--line-strong); border-radius: var(--r-6); user-select: none; }
+.raw-block { position: relative; margin-top: var(--gap-block); border: 1px dashed var(--line-strong); border-radius: var(--r-6); user-select: none; }
 .raw-block-label {
   position: absolute;
   top: -9px;

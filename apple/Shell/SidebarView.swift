@@ -111,6 +111,17 @@ enum SidebarSort: String, CaseIterable, Sendable {
     }
 }
 
+/// The spacing the sidebar's lists share. The iPhone's rows are a finger's height apart already, so its gap and its
+/// place under the window's toolbar stay as they were.
+enum SidebarMetrics {
+    /// The space between two rows of a list (Favorites, Pages).
+    static let rowGap: CGFloat = PlatformMetrics.isTouch ? 1 : 2
+    /// The space between the window's toolbar row and the vault row, added to the header's own padding.
+    static let toolbarGap: CGFloat = PlatformMetrics.isTouch ? 0 : 4
+    /// The least height of the title row of a section (Favorites, Pages) and the side of the icons in it.
+    static let sectionHeaderHeight: CGFloat = PlatformMetrics.isTouch ? PlatformMetrics.touchTarget : 26
+}
+
 struct SidebarView: View {
     /// The UserDefaults key of the collapsed state of the Pages section.
     static let pagesExpandedKey = "basa.sidebar.pagesExpanded"
@@ -167,7 +178,7 @@ struct SidebarView: View {
             pagesHeader
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                         if pagesExpanded {
                             tree
                         }
@@ -259,7 +270,7 @@ struct SidebarView: View {
     @ViewBuilder private var favorites: some View {
         let nodes = models.favorites.pages.compactMap { model.tree.node($0.id) }
         if !nodes.isEmpty {
-            let rows = VStack(alignment: .leading, spacing: 1) {
+            let rows = VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 ForEach(nodes, id: \.favoriteRowID) { node in
                     SidebarListRow(
                         node: node,
@@ -286,7 +297,7 @@ struct SidebarView: View {
                 SidebarSectionTitle(title: "Favorites")
                 if nodes.count > Self.favoritesShown {
                     ScrollView { rows }
-                        .frame(height: CGFloat(Self.favoritesShown) * (rowHeight + 1))
+                        .frame(height: CGFloat(Self.favoritesShown) * (rowHeight + SidebarMetrics.rowGap))
                 } else {
                     rows
                 }
@@ -315,7 +326,7 @@ struct SidebarView: View {
                 }
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
-                .frame(minHeight: Self.pagesHeaderHeight)
+                .frame(minHeight: SidebarMetrics.sectionHeaderHeight)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -336,7 +347,7 @@ struct SidebarView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                SidebarIcon(systemImage: "arrow.up.arrow.down", side: Self.pagesHeaderHeight)
+                SidebarIcon(systemImage: "arrow.up.arrow.down", side: SidebarMetrics.sectionHeaderHeight)
             }
             .menuStyle(.button)
             .hoverRowButton()
@@ -345,7 +356,7 @@ struct SidebarView: View {
             .accessibilityLabel("Sort Pages")
             .accessibilityValue(sort.name)
             .accessibilityIdentifier("sidebar.pages.sort")
-            Button { onNewPage(nil) } label: { SidebarIcon(systemImage: "plus", side: Self.pagesHeaderHeight) }
+            Button { onNewPage(nil) } label: { SidebarIcon(systemImage: "plus", side: SidebarMetrics.sectionHeaderHeight) }
                 .hoverRowButton()
                 .help("New Page")
                 .accessibilityLabel("New page in Pages")
@@ -354,16 +365,10 @@ struct SidebarView: View {
         .padding(.horizontal, 8)
     }
 
-    #if os(iOS)
-    private static let pagesHeaderHeight = PlatformMetrics.touchTarget
-    #else
-    private static let pagesHeaderHeight: CGFloat = 22
-    #endif
-
     // Lazy: only the rows near the visible part exist. Every row's hover, tap, menu and drag regions are hit-tested on
     // each pointer move, and with all 194 rows of the real vault built that cost about 3 ms per move
     private var tree: some View {
-        return LazyVStack(alignment: .leading, spacing: 1) {
+        return LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
             ForEach(shownRows) { row in
                 SidebarRowView(
                     row: row,
@@ -634,7 +639,7 @@ struct SidebarHeader: View {
         }
         .padding(.leading, 8)
         .padding(.trailing, 8)
-        .padding(.top, 2)
+        .padding(.top, 2 + SidebarMetrics.toolbarGap)
         .padding(.bottom, 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("sidebar.header")
@@ -806,6 +811,8 @@ private struct SidebarSectionTitle: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
+            // on the iPhone the title keeps the height of its text
+            .frame(minHeight: PlatformMetrics.isTouch ? nil : SidebarMetrics.sectionHeaderHeight)
     }
 }
 
@@ -912,7 +919,7 @@ private struct SidebarDestinationButton: View {
     #else
     private static let iconSize: CGFloat = 14
     private static let countSize: CGFloat = 11
-    private static let height: CGFloat = 32
+    private static let height: CGFloat = 34
     #endif
 }
 
