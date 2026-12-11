@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import tables from '../../../../spec/cases/inline-tables.json';
 import type { FileMeta } from '../../core/model';
+import { MAX_FILE_BYTES } from '../../host/attachments';
 import { getHost, setHost, type Result } from '../../host/EditorHost';
 import { applyMirror } from '../../host/mirror';
 import { getPreferences } from '../../host/preferences';
@@ -369,6 +370,138 @@ describe('editor interactions', () => {
     expect(editor.getJSON().content?.filter((node) => node.type === 'image').map((node) => [node.attrs?.src, node.attrs?.alt]))
       .toEqual([[null, 'First'], [null, 'Second']]);
     expect(mediaNodes([{ id: 'x', type: 'image/foo', size: 3, name: 'bird.one.png', createdAt: 0 }])[0]?.attrs?.alt).toBe('bird.one');
+  });
+
+  describe('files dropped on the page', () => {
+    const stored = (file: File): FileMeta => ({ id: `attachments/${file.name}`, name: file.name, type: file.type, size: file.size, createdAt: 0 });
+    type Store = (files: File[]) => Promise<Result<FileMeta[]>>;
+    const hostStoring = (store = vi.fn<Store>(async (files) => ({ ok: true, value: files.map(stored) }))) => {
+      setHost(Object.assign(Object.create(baseHost), { storeFiles: store, currentPageId: () => null, fileUrl: () => null }));
+      return store;
+    };
+    const dropOn = (target: Element, files: File[], type = 'dragover') => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { types: files.length ? ['Files'] : ['text/plain'], files, getData: () => '' } });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const kinds = (editor: Editor) => editor.getJSON().content?.map((node) => node.type);
+    const pdf = new File(['%PDF'], 'report.pdf', { type: 'application/pdf' });
+    const zip = new File(['PK'], 'archive.zip', { type: 'application/zip' });
+
+    it('attaches every dropped file, whatever its type, where the text was dropped on', async () => {
+      const store = hostStoring();
+      const editor = mount([Image, FileAttachment, FileDrop], '<p>before</p><p>after</p>');
+      vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({ pos: 8, inside: 0 });
+      expect(dropOn(editor.view.dom, [pdf, zip], 'drop').defaultPrevented).toBe(true);
+      await vi.waitFor(() => expect(kinds(editor)).toEqual(['paragraph', 'fileAttachment', 'fileAttachment', 'paragraph']));
+      expect(store).toHaveBeenCalledOnce();
+      expect(store.mock.calls[0]?.[0].map((file) => file.name)).toEqual(['report.pdf', 'archive.zip']);
+      expect(editor.getJSON().content?.filter((node) => node.type === 'fileAttachment').map((node) => node.attrs))
+        .toMatchObject([{ fileId: 'attachments/report.pdf', name: 'report.pdf' }, { fileId: 'attachments/archive.zip', name: 'archive.zip' }]);
+    });
+
+    it('puts an image in an image block and a file that is not one in an attachment block', async () => {
+      hostStoring();
+      const editor = mount([Image, FileAttachment, FileDrop], '<p>text</p>');
+      vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({ pos: 1, inside: 0 });
+      dropOn(editor.view.dom, [new File(['x'], 'photo.png', { type: 'image/png' }), pdf], 'drop');
+      await vi.waitFor(() => expect(kinds(editor)).toContain('fileAttachment'));
+      expect(kinds(editor)).toEqual(['image', 'fileAttachment', 'paragraph']);
+    });
+
+    it('attaches at the end of the page when the drop point is not in the text', async () => {
+      hostStoring();
+      const editor = mount([Image, FileAttachment, FileDrop], '<p>one</p><p>two</p>');
+      vi.spyOn(editor.view, 'posAtCoords').mockReturnValue(null);
+      expect(dropOn(editor.view.dom, [pdf], 'drop').defaultPrevented).toBe(true);
+      await vi.waitFor(() => expect(kinds(editor)).toEqual(['paragraph', 'paragraph', 'fileAttachment']));
+    });
+
+    it('attaches a file dropped beside the editor, on the page around it, after the last block', async () => {
+      hostStoring();
+      const editor = mount([Image, FileAttachment, FileDrop], '<p>one</p>');
+      const margin = document.createElement('div');
+      document.body.append(margin);
+      expect(dropOn(margin, [zip], 'dragover').defaultPrevented).toBe(true);
+      expect(dropOn(margin, [zip], 'drop').defaultPrevented).toBe(true);
+      await vi.waitFor(() => expect(kinds(editor)).toEqual(['paragraph', 'fileAttachment']));
+      expect(dropOn(margin, [], 'drop').defaultPrevented).toBe(false);
+      expect(dropOn(margin, [], 'dragover').defaultPrevented).toBe(false);
+    });
+
+    it('attaches a file dropped on a control inside a block, which the text does not take, where it fell', async () => {
+      hostStoring();
+      const editor = mount([Image, FileAttachment, FileDrop], { type: 'doc', content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'one' }] },
+        { type: 'fileAttachment', attrs: { fileId: null, name: 'old.txt', size: 3 } },
+      ] });
+      const control = editor.view.dom.querySelector('.file-save')!;
+      vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({ pos: 5, inside: 0 });
+      expect(dropOn(control, [pdf], 'drop').defaultPrevented).toBe(true);
+      await vi.waitFor(() => expect(kinds(editor)).toEqual(['paragraph', 'fileAttachment', 'fileAttachment']));
+    });
+
+    it('leaves a drop on another editable text to that text', async () => {
+      const store = hostStoring();
+      mount([Image, FileAttachment, FileDrop], '<p>one</p>');
+      const field = document.createElement('div');
+      field.setAttribute('contenteditable', 'true');
+      document.body.append(field);
+      expect(dropOn(field, [pdf], 'drop').defaultPrevented).toBe(false);
+      await nextTurn(0);
+      expect(store).not.toHaveBeenCalled();
+    });
+
+    it('leaves a drop on the page alone while the page cannot be edited', async () => {
+      const store = hostStoring();
+      const editor = mount([Image, FileAttachment, FileDrop], '<p>one</p>');
+      editor.setEditable(false);
+      const margin = document.createElement('div');
+      document.body.append(margin);
+      expect(dropOn(margin, [pdf], 'drop').defaultPrevented).toBe(false);
+      expect(dropOn(editor.view.dom, [pdf], 'drop').defaultPrevented).toBe(false);
+      await nextTurn(0);
+      expect(store).not.toHaveBeenCalled();
+    });
+
+    it('stops listening to the page when the editor is destroyed', async () => {
+      const store = hostStoring();
+      const editor = mount([Image, FileAttachment, FileDrop], '<p>one</p>');
+      editor.destroy();
+      expect(dropOn(document.body, [pdf], 'drop').defaultPrevented).toBe(false);
+      await nextTurn(0);
+      expect(store).not.toHaveBeenCalled();
+    });
+
+    it('keeps the place of the drop while the files are stored and the text changes before it', async () => {
+      let finish!: (result: Result<FileMeta[]>) => void;
+      const store = vi.fn<Store>(() => new Promise((resolve) => { finish = resolve; }));
+      hostStoring(store);
+      const editor = mount([Image, FileAttachment, FileDrop], '<p>abc</p>');
+      vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({ pos: 4, inside: 0 });
+      dropOn(editor.view.dom, [pdf], 'drop');
+      editor.commands.insertContentAt(1, 'zz');
+      finish({ ok: true, value: [stored(pdf)] });
+      await vi.waitFor(() => expect(kinds(editor)).toContain('fileAttachment'));
+      expect(editor.getJSON().content).toMatchObject([
+        { type: 'paragraph', content: [{ text: 'zzabc' }] }, { type: 'fileAttachment' },
+      ]);
+    });
+
+    it('tells the person about a file over the size limit and attaches the others', async () => {
+      const toast = vi.fn();
+      const store = hostStoring();
+      setHost(Object.assign(Object.create(getHost()), { toast }));
+      const editor = mount([Image, FileAttachment, FileDrop], '<p>one</p>');
+      const huge = new File(['x'], 'movie.mov', { type: 'video/quicktime' });
+      Object.defineProperty(huge, 'size', { value: MAX_FILE_BYTES + 1 });
+      dropOn(editor.view.dom, [huge, pdf], 'drop');
+      await vi.waitFor(() => expect(kinds(editor)).toContain('fileAttachment'));
+      expect(toast).toHaveBeenCalledWith('Files larger than 100 MB were not added.', { tone: 'error' });
+      expect(store.mock.calls[0]?.[0].map((file) => file.name)).toEqual(['report.pdf']);
+      expect(editor.getJSON().content?.filter((node) => node.type === 'fileAttachment')).toHaveLength(1);
+    });
   });
 
   it('does not adopt a past upload into a replacement document with the same source', async () => {

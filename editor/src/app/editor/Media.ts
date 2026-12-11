@@ -373,13 +373,21 @@ export function mediaNodes(files: FileMeta[]): JSONContent[] {
     : { type: 'fileAttachment', attrs: { fileId: id, name, size } });
 }
 
+// stores `files` and inserts what the vault made of them: at `at` (a document position, moved along with the edits made
+// while the files are being stored), or at the selection without one
 export async function insertFiles(editor: Editor, files: File[], at?: number): Promise<void> {
   if (editor.isDestroyed || !editor.isEditable || !files.length) return;
-  const stored = await storeFiles(files);
+  let target = at;
+  const follow = ({ transaction }: { transaction: Transaction }) => {
+    if (target !== undefined && transaction.docChanged) target = transaction.mapping.map(target);
+  };
+  editor.on('transaction', follow);
+  let stored: FileMeta[];
+  try { stored = await storeFiles(files); } finally { editor.off('transaction', follow); }
   if (!stored.length || editor.isDestroyed || !editor.isEditable) return;
   const nodes = mediaNodes(stored);
-  if (at === undefined) editor.commands.insertContent(nodes);
-  else if (at <= editor.state.doc.content.size) editor.commands.insertContentAt(at, nodes);
+  if (target === undefined) editor.commands.insertContent(nodes);
+  else editor.commands.insertContentAt(Math.min(target, editor.state.doc.content.size), nodes);
 }
 
 function clipboardFile(source: string): Promise<File | null> | File | null {
@@ -485,20 +493,53 @@ function copyBlocks(view: EditorView, event: ClipboardEvent, cut: boolean): bool
   return true;
 }
 
+const carriesFiles = (event: DragEvent) => !!event.dataTransfer && Array.from(event.dataTransfer.types).includes('Files');
+
+// A file dropped on the page attaches to it. The text takes the file where it was dropped. A drop the text does not take,
+// in the margins, below the last block, on the title or on a view inside the page, attaches it where it fell if that is in
+// the text, and otherwise after the last block. Without a handler on the page the web view would open the dropped file.
 export const FileDrop = Extension.create({
   name: 'fileDrop',
   addProseMirrorPlugins() {
     const acceptFiles = (files: FileList, at?: number) => void insertFiles(this.editor, Array.from(files), at);
-    return [new Plugin({ props: {
+    return [new Plugin({ view: (view) => {
+      const page = view.dom.ownerDocument;
+      // a file drag no handler has taken yet, on the page or on a view in it, but not on another editable text
+      const untaken = (event: DragEvent) => {
+        const target = event.target;
+        if (!(target instanceof Element) || event.defaultPrevented || !view.editable || !carriesFiles(event)) return false;
+        const editable = target.closest('[contenteditable="true"]');
+        return (!editable || editable === view.dom) && !target.closest('input[type="file"]');
+      };
+      const accept = (event: DragEvent) => {
+        if (!untaken(event)) return;
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+      };
+      const drop = (event: DragEvent) => {
+        if (!untaken(event) || !event.dataTransfer?.files.length) return;
+        event.preventDefault();
+        const inText = event.target instanceof Element && view.dom.contains(event.target);
+        const hit = inText ? view.posAtCoords({ left: event.clientX, top: event.clientY }) : null;
+        acceptFiles(event.dataTransfer.files, hit?.pos ?? view.state.doc.content.size);
+      };
+      page.addEventListener('dragenter', accept);
+      page.addEventListener('dragover', accept);
+      page.addEventListener('drop', drop);
+      return { destroy() {
+        page.removeEventListener('dragenter', accept);
+        page.removeEventListener('dragover', accept);
+        page.removeEventListener('drop', drop);
+      } };
+    }, props: {
       handleDOMEvents: {
         copy: (view, event) => copyBlocks(view, event, false),
         cut: (view, event) => copyBlocks(view, event, true),
         drop(view, event) {
           if (!view.editable || !event.dataTransfer?.files?.length) return false;
           const target = view.posAtCoords({ left: event.clientX, top: event.clientY });
-          if (!target) return false;
           event.preventDefault();
-          acceptFiles(event.dataTransfer.files, target.pos);
+          acceptFiles(event.dataTransfer.files, target?.pos ?? view.state.doc.content.size);
           return true;
         },
       },
