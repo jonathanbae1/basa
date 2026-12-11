@@ -13,9 +13,9 @@ enum FileSort: String, CaseIterable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .name: "Name"
-        case .date: "Date"
-        case .size: "Size"
+        case .name: String(localized: "Name")
+        case .date: String(localized: "Date")
+        case .size: String(localized: "Size")
         }
     }
 }
@@ -155,10 +155,10 @@ struct FilesView: View {
     var body: some View {
         let shown = model.visible
         ScreenPage(
-            title: "Files", systemImage: Route.files.systemImage, count: model.isLoaded ? model.files.count : nil,
+            title: String(localized: "Files"), systemImage: Route.files.systemImage, count: model.isLoaded ? model.files.count : nil,
             identifier: "files", isLoaded: model.isLoaded || model.readError != nil
         ) {
-            ScreenIconButton(title: "Add Files…", systemImage: "plus", identifier: "files.add") { choosing = true }
+            ScreenIconButton(title: String(localized: "Add Files…"), systemImage: "plus", identifier: "files.add") { choosing = true }
                 .disabled(model.isAdding)
         } content: {
             if !model.files.isEmpty { controls }
@@ -171,7 +171,7 @@ struct FilesView: View {
                 if model.files.isEmpty {
                     emptyState
                 } else if shown.isEmpty {
-                    CollectionEmptyState(systemImage: "magnifyingglass", message: "No file matches this name.")
+                    CollectionEmptyState(systemImage: "magnifyingglass", message: String(localized: "No file matches this name."))
                 } else {
                     list(shown)
                 }
@@ -329,7 +329,7 @@ private struct FileRow: View {
                 .foregroundStyle(.secondary)
             ForEach(file.linkedFrom.prefix(Self.pagesShown)) { page in
                 Button { openPage(page.id) } label: {
-                    Text(page.title.isEmpty ? "Untitled" : page.title).lineLimit(1).touchTarget()
+                    Text(page.title.isEmpty ? String(localized: "Untitled") : page.title).lineLimit(1).touchTarget()
                 }
                 .linkButtonStyle()
                 .font(.caption)
@@ -338,7 +338,7 @@ private struct FileRow: View {
             if file.linkedFrom.count > Self.pagesShown {
                 Menu("+\(file.linkedFrom.count - Self.pagesShown) more") {
                     ForEach(file.linkedFrom.dropFirst(Self.pagesShown)) { page in
-                        Button(page.title.isEmpty ? "Untitled" : page.title) { openPage(page.id) }
+                        Button(page.title.isEmpty ? String(localized: "Untitled") : page.title) { openPage(page.id) }
                     }
                 }
                 .menuStyle(.button)
@@ -361,7 +361,7 @@ private struct FileRow: View {
         if !file.linkedFrom.isEmpty {
             Divider()
             ForEach(file.linkedFrom) { page in
-                Button("Open \(page.title.isEmpty ? "Untitled" : page.title)") { openPage(page.id) }
+                Button("Open \(page.title.isEmpty ? String(localized: "Untitled") : page.title)") { openPage(page.id) }
             }
         }
     }

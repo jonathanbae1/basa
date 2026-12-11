@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ file": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 파일"
+          }
+        }
+      }
+    },
     "%@ is a dark theme and sets this.": {
       "localizations": {
         "ko": {
@@ -127,6 +137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@"
           }
         }
       }
@@ -667,6 +687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "추가"
+          }
+        }
+      }
+    },
+    "Add Files…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 추가…"
           }
         }
       }
@@ -1304,6 +1334,16 @@
         }
       }
     },
+    "Clear filter": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필터 지우기"
+          }
+        }
+      }
+    },
     "Clear search": {
       "localizations": {
         "ko": {
@@ -1767,6 +1807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "보기가 포함된 데이터베이스"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날짜"
           }
         }
       }
@@ -2285,12 +2335,32 @@
         }
       }
     },
+    "Files you attach to a page, or add here, are kept in the vault's attachments folder.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지에 첨부하거나 여기에서 추가한 파일은 보관함의 첨부 파일 폴더에 보관됩니다."
+          }
+        }
+      }
+    },
     "Filter": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "필터"
+          }
+        }
+      }
+    },
+    "Filter by name": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름으로 필터링"
           }
         }
       }
@@ -3058,6 +3128,16 @@
         }
       }
     },
+    "Linked from": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결된 페이지"
+          }
+        }
+      }
+    },
     "Links": {
       "localizations": {
         "ko": {
@@ -3311,6 +3391,16 @@
         }
       }
     },
+    "Name": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름"
+          }
+        }
+      }
+    },
     "Name the new vault with a folder name: not empty, and without a slash or a colon.": {
       "localizations": {
         "ko": {
@@ -3520,6 +3610,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "날짜 없음"
+          }
+        }
+      }
+    },
+    "No file matches this name.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 이름과 일치하는 파일이 없습니다."
+          }
+        }
+      }
+    },
+    "No files yet": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 파일이 없습니다"
           }
         }
       }
@@ -3847,6 +3957,16 @@
         }
       }
     },
+    "Open %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 열기"
+          }
+        }
+      }
+    },
     "Open %lld": {
       "localizations": {
         "ko": {
@@ -4063,6 +4183,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "데일리 노트 열기"
+          }
+        }
+      }
+    },
+    "Order the files by name, by date (newest first) or by size (largest first)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 이름순, 날짜순(최신 파일 먼저) 또는 크기순(큰 파일 먼저)으로 정렬합니다"
           }
         }
       }
@@ -4290,12 +4420,32 @@
     "Prepare (fresh page)": {
       "shouldTranslate": false
     },
+    "Preview": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리 보기"
+          }
+        }
+      }
+    },
     "Preview, read-only": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "미리보기, 읽기 전용"
+          }
+        }
+      }
+    },
+    "Previews the file": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 미리 봅니다"
           }
         }
       }
@@ -4639,6 +4789,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "다시 시도"
+          }
+        }
+      }
+    },
+    "Reveal %@ in Finder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 %@ 보기"
           }
         }
       }
@@ -5196,6 +5356,16 @@
         }
       }
     },
+    "Size": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크기"
+          }
+        }
+      }
+    },
     "Snapshot": {
       "localizations": {
         "ko": {
@@ -5222,6 +5392,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "페이지 정렬"
+          }
+        }
+      }
+    },
+    "Sort by": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정렬 기준"
           }
         }
       }
