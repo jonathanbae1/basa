@@ -12,6 +12,8 @@ mod events;
 mod files;
 mod hub_sync;
 mod lists;
+#[cfg(target_vendor = "apple")]
+mod notion_import;
 mod repeat;
 mod trash;
 mod tree_ops;
@@ -22,6 +24,8 @@ pub use hub_sync::{
     FfiHubConfig, FfiSyncConflict, FfiSyncCounts, FfiSyncDeferred, FfiSyncExcluded, FfiSyncHold,
     FfiSyncRejected, FfiSyncReport,
 };
+#[cfg(target_vendor = "apple")]
+pub use notion_import::import_notion_vault;
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};

@@ -6,21 +6,20 @@
 
 use super::args::{Globals, Input, tool_arguments};
 use super::vault_of;
-use crate::door::args::{is_page_id, now_ms, random_id, valid_writer, validate_args};
+use crate::door::args::{now_ms, valid_writer, validate_args};
 use crate::door::replies::Failure;
 use crate::door::table::{Kind, Signature, arg};
 use basa_core::importer::notion_capture::{entries_from_capture, read_pages};
 use basa_core::importer::notion_meta::NotionMeta;
-use basa_core::importer::plan::{Entry, ImportPlan, plan_import_with_meta};
-use basa_core::model::{PageKind, WorkspaceState};
+use basa_core::importer::plan::{Entry, ImportPlan};
+use basa_core::model::PageKind;
 use basa_core::ops::RejectCode;
 use basa_core::report::Report;
 use basa_vault::import_apply::{
-    Export, ExportError, apply_plan, entries_from_dir, entries_from_zip,
+    Export, ExportError, apply_plan, plan_notion_import, read_notion_export,
 };
 use basa_vault::session::VaultError;
 use serde_json::{Map, Value, json};
-use std::cell::Cell;
 use std::path::Path;
 
 const SPEC: Signature = Signature {
@@ -76,7 +75,8 @@ pub fn run(words: &[String], globals: &Globals, input: &dyn Input) -> Result<Val
         findings.extend(export.skipped.iter().map(finding));
         export.entries
     };
-    let plan = make_plan(&entries, meta.as_ref())?;
+    let plan = plan_notion_import(&entries, now_ms(), meta.as_ref())
+        .map_err(|_| Failure::internal("cannot read random bytes to make page ids"))?;
     findings.extend(plan.reports.iter().map(finding));
     if !dry_run {
         let applied = apply(Path::new(&target), &plan)?;
@@ -216,63 +216,14 @@ fn not_an_export(message: String) -> Failure {
     Failure::invalid("not_an_export", message)
 }
 
-/// The files of the export: a `.zip` archive as Notion delivers it, or the folder it unpacks to.
 fn read_export(source: &Path) -> Result<Export, Failure> {
-    let export = if source.is_dir() {
-        entries_from_dir(source)
-    } else if source.is_file()
-        && source
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("zip"))
-    {
-        let bytes = std::fs::read(source).map_err(|e| io_failure(source, &e))?;
-        entries_from_zip(&bytes)
-    } else {
-        return Err(not_an_export(format!(
-            "{} is neither a .zip file nor a folder",
-            source.display()
-        )));
-    }
-    .map_err(|e| match e {
+    read_notion_export(source).map_err(|e| match e {
         ExportError::Io { path, source } => io_failure(&path, &source),
+        ExportError::NotAnExport | ExportError::NoPageFiles => {
+            not_an_export(format!("{} {e}", source.display()))
+        }
         other => not_an_export(format!("{}: {other}", source.display())),
-    })?;
-    let is_page_file = |e: &Entry| {
-        let path = e.path.to_ascii_lowercase();
-        path.ends_with(".md") || path.ends_with(".csv")
-    };
-    if !export.entries.iter().any(is_page_file) {
-        return Err(not_an_export(format!(
-            "{} holds no .md or .csv file",
-            source.display()
-        )));
-    }
-    Ok(export)
-}
-
-fn make_plan(entries: &[Entry], meta: Option<&NotionMeta>) -> Result<ImportPlan, Failure> {
-    let random_failed = Cell::new(false);
-    let mut new_id = || {
-        random_id(16).unwrap_or_else(|_| {
-            random_failed.set(true);
-            "x".to_string()
-        })
-    };
-    let plan = plan_import_with_meta(
-        &WorkspaceState::default(),
-        entries,
-        None,
-        &mut new_id,
-        now_ms(),
-        meta,
-    );
-    if random_failed.get() {
-        return Err(Failure::internal(
-            "cannot read random bytes to make page ids",
-        ));
-    }
-    debug_assert!(plan.pages.iter().all(|p| is_page_id(&p.id)));
-    Ok(plan)
+    })
 }
 
 /// Pages, databases and database rows planned (a row is a child of a database).

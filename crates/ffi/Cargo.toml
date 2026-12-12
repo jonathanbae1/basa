@@ -28,6 +28,10 @@ basa-sync.workspace = true
 serde_json.workspace = true
 uniffi = "0.33"
 
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc = "0.2"
+tempfile = "3"
+
 [dev-dependencies]
 sha2.workspace = true
 # the test-only fault hook of `basa_vault::batch`, to leave a batch half applied as a killed process does

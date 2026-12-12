@@ -268,8 +268,10 @@ dependencies = [
  "basa-core",
  "basa-sync",
  "basa-vault",
+ "libc",
  "serde_json",
  "sha2",
+ "tempfile",
  "uniffi",
 ]
 
