@@ -284,7 +284,16 @@ export function PageEditor(props: Props): JSX.Element {
           ...links,
           onBlockMenu: openBlock,
           onTableMenu: request => setControl({ kind: 'table', request }),
-          resolvePage: links.resolveTarget,
+          resolvePage(target) {
+            // A qualified link must not fall back to a namesake in a different folder.
+            if (!target.includes('/')) return links.resolveTarget(target);
+            const path = target.replace(/\.md$/i, '');
+            const pages = getState().pages;
+            for (const id in pages) {
+              if (pages[id]!.trashedAt == null && pathOf(id)?.replace(/\.md$/i, '') === path) return id;
+            }
+            return null;
+          },
           createChild: kind => createLinkedPage({ parentId: pageId, kind }),
           openTag,
           openDate: openToday,

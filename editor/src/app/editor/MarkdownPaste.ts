@@ -1,7 +1,7 @@
 import { Extension } from '@tiptap/core';
 import { Fragment, Slice, type Node as PmNode } from '@tiptap/pm/model';
 import { Plugin } from '@tiptap/pm/state';
-import { markdownToDoc } from '../../core/markdown/parse';
+import { markdownToDoc, parseWikiLink } from '../../core/markdown/parse';
 import type { PageId } from '../../core/model';
 import { toast } from '../../host/ui';
 
@@ -59,15 +59,17 @@ export const MarkdownPaste = Extension.create<{ resolvePage: (title: string) => 
           const clipboard = event.clipboardData;
           if (!clipboard || clipboard.getData('text/html')) return false;
           const text = clipboard.getData('text/plain');
-          const copiedPage = /^\[\[([^\[\]\r\n]+)\]\]$/.exec(text);
-          const { $from } = view.state.selection;
-          if (copiedPage && !$from.parent.type.spec.code && !$from.marks().some((mark) => mark.type.spec.code)) {
-            const id = resolvePage(copiedPage[1]!);
+          const copiedPage = /^\[\[([^\[\]\r\n]{1,400})\]\]$/.exec(text);
+          if (copiedPage) {
+            const { $from } = view.state.selection;
+            if ($from.parent.type.spec.code || (view.state.storedMarks ?? $from.marks()).some(mark => mark.type.spec.code)) return false;
+            const { target, alias, anchor } = parseWikiLink(copiedPage[1]!, false);
+            const id = target && resolvePage(target);
             const pageLink = view.state.schema.nodes.pageLink;
-            if (id && pageLink) {
-              view.dispatch(view.state.tr.replaceSelectionWith(pageLink.create({ id, label: copiedPage[1] })).scrollIntoView());
-              return true;
-            }
+            if (!id || !pageLink) return false;
+            const chip = pageLink.create({ id, label: alias ?? target, alias, anchor });
+            view.dispatch(view.state.tr.replaceSelectionWith(chip).scrollIntoView());
+            return true;
           }
           if (!looksLikeMarkdown(text)) return false;
           try {

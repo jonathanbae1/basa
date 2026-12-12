@@ -272,7 +272,12 @@ describe('editor interactions', () => {
       { type: 'pageLink', attrs: { id: 'garden', label: 'Garden' } },
       { type: 'text', text: 'after' },
     ]);
-    for (const text of ['[[Missing]]', 'ordinary text', 'https://example.test']) {
+    editor.commands.clearContent();
+    paste(editor, '[[Garden#Beds|Flowers]]');
+    expect(editor.getJSON().content?.[0]?.content).toMatchObject([
+      { type: 'pageLink', attrs: { id: 'garden', anchor: 'Beds', alias: 'Flowers', label: 'Flowers' } },
+    ]);
+    for (const text of ['[[Missing]]', '[[Missing#Beds|**Flowers**]]', 'ordinary text', 'https://example.test']) {
       editor.commands.clearContent();
       paste(editor, text);
       expect(editor.getText()).toBe(text);
