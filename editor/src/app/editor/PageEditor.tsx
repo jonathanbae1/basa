@@ -2,7 +2,7 @@ import { Editor, Extension } from '@tiptap/core';
 import type { Slice } from '@tiptap/pm/model';
 import { AllSelection, NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { EditorContent } from '@tiptap/react';
-import { CalendarDays, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Eye, Link, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { JSX } from 'react';
 import { createPortal } from 'react-dom';
@@ -31,7 +31,7 @@ import { findMatches } from './Blocks';
 import { BlockMenu, FormattingMenu, LinkMenu, TableGripMenu, openHref } from './EditorMenus';
 import { DuePicker } from './DuePicker';
 import { FindBar } from './FindBar';
-import type { PageLinkOptions } from './PageLink';
+import { viewOfAnchor, type PageLinkOptions } from './PageLink';
 import type { TableMenuRequest } from './TableControls';
 import { focusedEditor, registerCommit, setFocusedEditor } from './commits';
 import { createExtensions } from './extensions';
@@ -54,6 +54,7 @@ type Control =
   | { kind: 'table'; request: TableMenuRequest }
   | { kind: 'date' | 'time'; date: Date; anchor: HTMLElement }
   | { kind: 'due'; pos: number; anchor: DOMRect }
+  | { kind: 'linkMenu'; pageId: PageId; destination: string | null; anchor: HTMLAnchorElement; point: DOMRect }
   | { kind: 'peek'; pageId: PageId; destination: string | null; anchor: HTMLAnchorElement };
 
 type DatabaseMount = { key: number; target: HTMLElement; id: PageId; view: string | null };
@@ -97,6 +98,17 @@ function pageLinks(pageId: PageId): PageLinkOptions {
   };
 }
 
+function copyPageLink(id: PageId, anchor: string | null) {
+  const target = pathOf(id)?.replace(/\.md$/i, '') ?? titleOf(id);
+  const text = docToMarkdown({ type: 'doc', content: [
+    { type: 'paragraph', content: [{ type: 'pageLink', attrs: { id, anchor } }] },
+  ] }, { titleOf: () => target }).trimEnd();
+  void getHost().copyText(text).then(copied => {
+    if (copied) toast(t('editor.linkCopied'));
+    else toast(t('editor.couldNotCopy'), { tone: 'error' });
+  });
+}
+
 function PagePeekBody({ pageId, destination }: { pageId: PageId; destination: string | null }) {
   const body = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<string | null>(() => t('editor.peekLoading'));
@@ -120,6 +132,7 @@ function PagePeekBody({ pageId, destination }: { pageId: PageId; destination: st
         return;
       }
       for (const link of fragment.querySelectorAll('a[href]')) link.removeAttribute('href');
+      for (const table of fragment.querySelectorAll('.table')) table.setAttribute('tabindex', '0');
       target.replaceChildren(fragment);
       setMessage(null);
     });
@@ -127,7 +140,7 @@ function PagePeekBody({ pageId, destination }: { pageId: PageId; destination: st
   }, [pageId, destination]);
 
   return (
-    <div className="page-peek-body" tabIndex={0}>
+    <div className="page-peek-body" tabIndex={0} data-autofocus>
       <div ref={body} />
       {message && <p className="muted" role="status">{message}</p>}
     </div>
@@ -321,6 +334,7 @@ export function PageEditor(props: Props): JSX.Element {
         ...createExtensions({
           ...links,
           onBlockMenu: openBlock,
+          linkMenu: (id, destination, anchor, point) => setControl({ kind: 'linkMenu', pageId: id, destination, anchor, point }),
           peek: (id, destination, anchor) => setControl((active) => active?.kind === 'peek' && active.anchor === anchor
             ? null : { kind: 'peek', pageId: id, destination, anchor }),
           onTableMenu: request => setControl({ kind: 'table', request }),
@@ -397,8 +411,13 @@ export function PageEditor(props: Props): JSX.Element {
   }, [body, anchor]);
 
   const shell = body?.view.dom.closest('.view');
-  const peek = control?.kind === 'peek' ? control : null;
-  const peekTitle = peek ? titleOf(peek.pageId) ?? peek.anchor.textContent ?? '' : '';
+  const link = control?.kind === 'linkMenu' || control?.kind === 'peek' ? control : null;
+  const linkTitle = link && titleOf(link.pageId);
+  const destination = link && viewOfAnchor(link.destination) === null ? link.destination : null;
+  const follow = () => {
+    close();
+    if (link) openPage(link.pageId, null, destination);
+  };
   return (
     <div className="editor-host">
       {!body && <div className="editor-loading" aria-hidden="true">{[1, 0.92, 0.97, 0.6].map((share) => <div key={share} className="loading-bar" style={{ width: `${share * 100}%` }} />)}</div>}
@@ -413,14 +432,25 @@ export function PageEditor(props: Props): JSX.Element {
       {control?.kind === 'date' && <Menu anchor={control.anchor} label={t('reminders.dateMenu')} onClose={closeMention}
         entries={dateMenuEntries(pageId, control.date, () => setControl({ ...control, kind: 'time' }))} />}
       {control?.kind === 'time' && <ReminderTime pageId={pageId} date={control.date} anchor={control.anchor} close={closeMention} />}
-      {peek && (
-        <Popover anchor={peek.anchor} placement="right-start" label={t('editor.peekTitle', { title: peekTitle })}
+      {link?.kind === 'linkMenu' && linkTitle && (
+        <Menu anchor={link.point} label={linkTitle} onClose={close} entries={[
+          { label: t('editor.openLink'), icon: ArrowUpRight, onSelect: follow },
+          { label: t('editor.peek'), icon: Eye, onSelect: () => setControl({ kind: 'peek', pageId: link.pageId, destination, anchor: link.anchor }) },
+          { separator: true },
+          { label: t('editor.copyLink'), icon: Link, onSelect: () => copyPageLink(link.pageId, link.destination) },
+        ]} />
+      )}
+      {link?.kind === 'peek' && linkTitle && (
+        <Popover anchor={link.anchor} placement="right-start" label={t('editor.peekTitle', { title: linkTitle })}
           className="page-peek" onClose={close}>
           <div className="page-peek-head">
-            <h2>{peekTitle}</h2>
+            <h2 title={linkTitle}>{linkTitle}</h2>
+            <button type="button" className="button small" onClick={follow}>
+              {t('common.open')}<ArrowUpRight size={14} aria-hidden="true" />
+            </button>
             <button type="button" className="icon-button" aria-label={t('common.dismiss')} onClick={close}><X size={16} aria-hidden="true" /></button>
           </div>
-          <PagePeekBody key={JSON.stringify([peek.pageId, peek.destination])} pageId={peek.pageId} destination={peek.destination} />
+          <PagePeekBody key={JSON.stringify([link.pageId, destination])} pageId={link.pageId} destination={destination} />
         </Popover>
       )}
       {body && query && shell && createPortal(<FindBar editor={body} seed={query} onClose={() => setQuery(null)} />, shell)}

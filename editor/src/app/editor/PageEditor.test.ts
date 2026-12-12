@@ -130,7 +130,7 @@ it('peeks at a page link without navigating or changing the source, and still fo
 
   await act(async () => { link.focus(); press(link, ' '); });
   expect(dialog()?.textContent).toContain('The specimen is under glass.');
-  await act(async () => { dialog()!.querySelector('button')!.click(); });
+  await act(async () => { dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!.click(); });
   expect(dialog()).toBeNull();
   expect(document.activeElement).toBe(link);
   expect(editor.state.toJSON()).toEqual(before);
@@ -142,6 +142,43 @@ it('peeks at a page link without navigating or changing the source, and still fo
 
   await act(async () => { link.click(); });
   expect(page.posted.at(-1)).toMatchObject({ type: 'openPage', pageId: 'field', anchor: 'Field notes' });
+});
+
+it('offers only usable page actions on a chip, including in reading mode', async () => {
+  await preloadOverlays();
+  const page = await mountBody();
+  page.bridge.receive({ type: 'mirror', pages: [
+    { id: 'p', path: 'Shared.md', title: 'Shared', icon: null, parent: null },
+    { id: 'field', path: 'Work/Field.md', title: 'Field', icon: null, parent: null },
+  ] });
+  page.load('p', 13, 'r1', { type: 'doc', content: [
+    { type: 'paragraph', content: [{ type: 'pageLink', attrs: { id: 'field', alias: 'Notes', anchor: 'Beds' } }] },
+  ] });
+  await page.render({ editable: false });
+  const chip = page.shell.querySelector<HTMLAnchorElement>('a.page-link')!;
+  const menu = async () => {
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+    await act(async () => { chip.querySelector('.page-link-icon')!.dispatchEvent(event); });
+    expect(event.defaultPrevented).toBe(true);
+    const items = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    expect(items.map(item => item.textContent)).toEqual(['Open link', 'Preview page', 'Copy link']);
+    return items;
+  };
+  const choose = async (index: number) => {
+    const items = await menu();
+    await act(async () => { items[index]!.click(); });
+  };
+  await choose(2);
+  expect(await navigator.clipboard.readText()).toBe('[[Work/Field#Beds]]');
+  await choose(1);
+  expect(document.querySelector('.page-peek-body')?.textContent).toContain('The specimen is under glass.');
+  expect(page.posted.some(msg => msg.type === 'openPage')).toBe(false);
+  await act(async () => { document.querySelector<HTMLButtonElement>('.page-peek-head .button')!.click(); });
+  await choose(0);
+  expect(page.posted.filter(msg => msg.type === 'openPage')).toEqual(
+    Array(2).fill({ type: 'openPage', pageId: 'field', anchor: 'Beds', find: null }),
+  );
+  expect(page.writes()).toEqual([]);
 });
 
 it.each(['patch-first', 'write-first'] as const)('keeps both sides of an agent merge (%s) without filling again', async order => {

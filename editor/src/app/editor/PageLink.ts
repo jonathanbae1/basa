@@ -21,6 +21,7 @@ export interface PageLinkOptions {
   subscribe(listener: () => void): () => void;
   open(id: PageId, anchor: string | null): void;
   peek?(id: PageId, anchor: string | null, origin: HTMLAnchorElement): void;
+  linkMenu?(id: PageId, anchor: string | null, origin: HTMLAnchorElement, point: DOMRect): void;
   findPages(query: string): { id: PageId; title: string; path: string }[];
   createPage(title: string): PageId | null;
   resolveTarget(target: string): PageId | null;
@@ -184,11 +185,21 @@ export const PageLink = Node.create<PageLinkOptions>({
       a.addEventListener('mousedown', (event) => {
         if (event.button === 0 && event.altKey && options.peek) event.preventDefault();
       });
-      a.addEventListener('keydown', (event) => {
-        if (event.key !== ' ' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-            !effective || currentTitle === null || !options.peek) return;
+      a.addEventListener('contextmenu', (event) => {
+        // The href is an editor route, not a file the browser can open or download.
         event.preventDefault();
-        if (!event.repeat) options.peek(effective, destinationAnchor(), a);
+        if (!effective || currentTitle === null) return;
+        const point = event.clientX || event.clientY ? new DOMRect(event.clientX, event.clientY) : a.getBoundingClientRect();
+        options.linkMenu?.(effective, node.attrs.anchor, a, point);
+      });
+      a.addEventListener('keydown', (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+        if (event.key !== 'Enter' && !(event.key === ' ' && options.peek)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.repeat) return;
+        if (event.key === 'Enter') a.click();
+        else if (effective && currentTitle !== null) options.peek?.(effective, destinationAnchor(), a);
       });
       a.addEventListener('click', (event) => {
         event.preventDefault();
