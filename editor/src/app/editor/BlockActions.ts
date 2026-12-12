@@ -16,12 +16,12 @@ function address(doc: PMNode, pos: number, range: BlockRange | null): BlockRange
   return node?.isBlock ? { from: pos, to: pos + node.nodeSize } : null;
 }
 
-function eligibleParagraph(node: PMNode | null): node is PMNode {
-  return node?.type.name === 'paragraph' && node.textContent.trim() !== '';
+function eligibleTextblock(node: PMNode | null): node is PMNode {
+  return (node?.type.name === 'paragraph' || node?.type.name === 'heading') && node.textContent.trim() !== '';
 }
 
 export function linkable(editor: Editor, pos: number): boolean {
-  return eligibleParagraph(editor.state.doc.nodeAt(pos));
+  return eligibleTextblock(editor.state.doc.nodeAt(pos));
 }
 
 export function copyBlockLink(editor: Editor, pos: number, pageTitle: string): void {
@@ -31,7 +31,7 @@ export function copyBlockLink(editor: Editor, pos: number, pageTitle: string): v
     pos++;
     paragraph = paragraph.firstChild;
   }
-  if (!eligibleParagraph(paragraph)) return;
+  if (!eligibleTextblock(paragraph)) return;
   let id = paragraph.attrs.blockId as string | null;
   if (!id) {
     id = crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36);
