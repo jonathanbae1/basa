@@ -492,6 +492,7 @@ figure[data-align] > figcaption { display: block; }
   user-select: none;
   transition: opacity var(--dur-2) var(--ease);
 }
+.block-handle.is-list-item { left: -46px; }
 .block-handle.is-visible { opacity: 1; pointer-events: auto; }
 .block-handle:hover, .block-handle.is-visible:active { background: var(--hover); color: var(--text-2); }
 .block-handle:active { cursor: grabbing; }
