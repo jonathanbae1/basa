@@ -215,9 +215,13 @@ final class NavigationInputMonitor {
     /// The page the overlay is held on until it is ready.
     private var holding: (route: Route, tab: BrowserTab)?
     private var warmTask: Task<Void, Never>?
+    // Do not capture every page for a window that has never used a slide.
+    private var hasUsedSlide = false
     /// The route whose kept image was taken after the column last changed; a slide uses that image without waiting.
     private var freshKey: SwipeSnapshotCache<DetailSnapshot>.Key?
-    private var snapshots = SwipeSnapshotCache<DetailSnapshot>(capacity: 12)
+    // Each page preview keeps a window bitmap and a full-resolution WebKit snapshot.
+    // Budget for the current view and two recent destinations; older routes slide in by title.
+    private var snapshots = SwipeSnapshotCache<DetailSnapshot>(capacity: 3)
 
     init(state: AppState) {
         self.state = state
@@ -246,6 +250,7 @@ final class NavigationInputMonitor {
         cancelHold()
         warmTask?.cancel()
         warmTask = nil
+        hasUsedSlide = false
         freshKey = nil
         overlay?.reset()
         overlay = nil
@@ -389,6 +394,7 @@ final class NavigationInputMonitor {
     /// Gets the leaving page's image and shows the overlay with it. The image of a web view arrives a moment after the
     /// swipe starts, so the overlay appears at the progress the fingers have reached by then.
     private func prepareOverlay(for session: SwipeSession, overlay: SwipeOverlayView) {
+        hasUsedSlide = true
         let held = overlay.isShowing ? overlay.heldContent : nil
         session.resumeHold = overlay.isShowing ? holding : nil
         cancelHold()
@@ -483,6 +489,7 @@ final class NavigationInputMonitor {
             return
         }
         sliding = true
+        hasUsedSlide = true
         let held = overlay.isShowing ? overlay.heldContent : nil
         cancelHold()
         let tab = state.tabs.selected
@@ -639,6 +646,7 @@ final class NavigationInputMonitor {
     /// the image kept for the shown route is no longer fresh, and a new one is taken once the column has been quiet,
     /// so a Back or a Forward finds an image of the page at the moment it is pressed and does not wait to take one.
     private func contentChanged(afterRouteChange: Bool) {
+        guard hasUsedSlide else { return }
         freshKey = nil
         warmTask?.cancel()
         guard let window, let overlay = overlayView(in: window) else { return }
