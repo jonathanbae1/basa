@@ -35,19 +35,17 @@ function control(className: string, label: string, icon: string): HTMLButtonElem
   return button;
 }
 
+type TableButtons = readonly [
+  rowGrip: HTMLButtonElement, columnGrip: HTMLButtonElement, addColumn: HTMLButtonElement, addRow: HTMLButtonElement,
+];
+
 function tablePlugin(onMenu: (request: TableMenuRequest) => void) {
   return new Plugin({
     key: new PluginKey('tableControls'),
     view(view) {
       const host = view.dom.parentElement;
-      const rowGrip = control('table-grip table-grip-row', t('editor.rowOptions'), GRIP_ROW);
-      const columnGrip = control('table-grip table-grip-column', t('editor.columnOptions'), GRIP_COLUMN);
-      const addColumn = control('table-add table-add-column', t('editor.addColumnAria'), PLUS);
-      const addRow = control('table-add table-add-row', t('editor.addRowAria'), PLUS);
-      const controls = [rowGrip, columnGrip, addColumn, addRow];
-      // appended beside the editor, never inside the table: its wrapper clips what is drawn in it, and
-      // ProseMirror would read the change as an edit of the page
-      for (const element of controls) host?.appendChild(element);
+      // Plugin views are recreated during page setup, even for documents without a table.
+      let controls: TableButtons | undefined;
 
       // the cell the controls stand for: the one under the pointer, or the caret's on a touch screen
       let active: HTMLElement | null = null;
@@ -63,6 +61,7 @@ function tablePlugin(onMenu: (request: TableMenuRequest) => void) {
         cancelHide();
         active = null;
         placed = null;
+        if (!controls) return;
         for (const element of controls) element.classList.remove('is-visible');
       };
 
@@ -96,6 +95,8 @@ function tablePlugin(onMenu: (request: TableMenuRequest) => void) {
           hide();
           return;
         }
+        controls ??= mountControls(host);
+        const [rowGrip, columnGrip, addColumn, addRow] = controls;
         const wrapper = table.closest<HTMLElement>('.tableWrapper') ?? table;
         // the top cell of the column, which for a merged table is the one spanning it
         const offset = TableMap.get(tableNode).map[at.column];
@@ -157,7 +158,7 @@ function tablePlugin(onMenu: (request: TableMenuRequest) => void) {
       const onMove = (event: MouseEvent) => {
         if (coarse() || !view.editable || !(event.target instanceof Element)) return;
         const target = event.target;
-        if (controls.some((element) => element.contains(target))) {
+        if (controls?.some((element) => element.contains(target))) {
           cancelHide();
           return;
         }
@@ -177,38 +178,38 @@ function tablePlugin(onMenu: (request: TableMenuRequest) => void) {
         scheduleHide();
       };
 
-      rowGrip.addEventListener('click', () => {
-        if (!placed) return;
-        onMenu({ axis: 'row', tablePos: placed.tablePos, index: placed.row, rect: rowGrip.getBoundingClientRect() });
-      });
-      columnGrip.addEventListener('click', () => {
-        if (!placed) return;
-        onMenu({
-          axis: 'column',
-          tablePos: placed.tablePos,
-          index: placed.column,
-          rect: columnGrip.getBoundingClientRect(),
-        });
-      });
-      // a strip adds one row or column at the end
-      const append = (axis: 'row' | 'column') => {
-        const shape = placed ? tableShape(view.state, placed.tablePos) : null;
-        if (!placed || !shape) return;
-        const tr =
-          axis === 'row'
+      function mountControls(parent: HTMLElement): TableButtons {
+        const rowGrip = control('table-grip table-grip-row', t('editor.rowOptions'), GRIP_ROW);
+        const columnGrip = control('table-grip table-grip-column', t('editor.columnOptions'), GRIP_COLUMN);
+        const addColumn = control('table-add table-add-column', t('editor.addColumnAria'), PLUS);
+        const addRow = control('table-add table-add-row', t('editor.addRowAria'), PLUS);
+        const buttons = [rowGrip, columnGrip, addColumn, addRow] as const;
+        // Keep the buttons outside both the clipping wrapper and ProseMirror's editable DOM.
+        parent.append(...buttons);
+        const menu = (axis: 'row' | 'column', grip: HTMLButtonElement) => {
+          if (placed) onMenu({ axis, tablePos: placed.tablePos, index: placed[axis], rect: grip.getBoundingClientRect() });
+        };
+        rowGrip.addEventListener('click', () => menu('row', rowGrip));
+        columnGrip.addEventListener('click', () => menu('column', columnGrip));
+        const append = (axis: 'row' | 'column') => {
+          const shape = placed ? tableShape(view.state, placed.tablePos) : null;
+          if (!placed || !shape) return;
+          const tr = axis === 'row'
             ? insertRow(view.state, placed.tablePos, shape.rows)
             : insertColumn(view.state, placed.tablePos, shape.columns);
-        if (tr) view.dispatch(tr);
-        view.focus();
-      };
-      addRow.addEventListener('click', () => append('row'));
-      addColumn.addEventListener('click', () => append('column'));
+          if (tr) view.dispatch(tr);
+          view.focus();
+        };
+        addRow.addEventListener('click', () => append('row'));
+        addColumn.addEventListener('click', () => append('column'));
+        // A wrapper's own scrolling does not bubble.
+        parent.addEventListener('scroll', place, true);
+        window.addEventListener('resize', place);
+        return buttons;
+      }
 
       host?.addEventListener('mousemove', onMove);
       host?.addEventListener('mouseleave', scheduleHide);
-      // a wrapper's own scrolling does not bubble
-      host?.addEventListener('scroll', place, true);
-      window.addEventListener('resize', place);
 
       return {
         update() {
@@ -219,6 +220,7 @@ function tablePlugin(onMenu: (request: TableMenuRequest) => void) {
           cancelHide();
           host?.removeEventListener('mousemove', onMove);
           host?.removeEventListener('mouseleave', scheduleHide);
+          if (!controls) return;
           host?.removeEventListener('scroll', place, true);
           window.removeEventListener('resize', place);
           for (const element of controls) element.remove();
