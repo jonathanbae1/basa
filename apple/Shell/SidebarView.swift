@@ -10,7 +10,8 @@ import SwiftUI
 // is the bottom row: Settings, a divider, Tags, Graph, Templates, Files and Trash as icons with tooltips, and the sync mark on
 // the right. Recents are not in the sidebar: Home's "Jump back in" and the palette list them.
 // It reads `SidebarModel`; a button moves `Navigation`, and the button of a route is highlighted while it is shown.
-// A page's row has the context menu `PageRowMenu` and renames inline; ⌘⌫ trashes the selected row.
+// A page's row uses `PageRowMenu` for right-click and, on the Mac, the ellipsis on hover. It renames inline;
+// ⌘⌫ trashes the selected row.
 //
 // The tree is not a `List(selection:)`: a list draws its selection with the strong system accent while it has the focus
 // and in grey after the focus moved to the editor, which showed as a flash of the wrong color when a page was clicked.
@@ -33,7 +34,8 @@ import SwiftUI
 // `sidebar.row.<pageID>` (label: the title; the selected row has the selected trait), `sidebar.rename.<pageID>` (the
 // title field of a row being renamed), `sidebar.toggle.<pageID>` (the icon of a row with children, a chevron while the
 // row is hovered, that expands or collapses it), `sidebar.add.<pageID>` (the button that creates a subpage, shown on
-// hover), `sidebar.settings`, `sidebar.tags`, `sidebar.graph`, `sidebar.templates`, `sidebar.files`, `sidebar.trash` (the footer's icons;
+// hover), `sidebar.actions.tree.<pageID>` and `sidebar.actions.favorites.<pageID>` (the Mac row menus, shown on hover),
+// `sidebar.settings`, `sidebar.tags`, `sidebar.graph`, `sidebar.templates`, `sidebar.files`, `sidebar.trash` (the footer's icons;
 // on the iPhone Tags, Files and Trash are the items of `sidebar.more`), `sidebar.sync` (the footer's sync mark,
 // absent while the vault does not sync; the value is `syncing`, `synced`, `waiting`, `held: <holder>` or `error:
 // <message>`), `sidebar.error`.
@@ -120,6 +122,9 @@ enum SidebarMetrics {
     static let toolbarGap: CGFloat = PlatformMetrics.isTouch ? 0 : 4
     /// The least height of the title row of a section (Favorites, Pages) and the side of the icons in it.
     static let sectionHeaderHeight: CGFloat = PlatformMetrics.isTouch ? PlatformMetrics.touchTarget : 26
+    static let rowInset: CGFloat = 6
+    static let rowContentGap: CGFloat = 6
+    static let rowActionSide: CGFloat = 18
 }
 
 struct SidebarView: View {
@@ -972,6 +977,33 @@ private struct SidebarRenameField: View {
     }
 }
 
+#if os(macOS)
+/// A second way to open `PageRowMenu` without navigating to its page.
+private struct SidebarRowActionsButton: View {
+    var menu: PageRowMenu
+    var isShown: Bool
+    var identifier: String
+
+    var body: some View {
+        Menu {
+            menu
+        } label: {
+            SidebarIcon(systemImage: "ellipsis", side: SidebarMetrics.rowActionSide)
+        }
+        .menuStyle(.button)
+        .hoverRowButton()
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .opacity(isShown ? 1 : 0)
+        .allowsHitTesting(isShown)
+        .accessibilityHidden(!isShown)
+        .help("Page actions")
+        .accessibilityLabel("Page Menu")
+        .accessibilityIdentifier(identifier)
+    }
+}
+#endif
+
 /// The row of a page in the Favorites: icon and title, with the page's context menu.
 private struct SidebarListRow: View {
     var node: PageNode
@@ -992,7 +1024,8 @@ private struct SidebarListRow: View {
 
     var body: some View {
         let renaming = actions.isRenaming(node.id, in: site)
-        HStack(spacing: 6) {
+        let menu = PageRowMenu(actions: actions, pageID: node.id, site: site, onNewSubpage: onNewSubpage)
+        HStack(spacing: SidebarMetrics.rowContentGap) {
             PageNodeIcon(node: node, width: SidebarRowView.iconWidth)
             if renaming {
                 SidebarRenameField(
@@ -1006,12 +1039,14 @@ private struct SidebarListRow: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, 6)
+        #if os(macOS)
+        .padding(.trailing, SidebarMetrics.rowActionSide + SidebarMetrics.rowContentGap)
+        #endif
+        .padding(.horizontal, SidebarMetrics.rowInset)
         .frame(height: rowHeight)
         .background(rowBackground(isSelected: isSelected, hovered: hovered, accent: accent))
         .focusRing(focused)
         .contentShape(Rectangle())
-        .onHover { hovered = $0 }
         .onTapGesture { if !renaming { onSelect() } }
         // a stop of the Tab key, opened with Return or Space; a click does not move the focus here
         .focusable(!renaming, interactions: .activate)
@@ -1022,17 +1057,24 @@ private struct SidebarListRow: View {
             onSelect()
             return .handled
         }
-        .contextMenu { PageRowMenu(actions: actions, pageID: node.id, site: site, onNewSubpage: onNewSubpage) }
+        .contextMenu { menu }
         .accessibilityElement(children: renaming ? .contain : .ignore)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(.default, onSelect)
         .accessibilityIdentifier(identifier)
+        #if os(macOS)
+        .overlay(alignment: .trailing) {
+            SidebarRowActionsButton(menu: menu, isShown: hovered && !renaming, identifier: "sidebar.actions.favorites.\(node.id)")
+                .padding(.trailing, SidebarMetrics.rowInset)
+        }
+        #endif
+        .onHover { hovered = $0 }
     }
 }
 
-/// The row of a page in the tree, after Notion: indent, the page's icon, title (a field while it is renamed), and on hover
-/// the button for a subpage. A row with children has no separate disclosure column: while the pointer is over the row its
+/// The row of a page in the tree: indent, the page's icon, title (a field while it is renamed), and on hover the actions
+/// for that page. A row with children has no separate disclosure column: while the pointer is over the row its
 /// icon turns into the chevron that expands or collapses it, so the tree loses the column the chevrons took at every
 /// level. A touch screen has no hover, so on the iPhone the chevron has a column of its own before the icon and the
 /// subpage button is always shown.
@@ -1066,7 +1108,8 @@ private struct SidebarRowView: View {
 
     var body: some View {
         let renaming = actions.isRenaming(row.id, in: .tree)
-        HStack(spacing: 6) {
+        let menu = PageRowMenu(actions: actions, pageID: row.id, site: .tree, onNewSubpage: onNewSubpage)
+        HStack(spacing: SidebarMetrics.rowContentGap) {
             #if os(iOS)
             touchDisclosure
             PageNodeIcon(node: row.node, width: Self.iconWidth)
@@ -1117,13 +1160,18 @@ private struct SidebarRowView: View {
                 .accessibilityIdentifier("sidebar.row.\(row.id)")
             }
 
-            // always laid out and only shown on hover: inserting it on hover shortened the title, so the title of every
-            // row the pointer crossed jumped and the tree was laid out again. On the iPhone it is always shown.
+            // Reserve both action slots so titles do not jump on hover. On the iPhone only the plus is shown.
+            #if os(macOS)
+            Color.clear
+                .frame(width: SidebarMetrics.rowActionSide)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            #endif
             Button(action: onNewSubpage) {
                 Image(systemName: "plus")
                     .font(.system(size: Self.plusSize, weight: .semibold))
                     .foregroundStyle(.secondary)
-                    .frame(width: 18, height: 18)
+                    .frame(width: SidebarMetrics.rowActionSide, height: SidebarMetrics.rowActionSide)
                     .contentShape(Rectangle())
                     .touchTarget()
             }
@@ -1138,14 +1186,21 @@ private struct SidebarRowView: View {
         // the indent is padding, not a spacer view in the stack: a zero-width spacer at the top level still took the stack's
         // spacing and put top-level rows 6 points right of the Favorites
         .padding(.leading, CGFloat(row.node.depth) * Self.indentStep)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, SidebarMetrics.rowInset)
         .frame(height: rowHeight)
         .background(rowBackground(isSelected: isSelected, hovered: hovered, accent: accent))
         .focusRing(hasKeyboardFocus)
         .contentShape(Rectangle())
-        .onHover { hovered = $0 }
         .onTapGesture { if !renaming { onSelect() } }
-        .contextMenu { PageRowMenu(actions: actions, pageID: row.id, site: .tree, onNewSubpage: onNewSubpage) }
+        .contextMenu { menu }
+        #if os(macOS)
+        // Keep the menu's hit target outside the row's selection gesture, in the slot before the plus button.
+        .overlay(alignment: .trailing) {
+            SidebarRowActionsButton(menu: menu, isShown: hovered && !renaming, identifier: "sidebar.actions.tree.\(row.id)")
+                .padding(.trailing, SidebarMetrics.rowInset + SidebarMetrics.rowActionSide + SidebarMetrics.rowContentGap)
+        }
+        #endif
+        .onHover { hovered = $0 }
     }
 
     /// Whether the New Subpage button is shown: under the pointer on the Mac, always on a touch screen.
