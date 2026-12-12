@@ -72,7 +72,7 @@ the decoded object.
 | Host → editor | `getMetrics`, `resetMetrics`, `debugState` | Three distinct messages with no other fields. | `{"type":"getMetrics"}` |
 | Editor → host | `ready` | `editableAtMs: number`. In read-only mode this is the first rendered editor, not proof of editability. | `{"type":"ready","editableAtMs":123.4}` |
 | Editor → host | `metrics`, `state` | Distinct shapes as described above. | `{"type":"state","text":"","selectionFrom":0,"selectionTo":0,"activeBlockType":null,"pageId":null,"dirty":false}` |
-| Editor → host | `openPage` | `pageId: string`, `find: string \| null`, `anchor: string \| null`. `find` is a search term; `anchor` is a heading or block anchor. | `{"type":"openPage","pageId":"page-2","find":null,"anchor":"^block-id"}` |
+| Editor → host | `openPage` | `pageId: string`, `find: string \| null`, `anchor: string \| null`, `newTab?: boolean`. `find` is a search term; `anchor` is a heading or block anchor. **Open in New Tab** sends `newTab: true` only when the host advertises `canOpenPageInNewTab`; otherwise ordinary navigation is unchanged. | `{"type":"openPage","pageId":"page-2","find":null,"anchor":"^block-id"}` |
 | Editor → host | `openTag` | `tag: string` | `{"type":"openTag","tag":"notes"}` |
 | Editor → host | `openToday` | `date: string`, local calendar date in `YYYY-MM-DD` form, including a supplied date other than today. Finding or creating the daily page uses the native write path. | `{"type":"openToday","date":"2026-11-12"}` |
 | Editor → host | `write` | `requestId: string`, `pageId: string`, `baseRevision: string`, `blocks: {id: string, node: DocNode}[]`, `order?: string[]`; changed-block and ordering semantics are described above. | `{"type":"write","requestId":"w1","pageId":"page-1","baseRevision":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","blocks":[],"order":["b1-1","b1-0"]}` |
@@ -110,9 +110,10 @@ Coordinates are CSS pixels in web-view coordinates; `Rect = {x: number, y: numbe
 `PageId = string`; `PropValue = string | number | boolean | string[] | null`. `DatabaseDef` is the JSON type in
 [core.ts](../crates/wasm/js/core.ts), and `FileMeta = {id: string, name: string, type: string, size: number,
 createdAt: number}`. `Preferences` is the JSON type in [preferences.ts](../editor/src/host/preferences.ts);
-`Partial<Preferences>` contains only fields to change. Four fields are host status: the shell adds them to the reply of
+`Partial<Preferences>` contains only fields to change. The shell adds host status fields to the reply of
 `preferences` `get` and to every `preferencesChanged`, never stores them with a vault's preferences, and the editor
-never sets them: `notificationsAllowed`, `deviceId`, `colorTheme` and `vaultKey`. `colorTheme` is the colour theme the
+never sets them: `notificationsAllowed`, `deviceId`, `colorTheme`, `vaultKey` and `canOpenPageInNewTab`. Only editors
+that can open a page in a separate tab receive `canOpenPageInNewTab: true`. `colorTheme` is the colour theme the
 person chose for the whole app, `{id, name, appearance: "light" | "dark", tokens: {<name>: <css value>}}` or `null`
 (docs/themes.md). The editor draws in the theme's `appearance` (`data-theme`), whatever the vault's `theme` says, and
 sets every token as a custom property `--<name>` on the root element, so the theme replaces the values of `tokens.css`;

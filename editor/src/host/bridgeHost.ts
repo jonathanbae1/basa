@@ -92,8 +92,8 @@ export class BridgeHost implements EditorHost {
     return this.hostPrefs.writePropertyTypes(types);
   }
 
-  openPage(pageId: PageId, find: string | null, anchor: string | null): void {
-    this.transport.post({ type: 'openPage', pageId, find, anchor });
+  openPage(pageId: PageId, find: string | null, anchor: string | null, newTab = false): void {
+    this.transport.post({ type: 'openPage', pageId, find, anchor, ...(newTab && { newTab }) });
   }
 
   openTag(tag: string): void {
@@ -156,6 +156,10 @@ export class BridgeHost implements EditorHost {
 
   subscribeEmbeds(listener: () => void): () => void {
     return this.hostEmbeds.subscribeEmbeds(listener);
+  }
+
+  readPageHtml(id: PageId, anchor: string | null): Promise<string | null> {
+    return this.hostEmbeds.readPageHtml(id, anchor);
   }
 
   openDialog(dialog: Dialog): void {

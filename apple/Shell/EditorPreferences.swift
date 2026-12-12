@@ -83,8 +83,10 @@ final class EditorPreferences: BridgeFeature {
     /// The host status with this vault's `vaultKey`: the name the vault goes by on this device (`VaultIdentity.key`, the same on the iPhone
     /// for a vault inside the app's container), which the editor keys what it keeps for the vault in its own storage by (viewPrefs.ts).
     private var vaultStatus: [String: Any] {
-        guard let root = host.store.vaultRoot else { return Self.hostStatus }
-        return Self.hostStatus.merging(["vaultKey": VaultIdentity.key(of: root)]) { status, _ in status }
+        var status = Self.hostStatus
+        status["canOpenPageInNewTab"] = host.session.onOpenPageInNewTab != nil
+        if let root = host.store.vaultRoot { status["vaultKey"] = VaultIdentity.key(of: root) }
+        return status
     }
 
     /// Sends every open editor its preferences again, with the host status as it is now.

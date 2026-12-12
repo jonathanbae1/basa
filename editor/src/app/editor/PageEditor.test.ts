@@ -11,6 +11,7 @@ import type { FlushReply } from '../../bridge/protocol';
 import type { DocNode } from '../../core/model';
 import { getState, run } from '../../host/workspace';
 import { PageTitle } from '../components/PageTitle';
+import { preloadOverlays } from '../components/lazyOverlay';
 import { focusedEditor, ownsUndo } from './commits';
 import { PageEditor } from './PageEditor';
 
@@ -28,7 +29,13 @@ async function mountBody() {
   const posted: Record<string, unknown>[] = [];
   const bridge = new EditorBridge({
     post: message => posted.push(message),
-    request: async message => { posted.push(message); return message.type === 'toast' ? { action: false } : { ok: true, items: [] }; },
+    request: async message => {
+      posted.push(message);
+      if (message.type === 'pageHtml') {
+        return { html: '<h2>Field notes</h2><p>The specimen is under glass. <a href="#/page/other">Specimen index</a></p>' };
+      }
+      return message.type === 'toast' ? { action: false } : { ok: true, items: [] };
+    },
   }, new KeystrokeMeter(new EventTarget()));
   const shell = document.createElement('div');
   shell.className = 'view';
@@ -78,6 +85,113 @@ async function mountBody() {
   const writes = () => posted.filter(message => message.type === 'write');
   return { bridge, dom, editor, session, shell, posted, fills, key, typeAt, render, load, ack, patch, flush, writes, titleInput };
 }
+
+it('peeks at a page link without navigating or changing the source, and still follows an ordinary click', async () => {
+  await preloadOverlays();
+  const page = await mountBody();
+  page.bridge.receive({ type: 'mirror', pages: [
+    { id: 'p', path: 'Shared.md', title: 'Shared', icon: null, parent: null },
+    { id: 'source', path: 'Source.md', title: 'Source', icon: null, parent: null },
+    { id: 'field', path: 'Field.md', title: 'Field', icon: null, parent: null },
+  ] });
+  page.load('source', 13, 'r1', {
+    type: 'doc',
+    content: [
+      paragraph('Keep this selection.'),
+      { type: 'paragraph', content: [{ type: 'pageLink', attrs: { id: 'field', label: 'Field', anchor: 'Field notes' } }] },
+    ],
+  });
+  await page.render();
+  const editor = page.fills.at(-1)!;
+  await act(async () => {
+    editor.commands.setTextSelection({ from: 1, to: 5 });
+    editor.view.focus();
+  });
+  const link = editor.view.dom.querySelector<HTMLAnchorElement>('a.page-link[data-page-id="field"]')!;
+  const before = editor.state.toJSON();
+  const sent = page.posted.length;
+  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"].page-peek');
+  const press = (target: Element, value: string) => target.dispatchEvent(
+    new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true }),
+  );
+
+  await act(async () => {
+    link.dispatchEvent(new MouseEvent('click', { altKey: true, bubbles: true, cancelable: true }));
+  });
+  expect(dialog()?.getAttribute('aria-label')).toBe('Preview: Field');
+  expect(dialog()?.querySelector('.page-peek-body h2')?.textContent).toBe('Field notes');
+  expect(dialog()?.textContent).toContain('The specimen is under glass.');
+  expect(dialog()?.querySelector('.page-peek-body a')?.getAttribute('href')).toBeNull();
+  expect(editor.state.toJSON()).toEqual(before);
+
+  await act(async () => { press(dialog()!.querySelector('button')!, 'Escape'); });
+  expect(dialog()).toBeNull();
+  expect(document.activeElement).toBe(editor.view.dom);
+
+  await act(async () => { link.focus(); press(link, ' '); });
+  expect(dialog()?.textContent).toContain('The specimen is under glass.');
+  await act(async () => { dialog()!.querySelector<HTMLButtonElement>('button[aria-label="Dismiss"]')!.click(); });
+  expect(dialog()).toBeNull();
+  expect(document.activeElement).toBe(link);
+  expect(editor.state.toJSON()).toEqual(before);
+  expect(page.posted.slice(sent).filter(({ type }) => type === 'write' || type === 'execute' || type === 'openPage')).toEqual([]);
+  expect(page.posted.slice(sent).filter(({ type }) => type === 'pageHtml')).toEqual([
+    { type: 'pageHtml', pageId: 'field', anchor: 'Field notes' },
+    { type: 'pageHtml', pageId: 'field', anchor: 'Field notes' },
+  ]);
+
+  await act(async () => { link.click(); });
+  expect(page.posted.at(-1)).toMatchObject({ type: 'openPage', pageId: 'field', anchor: 'Field notes' });
+});
+
+it('offers only usable page actions on a chip, including in reading mode', async () => {
+  await preloadOverlays();
+  const page = await mountBody();
+  page.bridge.receive({ type: 'mirror', pages: [
+    { id: 'p', path: 'Shared.md', title: 'Shared', icon: null, parent: null },
+    { id: 'field', path: 'Work/Field.md', title: 'Field', icon: null, parent: null },
+  ] });
+  page.load('p', 13, 'r1', { type: 'doc', content: [
+    { type: 'paragraph', content: [{ type: 'pageLink', attrs: { id: 'field', alias: 'Notes', anchor: 'Beds' } }] },
+  ] });
+  await page.render({ editable: false });
+  const chip = page.shell.querySelector<HTMLAnchorElement>('a.page-link')!;
+  const menu = async (tabs = false) => {
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+    await act(async () => { chip.querySelector('.page-link-icon')!.dispatchEvent(event); });
+    expect(event.defaultPrevented).toBe(true);
+    const items = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    expect(items.map(item => item.textContent)).toEqual([
+      'Open link', ...(tabs ? ['Open in New Tab'] : []), 'Preview page', 'Copy link',
+    ]);
+    return items;
+  };
+  const choose = async (index: number) => {
+    const items = await menu();
+    await act(async () => { items[index]!.click(); });
+  };
+  await choose(2);
+  expect(await navigator.clipboard.readText()).toBe('[[Work/Field#Beds]]');
+  await choose(1);
+  expect(document.querySelector('.page-peek-body')?.textContent).toContain('The specimen is under glass.');
+  expect(page.posted.some(msg => msg.type === 'openPage')).toBe(false);
+  await act(async () => { document.querySelector<HTMLButtonElement>('.page-peek-head .button')!.click(); });
+  await choose(0);
+  expect(page.posted.filter(msg => msg.type === 'openPage')).toEqual(
+    Array(2).fill({ type: 'openPage', pageId: 'field', anchor: 'Beds', find: null }),
+  );
+  await act(async () => {
+    page.bridge.receive({ type: 'preferencesChanged', values: { canOpenPageInNewTab: true } });
+  });
+  const items = await menu(true);
+  const start = page.posted.length;
+  await act(async () => { items[1]!.click(); });
+  expect(document.querySelector('[role="menu"]')).toBeNull();
+  expect(page.posted.slice(start).filter(msg => msg.type === 'openPage')).toEqual([
+    { type: 'openPage', pageId: 'field', anchor: 'Beds', find: null, newTab: true },
+  ]);
+  expect(page.writes()).toEqual([]);
+});
 
 it.each(['patch-first', 'write-first'] as const)('keeps both sides of an agent merge (%s) without filling again', async order => {
   const page = await mountBody();

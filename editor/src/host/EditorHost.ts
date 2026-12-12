@@ -97,7 +97,7 @@ export interface EditorHost {
   pathOf(id: PageId): string | null;
 
   // navigation and system actions
-  openPage(id: PageId, find: string | null, anchor: string | null): void;
+  openPage(id: PageId, find: string | null, anchor: string | null, newTab?: boolean): void;
   openTag(tag: string): void;
   openToday(date: Date): void;
   openExternal(url: string): void;
@@ -128,6 +128,8 @@ export interface EditorHost {
   // html of another page, for page embeds (replaces core/site.ts docToHtml). null while unknown
   embedHtml(id: PageId, anchor: string | null): string | null;
   subscribeEmbeds(listener: () => void): () => void;
+  // a one-shot read for previewing a destination without loading it in the editor
+  readPageHtml(id: PageId, anchor: string | null): Promise<string | null>;
 
   // dialogs and toasts are native
   openDialog(dialog: Dialog): void;

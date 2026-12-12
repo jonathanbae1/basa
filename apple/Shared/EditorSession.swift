@@ -36,6 +36,8 @@ final class EditorSession: ObservableObject {
     var onBridgeMessage: (([String: Any]) -> Void)?
     /// The editor asks to open a page, optionally with a search term to find in it and a heading or block anchor.
     var onOpenPage: ((_ pageId: String, _ find: String?, _ anchor: String?) -> Void)?
+    /// Set by windows that can open a link in a separate tab.
+    var onOpenPageInNewTab: ((_ pageId: String) -> Void)?
     /// The editor asks to open the page list of a tag (the tag without its `#`).
     var onOpenTag: ((_ tag: String) -> Void)?
     /// The editor asks to open the daily note of a local calendar date, `YYYY-MM-DD`.
@@ -261,7 +263,11 @@ final class EditorSession: ObservableObject {
             latestMetrics = body
         case "openPage":
             if let pageId = body["pageId"] as? String {
-                onOpenPage?(pageId, body["find"] as? String, body["anchor"] as? String)
+                if body["newTab"] as? Bool == true {
+                    onOpenPageInNewTab?(pageId)
+                } else {
+                    onOpenPage?(pageId, body["find"] as? String, body["anchor"] as? String)
+                }
             } else {
                 log.error("openPage without a string pageId")
             }
