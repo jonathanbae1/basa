@@ -505,6 +505,14 @@ figure[data-align] > figcaption { display: block; }
 }
 .tiptap .is-block-selected { border-radius: var(--r-4); background: var(--accent-select); }
 .tiptap .ProseMirror-selectednode { outline: 2px solid var(--accent-line); outline-offset: 2px; user-select: none; }
+.tiptap .image-block.ProseMirror-selectednode:not(.is-missing):has(> .image-frame > img[src]),
+.tiptap figure.ProseMirror-selectednode:has(> .image-block:not(.is-missing) > .image-frame > img[src]) { outline: none; }
+.tiptap .image-block.ProseMirror-selectednode:not(.is-missing) > .image-frame:has(> img[src]),
+.tiptap figure.ProseMirror-selectednode > .image-block:not(.is-missing) > .image-frame:has(> img[src]) {
+  border-radius: var(--r-6);
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
 .tiptap :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, nav, button, a).ProseMirror-selectednode { border-radius: var(--r-2); }
 .ProseMirror-gapcursor::after { border-top-color: var(--text); }
 .prosemirror-dropcursor-block, .prosemirror-dropcursor-inline { z-index: var(--z-dropcursor); }
