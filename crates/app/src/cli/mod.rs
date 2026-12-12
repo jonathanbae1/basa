@@ -202,7 +202,7 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
                 Err(reply) => return Ok(Executed::Reply(reply)),
             };
             let call = alternate.map_or(spec.call, |(_, choice)| choice.call);
-            let reply = door.run(spec, call, &arguments);
+            let reply = door.run(spec, call, arguments);
             let text = spec
                 .cli_table
                 .and_then(|table| format.render(&reply, table));

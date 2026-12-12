@@ -381,7 +381,11 @@ impl Door {
                 }
             }
         }
-        let reply = self.call(call.spec.signature.name, &Value::Object(arguments));
+        let reply = self.call(
+            super::Call::Batch,
+            call.spec.signature.name,
+            &Value::Object(arguments),
+        );
         if exit_code(&reply) == 0 {
             return Ok(reply);
         }

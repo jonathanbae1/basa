@@ -225,11 +225,10 @@ fn usage(spec: &ToolSpec) -> String {
         .iter()
         .filter(|a| spec.signature.positional != Some(a.name))
     {
-        let name = flag_of(arg);
-        let mut flag = format!("--{name} {}", placeholder(arg));
+        let mut flag = flag_usage(arg);
         let file_text = matches!(arg.kind, Kind::FileText { .. });
         if file_text {
-            flag.push_str(&format!(" | --{name}-file <path|->"));
+            flag.push_str(&format!(" | --{}-file <path|->", flag_of(arg)));
         }
         parts.push(match (arg.required, arg.kind == Kind::TextList) {
             (_, true) => format!("[{flag}]..."),
@@ -244,8 +243,10 @@ fn usage(spec: &ToolSpec) -> String {
     parts.join(" ")
 }
 
-fn placeholder(arg: &ArgSpec) -> String {
-    match arg.kind {
+fn flag_usage(arg: &ArgSpec) -> String {
+    let name = flag_of(arg);
+    let placeholder = match arg.kind {
+        Kind::ReplyFlag => return format!("--{name}"),
         Kind::Page => "<page>".to_string(),
         Kind::NullablePage => "<page|null>".to_string(),
         Kind::Text => format!("<{}>", arg.name.replace('_', "-")),
@@ -264,7 +265,8 @@ fn placeholder(arg: &ArgSpec) -> String {
             }
             placeholder
         }
-    }
+    };
+    format!("--{name} {placeholder}")
 }
 
 /// The full help of one command.
@@ -278,7 +280,7 @@ fn command_help(spec: &ToolSpec) -> String {
         let name = if spec.signature.positional == Some(arg.name) {
             format!("<{}>", arg.name)
         } else {
-            format!("--{} {}", flag_of(arg), placeholder(arg))
+            flag_usage(arg)
         };
         let requirement = if arg.required { "required" } else { "optional" };
         let mut text = format!("({requirement}) {}", cli_words(arg.description));
@@ -352,6 +354,7 @@ fn example_words(spec: &ToolSpec, example: &Value) -> Vec<String> {
         };
         let flag = format!("--{}", flag_of(arg));
         match value {
+            Value::Bool(true) if arg.kind == Kind::ReplyFlag => words.push(flag),
             Value::Array(items) if arg.kind == Kind::TextList => {
                 for item in items {
                     words.push(flag.clone());
@@ -516,7 +519,9 @@ mod tests {
                         assert_eq!(property["maximum"], json!(upper), "{context}");
                         (min.to_string(), json!(min), json!("integer"))
                     }
-                    Kind::Bool => ("true".to_string(), json!(true), json!("boolean")),
+                    Kind::Bool | Kind::ReplyFlag => {
+                        ("true".to_string(), json!(true), json!("boolean"))
+                    }
                     Kind::TextList => {
                         assert_eq!(property["items"]["type"], "string", "{context}");
                         (
@@ -555,7 +560,11 @@ mod tests {
                     assert_eq!(property["minLength"], json!(min_length), "{context}");
                 }
                 assert_eq!(property["type"], schema_type, "{context}");
-                let actual = tool_arguments(&spec.signature, &[flag.clone(), raw], &NoInput)
+                let mut words = vec![flag.clone()];
+                if arg.kind != Kind::ReplyFlag {
+                    words.push(raw);
+                }
+                let actual = tool_arguments(&spec.signature, &words, &NoInput)
                     .unwrap_or_else(|failure| panic!("{context}: {}", failure.message));
                 assert_eq!(actual, json!({(arg.name): parsed}), "{context}");
 

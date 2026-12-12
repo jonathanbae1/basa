@@ -1,6 +1,7 @@
 //! Command-line arguments into the JSON `arguments` object of an MCP `tools/call` (`spec/AGENT-API.md`
-//! section 2.2): `snake_case` becomes `--kebab-case`, booleans are `true` or `false`, arrays repeat
-//! the flag, objects are JSON text, `@path` or `-`, and Markdown is `--content` or `--content-file`.
+//! section 2.2): `snake_case` becomes `--kebab-case`, booleans take `true` or `false` except for
+//! bare reply flags, arrays repeat the flag, objects are JSON text, `@path` or `-`, and Markdown
+//! is `--content` or `--content-file`.
 //! The door validates the result again; this module only decides what each token means.
 
 use crate::door::args::reserved_writer;
@@ -163,7 +164,7 @@ fn value_of(spec: &ArgSpec, text: &str, reader: &mut Reader) -> Result<Value, Fa
 }
 
 /// The arguments of `spec` from the words after the command. A word that starts with `--` is a flag
-/// and takes the next word as its value; the first other word is the positional.
+/// and takes the next word as its value unless it is a reply flag; the first other word is the positional.
 pub fn tool_arguments(
     spec: &Signature,
     words: &[String],
@@ -211,19 +212,24 @@ pub fn tool_arguments(
             .find(|a| flag_of(a) == flag)
             .or(content_file)
             .ok_or_else(|| Failure::bad_argument(flag, format!("unknown flag --{flag}")))?;
-        let text = words
-            .get(i + 1)
-            .ok_or_else(|| Failure::bad_argument(a.name, format!("--{flag} needs a value")))?;
-        i += 2;
-        let value = if content_file.is_some_and(|c| c.name == a.name) && flag != flag_of(a) {
-            let bytes = if text == "-" {
-                reader.stdin(a.name)?
-            } else {
-                reader.file(a.name, text)?
-            };
-            Value::String(Reader::utf8(a.name, bytes)?)
+        i += 1;
+        let value = if a.kind == Kind::ReplyFlag {
+            Value::Bool(true)
         } else {
-            value_of(a, text, &mut reader)?
+            let text = words
+                .get(i)
+                .ok_or_else(|| Failure::bad_argument(a.name, format!("--{flag} needs a value")))?;
+            i += 1;
+            if content_file.is_some_and(|c| c.name == a.name) && flag != flag_of(a) {
+                let bytes = if text == "-" {
+                    reader.stdin(a.name)?
+                } else {
+                    reader.file(a.name, text)?
+                };
+                Value::String(Reader::utf8(a.name, bytes)?)
+            } else {
+                value_of(a, text, &mut reader)?
+            }
         };
         if a.kind == Kind::TextList {
             let list = out

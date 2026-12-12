@@ -61,6 +61,111 @@ fn default_json_keeps_the_previous_bytes_and_page_read_formats() {
 }
 
 #[test]
+fn compact_page_cli_round_trips_the_body_and_revision_without_changing_defaults() {
+    let vault = TestVault::with_files(
+        "cli-compact",
+        &[("Plan.md", b"---\nid: plan\n---\nFirst.\n")],
+    );
+    let cli = vault.cli();
+    let read = cli.run(&["page", "read", "Plan.md", "--compact"]);
+    assert_eq!(
+        read.expect_read().json,
+        json!({ "content": "First.\n", "revision": vault.hash("Plan.md") })
+    );
+    let base = read.revision().unwrap();
+    let edit = |rev: &str| {
+        cli.run_write(&[
+            "page",
+            "edit",
+            "Plan.md",
+            "--base-revision",
+            rev,
+            "--content",
+            "Second.\n",
+            "--compact",
+        ])
+    };
+    let applied = edit(base);
+    assert_eq!(vault.read_text("Plan.md"), "---\nid: plan\n---\nSecond.\n");
+    let revision = vault.hash("Plan.md");
+    assert_eq!(
+        applied.expect("applied", None).json,
+        json!({ "outcome": "applied", "revision": revision, "noop": false })
+    );
+    assert_eq!(
+        edit(&revision).expect("applied", None).json,
+        json!({ "outcome": "applied", "revision": revision, "noop": true })
+    );
+
+    let full = cli.read("Plan.md");
+    assert_eq!(full.expect_read().json["id"], "plan");
+    assert_eq!(full.json["class"], "coordinated");
+    let noop = cli.edit_content("Plan.md", &revision, "Second.\n");
+    assert_eq!(noop.expect("applied", None).json["base"], revision);
+    assert_eq!(noop.json["cleared"], json!([]));
+
+    for (flag, value) in [
+        ("--format", "blocks"),
+        ("--format", "tree"),
+        ("--revision", base),
+        ("--revision", revision.as_str()),
+    ] {
+        let plain = cli.run(&["page", "read", "Plan.md", flag, value]);
+        let compact = cli.run(&["page", "read", "Plan.md", "--compact", flag, value]);
+        assert_eq!(compact.expect_read().json, plain.expect_read().json);
+    }
+    cli.run(&["page", "list", "--compact"])
+        .expect_error("invalid");
+}
+
+#[test]
+fn compact_page_cli_preserves_read_only_errors_and_cleanup_warnings() {
+    // A directory in place of a conflict copy makes cleanup fail after the edit commits.
+    let copy = "Plan (conflict other 2026-11-12 093015).md";
+    let vault = TestVault::with_files(
+        "cli-compact-safety",
+        &[
+            ("Plan.md", b"---\nid: plan\n---\nFirst.\n"),
+            ("Broken.md", b"---\nid: broken\n---\nBad \xff byte.\n"),
+            (&format!("{copy}/inner.txt"), b"keep"),
+        ],
+    );
+    let cli = vault.cli();
+    let broken = cli.run(&["page", "read", "Broken.md", "--compact"]);
+    assert_eq!(broken.expect_read().json["read_only"], "invalid_utf8");
+    let rejected = cli.run_write(&[
+        "page",
+        "edit",
+        "Broken.md",
+        "--compact",
+        "--base-revision",
+        broken.revision().unwrap(),
+        "--content",
+        "Replacement.\n",
+    ]);
+    rejected.expect("rejected", Some("read_only"));
+    assert_eq!(rejected.json["base"], broken.json["revision"]);
+    assert_eq!(vault.hash("Broken.md"), broken.rev());
+
+    let warned = cli.run_write(&[
+        "page",
+        "edit",
+        "Plan.md",
+        "--compact",
+        "--base-revision",
+        &cli.read("Plan.md").rev(),
+        "--content",
+        "Second.\n",
+        "--resolves",
+        copy,
+    ]);
+    warned.expect("applied", None);
+    assert_eq!(warned.json["warnings"], json!(["cleanup"]));
+    assert_eq!(warned.json["cleared"], json!([]));
+    assert_eq!(vault.read_text("Plan.md"), "---\nid: plan\n---\nSecond.\n");
+}
+
+#[test]
 fn row_and_search_tables_show_results_but_errors_stay_json() {
     let tracker = TestVault::from_dir("cli-rows", &fixture("vaults/tracker/input"));
     let notes = TestVault::from_dir("cli-search", &fixture("vaults/index-known/input"));
