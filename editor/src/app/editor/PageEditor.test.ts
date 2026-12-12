@@ -156,12 +156,14 @@ it('offers only usable page actions on a chip, including in reading mode', async
   ] });
   await page.render({ editable: false });
   const chip = page.shell.querySelector<HTMLAnchorElement>('a.page-link')!;
-  const menu = async () => {
+  const menu = async (tabs = false) => {
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
     await act(async () => { chip.querySelector('.page-link-icon')!.dispatchEvent(event); });
     expect(event.defaultPrevented).toBe(true);
     const items = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
-    expect(items.map(item => item.textContent)).toEqual(['Open link', 'Preview page', 'Copy link']);
+    expect(items.map(item => item.textContent)).toEqual([
+      'Open link', ...(tabs ? ['Open in New Tab'] : []), 'Preview page', 'Copy link',
+    ]);
     return items;
   };
   const choose = async (index: number) => {
@@ -178,6 +180,16 @@ it('offers only usable page actions on a chip, including in reading mode', async
   expect(page.posted.filter(msg => msg.type === 'openPage')).toEqual(
     Array(2).fill({ type: 'openPage', pageId: 'field', anchor: 'Beds', find: null }),
   );
+  await act(async () => {
+    page.bridge.receive({ type: 'preferencesChanged', values: { canOpenPageInNewTab: true } });
+  });
+  const items = await menu(true);
+  const start = page.posted.length;
+  await act(async () => { items[1]!.click(); });
+  expect(document.querySelector('[role="menu"]')).toBeNull();
+  expect(page.posted.slice(start).filter(msg => msg.type === 'openPage')).toEqual([
+    { type: 'openPage', pageId: 'field', anchor: 'Beds', find: null, newTab: true },
+  ]);
   expect(page.writes()).toEqual([]);
 });
 

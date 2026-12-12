@@ -2,7 +2,7 @@ import { Editor, Extension } from '@tiptap/core';
 import type { Slice } from '@tiptap/pm/model';
 import { AllSelection, NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { EditorContent } from '@tiptap/react';
-import { ArrowUpRight, CalendarDays, Eye, Link, X } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Eye, Link, SquarePlus, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { JSX } from 'react';
 import { createPortal } from 'react-dom';
@@ -288,7 +288,7 @@ export function PageEditor(props: Props): JSX.Element {
   const [mounts, setMounts] = useState<DatabaseMount[]>([]);
   const [query, setQuery] = useState<{ text: string; n: number } | null>(null);
   const page = useWorkspace().pages[pageId];
-  const spellcheck = usePreferences().spellcheck;
+  const { spellcheck, canOpenPageInNewTab } = usePreferences();
   const locked = useSyncExternalStore(session.subscribe, () => session.readOnly || session.conflicted);
   const canEdit = editable && !locked;
   const close = () => setControl(null);
@@ -435,6 +435,10 @@ export function PageEditor(props: Props): JSX.Element {
       {link?.kind === 'linkMenu' && linkTitle && (
         <Menu anchor={link.point} label={linkTitle} onClose={close} entries={[
           { label: t('editor.openLink'), icon: ArrowUpRight, onSelect: follow },
+          ...(canOpenPageInNewTab ? [{
+            label: t('editor.openInNewTab'), icon: SquarePlus,
+            onSelect: () => getHost().openPage(link.pageId, null, destination, true),
+          }] : []),
           { label: t('editor.peek'), icon: Eye, onSelect: () => setControl({ kind: 'peek', pageId: link.pageId, destination, anchor: link.anchor }) },
           { separator: true },
           { label: t('editor.copyLink'), icon: Link, onSelect: () => copyPageLink(link.pageId, link.destination) },

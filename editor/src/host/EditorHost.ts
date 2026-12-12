@@ -97,7 +97,7 @@ export interface EditorHost {
   pathOf(id: PageId): string | null;
 
   // navigation and system actions
-  openPage(id: PageId, find: string | null, anchor: string | null): void;
+  openPage(id: PageId, find: string | null, anchor: string | null, newTab?: boolean): void;
   openTag(tag: string): void;
   openToday(date: Date): void;
   openExternal(url: string): void;

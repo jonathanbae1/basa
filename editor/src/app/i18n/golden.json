@@ -407,6 +407,7 @@
   "editor.nothingMatches": "Nothing matches",
   "editor.openHtmlFile": "Open",
   "editor.openInBrowser": "Open in browser",
+  "editor.openInNewTab": "Open in New Tab",
   "editor.openLink": "Open link",
   "editor.openNoteFor": "Open the note for {date}",
   "editor.pasteEmbedVideo": "Embed the video",

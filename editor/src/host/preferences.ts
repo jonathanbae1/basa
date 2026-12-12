@@ -51,6 +51,8 @@ export interface Preferences {
   colorTheme?: ColorTheme | null;
   // the name this vault goes by on this device; what the editor keeps for the vault in its own storage is keyed by it
   vaultKey?: string;
+  // Only a host with a tab strip offers this destination.
+  canOpenPageInNewTab?: boolean;
   // the colour the text colour menu applies on a click of its button
   lastColor: { kind: 'text' | 'bg'; color: ColorName } | null;
 }

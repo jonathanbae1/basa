@@ -420,6 +420,7 @@ export const en = {
   'editor.note': 'Note',
   'editor.nothingMatches': 'Nothing matches',
   'editor.openHtmlFile': 'Open',
+  'editor.openInNewTab': 'Open in New Tab',
   'editor.openLink': 'Open link',
   'editor.openNoteFor': 'Open the note for {date}',
   'editor.pasteEmbedVideo': 'Embed the video',

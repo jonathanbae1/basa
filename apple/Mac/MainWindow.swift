@@ -226,7 +226,10 @@ private struct VaultSplitView: View {
                 onSwitchEnded: { [weak tab] id, shown in
                     if shown { tab?.navigation.pageShown(id) } else { tab?.navigation.revert(to: id) }
                 },
-                onHost: { [weak tab] host in tab?.host = host },
+                onHost: { [weak tab, weak tabs = state.tabs] host in
+                    tab?.host = host
+                    host.session.onOpenPageInNewTab = { [weak tabs] id in tabs?.newTab(.page(id)) }
+                },
                 onViewState: { [weak tab] id, view in tab?.navigation.saveViewState(view, of: id) },
                 viewStateFor: { [weak tab] id in tab?.navigation.takeViewState(for: id) },
                 onOpenHtmlFile: { path in

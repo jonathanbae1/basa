@@ -61,7 +61,7 @@ export type EditorMessage = WriteMessage | ResyncMessage | FormatState
   | {type: 'titleDraft'; pageId: string; title: string}
   | {type: 'pageDrag'; pageId: string | null}
   | {type: 'pageRendered'; pageId: string}
-  | {type: 'openPage'; pageId: string; find: string | null; anchor: string | null} | {type: 'openTag'; tag: string} | {type: 'openToday'; date: string}
+  | {type: 'openPage'; pageId: string; find: string | null; anchor: string | null; newTab?: boolean} | {type: 'openTag'; tag: string} | {type: 'openToday'; date: string}
   | ConflictStateMessage
   | {type: 'execute'; commandId: string; commands: Command[]; bases: Record<PageId, Revision | null>}
   | {type: 'pageHtml'; pageId: string; anchor: string | null}

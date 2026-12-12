@@ -423,6 +423,7 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'editor.note': '메모',
   'editor.nothingMatches': '일치하는 항목 없음',
   'editor.openHtmlFile': '열기',
+  'editor.openInNewTab': '새 탭에서 열기',
   'editor.openLink': '링크 열기',
   'editor.openNoteFor': '{date} 노트 열기',
   'editor.pasteEmbedVideo': '동영상 임베드',
