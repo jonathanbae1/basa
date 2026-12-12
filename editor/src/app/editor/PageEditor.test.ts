@@ -343,6 +343,31 @@ it('routes find, link editing, block select-all and direction-specific undo to t
   expect(selected()).toBe('alpha betaother block');
 });
 
+it('prefers copied filenames to duplicate titles and leaves a missing qualified path literal', async () => {
+  const page = await mountBody();
+  page.bridge.receive({ type: 'mirror', pages: [
+    { id: 'p', path: 'Shared.md', title: 'Shared', icon: null, parent: null },
+    { id: 'other', path: 'Other/Field.md', title: 'Field', icon: null, parent: null },
+    { id: 'field', path: 'Work/Field.md', title: 'Field', icon: null, parent: null },
+    { id: 'first', path: 'Field.md', title: 'Field', icon: null, parent: null },
+    { id: 'second', path: 'Field 2.md', title: 'Field', icon: null, parent: null },
+    { id: 'named', path: 'Work/Notes.md', title: 'Notes', icon: null, parent: null },
+  ] });
+  const paste = (text: string) => act(() => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', text);
+    page.dom.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  });
+  paste('[[Work/Field#Beds]]');
+  paste('[[Field 2]]');
+  paste('[[Field]]');
+  paste('[[Notes]]');
+  paste('[[Missing/Field]]');
+  expect(page.dom.textContent).toContain('[[Missing/Field]]');
+  expect(Array.from(page.dom.querySelectorAll('a.page-link'), chip => chip.getAttribute('data-page-id')))
+    .toEqual(['field', 'second', 'first', 'named']);
+});
+
 it('copies an image reference alongside the selected body text as Markdown', async () => {
   const page = await mountBody();
   page.editor.commands.insertContentAt(page.editor.state.doc.content.size, {

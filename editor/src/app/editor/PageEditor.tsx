@@ -338,7 +338,18 @@ export function PageEditor(props: Props): JSX.Element {
           peek: (id, destination, anchor) => setControl((active) => active?.kind === 'peek' && active.anchor === anchor
             ? null : { kind: 'peek', pageId: id, destination, anchor }),
           onTableMenu: request => setControl({ kind: 'table', request }),
-          resolvePage: links.resolveTarget,
+          resolvePage(target) {
+            // Even at the root a duplicate title can have a distinct filename, e.g. Field 2.md.
+            const path = target.replace(/\.md$/i, '');
+            const file = `${path}.md`;
+            const pages = getState().pages;
+            for (const id in pages) {
+              const page = pages[id]!;
+              if (page.trashedAt == null && (page.path === file || page.path === path)) return id;
+            }
+            // A qualified link must not fall back to a namesake in a different folder.
+            return target.includes('/') ? null : links.resolveTarget(target);
+          },
           createChild: kind => createLinkedPage({ parentId: pageId, kind }),
           openTag,
           openDate: openToday,
