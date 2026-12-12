@@ -62,6 +62,22 @@ fn server_speaks_protocol_2025_11_25_and_lists_the_nineteen_tools() {
     );
 }
 
+#[test]
+fn selected_tools_keep_server_order_and_reject_unlisted_calls() {
+    let v = plan_vault("mcp-selected");
+    let mut mcp = McpClient::start_with(
+        &v.vault,
+        &v.state,
+        "agent",
+        &["--tools", "edit_page,read_page"],
+    );
+    assert_eq!(mcp.tools_list(), ["read_page", "edit_page"]);
+    let refused = mcp.request("tools/call", json!({"name": "list_pages"}));
+    assert_eq!(refused["error"]["code"], -32602);
+    mcp.door_read(PLAN_PATH, "markdown").expect_read();
+    assert_eq!(mcp.shutdown(), Some(0));
+}
+
 /// A and B read R1 through their own MCP servers; A writes; B writes against R1 either after
 /// its server was killed and respawned (`restart`) or on the same process.
 fn stale_second_writer(label: &str, restart: bool, same_block: bool) {

@@ -131,7 +131,7 @@ Example:
 ";
 
 const MCP: &str = "\
-basa mcp --vault <dir> [--writer <name>]
+basa mcp --vault <dir> [--writer <name>] [--tools <name,...>]
 
 Start the MCP server (protocol 2025-11-25) on standard input and output. The tools are the same as the
 commands: search_pages, read_page, edit_page, ... Each tool's description carries a worked example, and
@@ -139,6 +139,9 @@ the server's instructions summarise the agent primer. --writer names this agent 
 app's Inbox (default mcp); run one server per agent. Schema changes (add_property, update_property,
 save_view) need the person's grant for this writer in writers.json in Basa's state directory; without it
 those tools are refused with schema_not_granted. No flag or argument of a call grants it.
+
+Use --tools read_page,edit_page to list and call just those tools directly. Omit --tools for the full
+list. This reduces discovery traffic, not permissions: resources, prompts and batch operations are unchanged.
 
 Example (a client's MCP configuration):
   command: basa    args: [\"mcp\", \"--vault\", \"/path/to/Notes\", \"--writer\", \"claude\"]
@@ -472,7 +475,7 @@ mod tests {
         use crate::mcp::schema::tools_list;
         use serde_json::json;
 
-        let tools = tools_list();
+        let tools = tools_list(|_| true);
         let listed = tools.as_array().unwrap();
         assert_eq!(listed.len(), TOOLS.len());
         for (spec, tool) in TOOLS.iter().zip(listed) {

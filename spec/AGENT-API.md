@@ -2436,10 +2436,17 @@ Exit 0 whatever the findings.
 
 ### 5.3 `mcp`
 
-`basa mcp --vault <dir> [--writer <name>]` starts the MCP server (section 6). Whether its writer may change a schema
+`basa mcp --vault <dir> [--writer <name>] [--tools <name,...>]` starts the MCP server (section 6). Whether its writer may change a schema
 is set by the entry for that writer in `writers.json` (section 4.30). It prints nothing to
 standard output except MCP messages. A start-up failure (vault not found) writes a message to standard
 error and exits 1.
+
+For a smaller discovery response, pass `--tools read_page,edit_page` or another comma-separated set of
+tool names. Omit the flag for every tool. Empty, unknown or duplicate names are startup argument errors
+(exit 2). The selected tools keep their definitions and section 7 order. A direct `tools/call` for an
+unlisted name gets the same `-32602` error as an unknown tool. Restart the stdio process with a different
+list to change the selection. This is not access control: resources, prompts, operations inside `apply_batch`
+and the hub's `/mcp` endpoint are unaffected.
 
 ### 5.4 `--format json|table|md`
 

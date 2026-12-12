@@ -14,19 +14,32 @@ use super::server::{Reply, ToolHost};
 
 pub struct Host {
     door: Door,
+    tools: Option<Vec<&'static str>>,
 }
 
 impl Host {
     /// Opens the vault with the writer name of this server process, and the person's schema grant. The
     /// `Err` is a reply object.
-    pub fn open(root: &Path, writer: &str, schema_granted: bool) -> Result<Host, Value> {
+    pub fn open(
+        root: &Path,
+        writer: &str,
+        schema_granted: bool,
+        tools: Option<Vec<&'static str>>,
+    ) -> Result<Host, Value> {
         Ok(Host {
             door: Door::open(root, writer, schema_granted)?,
+            tools,
         })
     }
 }
 
 impl ToolHost for Host {
+    fn includes_tool(&self, name: &str) -> bool {
+        self.tools
+            .as_ref()
+            .is_none_or(|names| names.contains(&name))
+    }
+
     fn call(&mut self, name: &str, arguments: &Value) -> Reply {
         DoorHost(&mut self.door).call(name, arguments)
     }
