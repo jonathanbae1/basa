@@ -66,7 +66,7 @@ fn argument(spec: &ArgSpec) -> Value {
             }
             s
         }
-        Kind::Bool => json!({ "type": "boolean" }),
+        Kind::Bool | Kind::ReplyFlag => json!({ "type": "boolean" }),
         Kind::TextList => json!({ "type": "array", "items": { "type": "string" } }),
         Kind::JsonArray(items) => json!({ "type": "array", "items": items.schema() }),
         Kind::JsonObject { min_properties } => {
@@ -231,11 +231,12 @@ mod tests {
             k
         };
         assert_eq!(keys("list_pages"), ["limit", "offset", "parent"]);
-        assert_eq!(keys("read_page"), ["format", "page", "revision"]);
+        assert_eq!(keys("read_page"), ["compact", "format", "page", "revision"]);
         assert_eq!(
             keys("edit_page"),
             [
                 "base_revision",
+                "compact",
                 "content",
                 "idempotency_key",
                 "on_conflict",

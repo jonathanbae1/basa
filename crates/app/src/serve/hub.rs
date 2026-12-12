@@ -27,9 +27,9 @@ use super::manifest::{Listing, Snapshot};
 use super::mcp_http::Sessions;
 use super::receipts::Receipts;
 use super::tokens::{Principal, TokenStore};
-use crate::door::Door;
+use crate::door::{Call, Door};
 use crate::mcp::host::DoorHost;
-use crate::mcp::server::{Reply, ToolHost, handle_line};
+use crate::mcp::server::{Reply, handle_line};
 
 /// The hub's own paths: the vault and the state directory outside it (FORMAT ST-1).
 #[derive(Debug, Clone)]
@@ -237,7 +237,7 @@ impl Hub {
     pub fn call_tool(&self, principal: &Principal, tool: &str, arguments: &Value) -> Reply {
         let mut session = self.lock();
         session.door().set_caller(&principal.name, principal.schema);
-        let reply = DoorHost(session.door()).call(tool, arguments);
+        let reply = DoorHost(session.door()).invoke(Call::Http, tool, arguments);
         session.changed(&principal.name, Urgency::Debounced);
         reply
     }

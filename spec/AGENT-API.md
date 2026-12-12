@@ -10,7 +10,7 @@ command with a worked example, `basa guide` prints the primer [../docs/agent-gui
 conflict replies carry a `hint` that names the next step, and the MCP server sends the primer's essentials as
 its `instructions` (section 2.4).
 
-The reply of a write is the core's `WriteOutcome` (`crates/core/src/ops.rs`) in JSON, with its field names, outcome
+The full reply of a write is the core's `WriteOutcome` (`crates/core/src/ops.rs`) in JSON, with its field names, outcome
 values and rejection codes unchanged; this file only adds what the core types leave to the doors (section 3.3). The
 rules the core applies (merge, conflict copies, the vault lock, the write journal, history and the base store) are
 described where a caller sees their effect, not restated in full. The rules of the vault format are in
@@ -81,10 +81,16 @@ Every command has the same arguments as its MCP tool. A tool argument `base_revi
 | Argument type | CLI form |
 |---|---|
 | string, integer | `--flag value` |
-| boolean | `--flag true` or `--flag false`; never a bare flag |
+| boolean | `--flag true` or `--flag false`, except `--compact` (a bare flag) |
 | array of strings | the flag repeated (`--tag a --tag b` is `tags: ["a","b"]`; `--resolves x --resolves y`) |
 | object or array of objects (`ops`, `properties`, `filter`, `sort`) | a JSON value: literal text, `@path` to read a file, or `-` to read standard input |
 | Markdown text (`content`) | `--content <text>`, or `--content-file <path>` (`-` is standard input); give one |
+
+For a read, edit, check loop that needs only the Markdown body and the next revision, pass `--compact`
+on `page read` and `page edit`, or `"compact": true` on the corresponding MCP calls. The default is
+the full reply. This option affects only the reply, not the write, the CLI exit code or MCP `isError`.
+Callers must still handle full replies (sections 4.2 and 4.5). The option is not an argument to the
+hub's `POST /v1/call/<tool>` or to a call inside `apply_batch`.
 
 Only one flag per invocation may read standard input. JSON never starts with `@`, so the `@path` form
 is unambiguous. Names that the on-disk format fixes keep their spelling: property types
@@ -177,7 +183,7 @@ Except for the two read-only database tools ([4.9](#49-list_rows) and [4.19](#41
 titles are not accepted. Two pages may share a title, so naming a page by title could edit the wrong
 one. The door resolves a reference to the `path` of the `WriteRequest`.
 
-Every reply that describes a page carries these fields (flat in read and write replies):
+Full replies that describe a page carry these fields (flat in read and write replies):
 
 | Field | Meaning |
 |---|---|
@@ -214,7 +220,7 @@ means "create": the core creates its frontmatter-only file.
 - A read reflects the file's bytes at the time of the call (reads take no lock and see a whole old or
   new file).
 - `read_page` with `revision` returns a stored version instead of the current one (section 4.2): a revision this vault handed out, or a version of that page that `page_history` lists (section 4.13).
-- `class` is a field of a read reply for the current file (it is omitted when `revision` selects a stored
+- `class` is a field of a full read reply for the current file (it is omitted when `revision` selects a stored
   version). It reports only what the answering process has observed about the revision it returns:
 
 | `class` | Meaning |
@@ -245,7 +251,7 @@ A page write goes through `Vault::write(WriteRequest)`. The door builds the requ
 `edit_page`, `append_to_page` and `update_row` accept `resolves`. A missing or malformed
 `base_revision` is `invalid`.
 
-The reply is the core's `WriteOutcome` as JSON:
+The full reply is the core's `WriteOutcome` as JSON. Section 4.5 describes the optional compact reply.
 
 | Field | Meaning |
 |---|---|
@@ -513,7 +519,7 @@ conversation twice writes nothing the second time.
   hash leaves out `idempotency_key`, `base_revision` and `resolves`, at any depth of a batch: they name the state a call
   was built on, not what it means to do, and a second filing reads the page again and finds a newer `revision`.
 - The same key and the same arguments return the stored reply with `replayed: true`. Nothing is written and no journal line
-  is added.
+  is added. `compact` does not affect the key: a repeat returns the full reply even if the first reply was compact.
 - The same key with other arguments is `rejected`: `invalid`, `detail.reason` `idempotency_mismatch`.
 - A call is remembered when it changed a file, whatever its reply, and when it landed without changing one (`applied` or
   `merged`, a `noop` included). A `conflict` that kept the request as a conflict copy is therefore remembered, with its
@@ -570,17 +576,24 @@ are not listed (SCAN-1).
 
 ### 4.2 `read_page`
 
-`basa page read <page> [--format markdown|blocks|tree] [--revision <rev>] --vault <dir>`
+`basa page read <page> [--format markdown|blocks|tree] [--revision <rev>] [--compact] --vault <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
 | `page` | page reference, or the path of a conflict copy | required | |
 | `format` | `markdown` or `blocks` | `markdown` | `markdown` returns `content`; `blocks` returns `blocks` |
 | `revision` | 64 hex | current | read that stored version of the page (a revision this vault handed out, or a version `page_history` lists) instead of the current file |
+| `compact` | boolean | false | return just `content` and `revision` for an editable current Markdown page with no pending conflict copies |
 
 The CLI-only `tree` format returns `{revision, doc}` with the core's parsed document tree.
 
-Reply: the page fields of section 3.1, then `revision`, `class` (section 3.2; omitted when `revision` was given),
+**Compact read.** `basa page read k3f9a2 --compact --vault <dir>` or `{ "page": "k3f9a2", "compact": true }`
+returns exactly `{ "content": <body>, "revision": <rev> }` when the condition above holds. Use `revision`
+as the next write's `base_revision`. Asking for `blocks`, `tree` or a specific `revision` keeps the usual
+reply, even if that revision matches the current file. So do reads of conflict copies, read-only pages
+and pages with pending conflicts. Errors are unchanged.
+
+**Full reply:** the page fields of section 3.1, then `revision`, `class` (section 3.2; omitted when `revision` was given),
 `current` (`false` when `revision` was given and differs from the file), `read_only`, `parent` (page
 fields or null), `tags`, `properties` (a database row's values by property name, `{}` otherwise), `extra`
 (frontmatter keys the core gives no meaning to), `daily_date`, `conflict_copies` (the names of this page's
@@ -810,7 +823,7 @@ CLI exit 4. No file `Big.md` exists afterwards.
 
 ### 4.5 `edit_page`
 
-`basa page edit <page> --base-revision <rev> (--ops <json> | --content <md> | --content-file <path|->) [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page edit <page> --base-revision <rev> (--ops <json> | --content <md> | --content-file <path|->) [--compact] [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
 
 | Argument | Type | Meaning |
 |---|---|---|
@@ -818,8 +831,15 @@ CLI exit 4. No file `Big.md` exists afterwards.
 | `base_revision` | 64 hex, or `null` for a folder-only page; required | the `revision` of the version the caller read |
 | `ops` | array of operations (section 3.5) | block operations |
 | `content` | Markdown string | whole-body replacement; give `ops` or `content`, not both |
+| `compact` | boolean, default false | shorten a successful whole-body replacement as described below |
 | `resolves` | array of conflict copy names | copies of this page deleted if the write ends `applied` or `merged` |
 | `on_conflict` | `copy` (default) or `reject` | what an overlap with a newer edit does: `copy` keeps the request as a conflict copy and replies `conflict`; `reject` writes nothing and replies `rejected` with code `conflict` (section 3.3). Unattended writers (a scheduled job, a bulk script, an agent nobody reviews) pass `reject`, read again and decide again |
+
+**Compact edit.** With `--compact` or `"compact": true`, an `applied` whole-body replacement with no
+warnings and no pending or cleared conflict copies returns exactly
+`{ "outcome": "applied", "revision": <rev>, "noop": <boolean> }`. This includes `noop: true`, when
+the body was already as requested. Block operations (`ops`) keep their `results`. Merges, conflicts,
+rejections, errors, warnings, conflict resolution and replayed writes keep their full replies.
 
 **Applied** (base equals the file's revision):
 
@@ -2514,7 +2534,7 @@ unknown or revoked token gets HTTP 401. The route reads only the authenticated i
   operation carry descriptions too (section 2.4).
 - **Result.** For every `tools/call`: `structuredContent` is the reply object of section 4, `content` is one
   text item holding the same JSON on one line (the specification's compatibility rule), and `isError` is
-  set by the table of section 3.7.
+  set by the table of section 3.7. A compact reply uses the same two representations.
 - **Errors.** An unknown tool, or a request that is not a valid `CallToolRequest`, is a JSON-RPC error
   (`-32602`). Everything else, including `invalid` and `not_found`, is a tool result with `isError: true`
   and the reply shape of section 3.7, as the tools specification directs for validation and business

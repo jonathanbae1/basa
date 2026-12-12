@@ -132,6 +132,117 @@ fn validate(validator: &Validator, tool: &str, reply: &Value) {
 }
 
 #[test]
+fn compact_page_results_match_the_advertised_schemas_and_keep_full_replay_receipts() {
+    let vault = TestVault::with_files(
+        "mcp-compact",
+        &[("Plan.md", b"---\nid: plan\n---\nFirst.\n")],
+    );
+    let mut mcp = vault.mcp(WRITER);
+    let list = mcp.request("tools/list", json!({}));
+    let tools = list["result"]["tools"].as_array().unwrap();
+    let validator = |name: &str| {
+        let tool = tools.iter().find(|t| t["name"] == name).unwrap();
+        let input = &tool["inputSchema"]["properties"]["compact"];
+        assert_eq!(input["type"], "boolean");
+        jsonschema::draft202012::new(&tool["outputSchema"]).unwrap()
+    };
+    let read_schema = validator("read_page");
+    let edit_schema = validator("edit_page");
+
+    let full = call(&mut mcp, "read_page", json!({ "page": "plan" }), false);
+    assert_eq!(full["path"], "Plan.md");
+    let explicit = json!({ "page": "plan", "compact": false });
+    assert_eq!(call(&mut mcp, "read_page", explicit, false), full);
+    let read = call(
+        &mut mcp,
+        "read_page",
+        json!({ "page": "plan", "compact": true }),
+        false,
+    );
+    assert_eq!(
+        read,
+        json!({ "content": "First.\n", "revision": vault.hash("Plan.md") })
+    );
+    validate(&read_schema, "read_page", &read);
+
+    let mut args = json!({
+        "page": "plan", "base_revision": read["revision"], "content": "Second.\n",
+        "idempotency_key": "plan:1", "compact": true
+    });
+    let applied = call(&mut mcp, "edit_page", args.clone(), false);
+    assert_eq!(
+        applied,
+        json!({ "outcome": "applied", "revision": vault.hash("Plan.md"), "noop": false })
+    );
+    validate(&edit_schema, "edit_page", &applied);
+    args["compact"] = json!(false);
+    let replay = call(&mut mcp, "edit_page", args, false);
+    assert_eq!(replay["replayed"], true);
+    assert_eq!(replay["base"], read["revision"]);
+    assert_eq!(replay["revision"], applied["revision"]);
+    validate(&edit_schema, "edit_page", &replay);
+}
+
+#[test]
+fn compact_page_calls_keep_operation_results_merge_details_and_conflict_copies() {
+    let vault = TestVault::with_files(
+        "mcp-compact-conflict",
+        &[("Plan.md", b"---\nid: plan\n---\nFirst.\n\nLast.\n")],
+    );
+    let mut mcp = vault.mcp(WRITER);
+    let read = json!({ "page": "plan", "compact": true });
+    let base = call(&mut mcp, "read_page", read.clone(), false);
+    let op = call(
+        &mut mcp,
+        "edit_page",
+        json!({
+            "page": "plan", "base_revision": base["revision"], "compact": true,
+            "ops": [{ "op": "append", "markdown": "Added." }]
+        }),
+        false,
+    );
+    assert_eq!(op["results"], json!([{ "block_id": null }]));
+    let mut edit = json!({
+        "page": "plan", "base_revision": base["revision"], "compact": true,
+        "content": "Updated.\n\nLast.\n"
+    });
+    let merged = call(&mut mcp, "edit_page", edit.clone(), false);
+    assert_eq!(merged["outcome"], "merged");
+    assert_eq!(merged["against"], op["revision"]);
+    assert!(merged["hint"].is_string());
+
+    edit["content"] = json!("Alternative.\n\nLast.\n");
+    let conflict = call(&mut mcp, "edit_page", edit.clone(), true);
+    assert_eq!(conflict["outcome"], "conflict");
+    assert_eq!(conflict["against"], merged["revision"]);
+    let file = conflict["conflict"]["file"].as_str().unwrap();
+    let pending = call(&mut mcp, "read_page", read, false);
+    assert_eq!(pending["conflict_copies"], json!([file]));
+    let copy = call(
+        &mut mcp,
+        "read_page",
+        json!({ "page": file, "compact": true }),
+        false,
+    );
+    assert_eq!(copy["conflict_of"], "Plan.md");
+    assert_eq!(copy["content"], edit["content"]);
+
+    edit["base_revision"] = pending["revision"].clone();
+    edit["content"] = pending["content"].clone();
+    let unchanged = call(&mut mcp, "edit_page", edit.clone(), false);
+    assert_eq!(unchanged["noop"], true);
+    assert_eq!(unchanged["path"], "Plan.md");
+    assert!(vault.exists(file));
+
+    edit["content"] = json!("Resolved.\n\nLast.\n\nAdded.\n");
+    edit["resolves"] = json!([file]);
+    let resolved = call(&mut mcp, "edit_page", edit, false);
+    assert_eq!(resolved["outcome"], "applied");
+    assert_eq!(resolved["cleared"], json!([file]));
+    assert!(!vault.exists(file));
+}
+
+#[test]
 fn every_advertised_tool_validates_success_and_refusal_over_stdio() {
     let vault = fixture_vault();
     let mut mcp = vault.mcp_granted(WRITER);

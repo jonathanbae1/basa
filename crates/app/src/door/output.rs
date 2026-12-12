@@ -1,5 +1,5 @@
 //! JSON Schemas for the agent replies (AGENT-API sections 3 and 4).
-//! The tool table selects the reply shape; every object is open to additive fields.
+//! Full replies are open to additive fields. Compact replies match only their exact fields.
 
 use serde_json::{Value, json};
 
@@ -203,6 +203,23 @@ pub(super) fn block_write() -> Value {
     write_outcome(object([operation_results()]))
 }
 
+fn with_compact(full: Value, mut compact: Value) -> Value {
+    // An open compact branch would also accept malformed full replies.
+    compact["additionalProperties"] = Value::Bool(false);
+    alternatives(object([]), [full, compact])
+}
+
+pub(super) fn edit_page() -> Value {
+    with_compact(
+        block_write(),
+        object([
+            ("outcome", choice(&["applied"])),
+            ("revision", text()),
+            ("noop", boolean()),
+        ]),
+    )
+}
+
 pub(super) fn trash_page() -> Value {
     write_outcome(object([("trashed_from", text())]))
 }
@@ -259,13 +276,14 @@ pub(super) fn read_page() -> Value {
         ("range", range()),
         ("grouped", boolean()),
     ]);
-    alternatives(
+    let full = alternatives(
         page_read(),
         [
             object([("content", text())]),
             object([("blocks", nullable(array(block)))]),
         ],
-    )
+    );
+    with_compact(full, object([("content", text()), ("revision", text())]))
 }
 
 pub(super) fn todays_note() -> Value {

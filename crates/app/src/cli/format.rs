@@ -7,7 +7,7 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::door::{
     replies::Failure,
-    table::{CliTable, tool_for_command},
+    table::{CliTable, Kind, tool_for_command},
 };
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -33,7 +33,7 @@ pub(super) fn extract(words: Vec<String>) -> Result<(Format, Vec<String>), Failu
                 Some("json") => Some(Format::Json),
                 Some("table") => Some(Format::Table),
                 Some("md") => Some(Format::Markdown),
-                _ if rest_arg_takes_format(&rest) => None,
+                _ if tool_flag(&rest, "format").is_some() => None,
                 _ => {
                     return Err(Failure::bad_argument(
                         "format",
@@ -52,7 +52,9 @@ pub(super) fn extract(words: Vec<String>) -> Result<(Format, Vec<String>), Failu
                 continue;
             }
         }
-        let takes_value = word.starts_with("--");
+        let takes_value = word
+            .strip_prefix("--")
+            .is_some_and(|flag| tool_flag(&rest, flag) != Some(Kind::ReplyFlag));
         rest.push(word);
         if takes_value && let Some(value) = words.next() {
             rest.push(value);
@@ -61,9 +63,16 @@ pub(super) fn extract(words: Vec<String>) -> Result<(Format, Vec<String>), Failu
     Ok((format.unwrap_or_default(), rest))
 }
 
-fn rest_arg_takes_format(words: &[String]) -> bool {
-    matches!(words, [group, command, ..] if tool_for_command(group, command).is_some_and(|spec|
-        spec.signature.args.iter().any(|arg| arg.flag.unwrap_or(arg.name) == "format")))
+fn tool_flag(words: &[String], flag: &str) -> Option<Kind> {
+    let [group, command, ..] = words else {
+        return None;
+    };
+    tool_for_command(group, command)?
+        .signature
+        .args
+        .iter()
+        .find(|arg| arg.flag.unwrap_or(arg.name) == flag)
+        .map(|arg| arg.kind)
 }
 
 impl Format {

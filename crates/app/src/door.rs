@@ -17,13 +17,21 @@ pub mod sync;
 pub mod table;
 mod templates;
 
-use args::{on_conflict_of, valid_writer, validate_args};
+use args::{on_conflict_of, valid_writer};
 use basa_core::ops::{Change, Snapshot, WriteRequest};
 use basa_vault::session::{OpenOptions, Vault};
 use replies::{Failure, vault_failure};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 use table::{Effect, Handler, ToolSpec, tool_spec};
+
+/// Only MCP accepts reply options on JSON calls. HTTP and nested batch entries take
+/// operation arguments alone, so their results always retain every referenceable field.
+pub enum Call {
+    Mcp,
+    Http,
+    Batch,
+}
 
 /// One open vault and the writer name every write of this process carries.
 pub struct Door {
@@ -97,13 +105,13 @@ impl Door {
         self.hub = true;
     }
 
-    /// Run a named tool on MCP or HTTP arguments and return its reply.
-    pub fn call(&mut self, tool: &str, args: &Value) -> Value {
+    /// Run a named tool on JSON arguments and return its reply.
+    pub fn call(&mut self, source: Call, tool: &str, args: &Value) -> Value {
         let Some(spec) = tool_spec(tool) else {
             return Failure::bad_argument("tool", format!("unknown tool {tool}")).read_reply();
         };
-        match validate_args(&spec.signature, args) {
-            Ok(arguments) => self.run(spec, spec.call, &arguments),
+        match args::validate(&spec.signature, args, matches!(source, Call::Mcp)) {
+            Ok(arguments) => self.run(spec, spec.call, arguments),
             Err(failure) => failure.read_reply(),
         }
     }
@@ -112,7 +120,12 @@ impl Door {
     /// process left committed and every call is refused while one cannot be settled; then a call with
     /// an `idempotency_key` runs as a batch of one (`run_keyed`), so that its key is answered, refused or remembered
     /// under the vault lock; `apply_batch` keeps its own key in the same way.
-    pub fn run(&mut self, spec: &ToolSpec, call: Handler, arguments: &Map<String, Value>) -> Value {
+    pub fn run(
+        &mut self,
+        spec: &ToolSpec,
+        call: Handler,
+        mut arguments: Map<String, Value>,
+    ) -> Value {
         if let Err(error) = self.vault.settle_batches() {
             let failure = vault_failure(&error, "vault", "");
             return if spec.effect == Effect::Read {
@@ -121,12 +134,20 @@ impl Door {
                 batch::rejected_reply(&failure)
             };
         }
-        match batch::key_of(arguments) {
-            Ok(Some(_)) if spec.signature.name == "apply_batch" => call(self, arguments),
-            Ok(Some(key)) => self.run_keyed(spec, call, arguments, key.to_owned()),
-            Ok(None) => call(self, arguments),
+        // The receipt and the key describe the write, not how the caller wants it displayed.
+        let compact_edit = spec.signature.name == "edit_page"
+            && arguments.remove("compact") == Some(Value::Bool(true))
+            && arguments.contains_key("content");
+        let mut reply = match batch::key_of(&arguments) {
+            Ok(Some(_)) if spec.signature.name == "apply_batch" => call(self, &arguments),
+            Ok(Some(key)) => self.run_keyed(spec, call, &arguments, key.to_owned()),
+            Ok(None) => call(self, &arguments),
             Err(failure) => failure.read_reply(),
+        };
+        if compact_edit {
+            self.compact_edit(&mut reply);
         }
+        reply
     }
 
     /// The request of a write. `m` names `on_conflict` for the tools that take it; a create has no base, so it never

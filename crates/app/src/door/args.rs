@@ -50,6 +50,14 @@ pub(super) fn is_block_id(s: &str) -> bool {
 /// Check `args` against `spec`: unknown, missing and mistyped arguments are `invalid`/`bad_argument`
 /// (a malformed revision is `bad_revision`). Returns the known arguments.
 pub fn validate_args(spec: &Signature, args: &Value) -> Result<Map<String, Value>, Failure> {
+    validate(spec, args, true)
+}
+
+pub(super) fn validate(
+    spec: &Signature,
+    args: &Value,
+    reply_flags: bool,
+) -> Result<Map<String, Value>, Failure> {
     let empty = Map::new();
     let given = match args {
         Value::Null => &empty,
@@ -62,7 +70,11 @@ pub fn validate_args(spec: &Signature, args: &Value) -> Result<Map<String, Value
         }
     };
     for key in given.keys() {
-        if !spec.args.iter().any(|a| a.name == key) {
+        if !spec
+            .args
+            .iter()
+            .any(|a| a.name == key && (reply_flags || a.kind != Kind::ReplyFlag))
+        {
             return Err(Failure::bad_argument(
                 key,
                 format!("{} takes no argument {key}", spec.name),
@@ -110,7 +122,7 @@ fn check_value(a: &ArgSpec, value: &Value) -> Result<(), Failure> {
                 ))
             }
         }
-        Kind::Bool => value
+        Kind::Bool | Kind::ReplyFlag => value
             .is_boolean()
             .then_some(())
             .ok_or_else(|| mistyped(a, "a boolean")),

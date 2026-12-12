@@ -7,8 +7,8 @@ use basa_core::ops::RejectCode;
 use basa_core::{model::PageKind, vault_paths};
 use serde_json::Value;
 
-use crate::door::Door;
 use crate::door::replies::{Failure, is_error};
+use crate::door::{Call, Door};
 
 use super::server::{Reply, ToolHost};
 
@@ -44,12 +44,12 @@ impl ToolHost for Host {
 /// open vault it keeps behind a mutex, so it borrows the door per request.
 pub struct DoorHost<'a>(pub &'a mut Door);
 
-impl ToolHost for DoorHost<'_> {
-    fn call(&mut self, name: &str, arguments: &Value) -> Reply {
+impl DoorHost<'_> {
+    pub fn invoke(&mut self, source: Call, name: &str, arguments: &Value) -> Reply {
         let door = &mut *self.0;
         // a defect in a tool must not take the server down or leave the client waiting
-        let body =
-            catch_unwind(AssertUnwindSafe(|| door.call(name, arguments))).unwrap_or_else(|panic| {
+        let body = catch_unwind(AssertUnwindSafe(|| door.call(source, name, arguments)))
+            .unwrap_or_else(|panic| {
                 let message = panic
                     .downcast_ref::<&str>()
                     .map(std::string::ToString::to_string)
@@ -66,6 +66,12 @@ impl ToolHost for DoorHost<'_> {
             is_error: is_error(&body),
             body,
         }
+    }
+}
+
+impl ToolHost for DoorHost<'_> {
+    fn call(&mut self, name: &str, arguments: &Value) -> Reply {
+        self.invoke(Call::Mcp, name, arguments)
     }
 
     fn resource_page_path(&self, id: &str, schema: bool) -> Option<&str> {

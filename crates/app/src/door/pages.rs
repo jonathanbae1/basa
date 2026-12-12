@@ -202,6 +202,18 @@ impl Door {
             .read_page(&reference)
             .map_err(|e| vault_failure(&e, "page", text))?;
         let blocks = arg_str(m, "format") == Some("blocks");
+        if arg_bool(m, "compact") == Some(true)
+            && !blocks
+            && !m.contains_key("revision")
+            && read.read_only.is_none()
+            && read.conflict_copies.is_empty()
+            && self.editable_markdown(&read.id, &read.path)
+        {
+            return Ok(json!({
+                "content": body_text(&read.bytes, &read.page),
+                "revision": read.revision,
+            }));
+        }
         let historical = match arg_str(m, "revision") {
             None => None,
             Some(revision) => {
@@ -211,6 +223,22 @@ impl Door {
             }
         };
         Ok(self.render_read(&read, historical.as_ref(), blocks, None))
+    }
+
+    fn editable_markdown(&self, id: &str, path: &str) -> bool {
+        let index = self.vault.index();
+        vault_paths::is_page_file(path)
+            && !vault_paths::is_in_trash(path)
+            && index.state.pages.get(id).is_some_and(|meta| {
+                meta.path == path
+                    && meta.trashed_at.is_none()
+                    && !meta.encrypted
+                    && meta.kind != PageKind::Canvas
+            })
+            && index
+                .pages
+                .get(id)
+                .is_some_and(|page| page.read_only.is_none())
     }
 
     /// The `read_page` reply for `read`, or for the stored version `historical` of the same page.
@@ -294,9 +322,7 @@ impl Door {
         if blocks {
             r.insert("blocks".into(), blocks_json(bytes, page));
         } else {
-            let start = body_start(page).min(bytes.len());
-            let (text, _, _) = envelope::decode(&bytes[start..]);
-            r.insert("content".into(), json!(text));
+            r.insert("content".into(), json!(body_text(bytes, page)));
         }
         Value::Object(r)
     }
@@ -677,6 +703,51 @@ impl Door {
                 ..Extras::default()
             },
         )
+    }
+
+    /// Project the final reply only after the vault has committed it. Preserve all other
+    /// fields, including any new safety information, by default.
+    pub(super) fn compact_edit(&self, reply: &mut Value) {
+        let Value::Object(fields) = reply else {
+            return;
+        };
+        if arg_str(fields, "outcome") != Some("applied")
+            || arg_str(fields, "revision").is_none()
+            || arg_bool(fields, "noop").is_none()
+            || !fields.iter().all(|(key, value)| match key.as_str() {
+                "outcome" | "revision" | "noop" | "path" | "base" | "id" | "id_persisted"
+                | "title" => true,
+                "cleared" | "results" => value.as_array().is_some_and(Vec::is_empty),
+                _ => false,
+            })
+        {
+            return;
+        }
+        if let (Some(id), Some(path)) = (arg_str(fields, "id"), arg_str(fields, "path"))
+            && self.editable_markdown(id, path)
+            && self.no_conflict_copies(path)
+        {
+            fields.retain(|key, _| matches!(key.as_str(), "outcome" | "revision" | "noop"));
+        }
+    }
+
+    /// The index omits conflict copies. Check just this directory, without reading and
+    /// parsing the whole page again. If the directory cannot be checked, keep the full reply.
+    fn no_conflict_copies(&self, path: &str) -> bool {
+        let Ok(file) = basa_vault::paths::resolve_entry(self.vault.root(), path) else {
+            return false;
+        };
+        let Some(dir) = file.parent() else {
+            return false;
+        };
+        let name = vault_paths::basename(path);
+        std::fs::read_dir(dir).is_ok_and(|mut entries| {
+            entries.all(|entry| {
+                entry.is_ok_and(|entry| {
+                    entry.file_name().to_str().and_then(conflict_of).as_deref() != Some(name)
+                })
+            })
+        })
     }
 
     fn edit_change(
@@ -1100,6 +1171,11 @@ fn block_locations(
                 )
             }))
     })
+}
+
+fn body_text<'a>(bytes: &'a [u8], page: &Page) -> std::borrow::Cow<'a, str> {
+    let start = body_start(page).min(bytes.len());
+    envelope::decode(&bytes[start..]).0
 }
 
 /// Byte offset where the body starts: after the byte-order mark and the frontmatter.
