@@ -71,7 +71,19 @@ export const Button = Node.create<Pick<PageLinkOptions, 'resolveTarget' | 'findP
         dom.append(run, edit);
       };
       render();
-      return { dom, update(updated) { if (updated.type !== current.type) return false; current = updated; render(); return true; } };
+      return {
+        dom,
+        // The editor panel owns native selection and IME events. A press on
+        // the rest of the draggable atom still belongs to ProseMirror.
+        stopEvent: event => event.target instanceof Element && !!event.target.closest('.button-editor, button'),
+        ignoreMutation: () => true,
+        update(updated) {
+          if (updated.type !== current.type) return false;
+          current = updated;
+          render();
+          return true;
+        },
+      };
     };
   },
 });
