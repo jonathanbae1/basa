@@ -7,6 +7,7 @@
 import type { Editor } from '@tiptap/core';
 import { commitBeforeFlush } from '../app/editor/commits';
 import { setEmbedTransport } from '../app/editor/HtmlEmbed';
+import { mediaNodes } from '../app/editor/Media';
 import { debugState, recordDebugToast, registerDebugHandlers, setDebugTestMode } from './debug';
 import { Dispatch } from './dispatch';
 import type { DocNode, PageId } from '../core/model';
@@ -91,6 +92,19 @@ export class EditorBridge {
       if (typeof m.pageId !== 'string') throw new Error('openIconPicker needs pageId');
       if (this.page?.pageId === m.pageId && !this.page.readOnly)
         window.dispatchEvent(new CustomEvent('basa:openIconPicker', { detail: m.pageId }));
+    });
+    // A native file offer can arrive as URIs without any WebKit File objects.
+    // The host checks the destination before storage, then sends only stored metadata.
+    this.dispatch.register('dropFiles', ({ pageId, x, y, files }) => {
+      const editor = this.editor;
+      if (!editor?.isEditable || editor.isDestroyed || this.page?.readOnly || this.filledPageId !== pageId ||
+          typeof x !== 'number' || typeof y !== 'number') return false;
+      const target = document.elementFromPoint(x, y);
+      if (!target || target.closest('iframe, input, textarea, [contenteditable=true]') && !editor.view.dom.contains(target)) return false;
+      if (files === undefined) return true;
+      if (!Array.isArray(files) || !files.length) return false;
+      const hit = editor.view.dom.contains(target) ? editor.view.posAtCoords({ left: x, top: y }) : null;
+      return editor.commands.insertContentAt(hit?.pos ?? editor.state.doc.content.size, mediaNodes(files));
     });
     this.dispatch.register('patch', (m) => this.patch(m as unknown as PatchMessage));
     this.dispatch.register('flush', (m) => this.flush(m.pageId));

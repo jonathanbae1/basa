@@ -354,7 +354,18 @@ export const FileAttachment = Node.create({
       title.textContent = name;
       const meta = document.createElement('span');
       meta.className = 'file-meta';
-      meta.textContent = formatBytes(size);
+      // Markdown links carry a path and name, not a byte count. Ask the
+      // protected file origin for headers only; never load media to measure it.
+      if (size > 0 || !fileId) meta.textContent = formatBytes(size);
+      else {
+        const url = fileUrlNow(fileId);
+        if (url?.startsWith('basa://files/')) {
+          void fetch(url, { method: 'HEAD' }).then(response => {
+            const bytes = response.headers.get('Content-Length');
+            if (response.ok && bytes !== null) meta.textContent = formatBytes(Number(bytes));
+          }, () => { meta.hidden = true; });
+        }
+      }
       const save = button('file-save', t('editor.saveACopy'), () => { if (fileId) void downloadFile(fileId); });
       row.append(title, meta, save);
       const media = fileId ? mediaKind(name) : null;

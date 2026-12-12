@@ -1,4 +1,4 @@
-import type { DatabaseDef, DocNode, PageId, PropValue } from '../core/model';
+import type { DatabaseDef, DocNode, FileMeta, PageId, PropValue } from '../core/model';
 import type { Preferences } from '../host/preferences';
 import type { KeystrokeReport } from './metrics';
 import type { Command } from '../host/EditorHost';
@@ -42,6 +42,7 @@ export type DialogRequest =
 export type HostMessage =
   | ({type: 'loadPage'} & PageLoad)
   | {type: 'openIconPicker'; pageId: string}
+  | {type: 'dropFiles'; pageId: string; x: number; y: number; files?: FileMeta[]}
   | AckMessage | {type: 'mirror'; pages: MirrorPage[]}
   | PatchMessage
   | {type: 'pageHtmlChanged'; pageIds: string[]} | {type: 'filesChanged'; paths: string[]} | FlushMessage | {type: 'preferencesChanged'; values: Preferences}
