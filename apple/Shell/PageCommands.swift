@@ -10,6 +10,21 @@ import Observation
 // Every batch is registered in `NativeCommands` while it runs. The shell sends these from untracked tasks, with no
 // editor involved (a Home tab has no open page), so quit and window close wait on that registry rather than on a page.
 
+/// The child was saved, so callers can still show it even when a late parent write was refused.
+struct SavedSubpageWithoutLink: LocalizedError {
+    let id: PageID
+    let path: String?
+    let reason: String
+
+    var errorDescription: String? {
+        if let path {
+            String(localized: "The subpage was saved at “\(path)”, but its link could not be added to the parent page: \(reason)")
+        } else {
+            String(localized: "The subpage was saved (page ID: \(id) in the sidebar), but its link could not be added to the parent page: \(reason)")
+        }
+    }
+}
+
 @MainActor @Observable
 final class PageCommands {
     private let store: any VaultStore
@@ -122,6 +137,15 @@ final class PageCommands {
         return copy
     }
 
+    /// Makes a blank page and links it from `parent` when it has one.
+    func createPage(under parent: PageID?, title: String) async throws -> PageID {
+        let id = makeID()
+        try await runCreation([
+            "type": "page.create", "id": id, "parentId": parent ?? NSNull(), "now": nowMillis, "title": title,
+        ], id: id, parent: parent)
+        return id
+    }
+
     /// Makes a page from the template page `templateID` under `parent` (`nil`: the top level); under a database it is a row
     /// with the template's values. The core copies the body and subpages and fills `{{title}}`, `{{date}}` and `{{time}}` for
     /// the local day; without `title` the page is named after the template. Returns the new page's id.
@@ -133,7 +157,7 @@ final class PageCommands {
             "now": nowMillis, "tzOffsetMinutes": zoneOffsetMinutes,
         ]
         if let title { command["title"] = title }
-        try await run(command)
+        try await runCreation(command, id: id, parent: parent, linkingDatabaseRow: false)
         return id
     }
 
@@ -160,7 +184,7 @@ final class PageCommands {
             "files": files.map { ["path": $0.path, "text": $0.text] }, "tzOffsetMinutes": zoneOffsetMinutes,
         ]
         if let title { command["title"] = title }
-        try await run(command)
+        try await runCreation(command, id: id, parent: parent)
         return id
     }
 
@@ -172,10 +196,10 @@ final class PageCommands {
     @discardableResult
     func importMarkdown(_ text: String, named stem: String, under parent: PageID?) async throws -> PageID {
         let id = makeID()
-        try await run([
+        try await runCreation([
             "type": "page.createFromFolder", "id": id, "parentId": parent ?? NSNull(), "now": nowMillis,
             "files": [["path": MarkdownImport.starterPath(forStem: stem), "text": text]], "literal": true,
-        ])
+        ], id: id, parent: parent)
         return id
     }
 
@@ -210,10 +234,10 @@ final class PageCommands {
             "properties": [Any](),
             "views": [["id": makeID(), "name": "Table", "type": "table"] as [String: Any]],
         ]
-        try await run([
+        try await runCreation([
             "type": "page.create", "id": id, "parentId": parent ?? NSNull(), "now": nowMillis, "title": title,
             "kind": "database", "database": database,
-        ])
+        ], id: id, parent: parent)
         return id
     }
 
@@ -222,9 +246,104 @@ final class PageCommands {
 
     private var nowMillis: Int64 { Int64((now().timeIntervalSince1970 * 1000).rounded()) }
 
+    private func runCreation(
+        _ command: [String: Any], id: PageID, parent: PageID?, linkingDatabaseRow: Bool = true
+    ) async throws {
+        NativeCommands.begin()
+        defer { NativeCommands.end() }
+        let parentIsDatabase = if let parent, !linkingDatabaseRow {
+            try await store.pageTree().first { $0.id == parent }?.kind == .database
+        } else {
+            false
+        }
+        guard let parent, !parentIsDatabase else {
+            try await execute(command)
+            return
+        }
+        try await EditCoordinator.saveBeforeNativeEdit(of: parent, in: store)
+        let editing = try await store.openPage(id: parent)
+        let base = try await loadParentEdit(editing)
+        try await execute(command)
+        do {
+            // The new page may resolve a previously unresolved link in the parent body. Read it back in that case
+            // so the resolved link counts and we do not add a second one.
+            let current = if Self.hasPageLink(in: base.doc, matching: { $0["target"] is String }) {
+                try await loadParentEdit(editing)
+            } else {
+                base
+            }
+            try await appendLink(to: id, in: parent, editing: editing, base: current)
+        } catch {
+            // Never roll back by deleting a saved child; still open it and report the link failure.
+            let path = try? await store.readPage(id: id).path
+            throw SavedSubpageWithoutLink(id: id, path: path, reason: error.localizedDescription)
+        }
+    }
+
+    private struct ParentEdit {
+        let doc: [String: Any]
+        let revision: Revision
+        let generation: Int
+    }
+
+    private func loadParentEdit(_ editing: any PageEditing) async throws -> ParentEdit {
+        guard let load = PageEditFlow.parse(try await editing.load()),
+              let doc = load["doc"] as? [String: Any],
+              let revision = load["revision"] as? String,
+              let generation = load["generation"] as? Int
+        else {
+            throw VaultStoreError.internalFailure(message: "The core did not return an editable parent page.")
+        }
+        guard load["readOnly"] as? Bool != true else {
+            let reason = load["readOnlyReason"] as? [String: Any]
+            throw VaultStoreError.writeRefused(message: reason?["message"] as? String ?? String(localized: "The parent page is read-only."))
+        }
+        return ParentEdit(doc: doc, revision: revision, generation: generation)
+    }
+
+    /// Reuse the validated revision and let the core merge concurrent changes and serialize the link.
+    private func appendLink(to child: PageID, in parent: PageID, editing: any PageEditing, base: ParentEdit) async throws {
+        if Self.hasPageLink(in: base.doc, matching: { $0["id"] as? String == child }) { return }
+        let blocks = base.doc["content"] as? [[String: Any]] ?? []
+        let placeholder = blocks.count == 1 && blocks[0]["type"] as? String == "paragraph"
+            && blocks[0]["content"] == nil && blocks[0]["attrs"] == nil
+        let count = placeholder ? 0 : blocks.count
+        let prefix = "b\(base.generation)-"
+        let newID = "\(prefix)\(blocks.count)"
+        var order = (0..<count).map { "\(prefix)\($0)" }
+        order.append(newID)
+        let write: [String: Any] = [
+            "type": "write", "requestId": UUID().uuidString, "pageId": parent, "baseRevision": base.revision, "order": order,
+            "blocks": [["id": newID, "node": ["type": "paragraph", "content": [
+                ["type": "pageLink", "attrs": ["id": child]],
+            ]]]],
+        ]
+        guard let json = PageEditFlow.encode(write),
+              let first = await editing.write(json: json).first,
+              let ack = PageEditFlow.parse(first),
+              ack["type"] as? String == "ack"
+        else {
+            throw VaultStoreError.internalFailure(message: "The core did not acknowledge the parent page write.")
+        }
+        guard ack["ok"] as? Bool == true else {
+            throw VaultStoreError.writeRefused(message: ack["error"] as? String ?? String(localized: "The parent page could not be saved."))
+        }
+    }
+
+    private static func hasPageLink(in node: [String: Any], matching: ([String: Any]) -> Bool) -> Bool {
+        if node["type"] as? String == "pageLink", let attrs = node["attrs"] as? [String: Any] {
+            return matching(attrs)
+        }
+        return (node["content"] as? [[String: Any]])?.contains { hasPageLink(in: $0, matching: matching) } ?? false
+    }
+
     private func run(_ command: [String: Any], bases: [String: String] = [:]) async throws {
         NativeCommands.begin()
         defer { NativeCommands.end() }
+        try await execute(command, bases: bases)
+    }
+
+    private func execute(_ command: [String: Any], bases: [String: String] = [:]) async throws {
         let request: [String: Any] = [
             "type": "execute", "commandId": UUID().uuidString, "commands": [command], "bases": bases,
         ]

@@ -435,9 +435,10 @@ final class PageActions {
                 createdPages.remove(id)
                 return
             }
+            let isLinked = try await !store.backlinks(of: id).isEmpty
             guard !tabs.tabs.contains(where: { $0.navigation.route == .page(id) }) else { return }
             createdPages.remove(id)
-            await trash(id, unusedAt: page.revision)
+            if !isLinked { await trash(id, unusedAt: page.revision) }
         } catch {
             // the page stays: nothing was read that says it is unused
         }

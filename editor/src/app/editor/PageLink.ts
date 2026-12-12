@@ -1,4 +1,4 @@
-import { InputRule, Node } from '@tiptap/core';
+import { InputRule, Node, type Editor, type Range } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import Suggestion from '@tiptap/suggestion';
 import { FileText, FilePlus } from 'lucide-react';
@@ -23,7 +23,7 @@ export interface PageLinkOptions {
   peek?(id: PageId, anchor: string | null, origin: HTMLAnchorElement): void;
   linkMenu?(id: PageId, anchor: string | null, origin: HTMLAnchorElement, point: DOMRect): void;
   findPages(query: string): { id: PageId; title: string; path: string }[];
-  createPage(title: string): PageId | null;
+  createPage(title: string): { id: PageId; done: Promise<boolean> } | null;
   resolveTarget(target: string): PageId | null;
   createFromTarget(target: string): PageId | null;
   renderEmbed(id: PageId, anchor: string | null): string | null;
@@ -42,6 +42,24 @@ interface Candidate extends MenuItem {
   page: PageId | null;
   pageTitle: string;
   source: string;
+}
+
+export async function removeRefusedLinks(editor: Editor, child: { id: PageId; done: Promise<boolean> }): Promise<void> {
+  if (await child.done || editor.isDestroyed) return;
+  const ranges: Range[] = [];
+  const { state } = editor;
+  state.doc.descendants((node, pos, parent, index) => {
+    if (node.type.name !== 'pageLink' || node.attrs.id !== child.id) return;
+    const next = parent?.maybeChild(index + 1);
+    ranges.push({ from: pos, to: pos + node.nodeSize + (next?.text?.startsWith(' ') ? 1 : 0) });
+  });
+  if (!ranges.length) return;
+  const tr = state.tr.setMeta('addToHistory', false);
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    const { from, to } = ranges[i]!;
+    tr.delete(from, to);
+  }
+  editor.view.dispatch(tr);
 }
 
 function withAnchor(title: string, anchor: string | null): string {
@@ -269,7 +287,8 @@ export const PageLink = Node.create<PageLinkOptions>({
       },
       command({ editor, range, props }) {
         const { page, pageTitle, source } = props as Candidate;
-        const id = page ?? options.createPage(pageTitle);
+        const child = page === null ? options.createPage(pageTitle) : null;
+        const id = page ?? child?.id;
         if (!id) return;
         const embed = source.startsWith('!');
         const link = parseWikiLink(source.slice(embed ? 3 : 2), embed);
@@ -277,6 +296,7 @@ export const PageLink = Node.create<PageLinkOptions>({
           { type: name, attrs: { id, label: link.alias ?? pageTitle, anchor: link.anchor, alias: link.alias, embed: embed || null } },
           { type: 'text', text: ' ' },
         ]);
+        if (child) void removeRefusedLinks(editor, child);
       },
       render: renderSuggestion(() => t('editor.linkToPage'), () => t('editor.noPagesFound'), () => t('editor.suggestion.actionLink')),
     }), new Plugin({ props: {

@@ -84,7 +84,7 @@ function pageLinks(pageId: PageId): PageLinkOptions {
     findPages: query => findPagesByTitle(getState(), query).map(page => ({
       id: page.id, title: displayTitle(page), path: pathOf(page.id) ?? '',
     })),
-    createPage: title => create(title),
+    createPage: title => createLinkedPage({ title, parentId: pageId, kind: 'page' }),
     resolveTarget: target => resolveLinkTarget(getState(), target),
     createFromTarget(target) {
       const slash = target.lastIndexOf('/');

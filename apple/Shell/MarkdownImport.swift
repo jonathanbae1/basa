@@ -111,6 +111,9 @@ extension PageActions {
             do {
                 let text = try await MarkdownImport.readText(of: url)
                 made.append(try await commands.importMarkdown(text, named: url.deletingPathExtension().lastPathComponent, under: parent))
+            } catch let saved as SavedSubpageWithoutLink {
+                made.append(saved.id)
+                problems.append(saved.localizedDescription)
             } catch {
                 let name = url.lastPathComponent
                 let reason = Self.message(for: error)

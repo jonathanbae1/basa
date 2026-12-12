@@ -11,8 +11,18 @@ final class TemplatesTests: XCTestCase {
     private let nowMillis = 1_763_000_000_500
 
     private func okStore() -> FakeVaultStore {
-        let store = FakeVaultStore()
+        let store = FakeVaultStore(pages: FakeVaultStore.samplePages + [
+            .init(id: "db", path: "Database.md", title: "Database", kind: .database),
+            .init(id: "parent", path: "Parent.md", title: "Parent"),
+        ])
         store.commandResult = #"{"type":"commandResult","commandId":"x","ok":true,"revisions":{},"writePaths":[]}"#
+        store.editingSessions["parent"] = FakePageEditing(
+            load: .success(TestJSON.string([
+                "type": "loadPage", "pageId": "parent", "revision": "before", "generation": 1, "readOnly": false,
+                "doc": ["type": "doc", "content": [["type": "paragraph"]]],
+            ])),
+            writes: [[TestJSON.ack("write", "applied", revision: "after")]]
+        )
         return store
     }
 

@@ -577,6 +577,13 @@ final class PageEditFlow {
         return result
     }
 
+    /// Save the live draft without closing the editor or offering to discard it.
+    func saveBeforeNativeEdit() async throws {
+        guard !conflicted, await attemptLeave(.pageSwitch) == .proceed, !conflicted else {
+            throw VaultStoreError.writeRefused(message: String(localized: "The parent page has edits that could not be saved."))
+        }
+    }
+
     private func leaveOnce(_ kind: LeaveKind) async -> LeaveResult {
         let attempt = await attemptLeave(kind)
         guard case let .cancelled(reason) = attempt else {
@@ -870,6 +877,17 @@ final class EditCoordinator: BridgeFeature {
         live.removeAll { $0.value == nil }
         for coordinator in live.compactMap(\.value) {
             if let flow = coordinator.flow, ids.contains(flow.pageID) { flow.reloadAfterFill() }
+        }
+    }
+
+    /// A native edit is an external file change to these editors. Save their drafts first, while they can still
+    /// commit against the revision they opened.
+    static func saveBeforeNativeEdit(of page: PageID, in store: any VaultStore) async throws {
+        live.removeAll { $0.value == nil }
+        for coordinator in live.compactMap(\.value) {
+            guard let host = coordinator.host, (host.store as AnyObject) === (store as AnyObject),
+                  let flow = coordinator.flow, flow.pageID == page else { continue }
+            try await flow.saveBeforeNativeEdit()
         }
     }
 
