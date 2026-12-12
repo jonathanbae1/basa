@@ -4,6 +4,45 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
+## [0.1.2]
+
+Bring a Notion export straight into Basa for Mac, preview linked pages without leaving your notes, and give an
+agent just the tools it needs.
+
+### New
+
+- **Import from Notion on Mac.** Export as Markdown & CSV in Notion, then choose **Import from Notion…** in
+  Basa. Select the ZIP or its extracted folder and choose a name for the new vault. Your existing vault stays
+  separate.
+- **Follow links without losing your place.** Preview a linked page and open it in another tab on Mac. Paste
+  a copied Basa page link into a paragraph to link the page inline. You can also copy a link to a heading.
+- **Find new subpages in the parent.** When you create a subpage, Basa adds a link to it on the parent page.
+
+### Better
+
+- **Page and block menus.** Hover over a sidebar page and click **…** for its actions. You can now change the
+  type of a list item from its block menu.
+- **Fewer previews in memory.** The Mac app waits for the first Back or Forward slide before it starts saving
+  previews, then keeps only three. Older pages stay in your history and can slide in by title.
+- **Lighter table setup.** The editor waits until you interact with a cell to create the row and column controls.
+
+### Fixed
+
+- The formatting toolbar waits until you finish dragging to select text.
+- The block handle no longer covers list markers, and the selection outline fits the selected image.
+
+### For agents
+
+- Add `--compact` to `basa page read` or `basa page edit`, or pass `compact: true` to `read_page` or `edit_page`
+  over MCP. Clean Markdown reads and whole-body edits keep the revision but omit extra metadata. Conflicts,
+  warnings and other results that need attention still return the full reply.
+- Start `basa mcp --vault ~/Notes --tools read_page,edit_page` to list and directly call just those tools over
+  stdio. This reduces discovery traffic, not permissions. Omit `--tools` for the full catalogue.
+
+Existing clients need no changes. The Markdown and vault formats are unchanged.
+
+[한국어로 변경 내용 보기](https://basa.fyi/ko/changelog/0.1.2/)
+
 ## [0.1.1]
 
 Files, Markdown import, Korean, and a calmer, faster day-to-day: tasks you can tick where you see them and an Inbox
