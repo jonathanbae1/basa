@@ -6,8 +6,14 @@ use crate::door::table::{ArgSpec, Effect, Kind, TOOLS, ToolSpec};
 
 const REVISION_PATTERN: &str = "^[0-9a-f]{64}$";
 
-pub fn tools_list() -> Value {
-    Value::Array(TOOLS.iter().map(tool).collect())
+pub fn tools_list(include: impl Fn(&str) -> bool) -> Value {
+    Value::Array(
+        TOOLS
+            .iter()
+            .filter(|spec| include(spec.signature.name))
+            .map(tool)
+            .collect(),
+    )
 }
 
 fn tool(spec: &ToolSpec) -> Value {
@@ -98,7 +104,7 @@ mod tests {
     use crate::door::table::tool_spec;
 
     fn tools() -> Vec<Value> {
-        match tools_list() {
+        match tools_list(|_| true) {
             Value::Array(t) => t,
             _ => panic!("tools_list is an array"),
         }

@@ -1,4 +1,4 @@
-//! `basa mcp --vault <dir> [--writer <name>]`: MCP over stdio, JSON-RPC 2.0, one message
+//! `basa mcp --vault <dir> [--writer <name>] [--tools <names>]`: MCP over stdio, JSON-RPC 2.0, one message
 //! per line, protocol revision 2025-11-25 (`spec/AGENT-API.md` sections 5.3 and 6).
 //!
 //! One thread owns the vault. Standard input and the vault watcher feed it through one channel,
@@ -31,6 +31,10 @@ pub struct Reply {
 
 /// What the protocol layer needs from the tool implementation.
 pub trait ToolHost {
+    /// Direct discovery and dispatch only. A smaller catalogue does not change vault grants.
+    fn includes_tool(&self, _name: &str) -> bool {
+        true
+    }
     /// Runs one tool whose name is in the tool table of `door`.
     fn call(&mut self, name: &str, arguments: &Value) -> Reply;
     /// The active file path for a resource id, optionally requiring a database.
@@ -82,7 +86,10 @@ fn handle_request(
             }),
         ),
         ("ping", _) => jsonrpc::result(id, json!({})),
-        ("tools/list", _) => jsonrpc::result(id, json!({ "tools": schema::tools_list() })),
+        ("tools/list", _) => {
+            let tools = schema::tools_list(|name| host.includes_tool(name));
+            jsonrpc::result(id, json!({ "tools": tools }))
+        }
         ("tools/call", _) => call_tool(host, id, params),
         ("resources/list", _) => jsonrpc::result(id, resources::list()),
         ("resources/templates/list", _) => jsonrpc::result(id, resources::templates()),
@@ -122,7 +129,7 @@ fn call_tool(host: &mut impl ToolHost, id: &Value, params: Value) -> Value {
         Some(arguments @ Value::Object(_)) => arguments,
         Some(_) => return invalid("params.arguments must be an object"),
     };
-    if tool_spec(&name).is_none() {
+    if !host.includes_tool(&name) || tool_spec(&name).is_none() {
         return invalid(&format!("unknown tool: {name}"));
     }
     let reply = host.call(&name, &arguments);
@@ -146,6 +153,22 @@ enum Event {
 struct Options {
     vault: PathBuf,
     writer: String,
+    tools: Option<Vec<&'static str>>,
+}
+
+fn selected_tools(value: &str) -> Result<Vec<&'static str>, String> {
+    let mut names = Vec::new();
+    for name in value.split(',').map(str::trim) {
+        if name.is_empty() {
+            return Err("--tools needs a comma-separated list of tool names".into());
+        }
+        let spec = tool_spec(name).ok_or_else(|| format!("unknown tool in --tools: {name}"))?;
+        if names.contains(&spec.signature.name) {
+            return Err(format!("duplicate tool in --tools: {name}"));
+        }
+        names.push(spec.signature.name);
+    }
+    Ok(names)
 }
 
 fn parse_args(args: &[String]) -> Result<Options, String> {
@@ -153,11 +176,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     if args.peek() == Some(&"mcp") {
         args.next();
     }
-    let (mut vault, mut writer) = (None, None);
+    let (mut vault, mut writer, mut tools) = (None, None, None);
     while let Some(flag) = args.next() {
         let slot = match flag {
             "--vault" => &mut vault,
             "--writer" => &mut writer,
+            "--tools" => &mut tools,
             other => return Err(format!("unknown argument {other}")),
         };
         let value = args.next().ok_or_else(|| format!("{flag} needs a value"))?;
@@ -180,6 +204,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     Ok(Options {
         vault: vault.into(),
         writer,
+        tools: tools.as_deref().map(selected_tools).transpose()?,
     })
 }
 
@@ -201,7 +226,7 @@ pub fn run(args: Vec<String>) -> i32 {
             return 1;
         }
     };
-    let mut host = match Host::open(&options.vault, &options.writer, schema) {
+    let mut host = match Host::open(&options.vault, &options.writer, schema, options.tools) {
         Ok(host) => host,
         Err(reply) => {
             let message = reply["message"].as_str().unwrap_or("cannot open the vault");
@@ -509,6 +534,14 @@ mod tests {
         assert!(parse_args(&args(&["--vault"])).is_err());
         assert!(parse_args(&args(&["--vault", "/v", "--writer", "bad name"])).is_err());
         assert!(parse_args(&args(&["--vault", "/v", "--bogus", "1"])).is_err());
+        for names in [
+            "",
+            "read_page,",
+            "read_page,missing",
+            "read_page, read_page",
+        ] {
+            assert!(parse_args(&args(&["--vault", "/v", "--tools", names])).is_err());
+        }
         // The grant is the person's writers.json, never a word of the server's command line
         assert!(
             parse_args(&args(&[
