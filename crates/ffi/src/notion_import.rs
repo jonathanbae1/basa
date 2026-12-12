@@ -146,7 +146,19 @@ fn publish(stage: &Path, target: &Path) -> Result<(), VaultError> {
         CString::new(target.as_os_str().as_bytes()).map_err(|error| refused(error.to_string()))?;
     // SAFETY: both paths are live, NUL-terminated strings. Exclusive rename never replaces an
     // occupied destination, even if its name became occupied while the import was writing.
-    if unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) } == 0 {
+    #[cfg(target_vendor = "apple")]
+    let result = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) };
+    #[cfg(target_os = "linux")]
+    let result = unsafe {
+        libc::renameat2(
+            libc::AT_FDCWD,
+            from.as_ptr(),
+            libc::AT_FDCWD,
+            to.as_ptr(),
+            libc::RENAME_NOREPLACE,
+        )
+    };
+    if result == 0 {
         return Ok(());
     }
     let error = io::Error::last_os_error();
@@ -237,7 +249,13 @@ mod tests {
             pages: names
                 .into_iter()
                 .enumerate()
-                .map(|(i, name)| PageMeta::new(format!("TestPage{i}"), None, name.into()))
+                .map(|(i, name)| {
+                    let mut page = PageMeta::new(format!("TestPage{i}"), None, name.into());
+                    // Reflect a planned import: otherwise both empty files serialize
+                    // with only `title: Untitled`, even on a byte-sensitive volume.
+                    page.id_stored = true;
+                    page
+                })
                 .collect(),
             ..ImportPlan::default()
         };
