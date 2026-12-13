@@ -18,10 +18,13 @@ import { moveOlderKeys } from './host/storageKeys';
 // initCore resolved, so none of them runs before the module is there. A static import would run first.
 async function main(): Promise<void> {
   await initCore(`${import.meta.env.BASE_URL}basa_wasm.wasm`);
-  // before any module reads a text: the language is the host's (navigator.languages). The table of a language other than
-  // English is a chunk of its own, loaded here only when that language is chosen.
-  const { initLocale } = await import('./app/i18n');
+  // Keep the runtime language registry behind its own chunk. A static import
+  // here makes the Korean table a first-paint dependency on English launches.
+  const { initLocale, dateLocale } = await import('./app/i18n');
   await initLocale();
+  const systemLocale = dateLocale();
+  let language = systemLocale;
+  document.documentElement.lang = language;
   moveOlderKeys();
   const [{ createTransport, EditorBridge }, { KeystrokeMeter }, { effectiveAppearance }, { applyColorTheme }, { App }] = await Promise.all([
     import('./bridge/bridge'),
@@ -33,10 +36,25 @@ async function main(): Promise<void> {
 
   const meter = new KeystrokeMeter(document);
   const bridge = new EditorBridge(createTransport(), meter);
+  const view = createRoot(document.getElementById('root')!);
+  const render = () => view.render(<App bridge={bridge} />);
 
   function applyPreferences(): void {
     const prefs = bridge.host.getPreferences();
     const root = document.documentElement;
+    const next = prefs.localeSystem === false && prefs.locale ? prefs.locale : systemLocale;
+    if (next !== language) {
+      language = next;
+      void initLocale([next]).then(() => {
+        if (language !== next) return;
+        root.lang = dateLocale();
+        // Reconcile the same tree: never discard the live TipTap session or selection.
+        render();
+      }).catch(error => {
+        if (language === next) language = dateLocale();
+        console.error('Could not load the editor language', error);
+      });
+    }
     root.dataset.theme = effectiveAppearance(prefs);
     applyColorTheme(root, prefs.colorTheme);
     root.dataset.accent = prefs.accent;
@@ -50,7 +68,7 @@ async function main(): Promise<void> {
 
   window.basa = { receive: (message) => bridge.receive(message) };
 
-  createRoot(document.getElementById('root')!).render(<App bridge={bridge} />);
+  render();
 }
 
 main().catch((error: unknown) => {

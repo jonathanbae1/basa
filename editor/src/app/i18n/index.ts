@@ -1,5 +1,5 @@
-// The editor's text lookup. The language is chosen once, when the editor starts (`initLocale`, called by main.tsx
-// before anything is drawn), from the languages the host reports: `navigator.languages` lists the person's languages in
+// The editor's text lookup. At startup `initLocale` uses the languages the host reports. A shell with an explicit
+// language setting can select another table while the editor stays mounted. `navigator.languages` lists the languages in
 // order of preference in a browser or a web view. A language the editor has no table for, or a host that reports
 // none, gives English. A key a table lacks is read from the English one. Until `initLocale` has run the language is
 // English, which is what the tests and a host that never calls it get.
@@ -33,11 +33,14 @@ export function pickLocale(languages: readonly string[]): Locale {
   return 'en';
 }
 
-// Chooses the language from `languages` (the host's, by default) and loads its table. Call it once before the first
-// text is read; the tests call it again to read another language.
+// A slow language chunk must not replace a more recent language choice.
+let requested: Locale = 'en';
 export async function initLocale(languages: readonly string[] = typeof navigator === 'undefined' ? [] : navigator.languages): Promise<void> {
   const next = pickLocale(languages);
-  active = await loaders[next]();
+  requested = next;
+  const table = await loaders[next]();
+  if (requested !== next) return;
+  active = table;
   locale = next;
 }
 

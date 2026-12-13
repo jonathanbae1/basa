@@ -30,6 +30,9 @@ export interface Reminder {
 }
 
 export interface Preferences {
+  // Absent on hosts that leave the language to the web view.
+  localeSystem?: boolean;
+  locale?: 'en' | 'ko';
   // light or dark, or the operating system's setting
   theme: ThemePreference;
   // the typeface of page text

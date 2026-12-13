@@ -330,6 +330,12 @@ describe('Korean', () => {
     expect(pickLocale([])).toBe('en');
   });
 
+  it('keeps the most recent language when a lazy load and a switch back overlap', async () => {
+    await Promise.all([initLocale(['ko']), initLocale(['en'])]);
+    expect(t('database.viewCalendar')).toBe('Calendar');
+    expect(dateLocale()).toBe('en');
+  });
+
   it('answers t, tp and dateLocale in Korean once chosen', async () => {
     await initLocale(['ko-KR']);
     expect(t('common.open')).toBe('열기');
