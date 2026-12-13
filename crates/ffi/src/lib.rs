@@ -617,6 +617,11 @@ pub struct VaultHandle {
 }
 
 impl VaultHandle {
+    /// Run only against the configuration for which the desktop obtained this credential.
+    pub fn sync_now_for(&self, url: &str, token: &str) -> Result<FfiSyncReport, VaultError> {
+        hub_sync::sync_now(&self.shared, token, Some(url))
+    }
+
     /// `open` with explicit options. Tests point `state_root` at a temporary directory.
     pub fn open_with(path: &str, options: OpenOptions) -> Result<Arc<Self>, VaultError> {
         let vault = Vault::open(Path::new(path), options)
@@ -835,7 +840,7 @@ impl VaultHandle {
     /// the hub. A failure of the cycle is in the report's `errors`; `InvalidArgument` means the call could not
     /// start (no hub stored, an empty token). Adopted changes reach the subscribers as one change event.
     pub fn sync_now(&self, token: String) -> Result<FfiSyncReport, VaultError> {
-        hub_sync::sync_now(&self.shared, &token)
+        hub_sync::sync_now(&self.shared, &token, None)
     }
 
     /// The report of the last `sync_now` of this handle, or `None` before the first.

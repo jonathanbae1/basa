@@ -234,10 +234,22 @@ pub(crate) fn config(shared: &Shared) -> Result<Option<FfiHubConfig>, VaultError
 
 /// One cycle against the hub named in `hub.json`. Failures of the cycle itself are in the report's `errors`; an
 /// `Err` is a call that could not start (no hub stored, an unusable address or token).
-pub(crate) fn sync_now(shared: &Arc<Shared>, token: &str) -> Result<FfiSyncReport, VaultError> {
+pub(crate) fn sync_now(
+    shared: &Arc<Shared>,
+    token: &str,
+    expected_url: Option<&str>,
+) -> Result<FfiSyncReport, VaultError> {
     let Some(config) = config(shared)? else {
         return Err(invalid("hub_url", "no hub is configured for this vault"));
     };
+    // Use this same snapshot below. Checking in the desktop before calling
+    // sync_now would race another process replacing hub.json.
+    if expected_url.is_some_and(|url| url != config.url) {
+        return Err(invalid(
+            "hub_url",
+            "The saved hub changed. Reopen this vault before syncing.",
+        ));
+    }
     if token.trim().is_empty() {
         return Err(invalid("token", "the token is empty"));
     }

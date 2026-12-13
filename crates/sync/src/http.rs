@@ -46,6 +46,28 @@ fn check_url(url: &str) -> std::result::Result<(), String> {
 }
 
 impl HttpTransport {
+    /// The credential boundary, parsed by the same URI implementation as the HTTP client.
+    pub fn origin(url: &str) -> std::result::Result<String, String> {
+        let url = url.trim().trim_end_matches('/');
+        check_url(url)?;
+        let invalid = || "Invalid hub origin.".to_owned();
+        let uri = url.parse::<ureq::http::Uri>().map_err(|_| invalid())?;
+        let authority = uri.authority().ok_or_else(invalid)?;
+        if authority.as_str().contains('@') || authority.host().is_empty() {
+            return Err(invalid());
+        }
+        let scheme = uri.scheme_str().ok_or_else(invalid)?;
+        let port = if authority.as_str() == authority.host() {
+            if scheme == "https" { 443 } else { 80 }
+        } else {
+            authority.port_u16().ok_or_else(invalid)?
+        };
+        Ok(format!(
+            "{scheme}://{}:{port}",
+            authority.host().to_ascii_lowercase()
+        ))
+    }
+
     pub fn new(url: &str, token: &str) -> std::result::Result<HttpTransport, String> {
         let url = url.trim().trim_end_matches('/');
         check_url(url)?;
@@ -213,6 +235,32 @@ mod tests {
             "",
         ] {
             assert!(check_url(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn origin_compares_scheme_host_and_effective_port_only() {
+        let origin = HttpTransport::origin;
+        assert_eq!(
+            origin("https://Hub.example/a").unwrap(),
+            origin("https://hub.example:443/b").unwrap()
+        );
+        assert_ne!(origin("https://127.0.0.1:80"), origin("http://127.0.0.1"));
+        assert_ne!(
+            origin("https://hub.example"),
+            origin("https://other.example")
+        );
+        assert_ne!(
+            origin("https://hub.example:8443"),
+            origin("https://hub.example")
+        );
+        for bad in [
+            "https://hub.example@other.example",
+            "https://host:bad",
+            "https://",
+            "http://host",
+        ] {
+            assert!(origin(bad).is_err());
         }
     }
 
