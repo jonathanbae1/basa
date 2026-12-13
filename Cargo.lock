@@ -273,6 +273,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "uniffi",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

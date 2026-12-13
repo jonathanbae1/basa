@@ -12,7 +12,7 @@ mod events;
 mod files;
 mod hub_sync;
 mod lists;
-#[cfg(any(target_vendor = "apple", target_os = "linux"))]
+#[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 mod notion_import;
 mod repeat;
 mod trash;
@@ -24,7 +24,7 @@ pub use hub_sync::{
     FfiHubConfig, FfiSyncConflict, FfiSyncCounts, FfiSyncDeferred, FfiSyncExcluded, FfiSyncHold,
     FfiSyncRejected, FfiSyncReport,
 };
-#[cfg(any(target_vendor = "apple", target_os = "linux"))]
+#[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 pub use notion_import::import_notion_vault;
 
 use std::path::Path;
