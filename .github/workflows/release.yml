@@ -2,10 +2,10 @@
 # (x86_64), and attaches each archive and a SHA256SUMS file to a draft GitHub release whose notes are the tag's section
 # of CHANGELOG.md. The maintainer reviews the draft and publishes it.
 #
-# The Mac app's DMG is not built here: it is signed with a Developer ID certificate and notarized with an Apple
-# account, and those credentials stay on the maintainer's Mac, out of the repository and out of Actions secrets.
-# `scripts/release/mac.sh` builds, signs, notarizes and staples it there, and the DMG is uploaded to the draft by hand
-# (`gh release upload <tag> Basa-<version>.dmg`).
+# Build the GPUI Mac app in the desktop repository: `bash gpui/macos.sh sign`, then `bash gpui/macos.sh release`.
+# Developer ID and notarization credentials stay on the maintainer's Mac. Upload these desktop assets to the draft
+# by hand: Basa-<version>.dmg, Basa-Setup-<version>.exe, Basa-Linux-<version>-x86_64.AppImage and
+# Basa-Linux-<version>-x86_64.tar.gz. Keep the CLI archives built here and include all assets in SHA256SUMS.
 #
 # The jobs run on GitHub's runners, never on a self-hosted one. Actions are pinned to the commit of a release, as in
 # ci.yml.

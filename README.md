@@ -49,8 +49,8 @@ you own. If it suits you, it's a great choice. Basa is for you if you want somet
   connectors or plugins. In Basa, every agent edit names the version it read and goes through the same lock and merge
   as your own typing. If you changed the page in the meantime, Basa merges the two, and when the edits really clash it
   keeps both. Each agent edit then lands in an Inbox, where you can see the diff and undo it.
-- **Open source, all of it.** Obsidian's app is closed source, and its sync is a paid add-on. Basa is Apache-2.0,
-  sync server included, and you can run every part of it yourself.
+- **Self-hosted sync.** Obsidian Sync is a paid add-on. Basa's sync server is included in this repository
+  under Apache-2.0, so you can run it yourself.
 
 ## Basa compared with Notion
 
@@ -59,7 +59,7 @@ you own. If it suits you, it's a great choice. Basa is for you if you want somet
 | Where your notes live | Markdown files in a folder on your disk; the hub, if you run one, keeps a copy | Notion's servers |
 | Offline | Everything, always: the app reads and writes the files on your disk | Pages downloaded for offline use beforehand |
 | Large databases | Queried on your machine, with no round trip to a server (below) | Loaded from Notion's servers |
-| Footprint | A 16 MB download for the Mac app, a 6 MB command-line binary | A desktop app built on a web runtime |
+| Footprint | About 20 MB for the Mac DMG, 22 MB for Windows setup and 24 MB for the Linux AppImage | A desktop app built on a web runtime |
 | AI agents | Any agent, through the CLI or MCP; writes are checked against the version read, and each one can be reverted from the Inbox | Notion AI and integrations through Notion's API |
 | Sync | A server you run yourself, Apache-2.0 | Notion's hosted service |
 | Lock-in | None: the files are the format, readable in any editor | Export to Markdown or HTML |
@@ -69,7 +69,7 @@ The core that the apps and the CLI share is written in Rust. On an Apple M4 Pro,
 open a 5,000-page vault in about 130 ms. These are measurements of the engine, not of the screen.
 
 Notion does things Basa does not: real-time editing with other people, comments, sharing and permissions, a web
-app, and apps for Windows and Android. The hub keeps your own devices in step; it is not a shared workspace.
+app, and an Android app. The hub keeps your own devices in step; it is not a shared workspace.
 
 ## What it aims to be
 
@@ -98,23 +98,35 @@ answers automatically is the next stage and is not built yet.
 - **Notion import**: from a Notion "Markdown & CSV" export. With the capture script in
   [scripts/notion](scripts/notion/README.md), the import also rebuilds databases with their views and property types.
 - **Sync** through a small server you run yourself (`basa serve`).
-- **English and Korean**: the apps and the editor follow the system language, or the one chosen in Settings > General
-  on the Mac (Settings > Apps > Basa on the iPhone).
+- **English and Korean**: follow the system language or choose one in **Settings → General** on desktop
+  or **Settings → Apps → Basa** on iPhone.
 
-Basa is early and built by one person. The macOS app is used daily; the iPhone app syncs through `basa serve`.
+## Download Basa
 
-**Download:** the [latest release](https://github.com/jonathanbae1/basa/releases/latest) has the Mac app for Apple
-silicon (a signed and notarized DMG) and the `basa` command-line tool for macOS and Linux. The iPhone app is built
-from source for now.
+Basa 0.2.0 adds official Windows and Linux releases. GPUI is the new desktop shell on Mac, Windows and Linux.
+Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
-## Getting started
+| Platform | Install |
+|---|---|
+| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.2.0.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
+| Windows 11 · x64 | Run `Basa-Setup-0.2.0.exe`. It installs for your account, upgrades 0.0.1 in place and downloads WebView2 if missing. |
+| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.2.0-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.2.0-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
 
-You need the Rust toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml) (`rustup` installs it on first use)
-and Node 22. The editor's WebAssembly build needs the target from `rustup target add wasm32-unknown-unknown`. The Mac
-app targets macOS 26, so it also needs Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and the Rust
-targets `aarch64-apple-darwin`, `aarch64-apple-ios` and `aarch64-apple-ios-sim` (`rustup target add` each of them).
+**Windows SmartScreen:** The installer is unsigned. If Windows shows **Windows protected your PC**, run
+`Get-FileHash .\Basa-Setup-0.2.0.exe` in PowerShell in the download folder. Only if the file came from the
+official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
-Try it on the example vault first ([examples/](examples/README.md)), and use a copy of your own notes after that.
+On Linux, use a Wayland session with Vulkan, glibc 2.39+, GTK 4.18+, libadwaita 1.5+, WebKitGTK 6.0,
+libsecret and libsoup 3. Sync needs a Secret Service keyring.
+
+The release also includes the `basa` CLI for macOS and Linux. The iPhone app is built from source for now.
+
+Try the [example vault](examples/README.md) first, then a copy of your own notes.
+
+## Building from source
+
+The CLI uses the Rust toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml). For the editor, install
+Node 22 and run `rustup target add wasm32-unknown-unknown` from this repository.
 
 ```sh
 # the command line: commands print one line of JSON by default
@@ -128,15 +140,26 @@ cargo run -p basa -- import notion ~/Downloads/Export.zip --vault ~/notes-from-n
 cargo run -p basa -- mcp --vault ~/notes --writer claude
 ```
 
-The Mac app:
+The GPUI desktop shell lives in the separate `basa-linux` repository. If you have access, check it out
+beside `basa` and use Rust 1.100.1 there. On an Apple silicon Mac with Xcode's command-line tools,
+run these commands from `basa` to build and open a local Mac app:
 
 ```sh
-(cd editor && npm ci && npm run build)   # the editor, with the Rust core compiled to WebAssembly
-scripts/build-xcframework.sh             # the Rust core for Swift
-cd apple && xcodegen && xcodebuild -project Basa.xcodeproj -scheme BasaMac \
-  -configuration Debug -derivedDataPath build build
-open build/Build/Products/Debug/Basa.app
+cd ../basa-linux
+bash gpui/macos.sh production
+open target/release-mac/Basa.app
 ```
+
+For the SwiftUI iPhone app, use Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and the Rust
+targets `aarch64-apple-darwin`, `aarch64-apple-ios` and `aarch64-apple-ios-sim`. From `basa`, run:
+
+```sh
+(cd editor && npm ci && npm run build)
+scripts/build-xcframework.sh
+cd apple && xcodegen && open Basa.xcodeproj
+```
+
+Choose the `BasaiOS` scheme in Xcode.
 
 ## CLI and MCP
 
@@ -240,8 +263,9 @@ WantedBy=multi-user.target
 
 Give that user access to both directories. Put the hub behind HTTPS, for example with Caddy reverse-proxying to
 `127.0.0.1:7420` or Tailscale Serve. Basa's sync transport sends tokens over HTTPS only, except for HTTP to
-`127.0.0.1`. In the Mac app, open **Settings → Sync** and enter the hub URL and device token. For a CLI device,
-save its token alone in a private file and run a sync cycle:
+`127.0.0.1`. On Mac, Windows or Linux, open **Settings → Sync** and enter the hub URL, device name and token.
+Basa saves the token in Keychain, Credential Manager or Secret Service, respectively. If the scheme, host
+or port changes, enter a new token. For a CLI device, save its token alone in a private file and run a sync cycle:
 
 ```sh
 chmod 600 /path/to/token
@@ -276,7 +300,7 @@ was made with `--schema`. Requests that carry an `Origin` header are refused unl
 | `crates/sync` | The sync protocol and client. |
 | `crates/ffi`, `crates/wasm` | The core as a Swift library and as WebAssembly. |
 | `editor/` | The page editor and database views (TypeScript, Tiptap), backed by the WebAssembly core. |
-| `apple/` | The macOS and iOS apps (SwiftUI). |
+| `apple/` | The SwiftUI iOS app, shared resources and the previous SwiftUI Mac app. The current Mac, Windows and Linux apps use GPUI in the separate `basa-linux` repository. |
 | `spec/` | The vault format, agent API and bridge contracts, and the conformance fixtures. |
 | `examples/` | An example vault to try Basa without your own notes. |
 

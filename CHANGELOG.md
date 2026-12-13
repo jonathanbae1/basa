@@ -6,11 +6,28 @@ agents keep working.
 
 ## [0.2.0]
 
+Basa is now officially available on Windows and Linux. GPUI is the new desktop shell on Mac, Windows and Linux.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.2.0.dmg` and drag
+  **Basa** to **Applications**.
+- **Windows 11 (x64):** Run `Basa-Setup-0.2.0.exe`. It installs for your user account, upgrades 0.0.1 in
+  place and downloads Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen shows
+  **Windows protected your PC**, check that the file came from this release and its SHA-256 matches
+  `SHA256SUMS`. If it matches, choose **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Make `Basa-Linux-0.2.0-x86_64.AppImage` executable with
+  `chmod +x Basa-Linux-0.2.0-x86_64.AppImage`, then run it. For an application menu entry, extract
+  `Basa-Linux-0.2.0-x86_64.tar.gz` instead and run `./install.sh` inside the extracted folder.
+
 ### Desktop
 
 - **A shared workspace on Linux, Windows and Mac.** The GPUI desktop brings tabs, page search, tasks,
   databases and calendar views together around the same Markdown editor. On Mac, choose **Open Vault…**
   to use your existing folder of Markdown pages, or **New Vault…** to start with an empty folder.
+- **Sync with your own hub.** On all three desktop platforms, open **Settings → Sync** and enter your
+  hub URL and device token. Basa remembers the token in your operating system's credential store. If you
+  change the scheme, host or port, enter a new token for that hub.
 - **Themes change while you work.** Scroll the color themes without moving the rest of Settings.
   Choose a theme to see it in the open editor before closing Settings.
 - **Menus stay above the page.** The main menu sits beside Search. Opening it or the page actions menu

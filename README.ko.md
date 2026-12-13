@@ -36,7 +36,7 @@ Basa는 블록으로 구성된 페이지와 테이블, 보드, 캘린더, 타임
 
 - **Notion 방식의 작업:** 블록 단위로 편집하고 관계, 롤업, 수식, 템플릿이 있는 데이터베이스를 구성할 수 있습니다.
 - **사용자의 변경을 덮어쓰지 않는 에이전트:** 에이전트는 Obsidian에도 CLI 도구나 연결 도구, 플러그인을 통해 접근할 수 있습니다. Basa에서는 모든 에이전트 편집이 읽은 버전을 지정하고 사용자 입력과 같은 잠금 및 병합 절차를 거칩니다. 그 사이 페이지가 바뀌었다면 Basa가 변경 사항을 병합하고, 실제 충돌이 생기면 양쪽을 보존합니다. 에이전트의 편집은 수신함에서 차이를 확인하고 되돌릴 수 있습니다.
-- **전체가 오픈 소스입니다:** Obsidian 앱은 비공개 소스이며 동기화는 유료 부가 기능입니다. Basa는 동기화 서버를 포함해 Apache-2.0 라이선스로 제공되며 모든 부분을 직접 운영할 수 있습니다.
+- **직접 운영하는 동기화 서버:** Obsidian Sync는 유료 부가 기능입니다. 이 저장소에는 Apache-2.0 라이선스로 제공되는 Basa 동기화 서버가 포함되어 있어 직접 운영할 수 있습니다.
 
 ## Notion과 비교
 
@@ -45,14 +45,14 @@ Basa는 블록으로 구성된 페이지와 테이블, 보드, 캘린더, 타임
 | 노트가 저장되는 곳 | 내 디스크에 있는 폴더의 Markdown 파일입니다. 허브를 운영한다면 허브에 사본이 하나 더 있습니다. | Notion의 서버 |
 | 오프라인 | 앱이 디스크의 파일을 직접 읽고 쓰므로 언제나 모든 페이지를 사용할 수 있습니다. | 미리 오프라인용으로 내려받은 페이지 |
 | 대규모 데이터베이스 | 서버를 거치지 않고 내 컴퓨터에서 조회합니다(아래 측정값 참고). | Notion의 서버에서 불러옵니다. |
-| 용량 | Mac 앱은 16 MB, CLI 실행 파일은 6 MB를 내려받습니다. | 웹 런타임 위에서 동작하는 데스크톱 앱 |
+| 다운로드 용량 | Mac용 DMG는 약 20 MB, Windows 설치 파일은 약 22 MB, Linux용 AppImage는 약 24 MB입니다. | 웹 런타임 위에서 동작하는 데스크톱 앱 |
 | AI 에이전트 | 어떤 에이전트든 CLI나 MCP로 연결할 수 있습니다. 각 쓰기 작업은 읽었던 버전과 대조되며, 수신함에서 하나씩 되돌릴 수 있습니다. | Notion AI와 Notion API를 사용하는 연동 기능 |
 | 동기화 | 직접 운영하는 서버를 사용하며 Apache-2.0 라이선스입니다. | Notion의 호스팅 서비스 |
 | 종속성 | 파일 자체가 형식이므로 어떤 편집기에서든 읽을 수 있습니다. | Markdown이나 HTML로 내보낼 수 있습니다. |
 
 앱과 CLI가 함께 사용하는 코어는 Rust로 작성되었습니다. Apple M4 Pro에서 코어 벤치마크를 실행하면, 10,000행 데이터베이스를 필터링하고 정렬하는 데 약 4 ms가 걸리고 상태별로 묶는 데 0.3 ms 미만이 걸립니다. 페이지 5,000개를 검색하는 데에는 약 5 ms가 걸리고, 페이지 5,000개가 있는 보관함을 여는 데에는 약 130 ms가 걸립니다. 이 값은 엔진을 측정한 결과이며, 화면에 표시되기까지 걸리는 시간은 아닙니다.
 
-Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 함께 실시간으로 편집하는 기능, 댓글, 공유와 권한 관리, 웹 앱, Windows와 Android 앱이 그렇습니다. 허브는 내 기기들 사이에서 보관함을 맞춰 줄 뿐이며, 여러 사람이 함께 쓰는 워크스페이스가 아닙니다.
+Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 함께 실시간으로 편집하는 기능, 댓글, 공유와 권한 관리, 웹 앱, Android 앱이 그렇습니다. 허브는 내 기기들 사이에서 보관함을 맞춰 줄 뿐이며, 여러 사람이 함께 쓰는 워크스페이스가 아닙니다.
 
 ## 앞으로 만들고 싶은 것
 
@@ -71,18 +71,30 @@ Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 �
 - **에이전트 접근:** `basa` CLI와 `basa mcp`가 같은 도구를 사용합니다. 동시 편집은 블록 단위로 병합되며 충돌하면 양쪽 버전을 보존합니다. [spec/AGENT-API.md](spec/AGENT-API.md)를 참고하세요.
 - **Notion 가져오기:** Notion의 “Markdown & CSV” 내보내기를 가져옵니다. [scripts/notion](scripts/notion/README.md)의 수집 스크립트를 사용하면 뷰와 속성 유형을 포함한 데이터베이스도 복원합니다.
 - **동기화:** 직접 운영하는 서버(`basa serve`)를 통해 동기화합니다.
-- **영어와 한국어:** 앱과 편집기는 시스템 언어를 따르며, Mac에서는 설정 > 일반에서, iPhone에서는 설정 > 앱 > Basa에서
-  언어를 따로 고를 수 있습니다.
+- **영어와 한국어:** 시스템 언어를 따르거나, 데스크톱에서는 **설정 → 일반**, iPhone에서는 **설정 → 앱 → Basa**에서 언어를 따로 고를 수 있습니다.
 
-Basa는 초기 단계이며 한 사람이 만들고 있습니다. macOS 앱은 매일 사용하고 있으며 iPhone 앱은 `basa serve`를 통해 동기화합니다.
+## Basa 다운로드
 
-**다운로드:** [최신 릴리스](https://github.com/jonathanbae1/basa/releases/latest)에서 Apple silicon용 Mac 앱(서명 및 공증된 DMG)과 macOS 및 Linux용 `basa` CLI를 받을 수 있습니다. 현재 iPhone 앱은 소스에서 빌드해야 합니다.
+Basa 0.2.0부터 Windows와 Linux를 공식 지원합니다. Mac, Windows, Linux용 데스크톱 앱은 이제 모두 GPUI를 사용합니다.
+[최신 릴리스](https://github.com/jonathanbae1/basa/releases/latest)에서 운영체제에 맞는 파일을 받으세요.
 
-## 시작하기
+| 플랫폼 | 설치 방법 |
+|---|---|
+| Mac · Apple silicon · macOS 13 이상 | `Basa-0.2.0.dmg`를 열고 **Basa**를 **응용 프로그램** 폴더로 드래그하세요. 앱과 디스크 이미지 모두 서명과 공증을 마쳤습니다. |
+| Windows 11 · x64 | `Basa-Setup-0.2.0.exe`를 실행하세요. 현재 사용자 계정에 설치되며, 0.0.1이 있으면 같은 위치에서 업그레이드합니다. WebView2가 없으면 설치 프로그램이 내려받아 설치합니다. |
+| Linux · x86_64 · Wayland | `chmod +x Basa-Linux-0.2.0-x86_64.AppImage`로 실행 권한을 부여한 뒤 AppImage를 실행하세요. 또는 `Basa-Linux-0.2.0-x86_64.tar.gz`의 압축을 풀고 해당 폴더에서 `./install.sh`를 실행하세요. |
 
-[rust-toolchain.toml](rust-toolchain.toml)에 지정된 Rust 도구 모음(`rustup`이 처음 사용할 때 설치합니다)과 Node 22가 필요합니다. 편집기의 WebAssembly 빌드에는 `rustup target add wasm32-unknown-unknown`으로 설치하는 타깃이 필요합니다. Mac 앱의 대상은 macOS 26이므로 Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen), Rust 타깃 `aarch64-apple-darwin`, `aarch64-apple-ios`, `aarch64-apple-ios-sim`도 필요합니다. 각 타깃은 `rustup target add`로 설치합니다.
+**Windows SmartScreen:** Windows 설치 파일에는 전자 서명이 없습니다. **Windows의 PC 보호** 경고가 표시되면 다운로드 폴더에서 PowerShell을 열고 `Get-FileHash .\Basa-Setup-0.2.0.exe`를 실행하세요. 공식 릴리스에서 받은 파일이고 해시가 `SHA256SUMS`의 값과 일치할 때만 **추가 정보(More info)** → **실행(Run anyway)**을 선택하세요.
+
+Linux에서는 Vulkan, glibc 2.39 이상, GTK 4.18 이상, libadwaita 1.5 이상, WebKitGTK 6.0, libsecret, libsoup 3을 지원하는 Wayland 세션이 필요합니다. 동기화하려면 Secret Service 키링도 필요합니다.
+
+릴리스에는 macOS와 Linux용 `basa` CLI도 포함되어 있습니다. 현재 iPhone 앱은 소스에서 빌드해야 합니다.
 
 먼저 [예제 보관함](examples/README.md)에서 사용해 보고, 그다음 자신의 노트 사본을 사용하세요.
+
+## 소스에서 빌드하기
+
+CLI를 빌드하려면 [rust-toolchain.toml](rust-toolchain.toml)에 지정된 Rust 도구 모음이 필요합니다. 편집기를 빌드하려면 Node 22를 설치하고 이 저장소에서 `rustup target add wasm32-unknown-unknown`을 실행하세요.
 
 ```sh
 cargo run -p basa -- page list --vault examples/demo-vault
@@ -91,15 +103,23 @@ cargo run -p basa -- import notion ~/Downloads/Export.zip --vault ~/notes-from-n
 cargo run -p basa -- mcp --vault ~/notes --writer claude
 ```
 
-Mac 앱은 다음과 같이 빌드합니다.
+GPUI 데스크톱 앱의 소스는 별도의 `basa-linux` 저장소에 있습니다. 접근 권한이 있다면 `basa`와 같은 상위 폴더에 `basa-linux`를 체크아웃하고, `basa-linux`에서는 Rust 1.100.1을 사용하세요. Xcode 명령줄 도구가 설치된 Apple silicon Mac에서 앱을 빌드하고 열려면 `basa` 폴더에서 다음 명령을 실행하세요.
+
+```sh
+cd ../basa-linux
+bash gpui/macos.sh production
+open target/release-mac/Basa.app
+```
+
+SwiftUI로 작성된 iPhone 앱을 빌드하려면 Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen)과 Rust 타깃 `aarch64-apple-darwin`, `aarch64-apple-ios`, `aarch64-apple-ios-sim`이 필요합니다. `basa` 폴더에서 다음 명령을 실행하세요.
 
 ```sh
 (cd editor && npm ci && npm run build)
 scripts/build-xcframework.sh
-cd apple && xcodegen && xcodebuild -project Basa.xcodeproj -scheme BasaMac \
-  -configuration Debug -derivedDataPath build build
-open build/Build/Products/Debug/Basa.app
+cd apple && xcodegen && open Basa.xcodeproj
 ```
+
+Xcode에서 `BasaiOS` 스킴을 선택하세요.
 
 ## CLI와 MCP
 
@@ -184,7 +204,7 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-서비스 사용자가 두 디렉터리에 접근할 수 있도록 설정하세요. 예를 들어 Caddy에서 `127.0.0.1:7420`으로 역방향 프록시를 설정하거나 Tailscale Serve를 사용하여 허브에 HTTPS를 적용하세요. Basa 동기화 전송은 `127.0.0.1`로 보내는 HTTP를 제외하면 HTTPS로만 토큰을 전송합니다. Mac 앱에서 **Settings → Sync**를 열고 허브 URL과 기기 토큰을 입력하세요. CLI 기기에서는 토큰만 들어 있는 비공개 파일을 저장한 후 동기화를 실행합니다.
+서비스 사용자가 두 디렉터리에 접근할 수 있도록 설정하세요. 예를 들어 Caddy에서 `127.0.0.1:7420`으로 역방향 프록시를 설정하거나 Tailscale Serve를 사용하여 허브에 HTTPS를 적용하세요. Basa 동기화 전송은 `127.0.0.1`로 보내는 HTTP를 제외하면 HTTPS로만 토큰을 전송합니다. Mac, Windows, Linux에서 **설정 → 동기화**를 열고 허브 URL, 기기 이름, 토큰을 입력하세요. Basa는 Mac에서는 키체인에, Windows에서는 자격 증명 관리자에, Linux에서는 Secret Service에 토큰을 저장합니다. 주소의 프로토콜, 호스트 또는 포트가 바뀌면 새 토큰을 입력하세요. CLI 기기에서는 토큰만 들어 있는 비공개 파일을 저장한 후 동기화를 실행합니다.
 
 ```sh
 chmod 600 /path/to/token
@@ -214,7 +234,7 @@ claude mcp add --transport http basa https://basa.example.com/mcp --header "Auth
 | `crates/sync` | 동기화 프로토콜과 클라이언트입니다. |
 | `crates/ffi`, `crates/wasm` | 코어를 Swift 라이브러리와 WebAssembly로 제공합니다. |
 | `editor/` | WebAssembly 코어를 사용하는 페이지 편집기와 데이터베이스 뷰입니다. TypeScript와 Tiptap으로 작성되었습니다. |
-| `apple/` | SwiftUI로 작성된 macOS 및 iOS 앱입니다. |
+| `apple/` | SwiftUI로 작성된 iOS 앱, 공용 리소스, 이전 SwiftUI 버전의 Mac 앱이 있습니다. 현재 Mac, Windows, Linux 앱은 별도의 `basa-linux` 저장소에 있는 GPUI를 사용합니다. |
 | `spec/` | 보관함 형식, 에이전트 API와 브리지 계약 및 적합성 테스트 데이터가 있습니다. |
 | `examples/` | 자신의 노트를 사용하지 않고 Basa를 시험할 수 있는 예제 보관함입니다. |
 
