@@ -20,6 +20,7 @@ use basa_core::templates::{DateTime, TemplateValues, fill_bytes};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use unicode_normalization::{is_nfc, is_nfd};
 
 const TODAY: &str = "2026-11-15";
 const CATEGORIES: &[&str] = &["Personal", "Work", "School", "Creative", "Home"];
@@ -523,6 +524,13 @@ fn check_folder(folder: &Folder) -> Result<Starter, String> {
         return Err("the root has a title and an icon".into());
     }
     for file in &folder.files {
+        // Finder can decompose paths on copy, breaking the Mac app's signed resource seal.
+        if !is_nfc(&file.path) || !is_nfd(&file.path) {
+            return Err(format!(
+                "{} changes under Unicode normalization; keep the display name in title:",
+                file.path
+            ));
+        }
         for personal in PERSONAL {
             if has_word(&file.text, personal) || has_word(&file.path, personal) {
                 return Err(format!("{} names {personal}", file.path));
@@ -632,6 +640,23 @@ fn every_starter_folder_is_a_valid_starter() {
         "Project tracker",
     ] {
         assert!(names.contains(&kept), "{kept}");
+    }
+}
+
+#[test]
+fn crm_keeps_the_accent_in_the_contact_name_after_installation() {
+    let mut crm = load("CRM");
+    let starter = check_folder(&crm).unwrap();
+    let rows = rows_of(&starter, &database_of(&crm), Part::Below).unwrap();
+    let contact = rows.iter().find(|r| r.title == "Tomás Lindqvist").unwrap();
+    let index = crm
+        .files
+        .iter()
+        .position(|f| f.path == contact.path)
+        .unwrap();
+    for name in ["Tomás Lindqvist", "Toma\u{301}s Lindqvist"] {
+        crm.files[index].path = format!("CRM/{name}.md");
+        assert!(matches!(check_folder(&crm), Err(e) if e.contains("Unicode normalization")));
     }
 }
 

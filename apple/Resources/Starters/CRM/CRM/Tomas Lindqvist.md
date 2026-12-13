@@ -1,4 +1,5 @@
 ---
+title: "Tomás Lindqvist"
 Company: "Fjord Logistics"
 Role: "IT lead"
 Stage: "Won"
