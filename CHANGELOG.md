@@ -6,16 +6,16 @@ agents keep working.
 
 ## [0.2.0]
 
-### Desktop previews
+### Desktop
 
 - **A shared workspace on Linux, Windows and Mac.** The GPUI desktop brings tabs, page search, tasks,
-  databases and calendar views together around the same Markdown editor. On Mac, the GPUI preview uses
-  a separate demo vault. It does not replace the Mac app you use for your notes.
+  databases and calendar views together around the same Markdown editor. On Mac, choose **Open Vault…**
+  to use your existing folder of Markdown pages, or **New Vault…** to start with an empty folder.
 - **Themes change while you work.** Scroll the color themes without moving the rest of Settings.
   Choose a theme to see it in the open editor before closing Settings.
 - **Menus stay above the page.** The main menu sits beside Search. Opening it or the page actions menu
   keeps the document visible underneath.
-- **Calendar choices.** Connect a local `.ics` file and choose whether to allow edits. In the Mac preview,
+- **Calendar choices.** Connect a local `.ics` file and choose whether to allow edits. On Mac,
   Settings → Calendar also offers Apple Calendar. Changes to Apple events go to Apple Calendar, not the vault.
 
 ### Editor and imports
