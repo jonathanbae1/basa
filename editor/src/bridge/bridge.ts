@@ -88,6 +88,17 @@ export class EditorBridge {
     this.dispatch.register('formatBar', (m) => this.formatBar.enable(m.enabled === true));
     this.dispatch.register('format', (m) => this.formatBar.run(m));
     this.dispatch.register('loadPage', (m) => this.loadPage(m));
+    // The host has finished the leave protocol. A warm native route must
+    // detach the page, so even Back to the same ID is a new arrival.
+    this.dispatch.register('unloadPage', ({ pageId }) => {
+      if (!this.page || this.page.pageId !== pageId) return false;
+      this.page.session.discard();
+      cancelViewFollow();
+      this.formatBar.attach(null);
+      this.page = this.editor = this.filledPageId = this.pendingView = null;
+      this.changed();
+      return true;
+    });
     this.dispatch.register('openIconPicker', (m) => {
       if (typeof m.pageId !== 'string') throw new Error('openIconPicker needs pageId');
       if (this.page?.pageId === m.pageId && !this.page.readOnly)
@@ -245,7 +256,9 @@ export class EditorBridge {
         editor.commands.focus('start', { scrollIntoView: false });
     }
     // a slide of the host that covers the page switch ends once the page is drawn where the reader will see it
-    if (pageId !== undefined) afterNextRender(() => this.transport.post({ type: 'pageRendered', pageId }));
+    if (pageId !== undefined) afterNextRender(() => {
+      if (this.editor === editor) this.transport.post({ type: 'pageRendered', pageId });
+    });
     if (this.readyPosted) return;
     this.readyPosted = true;
     afterNextRender(() => this.transport.post({ type: 'ready', editableAtMs: this.nowMs() }));

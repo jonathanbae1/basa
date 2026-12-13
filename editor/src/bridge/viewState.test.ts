@@ -85,6 +85,28 @@ describe('view state', () => {
     expect(page.scrollTop).toBe(90);
   });
 
+  it('restores the same page on Back after leaving it for a native route', () => {
+    const bridge = newBridge();
+    const page = mountScroller();
+    bridge.receive(load('p'));
+    const first = makeKit(doc).editor;
+    bridge.filled(first);
+    first.commands.setTextSelection({ from: 2, to: 6 });
+    page.scrollTop = 120;
+    const { view } = bridge.receive({ type: 'flush', pageId: 'p' }) as { view: unknown };
+    expect(bridge.receive({ type: 'unloadPage', pageId: 'q' })).toBe(false);
+    expect(bridge.snapshot()?.pageId).toBe('p');
+    expect(bridge.receive({ type: 'unloadPage', pageId: 'p' })).toBe(true);
+    expect(bridge.snapshot()).toBeNull();
+    first.destroy();
+    page.scrollTop = 0;
+    bridge.receive(load('p', { generation: 2, restore: view }));
+    const next = makeKit(doc).editor;
+    bridge.filled(next);
+    expect(readViewState(next)).toEqual({ scrollTop: 120, selection: { from: 2, to: 6 } });
+    next.destroy();
+  });
+
   it('ends the follow-up of a restore when the next page loads, so rapid Back and Forward do not pull it back', () => {
     // a ResizeObserver whose callbacks the test fires, as the layout of a page growing below the fold would
     const observers: Array<() => void> = [];

@@ -41,6 +41,7 @@ export type DialogRequest =
   | {kind: 'confirm'; title: string; body: string; confirmLabel: string; danger?: boolean};
 export type HostMessage =
   | ({type: 'loadPage'} & PageLoad)
+  | {type: 'unloadPage'; pageId: string}
   | {type: 'openIconPicker'; pageId: string}
   | {type: 'dropFiles'; pageId: string; x: number; y: number; files?: FileMeta[]}
   | AckMessage | {type: 'mirror'; pages: MirrorPage[]}
