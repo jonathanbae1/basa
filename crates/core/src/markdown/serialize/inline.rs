@@ -133,7 +133,7 @@ impl<'a> Segments<'a> {
 }
 
 impl Writer<'_> {
-    pub(super) fn inline(&self, nodes: &[DocNode], cell: bool) -> String {
+    pub(super) fn inline(&self, nodes: &[DocNode], single_line: bool) -> String {
         let mut sink = Segments {
             out: String::new(),
             pending: String::new(),
@@ -141,13 +141,24 @@ impl Writer<'_> {
             keep: 0,
         };
         let mut marks: Vec<&DocMark> = Vec::new();
+        let mut pending_break = None;
         for node in nodes {
+            if node.kind == "hardBreak" {
+                sink.transition(&[]);
+                finish_line(&mut sink.out, pending_break);
+                if single_line {
+                    sink.out.push_str("<br>");
+                } else {
+                    pending_break = Some(sink.out.len());
+                    sink.out.push_str("\\\n");
+                }
+                continue;
+            }
             let marks_enabled = matches!(node.kind.as_str(), "text" | "htmlInline" | "footnoteRef");
             let data = match node.kind.as_str() {
                 "text" => Cow::Borrowed(node.text.as_deref().unwrap_or("")),
                 "htmlInline" => text(node.attr("html"), ""),
                 "footnoteRef" => Cow::Owned(format!("[^{}]", text(node.attr("label"), ""))),
-                "hardBreak" => Cow::Borrowed(if cell { "<br>" } else { "\\\n" }),
                 "inlineMath" => Cow::Owned(format!(
                     "${}$",
                     text(node.attr("latex"), "").trim_matches(js_space)
@@ -211,6 +222,7 @@ impl Writer<'_> {
             }
         }
         sink.transition(&[]);
+        finish_line(&mut sink.out, pending_break);
         sink.out
     }
 
@@ -362,7 +374,30 @@ pub fn escape_text(s: &str) -> String {
     out
 }
 
+// Block parsing precedes inline parsing. Inspect each completed line, not the
+// first text node: `1.` followed by bold ` Item` renders as `1. **Item**`.
+// Replacing only the preceding break keeps this linear even for large pastes.
+fn finish_line(out: &mut String, pending_break: Option<usize>) {
+    let Some(at) = pending_break else { return };
+    let start = at + "\\\n".len();
+    let line = &out[start..];
+    if line.is_empty()
+        || line.starts_with([' ', '\t', '|', '<'])
+        || line.trim_end().bytes().all(|b| matches!(b, b'=' | b'-'))
+        || escape_position(line).is_some()
+    {
+        out.replace_range(at..start, "<br>");
+    }
+}
+
 pub(super) fn protect_start(mut s: String) -> String {
+    if let Some(at) = escape_position(&s) {
+        s.insert(at, '\\');
+    }
+    s
+}
+
+fn escape_position(s: &str) -> Option<usize> {
     let trimmed = s.trim_start_matches(js_space);
     let offset = s.len() - trimmed.len();
     let hashes = trimmed.bytes().take_while(|b| *b == b'#').count();
@@ -381,21 +416,18 @@ pub(super) fn protect_start(mut s: String) -> String {
                 !label.contains(['[', '\n', '\r']) && rest.starts_with(':')
             });
     if escape_initial {
-        s.insert(offset, '\\');
-    } else if offset == 0
+        return Some(offset);
+    }
+    if offset == 0
         && s.strip_prefix('^')
             .is_some_and(|id| valid_id(id.trim_end_matches([' ', '\t', '\n', '\r'])))
     {
-        s.insert(0, '\\');
-    } else {
-        let digits = trimmed.bytes().take_while(u8::is_ascii_digit).count();
-        if digits > 0
-            && trimmed[digits..]
-                .strip_prefix(['.', ')'])
-                .is_some_and(|rest| rest.starts_with(js_space))
-        {
-            s.insert(offset + digits, '\\');
-        }
+        return Some(0);
     }
-    s
+    let digits = trimmed.bytes().take_while(u8::is_ascii_digit).count();
+    (digits > 0
+        && trimmed[digits..]
+            .strip_prefix(['.', ')'])
+            .is_some_and(|rest| rest.starts_with(js_space)))
+    .then_some(offset + digits)
 }

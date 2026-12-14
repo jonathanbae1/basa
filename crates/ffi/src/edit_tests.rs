@@ -733,14 +733,16 @@ fn e3_rs_13_a_tree_that_does_not_read_back_is_refused_as_block_sequence() {
     let session = env.session();
     let loaded = Loaded::of(&session);
     let before = env.bytes(PAGE);
-    // Two new bullet lists side by side are written as one list, so the text reads back with one block fewer.
+    // Two new checklists side by side are written as one list (a checklist has no other marker),
+    // so the text reads back with one block fewer.
     let (a, b) = (loaded.id(0), loaded.id(1));
     let (x, y) = (
         format!("b{}-5", loaded.generation),
         format!("b{}-6", loaded.generation),
     );
     let list = |text: &str| {
-        json!({"type": "bulletList", "content": [{"type": "listItem", "content": [
+        json!({"type": "taskList", "attrs": {"checklist": true}, "content": [{"type": "taskItem",
+            "attrs": {"checked": false}, "content": [
             {"type": "paragraph", "content": [{"type": "text", "text": text}]}]}]})
     };
     let acks = parse_all(session.write(write_message(
@@ -752,6 +754,78 @@ fn e3_rs_13_a_tree_that_does_not_read_back_is_refused_as_block_sequence() {
     )));
     assert_rejected(&acks[0], "invalid", "block_sequence");
     assert_eq!(env.bytes(PAGE), before);
+
+    // The refused tree was kept aside, so the reader can leave; restoring it is refused the same
+    // way and keeps it, and discarding removes it.
+    assert_eq!(acks[0]["keptAside"], true, "{}", acks[0]);
+    assert_eq!(acks[0]["keptAsideUpdated"], true, "{}", acks[0]);
+    // The editor sends its unchanged state again: already kept, so the leave may complete.
+    let again = parse_all(session.write(write_message(
+        &loaded.page_id,
+        "w2",
+        &loaded.revision,
+        &[(&x, list("x")), (&y, list("y"))],
+        Some(&[&a, &x, &y, &b]),
+    )));
+    assert_eq!(again[0]["keptAsideUpdated"], false, "{}", again[0]);
+    let later = env.reopen().open_page(loaded.page_id.clone()).unwrap();
+    Loaded::of(&later);
+    assert!(later.kept_aside().is_some());
+    let restore = later.restore_kept_aside().unwrap_err().to_string();
+    assert!(restore.contains("block_sequence"), "{restore}");
+    assert!(later.kept_aside().is_some());
+    later.discard_kept_aside().unwrap();
+    assert_eq!(later.kept_aside(), None);
+    assert_eq!(env.bytes(PAGE), before);
+}
+
+#[test]
+fn a_refused_write_is_kept_aside_and_restored_into_the_page() {
+    let env = Env::with_page(&["one", "two"]);
+    let session = env.session();
+    let loaded = Loaded::of(&session);
+    // The vault refuses the write while the page cannot be read.
+    env.raw_write("---\nid: [\n---\n\nbody\n");
+    let acks = edit(&session, &loaded, &loaded.revision, 0, "ONE");
+    assert_rejected(&acks[0], "read_only", "read-only");
+    assert_eq!(acks[0]["keptAside"], true, "{}", acks[0]);
+    // The file is back and someone else changed the second paragraph since.
+    env.raw_write(&page(&["one", "two"]));
+    assert_eq!(
+        env.cli_write(&loaded.revision, &page(&["one", "TWO"]))
+            .outcome,
+        Outcome::Applied
+    );
+
+    let later = env.reopen().open_page(loaded.page_id.clone()).unwrap();
+    Loaded::of(&later);
+    assert!(later.kept_aside().is_some());
+    let reloaded: Value = serde_json::from_str(&later.restore_kept_aside().unwrap()).unwrap();
+    assert_eq!(reloaded["type"], "loadPage");
+    assert_eq!(
+        env.paragraphs(),
+        ["ONE", "TWO"],
+        "merged with the later change"
+    );
+    assert_eq!(later.kept_aside(), None);
+}
+
+#[test]
+fn a_saved_write_removes_what_its_session_kept_aside() {
+    let env = Env::with_page(&["one", "two"]);
+    let session = env.session();
+    let loaded = Loaded::of(&session);
+    env.raw_write("---\nid: [\n---\n\nbody\n");
+    assert_eq!(
+        edit(&session, &loaded, &loaded.revision, 0, "ONE")[0]["keptAside"],
+        true
+    );
+    env.raw_write(&page(&["one", "two"]));
+    assert_eq!(
+        edit(&session, &loaded, &loaded.revision, 0, "ONE")[0]["outcome"],
+        "applied"
+    );
+    assert_eq!(session.kept_aside(), None);
 }
 
 #[test]

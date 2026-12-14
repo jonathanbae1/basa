@@ -64,15 +64,15 @@ pub(super) fn definition_sources(doc: &DocNode) -> impl Iterator<Item = &str> {
 }
 
 pub(crate) fn serialize_blocks(blocks: &[DocNode], namer: &dyn Namer) -> String {
-    render_blocks(blocks, namer, '.')
+    render_blocks(blocks, namer, None)
 }
 
 pub(super) fn render_blocks(
     blocks: &[DocNode],
     namer: &dyn Namer,
-    ordered_delimiter: char,
+    list_markers: Option<&[u8]>,
 ) -> String {
-    let body = Writer(namer, ordered_delimiter).blocks(blocks, true);
+    let body = Writer(namer, list_markers).blocks(blocks, true);
     let trimmed = body.trim_matches(js_space);
     if trimmed.len() == body.len() {
         body
@@ -149,6 +149,21 @@ fn js_number(value: f64) -> String {
 fn list(kind: &str) -> bool {
     matches!(kind, "bulletList" | "orderedList" | "taskList")
 }
+
+/// True when a Markdown reader would read `next`, written right after `previous` with the same marker,
+/// as more items of `previous`: two lists of one kind in a row. A bullet list followed by a to-do
+/// list is one Markdown list that reads back as the same two runs (FORMAT, `Group`).
+pub(super) fn joins(previous: &DocNode, next: &DocNode) -> bool {
+    list(&previous.kind)
+        && previous.kind == next.kind
+        && flag(previous, "checklist") == flag(next, "checklist")
+}
+
+/// Whether `node` takes the other marker of its kind, so that it stays a list of its own after
+/// `previous` (the block before it and whether that block took the other marker).
+fn alternate(previous: Option<(&DocNode, bool)>, node: &DocNode) -> bool {
+    previous.is_some_and(|(previous, other)| !other && joins(previous, node))
+}
 fn ordered_start(node: &DocNode) -> f64 {
     number(node, "start").unwrap_or(1.0).trunc().max(0.0)
 }
@@ -182,7 +197,9 @@ fn quote(body: &str) -> String {
     out
 }
 
-struct Writer<'a>(&'a dyn Namer, char);
+// Canonical export normalizes list markers. Editing a source file instead
+// needs the boundaries planned against its retained neighbours.
+struct Writer<'a>(&'a dyn Namer, Option<&'a [u8]>);
 
 impl Writer<'_> {
     fn blocks(&self, nodes: &[DocNode], top: bool) -> String {
@@ -192,15 +209,22 @@ impl Writer<'_> {
             .map_or(0, |i| i + 1);
         let mut out = String::new();
         let mut has_slot = false;
-        for node in &nodes[..stop] {
+        let mut previous = None;
+        for (index, node) in nodes[..stop].iter().enumerate() {
+            let other = match self.1 {
+                None => false,
+                Some(markers) if top => matches!(markers[index], b'*' | b')'),
+                Some(_) => alternate(previous, node),
+            };
             let block = if blank(node) {
                 "<br>".to_owned()
             } else {
-                self.block(node, top)
+                self.block(node, top, other)
             };
             if block.is_empty() && node.kind != "paragraph" {
                 continue;
             }
+            previous = Some((node, other));
             if has_slot {
                 out.push_str("\n\n");
             }
@@ -210,13 +234,14 @@ impl Writer<'_> {
         out
     }
 
-    fn block(&self, node: &DocNode, top: bool) -> String {
+    /// `other` writes a list with the other marker of its kind (`alternate`).
+    fn block(&self, node: &DocNode, top: bool, other: bool) -> String {
         let children = node.children();
         let mut out = match node.kind.as_str() {
             "paragraph" => inline::protect_start(self.inline(children, false)),
             "heading" => {
                 let level = number(node, "level").unwrap_or(1.0).clamp(1.0, 6.0) as usize;
-                let inside = self.inline(children, false);
+                let inside = self.inline(children, true);
                 let mut header = format!("{} {inside}", "#".repeat(level));
                 if !inside.is_empty()
                     && let Some(id) = block_id(node)
@@ -249,7 +274,7 @@ impl Writer<'_> {
                 body.push_str(&self.blocks(children, false));
                 quote(&body)
             }
-            kind if list(kind) => self.list(node, top),
+            kind if list(kind) => self.list(node, other),
             "codeBlock" => {
                 let code: String = children.iter().filter_map(|n| n.text.as_deref()).collect();
                 fence(
@@ -293,12 +318,14 @@ impl Writer<'_> {
         out
     }
 
-    fn list(&self, list_node: &DocNode, top: bool) -> String {
+    fn list(&self, list_node: &DocNode, other: bool) -> String {
         let mut out = String::new();
+        // A checklist has no other marker: `+` is what makes it one (TASK-7).
+        let bullet = if other { '*' } else { '-' };
         for (index, item) in list_node.children().iter().enumerate() {
             let (marker, indent) = match list_node.kind.as_str() {
                 "orderedList" => {
-                    let delim = if top { self.1 } else { '.' };
+                    let delim = if other { ')' } else { '.' };
                     let marker = format!(
                         "{}{delim} ",
                         js_number(ordered_start(list_node) + index as f64)
@@ -324,11 +351,11 @@ impl Writer<'_> {
                     let bullet = if flag(list_node, "checklist") {
                         '+'
                     } else {
-                        '-'
+                        bullet
                     };
                     (format!("{bullet} [{state}] "), 2)
                 }
-                _ => ("- ".into(), 2),
+                _ => (format!("{bullet} "), 2),
             };
             let mut body = String::new();
             let mut children = item.children();
@@ -340,15 +367,18 @@ impl Writer<'_> {
             {
                 children = &children[1..];
             }
+            let mut previous = None;
             for (i, child) in children.iter().enumerate() {
                 if i > 0 {
                     body.push_str(if list(&child.kind) { "\n" } else { "\n\n" });
                 }
+                let other = self.1.is_some() && alternate(previous, child);
                 if i == 0 && list_node.kind == "bulletList" && blank(child) {
                     body.push_str("<br>");
                 } else {
-                    body.push_str(&self.block(child, false));
+                    body.push_str(&self.block(child, false, other));
                 }
+                previous = Some((child, other));
             }
             if index > 0 {
                 out.push('\n');

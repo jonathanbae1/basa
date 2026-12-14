@@ -2,7 +2,7 @@
 
 use super::{
     Namer, Resolver,
-    serialize::{blank, block_id, definition_sources, render_blocks},
+    serialize::{blank, block_id, definition_sources, joins, render_blocks},
     trailing_id,
 };
 use crate::{
@@ -648,6 +648,84 @@ pub(crate) fn insert_block_id(
     Some(bytes)
 }
 
+/// Plan across source-unit boundaries. An edited list can be immediately
+/// beside a byte-preserved one, so alternating inside each replacement alone
+/// is insufficient. Prefer changing a replacement over rewriting a neighbour.
+fn list_markers(
+    view: &BaseView<'_>,
+    alignment: &[Option<usize>],
+    new: &[DocNode],
+    keep: &mut [bool],
+) -> Vec<u8> {
+    let mut markers: Vec<_> = new
+        .iter()
+        .map(|node| match node.kind.as_str() {
+            "orderedList" => b'.',
+            "bulletList" | "taskList" => b'-',
+            _ => 0,
+        })
+        .collect();
+    if !markers.iter().any(|&m| m != 0) {
+        return markers;
+    }
+    let mut retained = vec![None; new.len()];
+    let mut next = 0;
+    for (i, unit) in view.units.iter().enumerate() {
+        // Only the first source unit of a changed run gives it a delimiter.
+        // Its old index need not equal its new one after an insertion or move.
+        let start = if keep[i] {
+            let start = alignment[unit.blocks.start].unwrap();
+            next = start + unit.blocks.len();
+            start
+        } else if i == 0 || keep[i - 1] {
+            next
+        } else {
+            continue;
+        };
+        if markers.get(start).is_none_or(|&m| m == 0) {
+            continue;
+        }
+        let source = strip_left(&view.span(i)[unit.parts.lead..]);
+        let marker = source.get(source.iter().take_while(|b| b.is_ascii_digit()).count());
+        if keep[i] {
+            for j in start..start + unit.blocks.len() {
+                retained[j] = Some(i);
+                if markers[j] != 0
+                    && let Some(&m) = marker
+                {
+                    markers[j] = m;
+                }
+            }
+        } else if marker == Some(&b')') && markers[start] == b'.' {
+            markers[start] = b')';
+        }
+    }
+    for i in 1..new.len() {
+        if markers[i] == 0 || markers[i] != markers[i - 1] || !joins(&new[i - 1], &new[i]) {
+            continue;
+        }
+        let other = match markers[i] {
+            b'-' => b'*',
+            b'*' | b'+' => b'-',
+            b'.' => b')',
+            b')' => b'.',
+            _ => continue,
+        };
+        if retained[i].is_some()
+            && retained[i - 1].is_none()
+            && (i == 1 || markers[i - 2] != other || !joins(&new[i - 2], &new[i - 1]))
+        {
+            markers[i - 1] = other;
+        } else {
+            markers[i] = other;
+            if let Some(unit) = retained[i].take() {
+                keep[unit] = false;
+            }
+        }
+    }
+    markers
+}
+
 /// Retain the aligned ends even when the middle would exceed the matching budget.
 fn match_blocks(old: &[DocNode], new: &[DocNode]) -> Vec<Option<usize>> {
     let mut result = vec![None; old.len()];
@@ -733,21 +811,32 @@ fn write_back_inner<'a>(
     let view = BaseView::new(base_bytes, base_page).ok_or(WriteBackError::Unreadable)?;
     let new = new_doc.children();
     let alignment = match_blocks(old_doc.children(), new);
-    let kept = view.units.iter().enumerate().filter_map(|(i, unit)| {
-        let j = alignment[unit.blocks.start]?;
-        unit.blocks
-            .clone()
-            .enumerate()
-            .all(|(index, block)| alignment[block] == Some(j + index))
-            .then_some((i, j, unit.blocks.len()))
-    });
+    let mut keep: Vec<bool> = view
+        .units
+        .iter()
+        .map(|unit| {
+            alignment[unit.blocks.start].is_some_and(|j| {
+                unit.blocks
+                    .clone()
+                    .enumerate()
+                    .all(|(index, block)| alignment[block] == Some(j + index))
+            })
+        })
+        .collect();
+    let markers = list_markers(&view, &alignment, new, &mut keep);
+    let kept = view
+        .units
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| keep[*i])
+        .filter_map(|(i, unit)| Some((i, alignment[unit.blocks.start]?, unit.blocks.len())));
     let mut edits = vec![UnitEdit::default(); view.units.len()];
     let (mut old_at, mut new_at) = (0, 0);
     for (old_next, new_next, len) in kept.chain(std::iter::once((view.units.len(), new.len(), 0))) {
         let replacement = &new[new_at..new_next];
         let reaches_end = new_next == new.len();
-        let render = |delimiter| {
-            let mut text = render_blocks(replacement, namer, delimiter);
+        let render = || {
+            let mut text = render_blocks(replacement, namer, Some(&markers[new_at..new_next]));
             if !reaches_end && replacement.last().is_some_and(blank) {
                 let blanks = replacement.iter().rev().take_while(|n| blank(n)).count();
                 for _ in 0..blanks {
@@ -764,23 +853,13 @@ fn write_back_inner<'a>(
                 e.edit = Edit::Delete;
             }
             if !replacement.is_empty() {
-                let unit = &view.units[old_at];
-                let source = strip_left(&view.span(old_at)[unit.parts.lead..]);
-                let delimiter = if old_doc.children()[unit.blocks.start].kind == "orderedList"
-                    && source.get(source.iter().take_while(|b| b.is_ascii_digit()).count())
-                        == Some(&b')')
-                {
-                    ')'
-                } else {
-                    '.'
-                };
-                edits[old_at].edit = Edit::Replace(render(delimiter));
+                edits[old_at].edit = Edit::Replace(render());
             }
         } else if !replacement.is_empty() {
             if let Some(next) = edits.get_mut(old_next) {
-                next.before.push(render('.'));
+                next.before.push(render());
             } else if let Some(last) = edits.last_mut() {
-                last.after.push(render('.'));
+                last.after.push(render());
             }
         }
         old_at = old_next + 1;

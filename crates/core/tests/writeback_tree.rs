@@ -370,3 +370,156 @@ fn layout_page_edit_of_the_unrelated_paragraph_leaves_the_constructs() {
         b"This unrelated paragraph is available for editing. extra\n".as_slice()
     );
 }
+
+#[test]
+fn inline_breaks_cannot_start_markdown_blocks() {
+    let bytes = b"Original\n";
+    let page = parse(bytes);
+    for next in [
+        "1. First",
+        "1) First",
+        "10. Tenth",
+        "- item",
+        "+ item",
+        "* item",
+        "> quote",
+        "# Title",
+        "---",
+        "===",
+        "```rust",
+        "~~~",
+        "    indented",
+        "[ref]: /url",
+        "한글",
+    ] {
+        for count in 1..=2 {
+            let mut children = vec![DocNode::text("Intro")];
+            children.extend((0..count).map(|_| DocNode::new("hardBreak")));
+            children.push(DocNode::text(next));
+            let mut edited = page.doc.clone().unwrap();
+            edited.content.as_mut().unwrap()[0].content = Some(children);
+            let out = write(bytes, &page, &edited).unwrap();
+            assert_eq!(
+                parse(&out).doc.unwrap(),
+                edited,
+                "{next:?} after {count} break(s)"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_marker_split_across_text_styles_stays_literal() {
+    for marker in ["1.", "1)", "-", "+", "##"] {
+        let doc: DocNode = serde_json::from_value(json!({"type":"doc","content":[
+            {"type":"paragraph","content":[
+                {"type":"text","text":"Intro"}, {"type":"hardBreak"},
+                {"type":"text","text":marker},
+                {"type":"text","text":" Item","marks":[{"type":"bold"}]}
+            ]}
+        ]}))
+        .unwrap();
+        let out = write(b"", &parse(b""), &doc).unwrap();
+        let reopened = parse(&out).doc.unwrap();
+        let children = reopened.children();
+        assert_eq!(
+            children.len(),
+            1,
+            "{marker}: {}",
+            String::from_utf8_lossy(&out)
+        );
+        let line = children[0].children();
+        assert_eq!(line[1].kind, "hardBreak");
+        assert_eq!(line[2].text.as_deref(), Some(format!("{marker} ").as_str()));
+        assert_eq!(line[3].text.as_deref(), Some("Item"));
+        assert_eq!(line[3].marks.as_ref().unwrap()[0].kind, "bold");
+    }
+}
+
+#[test]
+fn pasted_link_lines_stay_inline_on_save_reopen_and_edit() {
+    let bytes = b"---\nid: abc\n---\n";
+    let page = parse(bytes);
+    let mut content = vec![json!({"type":"text", "text":"Resources"})];
+    for number in 1..=10 {
+        let url = format!("http://example.com/{number}");
+        content.extend([
+            json!({"type":"hardBreak"}),
+            json!({"type":"hardBreak"}),
+            json!({"type":"text","text":format!("{number}. Item")}),
+            json!({"type":"hardBreak"}),
+            json!({"type":"text","text":url,"marks":[
+                {"type":"link","attrs":{"href":url}},{"type":"underline"}
+            ]}),
+        ]);
+    }
+    let doc: DocNode = serde_json::from_value(json!({"type":"doc","content":[
+        {"type":"paragraph","content":content}
+    ]}))
+    .unwrap();
+    let written = write(bytes, &page, &doc).unwrap();
+    let reopened = parse(&written);
+    assert_eq!(reopened.doc.as_ref(), Some(&doc));
+    let mut edited = doc.clone();
+    edited.content.as_mut().unwrap()[0]
+        .content
+        .as_mut()
+        .unwrap()
+        .extend([
+            DocNode::new("hardBreak"),
+            DocNode::text("11. Another item"),
+            DocNode::new("hardBreak"),
+        ]);
+    let saved = write(&written, &reopened, &edited).unwrap();
+    assert_eq!(parse(&saved).doc.unwrap(), edited);
+}
+
+#[test]
+fn list_boundary_keeps_the_unedited_neighbours_spelling() {
+    for bytes in [
+        b"- __keep__\n\n* edit\n".as_slice(),
+        b"1) __keep__\n\n1. edit\n",
+    ] {
+        let page = parse(bytes);
+        let mut doc = page.doc.clone().unwrap();
+        assert!(edit_text(&mut doc.content.as_mut().unwrap()[1]));
+        let saved = write(bytes, &page, &doc).unwrap();
+        let prefix = range(&page, 0);
+        assert_eq!(saved[prefix.clone()], bytes[prefix]);
+        assert_eq!(parse(&saved).doc.unwrap(), doc);
+    }
+}
+
+// Deleting the empty line between two lists leaves two lists of one kind in a row, which Markdown
+// would read as one list. Each pair is written with the other marker and reads back as two lists.
+#[test]
+fn lists_of_one_kind_in_a_row_stay_apart() {
+    for (bytes, marker) in [
+        (b"- a\n\n<br>\n\n- b\n\nEnd\n".as_slice(), "* b"),
+        (b"- [ ] a\n\n<br>\n\n- [ ] b\n".as_slice(), "* [ ] b"),
+        (b"1. a\n\n<br>\n\n1. b\n".as_slice(), "1) b"),
+        (b"1) a\n\n<br>\n\n1) b\n".as_slice(), "1. b"),
+    ] {
+        let page = parse(bytes);
+        let mut doc = page.doc.clone().unwrap();
+        doc.content.as_mut().unwrap().remove(1);
+        let out = write(bytes, &page, &doc).unwrap();
+        let text = String::from_utf8(out.clone()).unwrap();
+        assert!(text.contains(marker), "{text}");
+        assert_eq!(parse(&out).doc.unwrap(), doc, "{text}");
+        // an edit to the second list keeps it apart from the first one, now written with `*` or `)`
+        let page = parse(&out);
+        let mut edited = doc.clone();
+        edited.content.as_mut().unwrap()[1]
+            .content
+            .as_mut()
+            .unwrap()[0] = page.doc.as_ref().unwrap().children()[0].children()[0].clone();
+        let out = write(&out, &page, &edited).unwrap();
+        assert_eq!(
+            parse(&out).doc.unwrap(),
+            edited,
+            "{}",
+            String::from_utf8_lossy(&out)
+        );
+    }
+}

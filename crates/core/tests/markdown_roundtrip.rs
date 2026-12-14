@@ -57,6 +57,17 @@ fn marked_quote_header_does_not_open_callout_or_panic() {
 }
 
 #[test]
+fn literal_bullet_after_a_quoted_break_stays_in_the_paragraph() {
+    let doc = parse("> intro  \n+\n> `code`", &NoResolver, LIMITS).unwrap();
+    let written = serialize(&doc, &NoNamer);
+    assert_eq!(
+        parse(&written, &NoResolver, LIMITS).unwrap(),
+        doc,
+        "{written}"
+    );
+}
+
+#[test]
 fn body_and_envelope_use_distinct_byte_limits() {
     let limits = Limits { max_input_bytes: 1 };
     let report = parse("é", &NoResolver, limits).unwrap_err();

@@ -473,6 +473,9 @@ impl PageSession {
     pub fn patch_result(&self, to_revision: String, applied: bool);
     pub fn refresh_conflict_copy(&self, copy: String, doc_json: String) -> Result<(), VaultError>;
     pub fn keep_mine(&self, copy: String) -> Result<String, VaultError>;
+    pub fn kept_aside(&self) -> Option<i64>;
+    pub fn restore_kept_aside(&self) -> Result<String, VaultError>;
+    pub fn discard_kept_aside(&self) -> Result<(), VaultError>;
 }
 ```
 
@@ -501,6 +504,9 @@ failure in their specified return channel, not as a thrown `VaultError`.
 | `external_change` | No arguments. Returns a bridge `patch` JSON string `{"type":"patch","pageId":string,"fromRevision":string,"toRevision":string,"ops":PatchOp[],"docAttrs"?:object}`, a `reload` instruction if a patch cannot express the change, a `conflictCopies` update `{"type":"conflictCopies","copies":string[]}` when only the copies changed, or `None` when there is no message. `PatchOp` is `{"op":"replace","id":string,"node":DocNode}`, `{"op":"insert","id":string,"after":string|null,"node":DocNode}`, or `{"op":"delete","id":string}`. |
 | `patch_result` | `to_revision` is the revision of the offered patch and `applied` is the editor's boolean `patch` reply. Returns unit, not JSON. Advance the session baseline only when the editor applied the matching patch. |
 | `refresh_conflict_copy` | `copy` is the conflict-copy path from the conflict ack; `doc_json` is the whole current `DocNode` JSON from bridge `conflictState.doc`, including edits made after submission. Returns unit or `VaultError`; the host replies to `conflictState` with `{"ok":boolean,"file":string|null}`. |
+| `kept_aside` | When the newest document kept aside for this page was written, in milliseconds since the epoch, or `None` when there is none (EDIT-PROTOCOL 3.2, `keptAside`). |
+| `restore_kept_aside` | Writes the newest kept-aside document as the page on the revision it was built on, so the vault merges it with what the file got since or keeps it as a conflict copy; removes the document once the vault holds it, and returns a fresh bridge `loadPage` JSON. A `write_back` refusal or a vault rejection is a `VaultError`, and the document stays. |
+| `discard_kept_aside` | Deletes the newest kept-aside document of this page. |
 | `keep_mine` | `copy` is the conflict-copy path. Writes that copy as the page through the coordinated write path and returns a fresh bridge `loadPage` JSON for the resulting page, or `VaultError`; the host delivers that load. |
 
 `external_change` has no error return: its `None` is not a diagnostic error channel. The `reload` instruction is
