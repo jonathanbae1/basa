@@ -1,8 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type { LoadedPage } from './bridge';
-import { getState, runAll } from '../host/workspace';
-import type { Command } from '../host/EditorHost';
+import { getState } from '../host/workspace';
 import type { Dispatch } from './dispatch';
 
 let testMode = false;
@@ -52,9 +51,6 @@ export function recordDebugToast(message: string): void {
 export function registerDebugHandlers(dispatch: Dispatch, getEditor: () => Editor | null = () => null): void {
   dispatch.register('debugHold', (message) => {
     if (testMode && typeof message.commits === 'boolean') setCommitHeld(message.commits);
-  });
-  dispatch.register('debugExecute', (message) => {
-    if (testMode && Array.isArray(message.commands)) runAll(message.commands as Command[]);
   });
   dispatch.register('debugCommand', (message) => {
     if (!testMode) return { ok: false, error: 'Test mode is disabled' };

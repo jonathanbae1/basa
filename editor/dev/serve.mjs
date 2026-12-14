@@ -1,5 +1,5 @@
 // Dev only, not part of dist/. Serves editor/dist over http with the main-frame Content Security Policy
-// and puts dev/fake-host.js in front of the bundle so a browser can play the Swift shell:
+// and puts dev/fake-host.js in front of the bundle so a browser can play the native host:
 //   node dev/serve.mjs [port]        then open http://127.0.0.1:<port>/?lines=1200
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';

@@ -18,7 +18,6 @@ The metrics and debug messages below describe the instrumentation surface.
 | Direction | Message | Fields and types | Example |
 |---|---|---|---|
 | Host → editor | `getMetrics` | No other fields. | `{"type":"getMetrics"}` |
-| Host → editor | `resetMetrics` | No other fields. | `{"type":"resetMetrics"}` |
 | Host → editor | `debugState` | No other fields. | `{"type":"debugState"}` |
 | Editor → host | `ready` | `editableAtMs: number`, editor `performance.now()` milliseconds. | `{"type":"ready","editableAtMs":123.4}` |
 | Editor → host | `metrics` | `keystroke: Primary`, `keystrokeDetail: Report`; types below. | `{"type":"metrics","keystroke":{"source":"afterRender","samples":0,"p50":0,"p95":0,"max":0},"keystrokeDetail":{"primary":{"source":"afterRender","samples":0,"p50":0,"p95":0,"max":0},"eventTiming":{"supported":false,"events":0,"reported":0,"p50":0,"p95":0,"max":0,"p50IsUpperBound":false,"p95IsUpperBound":false},"afterRender":{"samples":0,"p50":0,"p95":0,"max":0},"rafProxy":{"samples":0,"p50":0,"p95":0,"max":0}}}` |
@@ -68,7 +67,7 @@ the decoded object.
 | Host → editor | `loadPage` | `pageId: string`, `revision: string`, `doc: DocNode`, `readOnly: boolean`, `readOnlyReason?: string` | `{"type":"loadPage","pageId":"page-1","revision":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","doc":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello"}]}]},"readOnly":true,"readOnlyReason":"Invalid UTF-8"}` |
 | Host → editor | `mirror` | `pages: MirrorPage[]` as described below. | `{"type":"mirror","pages":[{"id":"page-1","path":"Hello.md","title":"Hello","icon":null,"parent":null}]}` |
 | Host → editor | `ack` | `requestId: string`, `ok: boolean`, `revision?: string`, `error?: string` | `{"type":"ack","requestId":"w1","ok":true,"revision":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}` |
-| Host → editor | `getMetrics`, `resetMetrics`, `debugState` | Three distinct messages with no other fields. | `{"type":"getMetrics"}` |
+| Host → editor | `getMetrics`, `debugState` | Two distinct messages with no other fields. | `{"type":"getMetrics"}` |
 | Editor → host | `ready` | `editableAtMs: number`. In read-only mode this is the first rendered editor, not proof of editability. | `{"type":"ready","editableAtMs":123.4}` |
 | Editor → host | `metrics`, `state` | Distinct shapes as described above. | `{"type":"state","text":"","selectionFrom":0,"selectionTo":0,"activeBlockType":null,"pageId":null,"dirty":false}` |
 | Editor → host | `openPage` | `pageId: string`, `find: string \| null`, `anchor: string \| null`, `newTab?: boolean`. `find` is a search term; `anchor` is a heading or block anchor. **Open in New Tab** sends `newTab: true` only when the host advertises `canOpenPageInNewTab`; otherwise ordinary navigation is unchanged. | `{"type":"openPage","pageId":"page-2","find":null,"anchor":"^block-id"}` |
@@ -330,9 +329,8 @@ These messages and additions are active only after the host sends `debugEnable`;
 
 | Direction | Message and fields | Reply | Example |
 |---|---|---|---|
-| Host → editor | `debugEnable`: no fields. Switches the editor's debug surface on; `debugHold`, `debugExecute` and `debugCommand` are ignored until it arrives. | – | `{"type":"debugEnable"}` |
+| Host → editor | `debugEnable`: no fields. Switches the editor's debug surface on; `debugHold` and `debugCommand` are ignored until it arrives. | – | `{"type":"debugEnable"}` |
 | Host → editor | `debugHold`: `commits: boolean`; hold or release the commit timer. | – | `{"type":"debugHold","commits":true}` |
-| Host → editor | `debugExecute`: `commands: Command[]`; run through `EditorHost.execute`. | – | `{"type":"debugExecute","commands":[{"type":"page.rename","id":"p","title":"New","now":0}]}` |
 | Host → editor | `debugCommand`: `name: string`, `args: unknown[]`. `name` is one of `focusBlock`, `setImageAlign`, `addCaption`, `toggleBold`, `insertContent`, `setColumnWidths`, `setTableWidths`. `focusBlock` takes a block path (an array of child indexes from the document root) as `args[0]` and puts the caret at the end of that text block; every other name runs the editor command of that name with `args`. | `{ok: boolean, error?: string}` | `{"type":"debugCommand","name":"focusBlock","args":[[0]]}` |
 | Host → editor | `debugState`: no fields. Existing `state` gains `editable: boolean`, `conflicted: boolean`, `baseRevision: Revision \| null`, `blockIds: string[]`, `generation: number`, `databases: Record<string, string[]>` (rendered row titles per view in DOM order), `embedMessages: unknown[]`, `lastToast: string \| null`. | Separate editor → host `state` message, extended as listed. | `{"type":"debugState"}` |
 

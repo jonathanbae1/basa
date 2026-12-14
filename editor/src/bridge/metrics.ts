@@ -174,14 +174,6 @@ export class KeystrokeMeter {
     return { primary, eventTiming, afterRender, rafProxy: summarize(this.raf) };
   }
 
-  reset(): void {
-    this.raf = [];
-    this.rendered = [];
-    this.timings = [];
-    this.events = 0;
-    this.pending = [];
-  }
-
   dispose(): void {
     for (const type of MEASURED) this.target.removeEventListener(type, this.onEvent, true);
     this.stopTiming();

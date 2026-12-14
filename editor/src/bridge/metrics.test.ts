@@ -52,8 +52,6 @@ describe('keystroke metrics', () => {
     expect(report.rafProxy).toEqual({ samples: 2, p50: 24, p95: 26, max: 26 });
     expect(report.afterRender).toEqual({ samples: 2, p50: 38, p95: 40, max: 40 });
     expect(report.primary).toEqual({ source: 'afterRender', samples: 2, p50: 38, p95: 40, max: 40 });
-    meter.reset();
-    expect(meter.report().afterRender.samples).toBe(0);
   });
 
   it('uses Event Timing as the primary measure when the engine reports it', () => {
