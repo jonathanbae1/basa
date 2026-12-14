@@ -114,6 +114,8 @@ struct Session {
     conflict_copies: Vec<String>,
     /// The state-folder path of the document this session kept aside, while it has one.
     kept_aside: Option<String>,
+    /// The tree in that document.
+    kept_doc: Option<DocNode>,
 }
 
 /// One open page. `Send + Sync`; every method may block on the vault lock, so the Swift adapter
@@ -420,6 +422,7 @@ impl PageSession {
             conflict_copies: read.conflict_copies,
             read_only,
             kept_aside: None,
+            kept_doc: None,
         };
         Ok((session, Value::Object(message)))
     }
@@ -457,6 +460,7 @@ impl PageSession {
     /// The write after a refused one saved the page: the document this session kept aside is in
     /// the file now.
     fn drop_own_kept_aside(&self, session: &mut Session) {
+        session.kept_doc = None;
         if let Some(path) = session.kept_aside.take() {
             let state_dir = lock(&self.shared.vault).state_dir().to_path_buf();
             if let Err(error) = std::fs::remove_file(state_dir.join(&path)) {
@@ -465,12 +469,18 @@ impl PageSession {
         }
     }
 
-    /// Marks a refusal ack with `keptAside: true` when the write's tree was kept aside.
+    /// Marks a refusal ack with `keptAside: true` when the write's tree was kept aside, and with
+    /// `keptAsideUpdated` whether that tree differs from what this session had kept before. A
+    /// leave is complete only once a write of the editor's current state comes back not updated:
+    /// a write already in flight when the leave began misses what was typed after it.
     fn refuse_kept_aside(&self, session: &mut Session, doc: &DocNode, ack: &mut Value) {
         match self.keep_aside(session, doc) {
             Ok(()) => {
+                let updated = session.kept_doc.as_ref() != Some(doc);
+                session.kept_doc = Some(doc.clone());
                 if let Some(object) = ack.as_object_mut() {
                     object.insert("keptAside".into(), json!(true));
+                    object.insert("keptAsideUpdated".into(), json!(updated));
                 }
             }
             Err(error) => eprintln!("basa: cannot keep the refused document aside: {error}"),

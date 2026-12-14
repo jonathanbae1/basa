@@ -758,6 +758,16 @@ fn e3_rs_13_a_tree_that_does_not_read_back_is_refused_as_block_sequence() {
     // The refused tree was kept aside, so the reader can leave; restoring it is refused the same
     // way and keeps it, and discarding removes it.
     assert_eq!(acks[0]["keptAside"], true, "{}", acks[0]);
+    assert_eq!(acks[0]["keptAsideUpdated"], true, "{}", acks[0]);
+    // The editor sends its unchanged state again: already kept, so the leave may complete.
+    let again = parse_all(session.write(write_message(
+        &loaded.page_id,
+        "w2",
+        &loaded.revision,
+        &[(&x, list("x")), (&y, list("y"))],
+        Some(&[&a, &x, &y, &b]),
+    )));
+    assert_eq!(again[0]["keptAsideUpdated"], false, "{}", again[0]);
     let later = env.reopen().open_page(loaded.page_id.clone()).unwrap();
     Loaded::of(&later);
     assert!(later.kept_aside().is_some());
