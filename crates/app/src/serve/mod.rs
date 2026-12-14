@@ -376,7 +376,7 @@ fn serve(words: &[String], vault: &Path) -> Result<i32, Failure> {
         let shutdown_hub = hub.clone();
         axum::serve(listener, http::router(hub.clone(), options.allow_origins))
             .with_graceful_shutdown(async move {
-                shutdown_hub.mcp_sessions.maintain_until(shutdown_signal()).await;
+                shutdown_hub.mcp_sessions.maintain_until(shutdown_requested()).await;
             })
             .await
     });
@@ -389,6 +389,24 @@ fn serve(words: &[String], vault: &Path) -> Result<i32, Failure> {
             eprintln!("basa serve: {error}");
             Ok(1)
         }
+    }
+}
+
+// A desktop sidecar owns no lifetime beyond its parent's pipe. Use a regular
+// thread: a pending blocking stdin read must not hold up runtime shutdown.
+async fn shutdown_requested() {
+    if std::env::var_os("BASA_SERVE_STDIN").is_none_or(|value| value != "1") {
+        shutdown_signal().await;
+        return;
+    }
+    let (closed, receiver) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
+        let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
+        let _ = closed.send(());
+    });
+    tokio::select! {
+        () = shutdown_signal() => {},
+        _ = receiver => {},
     }
 }
 

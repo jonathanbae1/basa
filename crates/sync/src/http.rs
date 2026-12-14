@@ -68,6 +68,51 @@ impl HttpTransport {
         ))
     }
 
+    /// Read the existing identity endpoint, without listing or downloading vault files.
+    /// Do not reflect response bodies or a pasted URL in a credentials dialog.
+    pub fn check_device(url: &str, token: &str) -> Result<()> {
+        let url = url.trim().trim_end_matches('/');
+        if url.contains(['?', '#']) || Self::origin(url).is_err() {
+            return Err(TransportError::Protocol("Invalid hub address".into()));
+        }
+        let token = token.trim();
+        if token.is_empty() || token.contains(['\r', '\n']) {
+            return Err(TransportError::Unauthorized(String::new()));
+        }
+        let agent: Agent = Agent::config_builder()
+            .http_status_as_error(false)
+            .max_redirects(0)
+            .timeout_global(Some(Duration::from_secs(5)))
+            .build()
+            .into();
+        let response = agent
+            .get(format!("{url}/v1/whoami"))
+            .header("authorization", format!("Bearer {token}"))
+            .call()
+            .map_err(|_| TransportError::Io("Connection failed".into()))?;
+        match response.status().as_u16() {
+            401 | 403 => return Err(TransportError::Unauthorized(String::new())),
+            200 => {}
+            status => {
+                return Err(TransportError::Status {
+                    status,
+                    message: String::new(),
+                });
+            }
+        }
+        let reader = response.into_body().into_with_config().limit(4096).reader();
+        let identity: serde_json::Value = serde_json::from_reader(BufReader::new(reader))
+            .map_err(|_| TransportError::Protocol("Invalid hub identity".into()))?;
+        if identity["kind"] != "device"
+            || identity["writer"]
+                .as_str()
+                .is_none_or(|name| name.trim().is_empty())
+        {
+            return Err(TransportError::Unauthorized("Device token required".into()));
+        }
+        Ok(())
+    }
+
     pub fn new(url: &str, token: &str) -> std::result::Result<HttpTransport, String> {
         let url = url.trim().trim_end_matches('/');
         check_url(url)?;

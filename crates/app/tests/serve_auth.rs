@@ -102,6 +102,39 @@ fn a_vault_that_was_not_initialized_cannot_be_served_or_given_tokens() {
 }
 
 #[test]
+fn desktop_hub_stops_when_its_parent_pipe_closes() {
+    use std::io::{BufRead, BufReader};
+    use std::process::Stdio;
+    let v = plan_vault("serve-desktop");
+    init(&v);
+    let mut child = KillOnDrop(
+        basa()
+            .args(["serve", "--listen", "127.0.0.1:0", "--vault"])
+            .arg(&v.vault)
+            .env("BASA_STATE_DIR", &v.state)
+            .env("BASA_SERVE_STDIN", "1")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let startup: serde_json::Value = serde_json::from_str(&line).unwrap();
+    let address = startup["listening"].as_str().unwrap();
+    assert!(address.starts_with("127.0.0.1:"));
+    assert!(std::net::TcpStream::connect(address).is_ok());
+    drop(child.stdin.take());
+    let status = wait_for("sidecar to release the vault", 10, || {
+        child.try_wait().unwrap()
+    });
+    assert!(status.success());
+    assert!(std::net::TcpStream::connect(address).is_err());
+}
+
+#[test]
 fn the_hub_binds_loopback_only() {
     let v = plan_vault("serve-loopback");
     init(&v);
@@ -288,6 +321,12 @@ fn whoami_reports_the_authenticated_writer_and_kind() {
     let device = add_token(&v, "laptop", false);
     let agent = add_token(&v, "planner", true);
     let server = Server::start(&v);
+    let url = format!("http://{}", server.addr);
+    assert!(basa_sync::HttpTransport::check_device(&url, &device).is_ok());
+    assert!(matches!(
+        basa_sync::HttpTransport::check_device(&url, &agent),
+        Err(basa_sync::TransportError::Unauthorized(_))
+    ));
     assert_eq!(server.get("/v1/whoami", None).status, 401);
     for (token, writer, kind) in [(&device, "laptop", "device"), (&agent, "planner", "agent")] {
         let response = server.get("/v1/whoami", Some(token));
@@ -297,6 +336,10 @@ fn whoami_reports_the_authenticated_writer_and_kind() {
     }
     assert_eq!(serve_cmd(&v, &["token", "revoke", "laptop"]).0, 0);
     assert_eq!(server.get("/v1/whoami", Some(&device)).status, 401);
+    assert!(matches!(
+        basa_sync::HttpTransport::check_device(&url, &device),
+        Err(basa_sync::TransportError::Unauthorized(_))
+    ));
 }
 
 #[test]
