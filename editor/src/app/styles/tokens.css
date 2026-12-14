@@ -2,8 +2,8 @@
    shadow, layer and duration of the editor is declared here once; the other files only read them.
 
    A colour theme (docs/themes.md) replaces the values of the colour variables below as custom properties on the root element, so
-   a variable that differs between the light and the dark block must also be a token of every theme: add it to Theme.requiredTokens
-   (apple/Shell/Theme.swift), to scripts/themes/build_themes.py and to the table in docs/themes.md (colorTheme.test.ts fails until
+   a variable that differs between the light and the dark block must also be a token of every theme: add it
+   to scripts/themes/build_themes.py and to the table in docs/themes.md (colorTheme.test.ts fails until
    every bundled theme has it). */
 
 :root {

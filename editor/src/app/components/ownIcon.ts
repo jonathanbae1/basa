@@ -1,6 +1,6 @@
 // The document emoji that Notion puts on every page it exports without an icon. A page that carries it was never given
 // an icon by its author, so it is drawn like a page without one (the line icon of its kind). This is a display rule only:
-// the file keeps the character. The shell has the same rule in apple/Shell/PageRowViews.swift (`PageIcon.own`).
+// the file keeps the character. The shell applies the same display rule.
 const IMPORTED_DEFAULT_ICON = '📄';
 
 // the icon a page chose for itself, or null when it has none and a fallback is to be drawn; every place that draws the

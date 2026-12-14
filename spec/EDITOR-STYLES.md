@@ -79,7 +79,7 @@ Success and warning have no UI colour of their own: the callout tones above and 
 
 ### 1.2 The eight accents
 
-`html[data-accent]` takes `ember ocean aqua violet forest rose amber graphite` (default `violet`). The first two columns are **copied into the native shells** (`apple/Shell/EditorSettings.swift`, `linux/src/appearance.rs`) and measured here as `--accent`; they must keep exactly these values. Every accent-coloured value in the editor is one of the derived roles below (all measured, light then dark).
+`html[data-accent]` takes `ember ocean aqua violet forest rose amber graphite` (default `violet`). The first two columns are **copied into the desktop shell** and measured here as `--accent`; they must keep exactly these values. Every accent-coloured value in the editor is one of the derived roles below (all measured, light then dark).
 
 <!-- generated:begin accents -->
 | accent | `--accent` light | dark | `--accent-ink` (links, h1) light | dark | `--accent-mix` (h3) light | dark | `--accent-quiet` (page-kind icon) light | dark |
@@ -161,7 +161,7 @@ Heading sizes are multiples of the page text size (`font-{serif|sans|mono}` resc
 - **Scrollbars.** `scrollbar-width: thin; scrollbar-color: line-strong transparent` (dark `rgb(60,60,60)`) on scrollers; no `::-webkit-scrollbar` rules (`pseudo.json`).
 - **Cursor.** `pointer` on buttons, `col-resize` on resize handles, `grab` on draggable headers and cards, `text` in editable text, default elsewhere (per row in the tables).
 - **Embedded libraries.** KaTeX stylesheet is imported from the package and stays; highlight.js has no stylesheet: token colours are in 3.9. Lucide icons are `svg.lucide` strokes in `currentColor`, 1.75 stroke, sized 14–16.
-- **Print** (`@media print`, 816 px wide page; `apple/Mac/PagePDFExport.swift` prints through it): `.view` becomes `display: block` with the page background, `.page-scroll` loses its overflow and fixed height, `article.page` loses its margin, padding and max-width and fills the sheet, the cover keeps 8 px radius, text and editor boxes take the sheet width (`variants.json` `print:light`). Floating controls (handles, grips, toc rail) are not hidden by any rule that was observable: decide in the rewrite.
+- **Print** (`@media print`, 816 px wide page): `.view` becomes `display: block` with the page background, `.page-scroll` loses its overflow and fixed height, `article.page` loses its margin, padding and max-width and fills the sheet, the cover keeps 8 px radius, text and editor boxes take the sheet width (`variants.json` `print:light`). Floating controls (handles, grips, toc rail) are not hidden by any rule that was observable: decide in the rewrite.
 - **Reduced motion.** All `transition-duration`/`animation-duration` become 1e-06 s (`variants.json` `reduced-motion:light`).
 - **RTL.** No `dir` is emitted, no logical properties were observed; `direction: ltr` throughout. Not supported today.
 - **Touch** (no class switches it): `(pointer: coarse)` is read by script and by the stylesheet. In the 390×844 touch pass the scrollbar takes no width (page 390 vs 379 wide), `div.page-cover-actions` is hidden (opacity 0 where hover cannot show it), the block handle is placed by a tap (`blockTouch.ts`), the formatting toolbar sits **below** the selection (offset 32, no flip), table grips follow the caret cell, menus stay open while the keyboard resizes the window. Native bar above the keyboard is not DOM. See `variants.json` `viewport-390-touch:light` (diff against `viewport-390`).

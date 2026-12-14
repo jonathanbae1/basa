@@ -71,7 +71,7 @@ Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 �
 - **에이전트 접근:** `basa` CLI와 `basa mcp`가 같은 도구를 사용합니다. 동시 편집은 블록 단위로 병합되며 충돌하면 양쪽 버전을 보존합니다. [spec/AGENT-API.md](spec/AGENT-API.md)를 참고하세요.
 - **Notion 가져오기:** Notion의 “Markdown & CSV” 내보내기를 가져옵니다. [scripts/notion](scripts/notion/README.md)의 수집 스크립트를 사용하면 뷰와 속성 유형을 포함한 데이터베이스도 복원합니다.
 - **동기화:** 직접 운영하는 서버(`basa serve`)를 통해 동기화합니다.
-- **영어와 한국어:** 시스템 언어를 따르거나, 데스크톱에서는 **설정 → 일반**, iPhone에서는 **설정 → 앱 → Basa**에서 언어를 따로 고를 수 있습니다.
+- **영어와 한국어:** 시스템 언어를 따르거나, 데스크톱의 **설정 → 일반**에서 언어를 따로 고를 수 있습니다.
 
 ## Basa 다운로드
 
@@ -88,7 +88,7 @@ Basa 0.2.0부터 Windows와 Linux를 공식 지원합니다. Mac, Windows, Linux
 
 Linux에서는 Vulkan, glibc 2.39 이상, GTK 4.18 이상, libadwaita 1.5 이상, WebKitGTK 6.0, libsecret, libsoup 3을 지원하는 Wayland 세션이 필요합니다. 동기화하려면 Secret Service 키링도 필요합니다.
 
-릴리스에는 macOS와 Linux용 `basa` CLI도 포함되어 있습니다. 현재 iPhone 앱은 소스에서 빌드해야 합니다.
+릴리스에는 macOS와 Linux용 `basa` CLI도 포함되어 있습니다. iPhone 앱은 다시 개발하고 있어 현재 사용할 수 없습니다.
 
 먼저 [예제 보관함](examples/README.md)에서 사용해 보고, 그다음 자신의 노트 사본을 사용하세요.
 
@@ -110,16 +110,6 @@ cd ../basa-linux
 bash gpui/macos.sh production
 open target/release-mac/Basa.app
 ```
-
-SwiftUI로 작성된 iPhone 앱을 빌드하려면 Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen)과 Rust 타깃 `aarch64-apple-darwin`, `aarch64-apple-ios`, `aarch64-apple-ios-sim`이 필요합니다. `basa` 폴더에서 다음 명령을 실행하세요.
-
-```sh
-(cd editor && npm ci && npm run build)
-scripts/build-xcframework.sh
-cd apple && xcodegen && open Basa.xcodeproj
-```
-
-Xcode에서 `BasaiOS` 스킴을 선택하세요.
 
 ## CLI와 MCP
 
@@ -232,9 +222,9 @@ claude mcp add --transport http basa https://basa.example.com/mcp --header "Auth
 | `crates/vault` | 보관함의 파일 읽기와 쓰기, 원자적 쓰기, 잠금, 기록, 파일 감시를 담당합니다. |
 | `crates/app` | CLI, MCP 서버, `basa serve`를 제공하는 `basa` 실행 파일입니다. |
 | `crates/sync` | 동기화 프로토콜과 클라이언트입니다. |
-| `crates/ffi`, `crates/wasm` | 코어를 Swift 라이브러리와 WebAssembly로 제공합니다. |
+| `crates/ffi`, `crates/wasm` | 데스크톱 앱이 호출하는 보관함 라이브러리(다시 개발할 iPhone 앱을 위한 UniFFI Swift 바인딩 포함)와 WebAssembly 코어를 제공합니다. |
 | `editor/` | WebAssembly 코어를 사용하는 페이지 편집기와 데이터베이스 뷰입니다. TypeScript와 Tiptap으로 작성되었습니다. |
-| `apple/` | SwiftUI로 작성된 iOS 앱, 공용 리소스, 이전 SwiftUI 버전의 Mac 앱이 있습니다. 현재 Mac, Windows, Linux 앱은 별도의 `basa-linux` 저장소에 있는 GPUI를 사용합니다. |
+| `resources/` | 앱에서 공유하는 시작 템플릿과 색상 테마가 있습니다. |
 | `spec/` | 보관함 형식, 에이전트 API와 브리지 계약 및 적합성 테스트 데이터가 있습니다. |
 | `examples/` | 자신의 노트를 사용하지 않고 Basa를 시험할 수 있는 예제 보관함입니다. |
 

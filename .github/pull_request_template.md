@@ -10,7 +10,7 @@
 - [ ] `cargo test`
 - [ ] `cd editor && npx tsc --noEmit && npx vitest run`
 - [ ] `scripts/check/format-freeze.sh` (when the change touches how pages are read or written)
-- [ ] The Mac or iPhone app, built and tried (when the change touches `apple/` or the editor)
+- [ ] The Mac, Windows or Linux desktop app, built and tried (when the change touches the desktop app or the editor)
 
 ## Compatibility
 

@@ -98,8 +98,7 @@ answers automatically is the next stage and is not built yet.
 - **Notion import**: from a Notion "Markdown & CSV" export. With the capture script in
   [scripts/notion](scripts/notion/README.md), the import also rebuilds databases with their views and property types.
 - **Sync** through a small server you run yourself (`basa serve`).
-- **English and Korean**: follow the system language or choose one in **Settings → General** on desktop
-  or **Settings → Apps → Basa** on iPhone.
+- **English and Korean**: follow the system language or choose one in **Settings → General** on desktop.
 
 ## Download Basa
 
@@ -119,7 +118,7 @@ official release and its hash matches `SHA256SUMS`, choose **More info** → **R
 On Linux, use a Wayland session with Vulkan, glibc 2.39+, GTK 4.18+, libadwaita 1.5+, WebKitGTK 6.0,
 libsecret and libsoup 3. Sync needs a Secret Service keyring.
 
-The release also includes the `basa` CLI for macOS and Linux. The iPhone app is built from source for now.
+The release also includes the `basa` CLI for macOS and Linux. The iPhone app is being rebuilt and is not available for now.
 
 Try the [example vault](examples/README.md) first, then a copy of your own notes.
 
@@ -149,17 +148,6 @@ cd ../basa-linux
 bash gpui/macos.sh production
 open target/release-mac/Basa.app
 ```
-
-For the SwiftUI iPhone app, use Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and the Rust
-targets `aarch64-apple-darwin`, `aarch64-apple-ios` and `aarch64-apple-ios-sim`. From `basa`, run:
-
-```sh
-(cd editor && npm ci && npm run build)
-scripts/build-xcframework.sh
-cd apple && xcodegen && open Basa.xcodeproj
-```
-
-Choose the `BasaiOS` scheme in Xcode.
 
 ## CLI and MCP
 
@@ -298,9 +286,9 @@ was made with `--schema`. Requests that carry an `Origin` header are refused unl
 | `crates/vault` | Reading and writing a vault on disk: atomic writes, the lock, history, the file watcher. |
 | `crates/app` | The `basa` binary: the CLI, the MCP server and `basa serve`. |
 | `crates/sync` | The sync protocol and client. |
-| `crates/ffi`, `crates/wasm` | The core as a Swift library and as WebAssembly. |
+| `crates/ffi`, `crates/wasm` | The core as the vault library the desktop apps call (with UniFFI Swift bindings for the upcoming iPhone app) and as WebAssembly. |
 | `editor/` | The page editor and database views (TypeScript, Tiptap), backed by the WebAssembly core. |
-| `apple/` | The SwiftUI iOS app, shared resources and the previous SwiftUI Mac app. The current Mac, Windows and Linux apps use GPUI in the separate `basa-linux` repository. |
+| `resources/` | Starter templates and colour themes shared by the apps. |
 | `spec/` | The vault format, agent API and bridge contracts, and the conformance fixtures. |
 | `examples/` | An example vault to try Basa without your own notes. |
 

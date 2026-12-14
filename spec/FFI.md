@@ -1,8 +1,7 @@
 # FFI reference
 
-This document describes the Rust surface exposed to Swift by `crates/ffi`. Swift code imports
-the generated types through the adapter that implements `VaultStore`
-([apple/Shell/VaultStore.swift](../apple/Shell/VaultStore.swift)).
+This document describes the Rust surface exposed to Swift by `crates/ffi`. The generated Swift bindings
+are retained for the upcoming iPhone app; there is currently no Swift consumer in this repository.
 
 ## 1. Rules of the surface
 
@@ -12,9 +11,7 @@ the generated types through the adapter that implements `VaultStore`
    Results are flat `uniffi::Record`s (no recursive types, no maps). The two payloads that follow the
    core's own churn cross as **JSON strings**: the block tree (`doc_json`) and the index mirror
    (`mirror_json`). Their JSON is defined by the core and the bridge, not by this file.
-3. **Names.** Every record and enum the FFI defines is prefixed `Ffi`. The generated Swift file is
-   compiled into the same module as `apple/Shell/`, which defines value types with the unprefixed names
-   (`PageNode`, `SearchHit`, …); the prefix prevents the clash, and the adapter maps field by field.
+3. **Names.** Every record and enum the FFI defines is prefixed `Ffi`.
    `VaultHandle`, `VaultError` and `VaultSubscriber` are the only unprefixed names.
 4. **No Markdown, no paths for the shell to parse.** The shell receives block trees, titles, icons
    and ids. Page ids are present in the index even before an `id:` is written; the index holds the id
@@ -441,24 +438,6 @@ fixed 7.5 to the score; `spec/AGENT-API.md` 4.3 lists the rules.
   subscriber that owns the handle makes a cycle; the adapter holds the handle weakly or unsubscribes
   explicitly.
 - A change the shell made itself through `today` also produces an event (origin `Coordinated`).
-
-## 5. Mapping to `VaultStore`
-
-`apple/Shell/VaultStore.swift` defines the protocol the views use. Its adapter implements it over
-`VaultHandle` and changes only names and integer widths.
-
-| `VaultStore` | `VaultHandle` |
-|---|---|
-| `pageTree() -> [PageNode]` | `pageTree()` |
-| `readPage(id:) -> PageContent` | `readPage(pageId:)` |
-| `mirrorJSON() -> String` | `mirrorJson()` |
-| `search(_:limit:) -> [SearchHit]` | `search(query:limit:)` |
-| `backlinks(of:) -> [Backlink]` | `backlinks(pageId:)` |
-| `graph(options:) -> GraphSnapshot` | `graph(options:)` |
-| `today(localDate:) -> DailyNote` | `today(localDate:)` |
-| `changes() -> AsyncStream<VaultChange>` | `subscribe(subscriber:)` / `unsubscribe(token:)`; the stream's termination unsubscribes |
-| `indexGeneration() -> UInt64` | `indexGeneration()` |
-| `VaultStoreError` | `VaultError` (case for case) |
 
 ## 6. Threading and lifetime
 

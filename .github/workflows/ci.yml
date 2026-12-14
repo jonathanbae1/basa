@@ -14,7 +14,7 @@
 # branch protection requires. `changes` decides which jobs a pull request needs (scripts/ci/changes.sh: a path runs
 # nothing only when no check reads it); the nightly and manual runs check all of main.
 #
-# Not here: the Mac and iPhone apps (they need Xcode and a Mac) and their UI tests, which need a screen or a simulator.
+# Not here: the desktop apps and their UI tests, which need a graphical environment.
 #
 # Actions are pinned to the commit of a release; the version is in the comment beside it. No job uses
 # `pull_request_target` or a secret, so a pull request from a fork runs with read-only access and no credentials.

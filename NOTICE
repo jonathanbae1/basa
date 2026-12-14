@@ -8,7 +8,7 @@ Portions of the editor and of the test fixtures under spec/fixtures derive from 
 
 The agent-facing patterns of the Inbox and Tasks screens (the cards, the chips, the tight radii, the hairline borders and the
 progress meter) are taken from Beautiful UI (https://github.com/slev12397/beautiful-ui), distributed under the MIT License
-below. Only the look was ported, into SwiftUI (apple/Shell/CardLook.swift); no code of the library is included.
+below. Only the look was ported, into the desktop app; no code of the library is included.
 
 MIT License
 
@@ -32,7 +32,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The colour themes of the app (apple/Resources/Themes, written by scripts/themes/build_themes.py; docs/themes.md) use the published
+The colour themes of the app (resources/Themes, written by scripts/themes/build_themes.py; docs/themes.md) use the published
 palettes of the projects below. Each project's colours are used under its MIT License, the text of which follows the list; the
 copyright line of each project is kept here as its licence asks. Only colour values are used, no code or other files.
 

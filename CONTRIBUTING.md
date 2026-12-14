@@ -13,10 +13,10 @@ change must not break. Questions and ideas are welcome in
 | `crates/vault` | Reading and writing a vault on disk: the lock, atomic writes, the journal, the base store, the file watcher |
 | `crates/sync` | The sync client and protocol |
 | `crates/app` | The `basa` binary: the CLI, `basa mcp` (stdio) and `basa serve` (the hub) |
-| `crates/ffi` | The library the Mac and iPhone apps call (UniFFI) |
+| `crates/ffi` | The vault library the desktop apps call, with UniFFI Swift bindings for the upcoming iPhone app |
 | `crates/wasm` | The core compiled to WebAssembly for the editor |
 | `editor/` | The page editor and database views (TypeScript, Tiptap), shared by the apps |
-| `apple/` | The Mac and iPhone apps (SwiftUI); `apple/project.yml` generates the Xcode project |
+| `resources/` | Starter templates and colour themes shared by the apps |
 | `spec/` | The contracts: vault format (`FORMAT.md`), agent API (`AGENT-API.md`), editor bridge (`BRIDGE.md`), edit protocol (`EDIT-PROTOCOL.md`), Swift library (`FFI.md`), and the fixtures the tests read |
 | `docs/` | The agent guide `basa guide` prints, and the colour themes |
 | `examples/` | An example vault to try Basa on, written by `scripts/demo_vault.py` |
@@ -25,9 +25,7 @@ change must not break. Questions and ideas are welcome in
 ## Build
 
 You need the Rust toolchain pinned in `rust-toolchain.toml` plus the target from `rustup target add
-wasm32-unknown-unknown`, and Node 22 (22.18 or newer for the format freeze check). The Mac and iPhone apps also need
-Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and the Rust targets `aarch64-apple-darwin`,
-`aarch64-apple-ios` and `aarch64-apple-ios-sim`.
+wasm32-unknown-unknown`, and Node 22 (22.18 or newer for the format freeze check).
 
 ```sh
 cargo build                          # core, vault, sync, app, ffi
@@ -35,8 +33,8 @@ cd editor && npm ci && npm run build # builds basa-wasm, then the editor bundle
 ```
 
 The editor bundle carries the Rust core as WebAssembly, so a change to `crates/core` or `crates/wasm` needs
-`npm run build` again before an app shows it. The apps link the Rust core through `scripts/build-xcframework.sh`;
-run it again after a change under `crates/`, then build in Xcode (`cd apple && xcodegen` first).
+`npm run build` again before an app shows it. `scripts/build-xcframework.sh` builds the UniFFI Swift bindings
+for the upcoming iPhone app.
 
 ## Checks a change must pass
 
@@ -62,7 +60,7 @@ Changes to these areas have checks of their own:
 | How a page is read or written (`crates/core`, `crates/vault`) | `scripts/check/format-freeze.sh`, after `cargo build --release -p basa` and `cargo build -p basa-wasm --target wasm32-unknown-unknown --profile release-wasm` |
 | An agent tool, its arguments or its reply (`crates/app`) | `cargo test -p basa --test door_contract` |
 | `scripts/demo_vault.py` | `scripts/check/demo-vault.sh` |
-| The Mac or iPhone app, or the editor's behaviour in them | Build the app and try the change; for the Mac app also `cd apple && xcodebuild -project Basa.xcodeproj -scheme BasaMac test -only-testing:BasaMacTests` |
+| The desktop app or the editor's behaviour in it | Build the Mac, Windows or Linux desktop app and try the change |
 
 ## Rules a change must not break
 

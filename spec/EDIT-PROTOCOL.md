@@ -1,19 +1,19 @@
 # Edit protocol
 
-The editor's `PageSession`, Rust session and Swift coordinator follow the state tables below.
+The editor's `PageSession`, Rust session and host coordinator follow the state tables below.
 
 ## 1. How to read it
 
-- **Three tables, one per side.** `EP-ED-nn` (editor), `EP-RS-nn` (Rust: `core::edit_session` and the FFI `PageSession`), `EP-SW-nn` (Swift coordinator). Each row is one test, and the row's first cell is its stable name. Rows are numbered in table order; a number is never reused, and a row added later takes the next number.
+- **Three tables, one per side.** `EP-ED-nn` (editor), `EP-RS-nn` (Rust: `core::edit_session` and the FFI `PageSession`), `EP-SW-nn` (host coordinator). Each row is one test, and the row's first cell is its stable name. Rows are numbered in table order; a number is never reused, and a row added later takes the next number.
 - **Every (state, event) pair is covered.** The coverage matrices in section 9 are generated from the tables and list, for each pair, the row numbers that cover it. A row may name several states or several events when the behaviour is the same; its test is then parameterised over them and must pass for each.
 - **Impossible pairs** are rows that begin "Impossible" and give the reason. Their test drives the event, asserts the named guard, and checks that no state changed.
 - **Columns.** For the editor: effect, the messages sent, and the baseline and base revision after the event. For the host sides: effect, the value or messages returned, and the state after.
 - **Flags** are orthogonal to the primary state: composing (`C`), awaiting the patch that follows a merged ack (`G`, the gate), and the error flag (`lastError` set, which only the dirty states can carry). A row that behaves differently under a flag is a separate row whose state carries the flag in its name.
-- **Test levels.** Editor rows run in vitest on a Tiptap editor with a scripted host. Rust rows run against a temporary vault or exercise pure functions. Swift rows run against a scripted `PageEditing` fake.
+- **Test levels.** Editor rows run in vitest on a Tiptap editor with a scripted host. Rust rows run against a temporary vault or exercise pure functions. Host rows describe coordinator behaviour.
 
 ## 2. Scope
 
-The protocol covers the editor (`editor/src/bridge`), the Rust edit session (`crates/core/src/edit_session`, wrapped by `PageSession` in `crates/ffi/src/edit.rs`) and the Swift `EditCoordinator` (`apple/Shell/EditCoordinator.swift`). The message shapes are in `spec/BRIDGE.md`, the FFI methods in `spec/FFI.md` and the vault's outcomes and error codes in `spec/AGENT-API.md`.
+The protocol covers the editor (`editor/src/bridge`), the Rust edit session (`crates/core/src/edit_session`, wrapped by `PageSession` in `crates/ffi/src/edit.rs`) and the host edit coordinator. The message shapes are in `spec/BRIDGE.md`, the FFI methods in `spec/FFI.md` and the vault's outcomes and error codes in `spec/AGENT-API.md`.
 
 ## 3. The model
 
@@ -24,8 +24,8 @@ The protocol covers the editor (`editor/src/bridge`), the Rust edit session (`cr
 | `COMMIT_DELAY_MS` | 250 | `editor/src/bridge/pageSession.ts` |
 | `GATE_TIMEOUT_MS` | 2,000 | `editor/src/bridge/pageSession.ts` |
 | Vault lock wait | up to 10 s, then `rejected` `lock_timeout` | vault |
-| `REPLY_CAP` | 5 s for the reply to a `patch` or `flush` | `apple/Shell/EditCoordinator.swift` |
-| `LEAVE_ROUNDS` | 20 flush rounds before a leave is cancelled | `apple/Shell/EditCoordinator.swift` |
+| `REPLY_CAP` | 5 s for the reply to a `patch` or `flush` | host coordinator |
+| `LEAVE_ROUNDS` | 20 flush rounds before a leave is cancelled | host coordinator |
 
 ### 3.2 Messages and replies that the tables use
 
