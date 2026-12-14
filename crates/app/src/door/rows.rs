@@ -495,7 +495,12 @@ impl Door {
                 message: None,
                 results: Vec::new(),
                 detail: None,
-                warnings: Vec::new(),
+                warnings: read
+                    .page
+                    .doc
+                    .as_ref()
+                    .map(basa_core::rich_blocks::warnings)
+                    .unwrap_or_default(),
             }
         } else {
             let request = self.request(

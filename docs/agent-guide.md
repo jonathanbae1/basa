@@ -298,6 +298,60 @@ Frontmatter (the `---` block at the top) holds `id`, `tags`, `order` and databas
 are managed by Basa and cannot be set. Edit the frontmatter only through `create_page --tag` and
 `update_row`; `edit_page` changes the body.
 
+### Display blocks
+
+Read `basa blocks --schema` or `basa://blocks/schema` before composing a block. Send ordinary Markdown through
+`create_page`, `edit_page` or `append_to_page`. If a reply includes `warnings`, the write can still have landed:
+inspect the returned revision before correcting the source. Nothing in a block executes. These examples form one report:
+
+````markdown
+> [!status|state:on track] Shoreline survey
+> Owner: Field team
+>
+> Needs you: Confirm Friday’s route
+
+> [!source|url:https://example.org/report|kind:article] Field guide
+> Check conditions before leaving the harbor.
+
+```stats
+items:
+  - {label: Sites, value: 12, delta: 3}
+  - {label: Reviewed, value: 72, unit: "%"}
+```
+
+```timeline
+items:
+  - {date: 2026-11-09, label: Approve route}
+  - {date: 2026-11-16, label: Publish findings}
+```
+
+| Place | Count |
+| --- | ---: |
+| North | 22 |
+| South | 14 |
+
+^ports23
+
+```chart
+type: bar
+from: {table: ports23, label: Place, value: Count}
+```
+
+```agent-run
+agent: survey
+start: 2026-11-12T09:00:00Z
+finish: 2026-11-12T09:04:00Z
+result: Done
+summary: Checked the latest field notes.
+steps: [Compared site names, Linked the missing report]
+```
+````
+
+Use the exact writer and timestamps so the Inbox link finds the right changes. Give charts a `from` table or
+saved database view rather than duplicating values. If there is no source, use `data: [{label: North, value: 22}]`.
+For a view use `from: {database: dbId, view: viewId, label: nameProp, value: countProp}` with IDs from
+`describe_database`. See [Display blocks](../spec/FORMAT.md#display-blocks) for limits and alternate chart types.
+
 ## 9. Databases
 
 A database is a page whose subpages are rows; its schema (properties, select options and saved views) is changed

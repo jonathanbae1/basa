@@ -1,0 +1,9 @@
+.rich-block { position: relative; margin-block: var(--gap-block); min-width: 0; overflow-wrap: anywhere; }
+.rich-block > [hidden], .rich-block > div > [hidden] { display: none; }
+.rich-block > div[contenteditable="false"] { font: var(--fs-ui)/var(--lh-ui) var(--font-sans); }
+.rich-block pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rich-warning, .rich-block [data-warning] { padding: var(--sp-8) var(--sp-12); color: var(--danger); background: var(--surface-code); border-radius: var(--r-6); }
+.rich-toggle { display: block; position: absolute; z-index: 1; right: var(--sp-8); top: var(--sp-6); border: 1px solid var(--line); background: var(--surface-raised); color: var(--text-2); border-radius: var(--r-5); font: var(--fs-ui-sm)/var(--lh-ui) var(--font-sans); padding: var(--sp-4) var(--sp-8); opacity: 0; }
+.rich-block:hover .rich-toggle, .rich-toggle:focus-visible { opacity: 1; }
+.rich-toggle:focus-visible { outline: 2px solid var(--accent); }
+@media (hover: none) { .rich-toggle { opacity: 1; position: static; margin-left: auto; } }

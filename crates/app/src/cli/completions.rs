@@ -64,6 +64,11 @@ pub(super) const CLI_ONLY: &[CliCommand] = &[
         title: "Diagnose vault state, locking and hub credentials",
     },
     CliCommand {
+        paths: &["blocks --schema"],
+        usage: "blocks --schema",
+        title: "Print the rich block schema as JSON (no vault required)",
+    },
+    CliCommand {
         paths: &["guide"],
         usage: "guide",
         title: "Print the agent primer",

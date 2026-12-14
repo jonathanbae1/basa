@@ -10,6 +10,7 @@ use super::server::ToolHost;
 use crate::door::args::is_page_id;
 
 const GUIDE_URI: &str = "basa://guide";
+const BLOCKS_URI: &str = "basa://blocks/schema";
 const PAGE_PREFIX: &str = "basa://page/";
 const DATABASE_PREFIX: &str = "basa://db/";
 const SCHEMA_SUFFIX: &str = "/schema";
@@ -19,6 +20,7 @@ const JSON: &str = "application/json";
 #[derive(Clone, Copy)]
 enum Resource<'a> {
     Guide,
+    Blocks,
     Page(&'a str),
     Schema(&'a str),
 }
@@ -27,6 +29,9 @@ impl<'a> Resource<'a> {
     fn parse(uri: &'a str) -> Option<Self> {
         if uri == GUIDE_URI {
             return Some(Self::Guide);
+        }
+        if uri == BLOCKS_URI {
+            return Some(Self::Blocks);
         }
         if let Some(id) = uri.strip_prefix(PAGE_PREFIX).filter(|id| is_page_id(id)) {
             return Some(Self::Page(id));
@@ -39,7 +44,7 @@ impl<'a> Resource<'a> {
 
     fn path(self, host: &impl ToolHost) -> Option<&str> {
         match self {
-            Self::Guide => None,
+            Self::Guide | Self::Blocks => None,
             Self::Page(id) => host.resource_page_path(id, false),
             Self::Schema(id) => host.resource_page_path(id, true),
         }
@@ -48,13 +53,14 @@ impl<'a> Resource<'a> {
     fn mime_type(self) -> &'static str {
         match self {
             Self::Guide | Self::Page(_) => MARKDOWN,
-            Self::Schema(_) => JSON,
+            Self::Blocks | Self::Schema(_) => JSON,
         }
     }
 
     fn read(self, host: &mut impl ToolHost) -> Result<String, ReadError> {
         let (tool, args) = match self {
             Self::Guide => return Ok(crate::guide::GUIDE.into()),
+            Self::Blocks => return Ok(basa_core::rich_blocks::schema().to_string()),
             Self::Page(id) => ("read_page", json!({"page": id, "format": "markdown"})),
             Self::Schema(id) => ("describe_database", json!({"database": id})),
         };
@@ -91,6 +97,11 @@ pub(super) fn list() -> Value {
         "name": "Basa agent guide",
         "description": "The full Basa primer for agents.",
         "mimeType": MARKDOWN
+    }, {
+        "uri": BLOCKS_URI,
+        "name": "Rich block schema",
+        "description": "Schema for display-only Markdown callouts and fences.",
+        "mimeType": JSON
     }]})
 }
 
@@ -178,7 +189,7 @@ pub(super) fn handle(
             Err(error) => return error.response(id, uri),
         },
         Request::Subscribe(subs) => {
-            if !matches!(resource, Resource::Guide) {
+            if !matches!(resource, Resource::Guide | Resource::Blocks) {
                 let Some(path) = resource.path(host) else {
                     return ReadError::NotFound.response(id, uri);
                 };

@@ -98,6 +98,7 @@ export interface EditorHost {
 
   // navigation and system actions
   openPage(id: PageId, find: string | null, anchor: string | null, newTab?: boolean): void;
+  openRunDiffs(agent: string, start: number, finish: number): void;
   openTag(tag: string): void;
   openToday(date: Date): void;
   openExternal(url: string): void;

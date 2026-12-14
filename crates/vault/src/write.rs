@@ -928,6 +928,9 @@ impl Run<'_> {
         }
         // Nothing to write.
         if current.as_deref() == Some(result.as_slice()) {
+            if let Some(doc) = cur_page.as_ref().and_then(|page| page.doc.as_ref()) {
+                self.warnings.extend(basa_core::rich_blocks::warnings(doc));
+            }
             let mut out = base_outcome(req, kind);
             out.revision.clone_from(&cur_rev);
             out.noop = true;
@@ -939,7 +942,16 @@ impl Run<'_> {
             out.cleared = self.clear_copies();
             return out;
         }
-        let page_id = self.page_id_of(&result, current.as_deref());
+        // Validate the history lookup's parse of the final bytes, not the incoming side of a merge.
+        let page_id = {
+            let page = self.parse(&result, self.dir);
+            if let Some(doc) = &page.doc {
+                self.warnings.extend(basa_core::rich_blocks::warnings(doc));
+            }
+            page_id_in(&page)
+                .or_else(|| cur_page.as_ref().and_then(page_id_in))
+                .or_else(|| self.indexed_page().map(|meta| meta.id.clone()))
+        };
         if let (Some(id), Some(current)) = (&page_id, &current)
             && let Err(error) = self.snapshot(id, current, snapshot)
         {
@@ -1036,7 +1048,7 @@ impl Run<'_> {
         let req = self.req;
         let rev = current.map(revision_of);
         let rev = rev.as_deref();
-        if let Some(id) = self.page_id_of(&[], current)
+        if let Some(id) = self.current_page_id(current)
             && let Ok(snapshots) = self.vault.history.snapshots(&id)
         {
             for snapshot in snapshots.iter().rev() {
@@ -1140,13 +1152,9 @@ impl Run<'_> {
         })
     }
 
-    /// The id the history of this page is filed under: the result's `id:`, else the
-    /// current file's, else the index's.
-    fn page_id_of(&self, result: &[u8], current: Option<&[u8]>) -> Option<String> {
-        [Some(result), current]
-            .into_iter()
-            .flatten()
-            .find_map(|bytes| page_id_in(&self.parse(bytes, self.dir)))
+    fn current_page_id(&self, current: Option<&[u8]>) -> Option<String> {
+        current
+            .and_then(|bytes| page_id_in(&self.parse(bytes, self.dir)))
             .or_else(|| self.indexed_page().map(|meta| meta.id.clone()))
     }
 
@@ -1416,7 +1424,7 @@ impl Run<'_> {
     fn trash(&mut self, current: &[u8], cur_rev: &str) -> WriteOutcome {
         let req = self.req;
         let root = self.vault.root.clone();
-        let page_id = self.page_id_of(&[], Some(current));
+        let page_id = self.current_page_id(Some(current));
         if let Some(id) = &page_id
             && let Err(error) = self.snapshot(id, current, req.snapshot)
         {

@@ -71,6 +71,7 @@ pub fn topic(words: &[String]) -> Result<String, Failure> {
         ("mcp", _) => Ok(MCP.to_string()),
         ("serve", _) => Ok(SERVE.to_string()),
         ("sync", _) => Ok(SYNC.to_string()),
+        ("blocks", _) => Ok("basa blocks --schema\n\nPrint the JSON schema for rich Markdown callouts and fences without opening a vault. MCP clients can read the same JSON at basa://blocks/schema.\n".into()),
         ("guide", _) => Ok(GUIDE.to_string()),
         ("watch", _) => Ok("basa watch --vault <dir>\n\nPrint one line of JSON per vault change batch until interrupted, with the changed and removed paths, their class and any known writer.\n".into()),
         ("completions", _) => Ok("basa completions zsh|bash|fish\n\nGenerate shell completion definitions. Save zsh output as _basa on fpath before compinit. Source the Bash or fish output in that shell.\n".into()),
@@ -139,6 +140,8 @@ the server's instructions summarise the agent primer. --writer names this agent 
 app's Inbox (default mcp); run one server per agent. Schema changes (add_property, update_property,
 save_view) need the person's grant for this writer in writers.json in Basa's state directory; without it
 those tools are refused with schema_not_granted. No flag or argument of a call grants it.
+
+Read basa://blocks/schema for the rich block schema, also available from `basa blocks --schema`.
 
 Use --tools read_page,edit_page to list and call just those tools directly. Omit --tools for the full
 list. This reduces discovery traffic, not permissions: resources, prompts and batch operations are unchanged.

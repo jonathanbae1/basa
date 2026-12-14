@@ -31,7 +31,7 @@ reads an agent needs.
 | Index reads | search, tags, graph, tasks, changes since a cursor |
 | Files | add a text file under `attachments/` |
 | Sync | pause this device's sync for a job, release the pause |
-| CLI only | `import notion`, `vault check`, `mcp` (starts the server), `serve`, `sync`, `watch`, `completions`, `doctor`, `help` and `guide` (print text) |
+| CLI only | `blocks --schema`, `import notion`, `vault check`, `mcp` (starts the server), `serve`, `sync`, `watch`, `completions`, `doctor`, `help` and `guide` (print text) |
 
 Not in the API:
 
@@ -2512,6 +2512,12 @@ Doctor calls the authenticated hub route `GET /v1/whoami`. Both
 token kinds receive HTTP 200 with `{"writer":"laptop","kind":"device"}` or `kind: "agent"`. A missing,
 unknown or revoked token gets HTTP 401. The route reads only the authenticated identity.
 
+### 5.8 `blocks --schema`
+
+Print the display-block descriptor as JSON without opening a vault. It contains `maxBytes`, `fenceBody` and a `blocks`
+map. Each entry declares its syntax and the schema for its YAML mapping or normalized callout fields. A malformed
+known block produces an entry in the landed write's `warnings` list, not a rejected write. See [FORMAT](FORMAT.md#display-blocks).
+
 ## 6. MCP binding
 
 - **Transport.** stdio, as the MCP stdio transport specifies
@@ -2577,8 +2583,9 @@ unknown or revoked token gets HTTP 401. The route reads only the authenticated i
 ### Resources
 
 The [2025-11-25 resources binding](https://modelcontextprotocol.io/specification/2025-11-25/server/resources)
-lists only `basa://guide` in `resources/list`; it is the embedded [agent guide](../docs/agent-guide.md)
-as `text/markdown`. `resources/templates/list` exposes `basa://page/{id}` (`text/markdown`, the `content`
+lists `basa://guide`, the embedded [agent guide](../docs/agent-guide.md) as `text/markdown`, and
+`basa://blocks/schema`, the same `application/json` descriptor as `basa blocks --schema`.
+`resources/templates/list` exposes `basa://page/{id}` (`text/markdown`, the `content`
 of `read_page` with `format: "markdown"`) and `basa://db/{id}/schema` (`application/json`, the whole
 `describe_database` reply serialized as JSON text). Use a page or database id, not its title or path.
 Pass `{"uri":"basa://page/<id>"}` to `resources/read`; its `contents` array holds one `uri`, `mimeType`,
@@ -2589,7 +2596,7 @@ On stdio, `resources/subscribe` and `resources/unsubscribe` take the same URI ar
 `{}` on success. Subscriptions are scoped to the connection. The live watcher refreshes the vault
 and sends `notifications/resources/updated` with `params.uri` once per batch for each subscribed
 page file that changed; a schema URI tracks its database page file, not its rows. A removal or rename
-also notifies subscribers. The embedded guide does not change during a connection.
+also notifies subscribers. Neither the embedded guide nor the block descriptor changes during a connection.
 
 ### Prompts
 

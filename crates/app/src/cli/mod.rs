@@ -98,6 +98,15 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
     let command = rest.get(1).map_or("", String::as_str);
     match group {
         "help" => return help::topic(&rest[1..]).map(Executed::Text),
+        "blocks" => {
+            if command != "--schema" || rest.len() != 2 {
+                return Err(Failure::bad_argument(
+                    "schema",
+                    "usage: basa blocks --schema",
+                ));
+            }
+            return Ok(Executed::Reply(basa_core::rich_blocks::schema()));
+        }
         "guide" => {
             if let Some(extra) = rest.get(1) {
                 return Err(Failure::bad_argument(

@@ -96,6 +96,11 @@ export class BridgeHost implements EditorHost {
     this.transport.post({ type: 'openPage', pageId, find, anchor, ...(newTab && { newTab }) });
   }
 
+  openRunDiffs(agent: string, start: number, finish: number): void {
+    const pageId = this.currentPage();
+    if (pageId !== null) this.transport.post({ type: 'openRunDiffs', pageId, agent, start, finish });
+  }
+
   openTag(tag: string): void {
     this.transport.post({ type: 'openTag', tag });
   }

@@ -69,6 +69,19 @@ describe('bridge v1', () => {
     expect(messages.at(-1)).toMatchObject({ type: 'log', level: 'error' });
   });
 
+  it('opens run diffs only on request from a loaded page, preserving millisecond boundaries', () => {
+    const messages: Record<string, unknown>[] = [];
+    const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    bridge.receive({ type: 'loadPage', pageId: 'p', revision: 'rev', doc: { type: 'doc', content: [] }, readOnly: true, generation: 1 });
+    expect(messages.some(message => message.type === 'openRunDiffs')).toBe(false);
+    bridge.host.openRunDiffs('Writer-1', 1700000000001, 1700000000002);
+    bridge.receive({ type: 'unloadPage', pageId: 'p' });
+    bridge.host.openRunDiffs('Writer-1', 1700000000001, 1700000000002);
+    expect(messages.filter(message => message.type === 'openRunDiffs')).toEqual([
+      { type: 'openRunDiffs', pageId: 'p', agent: 'Writer-1', start: 1700000000001, finish: 1700000000002 },
+    ]);
+  });
+
   it('forwards navigation including local calendar dates', () => {
     const messages: Record<string, unknown>[] = [];
     const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
