@@ -283,8 +283,9 @@ mod tests {
         use crate::envelope::{LIMITS, parse_page};
         use crate::markdown::writeback::{WriteBackError, write_back};
         use crate::markdown::{NoNamer, NoResolver};
-        // a new bullet list right after a kept one is written as one list with it, so the file reads back with one block fewer
-        let base = b"- x\n";
+        // a checklist has no other marker (`+` makes it one), so a new checklist right after a kept
+        // one is written as one list with it, and the file reads back with one block fewer
+        let base = b"+ [ ] x\n";
         let page = parse_page(base, &NoResolver, LIMITS);
         let s = SessionState {
             revision: "r".into(),

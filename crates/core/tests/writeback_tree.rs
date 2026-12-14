@@ -370,3 +370,37 @@ fn layout_page_edit_of_the_unrelated_paragraph_leaves_the_constructs() {
         b"This unrelated paragraph is available for editing. extra\n".as_slice()
     );
 }
+
+// Deleting the empty line between two lists leaves two lists of one kind in a row, which Markdown
+// would read as one list. Each pair is written with the other marker and reads back as two lists.
+#[test]
+fn lists_of_one_kind_in_a_row_stay_apart() {
+    for (bytes, marker) in [
+        (b"- a\n\n<br>\n\n- b\n\nEnd\n".as_slice(), "* b"),
+        (b"- [ ] a\n\n<br>\n\n- [ ] b\n".as_slice(), "* [ ] b"),
+        (b"1. a\n\n<br>\n\n1. b\n".as_slice(), "1) b"),
+        (b"1) a\n\n<br>\n\n1) b\n".as_slice(), "1. b"),
+    ] {
+        let page = parse(bytes);
+        let mut doc = page.doc.clone().unwrap();
+        doc.content.as_mut().unwrap().remove(1);
+        let out = write(bytes, &page, &doc).unwrap();
+        let text = String::from_utf8(out.clone()).unwrap();
+        assert!(text.contains(marker), "{text}");
+        assert_eq!(parse(&out).doc.unwrap(), doc, "{text}");
+        // an edit to the second list keeps it apart from the first one, now written with `*` or `)`
+        let page = parse(&out);
+        let mut edited = doc.clone();
+        edited.content.as_mut().unwrap()[1]
+            .content
+            .as_mut()
+            .unwrap()[0] = page.doc.as_ref().unwrap().children()[0].children()[0].clone();
+        let out = write(&out, &page, &edited).unwrap();
+        assert_eq!(
+            parse(&out).doc.unwrap(),
+            edited,
+            "{}",
+            String::from_utf8_lossy(&out)
+        );
+    }
+}

@@ -39,7 +39,7 @@ or `basa`), `source_url` (omitted when the source has no URL), `source_model`, a
 
 ## Markdown mapping
 
-Basa parses CommonMark with HTML, tables and strikethrough enabled. A block that a write changes is serialized afresh, so its syntax is not generally byte-preserved; a block the write does not change keeps its source bytes. Markdown nodes include headings, paragraphs, quotes, lists, code fences, horizontal rules, tables and inline bold, italic, strike, underline, code and links. Basa emits `-` bullets (`+` for a checklist, TASK-7), numbered lists using `.`, fenced code and `---`; empty paragraphs between blocks are `<br>`.
+Basa parses CommonMark with HTML, tables and strikethrough enabled. A block that a write changes is serialized afresh, so its syntax is not generally byte-preserved; a block the write does not change keeps its source bytes. Markdown nodes include headings, paragraphs, quotes, lists, code fences, horizontal rules, tables and inline bold, italic, strike, underline, code and links. Basa emits `-` bullets (`+` for a checklist, TASK-7), numbered lists using `.`, fenced code and `---`; empty paragraphs between blocks are `<br>`. CommonMark reads two lists of one kind in a row as one list, so a list directly after a list of its kind takes the other marker: `*` for bullets and to-dos, `)` for numbered lists (`.` after a `)` list). Both lists are written afresh unless the file already kept them apart. Two checklists in a row have no other marker, and such a write is refused (`block_sequence`).
 
 | Feature | Read/write representation |
 |---|---|

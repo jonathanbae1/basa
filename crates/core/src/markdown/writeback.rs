@@ -2,7 +2,7 @@
 
 use super::{
     Namer, Resolver,
-    serialize::{blank, block_id, definition_sources, render_blocks},
+    serialize::{blank, block_id, definition_sources, joins, render_blocks},
     trailing_id,
 };
 use crate::{
@@ -648,6 +648,44 @@ pub(crate) fn insert_block_id(
     Some(bytes)
 }
 
+/// Two lists of one kind in a row stay apart in Markdown only by a change of marker. The source
+/// already keeps apart a pair whose lists were neighbours in the old tree and both keep their
+/// bytes; every other such pair loses its kept bytes, so that both lists are rendered in one run,
+/// where the serializer gives the second list the other marker. Unkeeping one unit can break the
+/// pair beside it, so this repeats until nothing changes.
+fn unkeep_joined_lists(
+    view: &BaseView<'_>,
+    alignment: &[Option<usize>],
+    new: &[DocNode],
+    keep: &mut [bool],
+) {
+    let mut old_of = vec![None; new.len()];
+    for (i, j) in alignment.iter().enumerate() {
+        if let Some(j) = j {
+            old_of[*j] = Some(i);
+        }
+    }
+    let kept_old = |keep: &[bool], k: usize| old_of[k].filter(|&i| keep[view.unit_of_block[i]]);
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for k in 1..new.len() {
+            if !joins(&new[k - 1], &new[k]) {
+                continue;
+            }
+            match (kept_old(keep, k - 1), kept_old(keep, k)) {
+                (Some(a), Some(b)) if b == a + 1 => {}
+                (a, b) => {
+                    for i in [a, b].into_iter().flatten() {
+                        keep[view.unit_of_block[i]] = false;
+                        changed = true;
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Retain the aligned ends even when the middle would exceed the matching budget.
 fn match_blocks(old: &[DocNode], new: &[DocNode]) -> Vec<Option<usize>> {
     let mut result = vec![None; old.len()];
@@ -733,14 +771,25 @@ fn write_back_inner<'a>(
     let view = BaseView::new(base_bytes, base_page).ok_or(WriteBackError::Unreadable)?;
     let new = new_doc.children();
     let alignment = match_blocks(old_doc.children(), new);
-    let kept = view.units.iter().enumerate().filter_map(|(i, unit)| {
-        let j = alignment[unit.blocks.start]?;
-        unit.blocks
-            .clone()
-            .enumerate()
-            .all(|(index, block)| alignment[block] == Some(j + index))
-            .then_some((i, j, unit.blocks.len()))
-    });
+    let mut keep: Vec<bool> = view
+        .units
+        .iter()
+        .map(|unit| {
+            alignment[unit.blocks.start].is_some_and(|j| {
+                unit.blocks
+                    .clone()
+                    .enumerate()
+                    .all(|(index, block)| alignment[block] == Some(j + index))
+            })
+        })
+        .collect();
+    unkeep_joined_lists(&view, &alignment, new, &mut keep);
+    let kept = view
+        .units
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| keep[*i])
+        .filter_map(|(i, unit)| Some((i, alignment[unit.blocks.start]?, unit.blocks.len())));
     let mut edits = vec![UnitEdit::default(); view.units.len()];
     let (mut old_at, mut new_at) = (0, 0);
     for (old_next, new_next, len) in kept.chain(std::iter::once((view.units.len(), new.len(), 0))) {
