@@ -46,6 +46,42 @@ const headers = () => [...document.querySelectorAll<HTMLElement>('thead th')];
 const header = (name: string) => headers().find((th) => th.textContent === name)!;
 const firstRowCells = () => [...document.querySelectorAll<HTMLElement>('tbody tr:first-child td')];
 
+describe('switching an embedded database', () => {
+  it('keeps rows beyond the first screen editable when switching to a large table', async () => {
+    const records = Array.from({ length: 80 }, (_, i) => ({ id: `p${i}`, title: `Site ${i}`, properties: { n: i } }));
+    const mounted = mountDatabase({ properties, views: [view('Cards', { type: 'gallery', properties: ['role'] }), view('Table', { properties: ['n', 'calc'] })] }, records);
+    await render(createElement(EmbeddedDatabase, { pageId: 'db', editable: true }));
+    await click(byText('button', 'Table'));
+    const last = document.querySelector<HTMLElement>('tr[data-database-row-id="p79"]')!;
+    expect(last.querySelector('td:nth-child(3)')!.textContent).toBe('158');
+    const title = last.querySelector<HTMLInputElement>('.db-title-input')!;
+    await change(title, 'Last location');
+    await key(title, 'Enter');
+    expect(mounted.page('p79').title).toBe('Last location');
+  });
+
+  it('takes focus before the mouse can reveal a distant prose caret and resolves the newly visible columns', async () => {
+    mountDatabase({ properties, views: [view('Notes', { properties: ['role'] }), view('Results', { properties: ['calc', 'n'], wrap: true })] }, rows);
+    await render(createElement('div', { className: 'page-scroll' },
+      createElement('div', { contentEditable: true, suppressContentEditableWarning: true, tabIndex: 0 },
+        createElement('div', { contentEditable: false }, createElement(EmbeddedDatabase, { pageId: 'db', editable: true })))));
+    const page = document.querySelector<HTMLElement>('.page-scroll')!;
+    page.querySelector<HTMLElement>('[contenteditable=true]')!.focus();
+    page.scrollTop = 780;
+    const tab = byText('button', 'Results');
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    tab.querySelector('.db-tab-label')!.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(tab);
+    await click(tab);
+    expect(page.scrollTop).toBe(780);
+    expect(firstRowCells()[1]!.textContent).toBe('4');
+    expect(firstRowCells()[2]!.querySelector('input')!.value).toBe('2');
+    const field = firstRowCells()[0]!.querySelector('textarea')!;
+    expect(field.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))).toBe(true);
+  });
+});
+
 describe('table: property descriptions', () => {
   it('shows a property description as the tooltip of its header, and the name when there is none', async () => {
     await open([view('t')]);

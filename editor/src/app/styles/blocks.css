@@ -445,8 +445,8 @@ figure[data-align] > figcaption { display: block; }
   border: 1px dashed var(--line);
   border-radius: var(--r-4);
   color: var(--text-3);
-  font-size: 13px;
-  line-height: var(--lh-page);
+  font-size: var(--fs-ui-sm);
+  line-height: var(--lh-ui);
   text-align: center;
 }
 

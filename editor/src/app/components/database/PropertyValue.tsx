@@ -212,10 +212,8 @@ export function DraftInput({ type, label, value, multiline, editable, onCommit, 
   useLayoutEffect(() => {
     const element = field.current;
     if (!element || !grows || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => setTruncated(isTruncated(element)));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [grows]);
+    return watch(element, () => setTruncated(isTruncated(element)));
+  }, [grows, multiline]);
   const commit = (text: string) => {
     setDraft(value);
     if (text !== value) onCommit(text);

@@ -18,14 +18,20 @@ Visit <http://127.0.0.1:8176/docs/design/typography.html>. The page reads the ed
 
 | Role | Size / line height | Weight |
 | --- | --- | --- |
-| Sidebar and board | 14 px / 1.45 | 400; selected 600 |
-| Small controls and labels | 13 and 12 px / 1.45 | 500 |
+| Home greeting | 24 px / 1.45 | 600 |
+| Pane heading | 20 px / 1.45 | 600 |
+| Card value and section heading | 17 px / 1.45 | 600 |
+| Pane content, menus and board | 14 px / 1.45 | 400; labels 500 |
+| Sidebar, tabs and secondary labels | 13 px / 1.45 | 400; selected 600 |
+| Compact hints and counters | 12 px / 1.45 | 500 |
 | Sans paragraph | 16 px / 1.72 | 400; strong 650 |
 | Page title | 32 px / 1.25 (28–32 px on narrow screens) | 600 |
 | Headings 1–6 | 1.72, 1.36, 1.13, 1, 0.92, 0.85 × page size / 1.36 | 700 in sans |
 | Table body | 14.4 px / 1.5 | 400 |
 
 Keep mixed lines and Korean at normal tracking, including titles. Use `word-break: keep-all` for Korean and `overflow-wrap: anywhere` when a single token exceeds the measure. The sample includes compatibility jamo, decomposed text and a precomposed syllable. Rendering those strings is not an IME test: in the editor, compose `한글`, accept it once, and check the candidate underline and caret in both themes.
+
+The desktop shell also ships Medium, SemiBold and Bold instances of the bundled Inter variable face. This lets native family matching select a real weight rather than drawing every label at Regular. The editor uses the variable face directly. The same [Inter OFL notice](../../editor/public/licenses/inter.txt) covers the instances.
 
 ## WOFF2 file sizes
 

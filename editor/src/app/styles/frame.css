@@ -134,7 +134,7 @@
 
 /* Linked from */
 .linked-from { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); }
-.linked-from h2 { margin: 0 0 var(--sp-8); color: var(--text-3); font-size: 12px; font-weight: 600; }
+.linked-from h2 { margin: 0 0 var(--sp-8); color: var(--text-3); font-size: var(--fs-ui-sm); font-weight: 600; }
 .linked-from-row {
   display: flex;
   align-items: center;
@@ -142,7 +142,7 @@
   width: 100%;
   padding: var(--sp-6) var(--sp-4);
   border-radius: var(--r-6);
-  font-size: 13px;
+  font-size: var(--fs-ui);
   text-align: left;
 }
 .linked-from-row:hover { background: var(--hover); }
