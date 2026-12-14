@@ -6,7 +6,7 @@ import { applyColorTheme } from './colorTheme';
 import { effectiveAppearance } from './preferences';
 import type { ColorTheme } from './preferences';
 
-const themesDirectory = path.join(import.meta.dirname, '../../../apple/Resources/Themes');
+const themesDirectory = path.join(import.meta.dirname, '../../../resources/Themes');
 const bundled = readdirSync(themesDirectory).filter((name) => name.endsWith('.json')).sort();
 const load = (name: string) => JSON.parse(readFileSync(path.join(themesDirectory, name), 'utf8')) as ColorTheme & { tokens: Record<string, string> };
 

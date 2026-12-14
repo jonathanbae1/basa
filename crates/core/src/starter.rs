@@ -1,4 +1,4 @@
-//! A starter is a tiny vault: the files of a folder of the app (`apple/Resources/Starters/<Title>/`), which
+//! A starter is a tiny vault: the files of a folder of the app (`resources/Starters/<Title>/`), which
 //! `page.createFromFolder` copies into the user's vault in one operation.
 //!
 //! The files are given by their path inside the starter:

@@ -16,7 +16,7 @@ Outputs:
   brand/icon-mac.png                           1024 px macOS master (824 px tile, standard shadow)
   brand/banner.svg, banner.png                 README banner, 1600 x 500
   brand/social-preview.svg, social-preview.png the banner's design at GitHub's social preview size, 1280 x 640
-  apple/Shared/Assets.xcassets/AppIcon.appiconset   macOS 16@1x..512@2x (flat up to 64 px), ios-1024
+  brand/AppIcon.appiconset                     macOS 16@1x..512@2x (flat up to 64 px), ios-1024
 
 Needs Python 3 with fontTools and Pillow, and Google Chrome (headless) to rasterize SVG.
 Outfit is downloaded from Google Fonts (SIL Open Font License) into brand/.cache/.
@@ -37,7 +37,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = ROOT / "brand"
-ICONSET = ROOT / "apple/Shared/Assets.xcassets/AppIcon.appiconset"
+ICONSET = ROOT / "brand/AppIcon.appiconset"
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 FONT_CSS = "https://fonts.googleapis.com/css2?family=Outfit:wght@600"
 S3 = math.sqrt(3)

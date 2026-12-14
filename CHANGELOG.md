@@ -4,6 +4,13 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
+## [Unreleased]
+
+### Removed
+
+- The SwiftUI Mac app, replaced by the GPUI desktop in 0.2.0, and the SwiftUI iPhone app have been removed from
+  the source tree. The iPhone app is being rebuilt.
+
 ## [0.2.0]
 
 Basa is now officially available on Windows and Linux. GPUI is the new desktop shell on Mac, Windows and Linux.

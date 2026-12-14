@@ -15,7 +15,7 @@
    "doc": "26f1e96864fdbd504080cac6f3ed856ba1feb91b6803c4bb91a2f1e6db37dce0",
    "md": "9e181e99d252f465a2a889f990978bd29306418c1048e4fffef83844c21d78f7"
   },
-  "apple/Resources/Starters/Daily journal/Daily journal/Rainy walk.md": {
+  "resources/Starters/Daily journal/Daily journal/Rainy walk.md": {
    "input": "5a897a97ff5a8e415c3cedbe02dc6d308b38fdb224d40f0280f70b8a5b83e1bf",
    "doc": "078308d76555cab9c082afd04ff40e90eb167d05c6c1c39c356c5e91c18965b7",
    "md": "1759599ee9fa6c3261fe5bf296e2c3ab5b77bfa44885d5b6028189ca95a1788f",
@@ -52,7 +52,7 @@
    "writeback": "8d6f6abb329763d364de434a6c3d524a77ad706bde88226445c610ce2484e039",
    "fmpatch": "ede012d81e70c5124bf6e2ec00477b9e808531c881070adc4f93a0edca51a05a"
   },
-  "apple/Resources/Starters/Product roadmap/Product roadmap/Public API.md": {
+  "resources/Starters/Product roadmap/Product roadmap/Public API.md": {
    "input": "7a29603457c9c50b5ee3753367bb78fcc892aa70d431fe99449727b936aff60f",
    "doc": "1bfbde10d98cedef575cc639778537330f239b9817db61a182a510481fac1f09",
    "md": "9dae1d09fccde1561115855d21f7d78cd3ce369ade1e9031bbf4f44392239db2",
@@ -75,7 +75,7 @@
    "doc": "bab9b0937f6540a80c9088967a2254a9bad15d957fc3f7aab53a20061f707b3e",
    "md": "27289a34f8c8d659426a0dc9a6e7050105e1b30fd9881bbdb1a28bf29bc7bf69"
   },
-  "apple/Resources/Starters/Travel planner/Templates/Booking.md": {
+  "resources/Starters/Travel planner/Templates/Booking.md": {
    "input": "a0031415b13963dae6b56b3eb8773af2a6b4d141a8a4a139c54803d7c618f342",
    "doc": "62d09efc992b0262178a4649a63a1f0642d2dd71e3f68dcc53c5d2ee694cb03a",
    "md": "6a1cd80a114dbb10e0f99bf4601ca056cda6f31615ead06d2fc64cd24fdae709",
@@ -141,7 +141,7 @@
    "doc": "424934899ef9624078ac3ae45969b054b080157ba0189b96d3cf84a0c22855cf",
    "md": "00b500e21d9a2152fc0b006743f0fda902c785f27f81e1c10ebd5c279a4f2262"
   },
-  "apple/Resources/Starters/Project tracker/Project tracker/Office move.md": {
+  "resources/Starters/Project tracker/Project tracker/Office move.md": {
    "input": "d0c951be6e61ec68775f4adf079ad40df87714d87ff31d5d8cc1a93c9cb3c98a",
    "doc": "c51dcae946f953d26ec661f5fe1ae2c8d3a865589b9d247d1a7e69e19fe4de34",
    "md": "29cff5b481714376fa2e6d05dad222d716b75e57f25bd86f5ff32fc4a32c65ef",
@@ -150,7 +150,7 @@
    "writeback": "57a3bea740c231ee694dc272ba3fdb5c8a43fbe0ffbd6e10770376379617cdc4",
    "fmpatch": "648cb36ebc29698c76d9f199a1ebb4fd031fcd6a1baadcec2997da71452dc361"
   },
-  "apple/Resources/Starters/Weekly to-do list/Weekly to-do list/Book a dentist visit.md": {
+  "resources/Starters/Weekly to-do list/Weekly to-do list/Book a dentist visit.md": {
    "input": "12e4a91a617e2337760b3df7b7f4ccd6594f68e311987852ba344ca95fdc85bd",
    "doc": "1aad91a005a3e5aa0a008a6afec483a194fb406161b1a523176a3affe9453905",
    "md": "e2312ebce37eef4c7423a50c4473c3977d24df95fe6d1b6f317d37a2bae1819b",
@@ -159,7 +159,7 @@
    "writeback": "751364d4480e344cf4220e40702390e9436fb408795e988fff46570b59df1ccd",
    "fmpatch": "17d7a6f58e4fcd68612718e7067edda8d0c1468912337499901bf84e339d2a66"
   },
-  "apple/Resources/Starters/Meal planner/Templates/Planned meal.md": {
+  "resources/Starters/Meal planner/Templates/Planned meal.md": {
    "input": "15660813d1a2181258eecfc4eb1c8f12d207a4b62c74379813d6555c968e2574",
    "doc": "5c090bf76d3f6cdf20956515ad6f588cc1f9467d037eee6b30e3fe840833a38e",
    "md": "eb79300f8e173898cb9e8feea1cc33788e2ade9aeeda88f3ba949dc657c4b8db",
@@ -221,7 +221,7 @@
    "writeback": "6537768e8462cc00fc9384586a84ac55b2be09bb6d3a47c6e97230e861cda528",
    "fmpatch": "16b098ab0e661d4dac028a3f6a3e7c55f5753508c0d4c4b6f4dabf04a1609f23"
   },
-  "apple/Resources/Starters/Home maintenance/Home maintenance/Descale the kettle.md": {
+  "resources/Starters/Home maintenance/Home maintenance/Descale the kettle.md": {
    "input": "4fb5f9ea39a786f5c226b1d58652d4826fb86d26affe41995fb3e80d6c07d6f2",
    "doc": "ef7b3b53690086ace25e06bd1edded1f96a5dd541ca7f2b9d17ec9474e00fee7",
    "md": "bad520baa862e06cde4b1d6d1b9bebd6ac4378a3732cfbf91e2f4b7cfc93f3ff",
@@ -317,7 +317,7 @@
    "doc": "218e5ce6a768c7e19e1fd032b666c49c60e2bbacbb1fb9059f35ab33c80cd6eb",
    "md": "923e80d6e16994713c5e4845124eb7fc40fca6565c68b05d20f69ed06e1ecb00"
   },
-  "apple/Resources/Starters/Team wiki/Team wiki/Remote work policy.md": {
+  "resources/Starters/Team wiki/Team wiki/Remote work policy.md": {
    "input": "ed241a0715dfb1544b1a9198f4af191a309f5480958a6b1c4253a563b060cdea",
    "doc": "68d01822dc57e83984c18f21b93d4cb82c784fa22582658016c05c75a67f943f",
    "md": "a2bde3f77b24004d6bf8955660d5263e5ef561d2abd5204d62c8032014580087",
@@ -341,7 +341,7 @@
    "doc": "3a3503fa073a9ce3a394fa542c9a96abd2d79c95ef28bcf33ab05efa5b70b2d0",
    "md": "936a6b3132d16a39a8db455f312238bcab77d6248e5b03c911f6bcac39e81545"
   },
-  "apple/Resources/Starters/Course tracker/Course tracker/Statistics for Everyone.md": {
+  "resources/Starters/Course tracker/Course tracker/Statistics for Everyone.md": {
    "input": "7e80e62bafecb95d419c2ddbc21c3fb9cb757cb004d61c5c2e1284421b2b3a66",
    "doc": "462b635caa625d4c40d59c02f81b6f426d4b70742038b347fc5367b25d22f699",
    "md": "f0c65c03b2097754ac3c886febf727b13cdc27b78fab7b911b60e23470ee6d31",
@@ -392,7 +392,7 @@
    "doc": "cc2f24eab28ae037f1699504806ea4e27ab66cd149c8c8aa4dc907b73ee8bfac",
    "md": "a429e258a586dd2fdcb3229b530908056482d71e9f35cbbc8f0db8382e854456"
   },
-  "apple/Resources/Starters/Plant care/Plant care/Cactus collection.md": {
+  "resources/Starters/Plant care/Plant care/Cactus collection.md": {
    "input": "811d5d1950507565cc941023d1b1a1b9f5ad2e096e74bb0a5f9ebb5f8299a137",
    "doc": "f4580f85adaf6254f6c6d0369a67f5e216b143a7c3a7e49a9615906e4713e86f",
    "md": "37a5de7b386d082c0de730010c5aba30a753f4d684e2096c704dd0c357f5bc9a",
@@ -401,7 +401,7 @@
    "writeback": "ffda113e6fff3b1bb966181d895a5778f4ae2aa282bf850d673c83cef7a323fc",
    "fmpatch": "a39b2eb440b30a9ac886f25e66cb12f3353b411340ffac91ddcc23efedeaf6d1"
   },
-  "apple/Resources/Starters/Plant care/Plant care/Snake plant.md": {
+  "resources/Starters/Plant care/Plant care/Snake plant.md": {
    "input": "c87d0932bad4367cef7398b2cf3ab58f0e407a01af60d9cdb13b664476b96e33",
    "doc": "d8f533b75772d57f5203f4f760139e263f83ccf7c3a7560b4fd851cc32ee212a",
    "md": "6779cba0eec11f617531a9492e5ead528456d84bd6f377eeebfb1f6713f580e1",
@@ -415,7 +415,7 @@
    "doc": "19a7a57ae0aca1124acc4a380b0de0e6b4b0155b866fb96cddc85b53ef4043cf",
    "md": "517c467191b45fb6e8cd1f7ed79a109295edbaba9e90287c2b449be2224a5f79"
   },
-  "apple/Resources/Starters/CRM/Templates/Contact.md": {
+  "resources/Starters/CRM/Templates/Contact.md": {
    "input": "cde6b75bc24a04bc149e00525142bf44cc0ca1d17ae6f9042f2390554636556e",
    "doc": "f935254ebea39db567b73ee5933c4da687c662d91ac8c18d047e7b1c7b671658",
    "md": "7ec9edcd14b080e57abeabf10bb6044e2ac85fe4e197f47a0e2cb438ac4a8fc8",
@@ -443,7 +443,7 @@
    "doc": "09451ea52cd070941c5f4949fa4187f3a529f8fda9bde61428210385c6cc1d47",
    "md": "a529edf22fb878a8763359edc11dad664d7d1147e27935191618a511b2d082ab"
   },
-  "apple/Resources/Starters/CRM/CRM/Daniel Reyes.md": {
+  "resources/Starters/CRM/CRM/Daniel Reyes.md": {
    "input": "7984eb8e46249b9916674861eafe7fa84c88df5a55d50be76d4c16b2993fc34a",
    "doc": "8c776de000a73c583bde4dcb7794b27ce8a6558007ee8f4b6a7ed8723a9c7daf",
    "md": "621f9686cd16840890a48c04bdeb9eb382a8e6b4d712619e440a87c6bb0ff995",
@@ -626,7 +626,7 @@
    "doc": "7a12f931343c0162cbb08e57e6a841c718c35d567ea7f2b9fa0b01716eea5152",
    "md": "68e3e14427ff052066cf995b271d5bf39ab1ad329c28f5c73b2caaee5de38bf1"
   },
-  "apple/Resources/Starters/CRM/Templates/Call notes.md": {
+  "resources/Starters/CRM/Templates/Call notes.md": {
    "input": "6db0631445f65047cc59df79a29cf092f2ecfbd67eb8f9827f7edb035be43a8a",
    "doc": "985e85f7b699e9a87d8b5de93772fb76c8baea07b423f4780f33a133960b98e3",
    "md": "65f29d9fb2b2369abce5977bc6e0e5e15251d3db00ec69ac3763ee3d4e3877c6",
@@ -635,7 +635,7 @@
    "writeback": "ad981beef827c820050f24157404ddd2fff9df60e7958c5607080252b52f806a",
    "fmpatch": "5182affc65b869400576609b127402c907eed926518e510be4d24cceb1ce0791"
   },
-  "apple/Resources/Starters/Travel planner/Travel planner/Rental car.md": {
+  "resources/Starters/Travel planner/Travel planner/Rental car.md": {
    "input": "b3477fd51f098b0eea39741d69161ab411736af68f6fdc8d2f59ee5145cdac23",
    "doc": "da398bf5713bd9af6422a62118bf2bc2459313477601de3b5b53e3e39da5bd94",
    "md": "1214a123b9149ea94969b65553c83c65aef61a7d0e1be626a6dd076cc6e815c5",
@@ -654,7 +654,7 @@
    "doc": "21d4c1c805ee107d2d5f714e995393ebc3ca4809c0146d7922d7d46d49a4920b",
    "md": "0b3b59d323e27582380afc465282d14385d3fac9813f0294db6933a1060fc69a"
   },
-  "apple/Resources/Starters/Assignment tracker/Assignment tracker.md": {
+  "resources/Starters/Assignment tracker/Assignment tracker.md": {
    "input": "3ccecb6c662e12b4f1b38b9b70da7444a5776a5c30d6859db883297f34454aa0",
    "doc": "c8a3c26442a8b2ef1e3335671ab8d10a53b2badb1cd218509dbd081e91c9af24",
    "md": "3c66f793a76d9d99ce2506a3880e2b15b23029ee225ce536626e2cb2fa94f693",
@@ -683,7 +683,7 @@
    "doc": "ea60d3cca0efec35305510ed93d529eaa96a6ea230ba533a42c6c4ccb49f136e",
    "md": "87ac4612bfb64c4962c7198e523ebf08823b216af756b4acf57639f15f87d04e"
   },
-  "apple/Resources/Starters/Goal tracker/Goal tracker/Ship a side project.md": {
+  "resources/Starters/Goal tracker/Goal tracker/Ship a side project.md": {
    "input": "c52d050e518a862b1557870432782cdbc3217bf46ca5fd9ce95c2efc3d0167a0",
    "doc": "ddf26a23d6fbb782af41991cb6594a3441bddf525e4428a2fb9931cc3f6d199f",
    "md": "bca51b0391bcd1953daeaee2703bc085fff23b987d616c3eef7ceda9f6d4718b",
@@ -730,7 +730,7 @@
    "doc": "d5f33204ff685f7a99b66086a8fa5e418a6f9f52745e15ded293cebf081a845c",
    "md": "1d21ef5bdc5100d08aeeefbbd73cc566e18dc524a19b26d4f65f04779ee7cf43"
   },
-  "apple/Resources/Starters/Weekly to-do list/Templates/Errand.md": {
+  "resources/Starters/Weekly to-do list/Templates/Errand.md": {
    "input": "185496daa518874c1693815c893dd5d41491d62629107293e4188e35b72e5b7e",
    "doc": "ae66c742750b140e8cde9847e4eed7c4ca7898ea7e7061ae20dc8324fb1a22be",
    "md": "f21401c91d1e4247242c5a94298cb36c56345ec637408730d22c92bd241a4092",
@@ -862,7 +862,7 @@
    "doc": "6f5a9179dfc16ce947b2b6e18f29340a5c8f9413c15eee27ce1ac3727f2a5b4b",
    "md": "0709c33a1f1461aa425bbd200f0bcf4993f2900cc1d9ae8adc5d760c08b8f0bf"
   },
-  "apple/Resources/Starters/Home maintenance/Home maintenance/Clear the gutters.md": {
+  "resources/Starters/Home maintenance/Home maintenance/Clear the gutters.md": {
    "input": "866ca4008de8dfd4347f0ba2db750f73e7e2a4901f42366c113f4c756ee81b63",
    "doc": "22cb850d2c8cf8fcdb993df2d21472a63bd802548f3e2ea2f9bb1a4d07d2cb6b",
    "md": "a016a34fe27a10165762ae3073f1ed799aef59f129c660e5636d2b4cc271e760",
@@ -885,7 +885,7 @@
    "doc": "6c289845df64202f1170c1593c6728e1e6f37919f036baa51d6dd4cf2127df0f",
    "md": "23e312c2a91e5adc05478920d9bfeaede9de650a478313e26c422820ab273c9f"
   },
-  "apple/Resources/Starters/Workout log/Workout log.md": {
+  "resources/Starters/Workout log/Workout log.md": {
    "input": "998034e5ac1084ef1f57305696ee0027c60482f312ec041f4f66ed325ed80831",
    "doc": "41abd9d91826711909d26d7740a7fcfb7ed99a4a1fc9582aff880780d7efc8ac",
    "md": "65007364e0a62631e8c9d01f7fefa13f0b951d9eef9169db1165884de415d4d6",
@@ -942,7 +942,7 @@
    "doc": "9ce12adc201f848f6692ecf872e7bef61f786244e1dbbe17b6905240ebd0ede0",
    "md": "64b03e51178dadd328012230f5a9005398ff3328768e5e777e2f3e276e5e8f29"
   },
-  "apple/Resources/Starters/Weekly to-do list/Weekly to-do list.md": {
+  "resources/Starters/Weekly to-do list/Weekly to-do list.md": {
    "input": "7cffefcba5b740ecee963f161dd2aa6f3ecfd75c34ebac1172d1880a45439198",
    "doc": "4c658efcdccd32c74bb5e520da62327e4d26323b6c08501c7e32473588117dc8",
    "md": "8d1dce679c640c390cb298797f366293d7a21634f228f56c10f952312c3590cd",
@@ -951,7 +951,7 @@
    "writeback": "4fa0c456fef0925d4ea7dc062e21218b2018648267afacd3476dc13f04933219",
    "fmpatch": "60ae36589048607a2d8bc9939ea63cf7da4147ae9dbf4144aed2d4b5ca55e33a"
   },
-  "apple/Resources/Starters/Travel planner/Travel planner/Cabin by the lake.md": {
+  "resources/Starters/Travel planner/Travel planner/Cabin by the lake.md": {
    "input": "ea4903e05fee303ece2bf36864b1ca9ff4e2b2b81dec253135c1f59f382424f5",
    "doc": "2ad2d77f437e9fe1554bcd8816438413e9d9b3827ed8c561db0db525f07be5e5",
    "md": "52d5721f38bf9fb84993b9e3272bbf75d1e2e4fa44a054452413f46eea1548b1",
@@ -992,7 +992,7 @@
    "doc": "142c2b5aab4ce5bf989f9387e27e65a4250b4c3f75de5590a906a75c6a4e66c0",
    "md": "7868b26fe766fb7aead41f918ff6e63e275e26610bc908b75c1da34171ac48a1"
   },
-  "apple/Resources/Starters/Goal tracker/Goal tracker/Save an emergency fund.md": {
+  "resources/Starters/Goal tracker/Goal tracker/Save an emergency fund.md": {
    "input": "9690fe8cc221ddfff9ff4c2a1f32bc4b9a7fef59881613e6356891f295ee4519",
    "doc": "c5eb069eb3f1d63241a53e4099a21392f5c0965f7858e9555a9db8a55661de12",
    "md": "d1ac282fb85bfb013be29c4b63d1518c08f8da820149b1d952983609617f6a33",
@@ -1064,7 +1064,7 @@
    "doc": "6ed3605e50a3e543291a21313c9ad09a2fecd84e6435eb7eb31392bebcc8e854",
    "md": "ccf55e03bb3824a384440c880a287c393f44f12a5efe845071968184c69dc7ae"
   },
-  "apple/Resources/Starters/Recipe book/Templates/Recipe.md": {
+  "resources/Starters/Recipe book/Templates/Recipe.md": {
    "input": "2528714f74dccb936e8c0dc69632d9ebca622660726105e1bc3f2e2c0d795107",
    "doc": "89eaa1229a94bc6b4736921f4af480b771b35ea258081e7bcd976275a0e8411a",
    "md": "129dbbf3a51cc5ed521df9dee5f36c0bef24906f9f966a45a6e669e0ba078385",
@@ -1163,7 +1163,7 @@
    "writeback": "5130358e61fce65bcd1ecbb69a1a88e86ff44a10e0c4d3ba8b75676cb4ffdca4",
    "fmpatch": "ded5920fb0da735d8837760a3ed59e26a9327df20e1b58d1357fe393bc20caec"
   },
-  "apple/Resources/Starters/Course tracker/Course tracker/Creative Writing Workshop.md": {
+  "resources/Starters/Course tracker/Course tracker/Creative Writing Workshop.md": {
    "input": "d8e223c06951a1f2bab1a7f388e646d339fa6c6165d3ef54524284d74be1453b",
    "doc": "1059d011e67f1811cf7c00cfe4dcb73a7909128345990326ad281899d6c6c2ea",
    "md": "c8adbd6d3a06078462c14a969db03abb2c3f48de4421c84526d91dd110ae5fd7",
@@ -1195,7 +1195,7 @@
    "doc": "703a4088bf0691fb574494a34f57aee923b1f56c19216053f3cf4afa20e4e745",
    "md": "b93e32c81e2f1133e4bbbef29f3ab7a1e2960db616b5a3a0eff630ccddaed9df"
   },
-  "apple/Resources/Starters/Habit tracker/Habit tracker/Walk for 30 minutes.md": {
+  "resources/Starters/Habit tracker/Habit tracker/Walk for 30 minutes.md": {
    "input": "22c9250b9a3286ca8d921920a222733db9148d918986cd1221eaa478c4e96e3c",
    "doc": "c9c9969a2cc41dcd962880ae8cedc8a902be222e0cf68a270527f3390ff7cba3",
    "md": "3e068aaa66e10a8d980f322e80af6a50119045df83925f3d886dcb3fea49bbb0",
@@ -1263,7 +1263,7 @@
    "doc": "4f6e21c062314421e22dd74438a3e4e705a5d06e21fcb40c96f46f956fb85832",
    "md": "7db7c03c8f3cf72e9a3fe5804493e65c5d7c5e32170b7649036b9fa27f058408"
   },
-  "apple/Resources/Starters/Workout log/Workout log/Easy run.md": {
+  "resources/Starters/Workout log/Workout log/Easy run.md": {
    "input": "f49de2c695ab965185be49f6f46822c0c6d00e7aebd790e55ff7f50c22dbbf21",
    "doc": "068245dd3843e499ea16dce1ce179eef4137c32c4a5078c620304f697ba7ce9e",
    "md": "01abbf1b6cbc8238187bdb3ac60a280afeaf469c4b4f487d03aadb49c7ce8b48",
@@ -1314,7 +1314,7 @@
    "doc": "9752ec805845e28a4027c671f99c507ab9949acf5188cb6101dc8d0a4954e4f8",
    "md": "74b281d0c038510b46838ca091e84fbbc001d7aa765f959c04653f6ce36b1d76"
   },
-  "apple/Resources/Starters/Bug tracker/Bug tracker.md": {
+  "resources/Starters/Bug tracker/Bug tracker.md": {
    "input": "9eb7071a78c27d9f66c2d583d38c4a27873ec7db3d5225b8c28c665692d29457",
    "doc": "826597b1e860a79119db3ce7c7f91e71c4482d9125297993c3ffb252eed0eb12",
    "md": "e7a68fc7bcdd01c2867a9921c67237bdb090a974b13ee2d07cbe29ae54da0ff8",
@@ -1356,7 +1356,7 @@
    "doc": "fed1295cbfc3b0c336385b36caaa2ea1a755cddf379186e56918ce3b8ac8a055",
    "md": "c136c1e468d7b3ac81075ca36409bfda8eb08256d67579e87b0d7d71dfc77388"
   },
-  "apple/Resources/Starters/Weekly to-do list/Weekly to-do list/Reply to emails.md": {
+  "resources/Starters/Weekly to-do list/Weekly to-do list/Reply to emails.md": {
    "input": "1999724d23c25bd66ec517aebb014121ddac2d5f53356ed7b18d7f97d4bdd8b3",
    "doc": "b0c57edb140134a6ef2b6fc2ecad54cb628e573cc8fc018571d74949de8dbf6b",
    "md": "cb51ced68ce08a44c964cec10d4d20dff6b6fce16ea0fc4cb88f71f03350df3f",
@@ -1375,7 +1375,7 @@
    "doc": "eaf3e780c069fadb3107fd4dce817ddee81029cbc7aa9bf53e8aaf8098138fd7",
    "md": "7e4729e574828da159a9898abf18893400e6916eff4413f1c136a008fb587a51"
   },
-  "apple/Resources/Starters/Content calendar/Content calendar.md": {
+  "resources/Starters/Content calendar/Content calendar.md": {
    "input": "68bca3ee6bcec10fb4ba4fd812db14d4aa78f3502db573d34f2710396204aaf1",
    "doc": "0383ffde654051dbdf4986ec776e39071ee4de00c402ebfe2b0456cca60847f8",
    "md": "52e10bd1469bf5e57768f519134e9b89912dad794fa897bc1c57fdedf46e6474",
@@ -1404,7 +1404,7 @@
    "doc": "24a57b6b9825a14b44f6ae783a343fec57a1b33b558083407da2432706b70fce",
    "md": "0fabdb1bfcdec685b07188304c83f3549eafa460b070d3e934d956180e2bbebb"
   },
-  "apple/Resources/Starters/Meal planner/Meal planner/Tuna salad wraps.md": {
+  "resources/Starters/Meal planner/Meal planner/Tuna salad wraps.md": {
    "input": "45481a4a239823b4f5cc76b5c030632cf6628b09147b9a0a32508025b62e9353",
    "doc": "483426421a4dc78364f49d51dcdf0d5ad26a74dff38cb4d219c36b1f0ecf0111",
    "md": "000e12627fb576dce8f495eec9a02710d7e7444252bb1fe8a390e05dc3b5ad5a",
@@ -1478,7 +1478,7 @@
    "writeback": "e7623398a486596f5c9880f80f7e84f678b38264e6d498e7fa8da0f3fce9cee7",
    "fmpatch": "09b00ed04d7a7b62604e7165fc454a8f3592af97a23967d461549a890abf474e"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget/Monthly bus pass.md": {
+  "resources/Starters/Personal budget/Personal budget/Monthly bus pass.md": {
    "input": "c9d530436e406486b9885d8650d87d3ff37abb87a2ece7e2ca61d90cc73549b4",
    "doc": "ad0ef2ce257516ea127d768f2624d4bfdbdd2c7eda1ba0a0d733cbd55aede2a1",
    "md": "441c31ce51367853858dfa51bc0d8bcc03da12da8b7d97adec8beefea8836273",
@@ -1492,7 +1492,7 @@
    "doc": "b497e41f83d07241c0d80b6360cf3cad275b6ca2f5687e01ca414e3eecdc39aa",
    "md": "72c8258e5efc72511bd3a466a16b5a10b15a82b0cd74878b217745064108f69c"
   },
-  "apple/Resources/Starters/Meeting notes/Meeting notes.md": {
+  "resources/Starters/Meeting notes/Meeting notes.md": {
    "input": "180fea83a823255d33ffab788981b5b7a481592a94d952f655a413cde396370b",
    "doc": "c69faf6a787656e8354bb4866b042528bce8ba7fc1921bcaff69510ec9b40eb9",
    "md": "2ad1f9f3aa8e76cfd10b73f4b1cefa45a95b98b819d4b4d3f539013e8afb8e9c",
@@ -1743,7 +1743,7 @@
    "doc": "1dfb9e34b650434fb1e619718c0148fc206c26d93c2ea16eeb0ef4ea2a0783bf",
    "md": "740dbf44e9ec41a32edad0d3b277a701ffae33a55ab6d418d95335247c0fed30"
   },
-  "apple/Resources/Starters/Reading list/Templates/Fiction.md": {
+  "resources/Starters/Reading list/Templates/Fiction.md": {
    "input": "de40278c368a1d63698a7ca93d51a5e2cbc8322e655361fe0a871002358a9741",
    "doc": "0b08971ab9900902de0a40c0dc8464de80d8f2406974cbab29e1425f63b7210d",
    "md": "298d97d8e70e8104cea7dcf5eaaf7799568b286cb5d544af288802ab899dbd21",
@@ -1752,7 +1752,7 @@
    "writeback": "20ef062be464c4c5f74c6c46065305b6c4c285245e6519cf46985380173b296d",
    "fmpatch": "836d213a1561516dcef781b97e4ddfaf4b8b6385c199574a2db1c3f62f42725b"
   },
-  "apple/Resources/Starters/Project tracker/Project tracker/Hiring plan.md": {
+  "resources/Starters/Project tracker/Project tracker/Hiring plan.md": {
    "input": "6b2d74398f475f58cdbbecbf7f235fc6d2497337bc437267911b33fc795401d3",
    "doc": "4d6851f6129465fa43e632120219db5b42bb1254635f2d31832cced1a3de5aa6",
    "md": "bad7055e25122995b29b1e27faed2fe581fa91848171a0cf8ec684299dbb22c9",
@@ -1830,7 +1830,7 @@
    "doc": "672022d5839774de122d28cebdc92fd94cf4880cd6add7be15792dfff3f55ff7",
    "md": "b306695c31ddfc4ed63d8021f56e90f1d274df172b6679eec2be60a7700ea46e"
   },
-  "apple/Resources/Starters/Product roadmap/Product roadmap/Dark theme.md": {
+  "resources/Starters/Product roadmap/Product roadmap/Dark theme.md": {
    "input": "ead68eccbf5e2d0ed1f18ba0a0ce8409718eafd0852d018fdf5250c0fc3ff847",
    "doc": "37448634458ad0387722b9e08fef63fbe5e0690f262f9b3416fa35a23c283d12",
    "md": "a8932bf8334cb1d0a7ff131e90e5760259ab565e55be0834a92ee6af95bc5afd",
@@ -1887,7 +1887,7 @@
    "doc": "7cf3bbc0d3b9e399aa359510a36ee544c87ba67efe2d19cf79a4099bbbb49de7",
    "md": "cb4e0a6e3d72e50c62f8a95337357fda043a41cd585c2ca21c275dbaf80a4397"
   },
-  "apple/Resources/Starters/Daily journal/Daily journal/Family dinner.md": {
+  "resources/Starters/Daily journal/Daily journal/Family dinner.md": {
    "input": "17fe8e6e1b3e55729b81d43b26ae5cf435a4383eb686c5afa66ce217145d35e7",
    "doc": "7c24045df871aaa502a4c87e218c44a270b8f69e8fbe5d88f73d3cbb1a006c8f",
    "md": "fee07cacd87490f43e446a85ba984c4eab91f2bdebddfa77bad2a4f56dc846c6",
@@ -2026,7 +2026,7 @@
    "writeback": "937b09e529f1e0576eb25763fada472f3ee82d804399e6832be66899cbcaae7a",
    "fmpatch": "d38a40a81eebb5b6f9a73cef1d0fdc64d614433e46d320d1698d2a9c484e447a"
   },
-  "apple/Resources/Starters/Habit tracker/Habit tracker/Drink two liters of water.md": {
+  "resources/Starters/Habit tracker/Habit tracker/Drink two liters of water.md": {
    "input": "6901d6963e9d92be770a5eade3db3c5ed409099733b2af3b3ff9a41c25ee2ec6",
    "doc": "71bc0a7bb782527bf75cd7ee248609829be1aae4b38508792a23ea4192768e3d",
    "md": "58d72f4ce621e3850e62ab45ab1272546ed9312c313f000cfbdb879fb635911a",
@@ -2139,7 +2139,7 @@
    "doc": "a0934a0b217f75cd1231029d789c6e41212b98c7c88b417b5d1586ad298b47a4",
    "md": "77b0ddea2adba31a9375c3364b172bcf93c3bb8d74712b0c439024e4b3053bfa"
   },
-  "apple/Resources/Starters/Habit tracker/Habit tracker/No screens after 10 pm.md": {
+  "resources/Starters/Habit tracker/Habit tracker/No screens after 10 pm.md": {
    "input": "a7e281299c4158932e4268066a90040327c1e9aaeafe6d4fbfb827ff9c268692",
    "doc": "553b72abbbd31ffb3aae27e2e50df933ff8639c34e7f08267e84a35261ec3875",
    "md": "ec64d2fa6411351f8cfe5e76f00d9c418d55ce4136b465008a15c9d30b91350c",
@@ -2156,7 +2156,7 @@
    "writeback": "7f66278ac759b614184ec4e6d095c9ead8c66b2143f9370e6658f825b2e5297e",
    "fmpatch": "706d28dfcceae1b2e27a418f9a0bc52b1fea3ea44a2b57fbf1093e58055fb860"
   },
-  "apple/Resources/Starters/Habit tracker/Habit tracker/Stretch before bed.md": {
+  "resources/Starters/Habit tracker/Habit tracker/Stretch before bed.md": {
    "input": "e1fcc44d8472b8318a43b2d41051688fd757e457f40ef5409dba2e7fc0f3c41a",
    "doc": "001777c59ad955b82b45ae5bf0ac3e6df40a9ded7aa6e620458473d592176a7d",
    "md": "7c39a5d5b8fca440c51fac21257bd07fea6d8d6cbc8e5686e9e0a54630be28d9",
@@ -2170,7 +2170,7 @@
    "doc": "e6c736de25a5c24f5cc8061c584fdaac67d8ea1edda18bbd7091cb68b531f44c",
    "md": "d5b5810b1ce54a8adb689f9278571f576c06edcd749dd46a2d606141876c594e"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker.md": {
+  "resources/Starters/Job tracker/Job tracker.md": {
    "input": "d13841acd2af598fce99b404cd2df3bfc1f586b5ff1ebab678133375c3ee6dbe",
    "doc": "6b4a2011c38db304bbb0d3a471a3d5b05544cc2819da1f90846119cd7c25a6d3",
    "md": "e9fa7ab0fec1000a7085a3cb19909ed65f412fac1210a582885486bd1122e45d",
@@ -2192,7 +2192,7 @@
    "writeback": "ee13d00d0e1b228b82574b49e45523fc6d5890578501829b039ed40b8f26e489",
    "fmpatch": "d045db6c38d892fb4041089e02d8602e2d0064cf17c487507be3498e9f17cda4"
   },
-  "apple/Resources/Starters/Weekly to-do list/Weekly to-do list/Grocery run.md": {
+  "resources/Starters/Weekly to-do list/Weekly to-do list/Grocery run.md": {
    "input": "320b446e31af012403418456f649906e8c96e3a51f2360b94d9c3df04ae29b80",
    "doc": "241db40ac9e18d83c4eb5f7ad6ce7a5ef68bfa4bac9da96d6b51746cbb2e4773",
    "md": "6c35b715e0238e6987340c25b3435490c1a103d2442c9f46f8382cff712b1b5a",
@@ -2201,7 +2201,7 @@
    "writeback": "3bed75cd9c93bbd01eb4e792afbcf0b3a5f918b24e76e3df33b60498d7490932",
    "fmpatch": "871ee513199e5114010be6c858536742a8deb0e25ec2a9b4fe0480e83385bf56"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget/Groceries.md": {
+  "resources/Starters/Personal budget/Personal budget/Groceries.md": {
    "input": "0b2f3e34f72e81df626b1953672a3573605bc434d145c9c8bf00d49b626ad29a",
    "doc": "78c93c1b0e4c8a4a6dd0904d2c81141b701734e019f4d737dfba15280318b6e4",
    "md": "ed8706157dc6cb8ab02f6e06205d4c7f04708c9b2687f2771faee0467178e367",
@@ -2210,7 +2210,7 @@
    "writeback": "9dbf578abbf3946fdd9c0d8ed58ce6465806d159eb3022ef79bc90a2ed7869ec",
    "fmpatch": "ea59581d4d3257db4c8b57a2a152fd7223e52aa14657bdd2d47832f6226643b4"
   },
-  "apple/Resources/Starters/Team wiki/Team wiki/Incident response.md": {
+  "resources/Starters/Team wiki/Team wiki/Incident response.md": {
    "input": "c0853b92f3de71e0e50af203624a9c3e9c6d7b2c4ca92b59918a3da165961bda",
    "doc": "855732e58bd9c77bcbfa9801e4d36ff014bc9d8f06938fb1ecec7e00e443908e",
    "md": "de4438a1092f9eb0c4689a438550d432f94b2562c3def07c085d8b29b1d12e31",
@@ -2304,7 +2304,7 @@
    "doc": "2de9c3b97357c47b21cfd18d482776b31c358fb07c54491d562734c7f0c0f7b8",
    "md": "c5ae8938f6d6d5aab92c77509477aa107f8280cc95c8fc855412356b4cba0427"
   },
-  "apple/Resources/Starters/Home maintenance/Home maintenance.md": {
+  "resources/Starters/Home maintenance/Home maintenance.md": {
    "input": "a4ae28cd93a014b47453d5ae8ab75ba0869793cada3a5dba44561d870ae862e2",
    "doc": "c06a5f6dcbb813e8f41b4b852fd5b4cbce48d57705a83ce804d37c772c055ec6",
    "md": "271daa2bc5c207756fddf9ffe32f4eefd8b41a762f67136b591f06520c7d810e",
@@ -2356,7 +2356,7 @@
    "doc": "bd16d227b6a30befd0eed620699bdbf7f22b00ec64970a79e90cab016cd71e96",
    "md": "c14e899d2879d3da7600175476ad00489135552bf6c619efdec5d2f8b1df02ac"
   },
-  "apple/Resources/Starters/Product roadmap/Product roadmap/Offline mode.md": {
+  "resources/Starters/Product roadmap/Product roadmap/Offline mode.md": {
    "input": "93c2b0f3ea036b7048779d2c7c3da8b23211ed8ab718f3c9f393aea092b0617a",
    "doc": "e0c0a3d6c96a3fc8f558613d8de1ccc2b615c650c2a8a58c0d552461e5ce9e33",
    "md": "395416bf7432bfc37f7fbf448efe3f6b34f243e5e5e1c20680421c01ee22e9c5",
@@ -2380,7 +2380,7 @@
    "doc": "cbefdd8166f47cbc27a95236e0c4c58a7d2c0a0115a016b7b37749fc8b6fe689",
    "md": "d57a8010c5b7cc7d6e3d12c2f2207fae5b044918310ef44aa928c8df8c5e8c7b"
   },
-  "apple/Resources/Starters/Content calendar/Content calendar/Ten shortcuts you did not know.md": {
+  "resources/Starters/Content calendar/Content calendar/Ten shortcuts you did not know.md": {
    "input": "a63a958f8dc3008493213a80781de391035f64ae8a6cf8f786cd60ea3acf46fd",
    "doc": "54bbce99dd18d097f2d4099854428ccd050582464245b67a920261fc31c842ee",
    "md": "5ec9c58aa13c0a2a6382165caef24531a23d27c7fa4d1f537941d88da0771fac",
@@ -2408,7 +2408,7 @@
    "doc": "874089d91091ecfb51a24d8098f5930d4aa0bb65e7bad1e24122658db189c578",
    "md": "fd02625d4afafe5b2963e95700ba7be0cab7ca86420dc6530eea4472a2028f88"
   },
-  "apple/Resources/Starters/Content calendar/Content calendar/Getting started with a notes app.md": {
+  "resources/Starters/Content calendar/Content calendar/Getting started with a notes app.md": {
    "input": "a288556e782aab254c37d1bbfd0c45f7333cbce07f5f81c658da661b78935528",
    "doc": "5dd376fdcb7808a9056ff68ae3d5ef21e6e05003b7688b8a0b957ca5770162a3",
    "md": "98ca42374dbc08340e3a5b584cc5e2b6b8b5e35ac4aa95d68cd7c2fc68ed6e2c",
@@ -2422,7 +2422,7 @@
    "doc": "60012602cd05bf4a1611f11d0c3ffc58497fe76928c453eeb0e7588d1299d166",
    "md": "e52b2833bbfbcddbec89c7353a30ee99e3ef44ed1bd93df05ea0a425f7a13f4e"
   },
-  "apple/Resources/Starters/Assignment tracker/Assignment tracker/Quiz on genetics.md": {
+  "resources/Starters/Assignment tracker/Assignment tracker/Quiz on genetics.md": {
    "input": "e4a9894070f6ad22308ec760dcb48f1609df2f42716251bbecd36d50192104e4",
    "doc": "af4a826e984286ded195ab4313f78e2f09eb911d751f476771ab672432ca61d1",
    "md": "532cb5ec96623a77de8a14d54fce6489d22f7e80f3f03eef59fb206565011ead",
@@ -2598,7 +2598,7 @@
    "writeback": "9e73c674870b82798ee2fee854fc960defb9adffd10ceaa4d16ca7cce38196a8",
    "fmpatch": "75d693f1c0b5c6e3576fcd0493c277cd5fb0fcc69023e932f7eacf148cabdfc7"
   },
-  "apple/Resources/Starters/Recipe book/Recipe book/Black bean tacos.md": {
+  "resources/Starters/Recipe book/Recipe book/Black bean tacos.md": {
    "input": "cd1b91d17b2c56b9849ffcb3a904b6f3e2359451ec7348884e247308ab144146",
    "doc": "7ef71f2d6541ba9b04221885aaf5e15f87b79d1b8ada3b58a0ac625ef363e566",
    "md": "5733db28bd98c59d53db414c2ad0872caab1a42f0d3ab5a114af09da0ee9561f",
@@ -2747,7 +2747,7 @@
    "doc": "61dcfaabf7e302297a7f4b21950570888569d7c8dfd794f271f83ee11f79fbb1",
    "md": "da76f6473871c154e015779011c13f0579a405306224f6d19be5c79b46fe3721"
   },
-  "apple/Resources/Starters/Course tracker/Templates/Lecture notes.md": {
+  "resources/Starters/Course tracker/Templates/Lecture notes.md": {
    "input": "de124074919802a80892e5e2513c8f79e8b71406c3fcb2b1e9efc446c4dab566",
    "doc": "04dc5000926b713b774b1e8a71ded713f4915bec5d40dd17abb2d76ad068b3e3",
    "md": "ec1667744cf0b2e5a62e657b78681c0142ec10bf18cc847928219fc2fb33d5a1",
@@ -2756,7 +2756,7 @@
    "writeback": "af7c757bff9b50021bd5ab4433bdda4db2f699e7023f201e4a2998c583916204",
    "fmpatch": "5d2dc485dad459688b3882ef5ed5c9d27b28e621f56b29200c85650a7a580776"
   },
-  "apple/Resources/Starters/Workout log/Workout log/Rest day.md": {
+  "resources/Starters/Workout log/Workout log/Rest day.md": {
    "input": "69cbb3bf0866520e230cc47e8b5ab31b2e66f49381cac25988a87a4651aadc8e",
    "doc": "a1479a0dfbad2d2a4afb2c4fcb61e3ba0b4e7a65df2a116c8caac854d157cf63",
    "md": "39af901f81811b51df64b7001a202b0761e27ff6d8f36b53f678d79eac54642d",
@@ -2817,7 +2817,7 @@
    "doc": "642e83cfb3e341845c5fdd307bd4d5df888af87ca89b8100818c487d57fd3373",
    "md": "88bd80c7934e9a456013c453af42c964821dcbd45ee2df0006273a3ef1d185bd"
   },
-  "apple/Resources/Starters/CRM/CRM/Owen Bright.md": {
+  "resources/Starters/CRM/CRM/Owen Bright.md": {
    "input": "8cb10418c6b6fde437f8ea70b78ea1c4b558dda119b7a6943047053b29bf3ea4",
    "doc": "12117585fa6c38f88247aae3e99af14f74604ccb6df79ce3548b175e4ff3487b",
    "md": "553fcd05876426640c0804512436393ecc756529ce30f9a6aab687e14a74f7e6",
@@ -2975,7 +2975,7 @@
    "doc": "4bf1bd02e7f3f4953973bf710c71d49911e2d09c77e9fc9ac27a1f88a934c6d3",
    "md": "071ebad17555ca62d4acd01e1b41f9dd7243c584d8073411e1793f9013fdfbc0"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker/Lumen Robotics.md": {
+  "resources/Starters/Job tracker/Job tracker/Lumen Robotics.md": {
    "input": "836191329a2e775673fa269669ac36dc60b177bb029d2337bdf6f8e4a1fedd74",
    "doc": "ed1246963d5da9c3183742d053dc731503607820581652f5a3120c20b6004d78",
    "md": "948aebfe443a56d74dc79de3bf11812f187bc3c21b6c58777b1905284bbecfb2",
@@ -2984,7 +2984,7 @@
    "writeback": "b04e668b8c81fe08301b746b721919dea2b6c05da2c6cfc2d2f210c0e45654ee",
    "fmpatch": "2f31744a02790b4f2ecc5e1fb9cc73a9721d050cb9abc2cc44a5568b4445693c"
   },
-  "apple/Resources/Starters/Daily journal/Daily journal/Learning to bake.md": {
+  "resources/Starters/Daily journal/Daily journal/Learning to bake.md": {
    "input": "eb249ae5f017db9a254172f71d7410ac07545024624caf6a4dec0bd084383cc0",
    "doc": "d88174a5c6bb492fb20cc0913a6d02ed9ab37e5448b91016500b27b6a5299da2",
    "md": "8f6939e3a084a7c67d9f9f19fec9f8c515bab7bf74d94a5ad68858995eb19cd8",
@@ -3084,7 +3084,7 @@
    "writeback": "31b153d6bc6e0e7b46abd528c2f8ae368fb6577c864b0c502e88f0afa0df891c",
    "fmpatch": "83862e635b8e08f98aadd9fac5346a8888e471cafbbc773ac94675cca25b468c"
   },
-  "apple/Resources/Starters/Assignment tracker/Assignment tracker/Essay - causes of the first World War.md": {
+  "resources/Starters/Assignment tracker/Assignment tracker/Essay - causes of the first World War.md": {
    "input": "8b01250a0f07f6dd8524ea8e94de97b8918edcc5c364cb5a46aca629ec5e322f",
    "doc": "35603aae78370f468805128df27320b4a7aef368a7e7ea459d7472cfeb3b9554",
    "md": "ed26b9832023f396c67b7d0df7f68e3a09be9b6b31fb8af579689bcf315d2884",
@@ -3116,7 +3116,7 @@
    "writeback": "371c8dd48cc6f9325537e30334e1c51a62ad7dc0e93bbcdba27457dce61f60c4",
    "fmpatch": "f072a64d40bbd3e2edbf2041de814f4a2178c95773bc3d327254b24884951a61"
   },
-  "apple/Resources/Starters/Daily journal/Daily journal/Too many meetings.md": {
+  "resources/Starters/Daily journal/Daily journal/Too many meetings.md": {
    "input": "9df521c1b6f10212a20478702d2a72be841dee6277eafceddb8bd6327d14c32d",
    "doc": "f4f255569e8e9a8a6b44665a29e2fb1de2c01de585e37ed89d1143bc52cd52f9",
    "md": "e3b6f85082801b18366261bf4df0d510c6107851b97306a9c2d4dfafd72ff959",
@@ -3139,7 +3139,7 @@
    "doc": "653b9a50934921ddfef72b464fb54250a5dbac5ec3b1023b974c6738c7256c4e",
    "md": "2efd9f3149431945dae97a3959d1dd6dd7e8a71f8041d88b4e28103368fe57a4"
   },
-  "apple/Resources/Starters/OKRs/OKRs/Raise week-four retention to 35 percent.md": {
+  "resources/Starters/OKRs/OKRs/Raise week-four retention to 35 percent.md": {
    "input": "79537a40aadd049f39c923a04224c09db79c077d5cbfaac42ad47ab4c02ed684",
    "doc": "04c85012ca398871ba3e4ef5c25f8fc5922fb922237c15f639f425469021da70",
    "md": "be29274a306b0f6824c89ffb48799328d7ff7c2689b1441847871a21f8ad1893",
@@ -3153,7 +3153,7 @@
    "doc": "66c15fb5f436470ba1c7674ab725bb65acd7e54062d612f8822cc07cdba4cc2e",
    "md": "9f49795057138d61fa4f720c77c9cb8b7af7438a64ff13bc2945e9495a757edf"
   },
-  "apple/Resources/Starters/Product roadmap/Product roadmap/Import from other apps.md": {
+  "resources/Starters/Product roadmap/Product roadmap/Import from other apps.md": {
    "input": "6e86ad2ee95c04a4471a59c6318e05c52c9dfebf2ea0facbbb5f20495f8c365d",
    "doc": "5754e9e06f8d4cd3f812695d13ae923f5e33fb4eccc957d31daf7126187d1f0a",
    "md": "b710c852596e47b98a4e3e945216389f04bc5c83a8e1185bc56d2fbf77d21d64",
@@ -3230,7 +3230,7 @@
    "doc": "44e40ee2dda345047469ee87c31485f515d350a4cffd508b3e7b93c63ac92860",
    "md": "4b572a4b51f9836d9d781091d3bcbc9f44183fd9234fe5a0609f8e20cde8a5e9"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget/Paycheck.md": {
+  "resources/Starters/Personal budget/Personal budget/Paycheck.md": {
    "input": "a4cc60391fe4df381bcb0fb710a2fb7c03f20c63978cd9e089168d4115500ffd",
    "doc": "a07bbd9e6eef05c7c3b4abefc46766ee90cdff84e4e1427a6bd6d0f95d0a5d92",
    "md": "194d942f38138b68be3b27b4d0a0d6ccccf92d7906632bbe734b90a20bcefefc",
@@ -3258,7 +3258,7 @@
    "doc": "e16e275e58e7fd1b009ba133aa325472d1cc54a7e835062639b776571e7ff34c",
    "md": "818abbc7e6f77117ab6b576e73e806a1ee36160ef627bff19bcad0c4ceed99e9"
   },
-  "apple/Resources/Starters/Bug tracker/Bug tracker/Typo on the settings page.md": {
+  "resources/Starters/Bug tracker/Bug tracker/Typo on the settings page.md": {
    "input": "f8ac3650930b710695c3d52a5ce36ad9d5deb5956347f476e19b395d9740c25c",
    "doc": "725c58e94c8ee7b58cf6253ccf89de1924141344238dfb0619bfc8eb6f868661",
    "md": "d98f44e9f454d1d0555066147a5603d3aa893583bdca6b573e827c467370aad7",
@@ -3292,7 +3292,7 @@
    "doc": "3299ac158307ae55b30d343324e8d4505a43273e64f1045ea965447ba2ecad99",
    "md": "5fbf50c49da25010528880eb2090403cfa75c06491b8888dad44ea6ae7260af6"
   },
-  "apple/Resources/Starters/Bug tracker/Bug tracker/Export fails for names with accents.md": {
+  "resources/Starters/Bug tracker/Bug tracker/Export fails for names with accents.md": {
    "input": "2515282fbfae530517483b84d5dee14d5c583fdf2f6d43632d66838442e8f975",
    "doc": "ca99a680176a89422db9f451074eebf082e50cc0814d7e1bc2dd35c358b4d20a",
    "md": "2dee7ab89f2ec93df2b9dfbaa7ea7d447eccfa5f06882fae91a5bb9f1ea93503",
@@ -3394,7 +3394,7 @@
    "doc": "c3941039e2773bb3bb07655cdc37f2bf3cd48a756ca06d5cc84d5ed824670328",
    "md": "d1131301ef923d8f02615eb203430807fb2b14949ed16d5dca2d4835abcea443"
   },
-  "apple/Resources/Starters/Bug tracker/Bug tracker/Date picker shows the wrong month.md": {
+  "resources/Starters/Bug tracker/Bug tracker/Date picker shows the wrong month.md": {
    "input": "f75a23585e8321876b5e39e1aada54c65b4199af478e5acce67f7153e3745217",
    "doc": "931e9af5d57c2c93782e4d7c752a4d280d60725e312d7fab687fc912041896b5",
    "md": "297f027df53f2a321042b9d24328d985d5868a70770fa24a334d9bd6975db748",
@@ -3447,7 +3447,7 @@
    "doc": "663964bfe547e9d22af4bf37108df406d612e976923d80a2f6ee1efd44dab67f",
    "md": "740d5830735a373fa9fc8475e0de8f297ca87360ff4a323bec17fdd5ef4663d1"
   },
-  "apple/Resources/Starters/Product roadmap/Product roadmap.md": {
+  "resources/Starters/Product roadmap/Product roadmap.md": {
    "input": "970c61ce443ddceaa5362c8b44ad95c5af564e226ddebe9524a6e4d935d3b4a9",
    "doc": "0fbf6246837742117e475d56280d52de8d0ff99517b027b9a921c6b6cef76d3f",
    "md": "5d6847caccfce3c9c25af05212633517fc5c143cf8004fcaec590180ed69286c",
@@ -3456,7 +3456,7 @@
    "writeback": "8b12e85273dade070ef5404fc0bbb528e7f99e5b4113e87cde57306caed1a56a",
    "fmpatch": "f49146558dc1d11345ab68fc65f070176efd5691f0d02e0b4c1223a8353b8eed"
   },
-  "apple/Resources/Starters/Home maintenance/Home maintenance/Check the car tire pressure.md": {
+  "resources/Starters/Home maintenance/Home maintenance/Check the car tire pressure.md": {
    "input": "a061f7b387a788f5017326d1bbad3794194fc6e336e37365bd6075334f8dfb44",
    "doc": "14f9af042ed0401aa30ae455858348d8daf8c5cc7f32ccdad9ec2b9f67ba5b5e",
    "md": "db55e03811dc9d22be19ec42f26c60b0e89c0385384e3aad1fcdd5834f7be2ec",
@@ -3465,7 +3465,7 @@
    "writeback": "dbf9ef3cdf0ba6a03ae159365f0fa67d73997a1208e9333eeb87a5bfcddb82e0",
    "fmpatch": "590ffe3d3bff43cee18bd9bf633513327963fcd4dcbc2009054e08097236405b"
   },
-  "apple/Resources/Starters/Weekly to-do list/Weekly to-do list/Finish the monthly report.md": {
+  "resources/Starters/Weekly to-do list/Weekly to-do list/Finish the monthly report.md": {
    "input": "787fea5292aec6319ca88a3e74f4e170bb13f0b83f851c49eec7677bc7e79118",
    "doc": "c03503b3359003482edd5f0258121d0073e6d4356e03831e83fcf38843810caf",
    "md": "172b24ef3ce27237fe29a20743bafc2ba7dfeee80fb94ed5ff6118f6dc7e8d02",
@@ -3508,7 +3508,7 @@
    "doc": "51314090e103e933e87218737f62769c4df7675d5e756b24748d901e8c4c2efb",
    "md": "7685893a12ae31f8e15517fdf63edf799a8e7e4b41a5e0bafcc1328edbf85c8c"
   },
-  "apple/Resources/Starters/Content calendar/Content calendar/Five lessons from a year of writing.md": {
+  "resources/Starters/Content calendar/Content calendar/Five lessons from a year of writing.md": {
    "input": "379553155b5e599c568f20d8978591174bce618b3232fee3ba73b55472d85d39",
    "doc": "5fe539510337888e036846b5f2f4a51709fc93f39cc7beebb06cce710822fd93",
    "md": "ed117bce79e282751d84e8e21a2312759a6623a378cce0c0a269a2ccb2317d91",
@@ -3571,7 +3571,7 @@
    "writeback": "6c829419834c0de7cdfd5bbb8d4004f6995f6a2c60f9d8579dc1b4ed0dd99a74",
    "fmpatch": "6e01d61d6eff130be211e502c2a4243fa1e2593d4ca829907a83242b91f776a2"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker/Northwind Analytics.md": {
+  "resources/Starters/Job tracker/Job tracker/Northwind Analytics.md": {
    "input": "c864c871b1ac4fe8209bc1380437c1573c0bc00a4d16bd7fb23626fe574064a1",
    "doc": "8f89a07e9d421d85265cd9552bbf61933a9b63d3a990b4d67fa9c5363f36c6d8",
    "md": "18761b6ad4cd0a926396727efbebc7e56a55cd5d26354759f10e5f26aa5cc966",
@@ -3657,7 +3657,7 @@
    "writeback": "bab8103eba31e23ef9cdd03379002a53cc47d168ba1f4ce971717afc7e491918",
    "fmpatch": "985090114c6625bf78b97baed019799cddbf14f2ca3c5d26533859c557835cfc"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget/Electricity bill.md": {
+  "resources/Starters/Personal budget/Personal budget/Electricity bill.md": {
    "input": "d501df3bcf3e66398507dd1cde3ad9b28e9e530a1a3f17a6aee13ccec3922944",
    "doc": "7604a600bf27cc131864220cfda8b957731490afd073b5d180b8628c6dc210ba",
    "md": "7bafab049b47c802167600d055ab9aff58f2670611d5e0c7bf7bd3362c3b531c",
@@ -3694,7 +3694,7 @@
    "writeback": "7d4ce7ba88c62bdacb1a34eadbc849df92c4b4d23af89c88aa9e8206ba80366d",
    "fmpatch": "8240d5d4b8a0f816351995b30a4300ac6b78ceee5bba3c83338f4d59a93e319f"
   },
-  "apple/Resources/Starters/Daily journal/Daily journal/A slow start.md": {
+  "resources/Starters/Daily journal/Daily journal/A slow start.md": {
    "input": "e713bdded2f6c5775032d4dfa3fd280a14cbd0ab29ca4de965b074b3ab080d51",
    "doc": "e15b400d0215d867ee75639cee3f0ab3a67e831735f5a24ff5dd936f8ed5c267",
    "md": "2269a12f6e952c409981e41b57099ed1e3b861f5d480e34eabeff906b663f5b4",
@@ -3717,7 +3717,7 @@
    "writeback": "5192b902ad24508f43b9ed51c30cfcea6624180553b78816cf4fe688285acf8c",
    "fmpatch": "f6a0ea76e5e9ff1c23dffcef1402c116c2eb8dec7fdeb68b239063c88a8f9d06"
   },
-  "apple/Resources/Starters/Travel planner/Templates/Day plan.md": {
+  "resources/Starters/Travel planner/Templates/Day plan.md": {
    "input": "28d70f568af5e405c60dd775b47211bb05ab594f19b404146492ce263e1fa636",
    "doc": "c7ae04c9c8a686432b633018212104c462c77fb2e652c83fbf84ad1b59890487",
    "md": "a5bba6486577d077e0f684ae12a79d038c17153733d7b01008a28e8761f4e5f0",
@@ -3751,7 +3751,7 @@
    "doc": "dd98c19a0f6f2ef738c055d7fafd9adf3b1757d975cc14a2cbf971fac2014064",
    "md": "b68a0c6d45dc56074e3ab2bc7014c24a0ecf0facec7d8613e439392ad732c323"
   },
-  "apple/Resources/Starters/Meal planner/Meal planner.md": {
+  "resources/Starters/Meal planner/Meal planner.md": {
    "input": "5cb5a1268b1d52e08548ad757a79066ba580cf1f0ed4343cbfe0a19b113fd65a",
    "doc": "7433742ff45d17e2776881b60bd7e7ca731fb169667d1814e07bea8f236b88a0",
    "md": "3ba731d164cfb31ca12f184f2cd65aa5b5a647b85aeb07998b655100153319c4",
@@ -3798,7 +3798,7 @@
    "doc": "33929332a496a6e2a724268d968320156d4a03997933f655827d31aaf8f2a614",
    "md": "fd8fa962f819cc13cb1421dc19d21ebf3be1bbd5676ab872bdcaea9d6424aa48"
   },
-  "apple/Resources/Starters/Travel planner/Travel planner/Coastal hike.md": {
+  "resources/Starters/Travel planner/Travel planner/Coastal hike.md": {
    "input": "73fa358b3bfe1e0a2e7c0607927b8050f5bfec654904de1503d0b7ba904a052e",
    "doc": "d19ab32f3ce0378681b601a43b978e087f11702e01d816bfd856b5ff5fb60a0a",
    "md": "d01801c1a7e9e7fb8e72ef0ce981eb303640ae94b0e9c55d13bd91a8019f9749",
@@ -3807,7 +3807,7 @@
    "writeback": "51b11d8986a3fef1336fad580c278ef10afa679dc254f7119299068be3cb7597",
    "fmpatch": "65bd05f0ca9315a7243b20df70cda4959936551948a3ffbafa71f984fe7af8da"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget/Rent.md": {
+  "resources/Starters/Personal budget/Personal budget/Rent.md": {
    "input": "70a9da19f0a0d4822ba14147c5e59704b1fc7ef6fcc199cf737519b4c0a64ad7",
    "doc": "cb50f137fd8ebfa7e148505658b2d97eea33f64caf179516cf85ac296e23ba2e",
    "md": "6d93b5d3dbab0a899cd4c05f915de06acae45f690ad01e7940af26144a59ed44",
@@ -3903,7 +3903,7 @@
    "doc": "72f5deb94500556f50617f124d71fc7d0adc5df5f35612915c22883ef2bb83db",
    "md": "7335e1dc436492cddad55cb448392db74d93f335d7661f0615c327e2971beb4d"
   },
-  "apple/Resources/Starters/Meal planner/Meal planner/Tacos for friends.md": {
+  "resources/Starters/Meal planner/Meal planner/Tacos for friends.md": {
    "input": "c99104b9ff783b55f6b41a1e7ff4af630386e5d6531e8ae9d184c4b825663bb1",
    "doc": "1eb0dc83c28d33c553c043e8b2bb0266a410decac04628bd61e72c034740e90d",
    "md": "f8ca455aee372c6a081859dcb3ebffe06198657dd41f04a8f8b1c23456e767f2",
@@ -3943,7 +3943,7 @@
    "doc": "50a94f509ce1ba7b2c67dcd5cc53acb334e4a35b7730c678daf4c8760e11dab3",
    "md": "3d1fa6541ccc70efc59091f810a19001bb340cfaae2142ae9c7145861eaa7b5b"
   },
-  "apple/Resources/Starters/Product roadmap/Product roadmap/Weekly email digest.md": {
+  "resources/Starters/Product roadmap/Product roadmap/Weekly email digest.md": {
    "input": "cc0f229ab3647489f13c15c888420e5e8e30b2da27c7f4aa7ed8f1364cc6ac66",
    "doc": "afbbeaba9788707a46cb16175afbea9e0b453f437e661853b6cb2425cd3088a9",
    "md": "e78c13a10db1c751e60cbf70698c20eea68140b34ac60d9bd30e4dca22bf689a",
@@ -3952,7 +3952,7 @@
    "writeback": "41c7cb30c325820da9ac04431a364b7f9000b0ad349ac4ddbdcbafc9fb233da0",
    "fmpatch": "502799b6f0a0e31ef7fbf81bea6973e141497be3227ef3f19bb3702ad99eec6f"
   },
-  "apple/Resources/Starters/Assignment tracker/Assignment tracker/Problem set 6.md": {
+  "resources/Starters/Assignment tracker/Assignment tracker/Problem set 6.md": {
    "input": "72e3e4bcd63c61e087f4ada032adde526d97133d14487a619ff248571553d5ac",
    "doc": "bef95d5666a2dcf41271cf0409c10ff73a60b677f689a41f1fb98f2c44c022aa",
    "md": "02f87ca37ca616e28cb2332f46168ceecd93c716ac6f1db60983be9aa62cea4e",
@@ -3961,7 +3961,7 @@
    "writeback": "3fda4c60d20c5c403d2387881573a3d9ecc96846cd708441b48673e8a8047e82",
    "fmpatch": "279cc9e4c905ed15efffe64bd74851e411106994d837a51f6a6618e40e85df21"
   },
-  "apple/Resources/Starters/Recipe book/Recipe book/Slow-cooked beef stew.md": {
+  "resources/Starters/Recipe book/Recipe book/Slow-cooked beef stew.md": {
    "input": "51a210d3cc1a39d3c6d7f714e78e8d553a115a79e7b995815d6d5165d6491486",
    "doc": "58b86c41fcfcccb886c281f28a759357f65775f8ec3bf1a2c03ab1cd45a7075f",
    "md": "5d3567dcdbb0fb397b6e7077946a670b9bee6fbbb95723232a4229779015c134",
@@ -3989,7 +3989,7 @@
    "writeback": "15a38edf48547d95ad71fc13c07f0dda7ffb6da3cff4f310f0eca94d6c33b3bd",
    "fmpatch": "7fa44529e6b34d0f0ed80d5ffa9be7ad45319759eaf9619e4aca668c4d61429c"
   },
-  "apple/Resources/Starters/OKRs/OKRs/Answer first-time questions within two hours.md": {
+  "resources/Starters/OKRs/OKRs/Answer first-time questions within two hours.md": {
    "input": "aecbd8899f327d14828b8234e783282367ec252c391b717d52d0036b83b9f136",
    "doc": "c9e43410877ace9cc0b544e9d5e90b88982fc38b9d6cf58bf450d0c48eb85834",
    "md": "f9595eaa54f1c12cb953e10c2c3e91f681abfbc1188e8eff2cdfcf816e170908",
@@ -3998,7 +3998,7 @@
    "writeback": "dc7513ea53b1826b81b61d2c4a6f4d1e6d327646ee5bb9b3cdd587f008209218",
    "fmpatch": "f9037e500efeb9d071475f84887e7f7dec5bb6212039dbc8c42f6f095e8278d3"
   },
-  "apple/Resources/Starters/Recipe book/Recipe book/Kimchi fried rice.md": {
+  "resources/Starters/Recipe book/Recipe book/Kimchi fried rice.md": {
    "input": "3e6e95e102556e666ad899120fb813f69be518fc01805f3c709c41ee57be0598",
    "doc": "f4594eb269b49dc2472cf1b0f7c7009c01c1a103aa15ad6f22cc8e067cd62f30",
    "md": "dd7add8e3b47ef7357fafb27ff440d4907653b23a7311623b19bbe61991020d5",
@@ -4088,7 +4088,7 @@
    "doc": "1fc29b9ca964e99eb3a6f8203740e1e8e4a3950aed5f78bc81578d0499b3b099",
    "md": "3ecbd7e9ac48a863291deacfd589b10fb986826f751c0e8fee62dfb64312a61d"
   },
-  "apple/Resources/Starters/CRM/CRM/Maya Okafor.md": {
+  "resources/Starters/CRM/CRM/Maya Okafor.md": {
    "input": "bfa0e2a69a5b02d42e2268d28669b34673c6c09c9526b80f44a58b7a44b3365f",
    "doc": "ea1629cea24ebd36f0ff428ed7d440bc6a34f6743bc20216bcc32f7a0973383c",
    "md": "9bf8f6cd790773fcf0f5fa2312b3b9e7be0e149cab2eb7449fd48d9436459255",
@@ -4153,7 +4153,7 @@
    "doc": "0b5509281711a4a7e1420eb921ff750f40544b19c24fbad70f9c7519d52d7b92",
    "md": "b3562c109590ddedfe45ec3e870ba288c80fe135fb7473f923963c2767ef20be"
   },
-  "apple/Resources/Starters/Habit tracker/Habit tracker/Plan the next week.md": {
+  "resources/Starters/Habit tracker/Habit tracker/Plan the next week.md": {
    "input": "6e216058268b57dee12a5a55c2486e411e3a382e9848f7daa9898d91a2bfe784",
    "doc": "416a7f8bd999811a3a2d9a7330a5440cf447e7912668d77245dd6fab6b8cf901",
    "md": "5ce2d42b6c4da45f71754e534d2fa25fbc2f7c43e8386190f1a0e7ced5a0ac1e",
@@ -4333,7 +4333,7 @@
    "doc": "a554c40dd39e35f275d53096306dc824b9a9ef9ebfb052d89757a8f202d9e554",
    "md": "8500bb98399c4aa01e1ad347a350a4e088d2d7593e4d80c2dbbe3e380d21e26c"
   },
-  "apple/Resources/Starters/OKRs/OKRs/Reach 40,000 weekly active users.md": {
+  "resources/Starters/OKRs/OKRs/Reach 40,000 weekly active users.md": {
    "input": "2d4f615467e22ff1ff855d81bfaded7ec568c9f8589150aa66bd784003597b48",
    "doc": "c13092d6be28afd02e55b28aaa807bd9039bbdd9d99b7a0c216c9eebb857aed7",
    "md": "1f808927049e942329e891904d9b7096269ed9282f8a4404c351de9cb7d25c92",
@@ -4352,7 +4352,7 @@
    "doc": "08f21935b7f60bdff3557ff43cc951d1cb4e74cdf7b9cdf1d2a4f044dd15538e",
    "md": "05516f17e364967fd78f4ec41da7ada0eccab6f09e2b141daa98891feda02839"
   },
-  "apple/Resources/Starters/Content calendar/Templates/Blog post.md": {
+  "resources/Starters/Content calendar/Templates/Blog post.md": {
    "input": "c0f0f03c2398053fe191b2255886ecf7562a9f868439ebbfd28e87dd2c25a473",
    "doc": "fece00a486121cd27a44c546b5ec9dbead38f4c14e9ea3ab99bcf325f049db65",
    "md": "26aee0433a1cb30f97f2bcac4422f52a9a805d5427683a8dc7d8452fd0346e6a",
@@ -4442,7 +4442,7 @@
    "doc": "07a06162ab8eb5e3fe656f597d2765a740eb8a372ba9b664440e8bd93e41b76a",
    "md": "08f6747b15254cd71a211870d5a93c67a0886ddc3fda41cc4969881396c0aa90"
   },
-  "apple/Resources/Starters/Workout log/Templates/Strength session.md": {
+  "resources/Starters/Workout log/Templates/Strength session.md": {
    "input": "78fc06b26400b2b7cb015b90c65288cac417922f58b8eb235eecda85cb1e5ee6",
    "doc": "b47ecb0c541d7cc758b6523b5ec9a899ad72feb124631158e143095edd13c9a9",
    "md": "2eee47f226845246f0d386e6ebb035ae5372feed6d2fafd727f8df1d87174236",
@@ -4474,7 +4474,7 @@
    "doc": "a0eda81f34f0518e149ab7bd70ed97e15845f80533cc5a3f67b824b7e4480464",
    "md": "9bd048b2ef30e8bea0cc88080c5775fda77ad493c4567188e5b01bb1bd00487e"
   },
-  "apple/Resources/Starters/Travel planner/Travel planner/Ferry to the island.md": {
+  "resources/Starters/Travel planner/Travel planner/Ferry to the island.md": {
    "input": "bfeda85ab255daf7530093f0c6d4b88f042d564d29fc6963b0189dfba3bb77d5",
    "doc": "587205f811a964af991e78af87331babf2b22edb6e01c46791a5bedc3f6e7215",
    "md": "4c5b75bbbe908b2779bd2a207aa2d1913df3b8baf618f54b7835c1a08ea03255",
@@ -4559,7 +4559,7 @@
    "writeback": "1e3ad3b445cd643f3dc93ff3c7ba0a29578b4bea700c8d2154cda33af4e4a07f",
    "fmpatch": "96cbb9b774df23c12e4e1bab1cbee0374cf9fc75249baed311fd4e90e38c3419"
   },
-  "apple/Resources/Starters/Class notes/Class notes/Lecture 1.md": {
+  "resources/Starters/Class notes/Class notes/Lecture 1.md": {
    "input": "f251281cd639f53f9f043a9510501e98beaffa9353623ed11aa826740c5d09d0",
    "doc": "5d80b669c6dd574b3b1dfae21766f424bd1adf04e9ee9f6c8ef7d9ca3975846d",
    "md": "d0ba4b0dab51762004ae7c88046c8bc6496fc8bcedf1c6117fcb1469446454ec",
@@ -4568,7 +4568,7 @@
    "writeback": "18f9fac3f30f78400b9e35402e21785f8ef5740023bd7eb8b40c81b7ddfe9173",
    "fmpatch": "f315d9ea5f866de4649f97de0c2e774a635791e5ed0c213b669b57c88884f525"
   },
-  "apple/Resources/Starters/Recipe book/Recipe book.md": {
+  "resources/Starters/Recipe book/Recipe book.md": {
    "input": "72919a6cddfe4d316552526f0800859d3ded703d2eb69398a59f75d2df3f4a87",
    "doc": "bbab8ba32bc8d0423999348a9bc5855b7fcb70bf92a9d94b3f05ebebe95c9ce6",
    "md": "8d7792c5ca64c897f1d5f512118de55e25a27329241e1700a44941b3c198b447",
@@ -4595,7 +4595,7 @@
    "writeback": "074b0878c10c98642fab67050e439b5183397eaaccddd9bea8487ca9ef14ea6f",
    "fmpatch": "d401462d5075ae15c40eada8c9961a9c9c1d399f01696f86d6c298c79244e48d"
   },
-  "apple/Resources/Starters/Project brief/Project brief/Kickoff notes.md": {
+  "resources/Starters/Project brief/Project brief/Kickoff notes.md": {
    "input": "ecd27f00efa7811992a597179b86fbfc2c8ab5e7c1c1651593973d9bf71b1fbc",
    "doc": "bf4867ec941f046a25b65539450894cb2d9acc4239b2b0e889c3897368268859",
    "md": "99dbbd716826a4b467a44d58c144637364524e7e5fc9c7583cadb5a708a659e7",
@@ -4698,7 +4698,7 @@
    "writeback": "d4aa01f93b41df26d763f00de7bd10f397be7c6c3743a39bf2b86f4f3a35eb52",
    "fmpatch": "54afe910a0656c602d5f9d32c0d412734c52161ba38db2ada4ccef67b3121e28"
   },
-  "apple/Resources/Starters/OKRs/OKRs.md": {
+  "resources/Starters/OKRs/OKRs.md": {
    "input": "72229aa4b64973b0e66f6748fbddaa613403d5385ad9779d559ea110f49b66cb",
    "doc": "b1bc35abf39cdfc9875d71321e12b692b5ce5ae3652fa66a0755497e6f0186f1",
    "md": "825360fc04b7fcaceac50b0adb4575d9f659503f9d207364077d8895a0fff710",
@@ -4717,7 +4717,7 @@
    "doc": "10ab28c1eea3e1af2b2a20bf83b9c466f254ef8d6c1f297ccc63ae3e55b5f016",
    "md": "b086d986e718aef7fe071ba88b18230302ebc61d56fd30c01960836b4c5ef80a"
   },
-  "apple/Resources/Starters/Plant care/Plant care/Peace lily.md": {
+  "resources/Starters/Plant care/Plant care/Peace lily.md": {
    "input": "16d5822b478cb0ab2ae55949293f706339625540105c16c80cb0be158c9fc47f",
    "doc": "a05fd21cdd24e7510a10c2642bd27c5fa316a307459fdc3e16fd4d0a7d145a40",
    "md": "ece339132a0f5b846c614c1d536faf513b104834ce55e60c22f1fa98e9f7471e",
@@ -4982,7 +4982,7 @@
    "writeback": "707ccf11eb614045e7e797987cba887a7b3a83def7bc2ffe2b1cf21e03c16c99",
    "fmpatch": "08fba8acce8120c239c4bd266d319811f181f14d4757870168cbce024f2ea5b3"
   },
-  "apple/Resources/Starters/Project tracker/Project tracker/Customer survey.md": {
+  "resources/Starters/Project tracker/Project tracker/Customer survey.md": {
    "input": "d318f8cf014a08196a6bb19953364f83c1745502f884bc4d9d44418b259f14a2",
    "doc": "d5a03840257a1f70ec2cebd34dd5e268be858b785e2685e904c08e0718137b66",
    "md": "c1b053eacc9724435218f2237a098bd4d43e7e6a6b5de81b510feb2003fb8020",
@@ -5087,7 +5087,7 @@
    "doc": "0a273aba38dd90def8ed671bee64bbf18c9050fcbea725514704cd0671f8d55a",
    "md": "f9314bf9d70d6742e26ff3550c543b2ceb1d8db665f134b3e487fa0ee090b122"
   },
-  "apple/Resources/Starters/Assignment tracker/Assignment tracker/Read chapters 5 to 7.md": {
+  "resources/Starters/Assignment tracker/Assignment tracker/Read chapters 5 to 7.md": {
    "input": "77de00883ea94aacd86e99c9ded583c944f03c9895429f3fbb1a20d7cc79f740",
    "doc": "484cdcb02df27656674d5a0d4a4fd3d0a026bc56f1c2b5c054107e050af77044",
    "md": "185358fb64d0717048e4ef5a0366338211152b28e39545eb50336b192c75c2be",
@@ -5125,7 +5125,7 @@
    "doc": "47ac47d4cccc696584555c99ca82a56632ef779a9e0df41970eb781df890282f",
    "md": "e0a57226b9f2f86a5290c9094ffe5b293316bda44ae065f764e454f1b12c4843"
   },
-  "apple/Resources/Starters/Project brief/Project brief/Decision log.md": {
+  "resources/Starters/Project brief/Project brief/Decision log.md": {
    "input": "f38eca1f2554f8df70fb30cc9834ea4b8706368a37bed4884c94e6e8c5d7313a",
    "doc": "ec9197f3fcb191b13e197f12268bbddd295ef745502cb2a070ceb8a7141a57cc",
    "md": "b7d1ae7228ccb27c06dcbc19ad3f65b91eb89b41028ff7634734f95739c410b8",
@@ -5220,7 +5220,7 @@
    "writeback": "a09d86a77c80a316a3e99ada0c65c2044e23f0c6242110b1df208185336a76b2",
    "fmpatch": "c65ad6b8e4437a579de7440a662e99e357b8ae3150463a94d6e1816b1eca7187"
   },
-  "apple/Resources/Starters/Goal tracker/Goal tracker/Read 24 books this year.md": {
+  "resources/Starters/Goal tracker/Goal tracker/Read 24 books this year.md": {
    "input": "96fc70f77c8cf80bad549e06120f72d582b76d599b04776b3f91e76c264baa45",
    "doc": "f773187a77d92b84b4c67b1edab8675dee98b2059f960c0fd5399681bd8e118d",
    "md": "c9dc489617513af049e248dd93ac6cc94a14d7d872faf319399ab2b78c901ee1",
@@ -5334,7 +5334,7 @@
    "doc": "31f3f7bb923babc0a3a6badb239442345cb465f30cec67d95d026d6dc0cf086f",
    "md": "a4c09a72bc7a611f6bc1594824b139c91afe8263e29a82fc593d99e63455841b"
   },
-  "apple/Resources/Starters/OKRs/OKRs/Grow active users.md": {
+  "resources/Starters/OKRs/OKRs/Grow active users.md": {
    "input": "5353ff604a2d8997cd0bf0abae9bc97c1ec8841e06a0a5e9c600992a33a9028e",
    "doc": "a1ca94a4391595790c949f66967f99bd2b92d5468984e912457ae11032643fac",
    "md": "a4660038efa4804a3e00627b047623f366382f7efd46c8e6d9b08f08c54b7e98",
@@ -5420,7 +5420,7 @@
    "doc": "acd32791b5c9ac3de07edca269f2030ed6f773b9a57f6a09bcaebbbb94cfad1a",
    "md": "e91d69ad54859976b2509d1644c0cb219985b307a7a4c482aa0380fd115abd47"
   },
-  "apple/Resources/Starters/Plant care/Plant care.md": {
+  "resources/Starters/Plant care/Plant care.md": {
    "input": "d1c7803cce5ad667f870c5c618287eaeba23bd0eb98377be0162f5eead420adf",
    "doc": "f6b937d4fd2eae674eefd65ea5e025d77a1d2bfdf1a36fe985784c2e72b05e6e",
    "md": "f6506943a58f09469f7c52bf0cd97484dc5f09cedf2faa5f8a5dab22b603665d",
@@ -5443,7 +5443,7 @@
    "doc": "032daee33c05577833063934b1e52d5954c1f96d455d1dd156b1819c435409fb",
    "md": "be42dc602bdc3c2f1fa06ae0ff8671cfd6cf37e3a0f1f46cc4ed0ce1f85bb8d8"
   },
-  "apple/Resources/Starters/CRM/CRM.md": {
+  "resources/Starters/CRM/CRM.md": {
    "input": "b79d6eaefb46528a147892aa23e0eb41c2595bc0d9812f7125552bd6fcea0101",
    "doc": "3cb573d3e06b47c17bf10f1f7f1b95d3fb5ce5feca5bfc6704b23d4a14124f8e",
    "md": "144922d0b2730bc1065252a455f63e5c1f883cfc6e3fda917400f6c099804463",
@@ -5548,7 +5548,7 @@
    "doc": "c8d9bc0c8eae12517d2936591b79002f53f9669e7692e8b459cb9597233f2e0f",
    "md": "6ceb61617acd159c09ba759c7341fc54724536dbfc29c934d4beb1ae68df210e"
   },
-  "apple/Resources/Starters/Plant care/Plant care/Rubber plant.md": {
+  "resources/Starters/Plant care/Plant care/Rubber plant.md": {
    "input": "12b9a952256b93d480581d20764e1a126a8b20509319f2acb377127156081365",
    "doc": "0e084894b855d7f71436b1cd1c3be919beda82c60d2cf8b139aab70e31fb1e7f",
    "md": "ec633a1d5ef00ecb6435405d272a15a425f71194fa2ec95b77a7fb30a52f381f",
@@ -5628,7 +5628,7 @@
    "doc": "895ada73a856fba1f7272f4ccaca73563dba16b59234def4df23a5ade51b19c3",
    "md": "75f64185f9198ca788c8dc94f4549c4f6fd28e52ee6475cb9e845e9fb74840f8"
   },
-  "apple/Resources/Starters/Course tracker/Course tracker/World History since 1900.md": {
+  "resources/Starters/Course tracker/Course tracker/World History since 1900.md": {
    "input": "4d812eb3507bfb43c4c20c197c0c09a2b5c6e4a335f910c88f0e25b0984bbb38",
    "doc": "7c76cf69cf6da7d738a58a19d923c0a3e2179b3a99755d38794d8778e6d44626",
    "md": "c3b37ac48300bce1c8f6bb5002cf989f882dd63cdfd448ce14cbf5716b2b4d73",
@@ -5680,7 +5680,7 @@
    "doc": "d2f007dc5c2358afd5f8662977ea5bac20b74bf571df63336169156fc4e3b2f4",
    "md": "4de2c4f2935e97e5d3453236c03a749288989a8d50a2a3f80d41ee92d9baa29c"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker/Copperline Cloud.md": {
+  "resources/Starters/Job tracker/Job tracker/Copperline Cloud.md": {
    "input": "9902c840bf3b74346744ae3ac8c6481c7a3462dbe5009e292200419912aa4dcc",
    "doc": "8c25ccd07240a95632ecf3f1d6acaa5a27ae5dc9a38650b6d7ea762d8ae7aa54",
    "md": "259258aa754773fe3d07db08520bae88bf5d429986e1d1db7037e4f2c53892c4",
@@ -5709,7 +5709,7 @@
    "doc": "26331e8fefb6da35502fd0fe53e5a5321f392ad6abade49395eb6344157ca985",
    "md": "e0cc25c27ac881f5dfb70f0cf8d72684e56830d2de0703f3d5d75af66003f149"
   },
-  "apple/Resources/Starters/Content calendar/Content calendar/Why we stopped using slides.md": {
+  "resources/Starters/Content calendar/Content calendar/Why we stopped using slides.md": {
    "input": "03a079a47c576f073c33032d4a5268e1c25702f76daf2d287755c5effdb45013",
    "doc": "f49354a0f6c3f3fa1c9f651a0db2aa0938537ddd3da284f52740a9b314b070cb",
    "md": "060e1ea3e49bc23c700f78661e6490bf001800803a98212302764d009af95b65",
@@ -5766,7 +5766,7 @@
    "doc": "32e372dbda70ed929c4d7df5c55f1536647c37cbc4683fc965cde303aa58a905",
    "md": "5a7b357e27b23c3c0cc09440dbbb298abf9efe1380ffba54d466ad0fc369df4a"
   },
-  "apple/Resources/Starters/Assignment tracker/Assignment tracker/Lab report - enzyme activity.md": {
+  "resources/Starters/Assignment tracker/Assignment tracker/Lab report - enzyme activity.md": {
    "input": "7748d1516af758ad184b814954e0d0c495337a12052fda2f6a9b391760703ce8",
    "doc": "fd6b526b3611b19ef7b2b9eee1eb00093ae9c8715e4d20961cfac9886c25a559",
    "md": "415c4fbfe1942050ed2eac7ee42bf86c9be410dad486750326941cbf4ce6a76e",
@@ -5800,7 +5800,7 @@
    "doc": "4c39af60e897c7fdfac451bdd3ae93fd9932bd1998449898fd03c393ebfb4526",
    "md": "98dc4a3f49fecced850201862c13dba1eb9b3a993f4d18aa2c3cf155f8dadcf1"
   },
-  "apple/Resources/Starters/Meal planner/Meal planner/Chicken stir-fry.md": {
+  "resources/Starters/Meal planner/Meal planner/Chicken stir-fry.md": {
    "input": "0c7ba111e73fdd9a18fe59f84558f8e06b597087ce2db9823cdbb1c2520d4926",
    "doc": "6f4e8e7e703447436b4bc29ce74d4bbf6f39c1280ba42ef41963190ee3a6d3bb",
    "md": "74ca24db5f9100610b3005803c4f029a7769f1ba31fd293fd67a362880cefaf2",
@@ -5829,7 +5829,7 @@
    "doc": "210071aca964320d494704e1ec9c620ddecbf3ca06d338f1132c6724b0f8d2f8",
    "md": "17cde145d3c2b2fcb542550e685c23015a665233fa3ac8fb6c3bc53e378e6885"
   },
-  "apple/Resources/Starters/Personal budget/Templates/Monthly bill.md": {
+  "resources/Starters/Personal budget/Templates/Monthly bill.md": {
    "input": "6809f63a7b53c5483a14808ebaf93b4b589d6aa9dd52fff5a372d6ef7bdb5ac5",
    "doc": "cd092f3b228eb20436c558c6806c12d0048d7d606a0a8eeee12c5f8c108660fd",
    "md": "be42f3746599b33858ecf047234da10e3805d0d2f785aa0c6e2e77deb2eab131",
@@ -5951,7 +5951,7 @@
    "doc": "e2ea597ff583c6b7779b4f74609166079067b2f285abdf319575c333e31db575",
    "md": "e956ad892536ae8bdb24f3a4d08c8179e15cf43deb945e201c5596cf6de0e9d6"
   },
-  "apple/Resources/Starters/Meal planner/Meal planner/Overnight oats with berries.md": {
+  "resources/Starters/Meal planner/Meal planner/Overnight oats with berries.md": {
    "input": "fe428728a5be3fd0f362d9a760939e6507be3b0c083a90153323faea5493ad17",
    "doc": "36676de761384bccea736a4c036bc8f7d91947328113fd6cf711a22076ea269a",
    "md": "b0f09162a2b50b6f4622ebb066b565893f915c33e73e2687cc5b6a29fe212e88",
@@ -5977,7 +5977,7 @@
    "writeback": "35857c9e157c14c3ccbc54c0579d7c38fb29e06aa46dded41ab82210d367bdb3",
    "fmpatch": "90ec3695409b51558842c5fe8f94c149eb34011aed0514fae58489529f5ac9f0"
   },
-  "apple/Resources/Starters/Weekly to-do list/Weekly to-do list/Call the family.md": {
+  "resources/Starters/Weekly to-do list/Weekly to-do list/Call the family.md": {
    "input": "e586e558d35e08dace8f876f4affb3970f2eeb1a732e3a733fd2ab13bddd976b",
    "doc": "793b909009faeaef886037ad581190b8144d7ca22640bdba8ecddd8624f3e5ed",
    "md": "3589a1edc1cbcd3512930929dd080617f3b2b1a872905eb2af957a968164f4fb",
@@ -6004,7 +6004,7 @@
    "doc": "20816440ddd1eb936015249b6d3c1dbb29b823bc90aa1ad96dc8c0a28a3aca80",
    "md": "0901330baa75a03d71bb3f8ee96523e8f9eab923d93a15d23445cded61f4c689"
   },
-  "apple/Resources/Starters/Project tracker/Project tracker/Quarterly report.md": {
+  "resources/Starters/Project tracker/Project tracker/Quarterly report.md": {
    "input": "f165e54fc96555482d34d99ec466f058ec45c5294fc71cf41a4e82e8a1590bdf",
    "doc": "7e81437595543d40e9022f07b89f27f9fe6ebc01dbca636c8f9c554e0ce706ab",
    "md": "6f09112152779ff54f863c0eeac6d34c3dd3af87ad51f15b8b95b69e057084d0",
@@ -6205,7 +6205,7 @@
    "doc": "f3de01906dc6cb98037ac2cac4480be9be8f5cedd7ba48824ade21220b4cb11b",
    "md": "406e1ac716639e6d4aa2ba4511198986ebb741fcb9371c3e005de9e6c21e41f0"
   },
-  "apple/Resources/Starters/Team wiki/Team wiki/Expense and equipment guide.md": {
+  "resources/Starters/Team wiki/Team wiki/Expense and equipment guide.md": {
    "input": "ea0d9190d2095ea0e138e14fec3de7d5005d30dbfad37965d8e9332fca3290e5",
    "doc": "49a142ed585abd29acaeedd6eac619a1449ab15b56e5c534d19b84e3bcf2d48e",
    "md": "da29f37d318e46ad60e7fd22600fad4efb46b893269f201823a23b609d2c9f6d",
@@ -6342,7 +6342,7 @@
    "doc": "6b6e3bfa198e3870d5b741310b0b37d6b8f8149244c4b7ec728647be0533736e",
    "md": "01a5bb6ff174330e7b3ffd4db5303fd9c3107ae0498b9d3971f6dd51ba81748b"
   },
-  "apple/Resources/Starters/CRM/CRM/Tomas Lindqvist.md": {
+  "resources/Starters/CRM/CRM/Tomas Lindqvist.md": {
    "input": "d80c78a269421d4a3646188e7811ccb1890079135d691ac28b63a45a10607b58",
    "doc": "1fb5e5310ccc55ce526431d32560a41b7df9f0d4b2c8f9cdbe19da810a8a3889",
    "md": "287a58bd09cc52187d761a1c7ceec89d5fd860dbd20c8f004d3a2207b980273c",
@@ -6424,7 +6424,7 @@
    "writeback": "1ed779a1ae6dd0977632d5886a812faaebb515479f42233d5148b2a7ed355344",
    "fmpatch": "f61b0348c2b859ac69e3d50fae857ee3b84c4c0513ef747d55f2b2afcb38c75e"
   },
-  "apple/Resources/Starters/Assignment tracker/Assignment tracker/Midterm exam.md": {
+  "resources/Starters/Assignment tracker/Assignment tracker/Midterm exam.md": {
    "input": "2ca70ac17614dab32ec3ef23ea05806c2899e274766c972fc28e2f11fe8aa74a",
    "doc": "dfdafe370cec0562ea6f967696d331a468b958bd29cd9dcf044e4714866e2f57",
    "md": "1c8efadeeb00b689e9b227551bed14d688cd649e7e33cea90693c6b6bfbdd671",
@@ -6484,7 +6484,7 @@
    "doc": "f981dc20a5edea1993e774f7107aa95be63bda078bbc9ade18f62c59becd5e7f",
    "md": "9cecaf796353bf87607c475e382dfc290f3f946340b155e2e9fc5557bcc43326"
   },
-  "apple/Resources/Starters/OKRs/OKRs/Make support effortless.md": {
+  "resources/Starters/OKRs/OKRs/Make support effortless.md": {
    "input": "168cfeeb307a1b19d06b32b93d88047740622d2f951b967d2bf0a6836b59d1fa",
    "doc": "8b6a47902462d1304a9171daa304db314adcdfba6539df5495628ddcacefc5f2",
    "md": "8e29d539fe841d92c12c554a6ca286650c6bce600036ef433978cc4818ab3933",
@@ -6506,7 +6506,7 @@
    "doc": "cd8b1b8cb120a71fead6c3b0fb0d315dc50cc1e704edc78caf3b1323e2c55cc6",
    "md": "9f4c6a3ae638dda60b3f443f0cf23fb7380b0ae5004aa4293213b17299be12e7"
   },
-  "apple/Resources/Starters/Habit tracker/Habit tracker.md": {
+  "resources/Starters/Habit tracker/Habit tracker.md": {
    "input": "6a32f29b7f2c7907b45b494367ac55a19c9c75853d72e31a8dab56750d3700cc",
    "doc": "81c2828e481487ce79521fdad4047c533025d0d5c180f272aefb168f1afd51df",
    "md": "7d0a374bdb25dc42b67c1b6f8b2377f2cd2fe48eb3bf5601b6afa804aec861e0",
@@ -6568,7 +6568,7 @@
    "doc": "d7b5819262adae87a2b94b6ee9a44925e0d3dc8dc00a18e2210de3d4a09e53f9",
    "md": "9b450d4112f0e2a6c7b5adfe2d3db7aaba022a78e7eab1557aec8705904939a0"
   },
-  "apple/Resources/Starters/Product roadmap/Templates/Launch checklist.md": {
+  "resources/Starters/Product roadmap/Templates/Launch checklist.md": {
    "input": "002c70190ef398c616175d9719c76e08092a11194208eb7db4002112164a0976",
    "doc": "8e095c4c91d3c5c94345d2428b299157a974ed43ba4ec1cc6fb6c4ec04d9381b",
    "md": "e53fe14d31e904d20f5f82800b1afe5b9c947202b56a0866e3b55c397b55e47b",
@@ -6587,7 +6587,7 @@
    "doc": "d039b6ca87e0dedb34ef1df04403ac82d4e98600b56fa813cc3fd6459612cdd6",
    "md": "2ab68726525a65f1de00762ec974d750f0f999688ac1a1b9705d459b752fbb99"
   },
-  "apple/Resources/Starters/Goal tracker/Goal tracker/Run a half marathon.md": {
+  "resources/Starters/Goal tracker/Goal tracker/Run a half marathon.md": {
    "input": "0bf95530322e3a56d9896296a924dc2eda6bab16435a6e04700c3b3afb344f1b",
    "doc": "8d488272377931b6dbfbf6c726fb5a8cbba198560a07022be14d95c32671b408",
    "md": "52b31ecff37a4a8cb4e4c72515b7b23cb7d0f2e99e87d10cbe3180095468ee10",
@@ -6639,7 +6639,7 @@
    "doc": "4b4cc02f2ecd6936af2fc8edd89b4262d2214637c026466e68be9a79fede6755",
    "md": "98c6de326e93cc253d3b092185e6f243f142eeb35873a459f77c7855da615415"
   },
-  "apple/Resources/Starters/Workout log/Workout log/Legs.md": {
+  "resources/Starters/Workout log/Workout log/Legs.md": {
    "input": "dcae4829ef6ae62a9852f813bb3f74b4aaf6dbd916a501acf83afa5052d35c52",
    "doc": "7a3022e0670a6f27805f8ffa5356255f159dfcba7e777b74954d7e9618f9be1e",
    "md": "2c846a9f60430e232e16a1680c9ae89327b38f8d1899dc693be24fb12327e877",
@@ -6790,7 +6790,7 @@
    "doc": "fb23b5e79005354d894ae28566316c461335a7455acac8d8327c514f732be59a",
    "md": "3548df174d38fa64c78594d3b57cd410d5c060f741f79a1c5db6d4bfe6546ea6"
   },
-  "apple/Resources/Starters/Reading list/Reading list/A Field Guide to Quiet.md": {
+  "resources/Starters/Reading list/Reading list/A Field Guide to Quiet.md": {
    "input": "4b1964a979e90574440ee9efd3a5937a54cf2fb3371b26205d2eb5d01cd83ecb",
    "doc": "abc5f8d11ed5a547237bf4f21c6353832dfaea6c70f91c7ef482f3ba92f4af0b",
    "md": "c5e5310660d9ed89ae930d0d54bea946acc2580515868cebf4679e81c8141bda",
@@ -6799,7 +6799,7 @@
    "writeback": "49adb23af79b7a902ad2cb229e904d78ed25a96e2e7477291961b401a8e897b6",
    "fmpatch": "6f3c532feb22f6486b1c18a834fd145c94698e9c690da38beda49e21b7b34570"
   },
-  "apple/Resources/Starters/Reading list/Reading list/Maps of the Inner Coast.md": {
+  "resources/Starters/Reading list/Reading list/Maps of the Inner Coast.md": {
    "input": "a5cebbaac2ad774c2adea64c2cae7d8083026abb043e63d727d25170e2ce2615",
    "doc": "5b0de9fd93f6dd7220ef2f58e5df3874f53898dede4a940a29bfed0cd3eca25c",
    "md": "c00f840a2d2c0b586181b5bcbd5c759a946177c98ef023a05fc17a27e96d89d2",
@@ -6917,7 +6917,7 @@
    "writeback": "01c5a5db731d6bb94d94bf271f4fdea8c332e223cb33618a70c813a0258160f0",
    "fmpatch": "ea047ddf208d1b50ab0828f2d8368fedf915fbd2dad5be70d42164fe5bd27359"
   },
-  "apple/Resources/Starters/Project tracker/Project tracker/Mobile app beta.md": {
+  "resources/Starters/Project tracker/Project tracker/Mobile app beta.md": {
    "input": "8040a6a96e1ea2999205b681c19fc2e86719b00f3469fb390e98df509cd621a7",
    "doc": "9b0d351a5e73b3e4bfb4bf24f23108d7d4d848f32bd08a58471e9dae5c78a86a",
    "md": "d4c40c34fa18b2ad14cb3c8980f759524faff5daa54e7406a7828af0fe8c6d97",
@@ -6936,7 +6936,7 @@
    "doc": "6e70a9d87398b2a33d210abc452ca31d6b908c06b467cb09577ee3c1000d1c6c",
    "md": "e96c6c3af37072ed73073dfdaa697ebf85de06c8173e678c4b71edf3f98c9a6b"
   },
-  "apple/Resources/Starters/Bug tracker/Bug tracker/Push notification arrives twice.md": {
+  "resources/Starters/Bug tracker/Bug tracker/Push notification arrives twice.md": {
    "input": "21e0792754c4c96f81c1b2f58e9ba14c261d889f0f2cfd54fd689cb23da0cf1b",
    "doc": "553bcfc7b4e6bc21457ed6cadbc77ffdebb81f82c37ad9fe14586c4bbb9d7e89",
    "md": "a676575e1be82817605eb2ac6317f1d63bf57bb5e63280d54fd00168a9f31ac7",
@@ -7087,7 +7087,7 @@
    "doc": "70f654479e8fe236d3eb7f0d2ef0e9a77b4986bd4521d87d21d5663f9e1f5b48",
    "md": "7736245efc20725e522cc6d7e47e244db1adb52db2fd26cbdba30b8a179e931d"
   },
-  "apple/Resources/Starters/Recipe book/Recipe book/Chickpea curry.md": {
+  "resources/Starters/Recipe book/Recipe book/Chickpea curry.md": {
    "input": "c5b732a4f9814738e71dbd835faa5b66082457f3462482b4578c696b86abc189",
    "doc": "9d902957f7125c1d66c85d910bf0fd43810dfabe67bf2853ac1b0ad4aff1a018",
    "md": "b0d295b11ca4a8a039e8b05953013e2d95bdf63c361d6f62f3f6d7f116e35b8e",
@@ -7101,7 +7101,7 @@
    "doc": "cd439e6adb6d37deda6437a758c20e811ed278df706970e5203b65cc1476a463",
    "md": "ce6843664c3337de4c9aa846911b38faf44112658655a39b171b8e867e13526a"
   },
-  "apple/Resources/Starters/Plant care/Templates/New plant.md": {
+  "resources/Starters/Plant care/Templates/New plant.md": {
    "input": "30a5160c977fd71750554ab357ddf6cf82f4338bccc70064b1747f9d68b38725",
    "doc": "2dfab64e2f8e81307a88fabb154ae1f46137acace9fd27f7b4a220debb820914",
    "md": "011396cf7d1e49d36711c26996d8cecaf36e329c28f87139db621c1e833d5cca",
@@ -7119,7 +7119,7 @@
    "writeback": "7271ccf730fab372acc4751f03bb97185cef3e11e502d941138cdaf4291c6b56",
    "fmpatch": "afb36f4c1e888df046c851ab8746b330b06455a04848e1e31a45c2c17b6fc16b"
   },
-  "apple/Resources/Starters/Project tracker/Templates/Project kickoff.md": {
+  "resources/Starters/Project tracker/Templates/Project kickoff.md": {
    "input": "743c3578b804e4ffcfd067849fda76e289942c981a2683e0df335da6ebb9eaa3",
    "doc": "3c2fc2e8a3f6f3f99c83cbf7b65d6b443455f7f5a989e0c9628dd104ca86a3c5",
    "md": "187574b6ffa6181f8737906121762732dfd1dca0b4f09ef8b6c7e1ebf1c35bc6",
@@ -7147,7 +7147,7 @@
    "doc": "3194176024aea320f7b0f0d908078ca529a7977936378774c62b2354378bd4da",
    "md": "6d224c79b543ca736b7f4ca3511b12a1c83d046a479f466c1d3672ac2254e318"
   },
-  "apple/Resources/Starters/Travel planner/Travel planner/Hotel for the last night.md": {
+  "resources/Starters/Travel planner/Travel planner/Hotel for the last night.md": {
    "input": "3172be8dfa6b4dc274772d56879e32fcdc766d9038f8e5a4f4e8894a49692ad8",
    "doc": "264b3e28d8c944b8757f5c0913fcaba155542ca58c3dbaf4fa5ff435f7572cfe",
    "md": "8bcaa06f418e3ea0c7def2d68577722ea4a62a14f9f8b0147f663ed1e7b469d8",
@@ -7241,7 +7241,7 @@
    "doc": "ede8e0f98ea31c37de64bf222782d83bfca788d0759cda31f962c0b1e2dc0e99",
    "md": "5381e4122d136a97e01e0011c96a05517c401b9ef16f489250c4dd3083ec19b9"
   },
-  "apple/Resources/Starters/Course tracker/Course tracker.md": {
+  "resources/Starters/Course tracker/Course tracker.md": {
    "input": "18f19246b0f68b751befc4d0f863a73a11b83044bd17fdeb4438fe0e9a2274eb",
    "doc": "77e8cd419e83955be148d25f2fc5dc2ba27d59e1fa3eb8e1a3c6aa3c35560c16",
    "md": "e2ef515cbcb1ff0594ca9c88ec25f262e169e963eaca824661f3c4003c9a5f4e",
@@ -7297,7 +7297,7 @@
    "writeback": "448309df0de4bcb38080200e76c00b21c5a46fe27fef96aeae49fb1b8acd97ea",
    "fmpatch": "83968c208c21a8f001a63dba0e331f4651b41da80d0d2519fc2061e476b52c42"
   },
-  "apple/Resources/Starters/OKRs/Templates/Objective.md": {
+  "resources/Starters/OKRs/Templates/Objective.md": {
    "input": "e8b6e5267df44575dd4edcc7d7ea31e3fef22efcff2001ddf45d12cc4b250786",
    "doc": "140e6af27ae1d75d1372e86234d4020f525bb29d7a3b956a679ac7104f43e7be",
    "md": "099026dd0530f2e0aec6175102ba7dd8a97dd4442b692ee3eb156831e09a32a1",
@@ -7363,7 +7363,7 @@
    "doc": "507f5a6952f526c198f969e3689da4e69cd6c2d714589c29ac35995e717c5dd4",
    "md": "824717aae48cdd12d0cd4d1746f650f313de7dd15a2cdba55e2a868ffaf9c505"
   },
-  "apple/Resources/Starters/Content calendar/Content calendar/Behind the scenes of the redesign.md": {
+  "resources/Starters/Content calendar/Content calendar/Behind the scenes of the redesign.md": {
    "input": "cb18d2f352701bb347d418b68a6bec0607e055b99fa6bb0e9611d98b18cf36b7",
    "doc": "f8aa71ca7d2735dd235f32d2f4e4e2a3c50949b6a102a63cd0dcca4907345c19",
    "md": "23876c035d6816bea30920d6e11913623ed525f54be427424a63b784d7ff9ab6",
@@ -7411,7 +7411,7 @@
    "doc": "4b0af5eb0b7bc65a03dfae1615d96bbf4efc88f3606c9bea11395c1c828d0a8d",
    "md": "92f1d0011bef9ced0147097ae769fbd36ad64513722566791920d29797e825c9"
   },
-  "apple/Resources/Starters/Plant care/Plant care/Monstera.md": {
+  "resources/Starters/Plant care/Plant care/Monstera.md": {
    "input": "997e0759f6316b29adf2faf6bd0609ae7886dd722220cda46da4e241f4275b90",
    "doc": "559794e51a3e0518a2f96df6aef6e30c4d549cf1393bd05c56b934dda995cc57",
    "md": "32728b0a0c8af7e8cd5aa7f544e44f9000dccaaa2435d4d6cc492e83df75f8b5",
@@ -7444,7 +7444,7 @@
    "doc": "828be32efd353bcabecc394dcc8b33868aca1437ac21da3bff64d4866265a392",
    "md": "a73deff1f222918b2caa41df0bd4e2d5fb086d3b8529482cdb21ebf9cd7fafce"
   },
-  "apple/Resources/Starters/Content calendar/Content calendar/Monthly roundup.md": {
+  "resources/Starters/Content calendar/Content calendar/Monthly roundup.md": {
    "input": "69dc16b4b834555f4bc826e7d17545f9f968215bf380b932ea556448e21e81ef",
    "doc": "2480ecf0c695c8caac097aa2fb0da0057d30bab90e02b52d74151139c4daa470",
    "md": "3ac6af56be9ebce980c2d7f399dee014c0d998fa496a72cbe38656cb985900a6",
@@ -7453,7 +7453,7 @@
    "writeback": "0cd21099a15e89e3816b8c911bab37d01a4419ed2c13c19fc62640729661b78c",
    "fmpatch": "e1b117f5bc10baf723decc1edef1464d2682976b38926f86d217e70a244f3d5a"
   },
-  "apple/Resources/Starters/Team wiki/Templates/How-to guide.md": {
+  "resources/Starters/Team wiki/Templates/How-to guide.md": {
    "input": "061189f6fe9a5003928dab53e3bfaad89c949a75a5115d5060700ad9ea7322a8",
    "doc": "caf2d37016ad4401d0ede1ffea5127343bfa1d117c6dfd08373c7d0ac42d2528",
    "md": "034a546340ab3a0ec9d3b6ca02d2a17f566e897b4e6ac19dc1ce56496539e9a1",
@@ -7501,7 +7501,7 @@
    "doc": "e43bec66afc4f8aeea794a9d52e70e3cd44ac9e06437528e2765a195da75339b",
    "md": "ceb4b69cbb0df6019269689d88fb6511a97417cc53b3d76e280a1cd136c04079"
   },
-  "apple/Resources/Starters/OKRs/Templates/Key result.md": {
+  "resources/Starters/OKRs/Templates/Key result.md": {
    "input": "7887383bcd7c055f77ed09b5371e68dddcb7d6b54729e488b058df9109e7969e",
    "doc": "8a1811b0447bc35f8e73a59a2d610e26983e190369f296508df8576495321493",
    "md": "ceb7422769e494f57eea811ceb95501f6ba0d12b4be1869d27844e29c8248648",
@@ -7515,7 +7515,7 @@
    "doc": "795bd0060286d741ef3c027e2099aa3ed6a134ecbae62fe18f74261ee241216b",
    "md": "6ee4898cb7851d1c4ec3e65a01205010f9ddebb45e43e2414962e76c3b32bcde"
   },
-  "apple/Resources/Starters/Bug tracker/Bug tracker/Sidebar flickers on resize.md": {
+  "resources/Starters/Bug tracker/Bug tracker/Sidebar flickers on resize.md": {
    "input": "ee4ba2279572a3f0695651e00ce872fb429457e4e39e1306a65b99c333f106fb",
    "doc": "354ebb4a70f1701ea789d88adc841f229210e6071cabe67209bd53f3cefa07fe",
    "md": "d8c42de21bd5ce1642e8e9a79c985987a73c2b521a9c3468d94b978c229e41dd",
@@ -7524,7 +7524,7 @@
    "writeback": "01a6c0bdc57a92749537792b6f303d549cefee3e78c398a4f4a485f46d45d3df",
    "fmpatch": "03e0a25797a2ebfc9b9913385743c8a73f65229d4ca69856911089e329ec1023"
   },
-  "apple/Resources/Starters/Meal planner/Meal planner/Vegetable lasagne.md": {
+  "resources/Starters/Meal planner/Meal planner/Vegetable lasagne.md": {
    "input": "68860455c77c88b94a24879eb10c7a630e1cec33c2e6010176f2d0c094ada9bf",
    "doc": "c4f9a91c054c26bf65077550b5172ee9e299edaa75d7d9e39aa5171eda55fb30",
    "md": "5ba5f3cc8b2b2bb8524ddd310b7c3a5ed7b468fa6b6a2bcaa74348a504ed0379",
@@ -7548,7 +7548,7 @@
    "doc": "f19610b475f69504624643494796835efd9e5c5ef9b5fb7026386257fda9ca43",
    "md": "fb68629265245c75ac53e43430e9f521cca21061453e8ce7de7729739a52b350"
   },
-  "apple/Resources/Starters/Reading list/Reading list/The Lantern Keepers.md": {
+  "resources/Starters/Reading list/Reading list/The Lantern Keepers.md": {
    "input": "df8315aa24478856addfe940204579df8f5b0a85247edec3102785ad636c147c",
    "doc": "bece280371c3fc13fc7734975fe474281775f8da9aa15e0e6b5a42e67d0cba02",
    "md": "e83c4ead0a5437bc5b8eb7619221a1d31fd5479d96a28fc6a353d22b660c9965",
@@ -7572,7 +7572,7 @@
    "doc": "3acd119c594fef234001e84b06576bf515d30aee30529eb6b8428555534ab0b2",
    "md": "650394bf73461e802cc3c128eea92f0d29001bb7eba7bacabdf642ba4d0315bf"
   },
-  "apple/Resources/Starters/Reading list/Reading list/Thinking in Systems at Home.md": {
+  "resources/Starters/Reading list/Reading list/Thinking in Systems at Home.md": {
    "input": "dd379e173078de46f264669e2c89c5082bd4ab955058c948cbedc6aa43813e9e",
    "doc": "9c7d0b11c4410610d88a9915fbd1cae2af761a9e647fc0b1e6121584d2b4924b",
    "md": "55f55856dbcc07312830dbeade95b829460b83f632d3a089e7c11c9333ae5365",
@@ -7810,7 +7810,7 @@
    "doc": "c4a89a0c1dbeecb6d3b4c1aac4c28279b7bc65dbdc66bd0cef68e2911713b8bd",
    "md": "c1f7388e2b90760e242622ee4be2bf98d5ebe5ceda6791dc8a5ae182f958c97c"
   },
-  "apple/Resources/Starters/Workout log/Workout log/Football with friends.md": {
+  "resources/Starters/Workout log/Workout log/Football with friends.md": {
    "input": "c1ceccde85bed2b29d9caf9178a83cda1f2abcc0145d4d7ce83ffbf6d3df420a",
    "doc": "503a594f59e39dbbc356741f6d78c88af1bcad59f2a2807ac0c7fbd4fbedb0dd",
    "md": "6bb3e2302f5a4f013753813465b31b170cf176407a90716cd5e6898bb56a570b",
@@ -7834,7 +7834,7 @@
    "doc": "e3166ddee59de587119166084d22a98a4cff264ef1102c768a93762b32c71736",
    "md": "c12369fe4993c891fa6cdc4137e2872d1e28ac32b4c2b019621529796e145263"
   },
-  "apple/Resources/Starters/Meal planner/Meal planner/Greek yogurt and nuts.md": {
+  "resources/Starters/Meal planner/Meal planner/Greek yogurt and nuts.md": {
    "input": "f2e4d41c0039c1343a6f269e620832beec5827398ef130623bc2f3077353fc96",
    "doc": "54cb4c30d8a64161be54397935e48d5f09ec9b4943e13eec297f248ffe5b9940",
    "md": "0af969f98a1ae3c99fc2074f318ac00926aeb2f67309456329e1180edfd6340e",
@@ -7895,7 +7895,7 @@
    "writeback": "cc6fefe8d59a6a9c92b65f57d3a272d7dcc65fa16c4f1c9808932ab7262a2013",
    "fmpatch": "76b19c183428bf5cd3bf998c967f796ff69a4b4c685f85bb60a50710efb981b6"
   },
-  "apple/Resources/Starters/Travel planner/Travel planner/Seafood dinner on the harbor.md": {
+  "resources/Starters/Travel planner/Travel planner/Seafood dinner on the harbor.md": {
    "input": "7be92c4138be584947bae5fd42b6560a8274ed502e744f04d738fff4c38bc523",
    "doc": "f10cf996195fabc7d2ae99a7e58bae21c4d22775f2cd171b467e9617b942704a",
    "md": "4c9ab55888fcdfb434097f0a342fcbb133e67a14878c3530cd14349e9a5462c6",
@@ -7951,7 +7951,7 @@
    "writeback": "50707b0defa3f51dae45567cfc99506956cb9dbb44ef399d1804351094dbbfc3",
    "fmpatch": "104d88b74c6296a97799213243b1ced2324893ef8261e6694608f21e142c3675"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker/Brightleaf Health.md": {
+  "resources/Starters/Job tracker/Job tracker/Brightleaf Health.md": {
    "input": "a194d1752cc60b505c6104db45d693570fb5c80722327b5180799a387467abb8",
    "doc": "8e46913c7ac921795e0bf458c76bf497ea32f24f0e0780d733344f3c6eac29d8",
    "md": "1d1db878e5f7a75d68d1a2a7d6ef8d4375bdc4fb17465fe9cc4f0b15031d21fa",
@@ -8014,7 +8014,7 @@
    "doc": "b5ab84503a25c7545ed860bd4f320d0fa70b2bbb33b7da13cf387b1f7a56a92e",
    "md": "583607b605748fe10ed50c5e37173aca3fe6bafa818e9351698ca1a78a5be2cd"
   },
-  "apple/Resources/Starters/Home maintenance/Templates/Seasonal checklist.md": {
+  "resources/Starters/Home maintenance/Templates/Seasonal checklist.md": {
    "input": "3b978bd311231804a6ae4ff8683e33dcf2ff47b70df37d79b6e149991533f225",
    "doc": "1ba33916b3d2ba982d3b1b5676c5d703d338953f3a0b4ee648d76c70c1bfd095",
    "md": "36c9b9a2b612fe11bb89a2768444683bd33ab456eb3a7214d70e96cee6066ce7",
@@ -8033,7 +8033,7 @@
    "doc": "7cdfd495eda844e6165d174cff4f8ca257829156a1197ad8c95e737ccfc6513d",
    "md": "cd756a64882dc0e328bc91b1d32fbe1ea24512bc6be0d2c0249542355d2c2e3a"
   },
-  "apple/Resources/Starters/Home maintenance/Home maintenance/Scrub the shower grout.md": {
+  "resources/Starters/Home maintenance/Home maintenance/Scrub the shower grout.md": {
    "input": "5c85907a75e2f9f2bea3d99bb1b3ece8dd31f946510384d65cea467564746b2f",
    "doc": "a0a4b25d4f66b75efe9403324bc0058477a7773f78007b542f2a747961852f3d",
    "md": "9dc87cd0a8ac3353955316456c83bfe36f959b4e707ef8dfd69a5da7dfad81a4",
@@ -8101,7 +8101,7 @@
    "doc": "fafc285ca0f8e1390ded4032cbc215e63cbebb7545d066ceb4220e18b0877fdf",
    "md": "f5fc2de2faf39ef424c90128ea381ed9adacbcf68b8c7db05dcc27b10c14e865"
   },
-  "apple/Resources/Starters/Team wiki/Team wiki/Welcome to the team.md": {
+  "resources/Starters/Team wiki/Team wiki/Welcome to the team.md": {
    "input": "7494abe669ce38f9655240b4ca6794f0d3ea69cd89ff74c095e7864a07092b03",
    "doc": "bf425ae80e015ca4401000f8c9b06e5232b119a80e11986b6b99d3fcab701f6a",
    "md": "2baee353a169f94d490d21442a100b59c6a3fe7f8c77f8d6a0e0ac3ca03dac0b",
@@ -8134,7 +8134,7 @@
    "writeback": "e40b346528214e86edf8b3d27d114a489acd3398eec142a15f13d1fc23d6d38b",
    "fmpatch": "abf867e1a6e9c77a9af923ba04bc9526ffca65eeddd5017927b1c294440b7bd4"
   },
-  "apple/Resources/Starters/Bug tracker/Bug tracker/App crashes when opening a large file.md": {
+  "resources/Starters/Bug tracker/Bug tracker/App crashes when opening a large file.md": {
    "input": "c25c7c829d602230af31ad2ee711ae7dd1ec73f4145514a9246206919ce10b8c",
    "doc": "47225d7f668aeeadbd55153ed6814d0a5912a88cb45e7b396e0cb82195e95c43",
    "md": "fe13bc3b873d722dde4810097f2036bfbdd63829fc5f0af8ee9dcd081c5863ea",
@@ -8148,7 +8148,7 @@
    "doc": "b1d6ad3ccff8b21b5c9f7c3248583bc20936fe10cf3e8dcf1885dbcdbc5c3a7b",
    "md": "cc995c918c8ae579a783c3c35161e1d14bef5c4b04c398a92c7b913c9a0ab00f"
   },
-  "apple/Resources/Starters/CRM/CRM/Hana Sato.md": {
+  "resources/Starters/CRM/CRM/Hana Sato.md": {
    "input": "d6b579ab694addfe6adf3d7f16d333044a003daf85bd31ba80bdd04768cda145",
    "doc": "3744da9b8f5cf8fc80a018dbde89370ab68176296a0b1c0bdda96295b37b11b9",
    "md": "23555f978934e8d019edf528851246cbad367079c582c9dadfbfe9970c00c1ac",
@@ -8172,7 +8172,7 @@
    "doc": "5f16f54887d2e10eef9ec30974aa6a8b73d67435dad3d9029bed53cbeaa7297f",
    "md": "75e29a1a9b3a2cf59dabdd8f38521e2c0dfa4e17bc47cea244d2b02ac3cfa9b8"
   },
-  "apple/Resources/Starters/Weekly planner/Weekly planner.md": {
+  "resources/Starters/Weekly planner/Weekly planner.md": {
    "input": "ebdc18f1ca2e0d8e6296dab52b718f88c29a333031bba2c7c1125684ee465425",
    "doc": "91d21b64953d744436746fcb277fc4c5071dfe5700d352fc0fb4b48ac922aaba",
    "md": "5a6ff32e2058f6109299b185fee79c2280c1835190e9931983e48d229d7729f2",
@@ -8181,7 +8181,7 @@
    "writeback": "6ea40bdb361daedb17a02307b46ccfa01d5c8fb5c8d13a2c0af86c8e6eb0645e",
    "fmpatch": "ffde9c81d319524e8c9320408de38a50c3cb47f8d0b6179c4d6063f5f5367a49"
   },
-  "apple/Resources/Starters/Goal tracker/Templates/Goal with key results.md": {
+  "resources/Starters/Goal tracker/Templates/Goal with key results.md": {
    "input": "98751fccb9c4c6e5ef26725f174eb295a55429ef435a7d4034692d11f6d6dd73",
    "doc": "90fc7b61db8541b02a4ac5e68f76a7cd6b17d549bd035aef94e499be8e64a361",
    "md": "646ba28c86c30fb631068c4963e0f2d8f24faf9e488aca309e1f1fadcaeb15b9",
@@ -8195,7 +8195,7 @@
    "doc": "b3b2cf2baaf7d4d1302a3c33d97a8833c31700ad85f3555deb4b9aad47ecfde7",
    "md": "80efa6048f259a6238abe3ad641bec80311861aff25eeecc51f34bf9f47a6b6f"
   },
-  "apple/Resources/Starters/Recipe book/Recipe book/Tomato and basil pasta.md": {
+  "resources/Starters/Recipe book/Recipe book/Tomato and basil pasta.md": {
    "input": "bad7a2a9a58bf90e4ffe860621607c83bd7b0721bf252115348f3d18add45f08",
    "doc": "210bd3703e447f122473155d108a2440ce6889688e60364388cd800a1a7e9203",
    "md": "3071019a61011f6826d0c12d9b78297359b3935c315ed3dccdc0ebe5db7e205d",
@@ -8344,7 +8344,7 @@
    "doc": "857646cfc48021ed68b92de12d74be6a62a936ce2948b61c9ab6565c7e67919f",
    "md": "d4a0c704624908dc71b18004768ed12768174c28337d6084171f18046bbfdcf4"
   },
-  "apple/Resources/Starters/Daily journal/Daily journal/Day by the sea.md": {
+  "resources/Starters/Daily journal/Daily journal/Day by the sea.md": {
    "input": "02cab1ae854dadcdd8a6a547f7e0a1c84381f11d28946b62e34853f0e9bf761f",
    "doc": "b686c754e10bd30ef3e772b9efbe88118ad07f3ae0fb031c78dd9b0f3e8e853c",
    "md": "53e5bb8829ed22fc2fac959ffe58914d2323988da56bbfbe4e6a1e1fa74397f8",
@@ -8382,7 +8382,7 @@
    "doc": "c82942527f210663ba35aa04b75bc4f8048be0b40f09e003f5130b764721c293",
    "md": "b9053064bf8ce38a080b9b31ad3cecd4f2d16b1517303bec48fd12c813a389b2"
   },
-  "apple/Resources/Starters/Travel planner/Travel planner/Lighthouse tour.md": {
+  "resources/Starters/Travel planner/Travel planner/Lighthouse tour.md": {
    "input": "3ef358848d9a23d36e6d84c69b98ee1edc1e9a4ee89da91d076ee267fe5c8dde",
    "doc": "f14bf6dbf3cf701adc724315867d0cd754e01d4e9bf3b594b9cc6984880cb672",
    "md": "4c74cee992f67e8bf4304bad0ffcd0767a45f58345dace417118865c5c866e37",
@@ -8414,7 +8414,7 @@
    "writeback": "297dcd6835473e09e78d34948b72c5620d7ec8b869c6e7417e18768f89d4a9e4",
    "fmpatch": "9b8a60221bc86defbbefee766d4a21381610dcd37710ea115fb1ffd07ba99160"
   },
-  "apple/Resources/Starters/Job tracker/Templates/Interview prep.md": {
+  "resources/Starters/Job tracker/Templates/Interview prep.md": {
    "input": "4617a701bab3210a0a188655eeb829bd26f648d908c9c0d2af7e5baea97432c4",
    "doc": "67a43f2280d0315e10605ef484262ffbd8a8f9937b454edf8f3dcdeb72e87623",
    "md": "80689cad4a0f4a3df9e839e7009c65374f65c78eeb52d4168bea48c2c471ec67",
@@ -8447,7 +8447,7 @@
    "doc": "9ae838b574bae3ee3972a934ec463024d361940ef0bbf99364017a9b2abc4e98",
    "md": "3e768c6934a1cba3e1d1f9ced3b70f95fe4ddf555a9136b97de50fc3341e3100"
   },
-  "apple/Resources/Starters/Project brief/Project brief.md": {
+  "resources/Starters/Project brief/Project brief.md": {
    "input": "105aa1c77cddf729f029055cdc8087df963d9afbf8add905c55a847bfebc11d9",
    "doc": "e824d0d562b7063a2c2f3bccd5c96bd21466394ac16a97f6d3e5fe7ef2104050",
    "md": "ab26f3ea34eeba5fc48a2d19e704097c0fadd3d37551e1b91cff51e51b0eb48e",
@@ -8495,7 +8495,7 @@
    "writeback": "5ed92861d533f9e1a00a20a3ef38410155565f9c56c8d5dfcce811170175b184",
    "fmpatch": "c62ad799bf1c03043e7a99d8843592c8637b913ff6111e210f1a0f96469d5191"
   },
-  "apple/Resources/Starters/Project tracker/Project tracker/Website redesign.md": {
+  "resources/Starters/Project tracker/Project tracker/Website redesign.md": {
    "input": "2c78a6ff158cb6d6220510e53a7fc9cb8e9def1bab4044d67d19ebacef00162c",
    "doc": "c33139033dbb7c32785e0dbc3bd585836450895d673793469d6160bffc03f0df",
    "md": "2c5bd2d7a310beb818bf095b14327074012671b32d5784153da9aedaf64445aa",
@@ -8701,7 +8701,7 @@
    "doc": "37fa178c65b8264286ca9e0a4110a2ede6b1f4474f8c97dc20eeca2d8527520d",
    "md": "525092f2738ab7b5921b8e858b836cbcfae51aa002ca5783895d347f58316130"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget/Move money to savings.md": {
+  "resources/Starters/Personal budget/Personal budget/Move money to savings.md": {
    "input": "c10db6e5e72732363c6166f0da8f2134286ba30a3dda941c46fc81aaaaef8fbe",
    "doc": "621a8dd05b39f27a598ae54dbbaaa0ee0542b3260dca40bfa230c3119e831c37",
    "md": "acbd2ab89be6efb81c16757205d368ec03905e713ce8e87dddfc89064c8f8c52",
@@ -8730,7 +8730,7 @@
    "doc": "619c63aa22addfa9389a18d4ff1692367c9a7ff137a678038291bc0b5c211398",
    "md": "13fb8ce73839dd2c5ca9c728acee5325083ca6c1a8d4135847fcbb3aa1350150"
   },
-  "apple/Resources/Starters/Goal tracker/Goal tracker/Plan a family reunion.md": {
+  "resources/Starters/Goal tracker/Goal tracker/Plan a family reunion.md": {
    "input": "59a817a4d14befceae5169c331e11992dc0d9652091329abcc02b60b32c54592",
    "doc": "616a538581a984b3792924c8b524f1225fafac2e27dc92fe79873cdcbbfcaefd",
    "md": "2676dbb85e36be794a1bc8f936e0c10c8af5580bb990cb5c567a66f91fe21c50",
@@ -8796,7 +8796,7 @@
    "doc": "8d13389164d5e7aa903ec848daf637f92fa5164825bf04c917ca5e75c006a280",
    "md": "2c10fd28b72c2aab01d14da84cf0e0a40885b85b0709c651ef3b856c416bccf3"
   },
-  "apple/Resources/Starters/Recipe book/Recipe book/Homemade gnocchi.md": {
+  "resources/Starters/Recipe book/Recipe book/Homemade gnocchi.md": {
    "input": "ef841d7d2bf11ef0a2882f30f5e2226e9208f21f63dc2cd44125b6253247b1f3",
    "doc": "dbd68735fe6c521ba63145a3ac753bec8c65114f0ed433182aa85e76bbea2cf9",
    "md": "121a0d78d1aa4b0333e437a4e6d0c17d854055aaef6d08443032a1f18639b09c",
@@ -8873,7 +8873,7 @@
    "doc": "5db61e69c7a36bd18b14380e8425144157e05d9c66974c813b2d347c49c3033d",
    "md": "045b828681ca459e6f8fbc4d1b9554c80829946c16324b09a08d3c3845c2d610"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget/Streaming subscription.md": {
+  "resources/Starters/Personal budget/Personal budget/Streaming subscription.md": {
    "input": "e17929e488ea8a1eda107235ccc04ec826e41c5be30a2d4fbba70526bfc4e8f2",
    "doc": "f90c9eeb728840693d5ff9de142200861070565efb2e111a29874ae82ab0c4d3",
    "md": "3f97364d91604dc7da25a1fb010d4cb095b93c72666c562f83594527d4b2c859",
@@ -8975,7 +8975,7 @@
    "writeback": "807af8e6105edffc0039051e9c864aef89142ecc24099fc7fe2dbc682c5e47aa",
    "fmpatch": "0998521be4983656d1c83d2423f50f29991b34326b07d8f15a3430b11ec4d4ea"
   },
-  "apple/Resources/Starters/Reading list/Reading list/The Long Habit.md": {
+  "resources/Starters/Reading list/Reading list/The Long Habit.md": {
    "input": "ba2e3bf34e75a6dcd70ea61cffbb7338fc93974da845fa7d2376051b89064a29",
    "doc": "d5e19cba1e34edcb1d506421f73e573e9512d4dd4f0c47887175e4b94bb96c1d",
    "md": "d39356135918cf755154231a6f7346a946deb744fd41fb50e10f8fe1b34cda76",
@@ -9014,7 +9014,7 @@
    "doc": "a94eea7e8fec4dea1b97f3b29cecc1f38b148ffe6354469763752df9f391cf63",
    "md": "c9fe78411a17a0314c7e147aeb778fdd6eb5048c9447e179443acb089907b3d8"
   },
-  "apple/Resources/Starters/Weekly to-do list/Weekly to-do list/Plan the week.md": {
+  "resources/Starters/Weekly to-do list/Weekly to-do list/Plan the week.md": {
    "input": "c95198d3954f81577ae037c6d8c2f79b8b5d43b27034cd377a1e1dcecd0e85da",
    "doc": "c6194bbcdb5733e0840df84958b7768bff424486effd03fea228fa37e0f46f2b",
    "md": "670d237b0f98d7d97b9244b3796569a7845d5aa1483ace619b88842d201f169c",
@@ -9033,7 +9033,7 @@
    "doc": "924a4ee5430c03611fdf034f1a2f56f621f3e21237cc55ed80bf790985a2dc1a",
    "md": "cf57bf29688159b4f617776128da7053bee1bf6bcadac44e99f4c522a7dc1ed7"
   },
-  "apple/Resources/Starters/Reading list/Reading list/Salt and Ink.md": {
+  "resources/Starters/Reading list/Reading list/Salt and Ink.md": {
    "input": "eeda1063d01b1e68f7a711547bbc73481ef1415f67310b626233f24e60acab5c",
    "doc": "3ff5309bfe1c1c7932e4bf226f72c7fd5d8944652a7144527bb1ffc80614eac5",
    "md": "2d400ff4ebb6016c590a4d912f74d9a8943240560e4d463c42d11beec8cd9345",
@@ -9052,7 +9052,7 @@
    "doc": "fcbcc029ef5334b77795571879484b8522293d2d1e6e1e1aa1ea2f3a7b4990ef",
    "md": "e13e8c2a288d6869266608590f321cb85c0376a2e6b0239388a636a7ee1bb548"
   },
-  "apple/Resources/Starters/Home maintenance/Home maintenance/Replace the smoke alarm batteries.md": {
+  "resources/Starters/Home maintenance/Home maintenance/Replace the smoke alarm batteries.md": {
    "input": "caf58790c9c1ac150e427650ea29d56f630b087ae2b362903a5fefe373020ce1",
    "doc": "06e429aa4251038d1b42a8ec1518a0e63f171b5bf06afde07b0e035f30089f55",
    "md": "41a67d125deb48bb484a1a894020b4de2cd32d33258225f9b7a310c4817d420e",
@@ -9088,7 +9088,7 @@
    "writeback": "f7c7b3fc91733abf52e6996d5efac6a49bdc290192b0330609abf429f12f4c6e",
    "fmpatch": "0d90a604a8cc9624969fd578235a10101fc25402d32d3ffeb00ce574832ccedf"
   },
-  "apple/Resources/Starters/Reading list/Templates/Non-Fiction.md": {
+  "resources/Starters/Reading list/Templates/Non-Fiction.md": {
    "input": "89799cbb3bbad46a0bf88a93f6a2cfa4543cf9390d29442588fa6d171cac818b",
    "doc": "cc59bdeca812e880bdf5590b8339794799d70bfe4d73c2d133e36e3bc083123a",
    "md": "ae2a61bbbc715272b794243ebbac3da9b75ea5dcb398a407c8487cfc80776309",
@@ -9102,7 +9102,7 @@
    "doc": "377b8bd51c5e4da04a1bb3fd7b007ea9828934cb5a4dc370795002a3ecf10241",
    "md": "6d5ccb7d4449ce0f427c805d33c0ea616b4d290163427ee4b4699ba036a21093"
   },
-  "apple/Resources/Starters/Habit tracker/Templates/New habit.md": {
+  "resources/Starters/Habit tracker/Templates/New habit.md": {
    "input": "921dee0e7a5c9e4e06f8f55f4566471a9501454e095fcccee19d634783044dfb",
    "doc": "a2e4081bc731dce621136b69a4197b3787ad0eb68dfbbe64777dc5aa600c1afb",
    "md": "731f191316d57e1ee2eb3a4f8be9e254135b3d9c9ddb3ed2009a7a370b1c1c78",
@@ -9159,7 +9159,7 @@
    "doc": "2570f88a7e38c88b21c7a2c910f43f5e6dc47b4e79a444ab38463cda9686fe35",
    "md": "2ec54ef745c255bdabf7e203ab9eea49abb388e9ea0d031360f15f1bdf813a20"
   },
-  "apple/Resources/Starters/Team wiki/Templates/Policy.md": {
+  "resources/Starters/Team wiki/Templates/Policy.md": {
    "input": "f1f67026de066b04103c14b508f7836fa5d7f20a53ece1d3ef6b2b6ef821629f",
    "doc": "b56f68b04e405cfdb008d1fc1796005b23dcafb5a5e9947e2af1ea0d8fba60f4",
    "md": "ae5742a37e7afe4b760f3195dfeb784ed74833b97cddde7cb221e6a78ab621d0",
@@ -9192,7 +9192,7 @@
    "doc": "32dad591c7423b7ef781265bb107c68d5abcd2c5bb07ea87cee2eedf5bc53801",
    "md": "91ff3e1fd03fe9c92a60ce1cd056e2814f7f48b8eb9dc789d5a3f325590f1a54"
   },
-  "apple/Resources/Starters/Workout log/Workout log/Upper body.md": {
+  "resources/Starters/Workout log/Workout log/Upper body.md": {
    "input": "07e06e0bfdf0fbd955ec075f13e4417b371146ffe0c4b0cca16dc2b0e1678e40",
    "doc": "3e58f50aca820f317feeb2eebbc44cd7559ce96f813ddd3fda0d96418818dcba",
    "md": "fc975ac7a004bb115fd1468d370564297904483e6a4dd391d69ebda710f0f1a3",
@@ -9245,7 +9245,7 @@
    "doc": "6d99eac4c42d3f03235170b6afc35d01430175aa85438d8b24b5fce3ffe9d055",
    "md": "06c3106f0e38bc6d128077ae5f61b7cff41e4f7344ebca3f533558ec9a50af17"
   },
-  "apple/Resources/Starters/Weekly to-do list/Weekly to-do list/Laundry and cleaning.md": {
+  "resources/Starters/Weekly to-do list/Weekly to-do list/Laundry and cleaning.md": {
    "input": "f7cd47ef0e5eee52bf61c9906484960cf79ff0a367e0f6d6d1251300467d00a2",
    "doc": "72262faa90a2dbdbe366055b5f3c4cb78d8bb9e095c3f65b37e02e5f5370ce13",
    "md": "9a5823d53c0c407e8cea931fef479913e929fc2c4e88f547545a1238915ca252",
@@ -9301,7 +9301,7 @@
    "doc": "12ca1c34ee66a400812248ef0b6660fbac1bd3928edbad90494860ddb2950221",
    "md": "8b874d7f9d87bdfafd95d1961fcfc014cad73b4566f98b6950481dbbdbc7170f"
   },
-  "apple/Resources/Starters/Content calendar/Templates/Video.md": {
+  "resources/Starters/Content calendar/Templates/Video.md": {
    "input": "7be6bfc5f57d3996640f387bc38a4533b01f4984095956d447bd64039797d12f",
    "doc": "9e0d3efa702a4eb99f91688989bf38d904579aa3b8966bd4765bea375bb47148",
    "md": "9d75c03fc24d98c1a3a735c28f844f74bff2ab915b17a229c9dc6fe18ccda826",
@@ -9310,7 +9310,7 @@
    "writeback": "d5585fb3f8ec000a5462c082169399f2ee149ee8e1252a66bf25b40d5f037a51",
    "fmpatch": "d5c04a2c06acf0d7fc73a29a2ecde2cf3562d332f95959ee6720d26ccb31d204"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker/Tidewater Games.md": {
+  "resources/Starters/Job tracker/Job tracker/Tidewater Games.md": {
    "input": "0e7f857fd9c9dd4733804150e89e75d4bd3485345cc1c578d2a34e36b214def4",
    "doc": "aa704886401058f110bc2c7d913bd67c4d2e8d911dce2466857a4bfe8a25fbf8",
    "md": "b70f401debec21715040ceed80072cddf0dd25ce2b883bf0ccf846479aac7b9b",
@@ -9319,7 +9319,7 @@
    "writeback": "431a6f5629ee157a7ddc6b6d964febda139d72c2609950bc9cc8908f5f61235b",
    "fmpatch": "a94f0d84d239dae5150db79928ee07d269e055e2e2f75f6481a7cd2dfe143810"
   },
-  "apple/Resources/Starters/Meal planner/Meal planner/Lentil soup and bread.md": {
+  "resources/Starters/Meal planner/Meal planner/Lentil soup and bread.md": {
    "input": "94c74311aca8c50127c604f5c8499caf61321a9867aae7a983613fdd2adcc540",
    "doc": "876211269149972492660f31beb3a77922ebc29620ec3df662627c806bdc9def",
    "md": "55372a6e9228e403d157cf7cbdcf2a95ca5195446664041f68ee2fc1c8f6707a",
@@ -9360,7 +9360,7 @@
    "doc": "c806da9c8711f28ec5c7c94a8e55ab17759cfab5833ebbe92f7109f7b4a038a8",
    "md": "58e8a31bd569e332dcb17a7510309d00d7966c7c876da79b8e99d57ecfcfe882"
   },
-  "apple/Resources/Starters/Plant care/Plant care/Basil.md": {
+  "resources/Starters/Plant care/Plant care/Basil.md": {
    "input": "27a490c4c391160e00b1dd5de4057107b3025155b4aca461ab33f2f0100515ee",
    "doc": "73a28270f86bc30b3e68da9c9bb05f0418b33db44ea6ae9c647e57a0784567b9",
    "md": "b44ba23bf2b76c6965d772dcd0fd192da202f618d410768abc16cbc5a08c8237",
@@ -9442,7 +9442,7 @@
    "writeback": "fa9269e69a55e0610f0ae2f8bf8c268927ccc7643afe9287ae4046e3dc3e7507",
    "fmpatch": "98eaa3a746d779d763d50ec1a7c65320e0955df76bb6a29b48a5c81cdfaae4cd"
   },
-  "apple/Resources/Starters/OKRs/OKRs/Publish 30 help articles.md": {
+  "resources/Starters/OKRs/OKRs/Publish 30 help articles.md": {
    "input": "32ff83476f07226f14d6d100562c397f2c369e04f45ec2def5753c4f246bda3b",
    "doc": "b75f0aa5f997e91994a95a6590af647c3fb5676a15c5b8efe2d49f91c3838efa",
    "md": "97ac50d7ac5d4bcc279e509b260d8072db531a69415ba1d81454f7c844fd3d38",
@@ -9460,7 +9460,7 @@
    "writeback": "68d8dc6698bf76c0646f61bb27b0d69e3fcd3760587abcbe950979b57a211862",
    "fmpatch": "4be2a478edce3712a5d88ba2b863b5336ee6da34f033dcbc8fd9adff08aa7a65"
   },
-  "apple/Resources/Starters/Assignment tracker/Templates/Essay plan.md": {
+  "resources/Starters/Assignment tracker/Templates/Essay plan.md": {
    "input": "f592cb3574d5557e0a19dd5d9d178d926dfc0ccc5b3079e97bfb869cb0d0d0bb",
    "doc": "0efc62fd4f3892884ae2b900ecf019ddc41a3c2e19f5f644cc947beb896fd08f",
    "md": "67691de5b36933cb42144299f1eb0ff9309c99fc53952445b342f1ff85c54d7c",
@@ -9469,7 +9469,7 @@
    "writeback": "b4c7f2f77f8a2ae257543b17570c0b3a5b8f0ddef95b05fd33c3cad703a982cb",
    "fmpatch": "389ee45d7af0ff1159f50f68e2997860a790a9ea4ca514570629bc5209f1ad83"
   },
-  "apple/Resources/Starters/Product roadmap/Product roadmap/Shared workspaces.md": {
+  "resources/Starters/Product roadmap/Product roadmap/Shared workspaces.md": {
    "input": "915cb0cd08ee9d6ea6c40b38e7160e35338df7ced2499d87d7333150802078b0",
    "doc": "0d9064505f847384e13c515d3af7848070f30208324628f6ff9fd436c040b20e",
    "md": "aca52ff829b101582c8d5e0706839ac1062db35d117d95b8842b0ae6055c99c7",
@@ -9478,7 +9478,7 @@
    "writeback": "77df5a10df23629040abcf19afe19f9a7d93333b6230d7aef40ecd84b593a035",
    "fmpatch": "f045c250be2a86809439cfcec455f6373b904c0719df6611f19d1def0549271e"
   },
-  "apple/Resources/Starters/Workout log/Templates/Run.md": {
+  "resources/Starters/Workout log/Templates/Run.md": {
    "input": "4da77abcc75ed6ec3b726efb07b3bf5f5690fc9280b95b59e181f7ddacda9f74",
    "doc": "29bacfe90468ec9ff074430f6d34816c45dea4b44765a7c2c2336725bbe83a9e",
    "md": "856af1a194faa56764407e9fad8164351a1185946a7840c73858be4caa2fa8ca",
@@ -9599,7 +9599,7 @@
    "doc": "98f2e58222facd30851832b894964e33900fdb3243abafe89234b28c150a17ea",
    "md": "8b2c12323b802a5849c378722d759f55228c4d1f21f72a44c40f899211888fca"
   },
-  "apple/Resources/Starters/Assignment tracker/Templates/Exam prep.md": {
+  "resources/Starters/Assignment tracker/Templates/Exam prep.md": {
    "input": "9559a4237df295b116b2ca8d7aaac924b089c41fc33ecebc1692738a53a0d07d",
    "doc": "d3ee97c2f28a349d5832ec4f593f12980a27d9038eb26b7e27d8033b84f927d0",
    "md": "877d5c67e3d151acdea1d4e2c00c968170f7460623759e6e42dd22f1986aacc9",
@@ -9627,7 +9627,7 @@
    "writeback": "19b37e5550755bea3ac32cd592b19812a34684c2b8702e061e7a60134caa6437",
    "fmpatch": "ac7a3598a4083b1eed6f4affc1ad882c3b55d4422766282145ac28165d3977ce"
   },
-  "apple/Resources/Starters/CRM/CRM/Priya Nair.md": {
+  "resources/Starters/CRM/CRM/Priya Nair.md": {
    "input": "65541bfb47dd5b4d69648906ec599c0dcb6d1b229388c6ff50a657a5b55ee8da",
    "doc": "234aa9d0dd0593fdc1d5c9d57bee0907fc3bc5edd33e14e8ecf78e1b5de373b4",
    "md": "5c0642c29a86d1b3c52d5769195a0060e25d8e56997dfb322ca6f9dea1640db4",
@@ -9681,7 +9681,7 @@
    "writeback": "97000902553ef62c45f088c57d3afe9861872347113658604a7eefb88bfaed91",
    "fmpatch": "ac5d6a3f828fcf3ea0371038dcbd58dc68b1b89010dd71065870008e854171a0"
   },
-  "apple/Resources/Starters/Assignment tracker/Assignment tracker/Final project (a small web app).md": {
+  "resources/Starters/Assignment tracker/Assignment tracker/Final project (a small web app).md": {
    "input": "4f5bfe2e4b07cc057e11bb493ddb00ec8e3aae699e0a78cfe223aa6fe4f37daf",
    "doc": "f197086487f7a6849d4b77d8be0f9a66ed7961761ae6a14382123edcbdb1a7dd",
    "md": "0602e6a7f8528bd20bb5e8e98b0ecabb05aec6d4183c26f1d18234772dccb69c",
@@ -9709,7 +9709,7 @@
    "doc": "093e3baece335693907a3c35890e0a7d74c7647e1f94152ee380fac0322e4f1b",
    "md": "d4f5ae4a52e60ed80a5167368b7eb9531b0055057d96c1687b7343ffae01dc55"
   },
-  "apple/Resources/Starters/Team wiki/Team wiki.md": {
+  "resources/Starters/Team wiki/Team wiki.md": {
    "input": "f4066101d23943db4b380dc160eaac04f38edeab58a09f4e95a84bc9a23ab145",
    "doc": "2c9654977aebdcd8e9db33daaa5e5e023735f7b81b71ecdda1c648008333fe30",
    "md": "c1bb81fba805ffc38b8cce4ddf1598bee4571e070795b099fd2d95d4fd4d7f10",
@@ -9718,7 +9718,7 @@
    "writeback": "0e878aaff4e328f02f0418d5e0e38c29663ad4040d7e819ff8bc49ecf4fd095c",
    "fmpatch": "7a6fc2569043128defa7fd5e9520418d30c0e71356a201e6a15ba8538777e604"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker/Quillstack.md": {
+  "resources/Starters/Job tracker/Job tracker/Quillstack.md": {
    "input": "9c030857a13302909c9be865d536d4543d074240b9662c9a469796e59a37efbf",
    "doc": "cb902eda01fe02cd940cc8854c9cdbc661b356c6fad2b0f511217a2d9ce62900",
    "md": "29140bcc916569abd87bd2722fa69104e1aee5a2180f1f19e141da78d0203022",
@@ -9746,7 +9746,7 @@
    "writeback": "ef912877a5c6b606c487f59dd0bd19ee78465a0a9ad2875e8ea8391f983e58c5",
    "fmpatch": "66a1d13a7025fdd3ee9f77ca28110a13d9fe8eaceeaa590fc24e6c00c13b32fe"
   },
-  "apple/Resources/Starters/Content calendar/Content calendar/Interview with a long-time reader.md": {
+  "resources/Starters/Content calendar/Content calendar/Interview with a long-time reader.md": {
    "input": "0846046275f50d87edf54f944eed2999eb1dd7b79b85621a025b91674614f42e",
    "doc": "a6f233890aae03789cac5622f391d6cd8a74441260f6ef9f3eb141e802af0d52",
    "md": "5886217356fbcc48b9e296db6a88fc8720806ddce9148449298728ad17945ac0",
@@ -9760,7 +9760,7 @@
    "doc": "6e2040a29fec7b91c8a8023434e6443b3733e87002797860185ad9f043d2164e",
    "md": "3750d4a54b61205f691dee0bea938179860c34502ead6a4b738215fb6e93e5d4"
   },
-  "apple/Resources/Starters/Course tracker/Course tracker/Introduction to Biology.md": {
+  "resources/Starters/Course tracker/Course tracker/Introduction to Biology.md": {
    "input": "219d4cdadb49dc1665a5fbcdf217fec78d52cd06a522bf53cf60335d9804766f",
    "doc": "7ce5d5521121914b1bcff4ba309d94f3b909de9f744d49cde3da3c963e027625",
    "md": "596e1384e11bdd114cdbcd2edc245872780488e2e7d07d89c77c34605a7814f9",
@@ -9860,7 +9860,7 @@
    "doc": "1c70e46b4c9fc519b088f09bf7977c854f3070a0f15decc38e4186d727c07359",
    "md": "f2dace53c32bb1495a7d208fc7e160f01f73b029206b89246edc94c4e504df29"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker/Harbor and Pine Logistics.md": {
+  "resources/Starters/Job tracker/Job tracker/Harbor and Pine Logistics.md": {
    "input": "8e43f76cc6c7b029329fb0df697644de7618dac04760e89c7d03535ac52a8fc2",
    "doc": "0a51d8c80d005e1cd243e6780ff77d5804576b9e39ddb79dd4898b4fd8247405",
    "md": "a697b5c257002743084e3d60a8fd7c552551e7fa7ce828a1ef6657ef8aeb48ac",
@@ -9911,7 +9911,7 @@
    "writeback": "77cd56abc650153c7fdde0980f05362b9f0cbb0b0962060e9c075998471f8304",
    "fmpatch": "d6db9f441a8a093096b80dc6b847401e430a68050d000ec2bc771f4c912e5241"
   },
-  "apple/Resources/Starters/Product roadmap/Product roadmap/Keyboard shortcuts panel.md": {
+  "resources/Starters/Product roadmap/Product roadmap/Keyboard shortcuts panel.md": {
    "input": "a6203cb775491fc3607c6d2c77bccc498d74b061a0278399f257534d6df82cf9",
    "doc": "75e00887e701f56f993b0255ef24bf8779ac8c34a1872f608d854d0bdf59b3dd",
    "md": "da7a2146b70d39f2c356c61bb600ce1cdadb40d985a83a4dab89a5508cdf9958",
@@ -10005,7 +10005,7 @@
    "doc": "1b1997b8f111df9ed9affd2ed177d45c56b379421921e18c9317793924833994",
    "md": "36687875cd6991a2a330c690bd34d76e590fe28f6a7c561fc93ffcd4849920fc"
   },
-  "apple/Resources/Starters/Class notes/Class notes.md": {
+  "resources/Starters/Class notes/Class notes.md": {
    "input": "1d53fa4d9af9506c39a5e271ec47402acd718229cd21cf1fed5b959608bc11df",
    "doc": "68bdf22c1793c31d4ea2dff4b19676456217e6fb68377da172210fbda160b1c6",
    "md": "34b854435711aa62853fba43d6c41d627412690ff99addf39048e30564315ebc",
@@ -10014,7 +10014,7 @@
    "writeback": "57888c44af069be4d327250b0aa401b98ce3f94cd222e364ee17a0a1d08cbfe1",
    "fmpatch": "f5741099cb4efd456a7c6848cba0adc5fc16451326d919535792b41c4524deda"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget.md": {
+  "resources/Starters/Personal budget/Personal budget.md": {
    "input": "670c1167e6bec6e2035fc1a38ed4d4ba6b54df0185814a96f0676f81ff71ea8a",
    "doc": "9b61e6477139887a383210d89fa54c07f941974a79b52f77d2e62f2b4ca9634b",
    "md": "4a685b75d613e6bdc6f1674d8aae799b9b9f8bea14851a37d3187e4000ef0d36",
@@ -10095,7 +10095,7 @@
    "doc": "7f5e0b14207559bbcfa6faf401e34301ae06282c7d22da99f536b1221c2558f0",
    "md": "4630b1057ffd47760e3609ae26508082cb70f8ce540ca5f5f4e4329534e49678"
   },
-  "apple/Resources/Starters/Habit tracker/Habit tracker/Read for 20 minutes.md": {
+  "resources/Starters/Habit tracker/Habit tracker/Read for 20 minutes.md": {
    "input": "5dc616c9d3b1579e2de945455c561c47953c9b3d67a54497c5896ce252527c97",
    "doc": "46ef615484d1877a57f55bbda474c1200c8d5cfac40153c24bc70779923f96ab",
    "md": "cf894f935c651c2a37dbbe9da15fa06b8a4369026523076e6202fa72101ae922",
@@ -10118,7 +10118,7 @@
    "writeback": "d9b44be6f4026d3481c622c56387be37825e546717c5d17ef15f8294d8046a97",
    "fmpatch": "86c22ce471b79c35380a20bad2507fb4710aee04038903728ec93e1e9a9f558d"
   },
-  "apple/Resources/Starters/Product roadmap/Templates/Feature spec.md": {
+  "resources/Starters/Product roadmap/Templates/Feature spec.md": {
    "input": "63bb553f2fe03eff4e1f292b0e99ad2a684ffabf8a1fc2d3b9e903f080b467a9",
    "doc": "846cbd4b669da658d62db3600da51fe024070a946875f5502d8aa476b8aec807",
    "md": "53886663a2b2341cc06d4db4855e564905af756a1d8426c2a46e23be575c9722",
@@ -10172,7 +10172,7 @@
    "doc": "6957e42430c657d846c2ef59e48d36fed45e40b5f60623a6ceffd18259d44fac",
    "md": "3e264c5f7694144acd063e24b2df2dab5cf279b39556d609040b9b5824cb27c7"
   },
-  "apple/Resources/Starters/Workout log/Workout log/Mobility flow.md": {
+  "resources/Starters/Workout log/Workout log/Mobility flow.md": {
    "input": "efe2be87d2374462204f1b88dbac69936e4b4ab2882959f336c1fbcbaf957115",
    "doc": "7778a4f9aa2228a9f9f2b68e91c959c3405ece3594cc2cc60258f01348022d23",
    "md": "0a3dd5204e375a51133f847b90bc9b36eb0119689af6fc3fdbee62c98dd530d5",
@@ -10273,7 +10273,7 @@
    "doc": "819ede5947a0dbafb699c35361e4717be1adfe3341a434cfe70828827d4e04d7",
    "md": "453be95980f002ae7f007d211d5f5d64bf1235f818b08557c42689eab447e1dc"
   },
-  "apple/Resources/Starters/Daily journal/Daily journal.md": {
+  "resources/Starters/Daily journal/Daily journal.md": {
    "input": "4ffb9056f08b164dd4c0ef5f625c27ea01ea22af88dae28d92b150001bef89da",
    "doc": "05862c7086ee27a1d7834a01ed980fa0bee80b117406487015cf35ed188c15d3",
    "md": "78dac8a55a1249b54d347fe4df62a765a2a5a912519f8879536ba6c463b9be41",
@@ -10292,7 +10292,7 @@
    "doc": "bca67154b848f65e881ddffc10e12b58c5dbb81d56cffa62bb1a2f9374e3d350",
    "md": "2a72596cd7d8277ceac09e7e2d81a1069a5b04148af5cccad85d1865ba9accdf"
   },
-  "apple/Resources/Starters/Home maintenance/Home maintenance/Clean the oven.md": {
+  "resources/Starters/Home maintenance/Home maintenance/Clean the oven.md": {
    "input": "cb340dcd2e3865d3a395bcd7e6d452ca12a4cd08f24e4a4a246d9beda4553ec4",
    "doc": "007b66b21405498d3e1366900d3d464715d1cd04c296ef8ca23abf14d84b3ea0",
    "md": "09bd6f674976e71b5895c1452df428a0950345ff72cfa0e206f52883a6872cd6",
@@ -10428,7 +10428,7 @@
    "writeback": "88c3394bede2fd75d3191457f648035ae607928b7ea9b93d65c11ddd0b38cd7e",
    "fmpatch": "84f36450e3590eb8549fe6412bc6710236309c4e6133d726167e3c17ee2b1b6a"
   },
-  "apple/Resources/Starters/Reading list/Reading list.md": {
+  "resources/Starters/Reading list/Reading list.md": {
    "input": "736eb8dfc73825c6221b0057916e658f2b9ecf7d1328cfa99366a5881856c572",
    "doc": "c1a03e02d023c4e6af314a1119885834ce3632827e30e42db1b598c4efa18924",
    "md": "1bc22a5c60579b37a870dc6178a70087d4d56e83b939fb56c8a759969690425e",
@@ -10494,7 +10494,7 @@
    "writeback": "873462c33813934ef3a8f612e142a117c7c05d99bab5d8acaba44766d04437be",
    "fmpatch": "832acad80fdc4ec2313000d27690d5019ddad88645508a2c0a7e9581cd0c255d"
   },
-  "apple/Resources/Starters/Team wiki/Team wiki/How we review code.md": {
+  "resources/Starters/Team wiki/Team wiki/How we review code.md": {
    "input": "80235a3b3af34a4a84a62c38c3b8658ca013e6329a96286baf47261cee45ab3a",
    "doc": "ca310a6909fa018f7a35eb5a8ba90706a045c642198f73cbb9b0beafb0e99b36",
    "md": "2dd4ed95dd723cbb831fa87d880670d4c1a7e898ce2c7d50b862c3f31189c940",
@@ -10503,7 +10503,7 @@
    "writeback": "3f6e8dcefce558f7c8785f8afed9c0c11bf04aff00c08e7cfa0d6da1d7f62ed4",
    "fmpatch": "fe73f63c53034fb13ddbf39c2f583bebb253403ebe6b6c57d877b25b595e680f"
   },
-  "apple/Resources/Starters/Course tracker/Course tracker/Calculus II.md": {
+  "resources/Starters/Course tracker/Course tracker/Calculus II.md": {
    "input": "6016eba17bd1f1ccb6cef38c1d3a1552869a58b296f05a70613ca473c81f6dc5",
    "doc": "7b7bcf45dca657b49b7261a3f332c4e03effc3e1ecc0839a4ed993b85ed2bb2e",
    "md": "b9b558086a7bdbac18ec83c9164b242ab50b5112f214d75c4f968aeb6ceccb8b",
@@ -10542,7 +10542,7 @@
    "doc": "031687ef7b0c864b676859fd31c7b24267f626a3ecc65af3f6f6af3281d26e0b",
    "md": "a0024e342d5f55f0a336bb56d9d3040418e158d304feb746504c41224f3636b0"
   },
-  "apple/Resources/Starters/Daily journal/Templates/Daily entry.md": {
+  "resources/Starters/Daily journal/Templates/Daily entry.md": {
    "input": "5f96f055b31a604e1acf96d070cf4719886c62e763fcd6ec9a3c402335d76ab3",
    "doc": "0b4035dbc70371fa6e958ba57522a11f3746d7796997eb34c21591f2e1d44cc8",
    "md": "e0895b7900056701b42703a16e7a0e582a3ee2b63b41bc7b2e0474ad7e15be9f",
@@ -10646,7 +10646,7 @@
    "doc": "7c89c309a537db5abea10cf6911f9e72a3f2bba0ab86a683359b68215e642407",
    "md": "e4f9ac627146f71fe207454286ec3c3da9b2ca80ce556c35ba03d5008f1b39a8"
   },
-  "apple/Resources/Starters/Personal budget/Personal budget/Pharmacy.md": {
+  "resources/Starters/Personal budget/Personal budget/Pharmacy.md": {
    "input": "17c12db485d446ca8e4b3bfaf540cb5a01895349435b7c394044bfe4db371da8",
    "doc": "7a2d04fe026007d7ebbf53fac590ccc04bf167e457f17bb204f68c5ddfa68fdd",
    "md": "db1ccd3de1b147ce97bcd66c96720a3b8557d8852e2082427d98e6e34ff6d6f0",
@@ -10775,7 +10775,7 @@
    "doc": "2c8fe8d6a0ca3718f1602c63419e34a03c964e4d9030c02afd55ed5929cbb400",
    "md": "44117f2ca67b1d30006cf5806cfebb29685a54396e1a354896c57534844b5b14"
   },
-  "apple/Resources/Starters/Goal tracker/Goal tracker.md": {
+  "resources/Starters/Goal tracker/Goal tracker.md": {
    "input": "2d390132ad4206da27f0f8e25a239c2632b05777ac25b53788b85d9f33ef1602",
    "doc": "58b736ebf24056aefb1c1fbc9d3ac3824ea41cb1c699ba95b5cfe17edcd91555",
    "md": "d157996ab3de342d766a21150b7e5acf474825458a863eb6589c31b8cf248fa1",
@@ -10794,7 +10794,7 @@
    "doc": "af39bbccdb8ba80d98efcaacdb229b9b1b3dabbfbbf3785cbb1d432b12d522b9",
    "md": "b2d9106b0707963713def4414232c3f4a59c88e0d835d888b989a35af1af4417"
   },
-  "apple/Resources/Starters/Job tracker/Templates/Application.md": {
+  "resources/Starters/Job tracker/Templates/Application.md": {
    "input": "8bb4be0f52d50bd05896293acd35509db732115af265186a1956173de036b44a",
    "doc": "e4ddf7628d533034b8e2304592dd3bf3d84d5c7b06427585fa0024189d34c877",
    "md": "4ed6c084d2c9653824a90ac5281f19a6e830b7368ebc44087c3d6bfe725da23e",
@@ -10866,7 +10866,7 @@
    "doc": "124dbbfa292c829f08f40be91b5b565018b3ea890d41034b5947b484525dd3d5",
    "md": "f066009aa1bc15baf014a7789d8b7fa802b7f59afba4d09323937e5f13c9b10b"
   },
-  "apple/Resources/Starters/Team wiki/Team wiki/Design review checklist.md": {
+  "resources/Starters/Team wiki/Team wiki/Design review checklist.md": {
    "input": "2be4f1b98ae7197decd2db1742dea8b79ece4127d202f2257ac6dbd97b78bdd9",
    "doc": "e598d4ab70324ac2de2ff6729584b3d1a1a47927929d8a67ad3ff43ad5ab588e",
    "md": "3837d21bbac302c50276b50563c99e2262d70fe0765158fa591bdd33aa874386",
@@ -10942,7 +10942,7 @@
    "doc": "a005a12b28c67b6fb992e7596bfae7be64511256324d9bc59ad49e95ce416846",
    "md": "9053810f07679351dbb1a706463cde74e6468503e47d466273e4ad128ed4ae71"
   },
-  "apple/Resources/Starters/Bug tracker/Templates/Bug report.md": {
+  "resources/Starters/Bug tracker/Templates/Bug report.md": {
    "input": "39f1690a891eb71c58333e19e5a45cedd5bdc476c1cc4d2e0bc5fef524c665e3",
    "doc": "2ef6fbb630e60d8721af261a10a71990aac05e52588525a76c2831a1f4e18a41",
    "md": "c08f85a0d539bc60cbc1e673d442a57b404607e6b4897eb57a1aaff508137abd",
@@ -10971,7 +10971,7 @@
    "doc": "f6f155b645dd37e4b4685de577dceef923f12ddad2f4d99d6d3987dfc1bfa4e7",
    "md": "f864f802ab6dfe3d02ad76b9b040ef3b221cf507790e98da99edf8e6d5a61be2"
   },
-  "apple/Resources/Starters/Travel planner/Travel planner.md": {
+  "resources/Starters/Travel planner/Travel planner.md": {
    "input": "386fff2e2c18884163536a18f119851468108bea7a700acb3c3adba8cfe4668f",
    "doc": "b560181daf172423c8a5b6135651057eb33bbee37f16ee945e917ceabbf7e4e3",
    "md": "4da360097f87192f9c562b0f86ee1a251c4075ccdb00543aa9fafcf6d9a09e05",
@@ -10985,7 +10985,7 @@
    "doc": "0fca6bf55d6cca39bb3519d445c0327b77945d0454f37f8897c10bc061f6b260",
    "md": "2853aefe556e144f73e21c207e2d7663a4611aa22fc20e0741cdee6d1eca8b59"
   },
-  "apple/Resources/Starters/Job tracker/Job tracker/Fernwood Bank.md": {
+  "resources/Starters/Job tracker/Job tracker/Fernwood Bank.md": {
    "input": "cf509fd233e45bd397678209752a13cec4afef9cef8bf992e9deedf75d0e0ad2",
    "doc": "86b3bdde3f8a31bc1f9ef04054a31db9230411c2928a6efbcfa3a1a51ed2a83a",
    "md": "f84bfcf4a8a40331887381a027d4b14d06085ee37d5e3347ddea4b4a1b919405",
@@ -11108,7 +11108,7 @@
    "writeback": "b9588625d8e7c4e725e0c510751ce01eaf3ed17890758b1a76dc4352f86e9abe",
    "fmpatch": "ea7998002ad39b987a29afe7d9fcb1d991f70c2063ae3252da46d577a8ca7fce"
   },
-  "apple/Resources/Starters/Project tracker/Project tracker.md": {
+  "resources/Starters/Project tracker/Project tracker.md": {
    "input": "3f9c018c193e17b548f47f1e2babc601f3ed3ea8a3b4f015672eeba94254cfaa",
    "doc": "a14defa9a139dff6c59c725d370d4cb439714e8912a8095bad8682b9ae1c0136",
    "md": "060d8b92e94d3ac9676c93713b320a0f38f9b2cf190ef5a04416f637edb736de",
@@ -11183,7 +11183,7 @@
    "writeback": "f3514dd17c61f784936597bb641aed4f290c4db727d413c5df39c811068b17d3",
    "fmpatch": "47bbdc1cc4b1fee0efc032bbb932c28799d292997511ea06e683d16438989231"
   },
-  "apple/Resources/Starters/Goal tracker/Goal tracker/Learn conversational Spanish.md": {
+  "resources/Starters/Goal tracker/Goal tracker/Learn conversational Spanish.md": {
    "input": "407d27ac4c7c7bf742aaf559054eb90d8f384f60cb3823eee4b3a58b499fe0be",
    "doc": "c9365d5727500530e0fe4caffc78dfa667a5b7c439c38c85f9107a4bc39bd514",
    "md": "f30cb8965c68cf3e8d967892ecadc3eaad5bc26d950928a085277b8709358d34",
@@ -11206,7 +11206,7 @@
    "writeback": "19cf7a35ea35b33192485741712d704f19d240fd42fc98d2f5fff783f1042045",
    "fmpatch": "e85c70f0fb5e007aaa23023774fb463b6b238a91a2ecd1bdc47bb3cb5c14a8b4"
   },
-  "apple/Resources/Starters/Home maintenance/Home maintenance/Mow the lawn.md": {
+  "resources/Starters/Home maintenance/Home maintenance/Mow the lawn.md": {
    "input": "f8586c60673fff848100f03fa6b00933d1f48928e374af2a04da8b6a13e8acaa",
    "doc": "22bbaa6c9c2bbb4dbe40ec62009bf59a4c0ba7d64ca832965cb02d718da7b2ad",
    "md": "deaf3fda339acea3c6803be42ce5c7a7bda40ec5475c2f406e431709118c640c",
@@ -11229,7 +11229,7 @@
    "writeback": "8ffec4d07817d4237e5fa63b7174fb6f20d7a8d8727aeeb9c06b45e7badbaa13",
    "fmpatch": "a5c8f38fedaf3d762c47e95c0401135da73ba2e3a7f4893af188746ad525e267"
   },
-  "apple/Resources/Starters/Bug tracker/Bug tracker/Old keyboard layout is not supported.md": {
+  "resources/Starters/Bug tracker/Bug tracker/Old keyboard layout is not supported.md": {
    "input": "e1e57dbb01084d58e6343d71438aa92ce9a709f335c102a00bd502f4c8bbfe07",
    "doc": "20d21f93ecb0218f790a0c4dde3103875960a5eb9db0925d1326baa4e8040b16",
    "md": "906dc118847bca98ec0f5cbdd04a91afb9505ce8b63002160c78631ec3e57775",

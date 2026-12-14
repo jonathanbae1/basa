@@ -19,10 +19,10 @@ page a `preferencesChanged`, so the editors switch at once and no page reloads. 
 `tokens.css`, so the file stays the one place where the default look is declared and a theme only replaces its values. A theme that
 is replaced, or `null`, takes all of its properties away.
 
-The shell reads the same file (`apple/Shell/Theme.swift`, `ShellTheme.swift`): the window and the page are `surface-page`, text is
+The desktop shell reads the same file: the window and the page are `surface-page`, text is
 `text`, `text-2` and `text-3`, the accent is `accent`, the selection is the accent at the strength `--accent-select` has (18% on a
 light theme, 28% on a dark one), separators are `line`, the sidebar is `shell.sidebar`. The shell also takes the appearance from the
-theme (`NSApp.appearance`), so system controls, scroll bars and menus match.
+theme, so system controls, scroll bars and menus match.
 
 ## The file
 
@@ -105,7 +105,7 @@ light one), keeping its hue and saturation, in steps of 0.25%, until it passes. 
 
 ## Contributing a theme
 
-1. Copy a bundled file from `apple/Resources/Themes/` to `<your-id>.json` and change `id`, `name`, `appearance`, `origin`, `shell`
+1. Copy a bundled file from `resources/Themes/` to `<your-id>.json` and change `id`, `name`, `appearance`, `origin`, `shell`
    and every token. Start from a theme of the same appearance.
 2. A palette from a project goes in `scripts/themes/build_themes.py` instead of being written by hand: add its published colours and
    the roles (page, sidebar, text, accent and the nine named colours), run `python3 scripts/themes/build_themes.py`, and the script
@@ -113,8 +113,7 @@ light one), keeping its hue and saturation, in steps of 0.25%, until it passes. 
    that fail the contrast rule and rewrites the tables below. `--check` exits 1 when a file or a table is out of date.
 3. A palette from a project needs a licence that lets Basa use its colours: add its name, licence and copyright line to `NOTICE`
    and say where you read the licence in the pull request. Do not add a theme whose licence forbids redistribution or has none.
-4. Run `xcodebuild test -only-testing:BasaMacTests/ThemeTests` (the file parses, covers every token and passes the rule) and
-   `cd editor && npx vitest run src/host/colorTheme.test.ts`.
+4. Run `cd editor && npx vitest run src/host/colorTheme.test.ts` to check the bundled themes.
 5. Open a pull request with a screenshot of a page and of Home in the theme.
 
 To use a theme of your own without a pull request, import it in Settings > Appearance > Import a theme. It is kept in the app's

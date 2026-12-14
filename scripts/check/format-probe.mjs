@@ -433,12 +433,12 @@ function materialize(dir, mode, notion) {
 
   if (!tiny) {
     // Starter templates: each starter is a vault.
-    const starters = path.join(REPO, 'apple/Resources/Starters');
+    const starters = path.join(REPO, 'resources/Starters');
     for (const name of fs.readdirSync(starters).sort(cmp)) {
       if (!fs.statSync(path.join(starters, name)).isDirectory()) continue;
       const vname = `starter-${name.replace(/[^A-Za-z0-9._-]+/g, '-')}`;
       const vdir = addVault(vname, 'starter', (to) => fs.cpSync(path.join(starters, name), to, { recursive: true }));
-      addVaultDocs(vname, vdir, (r) => `apple/Resources/Starters/${name}/${r}`);
+      addVaultDocs(vname, vdir, (r) => `resources/Starters/${name}/${r}`);
     }
     // The example vault, as committed (scripts/check/demo-vault.sh checks that scripts/demo_vault.py still writes it).
     const demo = addVault('demo', 'demo', (to) => fs.cpSync(path.join(REPO, 'examples/demo-vault'), to, { recursive: true }));

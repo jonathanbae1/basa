@@ -30,8 +30,9 @@ body:
       label: Where
       multiple: true
       options:
-        - Mac app
-        - iPhone app
+        - Mac desktop app
+        - Windows desktop app
+        - Linux desktop app
         - basa CLI
         - basa mcp (an agent)
         - basa serve (the hub) or sync

@@ -1,5 +1,5 @@
-/* Print (spec 2): the page flows over the sheet instead of scrolling inside the window. The app prints through
-   this (apple/Mac/PagePDFExport.swift). Floating controls are hidden, since the sheet has no pointer. */
+/* Print (spec 2): the page flows over the sheet instead of scrolling inside the window.
+   Floating controls are hidden, since the sheet has no pointer. */
 
 @media print {
   html, body, #root { height: auto; }

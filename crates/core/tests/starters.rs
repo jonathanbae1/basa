@@ -1,4 +1,4 @@
-//! The Mac app starters (`apple/Resources/Starters`): every folder is read as the files
+//! The app starters (`resources/Starters`): every folder is read as the files
 //! `page.createFromFolder` takes, and checked as a whole. A starter that fails here would open as a broken database
 //! or a page with a dead link once a user chose it, so these checks stand in for opening each one.
 //!
@@ -40,7 +40,7 @@ const PERSONAL: &[&str] = &[
 ];
 
 fn starters_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apple/Resources/Starters")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/Starters")
 }
 
 struct Folder {

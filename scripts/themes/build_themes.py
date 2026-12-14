@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the bundled colour themes (apple/Resources/Themes/*.json) from the palettes of their projects, checks the contrast
+"""Builds the bundled colour themes (resources/Themes/*.json) from the palettes of their projects, checks the contrast
 rule of docs/themes.md on every one, and writes the list of colours it had to change into docs/themes.md.
 
     python3 scripts/themes/build_themes.py          # writes the theme files and the adjustment table
@@ -18,7 +18,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "apple", "Resources", "Themes")
+OUT = os.path.join(ROOT, "resources", "Themes")
 DOC = os.path.join(ROOT, "docs", "themes.md")
 
 TARGET = 4.5  # body and secondary text, the links and the named text colours, the text on a chip or an accent fill

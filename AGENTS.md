@@ -11,9 +11,8 @@ ready.
 
 The folders are described in the layout table of [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Build outputs are not in git: `editor/dist`, `apple/Frameworks`, `apple/Generated`, `apple/Basa.xcodeproj`. After a
-change under `crates/`, rebuild them (`cd editor && npm run build`, `scripts/build-xcframework.sh`, `cd apple &&
-xcodegen`) before you test an app, or you test old code.
+Build outputs are not in git: `editor/dist`. After a change under `crates/core` or `crates/wasm`, rebuild the editor
+(`cd editor && npm run build`) before you test an app, or you test old code.
 
 ## Checks
 

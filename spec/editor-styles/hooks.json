@@ -11443,7 +11443,7 @@
   }
  ],
  "touch": {
-  "switch": "There is no class or attribute. Behaviour switches on media features read in script and CSS: (pointer: coarse) in Menu.tsx:124, Menu.tsx:336, EditorMenus.tsx:349, PageLink.ts:147, TableControls.ts:24; (hover: hover) in BlockHandle.ts:270. The shell (apple/Shell) decides nothing: iOS WebKit reports pointer: coarse.",
+  "switch": "There is no class or attribute. Behaviour switches on media features read in script and CSS: (pointer: coarse) in Menu.tsx:124, Menu.tsx:336, EditorMenus.tsx:349, PageLink.ts:147, TableControls.ts:24; (hover: hover) in BlockHandle.ts:270. The shell decides nothing: iOS WebKit reports pointer: coarse.",
   "domAdded": [
    "block-ghost",
    "block-drop-line",
