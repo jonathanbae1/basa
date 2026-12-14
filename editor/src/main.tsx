@@ -56,6 +56,7 @@ async function main(): Promise<void> {
       });
     }
     root.dataset.theme = effectiveAppearance(prefs);
+    root.toggleAttribute('data-reduced-motion', prefs.reduceMotion === true);
     applyColorTheme(root, prefs.colorTheme);
     root.dataset.accent = prefs.accent;
     root.dataset.colorful = prefs.colorful ? 'true' : 'false';

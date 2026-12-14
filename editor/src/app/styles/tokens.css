@@ -68,9 +68,15 @@
   --c-red-column: color-mix(in srgb, var(--c-red-chip) 9%, var(--surface-page));
 
   /* type */
-  --font-sans: "Inter Variable", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", "Basa Sans KR", "Basa Jamo", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: Libron, "RIDI Batang", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Iowan Old Style", AppleMyungjo, Georgia, serif;
-  --font-mono: "JetBrains Mono Variable", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-mono: "JetBrains Mono Variable", "Basa Mono KR", "Basa Jamo", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --fs-title: 36px; --lh-title: 1.25;
+  --fs-pane: 20px; --lh-ui: 1.45;
+  --fs-h1: 1.72em; --fs-h2: 1.36em; --fs-h3: 1.13em;
+  --fs-h4: 1em; --fs-h5: 0.92em; --fs-h6: 0.85em;
+  --weight-heading: 700; --lh-heading: 1.36;
+  --tracking-title: 0em; --tracking-heading: 0em;
   --fs-ui: 13.5px;
   --fs-ui-sm: 12.5px;
   --fs-ui-xs: 11.5px;
@@ -96,9 +102,9 @@
   --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.03);
   --shadow-ring: 0 0 0 3px var(--accent-wash);
   --z-raised: 1; --z-sticky: 2; --z-title: 3; --z-rail: 5; --z-find: 20; --z-selectbox: 40; --z-dropcursor: 50; --z-float: 60;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
-  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-1: 0.1s; --dur-2: 0.12s; --dur-3: 0.15s; --dur-4: 0.2s; --dur-5: 0.28s;
+  --ease: cubic-bezier(0.333333, 1, 0.666667, 1);
+  --ease-pop: var(--ease);
+  --dur-1: 120ms; --dur-2: 140ms; --dur-3: 160ms; --dur-4: 200ms; --dur-5: 240ms;
 }
 
 /* The other seven accents. Violet is the default above; a dark violet needs no rule of its own, the dark block
@@ -176,7 +182,7 @@ body {
   margin: 0;
   background: var(--surface-page);
   color: var(--text);
-  font: 400 var(--fs-ui) / 1.45 var(--font-sans);
+  font: 400 var(--fs-ui) / var(--lh-ui) var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -217,13 +223,14 @@ button:disabled { cursor: default; }
   float: left;
   height: 0;
   color: var(--text-3);
-  opacity: 0.75;
+  opacity: 1;
   pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1e-6s !important; transition-duration: 1e-6s !important; }
+  *, *::before, *::after { animation-duration: 1e-6s !important; transition-duration: 1e-6s !important; animation-delay: 0s !important; transition-delay: 0s !important; }
 }
+:root[data-reduced-motion] *, :root[data-reduced-motion] *::before, :root[data-reduced-motion] *::after { animation-duration: 1e-6s !important; transition-duration: 1e-6s !important; animation-delay: 0s !important; transition-delay: 0s !important; }
 
 /* added in phase 2: blocks and overlays */
 :root {
@@ -241,7 +248,7 @@ button:disabled { cursor: default; }
   --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   /* the task checkbox (3.6): fill, pop, and the tick drawing itself */
   --dur-fill: 0.16s;
-  --dur-pop: 0.42s;
+  --dur-pop: 220ms;
   --dur-tick: 0.14s;
   --dur-tick-in: 0.22s;
   --dur-tick-delay: 0.09s;

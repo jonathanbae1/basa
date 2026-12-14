@@ -7,7 +7,14 @@
 
 /* Text blocks ------------------------------------------------------------------------------------------------ */
 .tiptap :where(p, ul, ol) { margin: 0; }
-.tiptap :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 0.5em; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; }
+/* Page language can differ from UI language. Keep Korean words together unless one exceeds its container. */
+.tiptap :is(p, li, summary, h1, h2, h3, h4, h5, h6, td, th) { word-break: keep-all; overflow-wrap: anywhere; }
+.tiptap :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 0.5em; }
+.tiptap :is(h1, h2, h3, h4, h5, h6), .toggle summary[data-level] {
+  font-weight: var(--weight-heading);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--tracking-heading);
+}
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > * + :is(h1, h2, h3, h4, h5, h6) { margin-top: var(--gap-heading); }
 /* Between blocks: a paragraph after a paragraph, and the blocks named here after anything, start --gap-block lower; a list
    starts lower after anything but a list, so the lists of one run touch. A heading's own space above (--gap-heading) is
@@ -15,8 +22,8 @@
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > p + p,
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > * + :is(.callout, .toggle, .code-block, .tiptap-mathematics-render[data-type="block-math"], .file-block:not(.is-compact), blockquote),
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > :not(ul, ol) + :is(ul, ol) { margin-top: var(--gap-block); }
-.tiptap h1 { color: var(--accent-ink); font-size: 1.72em; }
-.tiptap h2 { font-size: 1.36em; }
+.tiptap h1 { color: var(--accent-ink); font-size: var(--fs-h1); }
+.tiptap h2 { font-size: var(--fs-h2); }
 .tiptap h2::before {
   content: "";
   display: inline-block;
@@ -27,10 +34,10 @@
   background: var(--accent);
   vertical-align: -0.05em;
 }
-.tiptap h3 { color: var(--accent-mix); font-size: 1.13em; }
-.tiptap h5 { font-size: 0.92em; }
-.tiptap h6 { color: var(--text-2); font-size: 0.85em; }
-:is(.font-serif, .font-mono) .tiptap :is(h1, h2, h3, h4, h5, h6) { font-weight: 650; letter-spacing: -0.012em; }
+.tiptap h3 { color: var(--accent-mix); font-size: var(--fs-h3); }
+.tiptap h4 { font-size: var(--fs-h4); }
+.tiptap h5 { font-size: var(--fs-h5); }
+.tiptap h6 { color: var(--text-2); font-size: var(--fs-h6); }
 
 /* Lists */
 .tiptap :is(ul, ol) { padding: 0 0 0 1.45em; }
@@ -46,12 +53,12 @@
 .tiptap ul[data-type="taskList"] input[type="checkbox"] {
   appearance: none;
   display: grid;
-  grid-template: 14px / 14px;
+  grid-template: 16px / 16px;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   margin: 0;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--text-3);
   border-radius: var(--r-4);
   background: var(--surface-control);
   cursor: pointer;
@@ -172,7 +179,7 @@
   width: 22px;
   height: 22px;
   border-radius: var(--r-4);
-  color: var(--text-3);
+  color: var(--text-2);
   text-align: center;
 }
 :is(.callout-fold, .toggle > button):hover { background: var(--hover); color: var(--text); }
@@ -196,13 +203,12 @@
 .toggle > div { flex: 1 1 0%; min-width: 0; }
 .toggle summary { font-weight: 600; list-style: none; }
 .toggle summary::-webkit-details-marker { display: none; }
-.toggle summary[data-level] { font-weight: 650; line-height: 1.28; letter-spacing: -0.012em; }
-.toggle summary[data-level="1"] { font-size: 1.72em; }
-.toggle summary[data-level="2"] { font-size: 1.36em; }
-.toggle summary[data-level="3"] { font-size: 1.13em; }
-.toggle:has(summary[data-level="1"]) > button { height: calc(var(--fs-page) * 1.72 * 1.28); }
-.toggle:has(summary[data-level="2"]) > button { height: calc(var(--fs-page) * 1.36 * 1.28); }
-.toggle:has(summary[data-level="3"]) > button { height: calc(var(--fs-page) * 1.13 * 1.28); }
+.toggle summary[data-level="1"] { font-size: var(--fs-h1); }
+.toggle summary[data-level="2"] { font-size: var(--fs-h2); }
+.toggle summary[data-level="3"] { font-size: var(--fs-h3); }
+.toggle:has(> div > summary[data-level="1"]) > button { height: calc(var(--fs-h1) * var(--lh-heading)); }
+.toggle:has(> div > summary[data-level="2"]) > button { height: calc(var(--fs-h2) * var(--lh-heading)); }
+.toggle:has(> div > summary[data-level="3"]) > button { height: calc(var(--fs-h3) * var(--lh-heading)); }
 .tiptap > * + .toggle:has(summary[data-level]) { margin-top: 1em; }
 .toggle > div > [data-type="detailsContent"] { margin-top: 0.3em; }
 
@@ -270,7 +276,7 @@ nav.toc .toc-empty { margin: 0; color: var(--text-3); }
   border-radius: var(--r-6);
   background: var(--surface-code);
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: var(--fs-ui);
   line-height: 1.6;
   tab-size: 2;
 }

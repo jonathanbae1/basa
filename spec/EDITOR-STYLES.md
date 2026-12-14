@@ -10,12 +10,12 @@ Values of every token are in section 1 (light, dark, and per accent); a token is
 - Callout tones, themed alike: `--tone-note`, `--tone-tip`, `--tone-warning`, `--tone-danger` (base colours; fill alpha 0.08/0.08/0.09/0.07, border alpha 0.22 are literals).
 - Accent, per accent and theme: `--accent` and `--accent-soft` (**interfaces**: script reads them, and the 8 `--accent` values equal the native shells'), `--accent-ink`, `--accent-mix`, `--accent-quiet` (the "soft" column of 1.2), `--accent-wash`, `--accent-select`, `--accent-line`.
 - Colour names, themed, for each `<n>` in `gray brown orange yellow green blue purple pink red`: `--c-<n>-text`, `--c-<n>-mark`, `--c-<n>-chip`, `--c-<n>-chip-text`, `--c-<n>-column` (45 tokens, values in the table of 1.3).
-- Type: `--font-sans`, `--font-serif`, `--font-mono`, `--fs-ui` (13.5px), `--fs-ui-sm` (12.5px), `--fs-ui-xs` (11.5px), `--fs-page` and `--lh-page` (16px/1.68, serif 18px/1.7, mono 14.5px/1.75, set by `.font-sans|serif|mono` on `article.page`).
+- Type: `--font-sans`, `--font-serif`, `--font-mono`; `--fs-ui`, `--fs-ui-sm`, `--fs-ui-xs`; `--fs-page`, `--lh-page`; `--fs-title`, `--lh-title`, `--tracking-title`; `--fs-h1` through `--fs-h6`, `--lh-heading`, `--weight-heading`, `--tracking-heading`. Sizes and per-page variants are in 1.4.
 - Space: `--sp-2`, `--sp-4`, `--sp-6`, `--sp-8`, `--sp-10`, `--sp-12`, `--sp-14`, `--sp-16`, `--sp-20`, `--sp-24`, `--sp-40`, `--sp-56` (the number is the pixels).
 - Radius: `--r-2`, `--r-3`, `--r-4`, `--r-5`, `--r-6`, `--r-7`, `--r-8`, `--r-10`, `--r-pill` (999px; the 50% of dots stays a literal).
 - Shadow: `--shadow-popover`, `--shadow-card`, `--shadow-ring`.
 - Layers: `--z-raised` (1), `--z-sticky` (2), `--z-title` (3), `--z-rail` (5), `--z-find` (20), `--z-selectbox` (40), `--z-dropcursor` (50), `--z-float` (60).
-- Motion: `--ease` (`cubic-bezier(0.2, 0, 0, 1)`), `--ease-pop` (`cubic-bezier(0.34, 1.56, 0.64, 1)`), `--dur-1` (0.1s), `--dur-2` (0.12s), `--dur-3` (0.15s), `--dur-4` (0.2s), `--dur-5` (0.28s).
+- Motion: `--ease` (`cubic-bezier(0.333333, 1, 0.666667, 1)`), `--ease-pop` (checkbox), `--dur-1` through `--dur-5` (120, 140, 160, 200, 240 ms), `--dur-pop` (220 ms).
 - Written by script, not declared in CSS: `--columns` (column count on `div.columns`).
 
 **Files** (replace the old stylesheets; `main.tsx` imports them in this order, after the font and KaTeX imports):
@@ -122,30 +122,32 @@ Written by the core as `<span style="color:#hex">` and `<mark style="background:
 
 ### 1.4 Type
 
-Faces that loaded (`tokens.json` → `fonts`): **Inter Variable** 100–900 (Latin subset), **JetBrains Mono Variable** 100–800, **Libron** 400/400 italic/600–700 (serif Latin), **RIDI Batang** 400 (serif Korean: Hangul ranges), KaTeX_Main/Math/Size2 (library stylesheet). Stacks (resolved): sans `"Inter Variable", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, "Segoe UI", sans-serif`; mono `"JetBrains Mono Variable", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, "Cascadia Code", Consolas, monospace`; serif puts Libron first and RIDI Batang for Korean (verified by the Korean line of `blocks-text` in `variants.json` `font-serif:light`). Code (`code`, `pre`) is always mono at 13.12–13.5 px; mermaid draws in `Inter Variable, system-ui, sans-serif` at 14 px.
+Use **Inter Variable** with **Pretendard** for Hangul in the UI and sans pages, **JetBrains Mono Variable** with **D2Coding** for code and mono pages, and **Libron** with **RIDI Batang** for serif pages. The page choice applies to titles and headings too. Inline and fenced code always use the mono stack.
 
 | role | size / line-height / weight / tracking | where |
 |---|---|---|
 | ui base | 13.5 / 19.575 / 400 | body, view, buttons inherit |
 | ui small (buttons, table header) | 12.5 / 18.1–21 / 500 | `.button.small`, `th` |
 | ui tiny label | 11.5 / 16.7 / 400–550 | section labels, kbd, calc |
-| page text | 16 / 26.88 (1.68) / 400 | `.tiptap` (sans). serif 18 / 30.6 (1.7); mono 14.5 / 25.4 (1.75) |
-| h1 | 27.52 / 35.23 / 700, ls −0.55 | em 1.72 of page text; margin 0 0 13.76; accent-ink |
-| h2 | 21.76 / 27.85 / 700, ls −0.435 | 1.36; margin 21.76 0 10.88; `::before` inline-block accent bar, radius 2, margin-right 0.45em |
-| h3 | 18.08 / 23.14 / 700 | 1.13; margin; accent mix |
-| h4 | 16 / 20.48 / 700 | 1.0 |
-| h5 | 14.72 / 18.84 / 700 | 0.92 |
-| h6 | 13.6 / 17.41 / 700 | 0.85, text-2 |
-| page title | 40 / 47.2 / 600, ls −0.8 (serif 700, mono 32) | `textarea.page-title`, margin 24 0 18 |
+| page text | 16 / 1.72 / 400 | `.tiptap` (sans). Serif 18 / 1.74; mono 14.5 / 1.79 |
+| h1 | 1.72em / 1.36 / 700 / 0 | accent-ink |
+| h2 | 1.36em / 1.36 / 700 / 0 | accent bar |
+| h3 | 1.13em / 1.36 / 700 / 0 | accent-mix |
+| h4 | 1em / 1.36 / 700 / 0 | text |
+| h5 | 0.92em / 1.36 / 700 / 0 | text |
+| h6 | 0.85em / 1.36 / 700 / 0 | text-2 |
+| page title | 36 / 1.25 / 600 / 0 | `textarea.page-title`; serif weight 700, mono capped at 32 px |
 | table text | 14.4 / 21.6 / 400, th 600 | editor table cells |
 | strong | 650 | page text |
-| code | 13.12 / 22.04, block 13.5 / 21.6 |  |
+| code | inline 0.82em (minimum 13.5 px); block 13.5 / 1.6 | mono |
 
-Heading sizes are multiples of the page text size (`font-{serif|sans|mono}` rescales everything: serif ×1.125, mono ×0.906), so a stylesheet should express them in `em` of the `.tiptap` font size. Serif headings use weight 650 and tracking −0.012 em; the page title is 700 in serif.
+Heading sizes scale with page text, including the corresponding toggle summaries. Keep tracking neutral for Latin, Hangul and mixed titles and headings: the interface language does not identify the writing system of a page. Titles, headings, paragraphs, list items and table cells use `word-break: keep-all` and `overflow-wrap: anywhere` so Korean words wrap at spaces unless a single word would overflow.
 
 ### 1.5 Space, radius, shadow, layers, motion
 
-**Spacing** (typical measured paddings, margins, gaps; not a closed scale): 2 · 4 · 6 · 8 · 10 · 12 · 14 · 16 · 20 · 24 · 40 · 56 px; text blocks use `em` margins (see 1.4). **Radius**: 2 (mark, heading bar) · 3 (links, image handles) · 4 (icon buttons, inputs rows, chips) · 5 (property rows) · 6 (buttons, code blocks) · 7 (suggestion rows) · 8 (popovers, cover, cards) · 10 (TOC panel, page icon) · 999 (progress) · 50% (dots). **Shadows**: popover `0 1px 2px rgba(30,25,20,.06), 0 10px 28px rgba(30,25,20,.10)` light, `0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.4)` dark; card `0 1px 1px rgba(0,0,0,.03)`; focus ring `0 0 0 3px accent-wash`; segmented active `0 1px 2px rgba(0,0,0,.08)`; switch thumb `0 1px 2px rgba(0,0,0,.25)`. **z-index**: 1 (code language select, toc, resize handles) · 2 (table grips, frozen columns) · 3 (timeline titles) · 5 (toc rail) · 20 (find bar) · 40 (block-select box) · 50 (drop cursor) · 60 (every floating layer). **Motion**: easing `cubic-bezier(0.2, 0, 0, 1)` everywhere, `0.34, 1.56, 0.64, 1` for the checkbox pop; durations 0.1 s (checkbox border), 0.12 s (opacity of hover controls, toc dashes, column outline, `toc-in` animation of the panel), 0.15 s (switch), 0.16–0.42 s (checkbox fill/transform), 0.2 s (progress width, link underline colour), 0.28 s (link underline size). Under `prefers-reduced-motion: reduce` every transition and animation duration becomes 1e-06 s (a global rule), see 2.
+**Spacing** (typical measured paddings, margins, gaps; not a closed scale): 2 · 4 · 6 · 8 · 10 · 12 · 14 · 16 · 20 · 24 · 40 · 56 px; text blocks use `em` margins (see 1.4). **Radius**: 2 (mark, heading bar) · 3 (links, image handles) · 4 (icon buttons, inputs rows, chips) · 5 (property rows) · 6 (buttons, code blocks) · 7 (suggestion rows) · 8 (popovers, cover, cards) · 10 (TOC panel, page icon) · 999 (progress) · 50% (dots). **Shadows**: popover `0 1px 2px rgba(30,25,20,.06), 0 10px 28px rgba(30,25,20,.10)` light, `0 1px 2px rgba(0,0,0,.3), 0 12px 32px rgba(0,0,0,.4)` dark; card `0 1px 1px rgba(0,0,0,.03)`; focus ring `0 0 0 3px accent-wash`; segmented active `0 1px 2px rgba(0,0,0,.08)`; switch thumb `0 1px 2px rgba(0,0,0,.25)`. **z-index**: 1 (code language select, toc, resize handles) · 2 (table grips, frozen columns) · 3 (timeline titles) · 5 (toc rail) · 20 (find bar) · 40 (block-select box) · 50 (drop cursor) · 60 (every floating layer).
+
+**Motion**: use `--ease` for state changes, with `--dur-2` for hover controls and the outline panel, `--dur-3` for switches, and `--dur-4` and `--dur-5` for progress and completion. The checkbox uses `--dur-pop` with `--ease-pop`. Durations stay within 120–240 ms; reduced motion makes transitions and animations effectively instant (2).
 
 ## 2. Global rules
 
@@ -164,17 +166,17 @@ Heading sizes are multiples of the page text size (`font-{serif|sans|mono}` resc
 - **Print** (`@media print`, 816 px wide page): `.view` becomes `display: block` with the page background, `.page-scroll` loses its overflow and fixed height, `article.page` loses its margin, padding and max-width and fills the sheet, the cover keeps 8 px radius, text and editor boxes take the sheet width (`variants.json` `print:light`). Floating controls (handles, grips, toc rail) are not hidden by any rule that was observable: decide in the rewrite.
 - **Reduced motion.** All `transition-duration`/`animation-duration` become 1e-06 s (`variants.json` `reduced-motion:light`).
 - **RTL.** No `dir` is emitted, no logical properties were observed; `direction: ltr` throughout. Not supported today.
-- **Touch** (no class switches it): `(pointer: coarse)` is read by script and by the stylesheet. In the 390×844 touch pass the scrollbar takes no width (page 390 vs 379 wide), `div.page-cover-actions` is hidden (opacity 0 where hover cannot show it), the block handle is placed by a tap (`blockTouch.ts`), the formatting toolbar sits **below** the selection (offset 32, no flip), table grips follow the caret cell, menus stay open while the keyboard resizes the window. Native bar above the keyboard is not DOM. See `variants.json` `viewport-390-touch:light` (diff against `viewport-390`).
+- **Touch** (no class switches it): `(pointer: coarse)` is read by script and by the stylesheet. In the 390×844 touch pass the scrollbar takes no width (page 390 vs 379 wide), cover and property actions stay visible without hover, the block handle is placed by a tap (`blockTouch.ts`), the formatting toolbar sits **below** the selection (offset 32, no flip), table grips follow the caret cell, menus stay open while the keyboard resizes the window. Native bar above the keyboard is not DOM. See `variants.json` `viewport-390-touch:light` (diff against `viewport-390`).
 
 ### 2.1 Page width, font and reading mode
 
-`article.page` classes `font-*` and `width-*` (+ `page-database` for databases). At 1400 px: comfortable content 720 px (article `max-width 832`, padding `40px 56px 315px 56px`, centred), wide 1080 px, full 1165 px (window minus gutters); the TOC block moves with the content edge (`nav.toc` left 377 → 737 px from comfortable to wide). At 900 px the article side margins shrink to 28.5 px and the editor `min-height` is 40 vh (360 at 900 high); at 390 px padding is `8px 20px 253px 44px`, page title 32 px with margin 12 0 18, property grid `110px 1fr 26px`, cover 28 vh. Reading mode and read-only pages set the editor `contenteditable=false` and disable/readonly the title, properties and database controls (`reading-mode:light`: add-property and row actions disappear, value cells grow into the action column); there is no class.
+`article.page` classes `font-*` and `width-*` (+ `page-database` for databases). At 1400 px: comfortable content 720 px (article `max-width 832`, padding `56px 56px 315px 56px`, centred), wide 1080 px, full 1165 px (window minus gutters); the TOC block moves with the content edge (`nav.toc` left 377 → 737 px from comfortable to wide). At 900 px the article side margins shrink to 28.5 px and the editor `min-height` is 40 vh (360 at 900 high); at 390 px padding is `8px 20px 253px 44px`, page title `clamp(28px, 8vw, 32px)` with margin 12 0 18, property grid `110px 1fr 26px`, cover 28 vh. Reading mode and read-only pages set the editor `contenteditable=false` and disable/readonly the title, properties and database controls (`reading-mode:light`: add-property and row actions disappear, value cells grow into the action column); there is no class.
 
 ## 3. Components
 
 ### 3.1 Page shell and cover
 
-Structure: `div.view > div.page-scroll > [div.page-cover] + article.page`, and `div.toc` as a sibling of the scroller. The cover is a full-width band 28 vh high with gradient `cover-gradient-1…12` or an image (`cover-image`, background-image set inline); `div.page-cover-actions` (Change/Remove buttons) sits bottom-right and fades in on hover (opacity 0 → 1, 0.12 s).
+Structure: `div.view > div.page-scroll > [div.page-cover] + article.page`, and `div.toc` as a sibling of the scroller. The cover is a full-width band 28 vh high with gradient `cover-gradient-1…12` or an image (`cover-image`, background-image set inline); `div.page-cover-actions` (Change/Remove buttons) sits bottom-right and fades in on hover or focus, remaining visible on coarse pointers (opacity 0 → 1, 140 ms).
 
 <!-- generated:begin 3.1 -->
 ```
