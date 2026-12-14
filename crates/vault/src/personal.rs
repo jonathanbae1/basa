@@ -4,7 +4,11 @@ use crate::{
     ops::{self, VaultOp},
     paths, read,
 };
-use chrono::{Datelike, Days, Local, Months, NaiveDate, NaiveTime, TimeDelta, TimeZone};
+use jiff::{
+    SignedDuration, Span, Timestamp, Zoned,
+    civil::{Date, Time},
+    tz::{AmbiguousOffset, TimeZone},
+};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fs, io::ErrorKind, path::Path};
 
@@ -62,20 +66,20 @@ impl Todo {
             self.reminder = None;
             self.repeat.clear();
         } else if let (Some(from), Some(to), Some(ms)) = (&self.due, &due, self.reminder)
-            && let (Ok(from), Ok(to), Some(at)) = (
-                from.parse::<NaiveDate>(),
-                to.parse::<NaiveDate>(),
-                Local.timestamp_millis_opt(ms).single(),
+            && let (Ok(from), Ok(to), Ok(at)) = (
+                from.parse::<Date>(),
+                to.parse::<Date>(),
+                Timestamp::from_millisecond(ms),
             )
         {
             let shift = match (minutes, self.time.as_deref()) {
                 (Some(new), Some(old)) => {
-                    let old = NaiveTime::parse_from_str(old, "%H:%M").unwrap_or_default();
-                    TimeDelta::minutes(i64::from(new)) - (old - NaiveTime::default())
+                    i64::from(new) - i64::from(minutes_of_day(old).unwrap_or_default())
                 }
-                _ => TimeDelta::zero(),
+                _ => 0,
             };
-            self.reminder = shifted(at.naive_local(), to - from + shift);
+            let delta = to.duration_since(from) + SignedDuration::from_mins(shift);
+            self.reminder = shifted(&TimeZone::system(), at, delta);
         }
         if let Some(m) = minutes {
             self.time = Some(format!("{:02}:{:02}", m / 60, m % 60));
@@ -85,22 +89,23 @@ impl Todo {
     }
 
     pub fn toggle(&mut self) {
-        self.toggle_on(Local::now().date_naive());
+        self.toggle_on(Zoned::now().date());
     }
 
-    fn toggle_on(&mut self, today: NaiveDate) {
+    fn toggle_on(&mut self, today: Date) {
         if self.done || self.repeat.is_empty() {
             self.done = !self.done;
             return;
         }
         let reminder = self
             .reminder
-            .and_then(|ms| Local.timestamp_millis_opt(ms).single());
+            .and_then(|ms| Timestamp::from_millisecond(ms).ok());
+        let zone = TimeZone::system();
         let anchor = self
             .due
             .as_deref()
-            .and_then(|s| s.parse::<NaiveDate>().ok())
-            .or_else(|| reminder.map(|dt| dt.date_naive()))
+            .and_then(|s| s.parse::<Date>().ok())
+            .or_else(|| reminder.map(|at| zone.to_datetime(at).date()))
             .unwrap_or(today);
         let Some(next) = next_date(anchor, today, &self.repeat) else {
             self.done = true;
@@ -108,7 +113,7 @@ impl Todo {
         };
         // Keep the reminder's lead in calendar days and local wall time across DST.
         // For a missing spring-forward time use the first valid minute afterwards.
-        self.reminder = reminder.and_then(|dt| shifted(dt.naive_local(), next - anchor));
+        self.reminder = reminder.and_then(|at| shifted(&zone, at, next.duration_since(anchor)));
         self.due = Some(next.to_string());
         for (_, done) in &mut self.subtasks {
             *done = false;
@@ -123,14 +128,14 @@ impl Todo {
             || self
                 .due
                 .as_ref()
-                .is_some_and(|d| d.len() != 10 || d.parse::<NaiveDate>().is_err())
+                .is_some_and(|d| d.len() != 10 || d.parse::<Date>().is_err())
             || self
                 .time
                 .as_ref()
-                .is_some_and(|t| t.len() != 5 || NaiveTime::parse_from_str(t, "%H:%M").is_err())
+                .is_some_and(|t| minutes_of_day(t).is_none())
             || self
                 .reminder
-                .is_some_and(|ms| Local.timestamp_millis_opt(ms).single().is_none())
+                .is_some_and(|ms| Timestamp::from_millisecond(ms).is_err())
         {
             return Err(format!("Invalid task settings: {}", self.id));
         }
@@ -138,37 +143,52 @@ impl Todo {
     }
 }
 
-fn shifted(at: chrono::NaiveDateTime, delta: TimeDelta) -> Option<i64> {
-    let target = at.checked_add_signed(delta)?;
+fn minutes_of_day(text: &str) -> Option<i32> {
+    if text.len() != 5 {
+        return None;
+    }
+    let time = Time::strptime("%H:%M", text).ok()?;
+    Some(i32::from(time.hour()) * 60 + i32::from(time.minute()))
+}
+
+fn shifted(zone: &TimeZone, at: Timestamp, delta: SignedDuration) -> Option<i64> {
+    let target = zone.to_datetime(at).checked_add(delta).ok()?;
     (0..=1440).find_map(|minutes| {
-        let local = target.checked_add_signed(TimeDelta::minutes(minutes))?;
-        Local
-            .from_local_datetime(&local)
-            .earliest()
-            .map(|d| d.timestamp_millis())
+        let local = target
+            .checked_add(SignedDuration::from_mins(minutes))
+            .ok()?;
+        let instant = zone.to_ambiguous_timestamp(local);
+        // Skip missing minutes rather than shifting by the full gap. In a fold,
+        // the first occurrence is the one that fires the reminder.
+        if matches!(instant.offset(), AmbiguousOffset::Gap { .. }) {
+            return None;
+        }
+        Some(instant.earlier().ok()?.as_millisecond())
     })
 }
 
-fn next_date(anchor: NaiveDate, today: NaiveDate, repeat: &str) -> Option<NaiveDate> {
+fn next_date(anchor: Date, today: Date, repeat: &str) -> Option<Date> {
     // Skip missed occurrences without iterating over every day or drifting
     // after a short month when catching up from the 29th, 30th or 31st.
     let today = today.max(anchor);
     match repeat {
         "daily" | "weekly" => {
             let step = if repeat == "daily" { 1 } else { 7 };
-            let elapsed = (today - anchor).num_days() as u64;
-            anchor.checked_add_days(Days::new((elapsed / step + 1) * step))
+            let elapsed = (today - anchor).get_days();
+            let days = Span::new().try_days((elapsed / step + 1) * step).ok()?;
+            anchor.checked_add(days).ok()
         }
         "monthly" | "yearly" => {
             let step = if repeat == "monthly" { 1 } else { 12 };
-            let months =
-                (today.year() - anchor.year()) as u32 * 12 + today.month() - anchor.month();
+            let months = i32::from(today.year() - anchor.year()) * 12
+                + i32::from(today.month() - anchor.month());
             let offset = months / step * step;
-            let candidate = anchor.checked_add_months(Months::new(offset))?;
+            let candidate = anchor.checked_add(Span::new().months(offset)).ok()?;
             if candidate > today {
                 Some(candidate)
             } else {
-                anchor.checked_add_months(Months::new(offset + step))
+                let span = Span::new().try_months(offset + step).ok()?;
+                anchor.checked_add(span).ok()
             }
         }
         _ => None,
@@ -309,11 +329,7 @@ pub fn reschedule(
     }
     let mut task = decode(&path, &old)?;
     match (due, time) {
-        (Some(date), Some(t)) if t.len() == 5 => {
-            let parsed = NaiveTime::parse_from_str(t, "%H:%M").map_err(|_| Invalid)?;
-            let minutes = (parsed - NaiveTime::default()).num_minutes() as i32;
-            task.reschedule_at(date, minutes);
-        }
+        (Some(date), Some(t)) => task.reschedule_at(date, minutes_of_day(t).ok_or(Invalid)?),
         (date, None) => task.reschedule(date),
         _ => return Err(Invalid),
     }
@@ -384,43 +400,42 @@ pub fn save(root: &Path, before: &Data, after: &Data) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    fn local_ms(text: &str) -> i64 {
+        TimeZone::system()
+            .to_timestamp(text.parse().unwrap())
+            .unwrap()
+            .as_millisecond()
+    }
+
+    #[test]
+    fn reminders_skip_missing_minutes_and_choose_the_first_repeated_minute() {
+        let zone = TimeZone::posix("EST5EDT,M3.2.0,M11.1.0").unwrap();
+        let day = SignedDuration::from_hours(24);
+        for (before, expected) in [
+            ("2026-03-07T07:35:12.345Z", "2026-03-08T07:00:12.345Z"),
+            ("2026-10-31T05:35:12.345Z", "2026-11-01T05:35:12.345Z"),
+        ] {
+            assert_eq!(
+                shifted(&zone, before.parse().unwrap(), day),
+                Some(expected.parse::<Timestamp>().unwrap().as_millisecond())
+            );
+        }
+    }
+
     #[test]
     fn moving_a_completed_task_preserves_wall_time_and_reopens_it() {
         let mut task = Todo::new("Follow up".into());
         task.done = true;
         task.due = Some("2026-11-18".into());
         task.time = Some("10:00".into());
-        task.reminder = Some(
-            Local
-                .with_ymd_and_hms(2026, 11, 18, 9, 30, 0)
-                .single()
-                .unwrap()
-                .timestamp_millis(),
-        );
+        task.reminder = Some(local_ms("2026-11-18T09:30"));
         task.reschedule(Some("2026-11-20".into()));
         assert!(!task.done);
         assert_eq!(task.time.as_deref(), Some("10:00"));
-        assert_eq!(
-            task.reminder,
-            Some(
-                Local
-                    .with_ymd_and_hms(2026, 11, 20, 9, 30, 0)
-                    .single()
-                    .unwrap()
-                    .timestamp_millis()
-            )
-        );
+        assert_eq!(task.reminder, Some(local_ms("2026-11-20T09:30")));
         task.reschedule_at("2026-11-21".into(), 15);
         assert_eq!(task.time.as_deref(), Some("00:15"));
-        assert_eq!(
-            task.reminder,
-            Some(
-                Local
-                    .with_ymd_and_hms(2026, 11, 20, 23, 45, 0)
-                    .unwrap()
-                    .timestamp_millis()
-            )
-        );
+        assert_eq!(task.reminder, Some(local_ms("2026-11-20T23:45")));
         task.reschedule(None);
         assert!(task.reminder.is_none() && task.time.is_none() && task.due.is_none());
     }
@@ -502,30 +517,17 @@ mod tests {
         task.due = Some("2024-01-31".into());
         task.repeat = "monthly".into();
         task.subtasks.push(("Draft".into(), true));
-        task.reminder = Some(
-            Local
-                .with_ymd_and_hms(2024, 1, 30, 9, 15, 0)
-                .unwrap()
-                .timestamp_millis(),
-        );
+        task.reminder = Some(local_ms("2024-01-30T09:15"));
         task.toggle_on("2024-03-10".parse().unwrap());
         assert_eq!(task.due.as_deref(), Some("2024-03-31"));
-        assert_eq!(
-            task.reminder,
-            Some(
-                Local
-                    .with_ymd_and_hms(2024, 3, 30, 9, 15, 0)
-                    .unwrap()
-                    .timestamp_millis()
-            )
-        );
+        assert_eq!(task.reminder, Some(local_ms("2024-03-30T09:15")));
         assert!(!task.done && !task.subtasks[0].1);
         for (repeat, expected) in [
             ("daily", "2024-03-01"),
             ("weekly", "2024-03-07"),
             ("yearly", "2025-02-28"),
         ] {
-            let leap = NaiveDate::from_ymd_opt(2024, 2, 29).unwrap();
+            let leap = Date::new(2024, 2, 29).unwrap();
             assert_eq!(next_date(leap, leap, repeat).unwrap().to_string(), expected);
         }
     }
