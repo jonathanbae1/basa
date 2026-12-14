@@ -48,8 +48,8 @@ export type HostMessage =
   | PatchMessage
   | {type: 'pageHtmlChanged'; pageIds: string[]} | {type: 'filesChanged'; paths: string[]} | FlushMessage | {type: 'preferencesChanged'; values: Preferences}
   | {type: 'commandResult'; commandId: string; ok: boolean; failedIndex?: number; error?: string; revisions?: Record<PageId, Revision>}
-  | {type: 'getMetrics'} | {type: 'resetMetrics'} | {type: 'debugState'} | {type: 'debugEnable'}
-  | {type: 'debugHold'; commits: boolean} | {type: 'debugExecute'; commands: Command[]}
+  | {type: 'getMetrics'} | {type: 'debugState'} | {type: 'debugEnable'}
+  | {type: 'debugHold'; commits: boolean}
   | {type: 'formatBar'; enabled: boolean} | FormatMessage;
 // a button of the iPhone's bar above the keyboard (touch/formatBar.ts); the reply is {ok: boolean}
 export type FormatMessage = {type: 'format'} & (

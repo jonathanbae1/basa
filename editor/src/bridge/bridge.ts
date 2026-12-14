@@ -1,7 +1,7 @@
 // The web view's side of bridge v1 (spec/BRIDGE.md).
 //
 //   JS -> host: window.webkit.messageHandlers.basa.postMessage(msg), or the console when there is no
-//               host (a plain browser), so the bundle can be opened and tested without the Swift shell.
+//               host (a plain browser), so the bundle can be opened and tested without a native host.
 //   host -> JS: window.basa.receive(msg). It exists as soon as the bundle's script has run, so the host
 //               may call it from didFinish. `ready` follows the first loadPage, not the page load.
 import type { Editor } from '@tiptap/core';
@@ -125,7 +125,6 @@ export class EditorBridge {
     this.dispatch.register('mirror', (m) => applyMirror(m.pages as MirrorPage[]));
     this.dispatch.register('ack', (m) => this.ack(m as unknown as AckMessage));
     this.dispatch.register('getMetrics', () => { const report = this.meter.report(); this.transport.post({ type: 'metrics', keystroke: report.primary, keystrokeDetail: report }); });
-    this.dispatch.register('resetMetrics', () => this.meter.reset());
     this.dispatch.register('debugState', () => this.transport.post(debugState(this.editor, this.page)));
   }
 

@@ -1,4 +1,4 @@
-// Dev only, not part of dist/. Plays the Swift shell for the bundle: window.webkit.messageHandlers.basa
+// Dev only, not part of dist/. Plays the native host for the bundle: window.webkit.messageHandlers.basa
 // records every message in window.__sent, acknowledges writes, and after `load` sends the mirror and the
 // fixture page of bridge v1 (fixturePage(lines), ?lines=N, default 1200), as the shell does at didFinish.
 (() => {
