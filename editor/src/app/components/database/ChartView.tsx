@@ -5,7 +5,9 @@ import { openPage } from '../../../host/router';
 import { useWorkspace } from '../../../host/workspace';
 import { t } from '../../i18n';
 import { Popover } from '../Popover';
+import { NewRowButton } from './NewRowButton';
 import { chipColor } from './PropertyValue';
+import './chart.css';
 
 export const numberOf = (point: ChartPoint): number => typeof point.value === 'number' ? point.value : 0;
 export const hasData = (series: ChartSeries): boolean => series.points.length > 0;
@@ -63,47 +65,53 @@ export function ChartGraphic({ series, name, onPoint }: ChartGraphicProps) {
   const [min, max] = domainOf(points.map(numberOf));
   const share = (value: number) => (value - min) / (max - min);
   if (kind === 'bar') {
-    const height = points.length * 30 + 8;
-    const zero = 150 + share(0) * 360;
-    return <svg className="db-chart-svg" role="group" aria-label={label} width={590} height={height}>
-      <line className="db-chart-axis" x1={zero} x2={zero} y1={0} y2={height} />
-      {points.map((point, index) => {
-        const y = index * 30 + 7;
-        const end = 150 + share(numberOf(point)) * 360;
-        return mark(point, <>
-          <text className="db-chart-label" x={142} y={y + 13} textAnchor="end">{point.label}</text>
-          <rect className="db-chart-bar" x={Math.min(end, zero)} y={y} width={Math.abs(zero - end)} height={20} rx={3} />
-          <text className="db-chart-value" x={end + (end < zero ? -6 : 6)} y={y + 13} textAnchor={end < zero ? 'end' : undefined}>{point.text}</text>
-        </>);
+    const zero = share(0) * 100;
+    return <div className="db-chart-bars" role="group" aria-label={label}>
+      {points.map((point) => {
+        const end = share(numberOf(point)) * 100;
+        return <button type="button" key={point.key ?? ''} className={`db-chart-point color-${chipColor(point.color)}`} data-point-key={point.key ?? ''}
+          aria-label={t('database.chartPoint', { label: point.label, value: point.text })}
+          onClick={(e) => onPoint(point, e.currentTarget.getBoundingClientRect())}>
+          <span>{point.label}</span>
+          <svg viewBox="0 0 100 16" preserveAspectRatio="none" width="100%" height={16} aria-hidden="true">
+            <line className="db-chart-axis" x1={zero} x2={zero} y2={16} vectorEffect="non-scaling-stroke" />
+            <rect className="db-chart-bar" x={Math.min(end, zero)} width={Math.abs(zero - end)} height={16} />
+          </svg>
+          <span>{point.text}</span>
+        </button>;
       })}
-    </svg>;
+    </div>;
   }
-  const plotWidth = Math.max(360, points.length * 90);
-  const step = plotWidth / Math.max(1, points.length);
-  const zero = 228 - share(0) * 200;
-  const positions = points.map((point, i) => ({ x: 44 + step * (i + 0.5), y: 228 - share(numberOf(point)) * 200 }));
-  return <svg className="db-chart-svg" role="group" aria-label={label} width={plotWidth + 60} height={280}>
-    <line className="db-chart-axis" x1={44} x2={44 + plotWidth} y1={zero} y2={zero} />
-    {kind === 'line' && <polyline className="db-chart-line" fill="none" points={positions.map(({ x, y }) => `${x},${y}`).join(' ')} />}
-    {points.map((point, i) => {
-      const { x, y } = positions[i]!;
-      return mark(point, <>
-        {kind === 'line' ? <circle className="db-chart-dot" cx={x} cy={y} r={5} /> : <rect className="db-chart-bar" x={x - 20} y={Math.min(y, zero)} width={40} height={Math.abs(zero - y)} rx={3} />}
-        <text className="db-chart-value" x={x} y={y - (kind === 'line' ? 10 : 6)} textAnchor="middle">{point.text}</text>
-        <text className="db-chart-label" x={x} y={248} textAnchor="middle">{point.label}</text>
-      </>);
-    })}
-  </svg>;
+  const step = 80;
+  const plotWidth = step * points.length;
+  const zero = 212 - share(0) * 200;
+  const positions = points.map((point, i) => ({ x: step * (i + 0.5), y: 212 - share(numberOf(point)) * 200 }));
+  return <div className="db-chart-plot" style={{ minWidth: points.length * 48, maxWidth: Math.max(360, plotWidth) }}>
+    <svg className="db-chart-svg" role="group" aria-label={label} viewBox={`0 0 ${plotWidth} 224`} preserveAspectRatio="none" width="100%" height={224}>
+      <line className="db-chart-axis" x2={plotWidth} y1={zero} y2={zero} />
+      {kind === 'line' && <polyline className="db-chart-line" fill="none" points={positions.map(({ x, y }) => `${x},${y}`).join(' ')} />}
+      {points.map((point, i) => {
+        const { x, y } = positions[i]!;
+        return mark(point, kind === 'line' ? <circle className="db-chart-dot" cx={x} cy={y} r={5} /> :
+          <rect className="db-chart-bar" x={x - 20} y={Math.min(y, zero)} width={40} height={Math.abs(zero - y)} rx={3} />);
+      })}
+    </svg>
+    <div className="db-chart-labels">{points.map((point) => <button type="button" key={point.key ?? ''} tabIndex={-1}
+      onClick={(e) => onPoint(point, e.currentTarget.getBoundingClientRect())}>{point.text}<span>{point.label}</span></button>)}</div>
+  </div>;
 }
 
-export function ChartView({ dbId, database, view, rows, today }: { dbId: PageId; database: DatabaseDef; view: ViewDef; rows: PageMeta[]; today: string }) {
+export function ChartView({ dbId, database, view, rows, today, editable }: { dbId: PageId; database: DatabaseDef; view: ViewDef; rows: PageMeta[]; today: string; editable: boolean }) {
   const state = useWorkspace();
   const [selected, setSelected] = useState<{ point: ChartPoint; anchor: DOMRect } | null>(null);
   const series = useMemo(() => view.chart?.x && rows.length ? chartSeries({ state, databaseId: dbId }, database, view, rows, today) : null,
     [state, dbId, database, view, rows, today]);
   if (!view.chart?.x) return <p className="muted db-hint">{t('database.chartHint')}</p>;
   if (series && 'error' in series) return <p className="db-hint db-chart-error" role="alert">{series.error}</p>;
-  if (!series || !hasData(series)) return <p className="muted db-hint db-chart-empty">{t('database.chartEmpty')}</p>;
+  if (!series || !hasData(series)) return <div className="db-schedule-empty">
+    <span className="db-chart-empty">{t('database.chartEmpty')}</span>
+    {editable && <NewRowButton dbId={dbId} onCreated={openPage} />}
+  </div>;
   return <div className="db-chart">
     <ChartGraphic series={series} name={state.pages[dbId]?.title ?? ''} onPoint={(point, anchor) => setSelected({ point, anchor })} />
     {selected && <Popover anchor={selected.anchor} onClose={() => setSelected(null)} label={t('database.chartRowsOf', { label: selected.point.label })} className="db-panel db-chart-rows">

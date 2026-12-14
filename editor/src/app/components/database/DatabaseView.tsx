@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Columns3, Plus, Trash2, X } from 'lucide-rea
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { calcValues, isNested, newView, rowsOf, shownProps, subItemTree, visibleRows } from '../../../core/database';
 import { dateKey, parseDateKey } from '../../../core/daily';
-import type { DatabaseDef, PageId, PageMeta, PropDef, ViewDef, ViewType } from '../../../core/model';
+import type { DatabaseDef, PageId, PageMeta, ViewDef, ViewType } from '../../../core/model';
 import { unclaimedKeys } from '../../../core/properties';
 import { newId } from '../../../host/files';
 import { openPage } from '../../../host/router';
@@ -14,13 +14,11 @@ import { Menu } from '../Menu';
 import { Popover } from '../Popover';
 import { addColumnsFromPages, ComputedContext, createRow, databaseOf, setDescription, setValue, updateDatabase, updateView, useComputed } from './actions';
 import { BoardView } from './BoardView';
-import { Card, CardProp, DRAG } from './Cards';
-import { ChartView } from './ChartView';
+import { Card, DRAG } from './Cards';
+import { ChartView, TimelineView } from './deferredViews';
 import { NewRowButton } from './NewRowButton';
 import { DraftInput } from './PropertyValue';
-import { RowPageIcon } from './RowPageIcon';
 import { TableView, type ViewProps } from './TableView';
-import { TimelineView } from './TimelineView';
 import { Toolbar } from './Toolbar';
 import { VIEW_ICONS, ViewTabs } from './ViewTabs';
 
@@ -40,6 +38,7 @@ function Calendar({ dbId, database, view, rows, editable, today }: ViewProps & {
   const present = parseDateKey(today)!;
   const [month, setMonth] = useState(() => new Date(present.getFullYear(), present.getMonth(), 1));
   const [over, setOver] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{ key: string; date: string; anchor: HTMLElement } | null>(null);
   const prop = database.properties.find((p) => p.id === view.dateProp);
   if (!prop) return <p className="muted db-hint">{t('database.calendarHint')}</p>;
   const events = new Map<string, PageMeta[]>();
@@ -52,16 +51,34 @@ function Calendar({ dbId, database, view, rows, editable, today }: ViewProps & {
   }
   const locale = dateLocale();
   const { year, index, title, weekdays, days } = monthGrid(month, locale);
+  const add = (key: string) => {
+    const id = createRow(dbId, { [prop.id]: key });
+    if (id !== null) openPage(id);
+  };
+  const eventButton = (row: PageMeta) => <button key={row.id} type="button" className="db-event" title={row.title} draggable={editable || undefined}
+    data-database-row-id={row.id} onClick={() => openPage(row.id)}
+    onDragStart={editable ? (e) => { e.dataTransfer.setData(DRAG, row.id); e.dataTransfer.effectAllowed = 'move'; } : undefined}
+    onDragEnd={() => setOver(null)}>{row.title || t('page.untitled')}</button>;
+  const firstDay = year === present.getFullYear() && index === present.getMonth() ? present : month;
+  const preview = 2;
   return <div className="db-calendar">
     <header className="db-calendar-head"><h3>{title}</h3>
       <button className="icon-button small" type="button" aria-label={t('database.previousMonth')} onClick={() => setMonth(new Date(year, index - 1, 1))}><ChevronLeft size={14} /></button>
       <button className="button small" type="button" onClick={() => setMonth(new Date(present.getFullYear(), present.getMonth(), 1))}>{t('sidebar.today')}</button>
       <button className="icon-button small" type="button" aria-label={t('database.nextMonth')} onClick={() => setMonth(new Date(year, index + 1, 1))}><ChevronRight size={14} /></button>
     </header>
+    {!days.some((day) => day.getMonth() === index && events.has(dateKey(day))) && <div className="db-schedule-empty">
+      {t('database.monthEmpty')}
+      {editable && <button className="link-button" type="button" onClick={() => add(dateKey(firstDay))}>
+        {t('database.newRowOn', { date: firstDay.toLocaleDateString(locale) })}
+      </button>}
+    </div>}
     <div className="db-calendar-grid" role="grid">
       {weekdays.map((name, i) => <div key={i} className="db-weekday" role="columnheader">{name}</div>)}
       {days.map((day) => {
         const key = dateKey(day);
+        const items = events.get(key);
+        const date = day.toLocaleDateString(locale);
         return <div key={key} className={`db-day${day.getMonth() !== index ? ' is-outside' : ''}${key === today ? ' is-today' : ''}${key === over ? ' is-over' : ''}`} role="gridcell"
           onDragOver={editable ? (e) => { if (Array.from(e.dataTransfer.types).includes(DRAG)) { e.preventDefault(); setOver(key); } } : undefined}
           onDragLeave={editable ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); } : undefined}
@@ -70,15 +87,23 @@ function Calendar({ dbId, database, view, rows, editable, today }: ViewProps & {
             if (!id) return;
             e.preventDefault(); setOver(null); setValue(id, prop.id, key);
           } : undefined}>
-          <span className="db-day-number">{day.getDate()}</span>
-          {events.get(key)?.map((row) => <button key={row.id} type="button" className="db-event" draggable={editable || undefined} data-database-row-id={row.id} onClick={() => openPage(row.id)}
-            onDragStart={editable ? (e) => { e.dataTransfer.setData(DRAG, row.id); e.dataTransfer.effectAllowed = 'move'; } : undefined} onDragEnd={() => setOver(null)}>{row.title || t('page.untitled')}</button>)}
-          {editable && <button className="db-day-add" type="button" aria-label={t('database.newRowOn', { date: day.toLocaleDateString(locale) })} onClick={() => {
-            const id = createRow(dbId, { [prop.id]: key }); if (id !== null) openPage(id);
-          }}><Plus size={14} /></button>}
+          <span className="db-day-number" aria-current={key === today ? 'date' : undefined}>{day.getDate()}</span>
+          {items?.slice(0, preview).map(eventButton)}
+          {items && <button type="button" className={`db-day-count${items.length <= preview ? ' is-compact' : ''}`}
+            aria-label={`${date}, ${tp('database.rows', items.length)}`} aria-haspopup="dialog" aria-expanded={detail?.key === key}
+            onClick={(e) => setDetail({ key, date, anchor: e.currentTarget })}>
+            {items.length > preview && <span>{t('database.dayMore', { count: items.length - preview })}</span>}
+            <strong>{items.length}</strong>
+          </button>}
+          {editable && <button className="db-day-add" type="button" aria-label={t('database.newRowOn', { date })} onClick={() => add(key)}><Plus size={14} /></button>}
         </div>;
       })}
     </div>
+    {detail && <Popover className="db-panel db-day-detail" label={detail.date} anchor={detail.anchor} onClose={() => setDetail(null)}>
+      <p className="db-panel-heading">{detail.date}</p>
+      {events.get(detail.key)?.map(eventButton)}
+      {editable && <button type="button" className="link-button" onClick={() => add(detail.key)}>{t('database.newRowOn', { date: detail.date })}</button>}
+    </Popover>}
   </div>;
 }
 
@@ -123,14 +148,25 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
   const close = () => setPanel(null);
   const viewProps = { dbId, database, view: active, rows, props, editable: editable && hasViews };
   const settings = panel?.kind === 'settings' ? database.views.find((v) => v.id === panel.snapshot.id) : undefined;
+  const hint = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const label = hint.current;
+    const region = label?.parentElement?.querySelector<HTMLElement>('.db-table-wrap, .db-board');
+    if (!label) return;
+    if (!region || typeof ResizeObserver === 'undefined') { label.hidden = true; return; }
+    const observer = new ResizeObserver(() => { label.hidden = region.scrollWidth <= region.clientWidth + 1; });
+    observer.observe(region);
+    for (const child of region.querySelectorAll(':scope > .db-column, :scope > .db-table')) observer.observe(child);
+    return () => observer.disconnect();
+  }, [active, rows]);
   const viewRows = <ComputedContext.Provider value={computed}>
     {active.type === 'table' ? <TableView {...viewProps} key={active.id} onFilter={() => setRequested((n) => n + 1)} calcs={calcs} nodes={nodes} />
       : active.type === 'board' ? <BoardView {...viewProps} key={active.id} />
       : active.type === 'calendar' ? <Calendar {...viewProps} key={active.id} today={today} />
       : active.type === 'chart' ? <ChartView {...viewProps} key={active.id} today={today} />
       : active.type === 'timeline' ? <TimelineView {...viewProps} key={active.id} />
-      : active.type === 'gallery' ? <div className="db-gallery">{rows.map((row) => <Card key={row.id} row={row} props={props} database={database} cover />)}</div>
-      : <ul className="link-list db-list">{rows.map((row) => <ListRow key={row.id} row={row} props={props} database={database} view={active} />)}</ul>}
+      : active.type === 'gallery' ? <div className="db-gallery">{rows.map((row) => <Card key={row.id} row={row} props={props} database={database} named />)}</div>
+      : <ul className="link-list db-list">{rows.map((row) => <Card key={row.id} row={row} props={props} database={database} list={active} named />)}</ul>}
   </ComputedContext.Provider>;
   return <section className="database" aria-label={t('sidebar.database')}>
     {embedded && <DatabaseDescription dbId={dbId} editable={editable} text={database.description ?? ''} />}
@@ -144,6 +180,13 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
       <span>{tp('database.suggestColumns', keys.length, { names: keys.length <= 4 ? keys.join(', ') : t('database.andMore', { names: keys.slice(0, 4).join(', '), count: keys.length - 4 }) })}</span>
       <button className="button small" type="button" onClick={() => addColumnsFromPages(dbId, keys)}>{t('database.addAsColumns')}</button>
       <button className="icon-button tiny" type="button" aria-label={t('common.dismiss')} onClick={() => { setDismissed(signature); localStorage.setItem(dismissedKey, signature); }}><X size={14} /></button>
+    </div>}
+    {!rows.length && ['list', 'gallery', 'table', 'board'].includes(active.type) && <div className="db-empty" role="status">
+      {allRows.length ? t('database.noPagesMatch') : t('database.noRowsYet')}
+      {!!allRows.length && viewProps.editable && <button className="link-button" type="button" onClick={() => setRequested((n) => n + 1)}>{t('database.filters')}</button>}
+    </div>}
+    {(active.type === 'table' || active.type === 'board') && <div className="db-scroll-hint" ref={hint} hidden>
+      <ChevronLeft size={13} />{t('database.scrollAcross')}<ChevronRight size={13} />
     </div>}
     {viewRows}
     {editable && active.type !== 'table' && active.type !== 'chart' && <NewRowButton dbId={dbId} onCreated={openPage} />}
@@ -177,9 +220,3 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
   </section>;
 }
 
-function ListRow({ row, props, database, view }: { row: PageMeta; props: PropDef[]; database: DatabaseDef; view: ViewDef }) {
-  return <li data-database-row-id={row.id}><button className="link-row" type="button" onClick={() => openPage(row.id)}>
-    <RowPageIcon row={row} view={view} /><span className="link-row-title">{row.title || t('page.untitled')}</span>
-    <span className="db-card-props">{props.map((prop) => <CardProp key={prop.id} prop={prop} row={row} database={database} />)}</span>
-  </button></li>;
-}

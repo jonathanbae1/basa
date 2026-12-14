@@ -401,6 +401,8 @@ nav.toc .toc-empty { margin: 0; color: var(--text-3); }
 .image-resize.is-left { left: var(--sp-8); }
 .image-resize.is-right { right: var(--sp-8); }
 .image-frame:hover > .image-resize, .ProseMirror-selectednode .image-resize { opacity: 1; }
+.image-block.is-missing > .image-frame, .image-frame:not(:has(> img[src])) { display: none; }
+.image-remote > button { flex: none; margin-inline-start: auto; }
 .image-block.is-missing {
   margin: 0.9em 0;
   padding: 14px var(--sp-16);
@@ -412,6 +414,9 @@ nav.toc .toc-empty { margin: 0; color: var(--text-3); }
 }
 .image-remote {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
   align-items: center;
   gap: var(--sp-10);
   padding: var(--sp-10) var(--sp-12);

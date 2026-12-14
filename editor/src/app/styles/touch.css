@@ -9,10 +9,11 @@
 @media (max-width: 640px) {
   .page { padding: 8px var(--sp-20) 30vh 44px; }
   .page:is(.width-full, .page-database) { margin: 0; }
-  .page-title { --fs-title: clamp(28px, 8vw, 32px); margin: var(--sp-12) 0 18px; }
+  .page-title { --fs-title: clamp(28px, 7.5vw, 32px); margin: var(--sp-12) 0 var(--sp-16); }
   .code-block.is-mermaid:not(.hide-code) .code-split { grid-template-columns: minmax(0, 1fr); }
-  .row-prop { grid-template-columns: 110px minmax(0, 1fr); }
-  .row-prop.is-extra { grid-template-columns: 110px minmax(0, 1fr) auto; }
+  .row-prop { grid-template-columns: min(40%, 150px) minmax(0, 1fr); }
+  .row-prop.is-extra { grid-template-columns: min(40%, 150px) minmax(0, 1fr) auto; }
+  .row-prop-name { padding-inline: var(--sp-4); line-height: 1.45; }
   div.toc { display: none; }
   .block-handle { left: -44px; grid-template-columns: 44px; grid-template-rows: 44px; margin-top: -11px; touch-action: none; }
   .block-handle.is-list-item { left: -56px; }

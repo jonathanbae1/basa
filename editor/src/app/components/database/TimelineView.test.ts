@@ -5,6 +5,9 @@ import { DatabaseView } from './DatabaseView';
 import { DAY_WIDTH } from '../../../core/database';
 import { act, byLabel, byText, change, click, cleanup, createElement, lastDatabase, livePage, mountDatabase, render } from './testkit';
 import type { RowInput } from './testkit';
+import { preloadOverlays } from '../lazyOverlay';
+
+await preloadOverlays();
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -50,6 +53,14 @@ describe('a timeline view', () => {
     expect(parseFloat(first.style.width)).toBe(5 * DAY_WIDTH.day);
     expect(bar('r2')!.dataset.end).toBe('2026-11-12');
     expect(document.querySelectorAll('.db-tl-bar')).toHaveLength(2);
+  });
+
+  it('shows both dates in the fixed corner when a range receives focus', async () => {
+    await open(timeline());
+    await act(async () => bar('r2')!.focus());
+    const corner = document.querySelector('.db-tl-corner')!;
+    expect(corner.textContent).toContain('2026-11-12');
+    expect(corner.textContent).toContain('2026-11-13');
   });
 
   it('reads a range in the start property when the view has no end property', async () => {

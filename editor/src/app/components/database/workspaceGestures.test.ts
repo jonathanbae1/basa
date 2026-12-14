@@ -158,6 +158,16 @@ describe('database gestures over the workspace reducer', () => {
     expect(model.page('r3').properties.status ?? null).toBe(null);
   });
 
+  it('opens all rows of a crowded day without exposing create in reading mode', async () => {
+    const items = Array.from({ length: 6 }, (_, i) => ({ id: `r${i}`, title: `Row ${i}`, properties: { when: '2026-11-10' } }));
+    mount({ views: [{ ...table, type: 'calendar', dateProp: 'when' }] }, items);
+    const root = await show(false);
+    expect(root.querySelectorAll('.db-day .db-event')).toHaveLength(2);
+    await click(byLabel('11/10/2026, 6 rows'));
+    expect([...document.querySelectorAll('.db-day-detail .db-event')].map((node) => node.textContent)).toEqual(items.map((item) => item.title));
+    expect(document.querySelector('.db-day-detail .link-button')).toBeNull();
+  });
+
   it('keeps range rows out of days and writes a drop on the exact day', async () => {
     const model = mount({ views: [{ ...table, type: 'calendar', dateProp: 'when' }] });
     const root = await show();

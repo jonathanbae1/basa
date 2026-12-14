@@ -10,4 +10,4 @@ The font file carries no licence of its own; these are RIDI's published terms
 (RIDI Batang is free for every user, personal and business, and may be modified and redistributed. Selling the
 font by itself is forbidden, and the copyright notice must be kept.)
 
-Basa bundles it converted to WOFF2, without other changes.
+Basa bundles the same face as WOFF2 for the editor and OpenType for the desktop.

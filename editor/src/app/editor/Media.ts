@@ -220,6 +220,8 @@ export const Image = Node.create({
       frame.append(img);
       const message = document.createElement('div');
       message.className = 'image-remote';
+      message.setAttribute('role', 'status');
+      const remote = !fileId && path === null && https.test(src) && URL.canParse(src);
       let stopResize: (() => void) | undefined;
       let dead = false;
       let objectUrl: string | undefined;
@@ -235,6 +237,7 @@ export const Image = Node.create({
         dom.classList.remove('is-loading');
         dom.classList.add('is-missing');
         message.textContent = label;
+        if (remote || fileId || path !== null) message.append(button('button small', t('editor.retryImage'), retry));
         dom.append(message);
       }
       function load(url: string) {
@@ -244,30 +247,35 @@ export const Image = Node.create({
         img.src = url;
       }
       img.addEventListener('load', () => dom.classList.remove('is-loading'));
-      img.addEventListener('error', () => missing(fileId ? t('editor.imageMissing') : t('editor.imageNotFound', { src })));
+      const failed = () => {
+        if (!dead) missing(remote ? t('editor.couldNotLoadImage') : fileId ? t('editor.imageMissing') : t('editor.imageNotFound', { src }));
+      };
+      function retry() {
+        if (fileId) {
+          const url = fileUrlNow(fileId);
+          if (url === null) failed();
+          else load(url);
+        } else if (!remote) load(vaultFileUrl(path ?? ''));
+        else if (!window.webkit?.messageHandlers?.basa) load(src);
+        else {
+          message.textContent = t('editor.loadingImage');
+          dom.classList.add('is-loading');
+          void fetchImage(src).then(file => {
+            if (dead) return;
+            if (!file) return failed();
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            objectUrl = URL.createObjectURL(new Blob([file.data], { type: file.type }));
+            load(objectUrl);
+          }, failed);
+        }
+      }
+      img.addEventListener('error', failed);
       paint();
-      if (fileId) {
-        const url = fileUrlNow(fileId);
-        if (url === null) missing(t('editor.imageMissing'));
-        else load(url);
-      } else if (path !== null || src === '') load(vaultFileUrl(path ?? ''));
-      else if (https.test(src)) {
-        let host = 'the web';
-        try { host = new URL(src).host || host; } catch { /* The placeholder still represents malformed HTTPS sources. */ }
-        message.append(t('editor.imageFrom', { host }), button('button small', t('editor.loadImage'), () => {
-          if (window.webkit?.messageHandlers?.basa) {
-            message.remove();
-            dom.classList.add('is-loading');
-            void fetchImage(src).then((file) => {
-              if (dead) return;
-              if (!file) { missing(t('editor.imageNotFound', { src })); return; }
-              objectUrl = URL.createObjectURL(new Blob([file.data], { type: file.type }));
-              load(objectUrl);
-            });
-          } else load(src);
-        }));
+      if (remote) {
+        message.append(t('editor.imageFrom', { host: new URL(src).host }), button('button small', t('editor.loadImage'), retry));
         dom.append(message);
-      } else missing(t('editor.imageNotFound', { src }));
+      } else if (fileId || path !== null || src === '') retry();
+      else failed();
 
       function beginResize(event: PointerEvent, direction: number) {
         if (!editor.isEditable || editor.isDestroyed || event.button !== 0) return;

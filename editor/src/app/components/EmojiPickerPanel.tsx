@@ -36,6 +36,8 @@ export default function EmojiPickerPanel({
 }) {
   const [remembered] = useState(readRecent);
   const [entries, setEntries] = useState<EmojiEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const leave = useOverlayClose(onClose);
@@ -43,14 +45,16 @@ export default function EmojiPickerPanel({
   const highlighted = useRef<EmojiEntry | undefined>(undefined);
 
   useEffect(() => {
+    if (failed) return;
     let mounted = true;
-    void loadEmoji().then((loaded) => {
-      if (mounted) setEntries(loaded);
-    });
+    void loadEmoji().then(
+      (loaded) => { if (mounted) setEntries(loaded); },
+      () => { if (mounted) setFailed(true); },
+    );
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [failed]);
 
   const searching = query !== '';
   const shown = useMemo(() => (entries && listFor(entries, query, category)), [entries, query, category]);
@@ -95,12 +99,13 @@ export default function EmojiPickerPanel({
           <BaseCombobox.Popup className="popover panel-popover emoji-picker" aria-label={t('emoji.chooseIcon')} initialFocus finalFocus={false}>
             <div className="emoji-top">
               <BaseCombobox.Input
+                ref={search}
                 className="text-input"
                 aria-label={t('emoji.search')}
                 placeholder={t('emoji.search')}
                 onKeyDown={(event) => {
                   const first = shown?.[0];
-                  if (event.key !== 'Enter' || highlighted.current !== undefined) return;
+                  if (event.nativeEvent.isComposing || event.key !== 'Enter' || highlighted.current !== undefined) return;
                   // with nothing highlighted Enter is the picker's, and not Base UI's, which would close the panel
                   event.preventBaseUIHandler();
                   if (first) choose(first.unicode);
@@ -115,14 +120,14 @@ export default function EmojiPickerPanel({
                     leave();
                   }}
                 >
-                  Remove
+                  {t('emoji.remove')}
                 </button>
               )}
             </div>
             {!searching && (
               <div className="emoji-groups" role="tablist" aria-label={t('emoji.categories')}>
                 <button type="button" role="tab" aria-selected={category === null} className={category === null ? 'is-active' : ''} onClick={() => setCategory(null)}>
-                  All
+                  {t('emoji.all')}
                 </button>
                 {CATEGORIES.map((tab) => (
                   <button
@@ -151,9 +156,18 @@ export default function EmojiPickerPanel({
                 </div>
               </>
             )}
-            {shown === null ? (
-              <div className="emoji-all" aria-label={t('emoji.emoji')}>
-                <p className="muted">{t('emoji.loading')}</p>
+            {shown === null || shown.length === 0 ? (
+              <div className="emoji-all" role="status" aria-label={t('emoji.emoji')}>
+                <p className="muted">{failed ? t('emoji.failed') : shown === null ? t('emoji.loading') : t('editor.noResults')}</p>
+                {(failed || searching && shown !== null) && (
+                  <button type="button" className="link-button" onClick={() => {
+                    if (failed) setFailed(false);
+                    else setQuery('');
+                    search.current?.focus();
+                  }}>
+                    {failed ? t('emoji.retry') : t('emoji.clear')}
+                  </button>
+                )}
               </div>
             ) : (
               <BaseCombobox.List className="emoji-all" aria-label={t('emoji.emoji')}>

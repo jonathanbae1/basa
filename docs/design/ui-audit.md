@@ -52,6 +52,57 @@ P1 prevents a task or risks a mistaken action. P2 adds avoidable work or obscure
 | P2 | List and gallery | The list exceeds its container by 8 px. Long titles collapse among unlabelled metadata; absent covers leave blank rectangles. Give names a dedicated row, and omit missing previews. |
 | P1 | Database calendar, chart and timeline | Six same-day items expand a week. A 590 px chart in 315 px hides counts; a 772 px timeline in 313 px loses its bars behind the title rail. Fit labels and counts, collapse overflow, and expose full dates on focus. Empty views need a visible create action. |
 
+## Results and evidence
+
+The [type specimen](typography.md), [task groups](tasks/after.webp), [calendar navigation](calendar/navigation.webp),
+[sync choices](sync/choices.webp) and [display blocks](rich-blocks/after-narrow.webp) show the main changes.
+The desktop keeps page checkboxes separate from personal tasks. Calendar uses local wall time, leaves daily note
+identities alone and preserves the length of date ranges on moves. Sync distinguishes a stopped client from a
+local listener; enabling the host explicitly discloses Git and missing page IDs. The editor loads charts and
+timelines on demand rather than charging every plain-text page for those layouts.
+
+The sheets below pair light and dark before and after the final pass. Each desktop group includes 920 × 620 and
+1440 × 900 captures, each browser group 390 × 844 and 1400 × 900. Inactive native web-view cutouts are black;
+the separately captured web view shows the content. The Agents comparison uses the earlier baseline because
+an accessibility request immediately following a modal dismissal initially captured the preceding Sync frame.
+Local paths are masked. The [font preview](sweep/type-preview.webp) shows all three choices in Settings.
+
+| Surface | Before | After |
+|---|---|---|
+| Home, welcome, commands, search and Inbox | [small](sweep/before/desktop-small-1.webp) · [large](sweep/before/desktop-large-1.webp) | [small](sweep/after/desktop-small-1.webp) · [large](sweep/after/desktop-large-1.webp) |
+| History, files, templates, graph, tags and trash | [small](sweep/before/desktop-small-2.webp) · [large](sweep/before/desktop-large-2.webp) | [small](sweep/after/desktop-small-2.webp) · [large](sweep/after/desktop-large-2.webp) |
+| General, editor, appearance, calendar, files and templates | [small](sweep/before/desktop-small-3.webp) · [large](sweep/before/desktop-large-3.webp) | [small](sweep/after/desktop-small-3.webp) · [large](sweep/after/desktop-large-3.webp) |
+| Agents, hotkeys, About, Sync and both task lists | [small](sweep/before/desktop-small-4.webp) · [large](sweep/before/desktop-large-4.webp) | [small](sweep/after/desktop-small-4.webp) · [large](sweep/after/desktop-large-4.webp) |
+| Month, week, day, page and run review | [small](sweep/before/desktop-small-5.webp) · [large](sweep/before/desktop-large-5.webp) | [small](sweep/after/desktop-small-5.webp) · [large](sweep/after/desktop-large-5.webp) |
+| Date navigation, HTML, task form, tag and mini-month | [small](sweep/before/desktop-small-6.webp) · [large](sweep/before/desktop-large-6.webp) | [small](sweep/after/desktop-small-6.webp) · [large](sweep/after/desktop-large-6.webp) |
+| Header, properties, long text, input, blank and focus | [390](sweep/before/editor-390-1.webp) · [1400](sweep/before/editor-1400-1.webp) | [390](sweep/after/editor-390-1.webp) · [1400](sweep/after/editor-1400-1.webp) |
+| Emoji, Find, slash, block menu, property picker and remote images | [390](sweep/before/editor-390-2.webp) · [1400](sweep/before/editor-1400-2.webp) | [390](sweep/after/editor-390-2.webp) · [1400](sweep/after/editor-1400-2.webp) |
+| Table, board, list, gallery, calendar and timeline | [390](sweep/before/editor-390-3.webp) · [1400](sweep/before/editor-1400-3.webp) | [390](sweep/after/editor-390-3.webp) · [1400](sweep/after/editor-1400-3.webp) |
+| Chart and empty layouts | [390](sweep/before/editor-390-4.webp) · [1400](sweep/before/editor-1400-4.webp) | [390](sweep/after/editor-390-4.webp) · [1400](sweep/after/editor-1400-4.webp) |
+| Callouts, columns, details, code and rule | [390](sweep/before/editor-390-5.webp) · [1400](sweep/before/editor-1400-5.webp) | [390](sweep/after/editor-390-5.webp) · [1400](sweep/after/editor-1400-5.webp) |
+| Footnote, image, links, video, tasks and import | [390](sweep/before/editor-390-6.webp) · [1400](sweep/before/editor-1400-6.webp) | [390](sweep/after/editor-390-6.webp) · [1400](sweep/after/editor-1400-6.webp) |
+| Quote, table, links, date menu, empty gallery and list | [390](sweep/before/editor-390-7.webp) · [1400](sweep/before/editor-1400-7.webp) | [390](sweep/after/editor-390-7.webp) · [1400](sweep/after/editor-1400-7.webp) |
+
+### Verified scope and remaining checks
+
+- [WebKit marked text](sweep/composition.webp) shows the actual Mac editor while AppKit is composing Hangul.
+  A selected syllable pair was replaced and committed once, with the same surrounding document. The formatting
+  toolbar no longer covers the title while composing. The native palette also kept its marked text through Tab
+  and Enter. Chromium's synthetic input still paints a yellow composition background in dark mode; it is not
+  the underline observed in the Mac app. Check native input and font fallback on Windows and Linux separately.
+- A reduced-motion pass checked the sidebar transition and the embedded editor's computed transition duration.
+  The screen sheets capture settled states, not a proof of animation timing or of every error branch.
+- Empty collections have separate fixtures. The transfer and review probes exercise conflict recovery, undo,
+  blocked calendar access, and a stale file. A live Apple account, an external HTTPS proxy and physical phone
+  pairing were not used. The iPhone client still needs a build target before Dynamic Type, raw-block display,
+  or QR import can be checked. The QR payload is local JSON containing `url` and `token`.
+- The release decision is whether timed child pages need first-class time metadata. Today a timed page is a
+  normal child of a daily note with the time in its title. Database date ranges remain civil days; daily-note
+  identity never moves. An agent run is matched by exact writer and time window, not a stored run identifier.
+- Total editor output is 13,426,147 bytes, including 2,523,249 bytes of WebAssembly. First-paint JavaScript and
+  CSS total 1,341,526 bytes, 934 bytes above the initial baseline. Chart and timeline styles travel with those
+  layouts. No size limit was relaxed for the final pass.
+
 ## Checks for each change
 
 Use the same fixture, dimensions and appearance for comparisons. Check initial, populated, filtered-empty and failed reads separately; static controls do not need artificial loading spinners. Check Tab and Shift+Tab, Escape and focus return, pointer hover, keyboard-only activation, reduced motion, a long unbroken title, and Korean composition without double submission. For data changes verify the reopened file and competing edits as well as the visible result.
