@@ -64,15 +64,15 @@ pub(super) fn definition_sources(doc: &DocNode) -> impl Iterator<Item = &str> {
 }
 
 pub(crate) fn serialize_blocks(blocks: &[DocNode], namer: &dyn Namer) -> String {
-    render_blocks(blocks, namer, '.')
+    render_blocks(blocks, namer, None)
 }
 
 pub(super) fn render_blocks(
     blocks: &[DocNode],
     namer: &dyn Namer,
-    ordered_delimiter: char,
+    list_markers: Option<&[u8]>,
 ) -> String {
-    let body = Writer(namer, ordered_delimiter).blocks(blocks, true);
+    let body = Writer(namer, list_markers).blocks(blocks, true);
     let trimmed = body.trim_matches(js_space);
     if trimmed.len() == body.len() {
         body
@@ -197,7 +197,9 @@ fn quote(body: &str) -> String {
     out
 }
 
-struct Writer<'a>(&'a dyn Namer, char);
+// Canonical export normalizes list markers. Editing a source file instead
+// needs the boundaries planned against its retained neighbours.
+struct Writer<'a>(&'a dyn Namer, Option<&'a [u8]>);
 
 impl Writer<'_> {
     fn blocks(&self, nodes: &[DocNode], top: bool) -> String {
@@ -208,8 +210,12 @@ impl Writer<'_> {
         let mut out = String::new();
         let mut has_slot = false;
         let mut previous = None;
-        for node in &nodes[..stop] {
-            let other = alternate(previous, node);
+        for (index, node) in nodes[..stop].iter().enumerate() {
+            let other = match self.1 {
+                None => false,
+                Some(markers) if top => matches!(markers[index], b'*' | b')'),
+                Some(_) => alternate(previous, node),
+            };
             let block = if blank(node) {
                 "<br>".to_owned()
             } else {
@@ -235,7 +241,7 @@ impl Writer<'_> {
             "paragraph" => inline::protect_start(self.inline(children, false)),
             "heading" => {
                 let level = number(node, "level").unwrap_or(1.0).clamp(1.0, 6.0) as usize;
-                let inside = self.inline(children, false);
+                let inside = self.inline(children, true);
                 let mut header = format!("{} {inside}", "#".repeat(level));
                 if !inside.is_empty()
                     && let Some(id) = block_id(node)
@@ -268,7 +274,7 @@ impl Writer<'_> {
                 body.push_str(&self.blocks(children, false));
                 quote(&body)
             }
-            kind if list(kind) => self.list(node, top, other),
+            kind if list(kind) => self.list(node, other),
             "codeBlock" => {
                 let code: String = children.iter().filter_map(|n| n.text.as_deref()).collect();
                 fence(
@@ -312,19 +318,14 @@ impl Writer<'_> {
         out
     }
 
-    fn list(&self, list_node: &DocNode, top: bool, other: bool) -> String {
+    fn list(&self, list_node: &DocNode, other: bool) -> String {
         let mut out = String::new();
         // A checklist has no other marker: `+` is what makes it one (TASK-7).
         let bullet = if other { '*' } else { '-' };
         for (index, item) in list_node.children().iter().enumerate() {
             let (marker, indent) = match list_node.kind.as_str() {
                 "orderedList" => {
-                    let delim = if top { self.1 } else { '.' };
-                    let delim = match (other, delim) {
-                        (false, delim) => delim,
-                        (true, ')') => '.',
-                        (true, _) => ')',
-                    };
+                    let delim = if other { ')' } else { '.' };
                     let marker = format!(
                         "{}{delim} ",
                         js_number(ordered_start(list_node) + index as f64)
@@ -371,7 +372,7 @@ impl Writer<'_> {
                 if i > 0 {
                     body.push_str(if list(&child.kind) { "\n" } else { "\n\n" });
                 }
-                let other = alternate(previous, child);
+                let other = self.1.is_some() && alternate(previous, child);
                 if i == 0 && list_node.kind == "bulletList" && blank(child) {
                     body.push_str("<br>");
                 } else {

@@ -371,6 +371,97 @@ fn layout_page_edit_of_the_unrelated_paragraph_leaves_the_constructs() {
     );
 }
 
+#[test]
+fn inline_breaks_cannot_start_markdown_blocks() {
+    let bytes = b"Original\n";
+    let page = parse(bytes);
+    for next in [
+        "1. First",
+        "1) First",
+        "10. Tenth",
+        "- item",
+        "+ item",
+        "* item",
+        "> quote",
+        "# Title",
+        "---",
+        "===",
+        "```rust",
+        "~~~",
+        "    indented",
+        "[ref]: /url",
+        "한글",
+    ] {
+        for count in 1..=2 {
+            let mut children = vec![DocNode::text("Intro")];
+            children.extend((0..count).map(|_| DocNode::new("hardBreak")));
+            children.push(DocNode::text(next));
+            let mut edited = page.doc.clone().unwrap();
+            edited.content.as_mut().unwrap()[0].content = Some(children);
+            let out = write(bytes, &page, &edited).unwrap();
+            assert_eq!(
+                parse(&out).doc.unwrap(),
+                edited,
+                "{next:?} after {count} break(s)"
+            );
+        }
+    }
+}
+
+#[test]
+fn pasted_link_lines_stay_inline_on_save_reopen_and_edit() {
+    let bytes = b"---\nid: abc\n---\n";
+    let page = parse(bytes);
+    let mut content = vec![json!({"type":"text", "text":"Resources"})];
+    for number in 1..=10 {
+        let url = format!("http://example.com/{number}");
+        content.extend([
+            json!({"type":"hardBreak"}),
+            json!({"type":"hardBreak"}),
+            json!({"type":"text","text":format!("{number}. Item")}),
+            json!({"type":"hardBreak"}),
+            json!({"type":"text","text":url,"marks":[
+                {"type":"link","attrs":{"href":url}},{"type":"underline"}
+            ]}),
+        ]);
+    }
+    let doc: DocNode = serde_json::from_value(json!({"type":"doc","content":[
+        {"type":"paragraph","content":content}
+    ]}))
+    .unwrap();
+    let written = write(bytes, &page, &doc).unwrap();
+    let reopened = parse(&written);
+    assert_eq!(reopened.doc.as_ref(), Some(&doc));
+    let mut edited = doc.clone();
+    edited.content.as_mut().unwrap()[0]
+        .content
+        .as_mut()
+        .unwrap()
+        .extend([
+            DocNode::new("hardBreak"),
+            DocNode::text("11. Another item"),
+            DocNode::new("hardBreak"),
+        ]);
+    let saved = write(&written, &reopened, &edited).unwrap();
+    assert_eq!(parse(&saved).doc.unwrap(), edited);
+}
+
+#[test]
+fn list_boundary_keeps_the_unedited_neighbours_spelling() {
+    for bytes in [
+        b"- __keep__\n\n* edit\n".as_slice(),
+        b"1) __keep__\n\n1. edit\n",
+    ] {
+        let page = parse(bytes);
+        let mut doc = page.doc.clone().unwrap();
+        assert!(edit_text(&mut doc.content.as_mut().unwrap()[1]));
+        let saved = write(bytes, &page, &doc).unwrap();
+        let prefix = range(&page, 0);
+        assert_eq!(saved[prefix.clone()], bytes[prefix]);
+        assert_eq!(parse(&saved).doc.unwrap(), doc);
+    }
+}
+
 // Deleting the empty line between two lists leaves two lists of one kind in a row, which Markdown
 // would read as one list. Each pair is written with the other marker and reads back as two lists.
 #[test]

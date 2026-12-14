@@ -133,7 +133,7 @@ impl<'a> Segments<'a> {
 }
 
 impl Writer<'_> {
-    pub(super) fn inline(&self, nodes: &[DocNode], cell: bool) -> String {
+    pub(super) fn inline(&self, nodes: &[DocNode], single_line: bool) -> String {
         let mut sink = Segments {
             out: String::new(),
             pending: String::new(),
@@ -141,13 +141,21 @@ impl Writer<'_> {
             keep: 0,
         };
         let mut marks: Vec<&DocMark> = Vec::new();
-        for node in nodes {
+        for (index, node) in nodes.iter().enumerate() {
             let marks_enabled = matches!(node.kind.as_str(), "text" | "htmlInline" | "footnoteRef");
             let data = match node.kind.as_str() {
                 "text" => Cow::Borrowed(node.text.as_deref().unwrap_or("")),
                 "htmlInline" => text(node.attr("html"), ""),
                 "footnoteRef" => Cow::Owned(format!("[^{}]", text(node.attr("label"), ""))),
-                "hardBreak" => Cow::Borrowed(if cell { "<br>" } else { "\\\n" }),
+                // Block parsing precedes inline parsing. A backslash newline
+                // cannot stop the next line opening a list, heading or quote.
+                "hardBreak" => Cow::Borrowed(
+                    if single_line || !nodes.get(index + 1).is_some_and(safe_continuation) {
+                        "<br>"
+                    } else {
+                        "\\\n"
+                    },
+                ),
                 "inlineMath" => Cow::Owned(format!(
                     "${}$",
                     text(node.attr("latex"), "").trim_matches(js_space)
@@ -362,7 +370,25 @@ pub fn escape_text(s: &str) -> String {
     out
 }
 
+// Newline spelling is safe for ordinary prose. Keep indentation, consecutive
+// and terminal breaks, block openers and Setext underlines on the same line.
+fn safe_continuation(next: &DocNode) -> bool {
+    let Some(s) = next.text.as_deref().filter(|s| !s.is_empty()) else {
+        return false;
+    };
+    !s.starts_with([' ', '\t', '|'])
+        && !s.trim_end().bytes().all(|b| matches!(b, b'=' | b'-'))
+        && escape_position(s).is_none()
+}
+
 pub(super) fn protect_start(mut s: String) -> String {
+    if let Some(at) = escape_position(&s) {
+        s.insert(at, '\\');
+    }
+    s
+}
+
+fn escape_position(s: &str) -> Option<usize> {
     let trimmed = s.trim_start_matches(js_space);
     let offset = s.len() - trimmed.len();
     let hashes = trimmed.bytes().take_while(|b| *b == b'#').count();
@@ -381,21 +407,18 @@ pub(super) fn protect_start(mut s: String) -> String {
                 !label.contains(['[', '\n', '\r']) && rest.starts_with(':')
             });
     if escape_initial {
-        s.insert(offset, '\\');
-    } else if offset == 0
+        return Some(offset);
+    }
+    if offset == 0
         && s.strip_prefix('^')
             .is_some_and(|id| valid_id(id.trim_end_matches([' ', '\t', '\n', '\r'])))
     {
-        s.insert(0, '\\');
-    } else {
-        let digits = trimmed.bytes().take_while(u8::is_ascii_digit).count();
-        if digits > 0
-            && trimmed[digits..]
-                .strip_prefix(['.', ')'])
-                .is_some_and(|rest| rest.starts_with(js_space))
-        {
-            s.insert(offset + digits, '\\');
-        }
+        return Some(0);
     }
-    s
+    let digits = trimmed.bytes().take_while(u8::is_ascii_digit).count();
+    (digits > 0
+        && trimmed[digits..]
+            .strip_prefix(['.', ')'])
+            .is_some_and(|rest| rest.starts_with(js_space)))
+    .then_some(offset + digits)
 }
