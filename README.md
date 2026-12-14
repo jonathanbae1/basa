@@ -212,6 +212,13 @@ args = ["mcp", "--vault", "/path/to/vault", "--writer", "codex"]
 
 ## Self-hosting the hub
 
+In **Settings → Sync**, choose **No sync** to keep the vault on this device without a listener.
+Choose **This device is the hub** to serve the open vault while Basa is running and this computer is awake.
+Confirming creates a Git repository in the vault if needed and adds missing page IDs. The hub listens only on `127.0.0.1:7420`.
+To reach it from another device, configure an HTTPS reverse proxy or Tailscale Serve yourself, then add a
+device and save its token. Pause stops the local service; other devices keep their files and can retry when
+it resumes. Changing modes never deletes the local vault. For a separate always-on host, use the steps below.
+
 The hub is the sync server for one vault. Install `basa` and `git` on the server, create a vault directory, then
 initialize it and issue a separate token for each device:
 
@@ -251,7 +258,8 @@ WantedBy=multi-user.target
 
 Give that user access to both directories. Put the hub behind HTTPS, for example with Caddy reverse-proxying to
 `127.0.0.1:7420` or Tailscale Serve. Basa's sync transport sends tokens over HTTPS only, except for HTTP to
-`127.0.0.1`. On Mac, Windows or Linux, open **Settings → Sync** and enter the hub URL, device name and token.
+`127.0.0.1`. On Mac, Windows or Linux, choose **Settings → Sync → A server or VPS** and enter the hub URL,
+device name and token. **Test connection** checks access without saving anything or changing your pages.
 Basa saves the token in Keychain, Credential Manager or Secret Service, respectively. If the scheme, host
 or port changes, enter a new token. For a CLI device, save its token alone in a private file and run a sync cycle:
 
