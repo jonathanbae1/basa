@@ -334,8 +334,7 @@ fn starter_files(name: &str) -> Vec<Value> {
 }
 
 fn starter_names() -> Vec<String> {
-    let dir =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/Starters");
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/Starters");
     let mut names: Vec<String> = fs::read_dir(dir)
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
