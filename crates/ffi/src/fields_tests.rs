@@ -380,6 +380,22 @@ const TASKS: &str =
     "# List\n\n* [ ] one *em*   \n* [x] two\n  more\n\t* [ ] nested\n\ntext **b**   \n";
 
 #[test]
+fn rescheduling_requires_the_revision_that_identified_the_task() {
+    let folder = Folder::new(&[("A.md", &page("pa", "", TASKS))]);
+    let handle = folder.open();
+    let read = handle.read_page("pa".into()).unwrap();
+    let command =
+        |date: &str| json!([{"type":"task.setDue","pageId":"pa","index":2,"due":date,"now":1}]);
+    let bases = json!({"pa":read.revision});
+    assert_eq!(run(&handle, command("2026-11-30"))["ok"], false);
+    ok(&run_with(&handle, command("2026-11-30"), bases.clone()));
+    let after = folder.read("A.md");
+    assert!(after.contains("nested 📅 2026-11-30"));
+    assert_eq!(run_with(&handle, command("2026-12-01"), bases)["ok"], false);
+    assert_eq!(folder.read("A.md"), after);
+}
+
+#[test]
 fn checking_a_task_flips_one_checkbox_byte_and_nothing_else() {
     let folder = Folder::new(&[("A.md", &page("pa", "", TASKS))]);
     let handle = folder.open();

@@ -54,6 +54,22 @@ const day = (key: string) => document.querySelector<HTMLElement>(`.due-popover [
 const times = () => [...document.querySelectorAll<HTMLElement>('.due-times button')];
 
 describe('the picker of a to-do', () => {
+  it('accepts a complete quick date, but never drops extra words or writes a past reminder', async () => {
+    await open('- [ ] Review ^a1\n');
+    const input = document.querySelector<HTMLInputElement>('.due-popover input[name="when"]')!;
+    const submit = async (value: string) => {
+      await change(input, value);
+      await act(async () => { input.form!.requestSubmit(); });
+    };
+    await submit('내일 오후 3시');
+    expect(saved()).toBe('- [ ] Review 📅 2026-12-12 15:00 ^a1\n');
+    await submit('today 9am');
+    expect(toast).toHaveBeenCalledWith('That time has already passed.', { tone: 'error' });
+    await submit('Review tomorrow');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(saved()).toBe('- [ ] Review 📅 2026-12-12 15:00 ^a1\n');
+  });
+
   it('writes a day at once and stays open for the reminder, which a day offers only from today on', async () => {
     const onClose = await open('- [ ] Send invoice ^a1\n');
     expect(document.querySelector('.due-remind')).toBeNull();

@@ -48,6 +48,7 @@ pub mod search;
 pub mod starter;
 pub mod sub_item_view;
 pub mod tags;
+pub mod task_due;
 pub mod tasks;
 pub mod template_commands;
 pub mod template_values;

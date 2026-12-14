@@ -43,6 +43,7 @@ export type HostMessage =
   | ({type: 'loadPage'} & PageLoad)
   | {type: 'unloadPage'; pageId: string}
   | {type: 'openIconPicker'; pageId: string}
+  | {type: 'revealTask'; pageId: string; index: number}
   | {type: 'dropFiles'; pageId: string; x: number; y: number; files?: FileMeta[]}
   | AckMessage | {type: 'mirror'; pages: MirrorPage[]}
   | PatchMessage

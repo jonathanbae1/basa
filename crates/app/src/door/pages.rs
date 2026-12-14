@@ -844,6 +844,47 @@ impl Door {
         )
     }
 
+    pub(super) fn reschedule_task(&mut self, m: &Map<String, Value>) -> Value {
+        let text = arg_str(m, "page").unwrap_or_default();
+        let base = arg_str(m, "base_revision");
+        let target = match self.write_target(text, "page") {
+            Ok(t) => t,
+            Err(f) => return write_failure(&f, text, base, None),
+        };
+        let fail = |f: Failure| write_failure(&f, &target.path, base, Some(&target.info));
+        let read = match self.vault.read_page(&PageRef::Id(target.info.id.clone())) {
+            Ok(read) => read,
+            Err(e) => return fail(vault_failure(&e, "page", text)),
+        };
+        if Some(read.revision.as_str()) != base {
+            return fail(Failure::new(
+                RejectCode::Conflict,
+                "stale_revision",
+                "the page changed; refresh list_tasks before rescheduling",
+            ));
+        }
+        let due = arg_str(m, "due").filter(|s| *s != "clear");
+        let time = arg_str(m, "remind_at").map(|s| if s == "clear" { "" } else { s });
+        let index = arg_int(m, "index").unwrap_or_default() as usize;
+        let bytes = match basa_core::task_due::set_due(&read.bytes, index, due, time) {
+            Ok(bytes) => bytes.unwrap_or(read.bytes),
+            Err(e) => {
+                let reason = e.detail["reason"].as_str().unwrap_or("invalid_task");
+                return fail(Failure::new(e.code, reason, e.message));
+            }
+        };
+        let mut request = self.request(
+            m,
+            &target.path,
+            Some(read.revision),
+            Change::Replace { bytes },
+            Vec::new(),
+        );
+        request.on_conflict = basa_core::ops::OnConflict::Reject;
+        let out = self.vault.write(request);
+        render_outcome(&out, Some(&target.info), Extras::default())
+    }
+
     /// `update_page_tags`: add, remove or set the page's frontmatter `tags:` (section 4.10a).
     pub(super) fn update_page_tags(&mut self, m: &Map<String, Value>) -> Value {
         let text = arg_str(m, "page").unwrap_or_default();

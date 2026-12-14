@@ -70,7 +70,8 @@ over MCP each tool carries the same descriptions and examples.
 | `add_attachment` | `basa file add <name> --content-file <path>` | store a text file (an HTML dashboard) under `attachments/`; link it from a page |
 | `changes_since` | `basa vault changes` | coordinated changes (not direct writes), oldest first; save `next_cursor` to pick up again |
 | `backlinks` | `basa page backlinks <page>` | passages that link to a page, with source block addresses |
-| `list_tasks` | `basa tasks` | tasks across the vault, with filters for status, dates, tag or subtree |
+| `list_tasks` | `basa tasks` | page tasks across the vault, with filters for status, dates, tag or subtree |
+| `reschedule_task` | `basa task reschedule <page> --base-revision <revision> --index <index> --due <YYYY-MM-DD or clear>` | use the page-wide index and revision from `list_tasks`; omit `--remind-at` to keep the existing time, or supply `HH:MM` or `clear` |
 | `list_templates` / `apply_template` | `basa template list` / `basa template apply <template>` | list templates stored in the vault, or create a new page or row with the template's contents and subpages |
 | `add_property` / `update_property` / `save_view` | `basa db add-property` / `db update-property` / `db save-view` | change a database's schema (a property, its options and colours, a saved view); only when the person granted this writer schema changes (its entry in `writers.json` in Basa's state directory, or the hub token's `--schema`): otherwise `schema_not_granted`; pass the database page's `revision` as `base_revision` |
 

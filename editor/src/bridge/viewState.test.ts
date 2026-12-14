@@ -53,6 +53,31 @@ describe('view state', () => {
     expect(kit.editor.state.selection.to).toBe(4);
   });
 
+  it('reveals the original checkbox index after mount, counting skipped checklists and nested items', () => {
+    const bridge = newBridge();
+    const item = (text: string) => ({ type: 'taskItem', content: [
+      { type: 'paragraph', content: [{ type: 'text', text }] },
+    ] });
+    const parent = item('parent');
+    const tasks = { type: 'doc', content: [
+      { type: 'taskList', attrs: { checklist: true }, content: [item('skip')] },
+      { type: 'taskList', content: [{ ...parent, content: [...parent.content,
+        { type: 'taskList', content: [item('nested')] }] }, item('last')] },
+    ] };
+    bridge.receive({ type: 'mirror', pages: [] });
+    bridge.receive(load('p', { doc: tasks }));
+    bridge.receive({ type: 'revealTask', pageId: 'p', index: 2 });
+    const kit = makeKit(tasks);
+    bridge.filled(kit.editor);
+    const text = () => kit.editor.state.selection.$from.parent.textContent;
+    expect(text()).toBe('nested');
+    bridge.receive({ type: 'revealTask', pageId: 'other', index: 3 });
+    expect(text()).toBe('nested');
+    bridge.receive({ type: 'revealTask', pageId: 'p', index: 3 });
+    expect(text()).toBe('last');
+    expect(kit.writes).toEqual([]);
+  });
+
   it('answers a flush of the filled page with its view, and of no other page without one', () => {
     const bridge = newBridge();
     const page = mountScroller(77);

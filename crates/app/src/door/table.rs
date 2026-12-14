@@ -935,6 +935,28 @@ present. Checklist items (\"+ [ ]\") are not tasks and are not listed. Filters c
     },
     ToolSpec {
         signature: Signature {
+            name: "reschedule_task",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                ArgSpec { description: "The exact page revision returned by list_tasks.", ..BASE_REVISION },
+                arg("index", Kind::Int { min: 0, max: i32::MAX as i64 }, true, "The page-wide index from list_tasks, not item_index."),
+                arg("due", Kind::Text, true, "YYYY-MM-DD, or clear to remove all due markers."),
+                arg("remind_at", Kind::Text, false, "Local HH:MM, or clear to remove the time. Omit to keep it."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("task", "reschedule"),
+        title: "Reschedule a task",
+        description: "Change a checkbox task's due date. Use page_id, revision and index from the same list_tasks entry. Refresh the list if the page changed.",
+        example: || json!({ "page": "Projects/Plan.md", "base_revision": EXAMPLE_REVISION, "index": 0, "due": "2026-12-12" }),
+        effect: Effect::Destructive,
+        reply: output::restore_page,
+        cli_table: None,
+        call: Door::reschedule_task,
+    },
+    ToolSpec {
+        signature: Signature {
             name: "move_page",
             positional: Some("page"),
             args: &[

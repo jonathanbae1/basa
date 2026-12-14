@@ -611,6 +611,8 @@ pub(super) fn list_tasks() -> Value {
             ("page_id", text()),
             ("path", text()),
             ("title", text()),
+            ("index", index()),
+            ("revision", text()),
             ("item_index", index()),
             ("item_path", array(index())),
             ("text", text()),

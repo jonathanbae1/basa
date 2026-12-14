@@ -5,7 +5,7 @@ import { DateCalendar, addDays, weekStart } from '../components/DateCalendar';
 import PopoverPanel from '../components/PopoverPanel';
 import { t } from '../i18n';
 import type { DuePickerProps } from './DuePicker';
-import { lineText, selectedMarker, taskLine, writeDue } from './dueMarker';
+import { lineText, quickMarker, selectedMarker, taskLine, writeDue } from './dueMarker';
 import type { DueValue } from './dueMarker';
 import { momentOn, notPast, timeLabel } from './reminderTime';
 
@@ -38,6 +38,7 @@ export default function DuePickerPanel({ editor, pos, anchor, onClose }: DuePick
   const line = taskLine(doc, at.current);
   const marker = line ? selectedMarker(lineText(line.paragraph)) : null;
   const [other, setOther] = useState(false);
+  const [invalid, setInvalid] = useState(false);
   const gone = !line;
   useEffect(() => { if (gone) onClose(); }, [gone, onClose]);
   if (!line) return null;
@@ -48,13 +49,13 @@ export default function DuePickerPanel({ editor, pos, anchor, onClose }: DuePick
   const due = marker?.due ?? null;
   const day = due ? parseDateKey(due) : null;
   const pickDay = (key: string) => { write({ due: key, remindAt: futureTime(key, marker?.remindAt ?? null) }); };
-  const setTime = (time: string | null): boolean => {
-    if (!due) return false;
+  const setTime = (time: string | null, key = due): boolean => {
+    if (!key) return false;
     if (time) {
       const [hour, minute] = time.split(':').map(Number);
-      if (!notPast(momentOn(day!, hour!, minute))) return false;
+      if (!notPast(momentOn(parseDateKey(key)!, hour!, minute))) return false;
     }
-    write({ due, remindAt: time });
+    write({ due: key, remindAt: time });
     return true;
   };
   const { notificationsAllowed } = getPreferences();
@@ -67,6 +68,27 @@ export default function DuePickerPanel({ editor, pos, anchor, onClose }: DuePick
   const remind = !!day && due! >= today;
   return (
     <PopoverPanel label={t('due.picker')} anchor={anchor} placement="bottom-start" className="date-popover due-popover" onClose={onClose}>
+      <form className="due-shortcuts" onSubmit={(event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const value = quickMarker(String(new FormData(form).get('when')), dateKey(new Date()));
+        if (!value) return setInvalid(true);
+        if (value.remindAt) {
+          if (!setTime(value.remindAt, value.due)) return;
+        } else {
+          pickDay(value.due);
+        }
+        form.reset();
+      }}>
+        <input type="text" name="when" className="text-input small" style={{ minWidth: 0 }}
+          aria-label={t('due.picker')} placeholder={t('due.example')} required
+          aria-invalid={invalid} onChange={() => setInvalid(false)}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) event.stopPropagation();
+          }} />
+        <button type="submit" className="button small">{t('due.setTime')}</button>
+      </form>
+      {invalid && <p className="due-note" role="alert">{t('due.invalid')}</p>}
       <div className="due-shortcuts">
         {shortcuts.map(([label, key]) => (
           <button key={key} type="button" className="button small" aria-pressed={due === key} onClick={() => pickDay(key)}>{label}</button>

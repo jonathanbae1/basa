@@ -566,6 +566,12 @@ export function splitDue(text: string): { text: string; due: string | null; remi
   return call('splitDue', [text]) as { text: string; due: string | null; remindAt: string | null };
 }
 
+type QuickDue = { text: string; due: string; remindAt: string | null };
+
+export function quickDue(input: string, today: string): QuickDue | null {
+  return call('quickDue', [input, today]) as QuickDue | null;
+}
+
 // local calendar date as yyyy mm dd joined by hyphens
 export function dateKey(date: Date): string {
   return call('dateKey', [date.getFullYear(), date.getMonth() + 1, date.getDate()]) as string;

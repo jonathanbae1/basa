@@ -326,6 +326,8 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'due.dueOn': '마감 {date}',
   'due.dueOnAt': '마감 {date} {time}',
   'due.nextWeek': '다음 주',
+  'due.example': '내일 오후 3시',
+  'due.invalid': '내일 오후 3시 또는 YYYY-MM-DD 형식으로 날짜를 입력하세요.',
   'due.otherTime': '직접 지정…',
   'due.picker': '마감일',
   'due.remindAt': '미리 알림 시각',
