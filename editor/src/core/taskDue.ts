@@ -1,1 +1,1 @@
-export { splitDue } from './loader';
+export { quickDue, splitDue } from './loader';

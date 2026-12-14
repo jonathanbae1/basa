@@ -4,7 +4,7 @@
 // rule that task reads use, never by a second copy of it here.
 import type { Node as PMNode } from '@tiptap/pm/model';
 import type { Editor } from '@tiptap/core';
-import { splitDue } from '../../core/taskDue';
+import { quickDue, splitDue } from '../../core/taskDue';
 
 const SIGN = '📅';
 
@@ -21,6 +21,12 @@ export interface DueValue {
   due: string;
   // HH:MM, local time
   remindAt: string | null;
+}
+
+// Unlike task capture, the picker must not discard any leftover title text.
+export function quickMarker(input: string, today: string): DueValue | null {
+  const parsed = quickDue(input, today);
+  return parsed?.text === '' ? parsed : null;
 }
 
 // The paragraph as `splitDue` reads it, one character for each unit of its size so that an offset in the text is an offset

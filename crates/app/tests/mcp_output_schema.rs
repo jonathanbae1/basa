@@ -302,6 +302,9 @@ fn every_advertised_tool_validates_success_and_refusal_over_stdio() {
             .with_args(json!({ "writer": WRITER, "folder": "Projects" })).rejects("invalid").populated("/changes/0"),
         Case::example("backlinks", json!({ "page": [] })).populated("/backlinks/0/address"),
         Case::example("list_tasks", json!({ "status": "completed" })).populated("/tasks/0/address"),
+        Case::example("reschedule_task", json!({ "page": "Missing.md", "base_revision": R1_HASH, "index": 0, "due": "clear" }))
+            .with_args(json!({ "page": "Projects/Plan/Follow-up.md", "base_revision": vault.hash("Projects/Plan/Follow-up.md") }))
+            .rejects("not_found").populated("/revision"),
         Case::example("move_page", json!({ "page": "Missing.md", "base_revision": R1_HASH, "parent": null }))
             .with_args(json!({ "page": SHIFT, "base_revision": shift["revision"], "parent": null }))
             .rejects("not_found").populated("/moved_from").populated("/retargeted/0").populated("/reordered/0"),

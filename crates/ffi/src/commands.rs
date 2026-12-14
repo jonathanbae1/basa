@@ -41,6 +41,12 @@ pub(crate) fn execute(shared: &Arc<Shared>, request_json: String) -> String {
                 let page_id = command.page_id().cloned().unwrap_or_default();
                 // A page absent from `bases` uses its file's current revision: the host's own
                 // commands (sidebar, menus) carry no mirror revision (spec/BRIDGE.md).
+                if matches!(command, Command::TaskSetDue { .. })
+                    && !revisions.contains_key(&page_id)
+                    && !matches!(bases.get(&page_id), Some(Value::String(_)))
+                {
+                    return Err("task.setDue requires a page revision".into());
+                }
                 let base = match revisions.get(&page_id) {
                     Some(revision) => Some(revision.clone()),
                     None => match bases.get(&page_id) {
@@ -110,6 +116,11 @@ pub(crate) fn execute(shared: &Arc<Shared>, request_json: String) -> String {
                     let read = vault
                         .read_page(&PageRef::Id(page_id.clone()))
                         .map_err(|e| e.to_string())?;
+                    if matches!(command, Command::TaskSetDue { .. })
+                        && base.as_ref() != Some(&read.revision)
+                    {
+                        return Err("stale task revision; refresh the page".into());
+                    }
                     if matches!(command, Command::PageRename { .. })
                         && base.as_ref() != Some(&read.revision)
                     {
@@ -173,6 +184,9 @@ pub(crate) fn execute(shared: &Arc<Shared>, request_json: String) -> String {
                             };
                             if own {
                                 write.base.clone_from(&base);
+                            }
+                            if matches!(command, Command::TaskSetDue { .. }) {
+                                write.on_conflict = basa_core::ops::OnConflict::Reject;
                             }
                             if matches!(write.change, basa_core::ops::Change::Trash) {
                                 // The subpages go to the trash with the page: their paths change.

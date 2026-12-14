@@ -424,6 +424,34 @@ fn editor_target_validator_is_lenient_about_json_number_encoding() {
 }
 
 #[test]
+fn quick_due_reads_only_edge_dates_and_checks_calendar_and_clock_bounds() {
+    let parse = |text| ok("quickDue", json!([text, "2028-02-28"]));
+    for input in [
+        "내일 오후 3시 Review",
+        "Review TOMORROW 3pm",
+        "Review 2028-02-29 15:00",
+    ] {
+        assert_eq!(
+            parse(input),
+            json!({"text": "Review", "due": "2028-02-29", "remindAt": "15:00"})
+        );
+    }
+    assert_eq!(
+        parse("다음 주 오전 12시 5분"),
+        json!({"text": "", "due": "2028-03-06", "remindAt": "00:05"})
+    );
+    for input in [
+        "plan today later",
+        "todayish",
+        "2028-02-30",
+        "today 13pm",
+        "내일 24:00",
+    ] {
+        assert_eq!(parse(input), Value::Null);
+    }
+}
+
+#[test]
 fn split_due_reports_the_text_date_and_reminder_time_of_a_task_paragraph() {
     assert_eq!(
         ok("splitDue", json!(["Pay rent 📅 2026-12-15 09:00 today"])),

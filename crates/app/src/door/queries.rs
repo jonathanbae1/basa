@@ -138,7 +138,7 @@ impl Door {
 
     /// Match addresses and content against the same tree. An external edit can precede the
     /// watcher's index refresh; do not pair an old task or backlink with a different block.
-    fn query_blocks(&self, page: &PageMeta) -> Result<Vec<BlockView>, Failure> {
+    fn query_blocks(&self, page: &PageMeta) -> Result<(Vec<BlockView>, String), Failure> {
         let read = self
             .vault
             .read_page(&PageRef::Id(page.id.clone()))
@@ -146,7 +146,7 @@ impl Door {
         if read.page.doc.as_ref() == self.vault.index().state.docs.get(&page.id)
             && let Some(views) = block_views(&read.bytes, &read.page)
         {
-            return Ok(views);
+            return Ok((views, read.revision));
         }
         Err(Failure::new(
             RejectCode::Io,
@@ -162,7 +162,7 @@ impl Door {
         let mut backlinks = Vec::new();
         for backlink in backlinks_to(state, &page.id) {
             let source = backlink.source;
-            let views = self.query_blocks(source)?;
+            let (views, _) = self.query_blocks(source)?;
             for (block, view) in state.docs[&source.id].children().iter().zip(&views) {
                 for link in links_in_doc(block)
                     .into_iter()
@@ -244,7 +244,7 @@ impl Door {
         let mut entries = Vec::with_capacity(selected.len());
         for group in selected.chunk_by(|a, b| a.page_id == b.page_id) {
             let page = &state.pages[&group[0].page_id];
-            let views = self.query_blocks(page)?;
+            let (views, revision) = self.query_blocks(page)?;
             let mut matching = group.iter().peekable();
             let mut task_index = 0;
             let mut path = Vec::new();
@@ -254,6 +254,7 @@ impl Door {
                         let mut entry = at_block(
                             json!({
                                 "page_id": page.id, "path": page.path, "title": page.display_title(),
+                                "index": task.index, "revision": revision,
                                 "item_index": item_path.last().copied().unwrap_or(0), "item_path": item_path,
                                 "text": task.text, "done": task.checked, "tags": task.tags(),
                             }),

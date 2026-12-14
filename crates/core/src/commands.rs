@@ -108,6 +108,15 @@ pub enum Command {
         checked: bool,
         now: f64,
     },
+    #[serde(rename = "task.setDue")]
+    TaskSetDue {
+        page_id: PageId,
+        index: usize,
+        #[serde(deserialize_with = "Deserialize::deserialize")]
+        due: Option<String>,
+        remind_at: Option<String>,
+        now: f64,
+    },
     #[serde(rename = "page.trash")]
     PageTrash { id: PageId, now: f64 },
     #[serde(rename = "page.restore")]
@@ -194,7 +203,9 @@ impl Command {
     pub fn page_id(&self) -> Option<&PageId> {
         match self {
             Self::TrashEmpty | Self::TemplatesRunDue { .. } => None,
-            Self::TaskSetChecked { page_id, .. } => Some(page_id),
+            Self::TaskSetChecked { page_id, .. } | Self::TaskSetDue { page_id, .. } => {
+                Some(page_id)
+            }
             Self::PageCreate { id, .. }
             | Self::PageRename { id, .. }
             | Self::PageSetProperties { id, .. }

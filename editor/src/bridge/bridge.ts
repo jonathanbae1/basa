@@ -66,6 +66,7 @@ export class EditorBridge {
   private readyPosted = false;
   // where the page being loaded opens, taken by `filled`; null opens it at its top
   private pendingView: ViewState | null = null;
+  private pendingTask: number | null = null;
   // the page the editor has been filled with: only then are scroller and selection those of the page
   private filledPageId: string | null = null;
   private readonly listeners = new Set<() => void>();
@@ -96,7 +97,16 @@ export class EditorBridge {
       cancelViewFollow();
       this.formatBar.attach(null);
       this.page = this.editor = this.filledPageId = this.pendingView = null;
+      this.pendingTask = null;
       this.changed();
+      return true;
+    });
+    this.dispatch.register('revealTask', ({ pageId, index }) => {
+      if (!this.page || this.page.pageId !== pageId || typeof index !== 'number' ||
+          !Number.isSafeInteger(index) || index < 0) return false;
+      if (this.editor && this.filledPageId === pageId) return this.revealTask(this.editor, index);
+      // Ordered host delivery follows loadPage, but React may not have mounted the editor yet.
+      this.pendingTask = index;
       return true;
     });
     this.dispatch.register('openIconPicker', (m) => {
@@ -195,6 +205,7 @@ export class EditorBridge {
     cancelViewFollow();
     this.page = { ...pageOf(load), session: new PageSession(load, this.sessionOutput()) };
     this.pendingView = view;
+    this.pendingTask = null;
     this.changed();
   }
 
@@ -234,6 +245,29 @@ export class EditorBridge {
     return { requestId: null, dirty: false };
   }
 
+  private revealTask(editor: Editor, index: number): boolean {
+    if (editor.isDestroyed || editor.view.composing) return false;
+    let target = -1;
+    // Match tasks_in_doc: skipped checklists and nested items still advance the index.
+    editor.state.doc.descendants((node, pos, parent) => {
+      if (target >= 0) return false;
+      if (node.type.name === 'taskItem' && index-- === 0 && !parent?.attrs.checklist) target = pos;
+      return true;
+    });
+    if (target < 0) return false;
+    cancelViewFollow();
+    const row = editor.view.nodeDOM(target);
+    if (row instanceof HTMLElement) {
+      for (let p = row.parentElement; p && p !== editor.view.dom; p = p.parentElement)
+        if (p instanceof HTMLDetailsElement) p.open = true;
+      row.scrollIntoView({ block: 'center' });
+    }
+    // Position inside the first paragraph, not on the task or its checkbox.
+    editor.commands.setTextSelection(target + 2);
+    editor.commands.focus(null, { scrollIntoView: false });
+    return true;
+  }
+
   // the editor holds the loaded page and is in the document: put the reader where the page opens, tell the host the
   // page is drawn, and post `ready` once, after the first frame has rendered
   filled = (editor: Editor): void => {
@@ -253,6 +287,10 @@ export class EditorBridge {
       // placeholder over a table that is the page's point
       if (getMirror().pages[pageId ?? '']?.kind !== 'database')
         editor.commands.focus('start', { scrollIntoView: false });
+    }
+    if (this.pendingTask !== null) {
+      this.revealTask(editor, this.pendingTask);
+      this.pendingTask = null;
     }
     // a slide of the host that covers the page switch ends once the page is drawn where the reader will see it
     if (pageId !== undefined) afterNextRender(() => {

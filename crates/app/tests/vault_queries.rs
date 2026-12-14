@@ -411,6 +411,7 @@ fn tasks_filter_by_status_due_date_tag_and_subtree_and_locate_nested_items() {
         rows[1],
         json!({
             "page_id": "projects", "path": "Projects.md", "title": "Projects", "block_id": "checklist",
+            "index": 0, "revision": cli.read("Projects.md").expect_read().rev(),
             "address": {"heading_path": ["Week"], "index": 0}, "item_path": [0], "item_index": 0,
             "text": "Overdue #Focus", "tags": ["Focus"], "due": "2026-12-01", "done": false,
         })
@@ -439,6 +440,41 @@ fn tasks_filter_by_status_due_date_tag_and_subtree_and_locate_nested_items() {
         assert_eq!(reply.reason(), Some("bad_date"));
         assert_eq!(reply.get("/detail/argument"), "due_before");
     }
+}
+
+#[test]
+fn reschedule_uses_the_listed_page_index_and_rejects_stale_revisions() {
+    let source = "---\nid: trip\n---\n+ [ ] Socks\n\n- [ ] Call 📅 2026-12-15 09:30\n";
+    let v = TestVault::with_files("reschedule", &[("Trip.md", source.as_bytes())]);
+    let cli = v.cli();
+    let mut mcp = v.mcp("task-writer");
+    let list = read_both(&cli, &mut mcp, &["tasks"], "list_tasks", json!({}));
+    let row = &list["tasks"][0];
+    assert_eq!(row["index"], 1);
+    let rev = row["revision"].as_str().unwrap();
+    let applied = cli.run(&[
+        "task",
+        "reschedule",
+        "trip",
+        "--index",
+        "1",
+        "--base-revision",
+        rev,
+        "--due",
+        "2026-12-16",
+    ]);
+    applied.expect("applied", None);
+    let request = |base: &str| json!({"page":"trip","index":1,"base_revision":base,"due":"2026-12-17","remind_at":"clear"});
+    let stale = mcp.call("reschedule_task", request(rev));
+    stale.expect("rejected", Some("conflict"));
+    assert_eq!(v.hash("Trip.md"), applied.rev());
+    let current = cli.run(&["tasks"]);
+    assert_eq!(current.get("/tasks/0/remind_at"), "09:30");
+    let next = mcp.call("reschedule_task", request(&applied.rev()));
+    next.expect("applied", None);
+    let list = cli.run(&["tasks"]);
+    assert_eq!(list.get("/tasks/0/due"), "2026-12-17");
+    assert!(list.json["tasks"][0].get("remind_at").is_none());
 }
 
 #[test]

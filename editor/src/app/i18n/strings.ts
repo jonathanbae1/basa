@@ -323,6 +323,8 @@ export const en = {
   'due.dueOn': 'Due {date}',
   'due.dueOnAt': 'Due {date} at {time}',
   'due.nextWeek': 'Next week',
+  'due.example': 'Tomorrow 3pm',
+  'due.invalid': 'Enter a date like tomorrow 3pm or YYYY-MM-DD.',
   'due.otherTime': 'Other…',
   'due.picker': 'Due date',
   'due.remindAt': 'Remind me at',

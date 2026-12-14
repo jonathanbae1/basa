@@ -18,6 +18,7 @@ pub const TABLE: &[(&str, Func)] = &[
     ("constants", constants),
     ("isBlockAnchor", is_block_anchor),
     ("splitDue", split_due_of),
+    ("quickDue", quick_due_of),
     ("dateKey", date_key_of),
     ("parseDateKey", parse_date_key_of),
     ("pageIdFromHref", page_id_from_href),
@@ -95,6 +96,13 @@ fn is_block_anchor(args: &Args) -> Res<Value> {
 fn split_due_of(args: &Args) -> Res<Value> {
     let split = tasks::split_due(args.str(0)?);
     Ok(json!({"text": split.text, "due": split.due, "remindAt": split.remind_at}))
+}
+
+fn quick_due_of(args: &Args) -> Res<Value> {
+    Ok(match tasks::quick_due(args.str(0)?, args.str(1)?) {
+        Some((text, due, time)) => json!({"text": text, "due": due, "remindAt": time}),
+        None => Value::Null,
+    })
 }
 
 /// `[year, month (1 to 12), day]` of a local calendar date, as the loader reads it from `Date`.

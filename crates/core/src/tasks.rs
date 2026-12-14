@@ -1,5 +1,5 @@
 use crate::{
-    daily::{Date, date_parts},
+    daily::{Date, date_key, date_parts},
     doc::{inline_text, walk},
     envelope::MAX_PAGE_BYTES,
     frontmatter::split_frontmatter_bytes,
@@ -9,8 +9,9 @@ use crate::{
     tags::inline_tags,
     tree::{Pages, active_pages, ancestry},
 };
+use regex::Regex;
 use serde_json::Value;
-use std::{collections::HashSet, ops::Range};
+use std::{collections::HashSet, ops::Range, sync::LazyLock};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskRef {
@@ -59,7 +60,7 @@ pub struct DueSplit {
 }
 
 /// The `HH:MM` that opens `rest` after optional spaces or tabs, when white space or the end follows it.
-fn leading_time(rest: &str) -> Option<(&str, &str)> {
+pub(crate) fn leading_time(rest: &str) -> Option<(&str, &str)> {
     let rest = rest.trim_start_matches([' ', '\t']);
     let (time, tail) = rest.split_at_checked(5)?;
     let b = time.as_bytes();
@@ -67,6 +68,77 @@ fn leading_time(rest: &str) -> Option<(&str, &str)> {
     let (h, m) = (digit(0)? * 10 + digit(1)?, digit(3)? * 10 + digit(4)?);
     (b[2] == b':' && h < 24 && m < 60 && tail.chars().next().is_none_or(char::is_whitespace))
         .then_some((time, tail))
+}
+
+fn due_date(key: &str) -> Option<Date> {
+    date_parts(key).filter(|d| d.year != 0 && Date::from_days(d.days()) == *d)
+}
+
+/// A quick-entry date at either end of a title, relative to the caller's local day.
+/// A date alone returns an empty title for the date picker. Next week starts on Monday.
+pub fn quick_due(input: &str, today: &str) -> Option<(String, String, Option<String>)> {
+    static WHEN: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(concat!(
+            r"(?i)(?:^|\s)(today|오늘|tomorrow|내일|next\s+week|다음\s*주|[0-9]{4}-[0-9]{2}-[0-9]{2})",
+            r"(?:\s+(?:at\s+)?(?:(오전|오후)\s*)?([0-9]{1,2})",
+            r"(?::([0-9]{2})(?:\s*([ap]m))?|\s*([ap]m)|시(?:\s*([0-9]{1,2})분)?))?",
+            r"(?:\s|$)"
+        ))
+        .unwrap()
+    });
+    let today = due_date(today)?;
+    let input = input.trim();
+    for parts in WHEN.captures_iter(input) {
+        let span = parts.get(0)?;
+        let title = if span.start() == 0 {
+            input[span.end()..].trim_start()
+        } else if span.end() == input.len() {
+            input[..span.start()].trim_end()
+        } else {
+            continue;
+        };
+        let word = &parts[1];
+        let date = if word == "오늘" || word.eq_ignore_ascii_case("today") {
+            today
+        } else if word == "내일" || word.eq_ignore_ascii_case("tomorrow") {
+            Date::from_days(today.days() + 1)
+        } else if word.starts_with("다음") || word.as_bytes()[0].eq_ignore_ascii_case(&b'n') {
+            Date::from_days(today.days() + 7 - (today.weekday() as i64 + 6) % 7)
+        } else {
+            due_date(word)?
+        };
+        if date.year > 9999 {
+            return None;
+        }
+        let time = if let Some(hour) = parts.get(3) {
+            let mut hour: u8 = hour.as_str().parse().ok()?;
+            let minute: u8 = parts
+                .get(4)
+                .or_else(|| parts.get(7))
+                .map_or("0", |m| m.as_str())
+                .parse()
+                .ok()?;
+            let suffix = parts.get(5).or_else(|| parts.get(6));
+            if parts.get(2).is_some() && suffix.is_some() {
+                return None;
+            }
+            if let Some(period) = parts.get(2).or(suffix) {
+                if !(1..=12).contains(&hour) {
+                    return None;
+                }
+                let pm = period.as_str() == "오후" || period.as_str().eq_ignore_ascii_case("pm");
+                hour = hour % 12 + if pm { 12 } else { 0 };
+            }
+            if hour >= 24 || minute >= 60 {
+                return None;
+            }
+            Some(format!("{hour:02}:{minute:02}"))
+        } else {
+            None
+        };
+        return Some((title.to_owned(), date_key(date), time));
+    }
+    None
 }
 
 pub fn split_due(text: &str) -> DueSplit {
@@ -79,8 +151,7 @@ pub fn split_due(text: &str) -> DueSplit {
         let Some((key, tail)) = date.split_at_checked(10) else {
             continue;
         };
-        let valid = date_parts(key).is_some_and(|d| d.year != 0 && Date::from_days(d.days()) == d);
-        if !valid || tail.chars().next().is_some_and(|c| !c.is_whitespace()) {
+        if due_date(key).is_none() || tail.chars().next().is_some_and(|c| !c.is_whitespace()) {
             continue;
         }
         let (remind_at, tail) = match leading_time(tail) {
@@ -214,7 +285,7 @@ pub enum ToggleError {
     NotLocated,
 }
 
-fn parse(body: &[u8]) -> Result<DocNode, ToggleError> {
+pub(crate) fn parse(body: &[u8]) -> Result<DocNode, ToggleError> {
     markdown::parse(
         &String::from_utf8_lossy(body),
         &NoResolver,
@@ -267,7 +338,7 @@ fn candidate(line: &[u8]) -> Option<Range<usize>> {
     Some(pos + 1..pos + 1 + width)
 }
 
-fn source_boxes(body: &[u8]) -> Vec<Range<usize>> {
+pub(crate) fn source_boxes(body: &[u8]) -> Vec<Range<usize>> {
     let code_lines = std::str::from_utf8(body)
         .ok()
         .map(markdown::parse::code_block_lines)

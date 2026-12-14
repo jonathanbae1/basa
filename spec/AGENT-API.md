@@ -1883,7 +1883,7 @@ same object as in `read_page` with `format: "blocks"`; `block_id` is included on
 
 Filters combine. Invalid dates are `invalid` with `detail.reason: "bad_date"` and the argument name.
 `total` counts filtered tasks before pagination; results follow vault path, then task order in the page.
-Only tasks in the app's Tasks view are listed (for example, no templates or pages that hide their tasks).
+This indexes **Page tasks**, not the separate My tasks collection. Templates and pages that hide their tasks are excluded.
 `address` and optional `block_id` name the containing top-level block as in `read_page` with `format: "blocks"`.
 `item_index` is the zero-based position in the checkbox's own list; `item_path` gives the zero-based child
 positions from the addressed block to the item, so nested lists are unambiguous. Tasks themselves are not
@@ -1903,6 +1903,16 @@ not listed; `item_index` and `item_path` still count them. `tags` follows FORMAT
   }]
 }
 ```
+
+#### `reschedule_task`
+
+`basa task reschedule <page> --base-revision <revision> --index <index> --due <YYYY-MM-DD|clear> [--remind-at <HH:MM|clear>] --vault <dir>`
+
+Use the page `revision` and the task's page-wide `index` returned by `list_tasks`, not `item_index`.
+The tool takes `page`, `base_revision`, `index`, `due` and optional `remind_at`. A new day keeps the
+existing local reminder time unless `remind_at` changes or clears it. Clearing the date also clears
+the time. The write edits the selected checkbox line under the normal revision guard. After a concurrent
+change, read the tasks again before choosing the index. Checklist items are not scheduling targets.
 
 ### 4.25 `move_page`
 
@@ -2630,6 +2640,7 @@ The tools in the order `tools/list` returns them.
 | `changes_since` | `vault changes` | read | | coordinated journal commits after a cursor |
 | `backlinks` | `page backlinks` | read | | passages that link to a page, with block addresses |
 | `list_tasks` | `tasks` | read | | tasks across the vault, filtered |
+| `reschedule_task` | `task reschedule` | write | page revision and checkbox index | set or clear a page task's due date and optional reminder |
 | `move_page` | `page move` | write | none: `Vault::move_page` (the app's `page.move`) after a check of the file's revision | rewrites links that stop resolving |
 | `rename_page` | `page rename` | write | none: `Vault::rename_page` (the app's `page.rename`) after a check of the file's revision | rewrites links that stop resolving |
 | `untrash_page` | `page untrash` | write | none: `Vault::restore_page` (the app's `page.restore`) | the trash's restore, not `restore_page` |

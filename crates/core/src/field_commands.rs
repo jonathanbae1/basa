@@ -69,6 +69,7 @@ pub(crate) fn plan(
             | Command::PageSetFavorite { .. }
             | Command::PageSetHideTasks { .. }
             | Command::TaskSetChecked { .. }
+            | Command::TaskSetDue { .. }
     ) {
         return None;
     }
@@ -91,6 +92,17 @@ pub(crate) fn plan(
             }
             Command::PageSetHideTasks { hide, .. } => {
                 vec![patch(file, "hideTasks", hide.then_some(true).into())]
+            }
+            Command::TaskSetDue {
+                index,
+                due,
+                remind_at,
+                ..
+            } => {
+                crate::task_due::set_due(&file.bytes, *index, due.as_deref(), remind_at.as_deref())?
+                    .into_iter()
+                    .map(|bytes| write(file, Change::Replace { bytes }))
+                    .collect()
             }
             Command::TaskSetChecked { index, checked, .. } => {
                 let next =
@@ -155,6 +167,7 @@ pub(crate) fn reduce(
             | Command::PageSetFavorite { .. }
             | Command::PageSetHideTasks { .. }
             | Command::TaskSetChecked { .. }
+            | Command::TaskSetDue { .. }
     ) {
         return None;
     }
@@ -203,7 +216,7 @@ pub(crate) fn reduce(
                 page.hide_tasks = *hide;
                 *now
             }
-            Command::TaskSetChecked { now, .. } => *now,
+            Command::TaskSetChecked { now, .. } | Command::TaskSetDue { now, .. } => *now,
             _ => unreachable!(),
         };
         Ok(vec![id.clone()])
