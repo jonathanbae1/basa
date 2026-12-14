@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Maximize2, Plus } from 'lucide-react';
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { memo, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { aggregateFunctions, frozenCount, resultType, shownNodes, TITLE_PROP, withCalc, type ShownAnchor } from '../../../core/database';
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from '../../../core/migrations';
 import type { CalcCell, DatabaseDef, PageId, PageMeta, PropDef, SubItemNode, ViewDef } from '../../../core/model';
@@ -18,13 +18,15 @@ import { DraftInput, NewProperty, PropertyInput } from './PropertyValue';
 import { RowPageIcon } from './RowPageIcon';
 
 export interface ViewProps { dbId: PageId; database: DatabaseDef; view: ViewDef; rows: PageMeta[]; props: PropDef[]; editable: boolean }
+// A width measurement or column drag changes the table, not its cell editors.
+const TableInput = memo(PropertyInput);
 const TITLE_WIDTH = 260;
 const COLUMN_WIDTH = 180;
 const ADD_WIDTH = 36;
 
 type Panel = { kind: 'property' | 'calc'; id: string; anchor: HTMLElement } | { kind: 'add'; anchor: HTMLElement };
 
-export function TableView({ dbId, database, view, rows, props, editable, onFilter, calcs, nodes }: ViewProps & { onFilter(): void; calcs: Record<string, CalcCell>; nodes: SubItemNode[] | null }) {
+export function TableView({ dbId, database, view, rows, props, editable, switching, onFilter, calcs, nodes }: ViewProps & { switching: boolean; onFilter(): void; calcs: Record<string, CalcCell>; nodes: SubItemNode[] | null }) {
   const wrap = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLTableElement>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -56,6 +58,13 @@ export function TableView({ dbId, database, view, rows, props, editable, onFilte
     const byId = new Map(rows.map((row) => [row.id, row]));
     return shownNodes(nodes, collapsed).map((node) => ({ row: byId.get(node.id)!, node }));
   }, [nodes, rows, collapsed]);
+  // Only a view switch starts at the table header. A document load might
+  // restore a deep scroll position and needs every row on its first frame.
+  // A row is at least 34px tall; render a full screen before the remaining
+  // cell editors, whose render can be interrupted by another view switch.
+  const firstScreen = Math.ceil(window.innerHeight / 34) + 1;
+  const complete = useDeferredValue(true, !switching || rendered.length <= firstScreen);
+  const displayed = complete ? rendered : rendered.slice(0, firstScreen);
   const close = () => setPanel(null);
   const sticky = (index: number, base = '') => ({
     className: [base, index < frozen ? 'is-frozen' : '', index === frozen - 1 ? 'is-frozen-last' : ''].filter(Boolean).join(' ') || undefined,
@@ -170,7 +179,7 @@ export function TableView({ dbId, database, view, rows, props, editable, onFilte
           })}
           <th scope="col" className="db-col-add">{editable && <button className="icon-button tiny" type="button" aria-label={t('page.addAProperty')} onClick={(e) => setPanel({ kind: 'add', anchor: e.currentTarget })}><Plus size={14} /></button>}</th>
         </tr></thead>
-        <tbody>{rendered.map(({ row, node }) => {
+        <tbody aria-busy={!complete}>{displayed.map(({ row, node }) => {
           const title = row.title || untitled;
           const folded = collapsed.has(row.id);
           const titleCol = sticky(0, 'db-col-title');
@@ -186,7 +195,7 @@ export function TableView({ dbId, database, view, rows, props, editable, onFilte
                 <button className="icon-button tiny db-open" type="button" aria-label={t('database.openTitle', { title })} title={t('common.open')} onClick={() => openPage(row.id)}><Maximize2 size={14} /></button>
               </div>
             </td>
-            {props.map((prop, i) => <td key={prop.id} {...sticky(i + 1)}><PropertyInput dbId={dbId} prop={prop} row={row} editable={editable} expand /></td>)}<td />
+            {props.map((prop, i) => <td key={prop.id} {...sticky(i + 1)}><TableInput dbId={dbId} prop={prop} row={row} editable={editable} expand /></td>)}<td />
           </tr>;
         })}</tbody>
         <tfoot><tr className="db-calc-row"><td>{footer(TITLE_PROP, name)}</td>{props.map((prop) => <td key={prop.id}>{footer(prop.id, prop.name)}</td>)}<td /></tr></tfoot>

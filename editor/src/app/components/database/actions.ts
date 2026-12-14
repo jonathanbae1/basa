@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from 'react';
 import {
-  cellValue, computedValues, hasComputed, planCreateDefaultRow, planCreateRow, planCreateRowFromTemplate,
+  cellValue, cellValues, computedValues, hasComputed, planCreateDefaultRow, planCreateRow, planCreateRowFromTemplate,
   planCreateTemplate, planDatabaseSet, planInsertProperty, planMoveViewProperty, planRemoveProperty,
   planSetDefaultTemplate, planSetDescription, planSetOptionValue, planSetRelationLink, planSetReverseLink,
   planSetReverseShown, planSetValue, planTurnOn,
@@ -144,26 +144,35 @@ export async function runPropertyButton(dbId: PageId, prop: PropDef, rowId: Page
   return false;
 }
 
-export const ComputedContext = createContext<ComputedValues | null>(null);
+export const ViewCells = createContext<ComputedValues | null>(null);
 export const WrapContext = createContext(false);
 
 export const isFormulaError = (value: unknown): value is { error: string } =>
   typeof value === 'object' && value !== null && 'error' in value;
 
-export function useComputed(database: DatabaseDef, rows: PageMeta[], today: string): ComputedValues | null {
+// Resolve the visible rectangle in one core call. Passing the whole formula
+// result through the WASM boundary for each cell made wide views quadratic.
+export function useViewCells(database: DatabaseDef, rows: PageMeta[], props: PropDef[] | null, today: string) {
   const state = useWorkspace();
-  return useMemo(() => hasComputed(database)
-    ? computedValues({ state, databaseId: rows[0]?.parentId ?? '' }, database, rows, today)
-    : null, [state, database, rows, today]);
+  return useMemo(() => {
+    if (!rows.length || !props?.length) return null;
+    const shown = { ...database, properties: props };
+    const computed = hasComputed(shown)
+      ? computedValues({ state, databaseId: rows[0]!.parentId ?? '' }, database, rows, today)
+      : null;
+    return cellValues(shown, rows, computed);
+  }, [state, database, rows, props, today]);
 }
 
 export function useCellValue(database: DatabaseDef, prop: PropDef, row: PageMeta) {
-  const computed = useContext(ComputedContext);
+  const cells = useContext(ViewCells)?.[row.id];
   const state = useWorkspace();
   return useMemo(() => {
-    const values = computed ?? (hasComputed(database)
+    if (cells && Object.hasOwn(cells, prop.id)) return cells[prop.id]!;
+    // The property panel of a single page has no enclosing database view.
+    const values = hasComputed(database)
       ? computedValues({ state, databaseId: row.parentId ?? '' }, database, [row], dateKey(new Date()))
-      : null);
+      : null;
     return cellValue(prop, row, values);
-  }, [computed, database, prop, row, state]);
+  }, [cells, database, prop, row, state]);
 }

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Columns3, Plus, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { calcValues, isNested, newView, rowsOf, shownProps, subItemTree, visibleRows } from '../../../core/database';
 import { dateKey, parseDateKey } from '../../../core/daily';
 import type { DatabaseDef, PageId, PageMeta, ViewDef, ViewType } from '../../../core/model';
@@ -12,7 +12,7 @@ import { viewLabel } from '../../i18n/labels';
 import { monthGrid } from '../calendarGrid';
 import { Menu } from '../Menu';
 import { Popover } from '../Popover';
-import { addColumnsFromPages, ComputedContext, createRow, databaseOf, setDescription, setValue, updateDatabase, updateView, useComputed } from './actions';
+import { addColumnsFromPages, ViewCells, createRow, databaseOf, setDescription, setValue, updateDatabase, updateView, useViewCells } from './actions';
 import { BoardView } from './BoardView';
 import { Card, DRAG } from './Cards';
 import { ChartView, TimelineView } from './deferredViews';
@@ -122,13 +122,14 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
   const linked = findViewByRef(database, linkedView);
   const viewKey = `basa.view.${dbId}`;
   const dismissedKey = `basa.columns-dismissed.${dbId}`;
-  const [selection, setSelection] = useState<string | null>(() => linked ? null : localStorage.getItem(viewKey));
+  const [savedView] = useState(() => linked ? null : localStorage.getItem(viewKey));
+  const [selection, setSelection] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(dismissedKey));
   const [requested, setRequested] = useState(0);
   const [panel, setPanel] = useState<ViewPopover | null>(null);
   const hasViews = database.views.length > 0;
   const fallback = useMemo(() => hasViews ? null : newView('table', database, () => FALLBACK_ID), [hasViews, database]);
-  const active = linked ?? database.views.find((view) => view.id === selection) ?? database.views[0] ?? fallback!;
+  const active = linked ?? database.views.find((view) => view.id === (selection ?? savedView)) ?? database.views[0] ?? fallback!;
   const attempted = useRef(false);
   useEffect(() => {
     if (hasViews) { attempted.current = false; return; }
@@ -139,12 +140,27 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
   const allRows = useMemo(() => rowsOf(state, dbId), [state, dbId]);
   const rows = useMemo(() => visibleRows(allRows, active, database, today, { state, databaseId: dbId }), [allRows, active, database, today, state, dbId]);
   const props = useMemo(() => shownProps(database, active), [database, active]);
-  const computed = useComputed(database, rows, today);
+  const cells = useViewCells(database, rows, active.type === 'calendar' || active.type === 'timeline' || active.type === 'chart' ? null : props, today);
   const calcs = useMemo(() => active.type === 'table' && active.calcs ? calcValues({ state, databaseId: dbId }, database, active, allRows, today) : {}, [state, dbId, database, active, allRows, today]);
   const nodes = useMemo(() => active.type === 'table' && isNested(database, active) ? subItemTree(state, dbId, database, rows.map((row) => row.id)) : null, [state, dbId, database, active, rows]);
   const keys = useMemo(() => editable ? unclaimedKeys(database, allRows) : [], [database, allRows, editable]);
   const signature = keys.join('\n');
-  const choose = (id: string) => { if (!linked) { setSelection(id); localStorage.setItem(viewKey, id); } };
+  const section = useRef<HTMLElement>(null);
+  const viewport = useRef<{ page: HTMLElement; top: number } | null>(null);
+  const choose = (id: string) => {
+    if (linked || id === active.id) return;
+    const page = section.current?.closest<HTMLElement>('.page-scroll');
+    if (page) viewport.current = { page, top: page.scrollTop };
+    setSelection(id);
+    localStorage.setItem(viewKey, id);
+  };
+  // Replacing a focused view may reveal the document selection. Keep the
+  // outer page at the same offset for this commit only, before first paint.
+  useLayoutEffect(() => {
+    const saved = viewport.current;
+    viewport.current = null;
+    if (saved && saved.page.scrollTop !== saved.top) saved.page.scrollTop = saved.top;
+  }, [active.id]);
   const close = () => setPanel(null);
   const viewProps = { dbId, database, view: active, rows, props, editable: editable && hasViews };
   const settings = panel?.kind === 'settings' ? database.views.find((v) => v.id === panel.snapshot.id) : undefined;
@@ -159,16 +175,16 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
     for (const child of region.querySelectorAll(':scope > .db-column, :scope > .db-table')) observer.observe(child);
     return () => observer.disconnect();
   }, [active, rows]);
-  const viewRows = <ComputedContext.Provider value={computed}>
-    {active.type === 'table' ? <TableView {...viewProps} key={active.id} onFilter={() => setRequested((n) => n + 1)} calcs={calcs} nodes={nodes} />
+  const viewRows = <ViewCells.Provider value={cells}>
+    {active.type === 'table' ? <TableView {...viewProps} key={active.id} switching={selection === active.id} onFilter={() => setRequested((n) => n + 1)} calcs={calcs} nodes={nodes} />
       : active.type === 'board' ? <BoardView {...viewProps} key={active.id} />
       : active.type === 'calendar' ? <Calendar {...viewProps} key={active.id} today={today} />
       : active.type === 'chart' ? <ChartView {...viewProps} key={active.id} today={today} />
       : active.type === 'timeline' ? <TimelineView {...viewProps} key={active.id} />
       : active.type === 'gallery' ? <div className="db-gallery">{rows.map((row) => <Card key={row.id} row={row} props={props} database={database} named />)}</div>
       : <ul className="link-list db-list">{rows.map((row) => <Card key={row.id} row={row} props={props} database={database} list={active} named />)}</ul>}
-  </ComputedContext.Provider>;
-  return <section className="database" aria-label={t('sidebar.database')}>
+  </ViewCells.Provider>;
+  return <section ref={section} className="database" aria-label={t('sidebar.database')}>
     {embedded && <DatabaseDescription dbId={dbId} editable={editable} text={database.description ?? ''} />}
     <div className="db-bar">
       {linked ? <div className="db-tabs"><span className="db-tab is-active">{linked.name}</span></div>

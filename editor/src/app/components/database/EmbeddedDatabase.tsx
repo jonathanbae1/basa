@@ -16,7 +16,16 @@ export function EmbeddedDatabase({ pageId, editable, view }: { pageId: PageId; e
   const linked = findViewByRef(database, view);
   const openLabel = t('database.openAsAFullPage');
   const open = () => openPage(pageId);
-  return <div className="inline-database">
+  return <div className="inline-database" onMouseDown={(event) => {
+    // In WebKit a mouse press on a button inside a non-editable atom can
+    // focus the surrounding editor instead, revealing its offscreen caret
+    // before click even runs. Leave selection in actual text fields alone.
+    if (event.button !== 0 || event.defaultPrevented || !(event.target instanceof Element)) return;
+    const button = event.target.closest('button');
+    if (!button || button.disabled || !event.currentTarget.contains(button)) return;
+    event.preventDefault();
+    button.focus({ preventScroll: true });
+  }}>
     <div className="inline-database-head">
       <button className="inline-database-title" type="button" onClick={open}>
         <PageIcon page={page} />
