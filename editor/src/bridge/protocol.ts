@@ -63,6 +63,7 @@ export type EditorMessage = WriteMessage | ResyncMessage | FormatState
   | {type: 'titleDraft'; pageId: string; title: string}
   | {type: 'pageDrag'; pageId: string | null}
   | {type: 'pageRendered'; pageId: string}
+  | {type: 'openRunDiffs'; pageId: string; agent: string; start: number; finish: number}
   | {type: 'openPage'; pageId: string; find: string | null; anchor: string | null; newTab?: boolean} | {type: 'openTag'; tag: string} | {type: 'openToday'; date: string}
   | ConflictStateMessage
   | {type: 'execute'; commandId: string; commands: Command[]; bases: Record<PageId, Revision | null>}

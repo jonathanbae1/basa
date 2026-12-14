@@ -44,6 +44,7 @@ pub mod relink;
 pub mod reorder;
 pub mod report;
 pub mod retarget;
+pub mod rich_blocks;
 pub mod search;
 pub mod starter;
 pub mod sub_item_view;

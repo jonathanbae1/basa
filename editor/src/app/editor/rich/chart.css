@@ -1,0 +1,43 @@
+.rich-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-8);
+  background: var(--surface-page);
+  color: var(--text-2);
+  font: 400 var(--fs-ui) / var(--lh-ui) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.rich-chart figcaption { color: var(--text); font-weight: 600; }
+.rich-chart > svg {
+  display: block;
+  width: 100%;
+  height: clamp(140px, 25vw, 210px);
+  color: var(--accent);
+  fill: currentColor;
+}
+.rich-chart dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 6px 16px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.rich-chart dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rich-chart dt::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: var(--r-2);
+  background: var(--slice, var(--accent));
+}
+.rich-chart dd { margin: 0; font-weight: 600; color: var(--text); }

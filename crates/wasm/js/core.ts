@@ -572,6 +572,25 @@ export function quickDue(input: string, today: string): QuickDue | null {
   return call('quickDue', [input, today]) as QuickDue | null;
 }
 
+type Figure = { label: string; value: number };
+export type ChartBlock = {
+  kind: 'chart'; title?: string; type: 'bar' | 'line' | 'area' | 'donut'; data?: Figure[];
+  from?: ({ table: string } | { database: PageId; view: string }) & { label: string; value: string };
+};
+export type AgentRun = {
+  kind: 'agent-run'; title?: string; agent: string; start: string; finish: string;
+  result: string; summary: string; steps: string[];
+};
+export type RichBlock = ChartBlock | AgentRun
+  | { kind: 'status'; title: string; state: 'on track' | 'at risk' | 'blocked' | 'done'; fields: { label: string; value: string }[] }
+  | { kind: 'source'; title: string; sourceKind: string; url: string; quote: string }
+  | { kind: 'stats'; title?: string; items: (Figure & { unit?: string; delta?: number })[] }
+  | { kind: 'timeline'; title?: string; items: { date: string; label: string; detail?: string }[] };
+
+export function parseRich(kind: string, body: string, meta = '', title = ''): { block: RichBlock } | { warning: string } {
+  return call('parseRich', [kind, body, meta, title]) as { block: RichBlock } | { warning: string };
+}
+
 // local calendar date as yyyy mm dd joined by hyphens
 export function dateKey(date: Date): string {
   return call('dateKey', [date.getFullYear(), date.getMonth() + 1, date.getDate()]) as string;

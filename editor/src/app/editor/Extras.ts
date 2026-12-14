@@ -13,6 +13,7 @@ import { emojiElement } from '../components/Emoji';
 import { t, type TranslationKey } from '../i18n';
 import { HighlightedCodeBlock, loadGrammars } from './codeHighlight';
 import { drawNearViewport } from './nearViewport';
+import { isRich, richLanguages, richView } from './rich/view';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -333,7 +334,7 @@ export function mathExtensions() {
   })];
 }
 
-const languages = ['', ...new Set([...CODE_LANGUAGES, 'mermaid'].sort())];
+const languages = ['', ...new Set([...CODE_LANGUAGES, 'mermaid', ...richLanguages].sort())];
 let nextDiagram = 0;
 
 export const CodeBlock = HighlightedCodeBlock.extend({
@@ -354,6 +355,7 @@ export const CodeBlock = HighlightedCodeBlock.extend({
   addNodeView() {
     return ({ node: initial, editor, getPos }) => {
       let node = initial;
+      if (isRich(node)) return richView(node, editor);
       const dom = styled('div', 'code-block');
       const select = styled('select', 'code-language');
       select.contentEditable = 'false';
@@ -443,7 +445,7 @@ export const CodeBlock = HighlightedCodeBlock.extend({
         const pos = getPos();
         if (typeof pos !== 'number') return;
         const language = select.value;
-        setPreferences({ codeLanguage: language });
+        if (!richLanguages.includes(language)) setPreferences({ codeLanguage: language });
         editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'language', language || null));
       });
       toggle.addEventListener('click', () => { showCode = !showCode; mode(); });
@@ -455,6 +457,7 @@ export const CodeBlock = HighlightedCodeBlock.extend({
         dom, contentDOM: code,
         update(next) {
           if (next.type !== node.type) return false;
+          if (isRich(next)) return false;
           if (node.attrs.language !== next.attrs.language) showCode = false;
           node = next;
           draw();
@@ -483,6 +486,7 @@ export function calloutNodeView(): NodeViewRenderer {
   return ({ node: initial, editor, getPos }) => {
     let node = initial;
     let dead = false;
+    if (isRich(node)) return richView(node, editor);
     const dom = styled('div', 'callout');
     const icon = styled('button', 'callout-icon');
     const fold = styled('button', 'callout-fold');
@@ -540,6 +544,7 @@ export function calloutNodeView(): NodeViewRenderer {
       dom, contentDOM: body,
       update(next) {
         if (next.type !== node.type) return false;
+        if (isRich(next)) return false;
         const updateTitle = next.attrs.title !== node.attrs.title;
         const refresh = !next.sameMarkup(node) || title.readOnly === editor.isEditable;
         node = next;

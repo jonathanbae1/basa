@@ -10,6 +10,7 @@ use support::{McpClient, TestVault, fixture};
 const DATABASE: &str = "Opportunities.md";
 const PAGE: &str = "basa://page/review";
 const GUIDE: &str = "basa://guide";
+const BLOCKS: &str = "basa://blocks/schema";
 
 #[track_caller]
 fn call(mcp: &mut McpClient, method: &str, params: Value) -> Value {
@@ -38,6 +39,19 @@ fn tracker(label: &str) -> TestVault {
 }
 
 #[test]
+fn blocks_schema_needs_no_vault_and_matches_core() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_basa"))
+        .args(["blocks", "--schema"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&output.stdout).unwrap(),
+        basa_core::rich_blocks::schema()
+    );
+}
+
+#[test]
 fn resource_discovery_reads_the_guide_markdown_and_database_reply() {
     let v = tracker("mcp-read");
     let cli = v.cli_as("writer");
@@ -62,9 +76,15 @@ fn resource_discovery_reads_the_guide_markdown_and_database_reply() {
 
     let listed = call(&mut mcp, "resources/list", json!({}));
     let resources = listed["resources"].as_array().unwrap();
-    assert_eq!(resources.len(), 1, "the vault's pages are not enumerated");
+    assert_eq!(resources.len(), 2, "the vault's pages are not enumerated");
     assert_eq!(resources[0]["uri"], GUIDE);
     assert_eq!(resources[0]["mimeType"], "text/markdown");
+    assert_eq!(resources[1]["uri"], BLOCKS);
+    assert_eq!(resources[1]["mimeType"], "application/json");
+    assert_eq!(
+        read(&mut mcp, BLOCKS, "application/json"),
+        basa_core::rich_blocks::schema().to_string()
+    );
     let listed = call(&mut mcp, "resources/templates/list", json!({}));
     let templates = listed["resourceTemplates"].as_array().unwrap();
     assert_eq!(templates.len(), 2);

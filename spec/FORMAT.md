@@ -307,6 +307,37 @@ a construct belong to it up to the next block's start. Unchanged blocks retain t
   relative files: style sheets, scripts, pictures and fonts load from it and below it, never through `..` or a
   symlink that leaves it. A page is shown at the height of its content.
 
+### Display blocks
+
+Basa recognizes two existing callout kinds and four existing code fence languages. These are views, not commands.
+Reading, rendering and following a chart source never run code or fetch a URL. Links and Inbox navigation require a
+user action. The document retains its ordinary `callout` or `codeBlock` node; other readers can display the Markdown
+as written. Source-preserving writes keep untouched bytes, including fence length, whitespace and line endings.
+If validation fails, show the source as code with a warning. Do not reject the containing write or discard the block.
+
+Use **`basa blocks --schema`** or the MCP resource `basa://blocks/schema` for the core descriptor. Fields are closed.
+The payload limit is 16 KiB, counting UTF-8 bytes of the body, title and metadata. Fences hold one YAML mapping
+(no aliases or tags), optionally with a `title`. Supply numbers as numbers, not formatted strings. Quote strings that
+would otherwise parse as booleans or numbers. Units belong beside the value, not in it.
+
+- **`status`**: `> [!status|state:on track] Title`. States: `on track`, `at risk`, `blocked`, `done`. Use 1–32
+  `Label: value` fields in the plain body. Separate fields with a quoted blank line or a Markdown hard break, not a
+  soft wrap. Only the first colon separates label and value. `Needs you` highlights a request.
+- **`source`**: `> [!source|url:https://example.org/report|kind:article] Title` and a nonempty plain quote below.
+  `kind` describes the source (`sourceKind` in the projection). Only HTTP and HTTPS links are accepted.
+- **`stats`**: `items` holds 2–4 `{label, value}` mappings. `unit` is optional text and `delta` an optional signed number.
+- **`timeline`**: `items` holds 1–128 `{date, label, detail?}` mappings. Use a real `YYYY-MM-DD` day. Order is the
+  author's; past, today and planned are relative to the viewer's local day.
+- **`chart`**: `type` is `bar`, `line`, `area` or `donut`. Prefer `from: {table: ports23, label: Place, value: Count}`
+  (the table block ID, without `^`, and two header names on this page) or
+  `from: {database: dbId, view: viewId, label: propId, value: numberPropId}` (stable IDs, using the saved view's filters
+  and order). An inline `data` list holds 1–256 `{label, value}` mappings. If both are present, `from` wins. Never
+  silently substitute old inline data for a missing source. A donut needs nonnegative values with a positive total.
+- **`agent-run`**: `agent` is the writer name, `start` and `finish` are ISO timestamps with seconds and `Z` or a
+  numeric offset (`+09:00`), `result` and `summary` are text, `steps` is a list of 1–64 strings. Finish must not
+  precede start. The Inbox link filters retained changes by writer and time, not by a new run ID. It cannot restore
+  cleared or expired changes and does not imply that Basa executed the steps.
+
 ### Button block
 
 A CommonMark fence whose info string is exactly `button` contains one JSON object with `label` (a string) and

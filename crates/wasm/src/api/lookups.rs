@@ -19,6 +19,7 @@ pub const TABLE: &[(&str, Func)] = &[
     ("isBlockAnchor", is_block_anchor),
     ("splitDue", split_due_of),
     ("quickDue", quick_due_of),
+    ("parseRich", parse_rich),
     ("dateKey", date_key_of),
     ("parseDateKey", parse_date_key_of),
     ("pageIdFromHref", page_id_from_href),
@@ -96,6 +97,15 @@ fn is_block_anchor(args: &Args) -> Res<Value> {
 fn split_due_of(args: &Args) -> Res<Value> {
     let split = tasks::split_due(args.str(0)?);
     Ok(json!({"text": split.text, "due": split.due, "remindAt": split.remind_at}))
+}
+
+fn parse_rich(args: &Args) -> Res<Value> {
+    let result =
+        basa_core::rich_blocks::parse(args.str(0)?, args.str(1)?, args.str(2)?, args.str(3)?);
+    Ok(match result {
+        Ok(block) => json!({"block": block}),
+        Err(warning) => json!({"warning": warning}),
+    })
 }
 
 fn quick_due_of(args: &Args) -> Res<Value> {
