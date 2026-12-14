@@ -1015,6 +1015,10 @@ fn keyed_vault(label: &str) -> TestVault {
         ("Move.md", page("kmove")),
         ("Rename.md", page("krename")),
         ("Restore.md", page("krestore")),
+        (
+            "Tasks.md",
+            "---\nid: ktasks\n---\n- [ ] Visit the pier\n".into(),
+        ),
         ("Untrash.md", page("kuntrash")),
         ("Opps.md", database("kopps")),
         ("Schema Add.md", database("kadd")),
@@ -1057,6 +1061,10 @@ fn keyed_calls(v: &TestVault, row: &str, restore_to: &str) -> Vec<(&'static str,
             json!({ "page": "Trash.md", "base_revision": hash("Trash.md") }),
         ),
         ("todays_note", json!({ "date": "2026-12-08" })),
+        (
+            "reschedule_task",
+            json!({ "page": "Tasks.md", "base_revision": hash("Tasks.md"), "index": 0, "due": "2026-12-09" }),
+        ),
         (
             "update_row",
             json!({ "row": row, "base_revision": hash(row), "properties": { "Status": "Done" } }),
