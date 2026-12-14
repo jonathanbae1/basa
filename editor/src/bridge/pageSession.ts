@@ -29,7 +29,6 @@ import {
   withBlockIds,
 } from './blockIdentity';
 import type { BlockSnapshot } from './blockIdentity';
-import { isCommitHeld, onCommitHoldChange } from './debug';
 import type {
   AckMessage,
   ConflictStateMessage,
@@ -221,15 +220,10 @@ export class PageSession {
     const end = (): void => this.compositionEnd();
     dom.addEventListener('compositionstart', start);
     dom.addEventListener('compositionend', end);
-    const stopHold = onCommitHoldChange((held) => {
-      if (held) this.clearTimer();
-      else if (this.differs(this.inflight?.snapshot ?? this.baseline)) this.armTimer();
-    });
     this.unlisten = [
       () => editor.off('update', update),
       () => dom.removeEventListener('compositionstart', start),
       () => dom.removeEventListener('compositionend', end),
-      stopHold,
     ];
   }
 
@@ -349,14 +343,12 @@ export class PageSession {
     this.commitTimer = null;
   }
 
-  // the commit timer: runs after COMMIT_DELAY_MS without an edit. The debug hold stops only this timer, a
-  // flush or Mod-S still commits at once
+  // the commit timer: runs after COMMIT_DELAY_MS without an edit; a flush or Mod-S commits at once
   private armTimer(): void {
     this.clearTimer();
     if (this.closed || this.gate || this.conflictRecord || this.readOnly) return;
     this.commitTimer = setTimeout(() => {
       this.commitTimer = null;
-      if (isCommitHeld()) return;
       this.commit();
     }, COMMIT_DELAY_MS);
   }

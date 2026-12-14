@@ -5,10 +5,8 @@ import { getState } from '../host/workspace';
 import type { Dispatch } from './dispatch';
 
 let testMode = false;
-let commitsHeld = false;
 let lastToast: string | null = null;
 const embedMessages: Array<{ origin: string; data: unknown }> = [];
-const holdListeners = new Set<(held: boolean) => void>();
 
 function onEmbedMessage(event: MessageEvent): void {
   if (!testMode || !event.source || event.source === window) return;
@@ -25,23 +23,7 @@ export function setDebugTestMode(enabled: boolean): void {
     window.removeEventListener('message', onEmbedMessage);
     embedMessages.length = 0;
     lastToast = null;
-    setCommitHeld(false);
   }
-}
-
-function setCommitHeld(held: boolean): void {
-  if (commitsHeld === held) return;
-  commitsHeld = held;
-  for (const listener of holdListeners) listener(held);
-}
-
-export function isCommitHeld(): boolean {
-  return testMode && commitsHeld;
-}
-
-export function onCommitHoldChange(listener: (held: boolean) => void): () => void {
-  holdListeners.add(listener);
-  return () => holdListeners.delete(listener);
 }
 
 export function recordDebugToast(message: string): void {
@@ -49,9 +31,6 @@ export function recordDebugToast(message: string): void {
 }
 
 export function registerDebugHandlers(dispatch: Dispatch, getEditor: () => Editor | null = () => null): void {
-  dispatch.register('debugHold', (message) => {
-    if (testMode && typeof message.commits === 'boolean') setCommitHeld(message.commits);
-  });
   dispatch.register('debugCommand', (message) => {
     if (!testMode) return { ok: false, error: 'Test mode is disabled' };
     const allowed = ['focusBlock', 'setImageAlign', 'addCaption', 'toggleBold', 'insertContent', 'setColumnWidths', 'setTableWidths'];
