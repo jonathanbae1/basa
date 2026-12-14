@@ -844,6 +844,64 @@ impl Door {
         )
     }
 
+    pub(super) fn list_personal_tasks(&mut self, m: &Map<String, Value>) -> Value {
+        if self.hub {
+            return Failure::invalid("local_only", "List personal tasks on the device.")
+                .read_reply();
+        }
+        let rows = match basa_vault::personal::list(self.vault.root()) {
+            Ok(rows) => rows,
+            Err(e) => return Failure::new(RejectCode::Io, "personal_tasks", e).read_reply(),
+        };
+        let offset = arg_int(m, "offset").unwrap_or(OFFSET_DEFAULT) as usize;
+        let limit = arg_int(m, "limit").unwrap_or(PAGE_LIMIT_DEFAULT) as usize;
+        let start = offset.min(rows.len());
+        let end = (start + limit).min(rows.len());
+        json!({"total": rows.len(), "tasks": &rows[start..end]})
+    }
+
+    pub(super) fn reschedule_personal_task(&mut self, m: &Map<String, Value>) -> Value {
+        use super::batch::rejected_reply;
+        use basa_vault::personal::{ScheduleError, reschedule};
+
+        if self.hub {
+            return rejected_reply(&Failure::invalid(
+                "local_only",
+                "Move personal tasks on the device.",
+            ));
+        }
+        let id = arg_str(m, "id").unwrap_or_default();
+        let base = arg_str(m, "base_revision").unwrap_or_default();
+        let due = arg_str(m, "due").filter(|s| *s != "clear");
+        if due.is_some_and(|date| !valid_date(date)) {
+            return rejected_reply(&Failure::invalid("invalid_due", "Use YYYY-MM-DD or clear."));
+        }
+        let time = arg_str(m, "time");
+        match reschedule(self.vault.root(), id, base, due.map(str::to_owned), time) {
+            Ok(revision) => json!({
+                "outcome": "applied", "id": id, "base": base,
+                "revision": revision, "noop": revision == base
+            }),
+            Err(error) => rejected_reply(&match error {
+                ScheduleError::Invalid => Failure::invalid(
+                    "invalid_task",
+                    "Use a listed id and a valid schedule. Only dated tasks can have an HH:MM time.",
+                ),
+                ScheduleError::Missing => Failure::new(
+                    RejectCode::NotFound,
+                    "missing_task",
+                    "Task not found; refresh list_personal_tasks.",
+                ),
+                ScheduleError::Stale => Failure::new(
+                    RejectCode::Conflict,
+                    "stale_revision",
+                    "Task changed; refresh list_personal_tasks.",
+                ),
+                ScheduleError::Store(e) => Failure::new(RejectCode::Io, "personal_tasks", e),
+            }),
+        }
+    }
+
     pub(super) fn reschedule_task(&mut self, m: &Map<String, Value>) -> Value {
         let text = arg_str(m, "page").unwrap_or_default();
         let base = arg_str(m, "base_revision");

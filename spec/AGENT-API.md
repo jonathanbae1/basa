@@ -1914,6 +1914,15 @@ existing local reminder time unless `remind_at` changes or clears it. Clearing t
 the time. The write edits the selected checkbox line under the normal revision guard. After a concurrent
 change, read the tasks again before choosing the index. Checklist items are not scheduling targets.
 
+#### Personal tasks (local vault only)
+
+`list_personal_tasks` (`basa personal-tasks`) returns `total` and `tasks` including completed items, in manual order.
+It accepts `limit` and `offset`. Each record supplies `id`, `title`, `done`, `due`, `time` and a file `revision`.
+`reschedule_personal_task` (`basa personal-task reschedule <id> --base-revision <revision> --due <YYYY-MM-DD|clear> [--time HH:MM]`)
+takes `id`, `base_revision`, `due` and optional `time`. It reopens the task, moving a reminder by the local calendar
+difference. Omitting `time` preserves it. `clear` removes the date, time, reminder and repeat. Stale revisions return
+`conflict`. These records are not page edits and do not create Inbox entries. Neither operation accepts a hub caller.
+
 ### 4.25 `move_page`
 
 `basa page move <page> --base-revision <rev> --parent <page|null> [--position <n>] [--on-conflict copy|reject] [--writer <w>] --vault <dir>`

@@ -342,9 +342,20 @@ mod tests {
             let name = tool["name"].as_str().unwrap();
             let a = &tool["annotations"];
             match name {
-                "list_pages" | "read_page" | "search_pages" | "list_tags" | "get_graph"
-                | "list_rows" | "page_history" | "page_diff" | "describe_database"
-                | "changes_since" | "backlinks" | "list_tasks" | "list_templates" => {
+                "list_pages"
+                | "read_page"
+                | "search_pages"
+                | "list_tags"
+                | "get_graph"
+                | "list_rows"
+                | "page_history"
+                | "page_diff"
+                | "describe_database"
+                | "changes_since"
+                | "backlinks"
+                | "list_tasks"
+                | "list_personal_tasks"
+                | "list_templates" => {
                     assert_eq!(a["readOnlyHint"], true, "{name}");
                 }
                 "create_page" | "create_row" | "append_to_page" | "todays_note" | "sync_hold"
