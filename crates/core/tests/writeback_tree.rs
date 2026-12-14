@@ -409,6 +409,34 @@ fn inline_breaks_cannot_start_markdown_blocks() {
 }
 
 #[test]
+fn a_marker_split_across_text_styles_stays_literal() {
+    for marker in ["1.", "1)", "-", "+", "##"] {
+        let doc: DocNode = serde_json::from_value(json!({"type":"doc","content":[
+            {"type":"paragraph","content":[
+                {"type":"text","text":"Intro"}, {"type":"hardBreak"},
+                {"type":"text","text":marker},
+                {"type":"text","text":" Item","marks":[{"type":"bold"}]}
+            ]}
+        ]}))
+        .unwrap();
+        let out = write(b"", &parse(b""), &doc).unwrap();
+        let reopened = parse(&out).doc.unwrap();
+        let children = reopened.children();
+        assert_eq!(
+            children.len(),
+            1,
+            "{marker}: {}",
+            String::from_utf8_lossy(&out)
+        );
+        let line = children[0].children();
+        assert_eq!(line[1].kind, "hardBreak");
+        assert_eq!(line[2].text.as_deref(), Some(format!("{marker} ").as_str()));
+        assert_eq!(line[3].text.as_deref(), Some("Item"));
+        assert_eq!(line[3].marks.as_ref().unwrap()[0].kind, "bold");
+    }
+}
+
+#[test]
 fn pasted_link_lines_stay_inline_on_save_reopen_and_edit() {
     let bytes = b"---\nid: abc\n---\n";
     let page = parse(bytes);

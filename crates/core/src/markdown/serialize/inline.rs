@@ -141,21 +141,24 @@ impl Writer<'_> {
             keep: 0,
         };
         let mut marks: Vec<&DocMark> = Vec::new();
-        for (index, node) in nodes.iter().enumerate() {
+        let mut pending_break = None;
+        for node in nodes {
+            if node.kind == "hardBreak" {
+                sink.transition(&[]);
+                finish_line(&mut sink.out, pending_break);
+                if single_line {
+                    sink.out.push_str("<br>");
+                } else {
+                    pending_break = Some(sink.out.len());
+                    sink.out.push_str("\\\n");
+                }
+                continue;
+            }
             let marks_enabled = matches!(node.kind.as_str(), "text" | "htmlInline" | "footnoteRef");
             let data = match node.kind.as_str() {
                 "text" => Cow::Borrowed(node.text.as_deref().unwrap_or("")),
                 "htmlInline" => text(node.attr("html"), ""),
                 "footnoteRef" => Cow::Owned(format!("[^{}]", text(node.attr("label"), ""))),
-                // Block parsing precedes inline parsing. A backslash newline
-                // cannot stop the next line opening a list, heading or quote.
-                "hardBreak" => Cow::Borrowed(
-                    if single_line || !nodes.get(index + 1).is_some_and(safe_continuation) {
-                        "<br>"
-                    } else {
-                        "\\\n"
-                    },
-                ),
                 "inlineMath" => Cow::Owned(format!(
                     "${}$",
                     text(node.attr("latex"), "").trim_matches(js_space)
@@ -219,6 +222,7 @@ impl Writer<'_> {
             }
         }
         sink.transition(&[]);
+        finish_line(&mut sink.out, pending_break);
         sink.out
     }
 
@@ -370,15 +374,20 @@ pub fn escape_text(s: &str) -> String {
     out
 }
 
-// Newline spelling is safe for ordinary prose. Keep indentation, consecutive
-// and terminal breaks, block openers and Setext underlines on the same line.
-fn safe_continuation(next: &DocNode) -> bool {
-    let Some(s) = next.text.as_deref().filter(|s| !s.is_empty()) else {
-        return false;
-    };
-    !s.starts_with([' ', '\t', '|'])
-        && !s.trim_end().bytes().all(|b| matches!(b, b'=' | b'-'))
-        && escape_position(s).is_none()
+// Block parsing precedes inline parsing. Inspect each completed line, not the
+// first text node: `1.` followed by bold ` Item` renders as `1. **Item**`.
+// Replacing only the preceding break keeps this linear even for large pastes.
+fn finish_line(out: &mut String, pending_break: Option<usize>) {
+    let Some(at) = pending_break else { return };
+    let start = at + "\\\n".len();
+    let line = &out[start..];
+    if line.is_empty()
+        || line.starts_with([' ', '\t', '|', '<'])
+        || line.trim_end().bytes().all(|b| matches!(b, b'=' | b'-'))
+        || escape_position(line).is_some()
+    {
+        out.replace_range(at..start, "<br>");
+    }
 }
 
 pub(super) fn protect_start(mut s: String) -> String {
