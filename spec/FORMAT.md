@@ -12,6 +12,14 @@ Names are sanitized; daily notes use their date as filename, duplicate names get
 
 **The vault's own folder.** `.basa/` at the vault root holds what Basa stores in a vault besides pages and attachments, such as the editor's property types (`property-types.json`). It is not synced: the sync walk and the hub leave hidden paths out, so each device keeps its own. Page ids and sibling order are not kept there; they live in the page files (see "Page ids and sibling order"). Vaults written before 2026-12 use an older folder instead; see "The older layout".
 
+**Reviewed conflict copies.** Marking a saved copy as reviewed leaves both the page and the copy in place. The desktop
+writes one ordinary synced file per acknowledgement, `Basa Reviews/<key>.json`. The key is the lowercase SHA-256
+hex digest of the UTF-8 sync path key of the copy, a zero byte, and the lowercase SHA-256 hex digest of the exact
+bytes displayed. The file contains `{"version":1,"reviewed":true}` followed by one LF. Devices can independently
+review different copies without modifying a shared list. A new path or different bytes require another review.
+These files carry no page text and do not resolve an active save conflict. Older clients can sync them as ordinary
+files without understanding the acknowledgement.
+
 ## Page files and frontmatter
 
 Frontmatter opens with a first-line `---`, closes with `---` or `...`, and contains a YAML mapping. Missing or unclosed delimiters make the whole input body; malformed YAML or a non-mapping produces an error and a read-only page. Managed keys are `title`, `icon`, `kind`, `tags`, `tag`, `database`, and `cover`, together with the Basa keys `id`, `order`, `favorite` and `hideTasks` (ID-6, FAV-1, HIDE-1); aliases are also reserved against database-property names, but otherwise kept as extra frontmatter. `title` is written only when different from the filename-implied title; icon, cover and nonempty tags are optional. Tags accept a list, a string or comma-separated strings, with optional `#`.
