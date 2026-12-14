@@ -7,6 +7,9 @@ import {
   byLabel, byText, change, cleanup, click, createElement, key, labelled, lastDatabase, livePage, mountDatabase, render,
 } from './testkit';
 import type { RowInput } from './testkit';
+import { preloadOverlays } from '../lazyOverlay';
+
+await preloadOverlays();
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);

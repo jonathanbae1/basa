@@ -35,7 +35,10 @@ export function loadEmoji(): Promise<EmojiEntry[]> {
         ? []
         : [{ unicode: entry.unicode, label: entry.label, group: entry.group, order: entry.order, tags: entry.tags ?? [] }],
     ),
-  );
+  ).catch((error) => {
+    loading = undefined;
+    throw error;
+  });
   return loading;
 }
 

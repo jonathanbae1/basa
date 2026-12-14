@@ -1,0 +1,28 @@
+/* ---- 3.19 Chart ---- */
+
+.db-chart { position: relative; padding: var(--sp-8) 0; overflow: auto; }
+.db-chart-svg { display: block; font-size: var(--fs-ui-xs); }
+.db-chart-axis { stroke: var(--line-strong); }
+.db-chart-bars, .db-chart-labels, .db-chart-legend, .db-chart-rows { overflow-wrap: anywhere; word-break: keep-all; font-variant-numeric: tabular-nums; }
+.db-chart-bars { max-width: 640px; }
+.db-chart-bars button { display: grid; grid-template-columns: 26% minmax(0, 1fr) 16%; align-items: center; gap: var(--sp-8); width: 100%; padding: var(--sp-8) var(--sp-4); text-align: left; font-size: var(--fs-ui-sm); }
+.db-chart-bars button span:last-child { text-align: right; font-weight: 600; }
+.db-chart-bars button:hover, .db-chart-labels button:hover { background: var(--hover); }
+.db-chart-bars button:focus-visible { outline-offset: -2px; }
+.db-chart-labels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; }
+.db-chart-labels button { padding: var(--sp-4); font-size: var(--fs-ui-sm); font-weight: 600; }
+.db-chart-labels span { display: block; font-size: var(--fs-ui-xs); font-weight: 400; color: var(--text-2); }
+.db-chart-rows .link-row-title { white-space: normal; }
+.db-chart-point { cursor: pointer; }
+.db-chart-bar, .db-chart-slice { fill: var(--chip-bg); }
+.db-chart-bar:hover, .db-chart-slice:hover { opacity: 0.8; }
+.db-chart-line { fill: none; stroke: var(--text-3); stroke-width: 2; stroke-linejoin: round; }
+.db-chart-dot { fill: var(--surface-page); stroke: var(--chip-bg); stroke-width: 2; }
+.db-chart-dot:hover { fill: var(--chip-bg); }
+.db-chart-donut { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-24); }
+.db-chart-donut .db-chart-legend { flex: 1 1 180px; min-width: 0; }
+.db-chart-legend li > :last-child { margin-left: auto; }
+.db-chart-legend { display: flex; flex-direction: column; gap: var(--sp-6); margin: 0; padding: 0; font-size: var(--fs-ui-sm); list-style: none; }
+.db-chart-legend li { display: flex; align-items: center; gap: var(--sp-8); }
+.db-chart-swatch { flex-shrink: 0; width: 10px; height: 10px; border-radius: var(--r-3); background: var(--chip-bg); }
+.db-chart-rows { min-width: 220px; max-height: 320px; }

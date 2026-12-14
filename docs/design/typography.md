@@ -21,7 +21,7 @@ Visit <http://127.0.0.1:8176/docs/design/typography.html>. The page reads the ed
 | Sidebar and board | 13.5 px / 19.575 px | 400; selected 600 |
 | Small controls and labels | 12.5 and 11.5 px / 1.45 | 500 |
 | Sans paragraph | 16 px / 1.72 | 400; strong 650 |
-| Page title | 36 px / 1.25 | 600 |
+| Page title | 32 px / 1.25 (28–32 px on narrow screens) | 600 |
 | Headings 1–6 | 1.72, 1.36, 1.13, 1, 0.92, 0.85 × page size / 1.36 | 700 in sans |
 | Table body | 14.4 px / 1.5 | 400 |
 
@@ -38,4 +38,4 @@ The Korean subsets keep all 11,172 modern Hangul syllables in the sans and mono 
 | **Added editor font assets** | **2,070,256** |
 | Noto Sans + Noto Sans KR (docs only) | 86,776 + 1,168,008 |
 
-These are compressed font file sizes, not an installer delta or a first-paint transfer measurement. Existing serif files are unchanged.
+These are compressed font file sizes, not an installer delta or a first-paint transfer measurement. Existing editor serif files are unchanged. The desktop Settings preview also registers Libron Regular (249,372 bytes) and RIDI Batang (1,453,424 bytes) as native faces from those same sources.

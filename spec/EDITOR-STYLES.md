@@ -136,7 +136,7 @@ Use **Inter Variable** with **Pretendard** for Hangul in the UI and sans pages, 
 | h4 | 1em / 1.36 / 700 / 0 | text |
 | h5 | 0.92em / 1.36 / 700 / 0 | text |
 | h6 | 0.85em / 1.36 / 700 / 0 | text-2 |
-| page title | 36 / 1.25 / 600 / 0 | `textarea.page-title`; serif weight 700, mono capped at 32 px |
+| page title | 32 / 1.25 / 600 / 0 | `textarea.page-title`; 28–32 px up to 640 px viewport width, serif weight 700 |
 | table text | 14.4 / 21.6 / 400, th 600 | editor table cells |
 | strong | 650 | page text |
 | code | inline 0.82em (minimum 13.5 px); block 13.5 / 1.6 | mono |
@@ -151,7 +151,7 @@ Heading sizes scale with page text, including the corresponding toggle summaries
 
 ## 2. Global rules
 
-- **Root and body.** `html` has no background and no `color-scheme`; `body` paints `surface-page`, colour `text`, 13.5 px/19.575 Inter, margin 0. `div#root > div.view` fills the window as a flex container; `div.page-scroll` is the only scroller (`overflow-y: auto`, `overflow-x: hidden`, `min-width/height: 0`). `scroll-behavior` is auto. 
+- **Root and body.** `html` has no background and selects `color-scheme: dark` in dark mode; `body` paints `surface-page`, colour `text`, 13.5 px/19.575 Inter, margin 0. `div#root > div.view` fills the window as a flex container; `div.page-scroll` is the only scroller (`overflow-y: auto`, `overflow-x: hidden`, `min-width/height: 0`). `scroll-behavior` is auto.
 - **Selection.** `::selection` background `accent-select`, colour unchanged, on every element including inputs.
 - **Spaces on the editor root.** The root (`div.ProseMirror.tiptap`) declares `white-space: pre-wrap` itself. Headless
   Chromium measures `break-spaces` there, set by Tiptap's injected style, which overrides it. In the Mac app that injected

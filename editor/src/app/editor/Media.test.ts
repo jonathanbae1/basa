@@ -14,6 +14,23 @@ function make(content: object) {
 }
 
 describe('image figures', () => {
+  it('loads a remote image only on request and offers a retry without losing the caption', () => {
+    const target = make({ type: 'doc', content: [image] });
+    const dom = target.view.dom;
+    const img = dom.querySelector('img')!;
+    expect(img.hasAttribute('src')).toBe(false);
+    dom.querySelector('button')!.click();
+    expect(img.src).toBe(image.attrs.src);
+    img.dispatchEvent(new Event('error'));
+    expect(dom.querySelector('[role=status]')?.textContent).toContain('Retry');
+    expect(dom.querySelector('[role=status]')?.textContent).not.toContain(image.attrs.src);
+    dom.querySelector('button')!.click();
+    img.dispatchEvent(new Event('load'));
+    expect(dom.querySelector('[role=status]')).toBeNull();
+    expect(img.alt).toBe('A');
+    expect(target.getJSON().content?.[0]?.attrs?.src).toBe(image.attrs.src);
+  });
+
   it('round-trips a figure with inline formatted caption through HTML', () => {
     const target = make({ type: 'doc', content: [{ type: 'figure', attrs: { align: 'right' }, content: [image, {
       type: 'figcaption', content: [{ type: 'text', text: 'bold', marks: [{ type: 'bold' }] }, { type: 'text', text: ' caption' }],

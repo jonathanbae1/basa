@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Maximize2, Plus } from 'lucide-react';
-import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { aggregateFunctions, frozenCount, resultType, shownNodes, TITLE_PROP, withCalc, type ShownAnchor } from '../../../core/database';
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from '../../../core/migrations';
 import type { CalcCell, DatabaseDef, PageId, PageMeta, PropDef, SubItemNode, ViewDef } from '../../../core/model';
@@ -31,10 +31,24 @@ export function TableView({ dbId, database, view, rows, props, editable, onFilte
   const [collapsed, setCollapsed] = useState<Set<PageId>>(() => new Set());
   const [resize, setResize] = useState<{ id: string; width: number } | null>(null);
   const [drag, setDrag] = useState<{ id: string; left?: number; height?: number } | null>(null);
-  const frozen = frozenCount(view, props.length);
+  const [available, setAvailable] = useState(Infinity);
+  useLayoutEffect(() => {
+    if (!wrap.current || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => { if (entry) setAvailable(entry.contentRect.width); });
+    observer.observe(wrap.current);
+    return () => observer.disconnect();
+  }, []);
   const name = t('database.name');
   const untitled = t('page.untitled');
-  const widths = [TITLE_PROP, ...props.map((prop) => prop.id)].map((id) => resize?.id === id ? resize.width : view.widths?.[id] ?? (id === TITLE_PROP ? TITLE_WIDTH : COLUMN_WIDTH));
+  const titleWidth = Math.max(144, Math.min(TITLE_WIDTH, available / 2));
+  const widths = [TITLE_PROP, ...props.map((prop) => prop.id)].map((id) => resize?.id === id ? resize.width : view.widths?.[id] ?? (id === TITLE_PROP ? titleWidth : COLUMN_WIDTH));
+  // Keep at least half the scrollport available to reach unfrozen fields, without changing saved widths.
+  let frozen = frozenCount(view, props.length);
+  let pinned = 0;
+  for (let i = 0; i < frozen; i++) {
+    if (pinned + widths[i]! > available / 2) { frozen = i; break; }
+    pinned += widths[i]!;
+  }
   let total = 0;
   const offsets = widths.map((width) => { const offset = total; total += width; return offset; });
   const rendered = useMemo(() => {
@@ -138,7 +152,8 @@ export function TableView({ dbId, database, view, rows, props, editable, onFilte
         ? <>{fn && !cell.error && <span className="db-calc-name">{aggregateLabel(fn)}</span>} <span className="db-calc-value">{cell.error ? t('database.error') : cell.text}</span></>
         : <span className="db-calc-value">{t('database.calculate')}</span>}</button>;
   };
-  return <div className="db-table-wrap" ref={wrap}>
+  return <div className="db-table-wrap" ref={wrap} role="region" tabIndex={0} aria-label={view.name}
+    style={{ scrollPaddingLeft: pinned }}>
     <WrapContext.Provider value={!!view.wrap}>
       <table ref={table} className={`db-table is-filled${view.wrap ? ' is-wrap' : ''}`} style={{ width: total + ADD_WIDTH }}>
         <colgroup>{widths.map((width, index) => <col key={index} style={{ width }} />)}<col /></colgroup>
@@ -161,7 +176,7 @@ export function TableView({ dbId, database, view, rows, props, editable, onFilte
           const titleCol = sticky(0, 'db-col-title');
           return <tr data-database-row-id={row.id} key={row.id} className={node?.cyclic ? 'db-cyclic' : undefined} title={node?.cyclic ? t('database.cyclicParent') : undefined}>
             <td {...titleCol}>
-              <div className="db-title" style={node ? { paddingLeft: 8 + node.depth * 20 } : undefined}>
+              <div className="db-title" title={title} style={node ? { paddingLeft: Math.min(8 + node.depth * 20, widths[0]! * 0.35) } : undefined}>
                 {node && (node.children ? <button className="icon-button tiny db-fold" type="button" aria-expanded={!folded} aria-label={t(folded ? 'database.expandRow' : 'database.collapseRow', { title })} onClick={() => setCollapsed((old) => {
                   const next = new Set(old); if (old.has(row.id)) next.delete(row.id); else next.add(row.id); return next;
                 })}>{folded ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</button> : <span className="db-fold-space" />)}

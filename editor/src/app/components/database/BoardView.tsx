@@ -81,7 +81,8 @@ export function BoardView({ dbId, database, view, rows, props, editable }: ViewP
     setPrefs({ columnWidth: clampColumnWidth(prefs.columnWidth + (event.key === 'ArrowRight' ? WIDTH_STEP : -WIDTH_STEP)) });
   };
   const sizing = { '--db-column-w': `${width}px` } as CSSProperties;
-  const board = (lane?: RowGroup, members?: ReadonlySet<PageId>) => <div className={`db-board card-${prefs.cardSize}${resizing !== null ? ' is-resizing' : ''}`} style={sizing}>{shown.map((column, index) => {
+  const board = (lane?: RowGroup, members?: ReadonlySet<PageId>) => <div role="region" tabIndex={0} aria-label={lane?.label ?? view.name}
+    className={`db-board card-${prefs.cardSize}${resizing !== null ? ' is-resizing' : ''}`} style={sizing}>{shown.map((column, index) => {
     const key = groupKeyOf(column.key);
     const laneKey = lane ? groupKeyOf(lane.key) : null;
     const cards = members ? column.rows.filter((row) => members.has(row.id)) : column.rows;

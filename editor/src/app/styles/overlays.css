@@ -271,8 +271,8 @@ select.text-input { cursor: default; }
 
 /* Suggestion menu: slash commands, emoji and page links typed in the text ---------------------------------- */
 /* never taller than 420px, nor than the room the positioner leaves inside the window, nor shorter than 140px */
-.suggestion-menu { display: flex; flex-direction: column; width: 320px; max-height: clamp(140px, var(--available-height, 420px), 420px); overflow: hidden; }
-.suggestion-list { flex: 1 1 auto; padding: var(--sp-4) var(--sp-6) var(--sp-6); overflow: auto; }
+.suggestion-menu { display: flex; flex-direction: column; width: min(340px, 100vw - 16px); max-height: clamp(140px, var(--available-height, 420px), 420px); overflow: hidden; }
+.suggestion-list { flex: 1 1 auto; padding: var(--sp-4) var(--sp-6) var(--sp-6); overflow: auto; scroll-padding-block: 34px var(--sp-8); }
 .suggestion-section {
   position: sticky;
   top: -4px;
@@ -323,9 +323,11 @@ select.text-input { cursor: default; }
   flex-shrink: 0;
   flex-wrap: wrap;
   gap: var(--sp-4) var(--sp-12);
-  padding: 7px var(--sp-12);
+  justify-content: space-between;
+  margin-top: var(--sp-6);
+  padding: var(--sp-8) var(--sp-12);
   border-top: 1px solid var(--line);
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 11px;
   line-height: 1.45;
   white-space: nowrap;
@@ -382,10 +384,11 @@ select.text-input { cursor: default; }
 .link-preview:focus-visible { border-radius: var(--r-4); }
 
 /* Find bar and its matches in the text ----------------------------------------------------------------------- */
-.find-bar { position: absolute; top: 52px; right: var(--sp-20); z-index: var(--z-find); display: flex; flex-direction: column; gap: var(--sp-6); width: 420px; padding: var(--sp-6); }
+.find-bar { position: absolute; top: 52px; right: var(--sp-20); z-index: var(--z-find); display: flex; flex-direction: column; gap: var(--sp-6); width: min(420px, 100% - 40px); padding: var(--sp-6); }
 .find-row { display: flex; align-items: center; gap: var(--sp-4); }
 .find-input {
   flex: 1 1 0%;
+  min-width: 0;
   height: 28px;
   padding: 0 var(--sp-8);
   border: 1px solid var(--line);
@@ -402,8 +405,9 @@ select.text-input { cursor: default; }
 .paste-menu { min-width: 220px; }
 
 /* Emoji picker ----------------------------------------------------------------------------------------------- */
+.emoji-picker { width: min(420px, 100vw - 16px, var(--available-width, 420px)); min-width: 0; }
 .emoji-top { display: flex; gap: var(--sp-6); }
-.emoji-top .text-input { flex: 1 1 0%; }
+.emoji-top .text-input { flex: 1 1 0%; min-width: 0; }
 .emoji-groups { display: flex; gap: var(--sp-2); margin: var(--sp-10) 0 var(--sp-4); padding-bottom: var(--sp-6); overflow: auto; border-bottom: 1px solid var(--line); }
 .emoji-groups > button {
   min-width: 32px;
@@ -417,8 +421,10 @@ select.text-input { cursor: default; }
 .emoji-groups > button:has(> .emoji-text) { font-size: 17px; }
 .emoji-groups > button:hover { background: var(--hover); }
 .emoji-groups > button.is-active { background: var(--press); }
-.emoji-grid { display: grid; grid-template-columns: repeat(10, 38px); gap: var(--sp-2); }
+/* Keep the same ten tracks as the keyboard rows, even for a partial last row. */
+.emoji-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--sp-2); }
+.emoji-picker :is(.emoji-choice, .emoji-groups > button):focus-visible { outline-offset: -2px; }
 .emoji-all { max-height: 340px; margin-top: var(--sp-6); overflow: auto; }
-.emoji-choice { cursor: default; display: grid; place-items: center; aspect-ratio: 1; border-radius: var(--r-6); font: 24px / 1 var(--font-emoji); text-align: center; }
+.emoji-choice { cursor: default; display: grid; place-items: center; min-width: 0; aspect-ratio: 1; border-radius: var(--r-6); font: min(6vw, 24px) / 1 var(--font-emoji); text-align: center; }
 .emoji-choice:is(:hover, [data-highlighted]) { background: var(--press); }
 .emoji-section { margin: var(--sp-8) 0 var(--sp-2); color: var(--text-3); font-size: var(--fs-ui-xs); line-height: 1.45; }

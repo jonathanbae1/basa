@@ -71,7 +71,7 @@
   --font-sans: "Inter Variable", "Basa Sans KR", "Basa Jamo", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: Libron, "RIDI Batang", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Iowan Old Style", AppleMyungjo, Georgia, serif;
   --font-mono: "JetBrains Mono Variable", "Basa Mono KR", "Basa Jamo", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, "Cascadia Code", Consolas, monospace;
-  --fs-title: 36px; --lh-title: 1.25;
+  --fs-title: 32px; --lh-title: 1.25;
   --fs-pane: 20px; --lh-ui: 1.45;
   --fs-h1: 1.72em; --fs-h2: 1.36em; --fs-h3: 1.13em;
   --fs-h4: 1em; --fs-h5: 0.92em; --fs-h6: 0.85em;
@@ -118,6 +118,7 @@
 :root[data-accent="graphite"] { --accent: #4b5563; --accent-ink: rgb(55 65 81); }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --surface-page: #191919;
   --surface-raised: #282828;
   --surface-control: #232323;

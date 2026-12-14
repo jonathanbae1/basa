@@ -5,6 +5,9 @@ import { domainOf, slicePath } from './ChartView';
 import { DatabaseView } from './DatabaseView';
 import { act, byLabel, byText, change, click, cleanup, createElement, lastDatabase, livePage, mountDatabase, render } from './testkit';
 import type { RowInput } from './testkit';
+import { preloadOverlays } from '../lazyOverlay';
+
+await preloadOverlays();
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
