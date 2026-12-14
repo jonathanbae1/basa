@@ -4,7 +4,108 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
-## [Unreleased]
+## [0.2.1]
+
+Tasks becomes a real to-do manager, Calendar gets day, week and month views, and Sync becomes a clear three-way
+choice.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.2.1.dmg` and drag
+  **Basa** to **Applications**.
+- **Windows 11 (x64):** Run `Basa-Setup-0.2.1.exe`. It installs for your user account, upgrades 0.0.1 in
+  place and downloads Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen shows
+  **Windows protected your PC**, check that the file came from this release and its SHA-256 matches
+  `SHA256SUMS`. If it matches, choose **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Make `Basa-Linux-0.2.1-x86_64.AppImage` executable with
+  `chmod +x Basa-Linux-0.2.1-x86_64.AppImage`, then run it. For an application menu entry, extract
+  `Basa-Linux-0.2.1-x86_64.tar.gz` instead and run `./install.sh` inside the extracted folder.
+
+### New
+
+- **Tasks is a to-do manager of its own.** It opens on **Today**, with overdue tasks included, and also offers
+  Upcoming, No date, All and Completed, plus lists and saved views. A task can have a due date and time, a
+  reminder, a repeat, a priority, tags, notes, subtasks and linked pages. Tasks no longer have to live in a page,
+  and checkboxes from your pages are still collected under **Page tasks**. Tasks are stored as files in the vault
+  (`Basa Tasks/`) and sync like pages.
+- **Quick add reads dates in English and Korean.** Type `Review tomorrow 3pm` or `검토 내일 오후 3시` and the parsed
+  date shows before you press Enter.
+- **Keyboard and drag.** Arrow keys move, Space completes, D reschedules and Enter opens. Completing a task moves
+  to the next one and offers Undo. Drag a task onto Today, Upcoming or No date to reschedule it.
+- **Calendar in day, week and month views.** A current-time line, a today marker, an all-day row and "+N more" on
+  busy days keep each view readable. Tasks and dated pages appear next to your calendar events, and you can show
+  or hide each source. Drag to reschedule, or click an empty slot to create a task or page there. **Go to date**
+  replaces the mini calendar. Choose the week start (Monday or Sunday) and the time zone in
+  **Settings → Calendar**.
+- **Apple Calendar accounts are grouped** under iCloud, Google, Subscribed and Other. Each group collapses, and
+  you can show or hide all calendars at once.
+- **Sync is a clear choice in Settings → Sync.** Every mode shows the last sync time, the current state and
+  Pause or Resume. Switching modes asks first and never deletes your vault. Tokens stay in Keychain, Credential
+  Manager or Secret Service.
+  - **No sync** is the default. Everything stays on this computer, and nothing runs or listens.
+  - **This device is the hub** runs `basa serve` for this vault on 127.0.0.1:7420 only. Add a device (the token
+    appears once, with a QR code for your phone), see connected devices and revoke any of them. Basa explains how
+    other devices reach the hub through Tailscale Serve or an HTTPS reverse proxy, and detects Tailscale. Sync
+    works while this computer is awake and Basa is running. Starting the hub asks first, then sets up Git in the
+    vault and adds missing page ids.
+  - **A server or VPS** takes a hub URL, a device name and a token. **Test connection** reports the result in
+    plain words, and a link leads to the README's self-hosting steps.
+- **Rich blocks in the editor.** A status callout (`> [!status|state:on track]`, with on track, at risk, blocked
+  and done) shows its fields as a grid and highlights **Needs you**. A source callout
+  (`> [!source|url:https://…|kind:article]`) cites where something came from. Fenced `stats`, `timeline` and
+  `chart` blocks show numbers, dates and bar, line, area or donut charts, with data from a table, a database view
+  or the block itself. An `agent-run` block reports an agent's run and opens its changes in Inbox. An invalid
+  block shows as code with a warning, and nothing runs when a page opens.
+- **Review a saved conflict copy once.** **Review changes → Mark as reviewed** clears the notice for that exact
+  copy on every synced device running 0.2.1. Both files stay in the vault and in
+  **Version History → Saved copies**. A new or changed copy asks again, and a conflict that is still open keeps
+  its choices. **Close comparison** only closes.
+
+### Better
+
+- **One type system everywhere.** Inter with Pretendard for Korean, and JetBrains Mono with D2Coding for code, so
+  Hangul no longer depends on fonts your system happens to have. The sidebar, Home, panes and editor share one
+  type scale, and the desktop draws real Medium, Semibold and Bold. Korean text keeps words together. The
+  per-page Sans, Serif or Mono choice stays.
+- **Database views switch faster and stay put.** The first screen of rows paints first: the widest test view
+  reaches its first update in 156 ms instead of 508 ms. The page no longer jumps to the top when you switch
+  views, open or close the ⋯ menu, or click a cell.
+- **Tabs stay still.** Switching tabs changes only which one looks selected.
+- **Menus follow your pointer.** Submenus (Go, Tabs, Page and Export) open beside the menu on hover, and moving
+  between items no longer lags.
+- **Create from template opens as a dialog** with a live preview.
+- **Clearer empty, loading and error states,** each with one next action. Animations follow Reduce Motion.
+
+### Fixed
+
+- A page with two different kinds of list in a row, such as a bullet list followed by a checklist or a numbered
+  list, could refuse to save with a `block_sequence` error. It saves now.
+- Pasting formatted text from the web (numbered lines, links, bold at the start of a line) no longer breaks
+  saving. Line breaks and links are kept.
+- If a save is ever refused, you are no longer stuck on the page. Your edits are kept aside on this computer, and
+  the page offers **Restore** or **Discard** next time. You can close the error banner.
+- Apple Calendar no longer looks disconnected after a permission check. **Reconnect Apple Calendar** restores
+  access without forgetting hidden calendars, and if access is denied it links to System Settings.
+- The vault switcher no longer pops up repeatedly while a vault opens.
+
+### Format and compatibility
+
+- The new blocks are documented in `spec/FORMAT.md`. Older versions and other editors show them as ordinary
+  callouts and code blocks, and existing pages are unchanged.
+- Marking a copy as reviewed adds one small file per review in a synced `Basa Reviews/` folder. It holds no page
+  text. Older versions ignore it and keep showing the notice.
+- The sync protocol is unchanged: 0.2.0 and 0.2.1 devices and hubs sync with each other.
+
+### For agents
+
+- The block schema is shared by the app, the CLI and MCP. Run `basa blocks --schema` or read the MCP resource
+  `basa://blocks/schema`. A write that contains an invalid block still succeeds and returns warnings.
+- Reschedule a page task with a revision check:
+  `basa task reschedule <page> --base-revision <rev> --index <n> --due <YYYY-MM-DD|clear> [--remind-at <HH:MM|clear>]`,
+  or the MCP tool `reschedule_task`.
+- List and reschedule personal tasks with `basa personal-tasks` and
+  `basa personal-task reschedule <id> --base-revision <rev> --due <due> [--time <HH:MM>]`, or the MCP tools
+  `list_personal_tasks` and `reschedule_personal_task`.
 
 ### Removed
 
