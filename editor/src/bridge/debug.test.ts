@@ -5,7 +5,7 @@ import type { LoadedPage } from './bridge';
 import { Dispatch } from './dispatch';
 import { applyMirror, beginBatch, setCommandReducer, settleBatch } from '../host/mirror';
 import type { PageMeta, WorkspaceState } from '../core/model';
-import { debugState, isCommitHeld, onCommitHoldChange, recordDebugToast, registerDebugHandlers, setDebugTestMode } from './debug';
+import { debugState, recordDebugToast, registerDebugHandlers, setDebugTestMode } from './debug';
 
 afterEach(() => {
   setDebugTestMode(false);
@@ -13,23 +13,12 @@ afterEach(() => {
 });
 
 describe('test-only debug controls', () => {
-  it('gates hold and toast recording on explicit test mode', () => {
-    const dispatch = new Dispatch(() => {});
-    registerDebugHandlers(dispatch);
-    dispatch.dispatch({ type: 'debugHold', commits: true });
+  it('records toasts only in explicit test mode', () => {
     recordDebugToast('hidden');
-    expect(isCommitHeld()).toBe(false);
     expect(debugState(null, null)).not.toHaveProperty('lastToast');
     setDebugTestMode(true);
-    const changes = vi.fn();
-    const unsubscribe = onCommitHoldChange(changes);
-    dispatch.dispatch({ type: 'debugHold', commits: true });
     recordDebugToast('saved');
-    expect(isCommitHeld()).toBe(true);
     expect(debugState(null, null).lastToast).toBe('saved');
-    dispatch.dispatch({ type: 'debugHold', commits: false });
-    expect(changes.mock.calls).toEqual([[true], [false]]);
-    unsubscribe();
   });
 
   it('runs only allowed editor commands in test mode and reports failures', () => {

@@ -2,7 +2,7 @@
 import { act, createElement, Fragment } from 'react';
 import { AllSelection, NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Editor } from '@tiptap/core';
 import { EditorBridge } from '../../bridge/bridge';
 import { setDebugTestMode } from '../../bridge/debug';
@@ -23,9 +23,12 @@ beforeEach(() => { Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 afterEach(() => {
   for (const dispose of callbacks.splice(0)) dispose();
   setDebugTestMode(false);
+  vi.useRealTimers();
 });
 
 async function mountBody() {
+  // the commit timer never fires on its own, so each write comes from an explicit flush
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const posted: Record<string, unknown>[] = [];
   const bridge = new EditorBridge({
     post: message => posted.push(message),
@@ -68,7 +71,6 @@ async function mountBody() {
     type: 'patch', pageId: 'p', fromRevision, toRevision, ops: [{ op: 'replace', id: 'b12-1', node: paragraph(text) }],
   });
   bridge.receive({ type: 'debugEnable' });
-  bridge.receive({ type: 'debugHold', commits: true });
   bridge.receive({ type: 'mirror', pages: [{ id: 'p', path: 'Shared.md', title: 'Shared', icon: null, parent: null }] });
   load('p', 12, 'r0', loadDoc('alpha beta', 'other block'));
   await render();

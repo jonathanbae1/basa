@@ -329,8 +329,7 @@ These messages and additions are active only after the host sends `debugEnable`;
 
 | Direction | Message and fields | Reply | Example |
 |---|---|---|---|
-| Host → editor | `debugEnable`: no fields. Switches the editor's debug surface on; `debugHold` and `debugCommand` are ignored until it arrives. | – | `{"type":"debugEnable"}` |
-| Host → editor | `debugHold`: `commits: boolean`; hold or release the commit timer. | – | `{"type":"debugHold","commits":true}` |
+| Host → editor | `debugEnable`: no fields. Switches the editor's debug surface on; `debugCommand` is ignored until it arrives. | – | `{"type":"debugEnable"}` |
 | Host → editor | `debugCommand`: `name: string`, `args: unknown[]`. `name` is one of `focusBlock`, `setImageAlign`, `addCaption`, `toggleBold`, `insertContent`, `setColumnWidths`, `setTableWidths`. `focusBlock` takes a block path (an array of child indexes from the document root) as `args[0]` and puts the caret at the end of that text block; every other name runs the editor command of that name with `args`. | `{ok: boolean, error?: string}` | `{"type":"debugCommand","name":"focusBlock","args":[[0]]}` |
 | Host → editor | `debugState`: no fields. Existing `state` gains `editable: boolean`, `conflicted: boolean`, `baseRevision: Revision \| null`, `blockIds: string[]`, `generation: number`, `databases: Record<string, string[]>` (rendered row titles per view in DOM order), `embedMessages: unknown[]`, `lastToast: string \| null`. | Separate editor → host `state` message, extended as listed. | `{"type":"debugState"}` |
 

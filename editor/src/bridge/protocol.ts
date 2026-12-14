@@ -49,7 +49,6 @@ export type HostMessage =
   | {type: 'pageHtmlChanged'; pageIds: string[]} | {type: 'filesChanged'; paths: string[]} | FlushMessage | {type: 'preferencesChanged'; values: Preferences}
   | {type: 'commandResult'; commandId: string; ok: boolean; failedIndex?: number; error?: string; revisions?: Record<PageId, Revision>}
   | {type: 'getMetrics'} | {type: 'debugState'} | {type: 'debugEnable'}
-  | {type: 'debugHold'; commits: boolean}
   | {type: 'formatBar'; enabled: boolean} | FormatMessage;
 // a button of the iPhone's bar above the keyboard (touch/formatBar.ts); the reply is {ok: boolean}
 export type FormatMessage = {type: 'format'} & (

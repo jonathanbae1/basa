@@ -1233,36 +1233,6 @@ describe('the bridge and debug controls', () => {
     editor.destroy();
   });
 
-  it('turns the debug controls on only with debugEnable, and holds only the commit timer', () => {
-    const { b, session, editor } = bridge();
-    editor.commands.insertContent('X');
-    b.receive({ type: 'debugHold', commits: true });
-    vi.advanceTimersByTime(COMMIT_DELAY_MS * 2);
-    // not enabled: the hold is ignored
-    expect(session.pendingWrites).toBe(1);
-    const replies: Array<Record<string, unknown>> = [];
-    const second = new EditorBridge({ post: (m) => replies.push(m), request: () => Promise.resolve({ ok: true }) }, new KeystrokeMeter(new EventTarget()));
-    expect(second).toBeDefined();
-    b.receive({ type: 'debugEnable' });
-    session.ack({ type: 'ack', requestId: 'w1', ok: true, outcome: 'applied', revision: 'r2' });
-    b.receive({ type: 'debugHold', commits: true });
-    editor.commands.insertContent('Y');
-    vi.advanceTimersByTime(COMMIT_DELAY_MS * 4);
-    expect(session.pendingWrites).toBe(0);
-    // a flush still commits at once
-    expect(session.flush('A')).toEqual({ requestId: 'w2', dirty: true });
-    session.ack({ type: 'ack', requestId: 'w2', ok: true, outcome: 'applied', revision: 'r3' });
-    // releasing the hold restarts the pending commit
-    editor.commands.insertContent('Z');
-    vi.advanceTimersByTime(COMMIT_DELAY_MS);
-    expect(session.pendingWrites).toBe(0);
-    b.receive({ type: 'debugHold', commits: false });
-    expect(session.pendingWrites).toBe(0);
-    vi.advanceTimersByTime(COMMIT_DELAY_MS);
-    expect(session.pendingWrites).toBe(1);
-    editor.destroy();
-  });
-
   it('registers the debug handlers on a dispatch', () => {
     const dispatch = new Dispatch(() => {});
     registerDebugHandlers(dispatch);
