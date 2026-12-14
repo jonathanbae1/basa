@@ -242,6 +242,15 @@ describe('Menu focus return', () => {
     expect(document.activeElement).toBe(again);
   });
 
+  it('returns to the actual trigger instead of revealing a stale editor caret', async () => {
+    const field = editable();
+    const { opener } = await open(basic, { focus: field });
+    const refocus = vi.spyOn(field, 'focus');
+    await key(document.activeElement!, 'Escape');
+    expect(document.activeElement).toBe(opener);
+    expect(refocus).not.toHaveBeenCalled();
+  });
+
   it('returns focus to the button that opened it', async () => {
     const { opener } = await open(basic);
     expect(document.activeElement).not.toBe(opener);

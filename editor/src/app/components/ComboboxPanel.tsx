@@ -12,7 +12,7 @@ const EDGE = 8;
 // keys, while a click or Enter on an item only reports it to `onToggle`. Escape and a press outside close it.
 export default function ComboboxPanel<T>(props: ComboboxProps<T>) {
   const { anchor, items } = props;
-  const leave = useOverlayClose(props.onClose);
+  const leave = useOverlayClose(props.onClose, anchor);
   const margin = useMemo(() => edgePadding(EDGE), []);
   const highlighted = useRef<T | undefined>(undefined);
 

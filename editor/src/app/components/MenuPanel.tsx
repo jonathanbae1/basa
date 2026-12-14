@@ -44,7 +44,7 @@ function search(entries: MenuEntry[], needle: string, parents: string[] = []): F
 export default function MenuPanel(props: MenuProps) {
   const { anchor, entries, label, noResults } = props;
   const searchLabel = props.search;
-  const leave = useOverlayClose(props.onClose);
+  const leave = useOverlayClose(props.onClose, anchor);
   const [popup, setPopup] = useState<HTMLDivElement | null>(null);
   const [text, setText] = useState('');
 

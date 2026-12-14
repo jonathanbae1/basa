@@ -18,8 +18,8 @@ Visit <http://127.0.0.1:8176/docs/design/typography.html>. The page reads the ed
 
 | Role | Size / line height | Weight |
 | --- | --- | --- |
-| Sidebar and board | 13.5 px / 19.575 px | 400; selected 600 |
-| Small controls and labels | 12.5 and 11.5 px / 1.45 | 500 |
+| Sidebar and board | 14 px / 1.45 | 400; selected 600 |
+| Small controls and labels | 13 and 12 px / 1.45 | 500 |
 | Sans paragraph | 16 px / 1.72 | 400; strong 650 |
 | Page title | 32 px / 1.25 (28–32 px on narrow screens) | 600 |
 | Headings 1–6 | 1.72, 1.36, 1.13, 1, 0.92, 0.85 × page size / 1.36 | 700 in sans |

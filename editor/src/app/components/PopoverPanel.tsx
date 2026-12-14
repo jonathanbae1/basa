@@ -17,7 +17,7 @@ const focusTarget = (panel: HTMLElement): HTMLElement | null =>
 // itself; useOverlayClose gives it back to the element that had it when the panel opened (the button, or ProseMirror).
 export default function PopoverPanel(props: PopoverProps) {
   const { anchor } = props;
-  const leave = useOverlayClose(props.onClose);
+  const leave = useOverlayClose(props.onClose, anchor);
   const panel = useRef<HTMLDivElement>(null);
   const margin = useMemo(() => edgePadding(EDGE), []);
   const reference = useMemo(() => (anchor instanceof HTMLElement ? anchor : { getBoundingClientRect: () => anchor }), [anchor]);

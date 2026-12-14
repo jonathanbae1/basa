@@ -126,9 +126,9 @@ Use **Inter Variable** with **Pretendard** for Hangul in the UI and sans pages, 
 
 | role | size / line-height / weight / tracking | where |
 |---|---|---|
-| ui base | 13.5 / 19.575 / 400 | body, view, buttons inherit |
-| ui small (buttons, table header) | 12.5 / 18.1–21 / 500 | `.button.small`, `th` |
-| ui tiny label | 11.5 / 16.7 / 400–550 | section labels, kbd, calc |
+| ui base | 14 / 20.3 / 400 | body, view, buttons inherit |
+| ui small (buttons, table header) | 13 / 18.85–21 / 500 | `.button.small`, `th` |
+| ui tiny label | 12 / 17.4 / 400–550 | section labels, kbd, calc |
 | page text | 16 / 1.72 / 400 | `.tiptap` (sans). Serif 18 / 1.74; mono 14.5 / 1.79 |
 | h1 | 1.72em / 1.36 / 700 / 0 | accent-ink |
 | h2 | 1.36em / 1.36 / 700 / 0 | accent bar |
@@ -151,7 +151,7 @@ Heading sizes scale with page text, including the corresponding toggle summaries
 
 ## 2. Global rules
 
-- **Root and body.** `html` has no background and selects `color-scheme: dark` in dark mode; `body` paints `surface-page`, colour `text`, 13.5 px/19.575 Inter, margin 0. `div#root > div.view` fills the window as a flex container; `div.page-scroll` is the only scroller (`overflow-y: auto`, `overflow-x: hidden`, `min-width/height: 0`). `scroll-behavior` is auto.
+- **Root and body.** `html` has no background and selects `color-scheme: dark` in dark mode; `body` paints `surface-page`, colour `text`, 14 px/20.3 Inter with Pretendard for Korean, margin 0. `div#root > div.view` fills the window as a flex container; `div.page-scroll` is the only scroller (`overflow-y: auto`, `overflow-x: hidden`, `min-width/height: 0`). `scroll-behavior` is auto.
 - **Selection.** `::selection` background `accent-select`, colour unchanged, on every element including inputs.
 - **Spaces on the editor root.** The root (`div.ProseMirror.tiptap`) declares `white-space: pre-wrap` itself. Headless
   Chromium measures `break-spaces` there, set by Tiptap's injected style, which overrides it. In the Mac app that injected
