@@ -359,7 +359,9 @@ pub(crate) fn save_path_index(state_dir: &Path, index: &PathIndex) -> Result<(),
 
 /// The names of the conflict copies of the page file at `path`, sorted: files in its folder
 /// named `<stem> (conflict <writer> <date> <time>[ n]).md`.
-fn conflict_copies_of(root: &Path, path: &str) -> Result<Vec<String>, VaultError> {
+/// `root` is the canonical vault root. This reads only the directory, so a
+/// history view can list preserved copies without opening an editor session.
+pub fn conflict_copies_of(root: &Path, path: &str) -> Result<Vec<String>, VaultError> {
     let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
     let Some(stem) = name.strip_suffix(".md") else {
         return Ok(Vec::new());
