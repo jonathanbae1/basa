@@ -51,6 +51,7 @@
       basa: {
         postMessage(message) {
           sent.push({ at: performance.now(), msg: message });
+          if (message.type === 'toast') return Promise.resolve({ action: false });
           if (message.type === 'write' && fake.autoAck) {
             setTimeout(() => {
               if (fake.failNext > 0) {

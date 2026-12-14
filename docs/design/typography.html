@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basa · Typography / 글꼴 비교</title>
+<link rel="stylesheet" href="../../editor/src/app/styles/tokens.css" id="tokens">
+<link rel="stylesheet" href="../../editor/src/app/styles/fonts.css">
+<style>
+  @font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url('../../editor/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'); }
+  @font-face { font-family: 'JetBrains Mono Variable'; font-weight: 100 800; src: url('../../editor/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2'); }
+  @font-face { font-family: 'Sample KR'; font-weight: 100 900; src: url('../../editor/src/app/styles/fonts/Pretendard.woff2'); }
+  @font-face { font-family: 'Sample Mono KR'; src: url('../../editor/src/app/styles/fonts/D2Coding.woff2'); }
+  @font-face { font-family: 'Sample Jamo'; font-weight: 100 900; src: url('../../editor/src/app/styles/fonts/Jamo.woff2'); }
+  @font-face { font-family: 'Noto Sans'; font-weight: 100 900; src: url('specimen/NotoSans.woff2'); }
+  @font-face { font-family: 'Noto Sans KR'; font-weight: 100 900; src: url('specimen/NotoSansKR.woff2'); }
+  body { margin: auto; max-width: 1560px; font-family: 'Inter Variable', 'Sample KR', sans-serif; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: normal; }
+  header, footer { padding: var(--sp-24); }
+  h1, h2, h3, h4, h5, p { margin: 0; }
+  h1 { font-size: var(--fs-page); font-weight: 600; }
+  header p, small, th, aside { color: var(--text-2); }
+  main, .workspace, .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  main { color: var(--text); background: var(--surface-page); }
+  article { border: 1px solid var(--line); }
+  article:nth-child(2) { font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; }
+  h2 { font-size: var(--fs-ui); padding: var(--sp-16); border-bottom: 1px solid var(--line); }
+  h2 small { float: right; }
+  .workspace { grid-template-columns: 9rem minmax(0, 1fr); }
+  aside { background: var(--surface-code); padding: var(--sp-16) var(--sp-8); }
+  aside span, aside small { display: block; padding: var(--sp-6) var(--sp-8); }
+  .current { color: var(--accent-ink); background: var(--accent-wash); border-radius: var(--r-5); font-weight: 600; }
+  section { padding: var(--sp-24); font-size: var(--fs-page); line-height: var(--lh-page); }
+  h3 { font-size: var(--fs-title); font-weight: 600; line-height: var(--lh-title); margin-bottom: var(--sp-12); }
+  article:first-child, footer { font-family: 'Inter Variable', 'Sample KR', 'Sample Jamo', sans-serif; }
+  h4, h5 { margin: 1em 0 .5em; line-height: var(--lh-heading); }
+  h4 { font-size: 1.36em; }
+  h5 { font-size: 1.13em; color: var(--accent-mix); }
+  strong { font-weight: 650; }
+  table { border-collapse: collapse; width: 100%; font-size: .9em; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); padding: var(--sp-6); text-align: left; }
+  th, .board b { font-size: var(--fs-ui-sm); font-weight: 500; }
+  label { display: block; cursor: pointer; }
+  input { accent-color: var(--accent); margin: 0 var(--sp-8) 0 0; }
+  :checked + span { text-decoration: line-through; color: var(--text-2); }
+  .board { gap: var(--sp-8); font-size: var(--fs-ui); line-height: 1.45; }
+  .board div { padding: var(--sp-8); background: var(--c-gray-column); border-radius: var(--r-8); }
+  .board div + div { background: var(--c-green-column); }
+  .board p { padding: var(--sp-10); margin-top: var(--sp-6); background: var(--surface-raised); border-radius: var(--r-6); box-shadow: var(--shadow-card); }
+  small { font-size: var(--fs-ui-xs); font-weight: 500; }
+  footer p, footer .page { margin: var(--sp-8) 0 0; padding: 0; font-size: var(--fs-page); line-height: var(--lh-page); }
+  .serif { font-family: var(--font-serif); }
+  footer .page.mono { font-family: 'JetBrains Mono Variable', 'Sample Mono KR', 'Sample Jamo', monospace; }
+  @media (max-width: 1140px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    aside { display: flex; align-items: center; flex-wrap: wrap; padding: var(--sp-8); }
+    section { padding: var(--sp-16); }
+  }
+  @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<header>
+  <h1>Basa typography · <span lang="ko">글꼴 비교</span></h1>
+  <p>A is the default. Compare line breaks, numbers and bold text in both themes.</p>
+</header>
+<template>
+  <article>
+    <h2><small></small><span></span></h2>
+    <div class="workspace" lang="ko">
+      <aside aria-label="사이드바">
+        <small>Workspace</small><span>받은 편지함</span><span>Tasks · 2</span><span>캘린더</span>
+        <small>즐겨찾기</small><span class="current">한강 산책</span><span>Field notes</span>
+      </aside>
+      <section>
+        <h3>한강 산책 Vol. 2</h3>
+        <p>토요일 아침에는 <strong>잠수교 북단</strong>에서 만납니다. 이번에는 강을 따라 걸으며 다리 아래로 번지는 빛을 기록해 보세요.</p>
+        <p lang="en">Bring a sketchbook and a 2B pencil. We’ll stop for coffee at <span lang="ko">반포한강공원</span>.</p>
+        <h4>산책 일정 · Route</h4>
+        <table>
+          <thead><tr><th>시간</th><th>장소</th><th>Activity</th></tr></thead>
+          <tbody><tr><td>08:30</td><td>잠수교 북단</td><td>Meet</td></tr><tr><td>09:15</td><td>달빛광장</td><td>스케치</td></tr></tbody>
+        </table>
+        <h5>준비할 일 · Tasks</h5>
+        <label><input type="checkbox" checked><span>모임 장소 공유하기</span></label>
+        <label><input type="checkbox"><span>A5 스케치북 챙기기</span></label>
+        <label><input type="checkbox"><span>Check the forecast</span></label>
+        <h5>산책 기록 · Board</h5>
+        <div class="board">
+          <div><b>작업 중 · 1</b><p>다리 밑 그림자<br><small>Sketch 02</small></p></div>
+          <div><b>완료 · 1</b><p>아침 강변<br><small>Photo 01</small></p></div>
+        </div>
+      </section>
+    </div>
+  </article>
+</template>
+<footer>
+  <h1>Page fonts · <span lang="ko">페이지 글꼴</span></h1>
+  <p class="page font-serif serif">Serif / Libron + RIDI Batang · <span lang="ko">강물 위로 햇빛이 번졌다.</span></p>
+  <p class="page font-mono mono">Mono / JetBrains Mono + D2Coding · <span lang="ko">거리 = 3.2 km</span></p>
+  <p>Jamo · <span lang="ko">ㅎ ㅏ ㄴ / 한 / 한 / ᄫ</span></p>
+</footer>
+<script>
+  // The editor scopes both palettes to :root. Give each specimen its own root tokens,
+  // including dependent values such as the accent wash, without copying the palette.
+  const sheet = document.getElementById('tokens').sheet;
+  for (const theme of ['Light', 'Dark']) {
+    const row = document.createElement('main');
+    row.setAttribute('role', 'region');
+    row.setAttribute('aria-label', theme);
+    for (const rule of sheet.cssRules) {
+      if (rule.selectorText === ':root' || (theme === 'Dark' && rule.selectorText === ':root[data-theme="dark"]')) {
+        row.style.cssText += rule.style.cssText;
+      }
+    }
+    for (const name of ['A · Inter + Pretendard', 'B · Noto Sans + Noto Sans KR']) {
+      const sample = document.querySelector('template').content.cloneNode(true);
+      sample.querySelector('h2 span').textContent = name;
+      sample.querySelector('h2 small').textContent = theme;
+      row.append(sample);
+    }
+    document.querySelector('footer').before(row);
+  }
+</script>
+</html>

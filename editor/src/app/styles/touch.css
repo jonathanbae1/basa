@@ -9,7 +9,8 @@
 @media (max-width: 640px) {
   .page { padding: 8px var(--sp-20) 30vh 44px; }
   .page:is(.width-full, .page-database) { margin: 0; }
-  .page-title { margin: var(--sp-12) 0 18px; font-size: 32px; }
+  .page-title { --fs-title: clamp(28px, 8vw, 32px); margin: var(--sp-12) 0 18px; }
+  .code-block.is-mermaid:not(.hide-code) .code-split { grid-template-columns: minmax(0, 1fr); }
   .row-prop { grid-template-columns: 110px minmax(0, 1fr); }
   .row-prop.is-extra { grid-template-columns: 110px minmax(0, 1fr) auto; }
   div.toc { display: none; }
@@ -18,8 +19,8 @@
 }
 
 @media (pointer: coarse) {
-  /* hover cannot reveal the cover buttons here, so they stay hidden */
-  .page-cover-actions { opacity: 0; }
+  .page-cover-actions, .row-prop-actions { opacity: 1; }
+  .add-icon, .row-prop-button { min-height: 44px; }
   .table-grip-row { grid-template-columns: 18px; grid-template-rows: 30px; }
   .table-grip-column { grid-template-columns: 30px; grid-template-rows: 18px; }
   .table-add-column { grid-template-columns: 18px; }

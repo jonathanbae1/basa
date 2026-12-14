@@ -10,9 +10,11 @@
   border-radius: var(--r-4);
   background: var(--surface-code);
   font-family: var(--font-mono);
-  font-size: 0.82em;
+  font-size: max(var(--fs-ui), 0.82em);
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
-.tiptap a { text-underline-offset: 3px; }
+.tiptap a { text-underline-offset: 3px; overflow-wrap: anywhere; }
 .tiptap a:not(.page-link) {
   color: inherit;
   text-decoration: underline 1.5px var(--accent-line);
