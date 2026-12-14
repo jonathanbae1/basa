@@ -40,7 +40,7 @@ export default function EmojiPickerPanel({
   const search = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<number | null>(null);
   const [query, setQuery] = useState('');
-  const leave = useOverlayClose(onClose);
+  const leave = useOverlayClose(onClose, anchor);
   const margin = useMemo(() => edgePadding(EDGE), []);
   const highlighted = useRef<EmojiEntry | undefined>(undefined);
 

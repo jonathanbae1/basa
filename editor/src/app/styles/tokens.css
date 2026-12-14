@@ -77,9 +77,9 @@
   --fs-h4: 1em; --fs-h5: 0.92em; --fs-h6: 0.85em;
   --weight-heading: 700; --lh-heading: 1.36;
   --tracking-title: 0em; --tracking-heading: 0em;
-  --fs-ui: 13.5px;
-  --fs-ui-sm: 12.5px;
-  --fs-ui-xs: 11.5px;
+  --fs-ui: 14px;
+  --fs-ui-sm: 13px;
+  --fs-ui-xs: 12px;
   --fs-page: 16px;
   --lh-page: 1.72;
   /* Spacing of the page: the space above the title and below it, above the first block, between blocks, between the items of a list

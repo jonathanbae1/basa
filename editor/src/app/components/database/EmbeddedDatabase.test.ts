@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DatabaseDef, ViewDef } from '../../../core/model';
 import { EmbeddedDatabase } from './EmbeddedDatabase';
-import { byLabel, byText, cleanup, click, createElement, mountDatabase, render } from './testkit';
+import { act, byLabel, byText, cleanup, click, createElement, mountDatabase, render } from './testkit';
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -26,6 +26,32 @@ async function open(linked: string | null) {
 const columns = (root: HTMLElement) => [...root.querySelectorAll('thead th')].map((th) => th.textContent).filter(Boolean);
 
 describe('an embedded database', () => {
+  it('keeps a second press on Options from reopening the menu or returning to the document caret', async () => {
+    const root = await open(null);
+    const editor = document.createElement('div');
+    editor.setAttribute('contenteditable', 'true');
+    editor.tabIndex = 0;
+    document.body.append(editor);
+    root.setAttribute('contenteditable', 'false');
+    editor.append(root);
+    const options = byLabel<HTMLButtonElement>('Database options', root);
+    editor.focus();
+    await click(options);
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    // Safari leaves focus on the editor for a button press. An uncancelled
+    // mousedown blurs the open menu before the click reaches the trigger.
+    await act(async () => {
+      if (options.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true, cancelable: true }))) {
+        (document.activeElement as HTMLElement).blur();
+      }
+    });
+    await click(options);
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(options);
+    await click(byText('[role="tab"]', 'Counts'));
+    expect(columns(root)).toEqual(['Name', 'Count']);
+  });
+
   it('shows every view as tabs, and the description at its top', async () => {
     const root = await open(null);
     expect([...root.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim())).toEqual(['All', 'Counts']);
