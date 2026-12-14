@@ -226,7 +226,7 @@ dependencies = [
 
 [[package]]
 name = "basa"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "axum",
  "basa-core",
@@ -247,7 +247,7 @@ dependencies = [
 
 [[package]]
 name = "basa-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "basa-vault",
  "criterion",
@@ -263,7 +263,7 @@ dependencies = [
 
 [[package]]
 name = "basa-ffi"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "basa-core",
  "basa-sync",
@@ -278,7 +278,7 @@ dependencies = [
 
 [[package]]
 name = "basa-sync"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "basa-core",
  "basa-vault",
@@ -294,7 +294,7 @@ dependencies = [
 
 [[package]]
 name = "basa-vault"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "basa-core",
  "basa-vault",
@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "basa-wasm"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "basa-core",
  "serde",

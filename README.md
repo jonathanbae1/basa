@@ -87,32 +87,50 @@ answers automatically is the next stage and is not built yet.
   formatting byte for byte.
 - **Databases**: table, board, list, gallery, calendar, chart and timeline views; formulas, relations, rollups,
   sub-items and templates. A row is a page; the schema lives in the database page's frontmatter.
-- **Tasks**: every to-do in the vault, with due dates, reminder times and tags, in one list you can tick off.
-  Checklists (`+ [ ]`) are boxes that stay out of it.
+- **Rich blocks**: status and source callouts, `stats`, `timeline`, `chart` (bar, line, area and donut) and
+  `agent-run` report blocks render in the editor. They are written as plain Markdown, so other editors still show
+  them as ordinary callouts and code, and nothing runs when a page opens. See [spec/FORMAT.md](spec/FORMAT.md).
+- **Tasks**: a to-do manager of its own. It opens on **Today**, with overdue tasks included, and also has Upcoming,
+  No date, All and Completed, plus lists and saved views. A task can have a due date and time, a reminder, a repeat,
+  a priority, tags, notes, subtasks and linked pages, and is stored as a file in `Basa Tasks/`, so it syncs like a
+  page. Checkboxes in pages are collected under **Page tasks**; checklists (`+ [ ]`) are boxes that stay out of it.
+  Quick add reads dates in English and Korean (`Review tomorrow 3pm`). Arrow keys move, Space completes, D
+  reschedules and Enter opens, and you can drag a task onto Today, Upcoming or No date.
+- **Calendar**: day, week and month views with a current-time line, an all-day row and "+N more" on busy days.
+  Tasks and dated pages appear next to your calendar events, and each source can be shown or hidden. Drag to
+  reschedule, click an empty slot to create a task or page there, and use **Go to date** to jump. Week start and
+  time zone are in **Settings → Calendar**.
 - **Files**: every attachment of the vault on one screen, with previews and the pages that link to it. Drop a file
   anywhere on a page to attach it.
 - **Markdown in**: drop `.md` files on the sidebar to make them pages, or open them with Basa from Finder.
 - **Search, backlinks and a graph** of how pages link.
 - **Agent access**: the `basa` CLI and `basa mcp` share one set of tools. Concurrent edits are merged block by block;
-  a real conflict keeps both versions. See [spec/AGENT-API.md](spec/AGENT-API.md).
+  a real conflict keeps both versions. Agents read the block schema with `basa blocks --schema` and can reschedule
+  tasks with a revision check. See [spec/AGENT-API.md](spec/AGENT-API.md).
 - **Notion import**: from a Notion "Markdown & CSV" export. With the capture script in
   [scripts/notion](scripts/notion/README.md), the import also rebuilds databases with their views and property types.
-- **Sync** through a small server you run yourself (`basa serve`).
-- **English and Korean**: follow the system language or choose one in **Settings → General** on desktop.
+- **Sync**: in **Settings → Sync**, choose **No sync** (the default), **This device is the hub**, or **A server or
+  VPS** that you run yourself (`basa serve`). Every mode shows the last sync time and state, with Pause and Resume.
+  A saved conflict copy can be marked once with **Review changes → Mark as reviewed**, which clears the notice on
+  every synced device running 0.2.1.
+- **English and Korean**: follow the system language or choose one in **Settings → General** on desktop. Text is set
+  in Inter with Pretendard for Korean, and code in JetBrains Mono with D2Coding, so Korean looks the same on every
+  computer.
 
 ## Download Basa
 
-Basa 0.2.0 adds official Windows and Linux releases. GPUI is the new desktop shell on Mac, Windows and Linux.
+Basa 0.2.1 makes Tasks a real to-do manager, gives Calendar day, week and month views, and makes Sync a clear
+three-way choice: only this computer, this computer as the hub, or your own server.
 Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
 | Platform | Install |
 |---|---|
-| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.2.0.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
-| Windows 11 · x64 | Run `Basa-Setup-0.2.0.exe`. It installs for your account, upgrades 0.0.1 in place and downloads WebView2 if missing. |
-| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.2.0-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.2.0-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
+| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.2.1.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
+| Windows 11 · x64 | Run `Basa-Setup-0.2.1.exe`. It installs for your account, upgrades 0.0.1 in place and downloads WebView2 if missing. |
+| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.2.1-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.2.1-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
 
 **Windows SmartScreen:** The installer is unsigned. If Windows shows **Windows protected your PC**, run
-`Get-FileHash .\Basa-Setup-0.2.0.exe` in PowerShell in the download folder. Only if the file came from the
+`Get-FileHash .\Basa-Setup-0.2.1.exe` in PowerShell in the download folder. Only if the file came from the
 official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
 On Linux, use a Wayland session with Vulkan, glibc 2.39+, GTK 4.18+, libadwaita 1.5+, WebKitGTK 6.0,
@@ -215,9 +233,11 @@ args = ["mcp", "--vault", "/path/to/vault", "--writer", "codex"]
 In **Settings → Sync**, choose **No sync** to keep the vault on this device without a listener.
 Choose **This device is the hub** to serve the open vault while Basa is running and this computer is awake.
 Confirming creates a Git repository in the vault if needed and adds missing page IDs. The hub listens only on `127.0.0.1:7420`.
-To reach it from another device, configure an HTTPS reverse proxy or Tailscale Serve yourself, then add a
-device and save its token. Pause stops the local service; other devices keep their files and can retry when
-it resumes. Changing modes never deletes the local vault. For a separate always-on host, use the steps below.
+To reach it from another device, configure an HTTPS reverse proxy or Tailscale Serve yourself (Basa tells you
+whether it detects Tailscale), then choose **Add device**. The token is shown once, with a QR code for a phone, and
+the same screen lists connected devices and lets you revoke one. Pause stops the local service; other devices keep
+their files and can retry when it resumes. Changing modes never deletes the local vault, and devices and hubs from
+the previous release still sync with 0.2.1 ones. For a separate always-on host, use the steps below.
 
 The hub is the sync server for one vault. Install `basa` and `git` on the server, create a vault directory, then
 initialize it and issue a separate token for each device:
