@@ -957,6 +957,44 @@ present. Checklist items (\"+ [ ]\") are not tasks and are not listed. Filters c
     },
     ToolSpec {
         signature: Signature {
+            name: "list_personal_tasks",
+            positional: None,
+            args: &[
+                arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Most tasks to return.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
+                OFFSET,
+            ],
+        },
+        command: ("personal-tasks", ""),
+        title: "List personal tasks",
+        description: "List My tasks on this device, including completed tasks. Each entry has an id, title, done, due, time and revision. Use list_tasks for page checkboxes instead.",
+        example: || json!({}),
+        effect: Effect::Read,
+        reply: output::list_personal_tasks,
+        cli_table: Some(CliTable::new("tasks", &["id", "title", "done", "due", "time"])),
+        call: Door::list_personal_tasks,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "reschedule_personal_task",
+            positional: Some("id"),
+            args: &[
+                arg("id", Kind::Text, true, "Personal task id from list_personal_tasks."),
+                ArgSpec { description: "The revision of that personal task.", ..BASE_REVISION },
+                arg("due", Kind::Text, true, "YYYY-MM-DD, or clear to remove the date, time, reminder and repeat."),
+                arg("time", Kind::Text, false, "Local HH:MM. Omit to keep the time. Cannot accompany clear."),
+            ],
+        },
+        command: ("personal-task", "reschedule"),
+        title: "Reschedule a personal task",
+        description: "Move a My tasks item on this device, reopening it and shifting its reminder. Refresh list_personal_tasks if the revision changed. This is not a page edit or an Inbox item.",
+        example: || json!({ "id": "call", "base_revision": EXAMPLE_REVISION, "due": "2026-12-12", "time": "15:00" }),
+        effect: Effect::Destructive,
+        reply: output::reschedule_personal_task,
+        cli_table: None,
+        call: Door::reschedule_personal_task,
+    },
+    ToolSpec {
+        signature: Signature {
             name: "move_page",
             positional: Some("page"),
             args: &[

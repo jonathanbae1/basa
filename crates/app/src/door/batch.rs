@@ -15,10 +15,14 @@ pub const MAX_CALLS: usize = 100;
 /// The longest `idempotency_key`.
 const MAX_KEY_CHARS: usize = 200;
 
-/// The tools a batch cannot hold: the batch itself, the sync hold tools (a batch pauses sync itself; they take no
-/// `idempotency_key`), and the one tool that stores a file that is not a page, which a client calls on its own (with a
-/// key it too goes through the engine, as a batch of one).
-const NOT_BATCHABLE: &[&str] = &["apply_batch", "sync_hold", "sync_release", "add_attachment"];
+/// A batch cannot nest, manage its own sync hold or include non-page file operations.
+const NOT_BATCHABLE: &[&str] = &[
+    "apply_batch",
+    "sync_hold",
+    "sync_release",
+    "add_attachment",
+    "reschedule_personal_task",
+];
 
 /// Whether a batch may contain this tool: every tool that writes, except `NOT_BATCHABLE`.
 pub fn is_batchable(spec: &ToolSpec) -> bool {

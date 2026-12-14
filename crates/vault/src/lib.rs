@@ -17,6 +17,7 @@ pub mod ops;
 pub mod os_random;
 pub mod own_folder;
 pub mod paths;
+pub mod personal;
 pub mod read;
 pub(crate) mod relation_links;
 pub mod rename;

@@ -66,6 +66,15 @@ const SCHEMA_DATABASE: &str = r#"{"properties":[{"id":"status","name":"Status","
 fn fixture_vault() -> TestVault {
     let vault = TestVault::from_dir("mcp-output-schema", &fixture("vaults/tracker/input"));
     vault.write(PLAN_PATH, R1.as_bytes());
+    let task = basa_vault::personal::Todo {
+        id: "call".into(),
+        title: "Call".into(),
+        ..Default::default()
+    };
+    vault.write(
+        "Basa Tasks/task-call.json",
+        &serde_json::to_vec(&task).unwrap(),
+    );
     vault.write(OLD_PLAN, b"An old plan.\n");
     vault.write("Projects.md", b"Project pages.\n");
     vault.write("Projects/Old plan/Detail.md", b"Details of the old plan.\n");
@@ -302,6 +311,10 @@ fn every_advertised_tool_validates_success_and_refusal_over_stdio() {
             .with_args(json!({ "writer": WRITER, "folder": "Projects" })).rejects("invalid").populated("/changes/0"),
         Case::example("backlinks", json!({ "page": [] })).populated("/backlinks/0/address"),
         Case::example("list_tasks", json!({ "status": "completed" })).populated("/tasks/0/address"),
+        Case::example("list_personal_tasks", unknown_arg()).populated("/tasks/0/revision"),
+        Case::example("reschedule_personal_task", json!({ "id": "missing", "base_revision": R1_HASH, "due": "clear" }))
+            .with_args(json!({ "base_revision": vault.hash("Basa Tasks/task-call.json") }))
+            .rejects("not_found").populated("/revision"),
         Case::example("reschedule_task", json!({ "page": "Missing.md", "base_revision": R1_HASH, "index": 0, "due": "clear" }))
             .with_args(json!({ "page": "Projects/Plan/Follow-up.md", "base_revision": vault.hash("Projects/Plan/Follow-up.md") }))
             .rejects("not_found").populated("/revision"),

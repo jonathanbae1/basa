@@ -443,6 +443,60 @@ fn tasks_filter_by_status_due_date_tag_and_subtree_and_locate_nested_items() {
 }
 
 #[test]
+fn personal_task_moves_require_the_listed_id_and_exact_revision() {
+    let task = basa_vault::personal::Todo {
+        id: "call".into(),
+        title: "전화".into(),
+        notes: "private".into(),
+        done: true,
+        ..Default::default()
+    };
+    let path = "Basa Tasks/task-call.json";
+    let bytes = serde_json::to_vec(&task).unwrap();
+    let v = TestVault::with_files("personal", &[(path, &bytes)]);
+    let cli = v.cli();
+    let mut mcp = v.mcp("task-writer");
+    let list = read_both(
+        &cli,
+        &mut mcp,
+        &["personal-tasks"],
+        "list_personal_tasks",
+        json!({}),
+    );
+    let row = &list["tasks"][0];
+    assert_eq!(row["id"], "call");
+    assert!(row.get("notes").is_none());
+    let base = row["revision"].as_str().unwrap();
+    assert_eq!(base, v.hash(path));
+    let moved = cli.run(&[
+        "personal-task",
+        "reschedule",
+        "call",
+        "--base-revision",
+        base,
+        "--due",
+        "2026-12-16",
+        "--time",
+        "15:00",
+    ]);
+    moved.expect("applied", None);
+    let clear = |id: &str, rev: &str| json!({"id":id,"base_revision":rev,"due":"clear"});
+    mcp.call("reschedule_personal_task", clear("call", base))
+        .expect("rejected", Some("conflict"));
+    mcp.call("reschedule_personal_task", clear("../call", &moved.rev()))
+        .expect("rejected", Some("invalid"));
+    assert_eq!(v.hash(path), moved.rev());
+    let list = cli.run(&["personal-tasks"]);
+    assert_eq!(list.get("/tasks/0/time"), "15:00");
+    assert_eq!(list.json["tasks"][0]["done"], false);
+    mcp.call("reschedule_personal_task", clear("call", &moved.rev()))
+        .expect("applied", None);
+    let list = cli.run(&["personal-tasks"]);
+    assert!(list.json["tasks"][0]["due"].is_null());
+    assert!(list.json["tasks"][0]["time"].is_null());
+}
+
+#[test]
 fn reschedule_uses_the_listed_page_index_and_rejects_stale_revisions() {
     let source = "---\nid: trip\n---\n+ [ ] Socks\n\n- [ ] Call 📅 2026-12-15 09:30\n";
     let v = TestVault::with_files("reschedule", &[("Trip.md", source.as_bytes())]);

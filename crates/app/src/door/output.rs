@@ -624,6 +624,30 @@ pub(super) fn list_tasks() -> Value {
     object([("total", index()), ("tasks", array(entry))])
 }
 
+pub(super) fn list_personal_tasks() -> Value {
+    let task = object([
+        ("id", text()),
+        ("title", text()),
+        ("done", boolean()),
+        ("due", type_or_null("string")),
+        ("time", type_or_null("string")),
+        ("revision", text()),
+    ]);
+    object([("total", index()), ("tasks", array(task))])
+}
+
+pub(super) fn reschedule_personal_task() -> Value {
+    let success = object([
+        ("outcome", choice(&["applied"])),
+        ("id", text()),
+        ("revision", text()),
+        ("base", text()),
+        ("noop", boolean()),
+    ]);
+    let rejected = required(refusal(), [("outcome", choice(&["rejected"]))]);
+    alternatives(object([]), [success, rejected])
+}
+
 fn written_page() -> Value {
     object([("id", text()), ("path", text()), ("revision", text())])
 }
