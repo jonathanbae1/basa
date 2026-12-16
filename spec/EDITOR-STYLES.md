@@ -981,7 +981,7 @@ section.database
 
 ### 3.18 Board, list, gallery, calendar
 
-**Board**: `div.db-board` (optionally `db-board-lanes > div.db-lane`) of `section.db-column.color-<c>` (`db-column-head` with grip, dot, chip, count, hide; `db-new-row`; `is-over`, `is-dragging`, `is-drop-before|after`), cards `button.db-card` (`db-card-title`, `db-card-icon`, `db-card-props`), `aside.db-hidden-columns`. **List**: `ul.db-list.link-list > li > button.link-row`. **Gallery**: `div.db-gallery` of `db-card` with `db-cover`. **Calendar**: `div.db-calendar` > `header.db-calendar-head` + `div.db-calendar-grid[role=grid]` (`db-weekday`, `db-day[.is-outside|.is-today|.is-over]`, `db-day-number`, `db-event`, `db-day-add`).
+**Scrolling** (table and board): `div.db-scroll-row` above the view holds `div.db-scroll-hint` (the left and right arrow buttons, shown only while a scroller overflows) and, on a board, the `db-hidden-groups` button that opens the hidden groups in a popover; each scroller sits in a `div.db-scroll-frame` that draws the edge shades. **Board**: `div.db-board` (optionally `db-board-lanes > div.db-lane`) of `section.db-column.color-<c>` (`db-column-head` with grip, dot, chip, count, `db-column-collapse`, hide; `div.db-column-body` with the cards, `db-show-more` and `db-new-row`; `is-over`, `is-dragging`, `is-drop-before|after`), cards `button.db-card` (`db-card-title`, `db-card-icon`, `db-card-props`). **List**: `ul.db-list.link-list > li > button.link-row`. **Gallery**: `div.db-gallery` of `db-card` with `db-cover`. **Calendar**: `div.db-calendar` > `header.db-calendar-head` + `div.db-calendar-grid[role=grid]` (`db-weekday`, `db-day[.is-outside|.is-today|.is-over]`, `db-day-number`, `db-event`, `db-day-add`).
 
 <!-- generated:begin 3.18 -->
 ```
