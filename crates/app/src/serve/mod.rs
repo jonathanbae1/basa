@@ -6,11 +6,16 @@
 //!   door, the vault watcher and the git worker. It binds loopback only; `tailscale serve` gives it
 //!   TLS.
 //! * `basa serve token add|revoke|list` and `basa serve device remove` manage the bearer tokens.
+//! * The Inbox's read state is `<state>/sync/inbox.json` (`inbox.rs`). A file the hub cannot use is moved aside as
+//!   `inbox.json.corrupt-<ms>` and the hub starts with an empty map, which the devices fill again from their copies.
+//!   To start over by hand, stop the hub and delete `inbox.json`, and delete `inbox-state.json` in each device's state
+//!   directory: every change is unread again, and nothing else is lost.
 
 mod files;
 mod git;
 mod http;
 mod hub;
+mod inbox;
 mod manifest;
 mod mcp_http;
 mod platform;

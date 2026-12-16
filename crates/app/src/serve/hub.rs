@@ -23,6 +23,7 @@ use serde_json::Value;
 
 use super::files::{sha256_hex, sync_dir, write_atomic};
 use super::git::{GitWorker, Urgency};
+use super::inbox::InboxFile;
 use super::manifest::{Listing, Snapshot};
 use super::mcp_http::Sessions;
 use super::receipts::Receipts;
@@ -74,6 +75,10 @@ impl Dirs {
     pub fn receipts(&self) -> PathBuf {
         self.sync().join("receipts")
     }
+
+    pub fn inbox_file(&self) -> PathBuf {
+        self.sync().join("inbox.json")
+    }
 }
 
 struct Inner {
@@ -91,6 +96,8 @@ pub struct Hub {
     pub tokens: TokenStore,
     /// The push applier (`push/`) records each op here, before and after applying it.
     pub receipts: Receipts,
+    /// The Inbox read state (`inbox.rs`), under its own lock.
+    pub inbox: InboxFile,
     pub git: GitWorker,
     /// Revisions being uploaded, so two requests never write one `.part` file.
     pub uploads: Mutex<HashSet<String>>,
@@ -158,6 +165,7 @@ impl Hub {
             .map_err(|e| format!("cannot create the receipts directory: {e}"))?;
         sync_dir(&dirs.sync())
             .map_err(|e| format!("cannot sync {}: {e}", dirs.sync().display()))?;
+        let inbox = InboxFile::open(dirs.inbox_file());
         let git = GitWorker::start(root.clone(), debounce)
             .map_err(|e| format!("cannot start the git worker: {e}"))?;
         // what changed while the hub was down is unknown: one more `seq` is the safe answer
@@ -176,6 +184,7 @@ impl Hub {
             root,
             tokens,
             receipts: Receipts::new(dirs.receipts()),
+            inbox,
             dirs,
             epoch,
             inner: Mutex::new(Inner { door, hashes, seq }),

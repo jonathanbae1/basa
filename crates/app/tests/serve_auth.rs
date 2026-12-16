@@ -22,6 +22,8 @@ const ROUTES: &[(&str, &str)] = &[
         "/v1/blobs/0000000000000000000000000000000000000000000000000000000000000000",
     ),
     ("POST", "/v1/push"),
+    ("GET", "/v1/inbox"),
+    ("POST", "/v1/inbox"),
     ("POST", "/v1/call/read_page"),
     ("POST", "/mcp"),
 ];

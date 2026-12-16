@@ -232,13 +232,12 @@ pub(crate) fn config(shared: &Shared) -> Result<Option<FfiHubConfig>, VaultError
         .map_err(|error| io_error("sync/hub.json", &error))
 }
 
-/// One cycle against the hub named in `hub.json`. Failures of the cycle itself are in the report's `errors`; an
-/// `Err` is a call that could not start (no hub stored, an unusable address or token).
-pub(crate) fn sync_now(
-    shared: &Arc<Shared>,
+/// The hub stored in `hub.json`, when `token` is usable and `expected_url` (if any) is still the stored address.
+pub(crate) fn checked_config(
+    shared: &Shared,
     token: &str,
     expected_url: Option<&str>,
-) -> Result<FfiSyncReport, VaultError> {
+) -> Result<FfiHubConfig, VaultError> {
     let Some(config) = config(shared)? else {
         return Err(invalid("hub_url", "no hub is configured for this vault"));
     };
@@ -253,6 +252,17 @@ pub(crate) fn sync_now(
     if token.trim().is_empty() {
         return Err(invalid("token", "the token is empty"));
     }
+    Ok(config)
+}
+
+/// One cycle against the hub named in `hub.json`. Failures of the cycle itself are in the report's `errors`; an
+/// `Err` is a call that could not start (no hub stored, an unusable address or token).
+pub(crate) fn sync_now(
+    shared: &Arc<Shared>,
+    token: &str,
+    expected_url: Option<&str>,
+) -> Result<FfiSyncReport, VaultError> {
+    let config = checked_config(shared, token, expected_url)?;
     // a sync walk never sees part of a batch that a killed process left committed
     shared.settle_batches(&mut lock(&shared.vault))?;
     let transport =

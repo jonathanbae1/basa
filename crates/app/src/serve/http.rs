@@ -1,5 +1,5 @@
 //! The hub's HTTP surface: `/v1/manifest`, `/v1/blobs/<rev>`,
-//! `/v1/push`, `/v1/whoami`, the agent door `/v1/call/<tool>` and `/mcp`.
+//! `/v1/push`, `/v1/inbox`, `/v1/whoami`, the agent door `/v1/call/<tool>` and `/mcp`.
 //!
 //! Every route needs a bearer token, checked before the request body is touched. Blob bodies are
 //! streamed in both directions and never held whole; JSON bodies are limited.
@@ -21,6 +21,7 @@ use tokio::io::AsyncWriteExt;
 use tokio_util::io::ReaderStream;
 
 use super::hub::Hub;
+use super::inbox::{MergeError, Served};
 use super::manifest::is_markdown;
 use super::mcp_http;
 use super::platform::mtime_ns;
@@ -30,7 +31,9 @@ use crate::door::args::is_revision;
 use crate::door::replies::Failure;
 use crate::door::table::tool_spec;
 use basa_core::ops::hex;
+use basa_sync::inbox::Refusal;
 use basa_sync::protocol::PushRequest;
+use basa_vault::journal::unix_ms;
 
 /// A JSON request body (tool arguments, an MCP message) may be this long; `MAX_INPUT_BYTES` and
 /// the other limits are decided by the door, which answers `over_limit`.
@@ -48,6 +51,12 @@ pub fn router(hub: Arc<Hub>, allow_origins: Vec<HeaderValue>) -> Router {
         .route(
             "/v1/push",
             post(push).layer(DefaultBodyLimit::max(MAX_PUSH_BODY)),
+        )
+        .route(
+            "/v1/inbox",
+            get(inbox_get)
+                .post(inbox_post)
+                .layer(DefaultBodyLimit::max(basa_sync::inbox::MAX_REQUEST_BYTES)),
         )
         .layer(middleware::from_fn(deny_agents));
     let door = Router::new()
@@ -396,6 +405,87 @@ async fn push(
         ),
         Ok(Err(PushError::Invalid(message))) => error(StatusCode::BAD_REQUEST, "invalid", message),
         Ok(Err(PushError::Io(message))) => error(StatusCode::INTERNAL_SERVER_ERROR, "io", message),
+        Err(failure) => error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            failure.to_string(),
+        ),
+    }
+}
+
+/// The headers of every answer of `/v1/inbox`: the map's `ETag` and no caching (the state is read to be current).
+fn inbox_headers(response: &mut Response, served: &Served) {
+    let headers = response.headers_mut();
+    headers.insert(
+        header::ETAG,
+        HeaderValue::from_str(&served.etag).expect("an etag is ASCII"),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+}
+
+/// A map as the answer of `/v1/inbox`.
+fn inbox_response(served: &Served) -> Response {
+    let mut response = Response::new(Body::from(served.body.clone()));
+    inbox_headers(&mut response, served);
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
+    response
+}
+
+/// `GET /v1/inbox`: the Inbox read state, `304` when `If-None-Match` names its `ETag`. Writes nothing.
+async fn inbox_get(State(hub): State<Arc<Hub>>, headers: HeaderMap) -> Response {
+    match tokio::task::spawn_blocking(move || hub.inbox.read(unix_ms())).await {
+        Ok(served) => {
+            if not_modified(&headers, &served.etag) {
+                let mut response = StatusCode::NOT_MODIFIED.into_response();
+                inbox_headers(&mut response, &served);
+                return response;
+            }
+            inbox_response(&served)
+        }
+        Err(failure) => error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal",
+            failure.to_string(),
+        ),
+    }
+}
+
+/// `POST /v1/inbox {"entries": {key: {s, l, ms}}}`: merges the entries per key (an entry wins only with a greater `l`)
+/// and answers the map after the merge. A request with an entry that is not valid (an `l` far above the hub's counter
+/// included) or with too many entries changes nothing.
+async fn inbox_post(State(hub): State<Arc<Hub>>, body: Bytes) -> Response {
+    #[derive(serde::Deserialize)]
+    struct Request {
+        entries: std::collections::BTreeMap<String, basa_sync::inbox::Entry>,
+    }
+    let request: Request = match serde_json::from_slice(&body) {
+        Ok(request) => request,
+        Err(e) => {
+            return error(
+                StatusCode::BAD_REQUEST,
+                "invalid",
+                format!("the body is not {{\"entries\": {{...}}}}: {e}"),
+            );
+        }
+    };
+    match tokio::task::spawn_blocking(move || hub.inbox.merge(&request.entries, unix_ms())).await {
+        Ok(Ok(served)) => inbox_response(&served),
+        Ok(Err(MergeError::Refused(Refusal::Invalid(message)))) => {
+            error(StatusCode::BAD_REQUEST, "invalid", message)
+        }
+        Ok(Err(MergeError::Refused(Refusal::TooMany))) => error(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "over_limit",
+            "too many Inbox entries in the request",
+        ),
+        Ok(Err(MergeError::Io(e))) => error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "io",
+            format!("cannot write the Inbox state: {e}"),
+        ),
         Err(failure) => error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "internal",
