@@ -8,9 +8,9 @@
 //! - `basa_alloc(len) -> ptr`, `basa_free(ptr, len)`: buffers the host fills or frees.
 //! - `basa_call(name_ptr, name_len, args_ptr, args_len) -> ptr` and `basa_result_len()`:
 //!   one call by function name with a JSON array of arguments; the result text is `{"ok": …}` or
-//!   `{"error": …}` and stays valid until the next call (see [`api`]).
+//!   `{"error": …}` and stays valid until the next call (see `api`).
 //!
-//! Import module `basa_host`: `call(kind, ptr, len) -> i32` and `take(dst)` (see [`host`]).
+//! Import module `basa_host`: `call(kind, ptr, len) -> i32` and `take(dst)` (see `host`).
 //! The core never reads a file, so the module needs nothing else.
 #![deny(unsafe_op_in_unsafe_fn)]
 
