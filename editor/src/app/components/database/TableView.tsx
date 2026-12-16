@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Maximize2, Plus } from 'lucide-react';
-import { memo, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { memo, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { aggregateFunctions, frozenCount, resultType, shownNodes, TITLE_PROP, withCalc, type ShownAnchor } from '../../../core/database';
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from '../../../core/migrations';
 import type { CalcCell, DatabaseDef, PageId, PageMeta, PropDef, SubItemNode, ViewDef } from '../../../core/model';
@@ -16,6 +16,7 @@ import { aggregateLabel } from './PropertyFormat';
 import { PropertySettings } from './PropertySettings';
 import { DraftInput, NewProperty, PropertyInput } from './PropertyValue';
 import { RowPageIcon } from './RowPageIcon';
+import { ScrollRow } from './ScrollControls';
 
 export interface ViewProps { dbId: PageId; database: DatabaseDef; view: ViewDef; rows: PageMeta[]; props: PropDef[]; editable: boolean }
 // A width measurement or column drag changes the table, not its cell editors.
@@ -161,7 +162,9 @@ export function TableView({ dbId, database, view, rows, props, editable, switchi
         ? <>{fn && !cell.error && <span className="db-calc-name">{aggregateLabel(fn)}</span>} <span className="db-calc-value">{cell.error ? t('database.error') : cell.text}</span></>
         : <span className="db-calc-value">{t('database.calculate')}</span>}</button>;
   };
-  return <div className="db-table-wrap" ref={wrap} role="region" tabIndex={0} aria-label={view.name}
+  return <><ScrollRow />
+  <div className="db-scroll-frame" style={{ '--db-shade-start': `${pinned}px` } as CSSProperties}>
+  <div className="db-table-wrap" ref={wrap} role="region" tabIndex={0} aria-label={view.name}
     style={{ scrollPaddingLeft: pinned }}>
     <WrapContext.Provider value={!!view.wrap}>
       <table ref={table} className={`db-table is-filled${view.wrap ? ' is-wrap' : ''}`} style={{ width: total + ADD_WIDTH }}>
@@ -208,5 +211,6 @@ export function TableView({ dbId, database, view, rows, props, editable, switchi
     {editable && calcMenu && <Menu anchor={calcMenu.anchor} label={t('database.calcFor', { name: currentProp?.name ?? name })} onClose={close}
       entries={calcEntries(aggregateFunctions(currentProp ? resultType(currentProp) : 'title'), view.calcs?.[calcMenu.id] ?? null,
         (fn) => updateView(dbId, view.id, (v) => withCalc(v, calcMenu.id, fn)))} />}
-  </div>;
+  </div>
+  </div></>;
 }

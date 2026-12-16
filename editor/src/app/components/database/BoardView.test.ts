@@ -53,24 +53,54 @@ describe('board columns', () => {
   });
 });
 
+// the one button of the board that lists what it hides, with the count
+const hiddenButton = () => document.querySelector<HTMLButtonElement>('.db-hidden-groups');
+
 describe('hiding a column', () => {
-  it('writes groupHidden, takes the column off the board and lists it under Hidden columns with its count', async () => {
+  it('writes groupHidden, takes the column off the board and lists it under Hidden groups with its count', async () => {
     const mounted = await open(board());
+    expect(hiddenButton()).toBeNull();
     await click(byLabel('Hide Closed'));
     expect(lastDatabase(mounted).views[0]!.groupHidden).toEqual(['o2']);
     expect(labels()).toEqual(['No status', 'Open', 'Later']);
-    const hidden = byLabel('Hidden columns');
+    expect(hiddenButton()!.textContent).toBe('Hidden group · 1');
+    await click(hiddenButton()!);
+    const hidden = byLabel('Hidden groups');
     expect(hidden.textContent).toContain('Closed');
     expect(hidden.textContent).toContain('2');
+    expect(document.querySelector('.db-hidden-columns')).toBe(hidden);
   });
 
   it('brings it back and leaves groupHidden out when no column is hidden', async () => {
     const mounted = await open(board({ groupHidden: ['o2'] }));
     expect(labels()).toEqual(['No status', 'Open', 'Later']);
+    await click(hiddenButton()!);
     await click(byLabel('Show Closed'));
     expect(labels()).toEqual(['No status', 'Open', 'Closed', 'Later']);
     expect('groupHidden' in lastDatabase(mounted).views[0]!).toBe(false);
-    expect(labelled('Hidden columns')).toBe(false);
+    expect(hiddenButton()).toBeNull();
+    expect(labelled('Hidden groups')).toBe(false);
+  });
+
+  it('is still there to restore the last visible group when nothing overflows', async () => {
+    const mounted = await open(board({ groupHidden: ['', 'o1', 'o2'] }));
+    expect(labels()).toEqual(['Later']);
+    await click(byLabel('Hide Later'));
+    expect(labels()).toEqual([]);
+    expect(document.querySelector<HTMLElement>('.db-scroll-hint')!.hidden).toBe(true);
+    expect(hiddenButton()!.textContent).toBe('Hidden groups · 4');
+    await click(hiddenButton()!);
+    expect(document.querySelectorAll('.db-hidden-columns li')).toHaveLength(4);
+    await click(byText('button', 'Show all'));
+    expect(labels()).toEqual(['No status', 'Open', 'Closed', 'Later']);
+    expect('groupHidden' in lastDatabase(mounted).views[0]!).toBe(false);
+    expect(hiddenButton()).toBeNull();
+  });
+
+  it('offers Show all only for two groups or more', async () => {
+    await open(board({ groupHidden: ['o2'] }));
+    await click(hiddenButton()!);
+    expect(() => byText('button', 'Show all')).toThrow();
   });
 
   it('hides the column of cards without a value as the empty string', async () => {
@@ -82,6 +112,7 @@ describe('hiding a column', () => {
 
   it('keeps the other columns hidden when one is shown', async () => {
     const mounted = await open(board({ groupHidden: ['o1', 'o2'] }));
+    await click(hiddenButton()!);
     await click(byLabel('Show Open'));
     expect(lastDatabase(mounted).views[0]!.groupHidden).toEqual(['o2']);
   });
@@ -124,6 +155,7 @@ describe('a board that can not be edited', () => {
   it('has no grips and no hide buttons, and a hidden column can not be shown', async () => {
     await open(board({ groupHidden: ['o2'] }), false);
     expect(document.querySelectorAll('.db-column-grip, .db-column-hide')).toHaveLength(0);
+    await click(hiddenButton()!);
     expect(byLabel<HTMLButtonElement>('Show Closed').disabled).toBe(true);
     expect(counts()).toEqual(['1', '1', '0']);
   });
@@ -356,5 +388,143 @@ describe('card options in the layout panel', () => {
     await click(byLabel('Hide empty groups'));
     expect(labels()).toEqual(['No status', 'Open', 'Closed', 'Later']);
     expect(mounted.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe('long columns on a board inside a page', () => {
+  const many: RowInput[] = Array.from({ length: 90 }, (_, i) => ({ id: `m${i}`, properties: { status: i < 30 ? 'o1' : 'o2' } }));
+  async function openMany(embedded: boolean, editable = true) {
+    const mounted = mountDatabase({ properties: [status], views: [board()] }, many);
+    await render(livePage((page) => createElement(DatabaseView, { page, editable, embedded })));
+    return mounted;
+  }
+  const cardsOf = (name: string) => document.querySelectorAll(`section[aria-label="${name}"] .db-card`).length;
+  const moreButton = (name: string) => document.querySelector<HTMLElement>(`section[aria-label="${name}"] .db-show-more`);
+
+  it('shows 25 cards a column and the rest 25 at a time, each column on its own', async () => {
+    await openMany(true);
+    expect(cardsOf('Open')).toBe(25);
+    expect(moreButton('Open')!.textContent).toBe('Show 5 more');
+    expect(moreButton('Closed')!.textContent).toBe('Show 25 more (35 more)');
+    await click(moreButton('Closed')!);
+    expect(cardsOf('Closed')).toBe(50);
+    expect(moreButton('Closed')!.textContent).toBe('Show 10 more');
+    expect(cardsOf('Open')).toBe(25);
+    await click(moreButton('Open')!);
+    expect(cardsOf('Open')).toBe(30);
+    expect(moreButton('Open')).toBeNull();
+  });
+
+  it('counts every card of the column in its head, shown or not', async () => {
+    await openMany(true);
+    expect(byLabel('30 rows in this column', document.querySelector('section[aria-label="Open"]')!)).toBeTruthy();
+  });
+
+  it('shows every card on the page of the database', async () => {
+    await openMany(false);
+    expect(cardsOf('Open')).toBe(30);
+    expect(document.querySelector('.db-show-more')).toBeNull();
+  });
+
+  it('still takes a card dropped on a column that shows only part of its cards', async () => {
+    const mounted = await openMany(true);
+    const drop = new Event('drop', { bubbles: true });
+    Object.defineProperty(drop, 'dataTransfer', { value: { types: [DRAG], getData: (type: string) => (type === DRAG ? 'm40' : '') } });
+    await act(async () => {
+      document.querySelector('section[aria-label="Open"]')!.dispatchEvent(drop);
+    });
+    expect(mounted.execute.mock.calls.flatMap(([commands]) => commands)[0]).toMatchObject({ type: 'page.setProperties', id: 'm40' });
+  });
+});
+
+describe('collapsing from the head of a column', () => {
+  it('has a button that does what the name of the column does', async () => {
+    await open(board());
+    await click(byLabel('Collapse Closed'));
+    expect(document.querySelector('section[aria-label="Closed"]')!.classList.contains('is-collapsed')).toBe(true);
+    expect(readViewPrefs('db', 'b').collapsed).toEqual(['o2']);
+  });
+
+  it('is there for a board that can not be edited too', async () => {
+    await open(board(), false);
+    expect(byLabel('Collapse Closed')).toBeTruthy();
+  });
+});
+
+describe('scrolling a board sideways without a trackpad', () => {
+  const scrollers = () => [...document.querySelectorAll<HTMLElement>('.db-scroll-frame > .db-board')];
+  const hint = () => document.querySelector<HTMLElement>('.db-scroll-hint')!;
+  // happy-dom lays nothing out: give a scroller the sizes a browser would
+  function size(scroller: HTMLElement, scrollWidth: number, clientWidth: number) {
+    Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: scrollWidth });
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: clientWidth });
+    scroller.scrollTo = ((options: ScrollToOptions) => { scroller.scrollLeft = options.left ?? 0; scroller.dispatchEvent(new Event('scroll')); }) as typeof scroller.scrollTo;
+  }
+  const scrolled = (scroller: HTMLElement) => act(async () => { scroller.dispatchEvent(new Event('scroll')); });
+
+  it('shows the arrows only while the board overflows, each disabled at its edge', async () => {
+    await open(board());
+    const [region] = scrollers();
+    expect(hint().hidden).toBe(true);
+    size(region!, 1000, 400);
+    await scrolled(region!);
+    expect(hint().hidden).toBe(false);
+    expect(byLabel<HTMLButtonElement>('Scroll left').disabled).toBe(true);
+    expect(byLabel<HTMLButtonElement>('Scroll right').disabled).toBe(false);
+    expect(region!.parentElement!.hasAttribute('data-shade-end')).toBe(true);
+    expect(region!.parentElement!.hasAttribute('data-shade-start')).toBe(false);
+    region!.scrollLeft = 600;
+    await scrolled(region!);
+    expect(byLabel<HTMLButtonElement>('Scroll right').disabled).toBe(true);
+    expect(byLabel<HTMLButtonElement>('Scroll left').disabled).toBe(false);
+    expect(region!.parentElement!.hasAttribute('data-shade-start')).toBe(true);
+    expect(region!.parentElement!.hasAttribute('data-shade-end')).toBe(false);
+  });
+
+  it('moves by 80% of the width with a press, and stops at the ends', async () => {
+    await open(board());
+    const [region] = scrollers();
+    size(region!, 1000, 400);
+    await scrolled(region!);
+    await click(byLabel('Scroll right'));
+    expect(region!.scrollLeft).toBe(320);
+    await click(byLabel('Scroll right'));
+    expect(region!.scrollLeft).toBe(600);
+    await click(byLabel('Scroll left'));
+    expect(region!.scrollLeft).toBe(280);
+  });
+
+  it('moves every lane together', async () => {
+    const priority: PropDef = { id: 'priority', name: 'Priority', type: 'select', options: [{ id: 'p1', name: 'High', color: 'red' }, { id: 'p2', name: 'Low', color: 'gray' }] };
+    mountDatabase({ properties: [status, priority], views: [board({ subGroupBy: 'priority' })] }, [
+      { id: 'r1', properties: { status: 'o1', priority: 'p1' } }, { id: 'r2', properties: { status: 'o2', priority: 'p2' } },
+    ]);
+    await render(livePage((page) => createElement(DatabaseView, { page, editable: true })));
+    const lanes = scrollers();
+    expect(lanes.length).toBeGreaterThan(1);
+    for (const lane of lanes) size(lane, 1000, 400);
+    await scrolled(lanes[0]!);
+    await click(byLabel('Scroll right'));
+    expect(lanes.map((lane) => lane.scrollLeft)).toEqual(lanes.map(() => 320));
+    // a lane moved by hand takes the others with it
+    lanes[1]!.scrollLeft = 100;
+    await scrolled(lanes[1]!);
+    expect(lanes.map((lane) => lane.scrollLeft)).toEqual(lanes.map(() => 100));
+  });
+
+  it('answers the arrow keys, Home and End when the board itself has the focus, and only then', async () => {
+    await open(board());
+    const [region] = scrollers();
+    size(region!, 1000, 400);
+    await key(region!, 'ArrowRight');
+    expect(region!.scrollLeft).toBe(64);
+    await key(region!, 'ArrowLeft');
+    expect(region!.scrollLeft).toBe(0);
+    await key(region!, 'End');
+    expect(region!.scrollLeft).toBe(600);
+    await key(region!, 'Home');
+    expect(region!.scrollLeft).toBe(0);
+    await key(document.querySelector<HTMLElement>('.db-column-grip')!, 'ArrowRight');
+    expect(region!.scrollLeft).toBe(0);
   });
 });

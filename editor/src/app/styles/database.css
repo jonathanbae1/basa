@@ -89,9 +89,31 @@
 .db-hint { margin: 0; padding: var(--sp-24) 0; }
 .db-chart-error { color: var(--danger); }
 .db-count { margin: var(--sp-8) 0 0; }
-.db-empty, .db-scroll-hint:not([hidden]) { display: flex; align-items: center; gap: var(--sp-8); color: var(--text-2); }
-.db-empty { padding: var(--sp-12) 0; }
-.db-scroll-hint { margin-bottom: var(--sp-8); font-size: var(--fs-ui-sm); }
+.db-empty, .db-scroll-hint:not([hidden]) { display: flex; align-items: center; gap: var(--sp-4); color: var(--text-2); }
+.db-empty { padding: var(--sp-12) 0; gap: var(--sp-8); }
+/* the row over a table or a board: the arrows with their hint while something overflows, the hidden groups of a board; it takes no space while both are absent */
+.db-scroll-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); margin-bottom: var(--sp-8); font-size: var(--fs-ui-sm); }
+.db-scroll-row:not(:has(> :not([hidden]))) { display: none; }
+.db-scroll-hint .icon-button:disabled { opacity: 0.35; cursor: default; }
+.db-scroll-hint .icon-button:disabled:hover { background: none; color: var(--text-2); }
+.db-hidden-groups { margin-left: auto; }
+/* The scroller sits in a frame that draws the shades where content is hidden past its edge (ScrollControls.tsx sets the
+   attributes). The left shade starts after the frozen columns of a table. */
+.db-scroll-frame { position: relative; }
+.db-scroll-frame::before, .db-scroll-frame::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: var(--db-scrollbar, 0px);
+  z-index: calc(var(--z-sticky) + 1);
+  width: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease);
+}
+.db-scroll-frame::before { left: var(--db-shade-start, 0px); background: linear-gradient(to right, var(--surface-page), transparent); }
+.db-scroll-frame::after { right: 0; background: linear-gradient(to left, var(--surface-page), transparent); }
+.db-scroll-frame[data-shade-start]::before, .db-scroll-frame[data-shade-end]::after { opacity: 1; }
 :is(.db-table-wrap, .db-board):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 
 .db-bar {
@@ -193,12 +215,12 @@ button.db-tab:not(.is-active):hover { background: var(--hover); color: var(--tex
   .inline-database .db-tools { min-height: 44px; overflow-x: auto; }
 }
 
-/* Only a top-level embed can leave the prose column. Use the scrollport's usable width. */
+/* Only a top-level embed can leave the prose column: the whole block, bar and view, spans the scrollport up to 88px from
+   each edge, which is where the content of a database page stands. The prose around it keeps its column. */
 .page-scroll:has(.tiptap > p > .page-embed.is-live .inline-database) { container-type: inline-size; }
-:where(.tiptap > p > .page-embed.is-live) .inline-database :is(.db-table-wrap, .db-board) {
-  --db-bleed: calc((100cqi - 100%) / 2);
+:where(.tiptap > p > .page-embed.is-live) .inline-database {
+  --db-bleed: max(0px, calc((100cqi - 100%) / 2 - 88px));
   margin-inline: calc(-1 * var(--db-bleed));
-  padding-inline: max(var(--sp-16), calc(var(--db-bleed) - 88px)) var(--db-bleed);
 }
 
 /* ---- 3.17 Table ---- */
@@ -209,8 +231,8 @@ button.db-tab:not(.is-active):hover { background: var(--hover); color: var(--tex
 .db-table th, .db-table td { padding: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); vertical-align: middle; text-align: left; text-overflow: ellipsis; }
 .db-table th { position: relative; height: 32px; padding: 0 var(--sp-8); color: var(--text-2); font-size: var(--fs-ui-sm); font-weight: 500; overflow-wrap: anywhere; }
 .db-table td { height: 34px; overflow: hidden; }
-.tiptap .inline-database .db-table { table-layout: auto; font-size: inherit; line-height: inherit; }
-.inline-database .db-table :is(th, td) { min-width: 80px; border-block-start: 0; border-inline-start: 0; }
+.tiptap .inline-database .db-table { table-layout: fixed; font-size: inherit; line-height: inherit; }
+.inline-database .db-table :is(th, td) { border-block-start: 0; border-inline-start: 0; }
 .inline-database .db-table th { line-height: 21px; }
 .inline-database .db-table th:not(.is-frozen) { background: transparent; }
 .db-table :is(th, td):last-child { border-right: 0; }
@@ -270,10 +292,10 @@ textarea.db-title-input { padding: 0; border-block: 7px solid transparent; }
 .db-title-input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .db-fold-space { flex-shrink: 0; width: 18px; height: 18px; }
 .db-cyclic { display: flex; flex-shrink: 0; color: var(--danger); }
-.db-open, .db-column-hide, .db-day-add { opacity: 0; }
+.db-open, .db-column-hide, .db-column-collapse, .db-day-add { opacity: 0; }
 .db-table tbody tr:is(:hover, :focus-within) .db-open { opacity: 1; }
 .db-table tbody tr:is(:hover, :focus-within) td { background-image: linear-gradient(var(--hover), var(--hover)); }
-.db-column-head:hover .db-column-hide, .db-column-hide:focus-visible { opacity: 1; }
+.db-column-head:hover :is(.db-column-hide, .db-column-collapse), :is(.db-column-hide, .db-column-collapse):focus-visible { opacity: 1; }
 .db-day:hover .db-day-add, .db-day-add:focus-visible { opacity: 1; }
 
 .db-calc { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--sp-4); width: 100%; height: 30px; padding: 0 var(--sp-8); overflow: hidden; color: var(--text-2); font-size: var(--fs-ui-sm); line-height: 30px; white-space: nowrap; }
@@ -293,7 +315,13 @@ textarea.db-title-input { padding: 0; border-block: 7px solid transparent; }
 .db-board-lanes { display: flex; flex-direction: column; gap: var(--sp-16); }
 .db-lane { display: flex; flex-direction: column; gap: var(--sp-8); }
 .db-lane-head { display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-2); }
-.db-hidden-columns { flex: 0 0 200px; padding: var(--sp-8); }
+.db-hidden-columns { min-width: 240px; }
+/* On the page of a database a board is never taller than the window shows of the page (DatabaseView.tsx sets --db-board-max),
+   so its columns scroll inside themselves and the scrollbar of the board is always in sight. */
+.page-database > .database .db-board {
+  --db-column-max: calc(var(--db-board-max) - var(--sp-8) - var(--db-scrollbar, 0px));
+  max-height: var(--db-board-max);
+}
 .db-column {
   position: relative;
   display: flex;
@@ -302,19 +330,24 @@ textarea.db-title-input { padding: 0; border-block: 7px solid transparent; }
   flex-direction: column;
   gap: var(--sp-6);
   min-height: 80px;
-  padding: var(--sp-8);
+  max-height: var(--db-column-max, none);
+  padding: 0 var(--sp-8) var(--sp-8);
   border-radius: var(--r-10);
   background: var(--col-bg);
 }
+/* the cards and the new-row button: what scrolls, under a header that stays; the padding keeps focus rings from being cut */
+.db-column-body { display: flex; flex-direction: column; gap: var(--sp-6); min-height: 0; margin: -3px; padding: 3px; overflow-x: hidden; overflow-y: auto; }
+.db-show-more { width: 100%; padding: var(--sp-6) var(--sp-8); border-radius: var(--r-5); color: var(--text-2); font-size: var(--fs-ui-sm); text-align: center; }
+.db-show-more:hover { background: var(--hover); color: var(--text); }
 .db-column.is-over { outline: 2px dashed var(--accent-line); }
 .db-column.is-dragging { opacity: 0.5; }
 .db-column:is(.is-drop-before, .is-drop-after) { position: relative; }
 .db-column:is(.is-drop-before, .is-drop-after)::before { content: ""; position: absolute; top: 1px; bottom: 1px; left: -3px; width: 3px; background: var(--accent); }
 .db-column.is-drop-after::before { right: -3px; left: auto; }
-.db-column-head { display: flex; align-items: center; gap: var(--sp-6); padding: var(--sp-2) var(--sp-2) var(--sp-4); }
+.db-column-head { display: flex; flex: none; align-items: center; gap: var(--sp-6); padding: calc(var(--sp-8) + var(--sp-2)) var(--sp-2) var(--sp-4); }
 .db-column-grip, .db-prop-grip { cursor: grab; touch-action: none; }
 .db-column-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--chip-bg); }
-.db-column-hide { margin-left: auto; }
+.db-column-collapse { margin-left: auto; }
 .db-column .db-new-row { border-radius: var(--r-5); }
 .db-board:not(.is-resizing) .db-column { transition: flex-basis var(--dur-3) var(--ease); }
 .db-column-toggle { display: flex; align-items: center; gap: var(--sp-6); min-width: 0; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-5); cursor: pointer; }

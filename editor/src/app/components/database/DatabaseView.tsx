@@ -112,6 +112,8 @@ export function DatabaseView({ page, editable, linkedView, embedded }: { page: P
 }
 
 const FALLBACK_ID = ':table';
+// the room a full-page board leaves below itself in the window
+const BOARD_MARGIN = 24;
 const VIEW_TYPES = Object.keys(VIEW_ICONS) as ViewType[];
 
 type ViewPopover = { kind: 'add'; anchor: HTMLElement } | { kind: 'settings'; anchor: HTMLElement; snapshot: ViewDef };
@@ -164,20 +166,22 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
   const close = () => setPanel(null);
   const viewProps = { dbId, database, view: active, rows, props, editable: editable && hasViews };
   const settings = panel?.kind === 'settings' ? database.views.find((v) => v.id === panel.snapshot.id) : undefined;
-  const hint = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const label = hint.current;
-    const region = label?.parentElement?.querySelector<HTMLElement>('.db-table-wrap, .db-board');
-    if (!label) return;
-    if (!region || typeof ResizeObserver === 'undefined') { label.hidden = true; return; }
-    const observer = new ResizeObserver(() => { label.hidden = region.scrollWidth <= region.clientWidth + 1; });
-    observer.observe(region);
-    for (const child of region.querySelectorAll(':scope > .db-column, :scope > .db-table')) observer.observe(child);
-    return () => observer.disconnect();
-  }, [active, rows]);
+  // A board on the page of its database is never taller than what the reader sees of the page, so that its scrollbar and
+  // the ends of its columns are in the window (database.css reads --db-board-max).
+  const onBoard = active.type === 'board';
+  useLayoutEffect(() => {
+    const shell = section.current;
+    const scroller = shell?.closest<HTMLElement>('.page-scroll');
+    if (!shell || !scroller || embedded || !onBoard || typeof ResizeObserver === 'undefined') return;
+    const fit = () => shell.style.setProperty('--db-board-max', `${Math.max(0, scroller.clientHeight - BOARD_MARGIN)}px`);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(scroller);
+    return () => { observer.disconnect(); shell.style.removeProperty('--db-board-max'); };
+  }, [embedded, onBoard]);
   const viewRows = <ViewCells.Provider value={cells}>
     {active.type === 'table' ? <TableView {...viewProps} key={active.id} switching={selection === active.id} onFilter={() => setRequested((n) => n + 1)} calcs={calcs} nodes={nodes} />
-      : active.type === 'board' ? <BoardView {...viewProps} key={active.id} />
+      : active.type === 'board' ? <BoardView {...viewProps} key={active.id} limited={embedded} />
       : active.type === 'calendar' ? <Calendar {...viewProps} key={active.id} today={today} />
       : active.type === 'chart' ? <ChartView {...viewProps} key={active.id} today={today} />
       : active.type === 'timeline' ? <TimelineView {...viewProps} key={active.id} />
@@ -200,9 +204,6 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
     {!rows.length && ['list', 'gallery', 'table', 'board'].includes(active.type) && <div className="db-empty" role="status">
       {allRows.length ? t('database.noPagesMatch') : t('database.noRowsYet')}
       {!!allRows.length && viewProps.editable && <button className="link-button" type="button" onClick={() => setRequested((n) => n + 1)}>{t('database.filters')}</button>}
-    </div>}
-    {(active.type === 'table' || active.type === 'board') && <div className="db-scroll-hint" ref={hint} hidden>
-      <ChevronLeft size={13} />{t('database.scrollAcross')}<ChevronRight size={13} />
     </div>}
     {viewRows}
     {editable && active.type !== 'table' && active.type !== 'chart' && <NewRowButton dbId={dbId} onCreated={openPage} />}
