@@ -86,7 +86,7 @@ Basa 0.2.2에서는 Mac과 Linux에서 창을 닫아도 동기화가 계속되�
 | Windows 11 · x64 | `Basa-Setup-0.2.2.exe`를 실행하세요. 현재 사용자 계정에 설치되며, 이전 버전이 있으면 같은 위치에서 업그레이드합니다. WebView2가 없으면 설치 프로그램이 내려받아 설치합니다. |
 | Linux · x86_64 · Wayland | `chmod +x Basa-Linux-0.2.2-x86_64.AppImage`로 실행 권한을 부여한 뒤 AppImage를 실행하세요. 또는 `Basa-Linux-0.2.2-x86_64.tar.gz`의 압축을 풀고 해당 폴더에서 `./install.sh`를 실행하세요. |
 
-**Windows SmartScreen:** Windows 설치 파일에는 전자 서명이 없습니다. **Windows의 PC 보호** 경고가 표시되면 다운로드 폴더에서 PowerShell을 열고 `Get-FileHash .\Basa-Setup-0.2.2.exe`를 실행하세요. 공식 릴리스에서 받은 파일이고 해시가 `SHA256SUMS`의 값과 일치할 때만 **추가 정보(More info)** → **실행(Run anyway)**을 선택하세요.
+**Windows SmartScreen:** Windows 설치 파일에는 전자 서명이 없습니다. **Windows의 PC 보호** 경고가 표시되면 다운로드 폴더에서 PowerShell을 열고 `Get-FileHash .\Basa-Setup-0.2.2.exe`를 실행하세요. 공식 릴리스에서 받은 파일이고 해시가 `SHA256SUMS`의 값과 일치할 때만 **추가 정보**(More info) → **실행**(Run anyway)을 선택하세요.
 
 Linux에서는 Vulkan, glibc 2.39 이상, GTK 4.18 이상, libadwaita 1.5 이상, WebKitGTK 6.0, libsecret, libsoup 3을 지원하는 Wayland 세션이 필요합니다. 동기화하려면 Secret Service 키링도 필요합니다.
 
