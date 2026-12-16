@@ -668,7 +668,10 @@ returns `"path": "Projects/Plan (conflict cli 2026-11-12 093015).md"`, `"conflic
 `"revision": "95b2b0380ab5be1db6f19808b474a6cb207dcfededc0f9cd59fc04aa225fcc58"` and the body of R2.
 
 **Reading a stored version** (`revision` given; the version is read from the base store) returns the same
-shape with `current: false` and no `class`. A revision the base store does not hold is `{ "code": "not_found", "message": "...", "detail":
+shape with `current: false` and no `class`. `properties`, `tags` and `extra` come from the stored version's
+frontmatter (row values are converted as for a current read); computed property values (formulas, rollups,
+created and edited), `parent`, `daily_date`, `conflict_copies` and the page fields stay as of the current page
+and workspace. A revision the base store does not hold is `{ "code": "not_found", "message": "...", "detail":
 { "reason": "revision" } }`.
 
 A read after another program overwrote the file reports it when the answering process observed the change,
