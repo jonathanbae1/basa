@@ -1,19 +1,23 @@
-import { Eye, EyeOff, GripVertical, Plus } from 'lucide-react';
+import { ChevronsLeft, Eye, EyeOff, GripVertical, Plus } from 'lucide-react';
 import { useMemo, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
 import { groupKeyOf, groupRows, reorderGroups, toggleGroupHidden, type ShownAnchor } from '../../../core/database';
 import { dateKey } from '../../../core/daily';
 import type { PageId, PropDef, PropValue, RowGroup } from '../../../core/model';
 import { openPage } from '../../../host/router';
 import { run, useWorkspace } from '../../../host/workspace';
-import { t } from '../../i18n';
+import { t, tp } from '../../i18n';
+import { Popover } from '../Popover';
 import { createRow, setValue, updateView } from './actions';
 import { Card, DRAG } from './Cards';
 import { dropGap, trackDrag } from './drag';
 import { Chip, chipColor } from './PropertyValue';
+import { ScrollRow } from './ScrollControls';
 import type { ViewProps } from './TableView';
 import { clampColumnWidth, DEFAULT_COLUMN_WIDTH, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, toggleCollapsed, useViewPrefs, visibleColumns } from './viewPrefs';
 
 const WIDTH_STEP = 16;
+// A board inside a page shows this many cards of a column, and this many more with each press of the button under them.
+const CARD_STEP = 25;
 
 function columnValue(prop: PropDef, key: string | null): PropValue {
   if (prop.type === 'checkbox') return key === 'true';
@@ -21,7 +25,28 @@ function columnValue(prop: PropDef, key: string | null): PropValue {
   return prop.type === 'multiSelect' ? [key] : key;
 }
 
-export function BoardView({ dbId, database, view, rows, props, editable }: ViewProps) {
+// What the board hides: one button, with the count, that lists the groups and brings them back.
+function HiddenGroups({ hidden, editable, onShow, onShowAll }: { hidden: RowGroup[]; editable: boolean; onShow: (key: string) => void; onShowAll: () => void }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const label = t('database.hiddenGroups');
+  return <>
+    <button type="button" className="link-button db-hidden-groups" aria-haspopup="dialog" aria-expanded={!!anchor}
+      onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>{tp('database.hiddenGroupsCount', hidden.length)}</button>
+    {anchor && <Popover anchor={anchor} label={label} className="db-panel db-hidden-columns" onClose={() => setAnchor(null)}>
+      <p className="db-panel-heading">{label}</p>
+      <ul className="db-prop-list">{hidden.map((group) => {
+        const key = groupKeyOf(group.key);
+        const show = t('database.showColumn', { name: group.label });
+        return <li key={key} data-hidden-group-key={key}><Chip option={{ name: group.label, color: group.color }} /><span className="muted small">{group.count}</span>
+          <button className="icon-button tiny" type="button" aria-label={show} title={show} disabled={!editable} onClick={() => onShow(key)}><Eye size={14} /></button>
+        </li>;
+      })}</ul>
+      {hidden.length > 1 && <div className="popover-actions"><button className="button small" type="button" disabled={!editable} onClick={onShowAll}>{t('database.showAllGroups')}</button></div>}
+    </Popover>}
+  </>;
+}
+
+export function BoardView({ dbId, database, view, rows, props, editable, limited }: ViewProps & { limited?: boolean }) {
   const state = useWorkspace();
   const today = dateKey(new Date());
   const field = database.properties.find((p) => p.id === view.groupBy);
@@ -29,6 +54,8 @@ export function BoardView({ dbId, database, view, rows, props, editable }: ViewP
   const [drag, setDrag] = useState<{ key: string; target?: ShownAnchor } | null>(null);
   const [over, setOver] = useState<{ column: string; lane: string | null } | null>(null);
   const [prefs, setPrefs] = useViewPrefs(dbId, view.id);
+  // how many cards past the first CARD_STEP a column shows, by lane and column; it lasts as long as the board is on screen
+  const [extra, setExtra] = useState<Record<string, number>>({});
   // the width while the edge is being dragged; it is stored when the pointer is released
   const [resizing, setResizing] = useState<number | null>(null);
   const grouped = useMemo(() => {
@@ -81,11 +108,15 @@ export function BoardView({ dbId, database, view, rows, props, editable }: ViewP
     setPrefs({ columnWidth: clampColumnWidth(prefs.columnWidth + (event.key === 'ArrowRight' ? WIDTH_STEP : -WIDTH_STEP)) });
   };
   const sizing = { '--db-column-w': `${width}px` } as CSSProperties;
-  const board = (lane?: RowGroup, members?: ReadonlySet<PageId>) => <div role="region" tabIndex={0} aria-label={lane?.label ?? view.name}
+  const board = (lane?: RowGroup, members?: ReadonlySet<PageId>) => <div className="db-scroll-frame"><div role="region" tabIndex={0} aria-label={lane?.label ?? view.name}
     className={`db-board card-${prefs.cardSize}${resizing !== null ? ' is-resizing' : ''}`} style={sizing}>{shown.map((column, index) => {
     const key = groupKeyOf(column.key);
     const laneKey = lane ? groupKeyOf(lane.key) : null;
     const cards = members ? column.rows.filter((row) => members.has(row.id)) : column.rows;
+    const slot = `${laneKey ?? ''}\n${key}`;
+    const visible = limited ? cards.slice(0, CARD_STEP + (extra[slot] ?? 0)) : cards;
+    const remaining = cards.length - visible.length;
+    const more = Math.min(CARD_STEP, remaining);
     const grip = t('database.dragColumn', { name: column.label });
     const hide = t('database.hideColumn', { name: column.label });
     const values = { [field.id]: columnValue(field, column.key) };
@@ -125,27 +156,29 @@ export function BoardView({ dbId, database, view, rows, props, editable }: ViewP
             <span className="db-column-dot" aria-hidden="true" /><Chip option={{ name: column.label, color: column.color }} />
             <span className="db-column-count muted small" aria-label={t('database.columnCount', { count: cards.length })}>{cards.length}</span>
           </button>
+          <button className="icon-button tiny db-column-collapse" type="button" aria-label={toggle} title={toggle} onClick={() => setPrefs({ collapsed: toggleCollapsed(prefs.collapsed, key) })}><ChevronsLeft size={14} /></button>
           {editable && <button className="icon-button tiny db-column-hide" type="button" aria-label={hide} title={hide} onClick={() => updateView(dbId, view.id, (v) => toggleGroupHidden(v, key))}><EyeOff size={14} /></button>}
         </header>
-        {cards.map((row) => <div key={row.id} draggable={editable || undefined} onDragStart={editable ? (e) => { e.dataTransfer.setData(DRAG, row.id); e.dataTransfer.effectAllowed = 'move'; } : undefined} onDragEnd={() => setOver(null)}>
-          <Card row={row} props={cardProps} database={database} named={prefs.propertyNames} />
-        </div>)}
-        {editable && <button className="db-new-row" type="button" onClick={() => { const id = createRow(dbId, values); if (id !== null) openPage(id); }}><Plus size={14} /> {t('database.new')}</button>}
+        <div className="db-column-body">
+          {visible.map((row) => <div key={row.id} draggable={editable || undefined} onDragStart={editable ? (e) => { e.dataTransfer.setData(DRAG, row.id); e.dataTransfer.effectAllowed = 'move'; } : undefined} onDragEnd={() => setOver(null)}>
+            <Card row={row} props={cardProps} database={database} named={prefs.propertyNames} />
+          </div>)}
+          {remaining > 0 && <button className="db-show-more" type="button" onClick={() => setExtra((old) => ({ ...old, [slot]: (old[slot] ?? 0) + CARD_STEP }))}>
+            {t('database.showMoreCards', { count: more })}{remaining > more && <span className="muted"> {t('database.cardsRemaining', { count: remaining })}</span>}
+          </button>}
+          {editable && <button className="db-new-row" type="button" onClick={() => { const id = createRow(dbId, values); if (id !== null) openPage(id); }}><Plus size={14} /> {t('database.new')}</button>}
+        </div>
         <span className="db-column-resize" role="separator" aria-orientation="vertical" tabIndex={0} aria-label={t('database.dragToResize')} aria-valuemin={MIN_COLUMN_WIDTH} aria-valuemax={MAX_COLUMN_WIDTH} aria-valuenow={width}
           onPointerDown={resize} onKeyDown={resizeByKey} onDoubleClick={() => setPrefs({ columnWidth: DEFAULT_COLUMN_WIDTH })} />
       </>}
     </section>;
-  })}</div>;
-  const hiddenLabel = t('database.hiddenColumns');
-  return <>{lanes ? <div className="db-board-lanes">{lanes.map(({ lane, members }) => <section className="db-lane" key={lane.key ?? ''} data-lane-key={lane.key ?? ''} aria-label={lane.label}>
-    <header className="db-lane-head">{lane.label}</header>{board(lane, members)}
-  </section>)}</div> : board()}
-    {hidden.length > 0 && <aside className="db-hidden-columns" aria-label={hiddenLabel}><p className="db-panel-heading">{hiddenLabel}</p><ul className="db-prop-list">{hidden.map((group) => {
-      const key = groupKeyOf(group.key);
-      const show = t('database.showColumn', { name: group.label });
-      return <li key={key} data-hidden-group-key={key}><Chip option={{ name: group.label, color: group.color }} /><span className="muted small">{group.count}</span>
-        <button className="icon-button tiny" type="button" aria-label={show} title={show} disabled={!editable} onClick={() => updateView(dbId, view.id, (v) => toggleGroupHidden(v, key))}><Eye size={14} /></button>
-      </li>;
-    })}</ul></aside>}
+  })}</div></div>;
+  return <>
+    <ScrollRow>{hidden.length > 0 && <HiddenGroups hidden={hidden} editable={editable}
+      onShow={(key) => updateView(dbId, view.id, (v) => toggleGroupHidden(v, key))}
+      onShowAll={() => updateView(dbId, view.id, ({ groupHidden: _shown, ...rest }) => rest)} />}</ScrollRow>
+    {lanes ? <div className="db-board-lanes">{lanes.map(({ lane, members }) => <section className="db-lane" key={lane.key ?? ''} data-lane-key={lane.key ?? ''} aria-label={lane.label}>
+      <header className="db-lane-head">{lane.label}</header>{board(lane, members)}
+    </section>)}</div> : board()}
   </>;
 }

@@ -207,7 +207,7 @@ button:disabled { cursor: default; }
   padding: var(--page-top) var(--sp-56) 35vh;
 }
 .page.width-wide { max-width: 1192px; }
-.page:is(.width-full, .page-database) { max-width: none; margin: 0 max(32px, calc((100% - 1277px) / 2)); }
+.page:is(.width-full, .page-database) { max-width: none; margin: 0 32px; }
 .page.font-serif { --fs-page: 18px; --lh-page: 1.74; font-family: var(--font-serif); }
 .page.font-mono { --fs-page: 14.5px; --lh-page: 1.79; font-family: var(--font-mono); }
 

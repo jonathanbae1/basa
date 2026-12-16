@@ -4,7 +4,7 @@ import type { DatabaseDef, PropDef, ViewDef } from '../../../core/model';
 import { DatabaseView, findViewByRef } from './DatabaseView';
 import { EmbeddedDatabase } from './EmbeddedDatabase';
 import {
-  byLabel, byText, change, cleanup, click, createElement, key, labelled, lastDatabase, livePage, mountDatabase, render,
+  act, byLabel, byText, change, cleanup, click, createElement, key, labelled, lastDatabase, livePage, mountDatabase, render,
 } from './testkit';
 import type { RowInput } from './testkit';
 import { preloadOverlays } from '../lazyOverlay';
@@ -129,6 +129,40 @@ describe('table: frozen columns', () => {
   it('freezes nothing without `frozen`', async () => {
     await open([view('t', { properties: ['role'] })]);
     expect(document.querySelectorAll('.is-frozen')).toHaveLength(0);
+  });
+});
+
+describe('table: scrolling sideways without a trackpad', () => {
+  const scroller = () => document.querySelector<HTMLElement>('.db-scroll-frame > .db-table-wrap')!;
+  const hint = () => document.querySelector<HTMLElement>('.db-scroll-hint')!;
+  // happy-dom lays nothing out: give the scroller the sizes a browser would
+  async function overflow(width: number, scrollWidth: number) {
+    const wrap = scroller();
+    Object.defineProperty(wrap, 'clientWidth', { configurable: true, value: width });
+    Object.defineProperty(wrap, 'scrollWidth', { configurable: true, value: scrollWidth });
+    wrap.scrollTo = ((options: ScrollToOptions) => { wrap.scrollLeft = options.left ?? 0; wrap.dispatchEvent(new Event('scroll')); }) as typeof wrap.scrollTo;
+    await act(async () => { wrap.dispatchEvent(new Event('scroll')); });
+  }
+
+  it('shows the hint and the arrows only while the table overflows, and the arrows move it', async () => {
+    await open([view('t', { properties: ['role', 'n'] })]);
+    expect(hint().hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>('.db-scroll-row')!.querySelector('.db-hidden-groups')).toBeNull();
+    await overflow(500, 1300);
+    expect(hint().hidden).toBe(false);
+    await click(byLabel('Scroll right'));
+    expect(scroller().scrollLeft).toBe(400);
+    expect(scroller().parentElement!.hasAttribute('data-shade-start')).toBe(true);
+    await click(byLabel('Scroll right'));
+    await click(byLabel('Scroll right'));
+    expect(scroller().scrollLeft).toBe(800);
+    expect(byLabel<HTMLButtonElement>('Scroll right').disabled).toBe(true);
+    expect(scroller().parentElement!.hasAttribute('data-shade-end')).toBe(false);
+  });
+
+  it('starts the left shade after the frozen columns', async () => {
+    await open([view('t', { properties: ['role', 'n'], frozen: 2 })]);
+    expect(scroller().parentElement!.style.getPropertyValue('--db-shade-start')).toBe('440px');
   });
 });
 

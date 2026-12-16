@@ -114,7 +114,7 @@ describe('call sites fill their placeholders', () => {
 
   it('gives every plural key a singular with the same placeholders', () => {
     const plural = new Set(calls.filter((call) => call.plural).flatMap((call) => call.keys!));
-    expect(plural.size).toBe(5);
+    expect(plural.size).toBe(6);
     for (const key of plural) {
       const one = dictionary[`${key}One`];
       expect(one, `${key}One`).toBeDefined();
