@@ -24,6 +24,7 @@ use basa_core::graph::{GraphOptions, build_graph};
 use basa_core::markdown::NoResolver;
 use basa_core::model::{DocNode, MAX_TITLE_LENGTH, PageKind, PageMeta};
 use basa_core::ops::{BlockOp, Change, Outcome, RejectCode, WriterClass};
+use basa_core::page_file::{read_page_text, take_properties};
 use basa_core::{address, database, order_key, search, tags, tree, vault_paths};
 use basa_vault::session::{PageRead, PageRef};
 use serde_json::{Map, Value, json};
@@ -260,6 +261,17 @@ impl Door {
             Some((rev, bytes, page)) => (rev, bytes, page, *rev == read.revision),
             None => (&read.revision, &read.bytes, &read.page, true),
         };
+        let mut stored = historical.map(|(_, bytes, _)| {
+            let (text, _, _) = envelope::decode(bytes);
+            let frontmatter = read_page_text(&text);
+            let file_base = vault_paths::strip_extension(vault_paths::basename(&read.path));
+            let mut row = meta
+                .cloned()
+                .unwrap_or_else(|| PageMeta::new(read.id.clone(), None, read.path.clone()));
+            row.properties.clear();
+            frontmatter.apply_to(&mut row, file_base);
+            row
+        });
         let mut r = if let Some(meta) = meta {
             self.page_fields(meta)
         } else {
@@ -292,10 +304,6 @@ impl Door {
                 Value::Object(f)
             });
         r.insert("parent".into(), parent);
-        r.insert(
-            "tags".into(),
-            json!(meta.map_or_else(Vec::new, |m| tags::tags_of(m, state.docs.get(&m.id)))),
-        );
         let properties = meta
             .and_then(|m| database::find_database_of(state, m).map(|d| (d, m)))
             .and_then(|(d, m)| {
@@ -303,16 +311,36 @@ impl Door {
                     // a local day that cannot be read leaves today() and now() as errors in the cells
                     let today = local_date().unwrap_or_default();
                     let fx = Formulas::in_workspace(state, &d.id, def, &today);
-                    let mut values = row_values(def, m);
+                    let mut values = if let Some(row) = stored.as_mut() {
+                        let mut historical_def = def.clone();
+                        let mut new_id = || random_id(16).unwrap_or_default();
+                        take_properties(
+                            &mut historical_def,
+                            &mut row.extra,
+                            &mut row.properties,
+                            &mut new_id,
+                        );
+                        row_values(&historical_def, row)
+                    } else {
+                        row_values(def, m)
+                    };
                     computed_values(def, m, &fx, &mut values);
                     values
                 })
             })
             .unwrap_or_default();
+        let tags = stored.as_ref().map_or_else(
+            || meta.map_or_else(Vec::new, |m| tags::tags_of(m, state.docs.get(&m.id))),
+            |m| tags::tags_of(m, page.doc.as_ref()),
+        );
+        r.insert("tags".into(), json!(tags));
         r.insert("properties".into(), Value::Object(properties));
         r.insert(
             "extra".into(),
-            Value::Object(meta.map(|m| m.extra.clone()).unwrap_or_default()),
+            Value::Object(stored.as_ref().map_or_else(
+                || meta.map(|m| m.extra.clone()).unwrap_or_default(),
+                |m| m.extra.clone(),
+            )),
         );
         r.insert(
             "daily_date".into(),

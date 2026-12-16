@@ -337,3 +337,57 @@ fn history_tools_over_mcp_agree_with_the_cli() {
     assert_eq!(bad.is_error, Some(true));
     mcp.shutdown();
 }
+
+#[test]
+fn reading_a_stored_revision_takes_properties_tags_and_extra_from_that_version() {
+    let database = "---\nid: jobsdb\nkind: database\ndatabase:\n  properties:\n    - {id: status, name: Status, type: select, options: [{id: pending, name: Pending, color: gray}, {id: approved, name: Approved, color: green}]}\n  views: []\n---\n";
+    let row = "Jobs/Acme.md";
+    let first = "---\nid: acme\nStatus: Pending\nCustom: first\ntags:\n  - old\n---\nOld body with #oldinline.\n";
+    let second = "---\nid: acme\nStatus: Approved\nCustom: second\ntags:\n  - new\n---\nNew body with #newinline.\n";
+    let v = TestVault::with_files(
+        "stored-version-frontmatter",
+        &[("Jobs.md", database.as_bytes()), (row, first.as_bytes())],
+    );
+    let cli = v.cli();
+    let current = cli.read(row);
+    current.expect_read();
+    let r1 = current.rev();
+
+    v.write(row, second.as_bytes());
+    let updated = cli.read(row);
+    updated.expect_read();
+    assert_eq!(
+        updated.get("/properties/Status"),
+        &json!("Approved"),
+        "{}",
+        updated.describe()
+    );
+
+    let old = cli.read_revision(row, &r1);
+    old.expect_read();
+    assert_eq!(old.get("/current"), &json!(false), "{}", old.describe());
+    assert_eq!(
+        old.get("/properties/Status"),
+        &json!("Pending"),
+        "{}",
+        old.describe()
+    );
+    assert_eq!(
+        old.get("/tags"),
+        &json!(["old", "oldinline"]),
+        "{}",
+        old.describe()
+    );
+    assert_eq!(
+        old.get("/extra"),
+        &json!({ "Custom": "first" }),
+        "{}",
+        old.describe()
+    );
+
+    let mut mcp = v.mcp("agent");
+    let by_mcp = mcp.call("read_page", json!({ "page": row, "revision": r1 }));
+    by_mcp.expect_read();
+    assert_eq!(by_mcp.json, old.json, "one reply for both doors");
+    mcp.shutdown();
+}
