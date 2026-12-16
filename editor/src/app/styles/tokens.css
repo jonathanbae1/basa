@@ -222,6 +222,24 @@ button:disabled { cursor: default; }
   line-height: var(--lh-page);
   white-space: pre-wrap;
 }
+/* WebKit paints the caret of wrapped lines as tall as the line pitch, so the editor hides it and draws .own-caret at the
+   selection head (OwnCaret.ts). The class on the editor surface is set only while the bar is shown. */
+.has-own-caret .tiptap { caret-color: transparent; }
+.own-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--z-sticky);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  visibility: hidden;
+  pointer-events: none;
+}
+.own-caret.is-visible { visibility: visible; }
+.own-caret.is-blinking { animation: caret-blink 1.06s step-end infinite; }
+@keyframes caret-blink { 50% { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .own-caret.is-blinking { animation: none !important; } }
 .tiptap .is-empty::before {
   content: attr(data-placeholder);
   float: left;
