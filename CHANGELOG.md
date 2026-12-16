@@ -4,6 +4,81 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
+## [0.2.2]
+
+Basa keeps syncing with its window closed, Settings installs the `basa` command and connects your agents, and
+database views scroll and fill wide windows.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.2.2.dmg` and drag
+  **Basa** to **Applications**.
+- **Windows 11 (x64):** Run `Basa-Setup-0.2.2.exe`. It installs for your user account, upgrades earlier versions
+  in place and downloads Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen shows
+  **Windows protected your PC**, check that the file came from this release and its SHA-256 matches
+  `SHA256SUMS`. If it matches, choose **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Make `Basa-Linux-0.2.2-x86_64.AppImage` executable with
+  `chmod +x Basa-Linux-0.2.2-x86_64.AppImage`, then run it. For an application menu entry, extract
+  `Basa-Linux-0.2.2-x86_64.tar.gz` instead and run `./install.sh` inside the extracted folder.
+
+### New
+
+- **Basa keeps syncing with its window closed** (Mac and Linux). Closing the window hides it, and sync goes on
+  until you quit Basa. An item in the menu bar (Mac) or the system tray (Linux) shows the sync status, with
+  **Open Basa**, **Sync Now** and **Quit Basa**. Both are on by default under **Settings → Sync → Background**;
+  turn the first off and closing the window quits Basa as before. On Linux the tray item needs a panel that shows
+  StatusNotifierItems, such as KDE Plasma; GNOME needs an extension. On Windows, closing the window still quits Basa.
+- **Open at login** in **Settings → General** (Mac and Linux) starts Basa in the background when you log in, so
+  your vault is in sync before you open it.
+- **Settings → Agents installs the `basa` command and connects your agents** (Mac). **Install** puts `basa` in
+  `/usr/local/bin`, pointing at the copy inside the app, so it updates with Basa. **Connect** adds Basa's MCP server
+  to Claude Code, Codex, Claude Desktop or Cursor for the open vault, with its own writer name, and backs up each
+  configuration file first. The page also lists the writer names that changed this vault, with **Show in Inbox**.
+  On Windows and Linux the page shows the entry to copy.
+- **Updates on the Mac.** **Settings → About** checks GitHub for a newer Basa once a day, downloads it, checks its
+  signature and notarization, and installs it when you relaunch. Windows and Linux get a link to the download.
+- **The Inbox's read state follows you between devices** that sync through a 0.2.2 hub: a change you read, keep
+  or clear on one device is read on the others.
+- **Settings → Sync walks you through setup.** Connecting to a server takes the hub address, then the access key
+  (with the command that creates it), then the first sync. Making this computer the hub takes starting it, making
+  it reachable (Tailscale or an HTTPS address) and adding a device with a key and a QR code. Once set up, the page
+  shows the status with **Sync now** and **Pause**.
+
+### Better
+
+- **Database views.** A table wider than the window scrolls with arrow buttons, Shift + wheel and Left, Right,
+  Home and End; the buttons show only when there is more to see. **Hidden groups** finds and shows hidden board
+  groups. A database page's board fits the window and each column scrolls on its own; a board inside a page shows
+  25 cards with **Show 25 more**, and columns collapse. Database pages and full-width pages fill wide windows.
+- **The sidebar slides smoothly**, without dark strips, without a jump at the end, and without the page's
+  scrollbar travelling across the window.
+- **The caret is text height on wrapped lines** on Mac and Linux.
+- **The Inbox shows each change as a diff**, with added and removed words highlighted, properties as chips and
+  unchanged lines folded, and **Open page** and **Open in History** below it.
+- **Settings** pages scroll with a thin scrollbar and sit in a centred column. **About** shows the version,
+  commit, build date and architecture, with **Copy version info**.
+- **Drag the window** by the empty sidebar header and the welcome screen (Mac).
+- The Mac disk image opens on a styled install window.
+
+### Fixed
+
+- Mac: pressing Escape in the editor could quit Basa unexpectedly.
+- Mac: Basa could stop responding soon after launch when macOS checked its menus.
+- Sync: after you deleted a task or emptied the trash, the hub refused those changes on every sync ("is in the
+  trash") and the device never finished a sync. A 0.2.2 hub accepts them.
+- Linux: an open Inbox now updates when another device reads or clears a change.
+
+### Format and compatibility
+
+- The vault format is unchanged.
+- Devices and hubs from 0.2.0 and 0.2.1 still sync with 0.2.2. Two things need the hub to run 0.2.2: deleted tasks
+  and an emptied trash reaching it, and the Inbox's read state reaching other devices. Until then each device
+  keeps its own read state.
+
+### For agents
+
+- `read_page` with a revision returns that version's properties, tags and other frontmatter, not the current ones.
+
 ## [0.2.1]
 
 Tasks becomes a real to-do manager, Calendar gets day, week and month views, and Sync becomes a clear three-way
