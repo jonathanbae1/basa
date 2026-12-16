@@ -523,6 +523,89 @@ fn two_devices_sync_through_the_real_hub_an_edit_a_new_file_and_a_conflict() {
     assert!(String::from_utf8_lossy(&hub_tree["Plan.md"]).contains("Two by alice"));
 }
 
+/// Removing a task moves its file into `.trash/`, and Empty Trash deletes it for good. Both reach the hub,
+/// including a task created and removed between two runs, whose first appearance is in the trash. The hub
+/// used to refuse a delete in `.trash/` and a put of a file that is not a page there, on every cycle, so
+/// the device never had a complete sync again.
+#[test]
+fn a_removed_task_and_an_emptied_trash_reach_the_hub() {
+    use basa_vault::personal::{self, Data, Todo};
+    let hub = hub_vault("sync-cli-trash-hub");
+    init(&hub);
+    let server = Server::start(&hub);
+    let url = format!("http://{}", server.addr);
+    let device = Device::new("sync-cli-trash-device");
+    let token = device.token_file(&add_token(&hub, "laptop", false), 0o600);
+    let sync = || {
+        let (code, report) =
+            device.sync(&["--hub", &url, "--token-file", &token, "--device", "laptop"]);
+        assert_eq!(code, 0, "{report}");
+        assert_eq!(report["rejected"], serde_json::json!([]), "{report}");
+        assert_eq!(report["complete"], true, "{report}");
+        report
+    };
+    let in_trash = |root: &Path| -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(root.join(".trash"))
+            .map(|d| {
+                d.flatten()
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .collect()
+            })
+            .unwrap_or_default();
+        names.sort();
+        names
+    };
+    sync();
+
+    let kept = Data {
+        tasks: vec![Todo::new("Water the plants".into())],
+        lists: Vec::new(),
+    };
+    personal::save(&device.v.vault, &Data::default(), &kept).unwrap();
+    sync();
+    // One task removed after it synced (a move into the trash), one created and removed in between.
+    let brief = Data {
+        tasks: vec![Todo::new("Call the vet".into())],
+        lists: Vec::new(),
+    };
+    personal::save(&device.v.vault, &Data::default(), &brief).unwrap();
+    personal::save(&device.v.vault, &brief, &Data::default()).unwrap();
+    personal::save(&device.v.vault, &kept, &Data::default()).unwrap();
+    let mut trashed = vec![
+        format!("task-{}.json", brief.tasks[0].id),
+        format!("task-{}.json", kept.tasks[0].id),
+    ];
+    trashed.sort();
+    assert_eq!(in_trash(&device.v.vault), trashed);
+    sync();
+    assert_eq!(
+        in_trash(&hub.vault),
+        trashed,
+        "both removed tasks are in the hub's trash"
+    );
+
+    let mut vault = Vault::open(
+        &device.v.vault,
+        OpenOptions {
+            state_root: Some(device.v.state.clone()),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        vault.empty_trash("app").outcome,
+        basa_core::ops::Outcome::Applied
+    );
+    drop(vault);
+    assert_eq!(in_trash(&device.v.vault), Vec::<String>::new());
+    let report = sync();
+    assert_eq!(report["pushed"]["deletes"], 2, "{report}");
+    assert_eq!(
+        in_trash(&hub.vault),
+        Vec::<String>::new(),
+        "the emptied trash is empty on the hub too"
+    );
+}
+
 /// An agent's sync hold stops `basa sync` before it walks or sends anything; the holder's release, or the
 /// person's `--release true`, lets the next run publish the job in one push. The hub's door has no hold.
 #[test]

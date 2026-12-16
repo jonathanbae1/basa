@@ -1,4 +1,4 @@
-use basa_core::vault_paths::{is_hidden_path, is_in_trash, is_page_file};
+use basa_core::vault_paths::is_hidden_path;
 use basa_sync::paths::path_key;
 use basa_sync::protocol::{ItemRef, Op};
 
@@ -19,22 +19,19 @@ pub(super) fn item_keys(op: &Op) -> Vec<String> {
     }
 }
 
-/// A path sync may name on the hub: canonical, not hidden. `.trash/` is allowed only where
-/// `trash_ok`.
-fn bad_path(path: &str, trash_ok: bool) -> Option<String> {
+/// A path sync may name on the hub: canonical, not hidden. `.trash/` is a folder the sync walk
+/// lists like any other, so any file in it may be put, moved or deleted: a device's vault moves
+/// removed files there (a deleted task, for one) and its Empty Trash deletes them for good.
+fn bad_path(path: &str) -> Option<String> {
     if let Err(error) = basa_vault::paths::validate_relative(path) {
         return Some(error.to_string());
-    }
-    if is_in_trash(path) {
-        return (!trash_ok).then(|| format!("{path:?} is in the trash"));
     }
     is_hidden_path(path).then(|| format!("{path:?} is hidden"))
 }
 
-/// `trash_ok`: a page put names a trashed page by its path, so a put of a page may as well.
-fn check_item(item: &ItemRef, trash_ok: bool) -> Option<String> {
+fn check_item(item: &ItemRef) -> Option<String> {
     match item {
-        ItemRef::Path { path } => bad_path(path, trash_ok),
+        ItemRef::Path { path } => bad_path(path),
         ItemRef::Id { id } => id.is_empty().then(|| "an empty page id".to_owned()),
     }
 }
@@ -46,21 +43,21 @@ fn check_rev(name: &str, rev: &str) -> Option<String> {
 /// Why the op is not well formed, if it is not.
 pub(super) fn malformed(op: &Op) -> Option<String> {
     match op {
-        Op::Put { put, .. } => check_item(&put.item, is_page_file(&put.path))
-            .or_else(|| bad_path(&put.path, is_page_file(&put.path)))
+        Op::Put { put, .. } => check_item(&put.item)
+            .or_else(|| bad_path(&put.path))
             .or_else(|| check_rev("rev", &put.rev))
             .or_else(|| put.base.as_deref().and_then(|b| check_rev("base", b))),
         Op::Delete { delete, .. } => {
-            check_item(&delete.item, false).or_else(|| check_rev("base", &delete.base))
+            check_item(&delete.item).or_else(|| check_rev("base", &delete.base))
         }
         Op::Moves { moves, .. } => {
             if moves.is_empty() {
                 return Some("a moves op has no moves".to_owned());
             }
             moves.iter().find_map(|m| {
-                check_item(&m.item, false)
-                    .or_else(|| bad_path(&m.from, true))
-                    .or_else(|| bad_path(&m.to, true))
+                check_item(&m.item)
+                    .or_else(|| bad_path(&m.from))
+                    .or_else(|| bad_path(&m.to))
                     .or_else(|| check_rev("base", &m.base))
                     .or_else(|| check_rev("rev", &m.rev))
             })
@@ -71,7 +68,7 @@ pub(super) fn malformed(op: &Op) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use basa_sync::protocol::{MoveBody, PutBody};
+    use basa_sync::protocol::{DeleteBody, MoveBody, PutBody};
 
     #[test]
     fn an_op_that_is_not_well_formed_is_named_before_anything_is_planned() {
@@ -93,9 +90,25 @@ mod tests {
             None,
             "a page may be put in the trash"
         );
+        assert_eq!(
+            malformed(&put(".trash/task-1.json", None)),
+            None,
+            "so may a file: removing a task moves its file there"
+        );
         assert!(
-            malformed(&put(".trash/img.png", None)).is_some(),
-            "a file may not"
+            malformed(&put(".trash/.hidden/x", None)).is_some(),
+            "a hidden path stays hidden inside the trash"
+        );
+        assert_eq!(
+            malformed(&Op::Delete {
+                seq_no: 4,
+                delete: DeleteBody {
+                    item: ItemRef::path(".trash/task-1.json"),
+                    base: rev.clone(),
+                },
+            }),
+            None,
+            "Empty Trash deletes a file in the trash for good"
         );
         assert!(malformed(&put("A.md", Some("zz".into()))).is_some());
         let moves = |to: &str| Op::Moves {

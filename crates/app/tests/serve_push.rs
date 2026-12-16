@@ -351,18 +351,21 @@ fn a_put_at_a_trash_path_replaces_the_trashed_page_where_it_is_and_restores_noth
     assert_eq!(fx.v.read_text(".trash/Made 2.md"), other);
     assert_eq!(fx.v.read_text(".trash/Made.md"), made);
 
-    // only a page may be put in the trash
-    let missing = "b".repeat(64);
+    // a file that is not a page lands in the trash too: removing a task moves its file there
+    let task = br#"{"id":"t1"}"#;
+    let task_rev = fx.upload(task);
     let results = fx.push_ok(
         3,
-        &[put(4, at(".trash/x.png"), ".trash/x.png", None, &missing)],
+        &[put(
+            4,
+            at(".trash/task-t1.json"),
+            ".trash/task-t1.json",
+            None,
+            &task_rev,
+        )],
     );
-    assert_eq!(
-        (results[0]["outcome"].as_str(), results[0]["code"].as_str()),
-        (Some("rejected"), Some("invalid")),
-        "{}",
-        results[0]
-    );
+    assert_eq!(results[0]["outcome"], "applied", "{}", results[0]);
+    assert_eq!(fx.v.read_text(".trash/task-t1.json"), r#"{"id":"t1"}"#);
 }
 
 #[test]
