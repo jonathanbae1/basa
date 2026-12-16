@@ -86,7 +86,8 @@ answers automatically is the next stage and is not built yet.
 - **Pages and blocks**: a block editor over Markdown that rewrites only the block you changed, so files keep their
   formatting byte for byte.
 - **Databases**: table, board, list, gallery, calendar, chart and timeline views; formulas, relations, rollups,
-  sub-items and templates. A row is a page; the schema lives in the database page's frontmatter.
+  sub-items and templates. A row is a page; the schema lives in the database page's frontmatter. A table wider than
+  the window scrolls with arrow buttons, Shift + wheel or the keyboard, and database pages fill wide windows.
 - **Rich blocks**: status and source callouts, `stats`, `timeline`, `chart` (bar, line, area and donut) and
   `agent-run` report blocks render in the editor. They are written as plain Markdown, so other editors still show
   them as ordinary callouts and code, and nothing runs when a page opens. See [spec/FORMAT.md](spec/FORMAT.md).
@@ -111,10 +112,12 @@ answers automatically is the next stage and is not built yet.
 - **Notion import**: from a Notion "Markdown & CSV" export. With the capture script in
   [scripts/notion](scripts/notion/README.md), the import also rebuilds databases with their views and property types.
 - **Sync**: in **Settings → Sync**, choose **No sync** (the default), **This device is the hub**, or **A server or
-  VPS** that you run yourself (`basa serve`). Every mode shows the last sync time and state, with Pause and Resume.
-  A saved conflict copy can be marked once with **Review changes → Mark as reviewed**, which clears the notice on
-  every synced device running 0.2.1 or later. On Mac and Linux, Basa keeps syncing with its window closed, shows
-  the sync status in the menu bar or system tray, and can open at login.
+  VPS** that you run yourself (`basa serve`). Setup walks you through connecting to a server or making this
+  computer the hub; then the page shows the sync status, with **Sync now** and **Pause**. A saved conflict copy can
+  be marked once with **Review changes → Mark as reviewed**, which clears the notice on every synced device running
+  0.2.1 or later, and a change you read in the Inbox is read on your other devices that sync through a 0.2.2 hub.
+  On Mac and Linux, Basa keeps syncing with its window closed and shows the sync status in the menu bar or system
+  tray, and **Open at login** in **Settings → General** starts it in the background when you log in.
 - **English and Korean**: follow the system language or choose one in **Settings → General** on desktop. Text is set
   in Inter with Pretendard for Korean, and code in JetBrains Mono with D2Coding, so Korean looks the same on every
   computer.
@@ -137,6 +140,10 @@ official release and its hash matches `SHA256SUMS`, choose **More info** → **R
 
 On Linux, use a Wayland session with Vulkan, glibc 2.39+, GTK 4.18+, libadwaita 1.5+, WebKitGTK 6.0,
 libsecret and libsoup 3. Sync needs a Secret Service keyring.
+
+To update on a Mac, let Basa do it: **Settings → About** checks GitHub for a newer version once a day, downloads it,
+checks its signature and notarization, and installs it when you relaunch. On Windows and Linux, the same page links
+to the download; install it over the old version.
 
 The release also includes the `basa` CLI for macOS and Linux. The iPhone app is being rebuilt and is not available for now.
 
@@ -235,12 +242,13 @@ args = ["mcp", "--vault", "/path/to/vault", "--writer", "codex"]
 In **Settings → Sync**, choose **No sync** to keep the vault on this device without a listener.
 Choose **This device is the hub** to serve the open vault while Basa is running and this computer is awake. On Mac
 and Linux, Basa keeps running with its window closed unless you turn that off in **Settings → Sync → Background**.
-Confirming creates a Git repository in the vault if needed and adds missing page IDs. The hub listens only on `127.0.0.1:7420`.
-To reach it from another device, configure an HTTPS reverse proxy or Tailscale Serve yourself (Basa tells you
-whether it detects Tailscale), then choose **Add device**. The token is shown once, with a QR code for a phone, and
-the same screen lists connected devices and lets you revoke one. Pause stops the local service; other devices keep
-their files and can retry when it resumes. Changing modes never deletes the local vault, and devices and hubs from
-0.2.0 and 0.2.1 still sync with 0.2.2 ones. For a separate always-on host, use the steps below.
+Setup takes three steps. **Start the hub** creates a Git repository in the vault if needed and adds missing page
+IDs; the hub listens only on `127.0.0.1:7420`. **Make it reachable** looks for Tailscale, or takes the HTTPS address
+of a reverse proxy or Tailscale Serve that you point at `127.0.0.1:7420`. **Add a device** shows the device's access
+key once, with a QR code for a phone. The same screen then lists connected devices and lets you revoke one. Pause
+stops the local service; other devices keep their files and can retry when it resumes. Changing modes never deletes
+the local vault, and devices and hubs from 0.2.0 and 0.2.1 still sync with 0.2.2 ones. For a separate always-on
+host, use the steps below.
 
 The hub is the sync server for one vault. Install `basa` and `git` on the server, create a vault directory, then
 initialize it and issue a separate token for each device:
@@ -281,10 +289,11 @@ WantedBy=multi-user.target
 
 Give that user access to both directories. Put the hub behind HTTPS, for example with Caddy reverse-proxying to
 `127.0.0.1:7420` or Tailscale Serve. Basa's sync transport sends tokens over HTTPS only, except for HTTP to
-`127.0.0.1`. On Mac, Windows or Linux, choose **Settings → Sync → A server or VPS** and enter the hub URL,
-device name and token. **Test connection** checks access without saving anything or changing your pages.
-Basa saves the token in Keychain, Credential Manager or Secret Service, respectively. If the scheme, host
-or port changes, enter a new token. For a CLI device, save its token alone in a private file and run a sync cycle:
+`127.0.0.1`. On Mac, Windows or Linux, choose **Settings → Sync → A server or VPS**: enter the hub URL, then the
+device name and its access key (the token from `token add`; the step shows the command), and choose **Connect and
+sync** for the first sync. Basa saves the token in Keychain, Credential Manager or Secret Service, respectively. If
+the scheme, host or port changes, enter a new token. For a CLI device, save its token alone in a private file and
+run a sync cycle:
 
 ```sh
 chmod 600 /path/to/token
