@@ -716,7 +716,7 @@ Example. `pages` has `Alpha.md` (id `a1`, order 2), `Beta.md` (`b2`, order 0), `
   commit point, `<id>.done.json` after it is applied, 7 days) and `idempotency/<writer>/<sha256 of
   the key>.json` (the stored replies of `idempotency_key`, 7 days, at most 10,000), and `inbox-state.json`: what the person did with the Inbox's changes, `{"version": 1, "lamport": N, "entries":
   {"<page id>@<revision>": {"s": "read" | "unread" | "cleared", "l": N, "ms": …}}}`. `s` is the latest action on the
-  change, `l` its Lamport number, and `ms` the time of the change; an entry is dropped 30 days after `ms`. A device
+  change, `l` its Lamport number, and `ms` the time of the change; an entry is dropped 30 days after `ms`, and the oldest go first past 20,000. A device
   merges the hub's map of the same shape into it (`<hub state>/sync/inbox.json`; `basa_sync::inbox`), so the state
   follows the person across devices; the file itself is never synced as a vault file. An entry carried over from an
   older store has `l = 0`. Deleting it lists every change as unread again and changes no page. There is no lock file

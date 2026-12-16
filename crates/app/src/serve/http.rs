@@ -413,13 +413,20 @@ async fn push(
     }
 }
 
-/// A map as the answer of `/v1/inbox`.
-fn inbox_response(served: &Served) -> Response {
-    let mut response = Response::new(Body::from(served.body.clone()));
-    response.headers_mut().insert(
+/// The headers of every answer of `/v1/inbox`: the map's `ETag` and no caching (the state is read to be current).
+fn inbox_headers(response: &mut Response, served: &Served) {
+    let headers = response.headers_mut();
+    headers.insert(
         header::ETAG,
         HeaderValue::from_str(&served.etag).expect("an etag is ASCII"),
     );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+}
+
+/// A map as the answer of `/v1/inbox`.
+fn inbox_response(served: &Served) -> Response {
+    let mut response = Response::new(Body::from(served.body.clone()));
+    inbox_headers(&mut response, served);
     response.headers_mut().insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/json"),
@@ -427,25 +434,17 @@ fn inbox_response(served: &Served) -> Response {
     response
 }
 
-/// `GET /v1/inbox`: the Inbox read state, `304` when `If-None-Match` names its `ETag`.
+/// `GET /v1/inbox`: the Inbox read state, `304` when `If-None-Match` names its `ETag`. Writes nothing.
 async fn inbox_get(State(hub): State<Arc<Hub>>, headers: HeaderMap) -> Response {
     match tokio::task::spawn_blocking(move || hub.inbox.read(unix_ms())).await {
-        Ok(Ok(served)) => {
+        Ok(served) => {
             if not_modified(&headers, &served.etag) {
                 let mut response = StatusCode::NOT_MODIFIED.into_response();
-                response.headers_mut().insert(
-                    header::ETAG,
-                    HeaderValue::from_str(&served.etag).expect("an etag is ASCII"),
-                );
+                inbox_headers(&mut response, &served);
                 return response;
             }
             inbox_response(&served)
         }
-        Ok(Err(e)) => error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "io",
-            format!("cannot write the Inbox state: {e}"),
-        ),
         Err(failure) => error(
             StatusCode::INTERNAL_SERVER_ERROR,
             "internal",
@@ -455,7 +454,8 @@ async fn inbox_get(State(hub): State<Arc<Hub>>, headers: HeaderMap) -> Response 
 }
 
 /// `POST /v1/inbox {"entries": {key: {s, l, ms}}}`: merges the entries per key (an entry wins only with a greater `l`)
-/// and answers the map after the merge. A request with an entry that is not valid, or over the limits, changes nothing.
+/// and answers the map after the merge. A request with an entry that is not valid (an `l` far above the hub's counter
+/// included) or with too many entries changes nothing.
 async fn inbox_post(State(hub): State<Arc<Hub>>, body: Bytes) -> Response {
     #[derive(serde::Deserialize)]
     struct Request {
@@ -479,7 +479,7 @@ async fn inbox_post(State(hub): State<Arc<Hub>>, body: Bytes) -> Response {
         Ok(Err(MergeError::Refused(Refusal::TooMany))) => error(
             StatusCode::PAYLOAD_TOO_LARGE,
             "over_limit",
-            "too many Inbox entries in the request or on the hub",
+            "too many Inbox entries in the request",
         ),
         Ok(Err(MergeError::Io(e))) => error(
             StatusCode::INTERNAL_SERVER_ERROR,

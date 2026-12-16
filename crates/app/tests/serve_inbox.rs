@@ -106,6 +106,9 @@ fn the_etag_names_the_content_and_the_state_is_not_the_manifest() {
     );
     assert_eq!(cached.status, 304);
     assert!(cached.body.is_empty());
+    assert_eq!(cached.header("cache-control"), Some("no-store"));
+    assert_eq!(same.header("cache-control"), Some("no-store"));
+    assert_eq!(first.header("cache-control"), Some("no-store"));
 
     // a merge that changes nothing keeps the etag; one that changes something moves it
     let tie = post(&server, &device, json!({ key('a'): entry("unread", 1) }));
@@ -206,22 +209,162 @@ fn the_state_is_in_the_hub_state_directory_and_survives_a_restart() {
     assert_eq!(reply.json()["entries"][key('a')]["s"], "cleared");
     assert_eq!(reply.json()["lamport"], 4);
     server.stop();
+}
 
-    // a file the hub cannot read stops it, rather than starting over empty
-    fs::write(format!("{state}/sync/inbox.json"), b"{not json").unwrap();
-    let out = basa()
-        .arg("serve")
-        .args(["--listen", "127.0.0.1:0"])
-        .arg("--vault")
-        .arg(&v.vault)
-        .env("BASA_STATE_DIR", &v.state)
-        .stdin(std::process::Stdio::null())
-        .output()
-        .unwrap();
-    assert!(!out.status.success());
-    assert!(
-        String::from_utf8_lossy(&out.stderr).contains("inbox.json"),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
+/// Writes `contents` as the hub's Inbox file before the hub starts.
+fn plant(state: &str, contents: &[u8]) {
+    fs::write(format!("{state}/sync/inbox.json"), contents).unwrap();
+}
+
+#[test]
+fn a_file_the_hub_cannot_use_is_moved_aside_and_the_hub_starts_empty() {
+    for (label, contents) in [
+        ("not json", b"{not json".to_vec()),
+        (
+            "a version it does not know",
+            json!({ "version": 2, "lamport": 0, "entries": {} })
+                .to_string()
+                .into_bytes(),
+        ),
+    ] {
+        let v = plan_vault("serve-inbox-corrupt");
+        let state = init(&v)["state_dir"].as_str().unwrap().to_string();
+        let device = add_token(&v, "desk", false);
+        plant(&state, &contents);
+        let server = Server::start(&v);
+        let reply = server.get("/v1/inbox", Some(&device));
+        assert_eq!(reply.status, 200, "{label}: {}", reply.text());
+        assert_eq!(reply.json()["entries"], json!({}), "{label}");
+        // the hub serves everything else
+        assert_eq!(
+            server.get("/v1/manifest", Some(&device)).status,
+            200,
+            "{label}"
+        );
+        let aside: Vec<_> = fs::read_dir(format!("{state}/sync"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| {
+                p.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("inbox.json.corrupt-")
+            })
+            .collect();
+        assert_eq!(aside.len(), 1, "{label}: {aside:?}");
+        assert_eq!(
+            fs::read(&aside[0]).unwrap(),
+            contents,
+            "{label}: the file is kept as it was"
+        );
+        // a device fills the map again, and the file is the hub's own again
+        let reply = post(&server, &device, json!({ key('a'): entry("read", 1) }));
+        assert_eq!(reply.status, 200);
+        let file: Value =
+            serde_json::from_slice(&fs::read(format!("{state}/sync/inbox.json")).unwrap()).unwrap();
+        assert_eq!(file["entries"][key('a')]["s"], "read");
+        let stderr = server.stop();
+        assert!(stderr.contains("inbox.json"), "{label}: {stderr}");
+        assert!(stderr.contains("moved to"), "{label}: {stderr}");
+    }
+}
+
+#[test]
+fn an_l_far_above_the_counter_is_refused_and_a_poisoned_file_heals() {
+    let v = plan_vault("serve-inbox-lamport");
+    let state = init(&v)["state_dir"].as_str().unwrap().to_string();
+    let device = add_token(&v, "desk", false);
+    let hard_cap = 1u64 << 53;
+    // a file an older build poisoned: the counter and one entry at the hard cap, and one honest entry
+    plant(
+        &state,
+        json!({
+            "version": 1,
+            "lamport": hard_cap,
+            "entries": {
+                key('a'): { "s": "read", "l": hard_cap, "ms": now_ms() },
+                key('b'): { "s": "unread", "l": 5, "ms": now_ms() },
+            }
+        })
+        .to_string()
+        .as_bytes(),
     );
+    let server = Server::start(&v);
+    let reply = server.get("/v1/inbox", Some(&device)).json();
+    assert_eq!(reply["lamport"], 5, "{reply}");
+    assert!(reply["entries"].get(key('a')).is_none(), "{reply}");
+    assert_eq!(reply["entries"][key('b')]["s"], "unread");
+
+    // the counter does not move with a request that is refused or that stores nothing
+    for l in [5 + (1u64 << 20) + 1, 1 << 52, hard_cap, hard_cap + 1] {
+        let reply = post(&server, &device, json!({ key('c'): entry("read", l) }));
+        assert_eq!(reply.status, 400, "{l}: {}", reply.text());
+    }
+    let expired = json!({ key('d'): { "s": "read", "l": 5 + (1u64 << 20), "ms": now_ms() - 31 * 86_400_000 } });
+    assert_eq!(
+        post(&server, &device, expired).json()["lamport"],
+        5,
+        "an expired entry does not raise it"
+    );
+    // the largest lead is accepted, and then an honest action after it
+    let reply = post(
+        &server,
+        &device,
+        json!({ key('c'): entry("read", 5 + (1u64 << 20)) }),
+    );
+    assert_eq!(reply.status, 200, "{}", reply.text());
+    assert_eq!(reply.json()["lamport"], 5 + (1u64 << 20));
+    server.stop();
+}
+
+#[test]
+fn a_read_writes_nothing_and_the_file_follows_the_next_merge() {
+    let v = plan_vault("serve-inbox-expiry");
+    let state = init(&v)["state_dir"].as_str().unwrap().to_string();
+    let device = add_token(&v, "desk", false);
+    let planted = json!({
+        "version": 1,
+        "lamport": 2,
+        "entries": {
+            key('a'): { "s": "read", "l": 1, "ms": now_ms() - 31 * 86_400_000 },
+            key('b'): { "s": "read", "l": 2, "ms": now_ms() },
+        }
+    })
+    .to_string()
+    .into_bytes();
+    plant(&state, &planted);
+    let server = Server::start(&v);
+    for _ in 0..2 {
+        let reply = server.get("/v1/inbox", Some(&device)).json();
+        let keys: Vec<_> = reply["entries"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(keys, vec![key('b')], "the expired entry is not served");
+    }
+    assert_eq!(
+        fs::read(format!("{state}/sync/inbox.json")).unwrap(),
+        planted,
+        "a read does not write"
+    );
+    // a merge that stores nothing writes nothing either
+    post(&server, &device, json!({ key('b'): entry("unread", 1) }));
+    assert_eq!(
+        fs::read(format!("{state}/sync/inbox.json")).unwrap(),
+        planted
+    );
+    // a merge that stores something persists the pruned map
+    post(&server, &device, json!({ key('c'): entry("read", 3) }));
+    let file: Value =
+        serde_json::from_slice(&fs::read(format!("{state}/sync/inbox.json")).unwrap()).unwrap();
+    let keys: Vec<_> = file["entries"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect();
+    assert_eq!(keys, vec![key('b'), key('c')]);
+    server.stop();
 }

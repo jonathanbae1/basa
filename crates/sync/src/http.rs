@@ -12,7 +12,7 @@ use std::time::Duration;
 use ureq::Agent;
 use ureq::http::Response;
 
-use crate::inbox::{Entry, Inbox};
+use crate::inbox::{Entry, Fetched, Inbox};
 use crate::protocol::{Manifest, PushReply, PushRequest};
 use crate::transport::{BlobFetch, Result, Transport, TransportError};
 
@@ -259,17 +259,22 @@ impl Transport for HttpTransport {
         }
     }
 
-    fn inbox(&self) -> Result<Inbox> {
-        let response = self
+    fn inbox(&self, if_none_match: Option<&str>) -> Result<Option<Fetched>> {
+        let mut request = self
             .agent
             .get(self.url("/v1/inbox"))
-            .header("authorization", &self.authorization)
-            .call()
-            .map_err(io_error)?;
-        inbox_reply(response)
+            .header("authorization", &self.authorization);
+        if let Some(etag) = if_none_match {
+            request = request.header("if-none-match", etag);
+        }
+        let response = request.call().map_err(io_error)?;
+        if response.status().as_u16() == 304 {
+            return Ok(None);
+        }
+        inbox_reply(response).map(Some)
     }
 
-    fn inbox_merge(&self, entries: &BTreeMap<String, Entry>) -> Result<Inbox> {
+    fn inbox_merge(&self, entries: &BTreeMap<String, Entry>) -> Result<Fetched> {
         let body = serde_json::to_vec(&serde_json::json!({ "entries": entries }))
             .map_err(|e| TransportError::Protocol(e.to_string()))?;
         let response = self
@@ -283,11 +288,16 @@ impl Transport for HttpTransport {
     }
 }
 
-/// The map in a `200` answer of `/v1/inbox`.
-fn inbox_reply(response: Response<ureq::Body>) -> Result<Inbox> {
+/// The map and its `ETag` in a `200` answer of `/v1/inbox`.
+fn inbox_reply(response: Response<ureq::Body>) -> Result<Fetched> {
     if response.status().as_u16() != 200 {
         return Err(unexpected(response));
     }
+    let etag = response
+        .headers()
+        .get("etag")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
     let mut bytes = Vec::new();
     response
         .into_body()
@@ -296,7 +306,9 @@ fn inbox_reply(response: Response<ureq::Body>) -> Result<Inbox> {
         .reader()
         .read_to_end(&mut bytes)
         .map_err(io_error)?;
-    Inbox::parse(&bytes).map_err(|e| TransportError::Protocol(format!("inbox: {e}")))
+    let inbox =
+        Inbox::parse(&bytes).map_err(|e| TransportError::Protocol(format!("inbox: {e}")))?;
+    Ok(Fetched { inbox, etag })
 }
 
 #[cfg(test)]

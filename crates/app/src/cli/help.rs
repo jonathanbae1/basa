@@ -163,6 +163,7 @@ token file in the state directory, and `git init` in the vault. The server binds
 plain HTTP; `tailscale serve --https=8443 http://127.0.0.1:7420` gives it TLS. Every route needs
 `Authorization: Bearer <token>`:
   GET /v1/manifest, GET|PUT /v1/blobs/<rev>, POST /v1/push   sync routes (device tokens)
+  GET|POST /v1/inbox                                           the Inbox's read state (device tokens)
   POST /v1/call/<tool>                                         one tool's arguments in, the CLI's JSON out
   POST|GET|DELETE /mcp                                        MCP Streamable HTTP (JSON or SSE)
 For /mcp, requests with an Origin header are forbidden by default. Repeat --allow-origin to permit

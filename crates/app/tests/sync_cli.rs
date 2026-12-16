@@ -860,6 +860,20 @@ fn the_inbox_read_state_follows_the_person_between_devices_through_the_hub() {
     assert_eq!(state_of(&fresh_store), Some(Action::Unread));
     assert_eq!(state_of(&desk_store), Some(Action::Unread));
 
+    // the real transport reads the ETag, and a request that names it is answered 304
+    use basa_sync::Transport;
+    let fetched = desk_hub.inbox(None).unwrap().expect("a map");
+    let etag = fetched.etag.clone().expect("an ETag");
+    assert!(
+        desk_hub.inbox(Some(&etag)).unwrap().is_none(),
+        "304 for the same map"
+    );
+    assert!(!desk_store.sync(&desk_hub, unix_ms()).unwrap());
+    assert!(
+        !desk_store.sync(&desk_hub, unix_ms()).unwrap(),
+        "an unchanged map is not sent again"
+    );
+
     // an agent token is refused
     let agent_hub = HttpTransport::new(&url, &agent).unwrap();
     assert!(matches!(

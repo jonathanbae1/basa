@@ -6,7 +6,7 @@ use std::path::Path;
 
 use std::collections::BTreeMap;
 
-use crate::inbox::{Entry, Inbox};
+use crate::inbox::{Entry, Fetched};
 use crate::protocol::{Manifest, PushReply, PushRequest};
 
 /// Why a request to the hub failed.
@@ -73,9 +73,10 @@ pub trait Transport {
     /// `POST /v1/push`.
     fn push(&self, request: &PushRequest) -> Result<PushReply>;
 
-    /// `GET /v1/inbox`: the hub's Inbox read state. A transport that has no such route answers as a hub older than it:
+    /// `GET /v1/inbox`: the hub's Inbox read state, with `If-None-Match` when `if_none_match` is the `ETag` of a map the
+    /// caller holds; `None` is `304`. A transport that has no such route answers as a hub older than it:
     /// `Status { status: 404 }`, which [`crate::inbox::exchange`] reads as "unsupported".
-    fn inbox(&self) -> Result<Inbox> {
+    fn inbox(&self, _if_none_match: Option<&str>) -> Result<Option<Fetched>> {
         Err(TransportError::Status {
             status: 404,
             message: "this hub has no Inbox route".to_owned(),
@@ -84,7 +85,7 @@ pub trait Transport {
 
     /// `POST /v1/inbox`: sends `entries` (at most [`crate::inbox::MAX_REQUEST_ENTRIES`]) and returns the hub's map
     /// after its merge.
-    fn inbox_merge(&self, _entries: &BTreeMap<String, Entry>) -> Result<Inbox> {
+    fn inbox_merge(&self, _entries: &BTreeMap<String, Entry>) -> Result<Fetched> {
         Err(TransportError::Status {
             status: 404,
             message: "this hub has no Inbox route".to_owned(),

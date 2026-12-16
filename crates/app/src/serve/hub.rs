@@ -165,7 +165,7 @@ impl Hub {
             .map_err(|e| format!("cannot create the receipts directory: {e}"))?;
         sync_dir(&dirs.sync())
             .map_err(|e| format!("cannot sync {}: {e}", dirs.sync().display()))?;
-        let inbox = InboxFile::open(dirs.inbox_file())?;
+        let inbox = InboxFile::open(dirs.inbox_file());
         let git = GitWorker::start(root.clone(), debounce)
             .map_err(|e| format!("cannot start the git worker: {e}"))?;
         // what changed while the hub was down is unknown: one more `seq` is the safe answer
