@@ -734,6 +734,142 @@ fn an_agent_s_hub_write_is_adopted_under_its_name_and_a_device_s_push_as_sync() 
     );
 }
 
+/// The Inbox's read state goes through the hub in both directions: an agent writes through the hub's door, the desk
+/// marks the change read, the laptop's exchange shows it read, and the laptop's mark unread follows back. The exchange is
+/// the library's (`basa_sync::inbox::Store`), the way the app runs it; no command line marks anything read.
+#[test]
+fn the_inbox_read_state_follows_the_person_between_devices_through_the_hub() {
+    use basa_sync::HttpTransport;
+    use basa_sync::inbox::{Action, Store};
+    use basa_vault::journal::unix_ms;
+
+    let hub = hub_vault("sync-cli-inbox-hub");
+    init(&hub);
+    let agent = add_token(&hub, "agent", true);
+    let laptop_token = add_token(&hub, "laptop", false);
+    let desk_token = add_token(&hub, "desk", false);
+    let server = Server::start(&hub);
+    let url = format!("http://{}", server.addr);
+    let laptop = Device::new("sync-cli-inbox-laptop");
+    let desk = Device::new("sync-cli-inbox-desk");
+    let (laptop_file, desk_file) = (
+        laptop.token_file(&laptop_token, 0o600),
+        desk.token_file(&desk_token, 0o600),
+    );
+    for (device, file, name) in [
+        (&laptop, &laptop_file, "laptop"),
+        (&desk, &desk_file, "desk"),
+    ] {
+        let (code, report) = device.sync(&["--hub", &url, "--token-file", file, "--device", name]);
+        assert_eq!(code, 0, "{report}");
+    }
+    let read = server
+        .call(
+            &agent,
+            "read_page",
+            &serde_json::json!({ "page": "Projects/Plan.md" }),
+        )
+        .json();
+    let wrote = server
+        .call(&agent, "edit_page", &serde_json::json!({
+            "page": "Projects/Plan.md", "base_revision": read["revision"], "content": "# Plan\n\nText, by an agent\n",
+        }))
+        .json();
+    assert_eq!(wrote["outcome"], "applied", "{wrote}");
+    wait_for("the hub publishes the agent's edit", 20, || {
+        (entry(&server.manifest(&laptop_token), "Projects/Plan.md")?["rev"] == wrote["revision"])
+            .then_some(())
+    });
+    for (device, file) in [(&laptop, &laptop_file), (&desk, &desk_file)] {
+        let (code, report) = device.sync(&["--token-file", file]);
+        assert_eq!(code, 0, "{report}");
+    }
+
+    // each device lists the same change under the same key
+    let open = |device: &Device| {
+        Vault::open(
+            &device.v.vault,
+            OpenOptions {
+                state_root: Some(device.v.state.clone()),
+            },
+        )
+        .unwrap()
+    };
+    let (laptop_vault, desk_vault) = (open(&laptop), open(&desk));
+    let keys: Vec<(String, u64)> = [&laptop_vault, &desk_vault]
+        .iter()
+        .map(|vault| {
+            let change = vault
+                .agent_changes(0)
+                .into_iter()
+                .find(|c| c.writer == "agent")
+                .expect("the agent's change is in the Inbox");
+            (
+                format!("{}@{}", change.page_id, change.new.unwrap()),
+                change.t_ms,
+            )
+        })
+        .collect();
+    assert_eq!(
+        keys[0].0, keys[1].0,
+        "one change has one key on every device"
+    );
+    let (key, _) = keys[0].clone();
+
+    let laptop_store = Store::new(laptop_vault.state_dir());
+    let desk_store = Store::new(desk_vault.state_dir());
+    let laptop_hub = HttpTransport::new(&url, &laptop_token).unwrap();
+    let desk_hub = HttpTransport::new(&url, &desk_token).unwrap();
+    let state_of = |store: &Store| {
+        store
+            .load(unix_ms())
+            .unwrap()
+            .entries
+            .get(&key)
+            .map(|e| e.s)
+    };
+
+    // the desk marks it read and sends it; the laptop's exchange brings it in
+    desk_store
+        .act(&[keys[1].clone()], Action::Read, unix_ms())
+        .unwrap();
+    assert!(
+        !desk_store.sync(&desk_hub, unix_ms()).unwrap(),
+        "nothing came in for the desk"
+    );
+    assert_eq!(state_of(&laptop_store), None);
+    assert!(laptop_store.sync(&laptop_hub, unix_ms()).unwrap());
+    assert_eq!(state_of(&laptop_store), Some(Action::Read));
+    assert!(
+        !laptop_store.sync(&laptop_hub, unix_ms()).unwrap(),
+        "a second exchange changes nothing"
+    );
+
+    // the laptop marks it unread; the desk follows
+    laptop_store
+        .act(&[keys[0].clone()], Action::Unread, unix_ms())
+        .unwrap();
+    laptop_store.sync(&laptop_hub, unix_ms()).unwrap();
+    assert!(desk_store.sync(&desk_hub, unix_ms()).unwrap());
+    assert_eq!(state_of(&desk_store), Some(Action::Unread));
+
+    // a device that lost its local copy erases nothing: it learns the state from the hub
+    let fresh = TestVault::empty("sync-cli-inbox-fresh");
+    let fresh_store = Store::new(&fresh.state);
+    assert!(fresh_store.sync(&desk_hub, unix_ms()).unwrap());
+    assert_eq!(state_of(&fresh_store), Some(Action::Unread));
+    assert_eq!(state_of(&desk_store), Some(Action::Unread));
+
+    // an agent token is refused
+    let agent_hub = HttpTransport::new(&url, &agent).unwrap();
+    assert!(matches!(
+        desk_store.sync(&agent_hub, unix_ms()),
+        Err(basa_sync::inbox::InboxError::Transport(
+            basa_sync::TransportError::Unauthorized(_)
+        ))
+    ));
+}
+
 /// `app`, `sync` and `hub` are Basa's own writer names; no agent or token may take one.
 #[test]
 fn the_reserved_writer_names_are_refused() {

@@ -11,6 +11,7 @@ mod files;
 mod git;
 mod http;
 mod hub;
+mod inbox;
 mod manifest;
 mod mcp_http;
 mod platform;

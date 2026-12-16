@@ -3,19 +3,23 @@
 //! The token travels only over HTTPS; plain HTTP is accepted for `127.0.0.1` alone (the local hub and the tests).
 //! Redirects are not followed, so the token cannot be handed to another host by an answer.
 
+use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{self, BufReader};
+use std::io::{self, BufReader, Read};
 use std::path::Path;
 use std::time::Duration;
 
 use ureq::Agent;
 use ureq::http::Response;
 
+use crate::inbox::{Entry, Inbox};
 use crate::protocol::{Manifest, PushReply, PushRequest};
 use crate::transport::{BlobFetch, Result, Transport, TransportError};
 
 /// A manifest of a very large vault is still far below this.
 const MAX_JSON_BYTES: u64 = 512 * 1024 * 1024;
+/// The hub's map holds at most `MAX_ENTRIES` entries of about 200 bytes.
+const MAX_INBOX_BYTES: u64 = 8 * 1024 * 1024;
 
 pub struct HttpTransport {
     base: String,
@@ -254,6 +258,45 @@ impl Transport for HttpTransport {
             _ => Err(unexpected(response)),
         }
     }
+
+    fn inbox(&self) -> Result<Inbox> {
+        let response = self
+            .agent
+            .get(self.url("/v1/inbox"))
+            .header("authorization", &self.authorization)
+            .call()
+            .map_err(io_error)?;
+        inbox_reply(response)
+    }
+
+    fn inbox_merge(&self, entries: &BTreeMap<String, Entry>) -> Result<Inbox> {
+        let body = serde_json::to_vec(&serde_json::json!({ "entries": entries }))
+            .map_err(|e| TransportError::Protocol(e.to_string()))?;
+        let response = self
+            .agent
+            .post(self.url("/v1/inbox"))
+            .header("authorization", &self.authorization)
+            .header("content-type", "application/json")
+            .send(body)
+            .map_err(io_error)?;
+        inbox_reply(response)
+    }
+}
+
+/// The map in a `200` answer of `/v1/inbox`.
+fn inbox_reply(response: Response<ureq::Body>) -> Result<Inbox> {
+    if response.status().as_u16() != 200 {
+        return Err(unexpected(response));
+    }
+    let mut bytes = Vec::new();
+    response
+        .into_body()
+        .into_with_config()
+        .limit(MAX_INBOX_BYTES)
+        .reader()
+        .read_to_end(&mut bytes)
+        .map_err(io_error)?;
+    Inbox::parse(&bytes).map_err(|e| TransportError::Protocol(format!("inbox: {e}")))
 }
 
 #[cfg(test)]

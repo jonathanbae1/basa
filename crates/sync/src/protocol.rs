@@ -5,6 +5,9 @@
 //! Conventions fixed by this module:
 //! * `seq_no` starts at 1 and is never reused, so `acked_through == 0` acknowledges nothing.
 //! * Optional fields are written as `null`, never omitted.
+//! * The Inbox's read state is a side route, not a part of the manifest or of a push: `GET /v1/inbox` answers the map and
+//!   `POST /v1/inbox` merges the entries of the request into it (`crate::inbox` has the shapes and the merge rule). Both
+//!   take a device token only, do not raise `seq` and do not touch the vault. A hub that predates them answers `404`.
 //! * `PushReply.results` carries one [`OpResult`] per `put` and `delete`, and one per move of a `moves` op, in the
 //!   order of the request (all with the op's `seq_no`).
 

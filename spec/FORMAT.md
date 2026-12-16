@@ -714,10 +714,13 @@ Example. `pages` has `Alpha.md` (id `a1`, order 2), `Beta.md` (`b2`, order 0), `
   `replaces` fields default when absent in an older index. The state directory also contains
   `base/`, `history/` and `journal/`, `batches/` (the records of `apply_batch`: `<id>.pending.json` from the batch's
   commit point, `<id>.done.json` after it is applied, 7 days) and `idempotency/<writer>/<sha256 of
-  the key>.json` (the stored replies of `idempotency_key`, 7 days, at most 10,000), and `inbox-cleared.json`, which the
-  Apple shells write and the core never reads: the changes the Inbox's Clear Inbox hid, `{"cleared": [{"id":
-  "<page id>@<revision>", "changeMs": …, "clearedMs": …}]}` (an entry goes once its change is older than the Inbox's seven
-  days); deleting it lists those changes again and changes no page. There is no lock file (ST-5).
+  the key>.json` (the stored replies of `idempotency_key`, 7 days, at most 10,000), and `inbox-state.json`: what the person did with the Inbox's changes, `{"version": 1, "lamport": N, "entries":
+  {"<page id>@<revision>": {"s": "read" | "unread" | "cleared", "l": N, "ms": …}}}`. `s` is the latest action on the
+  change, `l` its Lamport number, and `ms` the time of the change; an entry is dropped 30 days after `ms`. A device
+  merges the hub's map of the same shape into it (`<hub state>/sync/inbox.json`; `basa_sync::inbox`), so the state
+  follows the person across devices; the file itself is never synced as a vault file. An entry carried over from an
+  older store has `l = 0`. Deleting it lists every change as unread again and changes no page. There is no lock file
+  (ST-5).
   Nothing in it is synced, watched or scanned.
 - ST-3 **Rebuild.** Deleting `index.json` never changes a page file. Ids and keys that live in files are read back
   unchanged; the registry import runs again (IMP-1); duplicate detection takes branch 2.2; ids in state `index` that

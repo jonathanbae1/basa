@@ -5,6 +5,7 @@ pub mod acks;
 pub mod cycle;
 pub mod hold;
 pub mod http;
+pub mod inbox;
 pub mod paths;
 pub mod planner;
 pub mod protocol;

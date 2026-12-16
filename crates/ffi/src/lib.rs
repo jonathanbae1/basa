@@ -11,6 +11,7 @@ mod edit;
 mod events;
 mod files;
 mod hub_sync;
+mod inbox;
 mod lists;
 #[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 mod notion_import;
@@ -24,6 +25,7 @@ pub use hub_sync::{
     FfiHubConfig, FfiSyncConflict, FfiSyncCounts, FfiSyncDeferred, FfiSyncExcluded, FfiSyncHold,
     FfiSyncRejected, FfiSyncReport,
 };
+pub use inbox::{FfiInboxEntry, FfiInboxState};
 #[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 pub use notion_import::import_notion_vault;
 
@@ -532,6 +534,8 @@ struct Shared {
     events: Sender<FfiChangeEvent>,
     /// The report of the last sync cycle, kept in memory only (`sync_status`).
     last_sync: Mutex<Option<FfiSyncReport>>,
+    /// The Inbox's read state in this vault's state directory (`inbox.rs`).
+    inbox: basa_sync::inbox::Store,
 }
 
 impl Shared {
@@ -626,6 +630,7 @@ impl VaultHandle {
     pub fn open_with(path: &str, options: OpenOptions) -> Result<Arc<Self>, VaultError> {
         let vault = Vault::open(Path::new(path), options)
             .map_err(|error| convert::open_error(error, path))?;
+        let inbox = basa_sync::inbox::Store::new(vault.state_dir());
         let registry = Arc::new(Registry::default());
         let events = events::spawn_dispatcher(Arc::clone(&registry)).map_err(|error| {
             VaultError::Internal {
@@ -640,6 +645,7 @@ impl VaultHandle {
                 generation: AtomicU64::new(0),
                 events,
                 last_sync: Mutex::new(None),
+                inbox,
             }),
         }))
     }
@@ -962,6 +968,41 @@ impl VaultHandle {
     /// first. The journal keeps 7 days, so nothing older is listed.
     pub fn agent_changes(&self, since_ms: u64) -> Vec<FfiAgentChange> {
         versions::agent_changes(&self.shared, since_ms)
+    }
+
+    /// What the person did with changes of the Inbox, as this device and the hub agree on it: one entry per change
+    /// acted on (`<page id>@<new revision>`), without the ones older than 30 days. A change with no entry is unread;
+    /// `Read` and `Cleared` count as read, and `Cleared` also hides the change from the list.
+    pub fn inbox_state(&self) -> Result<Vec<FfiInboxEntry>, VaultError> {
+        inbox::state(&self.shared)
+    }
+
+    /// The person's action on the changes named by `keys` (`<page id>@<new revision>`), merged into the stored state
+    /// under the core's own lock; nothing is replaced. An action on keys another device acted on later is overridden
+    /// by that device once they exchange. "Keep all" must name only the changes that are listed and not `Cleared`:
+    /// marking a cleared key `Read` shows it again on every device. `InvalidArgument` for a key of another shape.
+    pub fn inbox_mark(&self, keys: Vec<String>, state: FfiInboxState) -> Result<(), VaultError> {
+        inbox::mark(&self.shared, keys, state)
+    }
+
+    /// Takes an older store's read state in, once: it does something only while this device has no stored state, and
+    /// then returns `true`. The entries rank below every later action on any device. The caller deletes its own copy
+    /// after this returns.
+    pub fn inbox_import(&self, entries: Vec<FfiInboxEntry>) -> Result<bool, VaultError> {
+        inbox::import(&self.shared, entries)
+    }
+
+    /// One exchange of the read state with the hub named in `hub.json`, using `token`: the device's newer entries go
+    /// up, the hub's come down. Returns whether an entry of the device's state changed, so the shell reloads the Inbox
+    /// and its badge. Blocking: call it off the main thread, after a sync cycle and shortly after an action. A hub
+    /// that predates the route changes nothing (`false`). A failure is an error here and no sync cycle's.
+    pub fn inbox_sync(&self, token: String) -> Result<bool, VaultError> {
+        inbox::sync(&self.shared, &token, None)
+    }
+
+    /// `inbox_sync` for the hub address the credential was obtained for (as `sync_now_for`).
+    pub fn inbox_sync_for(&self, url: String, token: String) -> Result<bool, VaultError> {
+        inbox::sync(&self.shared, &token, Some(&url))
     }
 }
 

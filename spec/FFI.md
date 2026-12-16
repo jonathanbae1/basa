@@ -722,6 +722,42 @@ pub struct FfiAgentChange {
 
 Swift: `FfiRevertOutcome { revision, against: String }`.
 
+### Inbox read state
+
+Four methods on `VaultHandle` keep what the person did with the Inbox's changes, on this device and on the hub
+(`crates/ffi/src/inbox.rs`, `basa_sync::inbox`). The state is one entry per change, keyed `<page id>@<new revision>`
+(the key of `FfiAgentChange`): `Read`, `Unread` or `Cleared`, the latest action on it. A change with no entry is
+unread; `Read` and `Cleared` count as read, and `Cleared` hides the change from the list. The device's copy is
+`<state>/inbox-state.json` (FORMAT ST-2); the hub's is a map of the same shape that it merges per key and never
+replaces (an incoming entry wins only with a strictly greater Lamport number `l`), reached by `GET` and `POST
+/v1/inbox` with a device token. An entry is forgotten 30 days after the change it names.
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiInboxState { Read, Unread, Cleared }
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiInboxEntry { pub key: String, pub state: FfiInboxState, pub change_ms: u64 }
+impl VaultHandle {
+    pub fn inbox_state(&self) -> Result<Vec<FfiInboxEntry>, VaultError>;
+    pub fn inbox_mark(&self, keys: Vec<String>, state: FfiInboxState) -> Result<(), VaultError>;
+    pub fn inbox_import(&self, entries: Vec<FfiInboxEntry>) -> Result<bool, VaultError>;
+    pub fn inbox_sync(&self, token: String) -> Result<bool, VaultError>;
+    pub fn inbox_sync_for(&self, url: String, token: String) -> Result<bool, VaultError>;
+}
+```
+
+| Method | Does |
+|---|---|
+| `inbox_state` | The device's entries without the expired ones. |
+| `inbox_mark(keys, state)` | The person's action on the changes named by `keys`, merged into the stored file under the core's own lock with one new Lamport number, so a state the hub delivered meanwhile is never overwritten by a copy the shell made earlier; the shell sends actions, never a whole state. `change_ms` of an entry is the journal's time of the change, or now for a key the journal does not list. A key that is not `<page id>@<64 lowercase hex>` is `InvalidArgument`, and nothing is written. "Keep all" must name only the changes that are listed and not `Cleared`: marking a cleared key `Read` shows it again on every device. |
+| `inbox_import(entries)` | Takes an older store's state in with `l = 0`, so every later action on any device beats it. It does something only while this device has no `inbox-state.json`, and then returns `true`; the caller removes its own copy after it returns. An expired entry is not imported. |
+| `inbox_sync(token)` | One exchange with the hub named in `hub.json`: `GET`, then `POST` of the entries the hub lacks or holds with a lower `l` (4,000 per request), then the hub's map is merged into the file as it is by then. Returns whether an entry changed, so the shell reloads the Inbox and its badge: the exchange produces no change event. It is not a part of `sync_now`: a sync hold does not stop it, and its failure is an error of this call and never a failed cycle. Call it off the main thread after each cycle and shortly after an action. A hub that answers `404` (it predates the routes) changes nothing and returns `false`; `InvalidArgument` for no stored hub or an empty token, `Io` when the hub cannot be reached or refuses the token. |
+| `inbox_sync_for(url, token)` | `inbox_sync` for the hub address the credential was obtained for, `InvalidArgument` when `hub.json` names another (as `sync_now_for`). |
+
+Limits: a reverted change syncs as plain `Read`, since the revert itself is a page change; a revision that one device
+never listed stays unread there after another device marked everything read; and a page written by an adopt that merged
+locally has a revision only that device has, so its key is that device's.
+
 ### Hub sync
 
 `VaultHandle` has six sync methods; the records are in `crates/ffi/src/hub_sync.rs`.
