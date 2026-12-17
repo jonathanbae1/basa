@@ -9,8 +9,46 @@ const one = (kind: PlotSpec['kind'], extra: Partial<PlotSpec> = {}) =>
   spec(kind, [{ name: 'Count', points: [pt('A', 3), pt('B', 5), pt('C', 1)] }], extra);
 const motion = { duration: 600, ko: false };
 const build = (input: PlotSpec, shown?: number) => buildOption(input, THEME, { ...motion, shown });
-const option = (input: PlotSpec, shown?: number) => build(input, shown).option as Record<string, any>;
-const data = (series: any) => series.data.map((item: any) => item.value);
+interface TestDatum {
+  value?: unknown;
+  symbolSize?: number;
+  itemStyle?: { color?: string };
+}
+
+interface TestSeries {
+  type?: string;
+  name?: string;
+  stack?: string;
+  areaStyle?: unknown;
+  coordinateSystem?: string;
+  calendarIndex?: number;
+  radius?: string | string[];
+  data: TestDatum[];
+}
+
+interface TestTip {
+  name?: string;
+  seriesName?: string;
+  marker?: string;
+  data?: { p?: { label: string; value: number | null; text?: string } };
+}
+
+interface TestOption {
+  xAxis: { type: string; data: string[] };
+  yAxis: { type: string; data?: string[]; axisLabel: { formatter: string } };
+  series: [TestSeries, ...TestSeries[]];
+  legend: { data: string[]; formatter: (name: string) => string };
+  angleAxis: { type: string; data: string[] };
+  radar: { indicator: Array<{ name: string; max?: number }> };
+  visualMap: { min: number; max: number; inRange: { color: string[] } };
+  calendar: Array<{ range: string; monthLabel: { nameMap: Record<number, string> } }>;
+  color: string[];
+  aria: { label: { description: string } };
+  tooltip: { formatter: (params: TestTip | TestTip[]) => string };
+}
+
+const option = (input: PlotSpec, shown?: number) => build(input, shown).option as unknown as TestOption;
+const data = (series: TestSeries) => series.data.map(item => item.value);
 
 describe('the cartesian kinds', () => {
   it('draws a column chart as bars over a category axis', () => {
@@ -40,10 +78,10 @@ describe('the cartesian kinds', () => {
       { name: 'Blue', points: [pt('A', 3), pt('B', 4)] },
     ]);
     const plain = option(grouped);
-    expect(plain.series.map((item: any) => item.name)).toEqual(['Amber', 'Blue']);
+    expect(plain.series.map(item => item.name)).toEqual(['Amber', 'Blue']);
     expect(plain.legend.data).toEqual(['Amber', 'Blue']);
-    expect(plain.series.every((item: any) => item.stack === undefined)).toBe(true);
-    expect(option({ ...grouped, stacked: true }).series.map((item: any) => item.stack)).toEqual(['total', 'total']);
+    expect(plain.series.every(item => item.stack === undefined)).toBe(true);
+    expect(option({ ...grouped, stacked: true }).series.map(item => item.stack)).toEqual(['total', 'total']);
     expect(option(one('column')).legend).toBeUndefined();
   });
 
@@ -62,9 +100,9 @@ describe('the cartesian kinds', () => {
       { name: 'One', points: [pt('A', 3), pt('B', 5)] },
       { name: 'Two', points: [pt('A', 1), pt('B', 2)] },
     ]));
-    expect(radar.radar.indicator.map((item: any) => item.name)).toEqual(['A', 'B']);
-    expect(radar.radar.indicator[0].max).toBeGreaterThan(5);
-    expect(radar.series[0].data.map((item: any) => item.value)).toEqual([[3, 5], [1, 2]]);
+    expect(radar.radar.indicator.map(item => item.name)).toEqual(['A', 'B']);
+    expect(radar.radar.indicator[0]!.max).toBeGreaterThan(5);
+    expect(radar.series[0].data.map(item => item.value)).toEqual([[3, 5], [1, 2]]);
   });
 });
 
@@ -73,7 +111,7 @@ describe('pie and donut', () => {
 
   it('draws a slice for each point with a positive value', () => {
     const built = build(points);
-    expect(data((built.option as Record<string, any>).series[0])).toEqual([3, 1]);
+    expect(data((built.option as unknown as TestOption).series[0])).toEqual([3, 1]);
     expect(built.targets.map(target => target.point.label)).toEqual(['A', 'C']);
     expect(built.total).toBe(2);
   });
@@ -96,11 +134,11 @@ describe('scatter and bubble', () => {
     const scatter = option(spec('scatter', [{ name: '', points: rows }]));
     expect(data(scatter.series[0])).toEqual([[1, 10], [2, 20]]);
     expect(scatter.xAxis.type).toBe('value');
-    expect(scatter.series[0].data.map((item: any) => item.symbolSize)).toEqual([10, 10]);
+    expect(scatter.series[0].data.map(item => item.symbolSize)).toEqual([10, 10]);
   });
 
   it('sizes a bubble by the area its size gives', () => {
-    const sizes = option(spec('bubble', [{ name: '', points: rows }])).series[0].data.map((item: any) => item.symbolSize);
+    const sizes = option(spec('bubble', [{ name: '', points: rows }])).series[0].data.map(item => item.symbolSize);
     expect(sizes[1]).toBe(48);
     expect(sizes[0]).toBe(10 + 38 * Math.sqrt(4 / 16));
   });
@@ -113,7 +151,7 @@ describe('heatmap and calendar', () => {
       { name: 'Row 2', points: [pt('A', 4), pt('B', 2)] },
     ]);
     const built = build(grid);
-    const { xAxis, yAxis, series, visualMap } = built.option as Record<string, any>;
+    const { xAxis, yAxis, series, visualMap } = built.option as unknown as TestOption;
     expect(xAxis.data).toEqual(['A', 'B']);
     expect(yAxis.data).toEqual(['Row 1', 'Row 2']);
     expect(data(series[0])).toEqual([[0, 0, 1], [0, 1, 4], [1, 1, 2]]);
@@ -127,18 +165,18 @@ describe('heatmap and calendar', () => {
       pt('2025-12-31', 2, { date: '2025-12-31' }), pt('2026-01-02', 1, { date: '2026-01-02' }), pt('2026-03-04', 5, { date: '2026-03-04' }),
     ] }]);
     const built = build(days);
-    const { calendar, series } = built.option as Record<string, any>;
-    expect(calendar.map((item: any) => item.range)).toEqual(['2025', '2026']);
-    expect(series.map((item: any) => item.calendarIndex)).toEqual([0, 1]);
-    expect(series[1].data.map((item: any) => item.value)).toEqual([['2026-01-02', 1], ['2026-03-04', 5]]);
+    const { calendar, series } = built.option as unknown as TestOption;
+    expect(calendar.map(item => item.range)).toEqual(['2025', '2026']);
+    expect(series.map(item => item.calendarIndex)).toEqual([0, 1]);
+    expect(series[1]!.data.map(item => item.value)).toEqual([['2026-01-02', 1], ['2026-03-04', 5]]);
     expect(plotHeight(days)).toBe(2 * 150 + 40);
     expect(built.targets.map(target => [target.series, target.index])).toEqual([[0, 0], [1, 0], [1, 1]]);
   });
 
   it('names the months and days in Korean', () => {
     const days = spec('calendar', [{ name: '', points: [pt('2026-01-02', 1, { date: '2026-01-02' })] }]);
-    const { calendar } = buildOption(days, THEME, { ...motion, ko: true }).option as Record<string, any>;
-    expect(calendar[0].monthLabel.nameMap[0]).toBe('1월');
+    const { calendar } = buildOption(days, THEME, { ...motion, ko: true }).option as unknown as TestOption;
+    expect(calendar[0]!.monthLabel.nameMap[0]).toBe('1월');
   });
 });
 
@@ -147,17 +185,17 @@ describe('colour', () => {
     expect(option(spec('column', [{ name: 'A', points: [pt('x', 1)] }, { name: 'B', points: [pt('x', 1)] }])).color).toEqual(['blue', 'orange']);
     expect(option(spec('column', [{ name: 'A', color: 'red', points: [pt('x', 1)] }])).color).toEqual(['red']);
     const coloured = option(spec('column', [{ name: '', points: [pt('x', 1, { color: 'green' })] }]));
-    expect(coloured.series[0].data[0].itemStyle.color).toBe('green');
+    expect(coloured.series[0].data[0]!.itemStyle?.color).toBe('green');
   });
 
   it('draws every kind in the colours of its scheme', () => {
     expect(option(one('column', { scheme: 'purple' })).color).toEqual(['purple-5']);
     expect(option(spec('line', [{ name: 'A', points: [pt('x', 1)] }, { name: 'B', points: [pt('x', 1)] }], { scheme: 'red' })).color).toEqual(['red-5', 'red-3']);
-    expect(option(one('pie', { scheme: 'orange' })).series[0].data.map((item: any) => item.itemStyle.color)).toEqual(['orange-5', 'orange-3', 'orange-4']);
+    expect(option(one('pie', { scheme: 'orange' })).series[0].data.map(item => item.itemStyle?.color)).toEqual(['orange-5', 'orange-3', 'orange-4']);
     const heat = spec('heatmap', [{ name: 'Row', points: [pt('A', 1)] }], { scheme: 'orange' });
     expect(option(heat).visualMap.inRange.color).toEqual(['orange-1', 'orange-2', 'orange-3', 'orange-4', 'orange-5']);
     // a scheme overrides the colour an option has
-    expect(option(spec('column', [{ name: '', points: [pt('x', 1, { color: 'green' })] }], { scheme: 'blue' })).series[0].data[0].itemStyle).toBeUndefined();
+    expect(option(spec('column', [{ name: '', points: [pt('x', 1, { color: 'green' })] }], { scheme: 'blue' })).series[0].data[0]!.itemStyle).toBeUndefined();
   });
 });
 
@@ -179,7 +217,7 @@ describe('motion', () => {
 describe('the description and tooltip', () => {
   it('names the kind in the language of the page and lists the first points for a screen reader', () => {
     expect(option(one('line', { title: 'Sales' })).aria.label.description).toBe('Line chart: Sales. A 3, B 5, C 1');
-    expect((buildOption(one('line'), THEME, { ...motion, ko: true }).option as any).aria.label.description).toContain('꺾은선 차트');
+    expect((buildOption(one('line'), THEME, { ...motion, ko: true }).option as unknown as TestOption).aria.label.description).toContain('꺾은선 차트');
   });
 
   it('does not read a label as markup', () => {

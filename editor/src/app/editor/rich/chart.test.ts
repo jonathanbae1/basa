@@ -44,7 +44,7 @@ const drawn = async (count: number): Promise<FakeChart> => {
   return charts[count - 1]!;
 };
 const series = (chart: FakeChart) => chart.last().series[0];
-const values = (chart: FakeChart) => series(chart).data.map((item: { value: number }) => item.value);
+const values = (chart: FakeChart) => series(chart).data.map(item => item.value);
 
 it.each([['bar', 'column'], ['line', 'line'], ['area', 'line'], ['donut', 'pie']] as const)('draws the %s series as a %s series and describes it without interpreting markup', async (type, drawnAs) => {
   dispose = renderChart(target, { kind: 'chart', type, data: [{ label: '<img>', value: 2 }, { label: '서울', value: 5 }] }, editor, true);
@@ -114,13 +114,13 @@ it('draws a table with two value columns as two series named by the headers or b
   setTable([['Name', 'A', 'B'], ['x', '1', '2'], ['y', '3', '4']]);
   dispose = renderChart(target, { kind: 'chart', type: 'column', stacked: true, unit: 'h', from: { table: 'cafebabe', label: 'Name', value: ['A', 'B'] } }, editor, false);
   const chart = await drawn(1);
-  expect(chart.last().series.map((item: { name: string; data: { value: number }[] }) => [item.name, item.data.map(point => point.value)])).toEqual([['A', [1, 3]], ['B', [2, 4]]]);
-  expect(chart.last().series.every((item: { stack?: string }) => item.stack)).toBe(true);
+  expect(chart.last().series.map(item => [item.name, item.data.map(point => point.value)])).toEqual([['A', [1, 3]], ['B', [2, 4]]]);
+  expect(chart.last().series.every(item => item.stack)).toBe(true);
   expect(chart.last().legend).toBeDefined();
   dispose();
   dispose = renderChart(target, { kind: 'chart', type: 'column', series: ['2025', '2026'], from: { table: 'cafebabe', label: 'Name', value: ['A', 'B'] } }, editor, false);
   const named = await drawn(2);
-  expect(named.last().series.map((item: { name: string }) => item.name)).toEqual(['2025', '2026']);
+  expect(named.last().series.map(item => item.name)).toEqual(['2025', '2026']);
 });
 
 it('warns when one of several value columns is not in the table', () => {
@@ -133,7 +133,7 @@ it('draws the days of a table on a calendar and warns for a day that is not one'
   setTable([['Day', 'N'], ['2026-12-14', '3'], ['2026-12-15', '1']]);
   dispose = renderChart(target, { kind: 'chart', type: 'calendar', scheme: 'green', from: { table: 'cafebabe', label: 'Day', value: 'N' } }, editor, false);
   const chart = await drawn(1);
-  expect(chart.last().series[0].data.map((item: { value: unknown[] }) => item.value)).toEqual([['2026-12-14', 3], ['2026-12-15', 1]]);
+  expect(chart.last().series[0].data.map(item => item.value)).toEqual([['2026-12-14', 3], ['2026-12-15', 1]]);
   setTable([['Day', 'N'], ['Monday', '3']]);
   expect(target.dataset.warning).toBeTruthy();
 });

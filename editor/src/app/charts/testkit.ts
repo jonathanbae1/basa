@@ -1,22 +1,56 @@
 // A stand-in for the ECharts chunk in the tests of the code that draws a chart: it keeps what `drawChart` handed it, and
 // lets a test fire the events a real chart would.
 import type { ChartScheme } from '../../core/model';
+import type { ChartSpecPoint } from './spec';
 import { buildOption } from './option';
 import { onThemeChange, readTheme, type ChartTheme } from './theme';
 
+export interface FakeDatum {
+  value?: unknown;
+  p?: ChartSpecPoint;
+  itemStyle?: { color?: string };
+  symbolSize?: number;
+}
+
+export interface FakeSeries {
+  type?: string;
+  name?: string;
+  stack?: string;
+  areaStyle?: unknown;
+  radius?: string | string[];
+  coordinateSystem?: string;
+  calendarIndex?: number;
+  data: FakeDatum[];
+}
+
+export interface FakeOption {
+  series: [FakeSeries, ...FakeSeries[]];
+  xAxis: { type?: string; data: string[] };
+  yAxis: { type?: string; data: string[] };
+  legend: { data: string[] };
+  calendar: Array<{ range: string }>;
+  visualMap?: unknown;
+  color: string[];
+  aria: { label: { description: string } };
+  textStyle: { color?: string };
+  animation?: boolean;
+  animationDuration?: number;
+  tooltip?: unknown;
+}
+
 export interface FakeChart {
-  options: Array<Record<string, any>>;
+  options: FakeOption[];
   handlers: Map<string, (event: unknown) => void>;
   actions: Array<Record<string, unknown>>;
   resizes: number;
   disposed: boolean;
-  setOption(option: Record<string, any>): void;
+  setOption(option: FakeOption): void;
   on(name: string, handler: (event: unknown) => void): void;
   dispatchAction(action: Record<string, unknown>): void;
   resize(): void;
   dispose(): void;
   // the option of the last draw
-  last(): Record<string, any>;
+  last(): FakeOption;
   click(event: unknown): void;
 }
 

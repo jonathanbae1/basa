@@ -75,8 +75,8 @@ async function drawn(): Promise<FakeChart> {
   await vi.waitFor(() => expect(charts.length).toBeGreaterThan(0));
   return charts.at(-1)!;
 }
-const series = async (index = 0) => (await drawn()).last().series[index];
-const values = async (index = 0) => (await series(index)).data.map((item: { value: unknown }) => item.value);
+const series = async (index = 0) => (await drawn()).last().series[index]!;
+const values = async (index = 0) => (await series(index)).data.map(item => item.value);
 const labelsOf = async () => (await drawn()).last().xAxis.data;
 const press = (label: string) => click(byText('.chart-points button', label));
 const field = (name: string) =>
@@ -122,7 +122,7 @@ describe('a chart view', () => {
 
   it('colours the points with the colours of their options', async () => {
     await open(chart('column'));
-    const colors = (await series()).data.map((item: { itemStyle: { color: string } }) => item.itemStyle.color);
+    const colors = (await series()).data.map(item => item.itemStyle?.color);
     expect(colors).toHaveLength(4);
     expect(new Set(colors).size).toBeGreaterThan(1);
   });
@@ -188,7 +188,7 @@ describe('clicking a point', () => {
   it('opens the point of a click on the chart itself, where the click was', async () => {
     await open(chart('column'));
     const instance = await drawn();
-    const point = (await series()).data[2].p;
+    const point = (await series()).data[2]!.p;
     await act(async () => { instance.click({ data: { p: point } }); });
     expect(byLabel('Rows of Closed')).toBeTruthy();
   });
@@ -206,8 +206,8 @@ describe('the other kinds', () => {
   it('splits a chart by a second property into a series for each group, stacked when asked', async () => {
     await open(chart('area', { by: 'team', stacked: true, scheme: 'green', animate: { duration: 0 } }));
     const option = (await drawn()).last();
-    expect(option.series.map((item: { name: string }) => item.name)).toEqual(['No team', 'Red', 'Blue']);
-    expect(option.series.map((item: { stack: string }) => item.stack)).toEqual(['total', 'total', 'total']);
+    expect(option.series.map(item => item.name)).toEqual(['No team', 'Red', 'Blue']);
+    expect(option.series.map(item => item.stack)).toEqual(['total', 'total', 'total']);
     expect(option.color[0]).toMatch(/^rgb|^color-mix/);
     expect(option).toMatchObject({ animation: false });
     // the Red team has one Open row and one Closed row
@@ -231,8 +231,8 @@ describe('the other kinds', () => {
   it('draws a calendar of the days of a date', async () => {
     await open(chart('calendar', { x: 'due' }));
     const option = (await drawn()).last();
-    expect(option.calendar.map((item: { range: string }) => item.range)).toEqual(['2026']);
-    expect((await values()).map((value: [string, number]) => value)).toEqual([['2026-03-04', 1], ['2026-03-10', 2]]);
+    expect(option.calendar.map(item => item.range)).toEqual(['2026']);
+    expect(await values()).toEqual([['2026-03-04', 1], ['2026-03-10', 2]]);
   });
 
   it('groups the days of a date by the unit the chart names', async () => {
@@ -250,7 +250,7 @@ describe('the other kinds', () => {
 
   it('sizes the points of a bubble chart by a number property', async () => {
     await open(chart('bubble', { x: 'amount', y: { function: 'countAll', property: 'cost' }, size: 'amount' }));
-    const sizes = (await series()).data.map((item: { symbolSize: number }) => item.symbolSize);
+    const sizes = (await series()).data.map(item => item.symbolSize!);
     expect(Math.max(...sizes)).toBe(48);
     expect(Math.min(...sizes)).toBeGreaterThan(10);
   });
