@@ -68,9 +68,13 @@ export function buildOption(spec: PlotSpec, theme: ChartTheme, { duration, ko, s
   const head = spec.title ? `${names}: ${spec.title}` : names;
   const description = `${head}. ${first.slice(0, MAX_ARIA_POINTS).map(point => `${point.label} ${text(point)}`).join(', ')}`;
 
+  // the tooltip and the axis line sit at the pointer: ECharts glides the box for 0.4 s and the line for 0.2 s by default,
+  // so both trail a moving pointer
   const tooltip = (trigger: 'item' | 'axis', formatter: (params: Tip | Tip[]) => string) => ({
     trigger,
     confine: true,
+    transitionDuration: 0,
+    axisPointer: { animation: false },
     backgroundColor: theme.background,
     borderColor: theme.border,
     textStyle: { color: theme.text, fontSize: 12 },
