@@ -45,5 +45,13 @@
 .rich-grid button:disabled { opacity: 0.4; }
 .rich-grid-remove { padding-inline: var(--sp-6); border-color: transparent; background: transparent; }
 .rich-grid-add { margin-top: var(--sp-6); }
+/* A callout's form: a label and its field per row, under the card; the callout's own text shows below it to type in */
+.rich-form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-6) var(--sp-12); align-items: center; margin-top: var(--sp-8); padding: var(--sp-10) var(--sp-12); border: 1px solid var(--line); border-radius: var(--r-6); background: var(--surface-page); }
+.rich-form label { color: var(--text-2); font: var(--fs-ui-sm)/var(--lh-ui) var(--font-sans); }
+.rich-form :is(input, select) { box-sizing: border-box; width: 100%; padding: var(--sp-4) var(--sp-8); border: 1px solid var(--line); border-radius: var(--r-5); background: var(--surface-control); color: var(--text); font: var(--fs-ui)/var(--lh-ui) var(--font-sans); }
+.rich-form :is(input, select):focus { outline: none; border-color: var(--accent); }
+.rich-form :is(input, select)[aria-invalid="true"] { border-color: var(--danger); }
+.rich-form .rich-grid-note { grid-column: 1 / -1; margin-top: 0; }
+.rich-block > div.rich-source { margin-top: var(--sp-8); padding: var(--sp-6) var(--sp-12); border: 1px dashed var(--line-strong); border-radius: var(--r-6); }
 .rich-grid-note { margin-top: var(--sp-4); color: var(--danger); font: var(--fs-ui-sm)/var(--lh-ui) var(--font-sans); }
 .rich-grid-note:empty { display: none; }

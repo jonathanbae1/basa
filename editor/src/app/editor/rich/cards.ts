@@ -53,7 +53,9 @@ function sourceUrl(value: string): URL | null {
   }
 }
 
-const states: Record<Kind<'status'>['state'], [string, string]> = {
+// The names of a status card's states, a timeline item's states and a source's confidence, in English and Korean; the
+// forms and tables that set them use the same names
+export const states: Record<Kind<'status'>['state'], [string, string]> = {
   'on track': ['On track', '순조롭게 진행 중'],
   'at risk': ['At risk', '주의 필요'],
   blocked: ['Blocked', '진행 불가'],
@@ -61,8 +63,8 @@ const states: Record<Kind<'status'>['state'], [string, string]> = {
   done: ['Done', '완료'],
 };
 
-const itemStates = { done: ['Done', '완료'], planned: ['Planned', '예정'], 'at risk': states['at risk'], blocked: states.blocked };
-const confidences = { low: ['Low', '낮음'], medium: ['Medium', '보통'], high: ['High', '높음'] };
+export const itemStates: Record<'done' | 'planned' | 'at risk' | 'blocked', [string, string]> = { done: ['Done', '완료'], planned: ['Planned', '예정'], 'at risk': states['at risk'], blocked: states.blocked };
+export const confidences: Record<'low' | 'medium' | 'high', [string, string]> = { low: ['Low', '낮음'], medium: ['Medium', '보통'], high: ['High', '높음'] };
 
 // The first and the last day a timeline date covers; a month runs to its last day (`-31` sorts after every real day).
 function span(date: string): [string, string] {
