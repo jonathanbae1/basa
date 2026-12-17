@@ -4,6 +4,7 @@ import type { Node as PmNode } from '@tiptap/pm/model';
 import type { NodeView } from '@tiptap/pm/view';
 import { dateLocale } from '../../i18n';
 import { drawNearViewport } from '../nearViewport';
+import type { CardState } from './cardForm';
 import type { GridState } from './dataTable';
 import type { previewBlock } from './render';
 
@@ -15,8 +16,13 @@ export function isRich(node: PmNode): boolean {
 
 // What the preview knows of the person's work in the source: `edited` is set when they typed in it while it was open,
 // and `replace` writes the normal form of the block over its text as one step that can be undone. `grid` is the state of
-// a chart's data table, which is drawn again with every write and so cannot hold it.
-export type RichSession = { edited: boolean; grid: GridState; replace(text: string): void };
+// a block's data table and `card` of a callout's form, which are drawn again with every write and so cannot hold it;
+// `setAttrs` writes a callout's header as one step that can be undone.
+export type RichSession = {
+  edited: boolean; grid: GridState; card: CardState;
+  replace(text: string): void;
+  setAttrs(attrs: { title: string | null; meta: string | null }): void;
+};
 
 // ProseMirror retains the actual source as contentDOM. A preview never replaces a node or handles composition events
 // from the source. The transactions it makes are the `replace` of a session: when the person switches a block they
@@ -40,10 +46,17 @@ export function richView(initial: PmNode, editor: Editor, getPos: () => number |
   const session: RichSession = {
     edited: false,
     grid: { open: false, cell: null },
+    card: { open: false, field: null },
     replace(text) {
       const pos = getPos();
       if (typeof pos !== 'number' || !editor.isEditable) return;
       const tr = editor.state.tr.insertText(text, pos + 1, pos + node.nodeSize - 1);
+      editor.view.dispatch(closeHistory(tr));
+    },
+    setAttrs(attrs) {
+      const pos = getPos();
+      if (typeof pos !== 'number' || !editor.isEditable) return;
+      const tr = editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
       editor.view.dispatch(closeHistory(tr));
     },
   };

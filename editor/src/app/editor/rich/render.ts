@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import { DOMSerializer, Fragment, type Node as PmNode } from '@tiptap/pm/model';
 import { canonicalRich, parseRich, type RichBlock } from '../../../core/richBlocks';
+import { mountCardForm, type CardForm, type CardHost, type CardKind } from './cardForm';
 import { renderCard } from './cards';
 import { renderChart } from './chart';
 import { gridOf, mountDataTable } from './dataTable';
@@ -76,6 +77,10 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
     return plain;
   });
   const result = plain ? parseRich(kind, body, meta, title) : { warning: ko ? '일반 텍스트만 입력하세요.' : 'Expected plain text.' };
+  // While a callout's form is open its text stays where the person is typing, valid or not: a line typed halfway must
+  // not take the caret away. The warning shows above it, and the card comes back once the text is valid again.
+  const editing = callout && session.card.open && editor.isEditable;
+  let raw: HTMLElement | undefined;
   function warning(message: string) {
     const note = document.createElement('div');
     note.className = 'rich-warning';
@@ -83,20 +88,88 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
     note.textContent = message.startsWith(`${kind}.`) || message.startsWith(`${kind}:`) ? message : `${kind}: ${message}`;
     preview.append(note);
     if (callout) {
-      const raw = document.createElement('pre');
+      raw = document.createElement('pre');
       raw.textContent = `> [!${kind}${meta ? `|${meta}` : ''}] ${title}\n> ${body.replaceAll('\n', '\n> ')}`;
+      raw.hidden = editing;
       preview.append(raw);
     }
-    source.hidden = callout;
+    source.hidden = callout && !editing;
     if (!callout && editor.isFocused) source.dataset.open = 'true';
   }
-  if ('warning' in result) { warning(result.warning); return; }
+
+  // A status or a source callout: Edit opens a form for its header under the card, and its own text is edited in place
+  function cardEdit(): () => void {
+    const state = session.card;
+    const actions = document.createElement('div');
+    actions.className = 'rich-actions';
+    // the button must not take the focus from the field being typed in, or the field would be written first
+    actions.onmousedown = event => event.preventDefault();
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'rich-toggle rich-edit-card';
+    actions.append(edit);
+    preview.prepend(actions);
+    const holder = document.createElement('div');
+    preview.append(holder);
+    let form: CardForm | undefined;
+    const host: CardHost = {
+      write: attrs => session.setAttrs(attrs),
+      close() {
+        state.open = false;
+        state.field = null;
+        sync();
+        edit.focus();
+      },
+      undo: () => { editor.commands.undo(); },
+      redo: () => { editor.commands.redo(); },
+    };
+    function sync() {
+      const open = state.open && editor.isEditable;
+      edit.hidden = !editor.isEditable;
+      edit.textContent = state.open ? (ko ? '완료' : 'Done') : (ko ? '편집' : 'Edit');
+      edit.setAttribute('aria-expanded', String(open));
+      actions.toggleAttribute('data-open', open);
+      source.hidden = !open;
+      if (raw) raw.hidden = open;
+      if (open) {
+        form ??= mountCardForm(holder, { kind: kind as CardKind, title, meta, ko, state, host });
+      } else if (form) {
+        form.dispose();
+        form = undefined;
+        holder.replaceChildren();
+      }
+    }
+    edit.onclick = () => {
+      if (state.open) {
+        // Done: a field typed in and not yet committed is written, or kept open when the header would not be valid
+        state.open = false;
+        state.field = null;
+        const flushed = form?.flush();
+        if (flushed === 'invalid') { state.open = true; return; }
+        if (flushed === 'wrote') return;
+      } else {
+        state.open = true;
+        state.field = 'title';
+      }
+      sync();
+    };
+    sync();
+    return () => form?.dispose();
+  }
+
+  if ('warning' in result) {
+    warning(result.warning);
+    return editing ? cardEdit() : undefined;
+  }
   const { block } = result;
   const target = document.createElement('div');
   preview.append(target);
   const stopCard = block.kind === 'chart' ? undefined
     : renderCard(target, block, ko, block.kind === 'status' ? statusBody(node, block, editor) : null);
-  if (callout) { source.hidden = true; return stopCard; }
+  if (callout) {
+    const stopForm = cardEdit();
+    return () => { stopForm(); stopCard?.(); };
+  }
   const actions = document.createElement('div');
   actions.className = 'rich-actions';
   const toggle = document.createElement('button');

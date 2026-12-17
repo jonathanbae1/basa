@@ -1,5 +1,6 @@
 import { dateKey } from '../../../core/daily';
 import { canonicalRich, parseRich, type ChartBlock, type ChartRow, type CompareBlock, type RichBlock } from '../../../core/richBlocks';
+import { itemStates } from './cards';
 
 // The table that edits the rows of a block: a chart's inline `data`, the items of stats and of a timeline, the options of
 // a comparison. The block is the one source of truth: a cell that passes the core's check is written back as the block's
@@ -153,10 +154,7 @@ export function gridOf(block: RichBlock, ko: boolean, order?: readonly string[])
           field(ko ? '항목' : 'Label', 'label', 'text'),
           field(ko ? '상태' : 'State', 'state', 'choice', true, [
             { value: '', label: '—' },
-            { value: 'done', label: ko ? '완료' : 'Done' },
-            { value: 'planned', label: ko ? '예정' : 'Planned' },
-            { value: 'at risk', label: ko ? '위험' : 'At risk' },
-            { value: 'blocked', label: ko ? '막힘' : 'Blocked' },
+            ...Object.entries(itemStates).map(([value, names]) => ({ value, label: names[ko ? 1 : 0] })),
           ]),
           field(ko ? '설명' : 'Detail', 'detail', 'text', true),
           field(ko ? '링크' : 'Link', 'link', 'text', true),
@@ -232,7 +230,7 @@ function check(grid: Grid, rows: Row[]): { text: string } | { message: string } 
   return 'warning' in parsed ? { message: parsed.warning } : { text };
 }
 
-const KEY_EVENTS = ['keydown', 'keyup', 'keypress', 'beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend', 'paste', 'cut', 'copy'];
+export const KEY_EVENTS = ['keydown', 'keyup', 'keypress', 'beforeinput', 'input', 'compositionstart', 'compositionupdate', 'compositionend', 'paste', 'cut', 'copy'];
 
 type Outcome = 'none' | 'wrote' | 'invalid';
 type Options = { current: string; ko: boolean; state: GridState; host: GridHost };
