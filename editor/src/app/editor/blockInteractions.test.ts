@@ -290,6 +290,51 @@ describe('observed block editing surfaces', () => {
 });
 
 describe('block handle transactions and touch', () => {
+  it('keeps the handle on the nearer list item while the pointer crosses the gap between two items', () => {
+    const { page, surface, editor } = mount('<ul><li><p>First</p></li><li><p>Second</p></li><li><p>Third</p></li></ul>');
+    flatGeometry(page, surface, editor);
+    const root = editor.view.dom;
+    rect(root.querySelector('ul')!, 100, 60, 400, 102);
+    // three items 30 px tall with 6 px between them
+    [...root.querySelectorAll('li')].forEach((el, i) => rect(el, 110, 60 + 36 * i, 390, 30));
+    [...root.querySelectorAll('p')].forEach((el, i) => rect(el, 110, 60 + 36 * i, 390, 30));
+    const handle = surface.querySelector<HTMLElement>('.block-handle')!;
+    const lineOf = (y: number) => {
+      mouse(root, 'mousemove', 200, y);
+      return handle.style.top;
+    };
+    const [first, second, third] = [75, 111, 147].map(lineOf);
+    expect(new Set([first, second, third]).size).toBe(3);
+    // 90..96 and 126..132 are gaps: the item before or after, never the first one past the top
+    expect([lineOf(91), lineOf(95), lineOf(127), lineOf(131)]).toEqual([first, second, second, third]);
+  });
+
+  it('keeps the handle on a nested list\'s last item below it, before the next outer item', () => {
+    const { page, surface, editor } = mount('<ul><li><p>Outer</p><ul><li><p>Inner</p></li></ul></li><li><p>Next</p></li></ul>');
+    flatGeometry(page, surface, editor);
+    const root = editor.view.dom;
+    const [outer, inner, next] = [...root.querySelectorAll('li')];
+    const [outerLine, innerLine, nextLine] = [...root.querySelectorAll('p')];
+    rect(root.querySelector('ul')!, 100, 60, 400, 106);
+    rect(outer!, 110, 60, 390, 76);
+    rect(outerLine!, 110, 60, 390, 30);
+    rect(root.querySelector('ul ul')!, 125, 96, 375, 30);
+    rect(inner!, 125, 96, 375, 30);
+    rect(innerLine!, 125, 96, 375, 30);
+    rect(next!, 110, 142, 390, 24);
+    rect(nextLine!, 110, 142, 390, 24);
+    const handle = surface.querySelector<HTMLElement>('.block-handle')!;
+    const lineOf = (y: number) => {
+      mouse(root, 'mousemove', 200, y);
+      return handle.style.top;
+    };
+    const innerTop = lineOf(110);
+    expect(innerTop).not.toBe(lineOf(70));
+    // 126..136 is the outer item's own space below its nested list, and 136..142 the gap before the next item
+    expect([lineOf(130), lineOf(137)]).toEqual([innerTop, innerTop]);
+    expect(lineOf(141)).toBe(lineOf(150));
+  });
+
   it('uses the outer block for context clicks while keyboard movement retains caret offsets', () => {
     const { editor } = mount('<p>aaa</p><p>bbbb</p><blockquote><p>zz</p></blockquote>');
     let request: BlockMenuRequest | null = null;
