@@ -89,7 +89,7 @@ fn link_contexts_refresh_and_mention_boundaries() {
     assert_eq!(
         mentions
             .iter()
-            .map(|m| (m.source.id.as_str(), m.context.as_str()))
+            .map(|m| (m.source.id.as_str(), m.snippet.as_str()))
             .collect::<Vec<_>>(),
         [("mention", "a_Café_b")]
     );

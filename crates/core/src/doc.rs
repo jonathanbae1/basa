@@ -103,7 +103,7 @@ pub fn readable_date(key: &str) -> String {
 
 /// An attribute read as text: a string as it is, any other value as its compact JSON, and
 /// `None` for an absent or null attribute.
-fn attr_text(node: &DocNode, key: &str) -> Option<String> {
+pub(crate) fn attr_text(node: &DocNode, key: &str) -> Option<String> {
     match node.attr(key)? {
         Value::Null => None,
         Value::String(text) => Some(text.clone()),

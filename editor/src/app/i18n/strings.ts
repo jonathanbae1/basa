@@ -513,6 +513,10 @@ export const en = {
   'emoji.failed': 'Couldn’t load emoji.',
   'emoji.loading': 'Loading…',
 
+  'linkedFrom.link': 'Link',
+  'linkedFrom.linkAria': 'Link “{title}” to this page',
+  'linkedFrom.mentions': 'Mentioned without a link',
+  'linkedFrom.noMentions': 'No unlinked mentions.',
   'linkedFrom.title': 'Linked from',
 
   'page.addAProperty': 'Add a property',

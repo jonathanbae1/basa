@@ -701,6 +701,13 @@ key; they use the ID and KEY rules and the link rules of the reader as follows.
   does not know) is the shown text written. Blocks the write does not change keep their bytes. The shown text is not
   written as the target: that would store `[[Database]]` for a page titled Untitled, and an edited paragraph would
   rewrite `[[Folder/Page|shown]]` as `[[shown|shown]]`.
+- LINK-4 **A mention the app links.** The command `page.linkMention` (BRIDGE.md) turns one occurrence of a page's title in
+  another page's text into a wiki link: the occurrence's source bytes are replaced by `[[Title]]`, or by `[[Title|text]]`
+  when the occurrence is written in another case than the title (the reader sees the same words), and no other byte of the
+  file changes. The link is written only when the file, read again, shows the same text for that block, with that range now
+  a link to the page, and the other blocks unchanged; an occurrence in code, inside an existing link to the page or in
+  source text that is not what the reader sees (a link's address, an escape) is not a mention. A title that another page
+  shares, and a title that `IndexResolver` does not resolve to the page alone, is not linked.
 
 ### Favorites
 

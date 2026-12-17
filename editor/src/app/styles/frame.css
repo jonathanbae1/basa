@@ -150,6 +150,18 @@
 .linked-from-icon .emoji-text { line-height: 1; }
 .linked-from-title { flex-shrink: 0; max-width: 70%; word-break: keep-all; overflow-wrap: anywhere; }
 .linked-from-context { min-width: 0; overflow: hidden; color: var(--text-3); text-overflow: ellipsis; white-space: nowrap; }
+/* the mentions follow the backlinks under one rule; alone, they carry it */
+.linked-from + .unlinked-mentions { margin-top: var(--sp-16); padding-top: 0; border-top: 0; }
+.unlinked-mentions-toggle { display: flex; align-items: center; gap: var(--sp-4); color: inherit; font: inherit; }
+.unlinked-mentions-toggle svg { flex-shrink: 0; transition: transform 120ms; }
+.unlinked-mentions-toggle svg.is-open { transform: rotate(90deg); }
+.unlinked-mentions-count { font-weight: 400; }
+.unlinked-mentions-empty { margin: 0; padding: var(--sp-6) var(--sp-4); color: var(--text-3); font-size: var(--fs-ui-sm); }
+.unlinked-mentions-row { padding: 0; }
+.unlinked-mentions-open { display: flex; flex: 1 1 0%; align-items: center; gap: var(--sp-8); min-width: 0; padding: var(--sp-6) var(--sp-4); text-align: left; }
+.unlinked-mentions-link { flex-shrink: 0; margin-right: var(--sp-4); padding: var(--sp-2) var(--sp-8); border-radius: var(--r-6); color: var(--accent-ink); font-size: var(--fs-ui-sm); }
+.unlinked-mentions-link:hover:not(:disabled) { background: var(--accent-wash); }
+.unlinked-mentions-link:disabled { opacity: 0.5; }
 
 /* The editor host: the strip left of the text keeps the block handle reachable from the margin. */
 .editor-host, .editor-surface { position: relative; }

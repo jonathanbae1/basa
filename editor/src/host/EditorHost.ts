@@ -42,6 +42,9 @@ export type Command =
       title?: string;
       tzOffsetMinutes?: number;
     }
+  // turns one occurrence of the title of `targetId` in page `pageId` into a page link; `block`, `from` and `to` are the
+  // locator an `unlinkedMentions` reply gives, and the host refuses when the text there is no longer `text`
+  | { type: 'page.linkMention'; pageId: PageId; targetId: PageId; block: number; from: number; to: number; text: string; now: number }
   | { type: 'page.saveAsTemplate'; pageId: PageId; id: PageId; now: number; templateFor?: PageId; tzOffsetMinutes?: number }
   // an empty template for a database, under the Templates page
   | { type: 'page.createTemplate'; id: PageId; templateFor: PageId; title?: string; now: number }

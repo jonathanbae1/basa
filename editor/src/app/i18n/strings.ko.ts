@@ -516,6 +516,10 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'emoji.failed': '이모지를 불러오지 못했습니다.',
   'emoji.loading': '불러오는 중…',
 
+  'linkedFrom.link': '링크',
+  'linkedFrom.linkAria': '“{title}”에서 이 페이지로 링크',
+  'linkedFrom.mentions': '링크 없이 언급됨',
+  'linkedFrom.noMentions': '링크되지 않은 언급이 없습니다.',
   'linkedFrom.title': '백링크',
 
   'page.addAProperty': '속성 추가',
