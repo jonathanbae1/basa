@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/core';
 import type { Node as PmNode } from '@tiptap/pm/model';
 import { parseRich } from '../../../core/richBlocks';
 import { renderCard } from './cards';
-import { renderChart } from './chart';
+import { isPlainChart, renderChart } from './chart';
 import './view.css';
 
 export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement, source: HTMLElement, ko: boolean) {
@@ -33,6 +33,9 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
   }
   if ('warning' in result) { warning(result.warning); return; }
   const { block } = result;
+  // A kind or a shape without a preview keeps its source on view.
+  if (block.kind === 'compare' || (block.kind === 'chart' && !isPlainChart(block))
+    || (block.kind === 'timeline' && !block.items) || (block.kind === 'stats' && block.items.some(item => item.value === undefined))) return;
   const target = document.createElement('div');
   preview.append(target);
   if (block.kind !== 'chart') renderCard(target, block, ko);

@@ -1,5 +1,5 @@
 import { dateKey } from '../../../core/daily';
-import type { ChartBlock, RichBlock } from '../../../core/richBlocks';
+import type { ChartBlock, CompareBlock, RichBlock } from '../../../core/richBlocks';
 import { getHost } from '../../../host/EditorHost';
 import './cards.css';
 
@@ -34,10 +34,11 @@ const states: Record<Extract<RichBlock, { kind: 'status' }>['state'], [string, s
   'on track': ['On track', '순조롭게 진행 중'],
   'at risk': ['At risk', '주의 필요'],
   blocked: ['Blocked', '진행 불가'],
+  paused: ['Paused', '일시 중지'],
   done: ['Done', '완료'],
 };
 
-export function renderCard(target: HTMLElement, block: Exclude<RichBlock, ChartBlock>, ko: boolean): void {
+export function renderCard(target: HTMLElement, block: Exclude<RichBlock, ChartBlock | CompareBlock>, ko: boolean): void {
   const card = document.createElement('div');
   card.className = 'rich-card';
   card.contentEditable = 'false';
@@ -60,7 +61,7 @@ export function renderCard(target: HTMLElement, block: Exclude<RichBlock, ChartB
       const today = dateKey(new Date());
       const list = add(card, 'div', 'timeline');
       list.role = 'list';
-      for (const item of block.items) {
+      for (const item of block.items ?? []) {
         const row = add(list, 'div', 'event');
         row.role = 'listitem';
         const when = item.date < today ? 'past' : item.date === today ? 'today' : 'planned';
@@ -84,7 +85,7 @@ export function renderCard(target: HTMLElement, block: Exclude<RichBlock, ChartB
       break;
     }
     case 'source': {
-      add(card, 'div', 'quote', block.quote);
+      if (block.quote) add(card, 'div', 'quote', block.quote);
       const credit = add(card, 'div', 'credit');
       if (block.sourceKind) add(credit, 'span', 'label', block.sourceKind);
       // Keep navigation in the host. No href for the web view to follow or prefetch.
@@ -103,18 +104,22 @@ export function renderCard(target: HTMLElement, block: Exclude<RichBlock, ChartB
       const range = add(card, 'div', 'label');
       const format = new Intl.DateTimeFormat(ko ? 'ko-KR' : 'en-US', { dateStyle: 'medium', timeStyle: 'medium' });
       for (const stamp of [block.start, block.finish]) {
+        if (!stamp) continue;
         if (range.firstChild) range.append(' – ');
         const time = add(range, 'time', 'stamp', format.format(Date.parse(stamp)));
         time.dateTime = time.title = stamp;
       }
-      add(card, 'div', 'summary', block.summary);
-      if (block.steps.length) {
+      if (block.summary) add(card, 'div', 'summary', block.summary);
+      if (block.steps?.length) {
         const steps = add(card, 'ol', 'steps');
         for (const step of block.steps) add(steps, 'li', 'step', step);
       }
-      action(card, ko ? '받은 편지함에서 변경 내용 보기' : 'View changes in Inbox', () => {
-        getHost().openRunDiffs(block.agent, Date.parse(block.start), Date.parse(block.finish));
-      });
+      const { start, finish } = block;
+      if (start && finish) {
+        action(card, ko ? '받은 편지함에서 변경 내용 보기' : 'View changes in Inbox', () => {
+          getHost().openRunDiffs(block.agent, Date.parse(start), Date.parse(finish));
+        });
+      }
       break;
     }
   }

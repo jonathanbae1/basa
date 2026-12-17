@@ -32,3 +32,24 @@ it('projects rich blocks without rewriting their source or treating invalid cont
     expect(editor.getJSON()).toEqual(start);
   } finally { editor.destroy(); }
 });
+
+it('draws basa- names as the same blocks and keeps the source of a block that has no preview', async () => {
+  const compare = 'pick: A\noptions: [{name: A}, {name: B}]';
+  const editor = new Editor({
+    extensions: [StarterKit.configure({ codeBlock: false, trailingNode: false }), CodeBlock, Callout],
+    content: { type: 'doc', content: [
+      { type: 'codeBlock', attrs: { language: 'basa-stats' }, content: [{ type: 'text', text: 'items: [{label: A, value: 1}]' }] },
+      { type: 'codeBlock', attrs: { language: 'compare' }, content: [{ type: 'text', text: compare }] },
+      { type: 'codeBlock', attrs: { language: 'chart' }, content: [{ type: 'text', text: 'type: calendar\ndata: [{date: 2026-12-14, value: 1}]' }] },
+    ] },
+  });
+  try {
+    const root = editor.view.dom;
+    await vi.waitFor(() => expect(root.querySelectorAll('.rich-card')).toHaveLength(1));
+    await vi.waitFor(() => expect(root.querySelectorAll('.rich-source')).toHaveLength(3));
+    const sources = [...root.querySelectorAll<HTMLElement>('.rich-source')];
+    expect(sources.map(source => source.hidden)).toEqual([true, false, false]);
+    expect(sources[1]!.textContent).toBe(compare);
+    expect(root.querySelector('.rich-warning')).toBeNull();
+  } finally { editor.destroy(); }
+});

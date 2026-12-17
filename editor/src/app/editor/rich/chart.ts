@@ -2,12 +2,23 @@ import type { Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { dateKey } from '../../../core/daily';
 import { cellValues, computedValues, formatValue, hasComputed, rowsOf, TITLE_PROP, visibleRows } from '../../../core/database';
-import type { ChartBlock } from '../../../core/richBlocks';
+import type { ChartBlock, ChartRow } from '../../../core/richBlocks';
 import { getMirror, subscribeMirror } from '../../../host/mirror';
 import './chart.css';
 
-type Point = { label: string; value: number };
-type Source = NonNullable<ChartBlock['from']>;
+type Point = Extract<ChartRow, { label: string; value: number }>;
+type Source = NonNullable<PlainChart['from']>;
+
+// The charts this renderer draws: one series of labelled numbers in one of the four first types
+export type PlainChart = Omit<ChartBlock, 'type' | 'data' | 'from'> & {
+  type: 'bar' | 'line' | 'area' | 'donut';
+  data?: Point[];
+  from?: NonNullable<ChartBlock['from']> & { value: string };
+};
+
+export function isPlainChart(block: ChartBlock): block is PlainChart {
+  return ['bar', 'line', 'area', 'donut'].includes(block.type) && !block.series && typeof block.from?.value !== 'object';
+}
 
 function tableOf(editor: Editor, id: string) {
   let table: PMNode | undefined;
@@ -70,7 +81,7 @@ function color(index: number) {
   return `var(--c-${colors[index % colors.length]}-text)`;
 }
 
-function draw(plot: SVGElement, type: ChartBlock['type'], points: readonly Point[], low: number, high: number) {
+function draw(plot: SVGElement, type: PlainChart['type'], points: readonly Point[], low: number, high: number) {
   if (type === 'donut') {
     const total = points.reduce((sum, p) => sum + p.value / high, 0);
     let offset = 0;
@@ -102,7 +113,7 @@ function draw(plot: SVGElement, type: ChartBlock['type'], points: readonly Point
   if (points.length <= 32) points.forEach(({ value }, i) => plot.append(svg('circle', { cx: x(i), cy: y(value), r: 3 })));
 }
 
-export function renderChart(target: HTMLElement, block: ChartBlock, editor: Editor, ko: boolean): () => void {
+export function renderChart(target: HTMLElement, block: PlainChart, editor: Editor, ko: boolean): () => void {
   const source = block.from;
   const donut = block.type === 'donut';
   const names = ko ? { bar: '막대 차트', line: '꺾은선 차트', area: '영역 차트', donut: '도넛 차트' }

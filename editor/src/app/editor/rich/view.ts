@@ -5,7 +5,8 @@ import { dateLocale } from '../../i18n';
 import { drawNearViewport } from '../nearViewport';
 import type { previewBlock } from './render';
 
-export const richLanguages = ['stats', 'timeline', 'chart', 'agent-run'];
+const fences = ['stats', 'timeline', 'chart', 'compare', 'agent-run'];
+export const richLanguages = [...fences, ...fences.map(name => `basa-${name}`)];
 export function isRich(node: PmNode): boolean {
   return node.type.name === 'callout' ? ['status', 'source'].includes(node.attrs.kind) : richLanguages.includes(node.attrs.language);
 }
