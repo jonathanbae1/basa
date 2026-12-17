@@ -1,6 +1,9 @@
 // The ECharts option of a chart spec: one builder per family of kinds, all pure, so a test can read what would be drawn.
 import type { EChartsOption } from 'echarts';
-import { calendarYears, KIND_NAMES, YEAR_HEIGHT, type ChartSpecPoint, type ChartSpecSeries, type PlotSpec } from './spec';
+import {
+  CALENDAR_CELL_SIZE, CALENDAR_LEFT, CALENDAR_RIGHT, calendarRanges, KIND_NAMES, YEAR_HEIGHT,
+  type ChartSpecPoint, type ChartSpecSeries, type PlotSpec,
+} from './spec';
 import type { ChartTheme } from './theme';
 
 export interface Motion {
@@ -227,29 +230,33 @@ export function buildOption(spec: PlotSpec, theme: ChartTheme, { duration, ko, s
     };
   } else {
     const days = first.filter(point => point.date);
-    const spans = calendarYears(days);
+    const ranges = calendarRanges(days);
     const [low, high] = valueRange(days.map(point => point.value ?? 0));
     total = days.length;
     const shownDays = cut(days);
-    const counted = spans.map(() => 0);
+    const counted = ranges.map(() => 0);
     days.forEach(point => {
-      const series = spans.indexOf(point.date!.slice(0, 4));
+      const series = ranges.findIndex(range => range.year === point.date!.slice(0, 4));
       targets.push({ point, series, index: counted[series]!++ });
     });
+    const crossed = ranges.length > 1;
+    const monthLabel = (params: { yyyy: string; M: number; nameMap: string }): string =>
+      crossed && params.M === 1 ? `${params.nameMap} ${params.yyyy}` : params.nameMap;
     option = {
       ...base,
       tooltip: tooltip('item', single(tip => `${escapeHtml(tip.data!.p!.date!)}: ${escapeHtml(text(tip.data!.p!))}`)),
       visualMap: scale(low, high),
-      calendar: spans.map((year, index) => ({
-        range: year, top: 28 + index * YEAR_HEIGHT, left: 36, right: 8, cellSize: ['auto', 16], splitLine: { show: false },
+      calendar: ranges.map((range, index) => ({
+        range: [range.from, range.to], top: 28 + index * YEAR_HEIGHT, left: CALENDAR_LEFT, right: CALENDAR_RIGHT,
+        cellSize: [CALENDAR_CELL_SIZE, CALENDAR_CELL_SIZE], splitLine: { show: false },
         itemStyle: { color: theme.background, borderColor: theme.border, borderWidth: 1 },
-        yearLabel: { show: true, color: theme.muted, margin: 28 },
+        yearLabel: { show: false },
         dayLabel: { color: theme.muted, nameMap: ko ? DAYS_KO : 'en' },
-        monthLabel: { color: theme.muted, nameMap: ko ? MONTHS_KO : 'en' },
+        monthLabel: { color: theme.muted, nameMap: ko ? MONTHS_KO : 'en', ...(crossed ? { formatter: monthLabel } : {}) },
       })),
-      series: spans.map((year, index) => ({
+      series: ranges.map((range, index) => ({
         type: 'heatmap', coordinateSystem: 'calendar', calendarIndex: index,
-        data: shownDays.filter(point => point.date!.startsWith(year)).map(point => ({ value: [point.date, point.value], p: point })),
+        data: shownDays.filter(point => point.date!.startsWith(range.year)).map(point => ({ value: [point.date, point.value], p: point })),
       })),
     };
   }

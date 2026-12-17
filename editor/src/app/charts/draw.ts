@@ -2,7 +2,7 @@
 // own that loads when the first chart is drawn, so a page without a chart never fetches it.
 import type { ECharts } from 'echarts/core';
 import { drawCloud } from './cloud';
-import { durationOf, isPlot, plotHeight, type ChartSpec, type ChartSpecPoint, type PlotSpec } from './spec';
+import { durationOf, isPlot, plotHeight, plotWidth, type ChartSpec, type ChartSpecPoint, type PlotSpec } from './spec';
 import type { Built, Motion } from './option';
 import type { ChartTheme } from './theme';
 import './charts.css';
@@ -35,7 +35,13 @@ export function drawChart(target: HTMLElement, spec: ChartSpec, { onOpen, ko }: 
   plot.setAttribute('role', 'img');
   // the room the chart will take, so the page does not move when the library arrives
   plot.style.height = `${plotHeight(spec)}px`;
-  target.replaceChildren(plot);
+  // a calendar wider than its block keeps square cells and scrolls sideways
+  const width = plotWidth(spec);
+  if (width) plot.style.minWidth = `${width}px`;
+  const scroll = document.createElement('div');
+  scroll.className = 'chart-scroll';
+  scroll.append(plot);
+  target.replaceChildren(scroll);
 
   let chart: ECharts | undefined;
   let disposed = false;

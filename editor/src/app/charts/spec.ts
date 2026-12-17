@@ -73,10 +73,59 @@ export const KIND_NAMES: Record<ChartKind, [string, string]> = {
   cloud: ['Word cloud', '태그 클라우드'],
 };
 
-// the years a calendar's days fall in, ascending
-export const calendarYears = (points: readonly ChartSpecPoint[]): string[] => [...new Set(points.map(point => point.date!.slice(0, 4)))].sort();
-
+export const CALENDAR_CELL_SIZE = 16;
+export const CALENDAR_LEFT = 36;
+export const CALENDAR_RIGHT = 8;
 export const YEAR_HEIGHT = 150;
+const CALENDAR_MIN_MONTHS = 3;
+
+// the months a calendar shows in one year: first and last day inclusive, and the weeks they span
+export interface CalendarRange {
+  year: string;
+  from: string;
+  to: string;
+  weeks: number;
+}
+
+const pad2 = (value: number): string => String(value).padStart(2, '0');
+const monthNumber = (month: string): number => {
+  const [year, mon] = month.split('-').map(Number) as [number, number];
+  return year * 12 + mon - 1;
+};
+const monthString = (index: number): string => `${Math.floor(index / 12)}-${pad2((index % 12) + 1)}`;
+const lastDay = (month: string): string => {
+  const [year, mon] = month.split('-').map(Number) as [number, number];
+  return `${month}-${pad2(new Date(Date.UTC(year, mon, 0)).getUTCDate())}`;
+};
+const weeksOf = (from: string, to: string): number => {
+  const day = 86_400_000;
+  const start = Date.parse(`${from}T00:00:00Z`);
+  const end = Date.parse(`${to}T00:00:00Z`);
+  const first = start - new Date(start).getUTCDay() * day;
+  const last = end - new Date(end).getUTCDay() * day;
+  return Math.round((last - first) / (7 * day)) + 1;
+};
+
+// The months a calendar chart shows: the data's earliest month through its latest, extended back to at least three
+// months, split into one range for each calendar year it touches.
+export function calendarRanges(points: readonly ChartSpecPoint[]): CalendarRange[] {
+  const dates = points.map(point => point.date).filter((date): date is string => !!date).sort();
+  const firstDate = dates[0];
+  const lastDate = dates.at(-1);
+  if (!firstDate || !lastDate) return [];
+  const first = monthNumber(firstDate.slice(0, 7));
+  const last = monthNumber(lastDate.slice(0, 7));
+  const start = Math.min(first, last - (CALENDAR_MIN_MONTHS - 1));
+  const ranges: CalendarRange[] = [];
+  for (let year = Math.floor(start / 12); year <= Math.floor(last / 12); year++) {
+    const firstMonth = Math.max(start, year * 12);
+    const lastMonth = Math.min(last, year * 12 + 11);
+    const from = `${monthString(firstMonth)}-01`;
+    const to = lastDay(monthString(lastMonth));
+    ranges.push({ year: String(year), from, to, weeks: weeksOf(from, to) });
+  }
+  return ranges;
+}
 
 // the height of the plot in pixels
 export function plotHeight(spec: PlotSpec): number {
@@ -84,11 +133,19 @@ export function plotHeight(spec: PlotSpec): number {
   switch (spec.kind) {
     case 'bar': return Math.max(220, count * (spec.series.length > 1 ? spec.series.length * 14 + 14 : 32) + 48);
     case 'heatmap': return spec.series.length * 30 + 110;
-    case 'calendar': return calendarYears(spec.series[0]?.points ?? []).length * YEAR_HEIGHT + 40;
+    case 'calendar': return calendarRanges(spec.series[0]?.points ?? []).length * YEAR_HEIGHT + 40;
     case 'pie': case 'donut': return 300;
     case 'radar': case 'polar': return 340;
     default: return 280;
   }
+}
+
+// the width a calendar needs for square cells; a narrower block scrolls sideways instead of squeezing them
+export function plotWidth(spec: PlotSpec): number | undefined {
+  if (spec.kind !== 'calendar') return undefined;
+  const ranges = calendarRanges(spec.series[0]?.points ?? []);
+  if (!ranges.length) return undefined;
+  return CALENDAR_LEFT + Math.max(...ranges.map(range => range.weeks)) * CALENDAR_CELL_SIZE + CALENDAR_RIGHT;
 }
 
 export const DEFAULT_DURATION = 600;
