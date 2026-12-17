@@ -30,6 +30,7 @@ import { PasteMenu } from './PasteMenu';
 import { SlashCommand } from './SlashCommand';
 import { Column, Columns, DateMention, TableOfContents } from './Structure';
 import { TableControls, type TableMenuRequest } from './TableControls';
+import { TablePaste } from './TablePaste';
 import { tableLayout } from './TableLayout';
 import { IndentTaskItem, IndentedLines, KeepTab, lineContent } from './turnInto';
 
@@ -139,6 +140,6 @@ export function createExtensions(options: ExtensionOptions): AnyExtension[] {
     toggle, toggleTitle, DetailsContent, FindReplace, PasteMenu, ClickBelow, OwnCaret, LongUrl,
     BlockHandle.configure({ onMenu: onBlockMenu }),
     TableControls.configure(onTableMenu ? { onMenu: onTableMenu } : {}),
-    BlockSelect, MarkdownPaste.configure({ resolvePage }),
+    BlockSelect, MarkdownPaste.configure({ resolvePage }), TablePaste,
   ];
 }
