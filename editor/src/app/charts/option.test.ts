@@ -182,6 +182,8 @@ describe('heatmap and calendar', () => {
     expect(calendar[0]!.range).toEqual(['2026-10-01', '2026-12-31']);
     expect(calendar[0]!.cellSize).toEqual([16, 16]);
     expect(calendar[0]!.cellSize.every(size => size >= 11)).toBe(true);
+    // both left and right make ECharts stretch the cells to the block width
+    expect(calendar[0]).not.toHaveProperty('right');
     expect(calendar[0]!.yearLabel.show).toBe(false);
     expect(plotHeight(days)).toBe(150 + 40);
   });

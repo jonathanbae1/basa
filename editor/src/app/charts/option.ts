@@ -1,7 +1,7 @@
 // The ECharts option of a chart spec: one builder per family of kinds, all pure, so a test can read what would be drawn.
 import type { EChartsOption } from 'echarts';
 import {
-  CALENDAR_CELL_SIZE, CALENDAR_LEFT, CALENDAR_RIGHT, calendarRanges, KIND_NAMES, YEAR_HEIGHT,
+  CALENDAR_CELL_SIZE, CALENDAR_LEFT, calendarRanges, KIND_NAMES, YEAR_HEIGHT,
   type ChartSpecPoint, type ChartSpecSeries, type PlotSpec,
 } from './spec';
 import type { ChartTheme } from './theme';
@@ -247,7 +247,8 @@ export function buildOption(spec: PlotSpec, theme: ChartTheme, { duration, ko, s
       tooltip: tooltip('item', single(tip => `${escapeHtml(tip.data!.p!.date!)}: ${escapeHtml(text(tip.data!.p!))}`)),
       visualMap: scale(low, high),
       calendar: ranges.map((range, index) => ({
-        range: [range.from, range.to], top: 28 + index * YEAR_HEIGHT, left: CALENDAR_LEFT, right: CALENDAR_RIGHT,
+        // no right offset: ECharts turns cellSize to auto when both left and right are set, and the cells must stay square
+        range: [range.from, range.to], top: 28 + index * YEAR_HEIGHT, left: CALENDAR_LEFT,
         cellSize: [CALENDAR_CELL_SIZE, CALENDAR_CELL_SIZE], splitLine: { show: false },
         itemStyle: { color: theme.background, borderColor: theme.border, borderWidth: 1 },
         yearLabel: { show: false },

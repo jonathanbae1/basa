@@ -156,11 +156,12 @@ describe('calendarRanges', () => {
 
 describe('plotWidth', () => {
   const day = (date: string): ChartSpecPoint => ({ key: date, label: date, value: 1, date });
+  const labelMargin = CALENDAR_LEFT + CALENDAR_RIGHT;
 
   it('sizes a calendar for its square cells and leaves the other kinds to their block', () => {
     const days = ['2026-12-01', '2026-12-05', '2026-12-10'].map(day);
     const threeMonths = plotWidth({ kind: 'calendar', series: [{ name: '', points: days }] });
-    expect(threeMonths).toBe(CALENDAR_LEFT + 14 * CALENDAR_CELL_SIZE + CALENDAR_RIGHT);
+    expect(threeMonths).toBe(14 * CALENDAR_CELL_SIZE + labelMargin);
     const fullYear = plotWidth({ kind: 'calendar', series: [{ name: '', points: [day('2026-01-01'), day('2026-12-31')] }] });
     expect(fullYear).toBeGreaterThan(threeMonths!);
     expect(plotWidth({ kind: 'column', series: [{ name: '', points: [] }] })).toBeUndefined();
