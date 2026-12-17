@@ -267,15 +267,18 @@ fn page_read() -> Value {
 }
 
 pub(super) fn read_page() -> Value {
-    let block = object([
-        ("index", index()),
-        ("type", text()),
-        ("block_id", type_or_null("string")),
-        ("address", block_address()),
-        ("markdown", text()),
-        ("range", range()),
-        ("grouped", boolean()),
-    ]);
+    let block = optional(
+        object([
+            ("index", index()),
+            ("type", text()),
+            ("block_id", type_or_null("string")),
+            ("address", block_address()),
+            ("markdown", text()),
+            ("range", range()),
+            ("grouped", boolean()),
+        ]),
+        [("summary", text())],
+    );
     let full = alternatives(
         page_read(),
         [

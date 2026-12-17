@@ -11256,7 +11256,7 @@
    "input": "14a55d473ee28f6bf1295e8491fb783927d6cb980245578360f079cc7b798e19",
    "doc": "14fee54e018fb92bc9ed8c3dad4a899838f3ea4e5c357120f6c73c2fd8b765ee",
    "md": "bf77874ee75773fa500bfabf8b00cf60b8223521da9966c57dda80e50604a026",
-   "blocks": "a1e91c7277bd9c1d7d319e4ffc7649dda2f9137fbd46f6ec6be06adbffba33af",
+   "blocks": "26afb7dcda442cce5bb03fb3a3a206cda6499062d202dd5c12f17ad386fe65c3",
    "tree": "bc09c6bbf26926d08a9ec243302abcb2a04160746fdb22aad273cdbc7d23336c",
    "writeback": "d0abde7cdbe556bf5a8501ea47479e632189a5197f5bc1803b9192537008ad4e",
    "fmpatch": "46c5df5d0a3580551d83d33e0cfcada74cbf0aaad28a75de668900af075ea829"
@@ -11689,7 +11689,7 @@
   },
   "fixture-display-blocks": {
    "list_pages": "f98114326960d42b509e7aa8517ff04629a64afb732c70efa7b9a413da333dff",
-   "search_pages": "09ef461217dc21d38d761323f535b1f5f5da5935f11563ecde17a6fb64130791",
+   "search_pages": "5af96537df93598d01a6ed4994dd392f056a6638ff9f26f01aeebeefbbc7d7bb",
    "list_tags": "b35b1ec1c0c72c4bbd16bd9d6c2cbcac8224272cd7e6ecf504a78f2c7e989b2a",
    "get_graph": "565a794c809e1c46026ca6e376fcb0a21f376c52115e025b691cfbe8c82fa093",
    "list_rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

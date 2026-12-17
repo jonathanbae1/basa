@@ -25,7 +25,7 @@ use basa_core::markdown::NoResolver;
 use basa_core::model::{DocNode, MAX_TITLE_LENGTH, PageKind, PageMeta};
 use basa_core::ops::{BlockOp, Change, Outcome, RejectCode, WriterClass};
 use basa_core::page_file::{read_page_text, take_properties};
-use basa_core::{address, database, order_key, search, tags, tree, vault_paths};
+use basa_core::{address, database, order_key, rich_blocks, search, tags, tree, vault_paths};
 use basa_vault::session::{PageRead, PageRef};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -1223,7 +1223,9 @@ fn best_block(doc: &DocNode, hit: &search::SearchResult<'_>, terms: &[String]) -
     let (index, text, preferred) = best?;
     let sections = address::sections(blocks);
     let (_, location) = block_locations(&sections).nth(index)?;
-    let snippet = if preferred
+    let snippet = if let Some(summary) = rich_blocks::node_summary(&blocks[index]) {
+        summary
+    } else if preferred
         && let Some(s) = page_snippet
         && Some(s.r#match.as_str()) == match_text
     {
@@ -1392,7 +1394,7 @@ fn blocks_json(bytes: &[u8], page: &Page) -> Value {
             views
                 .into_iter()
                 .map(|v| {
-                    json!({
+                    let mut block = json!({
                         "index": v.index,
                         "type": v.kind,
                         "block_id": v.block_id,
@@ -1400,7 +1402,16 @@ fn blocks_json(bytes: &[u8], page: &Page) -> Value {
                         "markdown": v.markdown,
                         "range": [v.range.0, v.range.1],
                         "grouped": v.grouped,
-                    })
+                    });
+                    if let Some(summary) = page
+                        .doc
+                        .as_ref()
+                        .and_then(|doc| doc.children().get(v.index))
+                        .and_then(rich_blocks::node_summary)
+                    {
+                        block["summary"] = json!(summary);
+                    }
+                    block
                 })
                 .collect(),
         ),
@@ -1526,6 +1537,23 @@ mod tests {
             groups: vec![],
         };
         (bytes, page)
+    }
+
+    #[test]
+    fn a_display_block_has_a_summary_and_another_block_has_none() {
+        let text = "# Plan\n\nKickoff.\n\n```chart\ntype: bar\ntitle: Sizes\ndata: [{label: A, value: 2}, {label: B, value: 5}]\n```\n\n```chart\ntype: nonsense\n```\n";
+        let bytes = text.as_bytes();
+        let page = envelope::parse_page(bytes, &NoResolver, LIMITS);
+        let blocks = blocks_json(bytes, &page);
+        let blocks = blocks.as_array().unwrap();
+        assert_eq!(blocks.len(), 4);
+        assert_eq!(
+            blocks[2]["summary"],
+            "Bar chart: Sizes, 2 points, highest B (5)"
+        );
+        for plain in [0, 1, 3] {
+            assert!(blocks[plain].get("summary").is_none());
+        }
     }
 
     #[test]

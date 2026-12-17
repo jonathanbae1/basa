@@ -618,26 +618,34 @@ fn status_text(node: &DocNode, out: &mut String) -> Result<(), String> {
     Ok(())
 }
 
-fn visit(node: &DocNode, warnings: &mut Vec<String>) {
+/// The kind and the parsed projection of a node that is a display block: a callout or a fence of one of
+/// the kinds above. `None` for every other node.
+fn read(node: &DocNode) -> Option<(&'static str, Result<Value, String>)> {
     let attr = |key| node.attr(key).and_then(Value::as_str).unwrap_or_default();
     let (name, syntax) = match node.kind.as_str() {
         "callout" => (attr("kind"), "callout"),
         "codeBlock" => (attr("language"), "fence"),
-        _ => ("", ""),
+        _ => return None,
     };
-    if let Some(kind) = resolve(name).filter(|kind| BLOCKS[*kind]["syntax"] == syntax) {
-        let mut body = String::new();
-        let read = if kind == "status" {
-            status_text(node, &mut body)
+    let kind = resolve(name).filter(|kind| BLOCKS[*kind]["syntax"] == syntax)?;
+    let mut body = String::new();
+    let read = if kind == "status" {
+        status_text(node, &mut body)
+    } else {
+        plain(node, &mut body)
+    };
+    Some((
+        kind,
+        read.and_then(|()| parse(kind, &body, attr("meta"), attr("title"))),
+    ))
+}
+
+fn visit(node: &DocNode, warnings: &mut Vec<String>) {
+    if let Some((kind, Err(error))) = read(node) {
+        if error.starts_with(kind) {
+            warnings.push(error);
         } else {
-            plain(node, &mut body)
-        };
-        if let Err(error) = read.and_then(|()| parse(kind, &body, attr("meta"), attr("title"))) {
-            if error.starts_with(kind) {
-                warnings.push(error);
-            } else {
-                warnings.push(format!("{kind}: {error}"));
-            }
+            warnings.push(format!("{kind}: {error}"));
         }
     }
     for child in node.children() {
@@ -649,6 +657,195 @@ pub fn warnings(doc: &DocNode) -> Vec<String> {
     let mut result = Vec::new();
     visit(doc, &mut result);
     result
+}
+
+/// The longest summary, in characters.
+const SUMMARY_LIMIT: usize = 120;
+
+/// The text with its whitespace, line breaks included, collapsed to single spaces.
+fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn text_of(value: &Value) -> String {
+    match value {
+        Value::String(text) => one_line(text),
+        Value::Number(number) => number.as_f64().map(number_text).unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+fn stat_summary(item: &Value) -> String {
+    let label = text_of(&item["label"]);
+    let Some(from) = item.get("from") else {
+        return [&item["value"], &item["unit"]]
+            .into_iter()
+            .map(text_of)
+            .filter(|part| !part.is_empty())
+            .fold(label, |line, part| format!("{line} {part}"));
+    };
+    // A bound item is named by its calculation and property: the core has no index to compute it.
+    match from["property"].as_str() {
+        Some(property) => format!(
+            "{label}: {} of {}",
+            text_of(&from["calc"]),
+            one_line(property)
+        ),
+        None => format!("{label}: {}", text_of(&from["calc"])),
+    }
+}
+
+fn chart_summary(chart: &Value) -> String {
+    let kind = chart["type"].as_str().unwrap_or_default();
+    let mut name = kind.to_owned();
+    name[..1].make_ascii_uppercase();
+    let title = chart.get("title").map(text_of);
+    if let Some(from) = chart.get("from") {
+        let source = if from.get("table").is_some() {
+            "a table"
+        } else {
+            "a database view"
+        };
+        let line = format!("{name} chart of {source}");
+        return match title {
+            Some(title) => format!("{line}: {title}"),
+            None => line,
+        };
+    }
+    let rows = chart["data"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let mut parts: Vec<String> = title.into_iter().collect();
+    parts.push(match rows.len() {
+        1 => "1 point".to_owned(),
+        count => format!("{count} points"),
+    });
+    let highest = rows
+        .iter()
+        .filter_map(|row| {
+            Some((
+                row["value"].as_f64()?,
+                row.get("label").or(row.get("date"))?,
+            ))
+        })
+        .fold(None, |best: Option<(f64, &Value)>, row| {
+            best.filter(|best| best.0 >= row.0).or(Some(row))
+        });
+    if let Some((value, label)) = highest {
+        parts.push(format!(
+            "highest {} ({})",
+            text_of(label),
+            number_text(value)
+        ));
+    }
+    format!("{name} chart: {}", parts.join(", "))
+}
+
+fn timeline_summary(timeline: &Value) -> String {
+    let Some(items) = timeline["items"].as_array() else {
+        return "Timeline of a database view".into();
+    };
+    // An event date is YYYY-MM-DD, YYYY-MM or start..end, and the three order as text.
+    let dates = items.iter().filter_map(|item| item["date"].as_str());
+    let first = dates
+        .clone()
+        .map(|date| date.split_once("..").map_or(date, |(start, _)| start))
+        .min();
+    let last = dates
+        .map(|date| date.split_once("..").map_or(date, |(_, end)| end))
+        .max();
+    let count = match items.len() {
+        1 => "1 item".to_owned(),
+        count => format!("{count} items"),
+    };
+    match (first, last) {
+        (Some(first), Some(last)) if first != last => {
+            format!("Timeline: {count}, {first} to {last}")
+        }
+        (Some(day), _) => format!("Timeline: {count}, {day}"),
+        _ => format!("Timeline: {count}"),
+    }
+}
+
+fn compare_summary(compare: &Value) -> String {
+    let pick = compare["pick"].as_str().unwrap_or_default();
+    let mut names = vec![format!("{} (picked)", one_line(pick))];
+    names.extend(
+        compare["options"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .iter()
+            .filter(|option| option["name"] != compare["pick"])
+            .map(|option| text_of(&option["name"])),
+    );
+    format!("Compare: {}", names.join(", "))
+}
+
+fn status_summary(status: &Value) -> String {
+    let mut line = format!("Status {}", text_of(&status["state"]));
+    let title = text_of(&status["title"]);
+    if !title.is_empty() {
+        line = format!("{line}: {title}");
+    }
+    match status["needs"].as_array().map(Vec::len) {
+        Some(needs) if needs > 0 => format!("{line} · Needs you: {needs}"),
+        _ => line,
+    }
+}
+
+fn source_summary(source: &Value) -> String {
+    let line = format!("Source ({})", text_of(&source["sourceKind"]));
+    match text_of(&source["title"]) {
+        title if title.is_empty() => format!("{line}: {}", text_of(&source["url"])),
+        title => format!("{line}: {title}"),
+    }
+}
+
+fn run_summary(run: &Value) -> String {
+    let line = format!("{}: {}", text_of(&run["agent"]), text_of(&run["result"]));
+    match text_of(&run["summary"]) {
+        summary if summary.is_empty() => line,
+        summary => format!("{line} · {summary}"),
+    }
+}
+
+/// One line, at most 120 characters, that says what a display block holds: the projection that [`parse`]
+/// returned. A value that a bound block takes from the database is named, not computed.
+pub fn summary(value: &Value) -> String {
+    let line = match value["kind"].as_str() {
+        Some("stats") => value["items"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .iter()
+            .map(stat_summary)
+            .collect::<Vec<_>>()
+            .join(" · "),
+        Some("chart") => chart_summary(value),
+        Some("timeline") => timeline_summary(value),
+        Some("compare") => compare_summary(value),
+        Some("status") => status_summary(value),
+        Some("source") => source_summary(value),
+        Some("agent-run") => run_summary(value),
+        _ => String::new(),
+    };
+    // Keep one character fewer than the limit, for the ellipsis, when the line is longer.
+    let mut starts = line.char_indices().map(|(at, _)| at);
+    match starts.nth(SUMMARY_LIMIT - 1) {
+        Some(cut) if starts.next().is_some() => format!("{}…", &line[..cut]),
+        _ => line,
+    }
+}
+
+/// The summary of a node that is a valid display block. `None` for every other node, and for a display
+/// block that does not parse.
+pub fn node_summary(node: &DocNode) -> Option<String> {
+    match read(node)? {
+        (_, Ok(value)) => Some(summary(&value)),
+        _ => None,
+    }
 }
 
 /// Where a flow collection stops fitting on a line and the writer breaks it into a block.
@@ -1419,5 +1616,161 @@ mod tests {
                 "{block}"
             );
         }
+    }
+
+    fn summary_of(kind: &str, body: &str, meta: &str, title: &str) -> String {
+        summary(&parse(kind, body, meta, title).unwrap())
+    }
+
+    #[test]
+    fn stats_summary_names_values_and_bound_items() {
+        let body = "items:\n  - {label: Installed size, value: 33.7, unit: MiB}\n  - {label: Phase 1, value: 8/13}\n";
+        assert_eq!(
+            summary_of("stats", body, "", ""),
+            "Installed size 33.7 MiB · Phase 1 8/13"
+        );
+        let body = "items:\n  - {label: Phase 1, from: {database: Tasks, view: All, calc: percentChecked, property: Done}}\n  - {label: Open, from: {database: Tasks, view: All, calc: countAll}}\n";
+        assert_eq!(
+            summary_of("stats", body, "", ""),
+            "Phase 1: percentChecked of Done · Open: countAll"
+        );
+    }
+
+    #[test]
+    fn chart_summary_counts_points_and_names_the_highest() {
+        let body = "type: bar\ntitle: Installed size\ndata: [{label: Linear, value: 66}, {label: Notion, value: 259.1}]";
+        assert_eq!(
+            summary_of("chart", body, "", ""),
+            "Bar chart: Installed size, 2 points, highest Notion (259.1)"
+        );
+        let body = "type: calendar\ndata: [{date: 2026-12-01, value: 3}]";
+        assert_eq!(
+            summary_of("chart", body, "", ""),
+            "Calendar chart: 1 point, highest 2026-12-01 (3)"
+        );
+        let body = "type: scatter\ndata: [{x: 1, y: 2}, {x: 2, y: 3}]";
+        assert_eq!(summary_of("chart", body, "", ""), "Scatter chart: 2 points");
+        let body = "type: line\nfrom: {database: db, view: v1, label: A, value: B}";
+        assert_eq!(
+            summary_of("chart", body, "", ""),
+            "Line chart of a database view"
+        );
+        let body = "type: pie\ntitle: Share\nfrom: {table: t-1, label: A, value: B}";
+        assert_eq!(
+            summary_of("chart", body, "", ""),
+            "Pie chart of a table: Share"
+        );
+    }
+
+    #[test]
+    fn timeline_summary_spans_the_first_and_last_dates() {
+        let body = "items:\n  - 2026-12-20: Ship\n  - {date: 2026-12-01..2026-12-05, label: Build}\n  - {date: 2026-12, label: Plan}";
+        assert_eq!(
+            summary_of("timeline", body, "", ""),
+            "Timeline: 3 items, 2026-12 to 2026-12-20"
+        );
+        assert_eq!(
+            summary_of(
+                "timeline",
+                "items: [{date: 2026-12-14, label: One}]",
+                "",
+                ""
+            ),
+            "Timeline: 1 item, 2026-12-14"
+        );
+        let body = "from: {database: db, view: v1, date: Due, label: Name}";
+        assert_eq!(
+            summary_of("timeline", body, "", ""),
+            "Timeline of a database view"
+        );
+    }
+
+    #[test]
+    fn compare_summary_puts_the_pick_first() {
+        let body = "options: [{name: Swift on Mac}, {name: GPUI}, {name: Tauri}]\npick: GPUI";
+        assert_eq!(
+            summary_of("compare", body, "", ""),
+            "Compare: GPUI (picked), Swift on Mac, Tauri"
+        );
+    }
+
+    #[test]
+    fn status_summary_counts_open_requests_only_when_there_are_some() {
+        let meta = "state:at risk";
+        assert_eq!(
+            summary_of("status", "Owner: Kim\n- [ ] Approve", meta, "M5 hub sync"),
+            "Status at risk: M5 hub sync · Needs you: 1"
+        );
+        assert_eq!(
+            summary_of("status", "Owner: Kim", "state:done", "Launch"),
+            "Status done: Launch"
+        );
+        assert_eq!(
+            summary_of("status", "Owner: Kim", "state:paused", ""),
+            "Status paused"
+        );
+    }
+
+    #[test]
+    fn source_summary_falls_back_to_the_address() {
+        let meta = "url:https://example.org/a|kind:article";
+        assert_eq!(
+            summary_of("source", "", meta, "Retrieval beats long context"),
+            "Source (article): Retrieval beats long context"
+        );
+        assert_eq!(
+            summary_of("source", "", meta, ""),
+            "Source (article): https://example.org/a"
+        );
+    }
+
+    #[test]
+    fn agent_run_summary_joins_result_and_summary() {
+        assert_eq!(
+            summary_of(
+                "agent-run",
+                "agent: omp\nresult: partial\nsummary: Finished W1 to W9",
+                "",
+                ""
+            ),
+            "omp: partial · Finished W1 to W9"
+        );
+        assert_eq!(
+            summary_of("agent-run", "agent: omp\nresult: done", "", ""),
+            "omp: done"
+        );
+    }
+
+    #[test]
+    fn a_long_summary_is_one_line_cut_at_120_characters() {
+        let label = "가".repeat(30);
+        let body = format!(
+            "items: [{{label: {label}, value: \"a\\nb\"}}, {{label: {label}, value: 2}}, {{label: {label}, value: 3}}, {{label: {label}, value: 4}}]"
+        );
+        let line = summary_of("stats", &body, "", "");
+        assert_eq!(line.chars().count(), 120);
+        assert!(line.ends_with('…') && !line.contains('\n'), "{line}");
+        assert!(line.starts_with(&format!("{label} a b · ")), "{line}");
+        let exact = "x".repeat(120 - "Source (a): ".len());
+        let source = summary_of("source", "", "url:https://example.org|kind:a", &exact);
+        assert_eq!(source.chars().count(), 120);
+        assert!(!source.ends_with('…'));
+    }
+
+    #[test]
+    fn a_node_summary_exists_only_for_a_valid_display_block() {
+        let bytes = b"Text.\n\n```chart\ntype: bar\ndata: [{label: A, value: 1}]\n```\n\n```chart\ntype: nope\n```\n\n```rust\nlet a = 1;\n```\n\n> [!status|state:done] Launch\n> Owner: Kim\n";
+        let doc = parse_page(bytes, &NoResolver, LIMITS).doc.unwrap();
+        let found: Vec<Option<String>> = doc.children().iter().map(node_summary).collect();
+        assert_eq!(
+            found,
+            [
+                None,
+                Some("Bar chart: 1 point, highest A (1)".to_owned()),
+                None,
+                None,
+                Some("Status done: Launch".to_owned()),
+            ]
+        );
     }
 }
