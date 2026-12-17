@@ -47,6 +47,8 @@ export interface Preferences {
   // the language a new code block starts with; empty for none
   codeLanguage: string;
   spellcheck: boolean;
+  // replace arrows, dashes and ellipses as they are typed
+  typography: boolean;
   reminders: Reminder[];
   // the shell fills in the next two: whether it may notify, and the id of this device
   notificationsAllowed?: boolean;
@@ -63,7 +65,7 @@ export interface Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   theme: 'system', font: 'sans', width: 'comfortable', accent: 'violet', colorful: true,
-  readingMode: false, codeLanguage: '', spellcheck: true, reminders: [], lastColor: null,
+  readingMode: false, codeLanguage: '', spellcheck: true, typography: true, reminders: [], lastColor: null,
 };
 
 export const getPreferences = (): Preferences => getHost().getPreferences();
