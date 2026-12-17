@@ -42,6 +42,17 @@ export type Command =
   | { type: 'page.saveAsTemplate'; pageId: PageId; id: PageId; now: number; templateFor?: PageId; tzOffsetMinutes?: number }
   // an empty template for a database, under the Templates page
   | { type: 'page.createTemplate'; id: PageId; templateFor: PageId; title?: string; now: number }
+  // a folder of page files copied into the vault as one operation; `literal` keeps placeholders as written
+  | {
+      type: 'page.createFromFolder';
+      id: PageId;
+      parentId: PageId | null;
+      now: number;
+      files: { path: string; text: string }[];
+      title?: string;
+      tzOffsetMinutes?: number;
+      literal?: boolean;
+    }
   // fills an empty page, keeping its id and place, from a template of the vault: body, icon, cover and properties,
   // subpages as children, tokens filled. refused when the page has a body, properties or subpages
   | { type: 'page.applyTemplate'; id: PageId; templateId: PageId; now: number; tzOffsetMinutes?: number }

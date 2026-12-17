@@ -351,6 +351,7 @@ export function PageEditor(props: Props): JSX.Element {
             return target.includes('/') ? null : links.resolveTarget(target);
           },
           createChild: kind => createLinkedPage({ parentId: pageId, kind }),
+          currentPage: () => ({ id: pageId, title: titleOf(pageId) ?? t('page.untitled') }),
           openTag,
           openDate: openToday,
           dateMenu: (date, element) => setControl({ kind: 'date', date, anchor: element }),

@@ -21,76 +21,121 @@ interface PastedRange { from: number; to: number; text: string }
 const rangeKey = new PluginKey<PastedRange | null>('pasteMenu');
 const choice = { picture: 'editor.pasteShowPicture', youtube: 'editor.pasteEmbedVideo', local: 'editor.pastePlayHere' } as const;
 
+export interface PasteMenuItem {
+  label: string;
+  run(): void;
+}
+
+export interface PastePopup {
+  show(view: EditorView, items: PasteMenuItem[]): void;
+  close(): void;
+  keyDown(event: KeyboardEvent): boolean;
+}
+
+/** The floating choice menu shared by paste alternatives (links, pictures, pasted tables). */
+export function createPastePopup(): PastePopup {
+  let popup: HTMLElement | null = null;
+  let stopOutside: (() => void) | null = null;
+  let actions: HTMLButtonElement[] = [];
+  let items: PasteMenuItem[] = [];
+  let active = 0;
+
+  function close() {
+    stopOutside?.();
+    stopOutside = null;
+    popup?.remove();
+    popup = null;
+    actions = [];
+    items = [];
+  }
+
+  function activate(index: number) {
+    active = index;
+    actions.forEach((button, row) => button.classList.toggle('is-active', row === active));
+  }
+
+  function show(view: EditorView, choices: PasteMenuItem[]) {
+    close();
+    items = choices;
+    const owner = view.dom.ownerDocument;
+    const menu = owner.createElement('div');
+    menu.className = 'menu popover floating-layer paste-menu';
+    menu.setAttribute('role', 'menu');
+    menu.style.position = 'fixed';
+    const anchor = view.coordsAtPos(view.state.selection.head);
+    menu.style.left = `${anchor.left}px`;
+    menu.style.top = `${anchor.bottom + 4}px`;
+    popup = menu;
+    actions = choices.map(({ label }) => {
+      const button = owner.createElement('button');
+      button.type = 'button';
+      // Keys stay with the editor instead of tabbing into the transient popup.
+      button.tabIndex = -1;
+      button.className = 'menu-item';
+      button.setAttribute('role', 'menuitem');
+      const text = owner.createElement('span');
+      text.className = 'menu-label';
+      text.textContent = label;
+      button.append(text);
+      return button;
+    });
+    function rowAt(event: Event): number {
+      const button = (event.target as Element | null)?.closest?.<HTMLButtonElement>('button.menu-item');
+      return button ? actions.indexOf(button) : -1;
+    }
+    menu.addEventListener('pointerover', (event) => {
+      const row = rowAt(event);
+      if (row !== -1 && row !== active) activate(row);
+    });
+    menu.addEventListener('mousedown', (event) => { if (rowAt(event) !== -1) event.preventDefault(); });
+    menu.addEventListener('click', (event) => {
+      const row = rowAt(event);
+      if (row === -1) return;
+      const item = items[row];
+      close();
+      item?.run();
+    });
+    menu.append(...actions);
+    owner.body.append(menu);
+    activate(0);
+    const outside = (event: PointerEvent) => { if (!menu.contains(event.target as Node)) close(); };
+    owner.addEventListener('pointerdown', outside, true);
+    stopOutside = () => owner.removeEventListener('pointerdown', outside, true);
+  }
+
+  return {
+    show,
+    close,
+    keyDown(event) {
+      if (!popup) return false;
+      if (event.key === 'Escape') close();
+      else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') activate((active + 1) % actions.length);
+      else if (event.key === 'Enter') actions[active]?.click();
+      else return false;
+      return true;
+    },
+  };
+}
+
 export const PasteMenu = Extension.create({
   name: 'pasteMenu',
   addProseMirrorPlugins() {
-    let popup: HTMLElement | null = null;
-    let stopOutside: (() => void) | null = null;
-    let actions: HTMLButtonElement[] = [];
-    let active = 0;
-
-    function close() {
-      stopOutside?.();
-      stopOutside = null;
-      popup?.remove();
-      popup = null;
-      actions = [];
-    }
-
-    function activate(index: number) {
-      active = index;
-      actions.forEach((button, row) => button.classList.toggle('is-active', row === active));
-    }
+    const menu = createPastePopup();
 
     function show(view: EditorView, kind: keyof typeof choice) {
-      close();
-      const owner = view.dom.ownerDocument;
-      const menu = owner.createElement('div');
-      menu.className = 'menu popover floating-layer paste-menu';
-      menu.setAttribute('role', 'menu');
-      menu.style.position = 'fixed';
-      const anchor = view.coordsAtPos(view.state.selection.head);
-      menu.style.left = `${anchor.left}px`;
-      menu.style.top = `${anchor.bottom + 4}px`;
-      popup = menu;
-      actions = [t(choice[kind]), t('editor.pasteKeepLink')].map((label) => {
-        const button = owner.createElement('button');
-        button.type = 'button';
-        // Keys stay with the editor instead of tabbing into the transient popup.
-        button.tabIndex = -1;
-        button.className = 'menu-item';
-        button.setAttribute('role', 'menuitem');
-        const text = owner.createElement('span');
-        text.className = 'menu-label';
-        text.textContent = label;
-        button.append(text);
-        return button;
-      });
-      function rowAt(event: Event): number {
-        const button = (event.target as Element | null)?.closest?.<HTMLButtonElement>('button.menu-item');
-        return button ? actions.indexOf(button) : -1;
-      }
-      menu.addEventListener('pointerover', (event) => {
-        const row = rowAt(event);
-        if (row !== -1 && row !== active) activate(row);
-      });
-      menu.addEventListener('mousedown', (event) => { if (rowAt(event) !== -1) event.preventDefault(); });
-      menu.addEventListener('click', (event) => {
-        const row = rowAt(event);
-        if (row === -1) return;
-        const span = rangeKey.getState(view.state);
-        close();
-        if (row !== 0 || !span) return;
-        const { tr, schema } = view.state;
-        const image = schema.nodes.image!.create({ src: span.text, alt: '' });
-        view.dispatch(tr.replaceRangeWith(span.from, span.to, image).setMeta(rangeKey, null).scrollIntoView());
-      });
-      menu.append(...actions);
-      owner.body.append(menu);
-      activate(0);
-      const outside = (event: PointerEvent) => { if (!menu.contains(event.target as Node)) close(); };
-      owner.addEventListener('pointerdown', outside, true);
-      stopOutside = () => owner.removeEventListener('pointerdown', outside, true);
+      menu.show(view, [
+        {
+          label: t(choice[kind]),
+          run() {
+            const span = rangeKey.getState(view.state);
+            if (!span) return;
+            const { tr, schema } = view.state;
+            const image = schema.nodes.image!.create({ src: span.text, alt: '' });
+            view.dispatch(tr.replaceRangeWith(span.from, span.to, image).setMeta(rangeKey, null).scrollIntoView());
+          },
+        },
+        { label: t('editor.pasteKeepLink'), run() {} },
+      ]);
     }
 
     return [new Plugin<PastedRange | null>({
@@ -108,13 +153,13 @@ export const PasteMenu = Extension.create({
       },
       view: () => ({
         update(view, previous: EditorState) {
-          if ((previous.selection !== view.state.selection || !rangeKey.getState(view.state)) && popup) close();
+          if (previous.selection !== view.state.selection || !rangeKey.getState(view.state)) menu.close();
         },
-        destroy: close,
+        destroy: menu.close,
       }),
       props: {
         handlePaste(view, event) {
-          close();
+          menu.close();
           const text = event.clipboardData?.getData('text/plain') ?? '';
           const { selection, schema, tr } = view.state;
           if (!selection.empty || !selection.$from.parent.isTextblock || selection.$from.parent.type.spec.code || !schema.nodes.image) return false;
@@ -128,12 +173,7 @@ export const PasteMenu = Extension.create({
           return true;
         },
         handleKeyDown(_view, event) {
-          if (!popup) return false;
-          if (event.key === 'Escape') close();
-          else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') activate((active + 1) % actions.length);
-          else if (event.key === 'Enter') actions[active]?.click();
-          else return false;
-          return true;
+          return menu.keyDown(event);
         },
       },
     })];
