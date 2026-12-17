@@ -19,6 +19,7 @@ pub const TABLE: &[(&str, Func)] = &[
     ("isBlockAnchor", is_block_anchor),
     ("splitDue", split_due_of),
     ("quickDue", quick_due_of),
+    ("whenSuggestions", when_suggestions),
     ("parseRich", parse_rich),
     ("dateKey", date_key_of),
     ("parseDateKey", parse_date_key_of),
@@ -113,6 +114,13 @@ fn quick_due_of(args: &Args) -> Res<Value> {
         Some((text, due, time)) => json!({"text": text, "due": due, "remindAt": time}),
         None => Value::Null,
     })
+}
+
+/// The date keys that words like `next fri` or `다음 주 금요일` can mean on the day `today`, best reading first.
+fn when_suggestions(args: &Args) -> Res<Value> {
+    let today = parse_date_key(args.str(1)?).ok_or("argument 1 must be a date key")?;
+    let dates = basa_core::when::parse_when(args.str(0)?, today);
+    Ok(json!(dates.into_iter().map(date_key).collect::<Vec<_>>()))
 }
 
 /// `[year, month (1 to 12), day]` of a local calendar date, as the loader reads it from `Date`.

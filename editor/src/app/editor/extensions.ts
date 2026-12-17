@@ -30,8 +30,10 @@ import { PasteMenu } from './PasteMenu';
 import { SlashCommand } from './SlashCommand';
 import { Column, Columns, DateMention, TableOfContents } from './Structure';
 import { TableControls, type TableMenuRequest } from './TableControls';
+import { TablePaste } from './TablePaste';
 import { tableLayout } from './TableLayout';
 import { IndentTaskItem, IndentedLines, KeepTab, lineContent } from './turnInto';
+import { Typography } from './Typography';
 
 interface ExtensionOptions extends PageLinkOptions {
   onBlockMenu(request: BlockMenuRequest): void;
@@ -39,6 +41,7 @@ interface ExtensionOptions extends PageLinkOptions {
   resolvePage(title: string): PageId | null;
   openTag(tag: string): void;
   createChild(kind: 'database'): { id: string; done: Promise<boolean> } | null;
+  currentPage?(): { id: PageId; title: string } | null;
   openDate(date: Date): void;
   dateMenu?(date: Date, anchor: HTMLElement): void;
   dueChip?(request: DueChipRequest): void;
@@ -124,12 +127,12 @@ const placeholder = Placeholder.configure({
 const toggle = Details.configure({ persist: true, HTMLAttributes: { class: 'toggle' } });
 
 export function createExtensions(options: ExtensionOptions): AnyExtension[] {
-  const { onBlockMenu, onTableMenu, resolvePage, openTag, createChild, openDate, dateMenu, dueChip, ...pageLink } = options;
+  const { onBlockMenu, onTableMenu, resolvePage, openTag, createChild, currentPage, openDate, dateMenu, dueChip, ...pageLink } = options;
   const { resolveTarget, findPages } = pageLink;
   return [
     BlockIds, ...blockSchema, ...inlineSchema, ...tableLayout, ...htmlEmbed,
     Button.configure({ findPages, resolveTarget }), ...pasteLimit,
-    starter, quote, toggleShortcut, Code.extend({ excludes: '' }), CodeBlock,
+    starter, quote, toggleShortcut, Typography, Code.extend({ excludes: '' }), CodeBlock,
     Highlight, TextColor, RawBlock, ...mathExtensions(), MathViewTracker, Tags(openTag),
     TaskList, TaskItem.configure({ nested: true }), IndentedLines, IndentTaskItem, KeepTab,
     Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
@@ -139,6 +142,6 @@ export function createExtensions(options: ExtensionOptions): AnyExtension[] {
     toggle, toggleTitle, DetailsContent, FindReplace, PasteMenu, ClickBelow, OwnCaret, LongUrl,
     BlockHandle.configure({ onMenu: onBlockMenu }),
     TableControls.configure(onTableMenu ? { onMenu: onTableMenu } : {}),
-    BlockSelect, MarkdownPaste.configure({ resolvePage }),
+    BlockSelect, MarkdownPaste.configure({ resolvePage }), TablePaste.configure(currentPage ? { currentPage } : {}),
   ];
 }

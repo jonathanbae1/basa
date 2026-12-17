@@ -4,6 +4,7 @@ import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { EditorView } from '@tiptap/pm/view';
 import Suggestion from '@tiptap/suggestion';
+import { whenSuggestions } from '../../core/daily';
 import { dateLocale, t } from '../i18n';
 import { renderSuggestion } from './SuggestionMenu';
 import type { MenuItem } from './SuggestionMenu';
@@ -273,7 +274,6 @@ export const TableOfContents = Node.create<object, { prefix: string }>({
 });
 
 const isoPattern = /^(\d{4})-(\d{2})-(\d{2})$/;
-const shortDatePattern = /^(\d{1,2})[/-](\d{1,2})$/;
 
 function isoDate(date: Date): string {
   const pad = (n: number, size: number) => String(n).padStart(size, '0');
@@ -297,22 +297,8 @@ function dayOffset(date: Date, days: number): Date {
 }
 
 export function dateSuggestions(query: string, today = new Date()): Date[] {
-  const term = query.trim().toLocaleLowerCase(dateLocale());
-  const exact = dateFromISO(term);
-  if (exact) return [exact];
-  const short = shortDatePattern.exec(term);
-  if (short) return [new Date(today.getFullYear(), Number(short[1]) - 1, Number(short[2]))];
-  const relative = [dayOffset(today, 0), dayOffset(today, 1), dayOffset(today, -1), dayOffset(today, 7)];
-  if (!term) return relative;
-  const labels = [t('daily.today'), t('daily.tomorrow'), t('daily.yesterday'), t('due.nextWeek')];
-  const dates = relative.filter((_, i) => labels[i]!.toLocaleLowerCase(dateLocale()).startsWith(term)
-    || (i === 3 && 'week'.startsWith(term)));
-  for (let i = 1; i <= 7; i++) {
-    const day = dayOffset(today, i);
-    const weekday = day.toLocaleDateString(dateLocale(), { weekday: 'long' }).toLocaleLowerCase(dateLocale());
-    if (weekday.startsWith(term) && !dates.some((candidate) => candidate.getTime() === day.getTime())) dates.push(day);
-  }
-  return dates;
+  if (!query.trim()) return [0, 1, -1, 7].map((days) => dayOffset(today, days));
+  return whenSuggestions(query, isoDate(today)).flatMap((key) => dateFromISO(key) ?? []);
 }
 
 function dateLabel(date: Date, now: Date): string {

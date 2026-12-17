@@ -1,1 +1,1 @@
-export { dateKey, parseDateKey } from './loader';
+export { dateKey, parseDateKey, whenSuggestions } from './loader';
