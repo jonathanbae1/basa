@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ChartPoint, ChartSeries } from '../../core/model';
 import type { ChartBlock } from '../../core/richBlocks';
-import { durationOf, fromFence, fromSeries, type BoundData } from './spec';
+import {
+  CALENDAR_CELL_SIZE, CALENDAR_LEFT, CALENDAR_RIGHT, calendarRanges, durationOf, fromFence, fromSeries, plotWidth,
+  type BoundData, type ChartSpecPoint,
+} from './spec';
 
 const point = (label: string, value: number | null, extra: Partial<ChartPoint> = {}): ChartPoint =>
   ({ key: label, label, color: 'gray', value, text: String(value), count: 1, rows: [`row-${label}`], ...extra });
@@ -124,6 +127,44 @@ describe('fromSeries', () => {
     const spec = fromSeries(series('calendar', [point('No date', 1, { key: null }), point('2026-03-04', 2, { key: '2026-03-04' })]));
     expect(spec.series[0]!.points).toHaveLength(1);
     expect(spec.series[0]!.points[0]).toMatchObject({ date: '2026-03-04', value: 2 });
+  });
+});
+
+describe('calendarRanges', () => {
+  const day = (date: string): ChartSpecPoint => ({ key: date, label: date, value: 1, date });
+
+  it('draws October through December for five days in December', () => {
+    const days = ['2026-12-01', '2026-12-05', '2026-12-10', '2026-12-17', '2026-12-24'].map(day);
+    expect(calendarRanges(days)).toEqual([{ year: '2026', from: '2026-10-01', to: '2026-12-31', weeks: 14 }]);
+  });
+
+  it('gives one range per year, limited to that year’s months', () => {
+    const days = [day('2025-12-31'), day('2026-01-02'), day('2026-03-04')];
+    expect(calendarRanges(days).map(({ year, from, to }) => ({ year, from, to }))).toEqual([
+      { year: '2025', from: '2025-12-01', to: '2025-12-31' },
+      { year: '2026', from: '2026-01-01', to: '2026-03-31' },
+    ]);
+  });
+
+  it('extends back across a year boundary to show three months', () => {
+    expect(calendarRanges([day('2026-01-15')]).map(({ year, from, to }) => ({ year, from, to }))).toEqual([
+      { year: '2025', from: '2025-11-01', to: '2025-12-31' },
+      { year: '2026', from: '2026-01-01', to: '2026-01-31' },
+    ]);
+  });
+});
+
+describe('plotWidth', () => {
+  const day = (date: string): ChartSpecPoint => ({ key: date, label: date, value: 1, date });
+  const labelMargin = CALENDAR_LEFT + CALENDAR_RIGHT;
+
+  it('sizes a calendar for its square cells and leaves the other kinds to their block', () => {
+    const days = ['2026-12-01', '2026-12-05', '2026-12-10'].map(day);
+    const threeMonths = plotWidth({ kind: 'calendar', series: [{ name: '', points: days }] });
+    expect(threeMonths).toBe(14 * CALENDAR_CELL_SIZE + labelMargin);
+    const fullYear = plotWidth({ kind: 'calendar', series: [{ name: '', points: [day('2026-01-01'), day('2026-12-31')] }] });
+    expect(fullYear).toBeGreaterThan(threeMonths!);
+    expect(plotWidth({ kind: 'column', series: [{ name: '', points: [] }] })).toBeUndefined();
   });
 });
 

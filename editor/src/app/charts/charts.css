@@ -1,5 +1,6 @@
 /* The parts every chart has, whichever surface draws it. */
 
+.chart-scroll { overflow-x: auto; }
 .chart-plot { width: 100%; }
 /* the buttons of a chart's points, for a keyboard and a screen reader; the focused one shows its tooltip */
 .chart-points { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); list-style: none; white-space: nowrap; }

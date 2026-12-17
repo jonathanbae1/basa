@@ -33,6 +33,16 @@ interface TestTip {
   data?: { p?: { label: string; value: number | null; text?: string } };
 }
 
+interface TestCalendar {
+  range: string | [string, string];
+  cellSize: [number, number];
+  yearLabel: { show: boolean };
+  monthLabel: {
+    nameMap: Record<number, string>;
+    formatter?: (params: { yyyy: string; M: number; nameMap: string }) => string;
+  };
+}
+
 interface TestOption {
   xAxis: { type: string; data: string[] };
   yAxis: { type: string; data?: string[]; axisLabel: { formatter: string } };
@@ -41,7 +51,7 @@ interface TestOption {
   angleAxis: { type: string; data: string[] };
   radar: { indicator: Array<{ name: string; max?: number }> };
   visualMap: { min: number; max: number; inRange: { color: string[] } };
-  calendar: Array<{ range: string; monthLabel: { nameMap: Record<number, string> } }>;
+  calendar: TestCalendar[];
   color: string[];
   aria: { label: { description: string } };
   tooltip: { formatter: (params: TestTip | TestTip[]) => string };
@@ -160,13 +170,35 @@ describe('heatmap and calendar', () => {
     expect(built.targets).toHaveLength(3);
   });
 
-  it('draws a calendar of each year the days fall in, one heatmap series for each', () => {
+  it('draws the three months back from a month of data, with square cells', () => {
+    const days = spec('calendar', [{ name: '', points: [
+      pt('2026-12-01', 1, { date: '2026-12-01' }), pt('2026-12-05', 2, { date: '2026-12-05' }),
+      pt('2026-12-10', 3, { date: '2026-12-10' }), pt('2026-12-17', 4, { date: '2026-12-17' }),
+      pt('2026-12-24', 5, { date: '2026-12-24' }),
+    ] }]);
+    const built = build(days);
+    const { calendar } = built.option as unknown as TestOption;
+    expect(calendar).toHaveLength(1);
+    expect(calendar[0]!.range).toEqual(['2026-10-01', '2026-12-31']);
+    expect(calendar[0]!.cellSize).toEqual([16, 16]);
+    expect(calendar[0]!.cellSize.every(size => size >= 11)).toBe(true);
+    // both left and right make ECharts stretch the cells to the block width
+    expect(calendar[0]).not.toHaveProperty('right');
+    expect(calendar[0]!.yearLabel.show).toBe(false);
+    expect(plotHeight(days)).toBe(150 + 40);
+  });
+
+  it('draws one calendar per year, limited to its months, with the year in January and no year label', () => {
     const days = spec('calendar', [{ name: '', points: [
       pt('2025-12-31', 2, { date: '2025-12-31' }), pt('2026-01-02', 1, { date: '2026-01-02' }), pt('2026-03-04', 5, { date: '2026-03-04' }),
     ] }]);
     const built = build(days);
     const { calendar, series } = built.option as unknown as TestOption;
-    expect(calendar.map(item => item.range)).toEqual(['2025', '2026']);
+    expect(calendar.map(item => item.range)).toEqual([['2025-12-01', '2025-12-31'], ['2026-01-01', '2026-03-31']]);
+    expect(calendar.every(item => !item.yearLabel.show)).toBe(true);
+    expect(calendar[0]!.monthLabel.formatter?.({ yyyy: '2025', M: 12, nameMap: 'Dec' })).toBe('Dec');
+    expect(calendar[1]!.monthLabel.formatter?.({ yyyy: '2026', M: 1, nameMap: 'Jan' })).toBe('Jan 2026');
+    expect(calendar[1]!.monthLabel.formatter?.({ yyyy: '2026', M: 2, nameMap: 'Feb' })).toBe('Feb');
     expect(series.map(item => item.calendarIndex)).toEqual([0, 1]);
     expect(series[1]!.data.map(item => item.value)).toEqual([['2026-01-02', 1], ['2026-03-04', 5]]);
     expect(plotHeight(days)).toBe(2 * 150 + 40);
