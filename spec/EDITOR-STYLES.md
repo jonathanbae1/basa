@@ -1067,7 +1067,7 @@ section.database
 
 ### 3.19 Chart and timeline
 
-**Chart**: `div.db-chart` with an svg (`db-chart-svg`, axes, `db-chart-bar|line|dot|slice`, labels, values), donut legend `ul.db-chart-legend > li.color-<c>` with `db-chart-swatch`; messages `db-chart-error`, `db-chart-empty`, `db-hint`; clicking a point opens `db-chart-rows`. **Timeline**: `div.db-timeline[data-zoom]` > `div.db-tl-scroll > div.db-tl-canvas` (`db-tl-titles` sticky left, `db-tl-plane` with axis groups/ticks, `db-tl-rows`, `db-tl-line`, `db-tl-today` 2 px danger line, `db-tl-bar[.is-movable|.is-dragging]` with `db-tl-handle.is-start|is-end`, dependency arrows `db-tl-arrow(s)`, `db-tl-nodate`, `db-tl-wide`).
+**Chart**: `div.db-chart > div.db-chart-graphic[role=group] > div.chart-plot[role=img]` (the SVG chart of the shared renderer, drawn by ECharts; its legend, axes and tooltip are drawn inside it), `ul.chart-points` (a button for each point, for a keyboard and a screen reader, visually hidden), `button.chart-play`, or for a cloud `ul.chart-cloud > li > .chart-word`; messages `db-chart-error`, `db-chart-empty`, `db-hint`; clicking a point opens `db-chart-rows` (a point of one row opens that row). **Timeline**: `div.db-timeline[data-zoom]` > `div.db-tl-scroll > div.db-tl-canvas` (`db-tl-titles` sticky left, `db-tl-plane` with axis groups/ticks, `db-tl-rows`, `db-tl-line`, `db-tl-today` 2 px danger line, `db-tl-bar[.is-movable|.is-dragging]` with `db-tl-handle.is-start|is-end`, dependency arrows `db-tl-arrow(s)`, `db-tl-nodate`, `db-tl-wide`).
 
 <!-- generated:begin 3.19 -->
 ```

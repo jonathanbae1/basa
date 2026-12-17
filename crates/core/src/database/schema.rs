@@ -64,7 +64,7 @@ pub fn new_view(kind: &str, database: &DatabaseDef, new_id: &mut dyn FnMut() -> 
                     function: "countAll".into(),
                     property: None,
                 },
-                hide_empty: false,
+                ..ChartDef::default()
             });
         }
         _ => {}

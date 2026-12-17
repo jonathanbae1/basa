@@ -160,6 +160,17 @@ pub struct ChartY {
     pub property: Option<String>,
 }
 
+/// How a chart plays when it is drawn: the length of the build in milliseconds (0 to 5000, 600 when
+/// absent, 0 turns it off) and whether it has a button that builds the chart point by point.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChartAnimate {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<u32>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub play: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChartDef {
@@ -170,6 +181,22 @@ pub struct ChartDef {
     pub sort: String,
     #[serde(default, skip_serializing_if = "is_false")]
     pub hide_empty: bool,
+    /// A second property to group by: one series per group, the rows of a heatmap.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+    /// How the days of a date `x` are grouped: `day`, `week`, `month` (when absent) or `year`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x_group: Option<String>,
+    /// The number property that sizes the points of a bubble chart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub stacked: bool,
+    /// The colour ramp: `green`, `blue`, `purple`, `orange` or `red`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scheme: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animate: Option<ChartAnimate>,
 }
 
 /// A named choice stored in a select or multi-select property definition.

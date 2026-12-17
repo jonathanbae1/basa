@@ -700,6 +700,31 @@ fn view_to_yaml(view: &ViewDef) -> Value {
         if chart.hide_empty {
             entry.insert("hideEmpty".into(), Value::Bool(true));
         }
+        for (key, value) in [
+            ("by", &chart.by),
+            ("xGroup", &chart.x_group),
+            ("size", &chart.size),
+        ] {
+            if let Some(text) = non_empty(value.as_deref()) {
+                entry.insert(key.into(), Value::String(text.to_string()));
+            }
+        }
+        if chart.stacked {
+            entry.insert("stacked".into(), Value::Bool(true));
+        }
+        if let Some(scheme) = &chart.scheme {
+            entry.insert("scheme".into(), Value::String(scheme.clone()));
+        }
+        if let Some(animate) = &chart.animate {
+            let mut play = Map::new();
+            if let Some(duration) = animate.duration {
+                play.insert("duration".into(), Value::Number(Number::from(duration)));
+            }
+            if animate.play {
+                play.insert("play".into(), Value::Bool(true));
+            }
+            entry.insert("animate".into(), Value::Object(play));
+        }
         out.insert("chart".into(), Value::Object(entry));
     }
     let mut named = |key: &str, value: &Option<String>| {

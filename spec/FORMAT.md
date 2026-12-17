@@ -1051,7 +1051,8 @@ keys: an unknown function, a number format that is not listed, `decimals` over 6
 | property (relation) | `relation: {database, reverseOf, limit}` | `database` is the id of the database page the links point to. With `reverseOf` (the id of a relation property of that database) the property is the other side of that relation: computed, never stored in a row. `limit` is the most links a row may hold (1 for the sub-items parent). |
 | property (number, formula, rollup) | `numberFormat`, `currency`, `decimals` | How a number shows (DB-11). The stored number never changes. |
 | view | `calcs` | A mapping of property id (or `title`) to a function of DB-10: the footer under a table (DB-12). |
-| view (`type: chart`) | `chart: {kind, x, y: {function, property}, sort, hideEmpty}` | `kind` is `bar`, `column`, `line` or `donut`; `x` a property id or `title`; `sort` is `x` or `value` (DB-13). |
+| view (`type: chart`) | `chart: {kind, x, y: {function, property}, sort, hideEmpty}` | `kind` is `bar`, `column`, `line`, `donut`, `area`, `pie`, `radar`, `polar`, `scatter`, `bubble`, `heatmap`, `calendar` or `cloud`; `x` a property id or `title`; `sort` is `x` or `value` (DB-13). |
+| view (`type: chart`) | `chart.by`, `chart.xGroup`, `chart.size`, `chart.stacked`, `chart.scheme`, `chart.animate` | `by` a property id: a second grouping, one series per group (`bar`, `column`, `line`, `area`, `radar`, `polar`) or the rows of a `heatmap`. `xGroup` is `day`, `week`, `month` or `year`: how the days of a date `x` are grouped (`month` when absent; a `calendar` groups by day). `size` a number property id: the size of a `bubble` point. `stacked: true` stacks the series. `scheme` is `green`, `blue`, `purple`, `orange` or `red`: the colour ramp the chart uses instead of its own colours. `animate` is `{duration, play}`: `duration` is 0 to 5000 milliseconds (600 when absent, 0 turns it off), `play: true` adds a button that builds the chart point by point (DB-13). |
 | view (`type: timeline`) | `dateProp`, `endProp`, `zoom` | `dateProp` is a date property (a day or a range, DB-1); with `endProp` the bar runs from the day of `dateProp` to the day of `endProp`; `zoom` is `day`, `week`, `month`, `quarter` or `year` (DB-14). |
 | view | `subItems` | `nested` or `flat`: whether sub-items show under their parent (DB-15). |
 | view (board) | `subGroupBy` | A property id: the lanes inside each column, in the group order of DB-4. |
@@ -1129,6 +1130,21 @@ keys: an unknown function, a number format that is not listed, `decimals` over 6
   row stay with a value of 0 for a count. `sort: value` orders the largest value first, empty values last, ties in
   group order; `sort: x` (also when absent) keeps the group order. Each point carries its key, label, colour, value, the
   text of the value, the number of rows and their ids. The editor draws.
+
+  The other keys of the chart change that computation only as follows. A date `x` is grouped by `xGroup`: a day
+  (`YYYY-MM-DD`), a week (named by its Monday, `YYYY-MM-DD`, weeks starting on Monday), a month (`YYYY-MM`, as above) or
+  a year (`YYYY`); any other `x` ignores it. `calendar` needs a date, created or edited property for `x` and groups by
+  day: its points are the days that have rows, keyed by the day, and an `xGroup` other than `day` is an error. With `by`
+  (the kinds `bar`, `column`, `line`, `area`, `radar`, `polar`; any other kind ignores it) the result keeps `points` (all
+  the rows) and adds `series`: one entry per group of `by` (the order of DB-4, a date grouped by month, the group with no
+  value first and left out when it has no rows, empty groups left out with `hideEmpty`), each holding a value for every
+  group of `x`, in the order of `points`, computed over the rows that are in both groups. `heatmap` is that result and
+  requires `by` (its columns are the groups of `x`, its rows the groups of `by`; a cell whose count is 0 is empty).
+  `scatter` and `bubble` do not group: `x` and `y.property` must be number properties (`size` too for a bubble), each row
+  that has a number in all of them is one point with `x`, `y` and, for a bubble, `size`, its key the row id and its
+  label the row title, in the view's order (`sort` and `hideEmpty` do not apply, and a property that is missing or is not
+  a number is an error that names it). `stacked`, `scheme` and `animate` are returned as written. `pie`, `donut` and
+  `cloud` draw the points of `x` alone.
 - DB-14 **Timeline dates.** The bar of a row runs from the day of `dateProp` (its start, when it holds a range) to the day
   of `endProp` when the view has one, otherwise to the end of the range of `dateProp`, otherwise it is one day. Both days
   are included (DB-1). A row with no date is not on the timeline. An end before the start is read as a one-day bar at
