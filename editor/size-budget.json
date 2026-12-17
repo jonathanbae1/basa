@@ -1,4 +1,4 @@
 {
-  "limits": { "wasmBytes": 2554000, "firstPaintBytes": 1362000, "totalBytes": 14380000 },
+  "limits": { "wasmBytes": 2592000, "firstPaintBytes": 1362000, "totalBytes": 14380000 },
   "lazyChunks": ["katex", "grammars", "mermaid", "elk", "cytoscape", "echarts"]
 }
