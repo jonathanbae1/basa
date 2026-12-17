@@ -2,9 +2,23 @@
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
-import { expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { charts } from '../../charts/testkit';
+import { BlockIds } from '../BlockSchema';
 import { Callout } from '../Blocks';
 import { CodeBlock } from '../Extras';
+
+vi.mock('../../charts/echarts', async () => {
+  const { fakeEcharts } = await import('../../charts/testkit');
+  return fakeEcharts();
+});
+
+beforeEach(() => { charts.length = 0; });
+
+const spec = (path: string) => readFileSync(resolve(process.cwd(), '../spec', path), 'utf8');
 
 it('projects rich blocks without rewriting their source or treating invalid content as HTML', async () => {
   const code = 'items: [{label: Samples, value: 12}, {label: Bays, value: 3}]';
@@ -34,7 +48,7 @@ it('projects rich blocks without rewriting their source or treating invalid cont
   } finally { editor.destroy(); }
 });
 
-it('draws basa- names as the same blocks and keeps the source of a chart the renderer cannot draw', async () => {
+it('draws basa- names as the same blocks, and a chart of any type as a chart', async () => {
   const compare = 'pick: A\noptions: [{name: A}, {name: B}]';
   const editor = new Editor({
     extensions: [StarterKit.configure({ codeBlock: false, trailingNode: false }), CodeBlock, Callout],
@@ -47,11 +61,37 @@ it('draws basa- names as the same blocks and keeps the source of a chart the ren
   try {
     const root = editor.view.dom;
     await vi.waitFor(() => expect(root.querySelectorAll('.rich-card')).toHaveLength(2));
-    await vi.waitFor(() => expect(root.querySelectorAll('.rich-source')).toHaveLength(3));
+    await vi.waitFor(() => expect(root.querySelectorAll('.rich-chart')).toHaveLength(1));
     const sources = [...root.querySelectorAll<HTMLElement>('.rich-source')];
-    expect(sources.map(source => source.hidden)).toEqual([true, true, false]);
+    expect(sources.map(source => source.hidden)).toEqual([true, true, true]);
     expect(root.querySelector('.rich-option[data-pick="true"]')?.textContent).toContain('A');
     expect(root.querySelector('.rich-warning')).toBeNull();
+  } finally { editor.destroy(); }
+});
+
+// the chart fences of the format document and of the fixture vault, each with the table the fixture's `from` names
+it('previews every chart example of the format and of the fixture as a chart, never as source', async () => {
+  const fences = [...(spec('FORMAT.md') + spec('fixtures/vaults/display-blocks/input/Blocks.md')).matchAll(/^(`{3,}|~{3,})(?:basa-)?chart\n([\s\S]*?)\n\1$/gm)].map(match => match[2]!);
+  expect(fences.length).toBeGreaterThanOrEqual(4);
+  const row = (cells: string[], header = false) => ({
+    type: 'tableRow', content: cells.map(text => ({ type: header ? 'tableHeader' : 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })),
+  });
+  const editor = new Editor({
+    extensions: [StarterKit.configure({ codeBlock: false, trailingNode: false }), CodeBlock, Callout, Table, TableRow, TableHeader, TableCell, BlockIds],
+    content: { type: 'doc', content: [
+      { type: 'table', attrs: { blockId: 't1' }, content: [row(['Name', 'A', 'B'], true), row(['x', '1', '2']), row(['y', '3', '4'])] },
+      ...fences.map(text => ({ type: 'codeBlock', attrs: { language: 'chart' }, content: [{ type: 'text', text }] })),
+    ] },
+  });
+  try {
+    const root = editor.view.dom;
+    await vi.waitFor(() => expect(root.querySelectorAll('.rich-chart')).toHaveLength(fences.length));
+    await vi.waitFor(() => expect(charts).toHaveLength(fences.length));
+    expect(root.querySelector('.rich-warning')).toBeNull();
+    expect(root.querySelector('[data-warning]')).toBeNull();
+    expect([...root.querySelectorAll<HTMLElement>('.rich-source')].map(source => source.hidden)).toEqual(fences.map(() => true));
+    // the fixture's two series from the table
+    expect(charts.some(chart => chart.last().series?.length === 2)).toBe(true);
   } finally { editor.destroy(); }
 });
 

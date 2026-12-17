@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/core';
 import { DOMSerializer, Fragment, type Node as PmNode } from '@tiptap/pm/model';
 import { canonicalRich, parseRich, type RichBlock } from '../../../core/richBlocks';
 import { renderCard } from './cards';
-import { isPlainChart, renderChart } from './chart';
+import { renderChart } from './chart';
 import './view.css';
 import type { RichSession } from './view';
 
@@ -91,8 +91,6 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
   }
   if ('warning' in result) { warning(result.warning); return; }
   const { block } = result;
-  // A chart the hand-drawn renderer cannot draw keeps its source on view.
-  if (block.kind === 'chart' && !isPlainChart(block)) return;
   const target = document.createElement('div');
   preview.append(target);
   const stopCard = block.kind === 'chart' ? undefined

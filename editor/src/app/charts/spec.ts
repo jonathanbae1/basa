@@ -1,7 +1,7 @@
 // The one description of a chart that both surfaces build and `drawChart` reads. A fence and a database view differ
 // only in where the points come from: `fromFence` and `fromSeries`.
 import type { ChartKind, ChartScheme, ChartSeries, ColorName, PageId, PropValue } from '../../core/model';
-import type { ChartBlock } from '../../core/richBlocks';
+import type { ChartBlock, ChartRow } from '../../core/richBlocks';
 
 export interface ChartAnimate {
   // milliseconds, 0 to 5000; 600 when absent, 0 turns the animation off
@@ -102,14 +102,84 @@ export function durationOf(animate: ChartAnimate | undefined, reducedMotion: boo
 
 const numberOf = (value: PropValue): number => (typeof value === 'number' ? value : 0);
 
-// A fence draws the points its binder read from the page's data, a table or a database. The fence's `bar` has always been
-// vertical bars, which a database view calls a column.
-export function fromFence(block: ChartBlock, points: readonly { label: string; value: number }[]): ChartSpec {
-  return {
+// What a binder read from the page's data: the label of every row, and one column of numbers for each value name. The
+// rows are the database rows the points stand for, when the source is a database.
+export interface BoundData {
+  labels: string[];
+  columns: { name: string; values: number[] }[];
+  rows?: PageId[];
+}
+
+type Row<T> = Extract<ChartRow, T>;
+
+const pointOf = (label: string, value: number, link?: string): ChartSpecPoint => (link ? { key: label, label, value, link } : { key: label, label, value });
+
+// the series of the inline `data` rows; the core has checked the rows against the type
+function dataSeries(block: ChartBlock): ChartSpecSeries[] {
+  const rows = block.data ?? [];
+  const title = block.title ?? '';
+  switch (block.type) {
+    case 'scatter': case 'bubble': {
+      const items = rows.filter((row): row is Row<{ x: number }> => 'x' in row && typeof row.x === 'number');
+      return [{ name: title, points: items.map(({ x, y, size, label, link }) => {
+        const point: ChartSpecPoint = { key: label ?? null, label: label ?? `${x}, ${y}`, value: y, x, y };
+        if (size !== undefined) point.size = size;
+        if (link) point.link = link;
+        return point;
+      }) }];
+    }
+    case 'heatmap': {
+      const cells = rows.filter((row): row is Row<{ x: string }> => 'x' in row && typeof row.x === 'string');
+      const columns = [...new Set(cells.map(cell => cell.x))];
+      return [...new Set(cells.map(cell => cell.y))].map(y => ({
+        name: y,
+        points: columns.map(x => {
+          const cell = cells.findLast(item => item.x === x && item.y === y);
+          return { key: x, label: x, value: cell?.value ?? null };
+        }),
+      }));
+    }
+    case 'calendar': {
+      const days = rows.filter((row): row is Row<{ date: string }> => 'date' in row);
+      return [{ name: title, points: days.map(({ date, value }) => ({ key: date, label: date, value, date })) }];
+    }
+    default: {
+      if (!block.series) {
+        return [{ name: title, points: rows.filter((row): row is Row<{ label: string; value: number }> => 'label' in row && 'value' in row).map(row => pointOf(row.label, row.value, row.link)) }];
+      }
+      const items = rows.filter((row): row is Row<{ values: number[] }> => 'values' in row);
+      return block.series.map((name, index) => ({ name, points: items.map(row => pointOf(row.label, row.values[index] ?? 0, row.link)) }));
+    }
+  }
+}
+
+// the series of a table or a database: one for each value column, named by the block's `series` or else the column
+function boundSeries(block: ChartBlock, bound: BoundData): ChartSpecSeries[] {
+  const single = bound.columns.length === 1;
+  return bound.columns.map((column, index) => ({
+    name: block.series?.[index] ?? (single ? block.title ?? '' : column.name),
+    points: bound.labels.map((label, at) => {
+      const point: ChartSpecPoint = pointOf(label, column.values[at]!);
+      if (block.type === 'calendar') point.date = label;
+      if (bound.rows) point.rows = [bound.rows[at]!];
+      return point;
+    }),
+  }));
+}
+
+// A fence draws the points of its inline `data`, or what its binder read from a table or a database. The fence's `bar`
+// has always been vertical bars, which a database view calls a column.
+export function fromFence(block: ChartBlock, bound?: BoundData): ChartSpec {
+  const spec: ChartSpec = {
     kind: block.type === 'bar' ? 'column' : block.type,
     title: block.title,
-    series: [{ name: block.title ?? '', points: points.map(({ label, value }) => ({ key: label, label, value })) }],
+    series: bound ? boundSeries(block, bound) : dataSeries(block),
   };
+  if (block.stacked) spec.stacked = true;
+  if (block.unit) spec.unit = block.unit;
+  if (block.scheme) spec.scheme = block.scheme;
+  if (block.animate) spec.animate = block.animate;
+  return spec;
 }
 
 // a database view's chart: `result` is what `chartSeries` answered, `title` names the single series

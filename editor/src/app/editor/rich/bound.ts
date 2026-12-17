@@ -1,9 +1,25 @@
 import { dateKey } from '../../../core/daily';
+import { parseWikiLink } from '../../../core/markdown/parse';
+import { resolveLinkTarget } from '../../../core/search';
 import { calcValues, cellValues, computedValues, formatValue, hasComputed, rowsOf, TITLE_PROP, visibleRows } from '../../../core/database';
 import type { AggregateFunction, PageId } from '../../../core/model';
 import { getMirror } from '../../../host/mirror';
+import { openPage } from '../../../host/router';
 
 // What the cards read from a saved database view: the mirror gives the view and its rows, the core computes.
+
+// A wiki link (`[[Page|alias]]`, `[[Page#heading]]`) as the parts it was written with, and the page it names (null when
+// no page has that name).
+export function readWikiLink(value: string) {
+  const link = parseWikiLink(value.slice(2, -2), false);
+  return { link, id: resolveLinkTarget(getMirror(), link.target) };
+}
+
+// Opens the page a wiki link names; a name that matches no page opens nothing.
+export function openWikiLink(value: string): void {
+  const { link, id } = readWikiLink(value);
+  if (id) openPage(id, null, link.anchor);
+}
 
 function scopeOf(databaseId: PageId, viewId: string) {
   const state = getMirror();

@@ -2,8 +2,7 @@
 // own that loads when the first chart is drawn, so a page without a chart never fetches it.
 import type { ECharts } from 'echarts/core';
 import { drawCloud } from './cloud';
-import type { ChartBlock } from '../../core/richBlocks';
-import { durationOf, fromFence, isPlot, plotHeight, type ChartSpec, type ChartSpecPoint, type PlotSpec } from './spec';
+import { durationOf, isPlot, plotHeight, type ChartSpec, type ChartSpecPoint, type PlotSpec } from './spec';
 import type { Built, Motion } from './option';
 import type { ChartTheme } from './theme';
 import './charts.css';
@@ -28,10 +27,6 @@ function pointOfClick(spec: PlotSpec, event: { data?: unknown; targetType?: stri
   if (!own && event.targetType === 'axisName') return spec.series[0]?.points.find(point => point.label === event.name);
   return own;
 }
-
-// a fence's chart: its points come from the page's table or database, and a point opens nothing yet
-export const drawFence = (target: HTMLElement, block: ChartBlock, points: readonly { label: string; value: number }[], ko: boolean): (() => void) =>
-  drawChart(target, fromFence(block, points), { ko });
 
 export function drawChart(target: HTMLElement, spec: ChartSpec, { onOpen, ko }: DrawOptions): () => void {
   if (!isPlot(spec)) return drawCloud(target, spec, { onOpen });

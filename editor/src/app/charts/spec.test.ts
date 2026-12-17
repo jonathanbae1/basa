@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChartPoint, ChartSeries } from '../../core/model';
-import { durationOf, fromFence, fromSeries } from './spec';
+import type { ChartBlock } from '../../core/richBlocks';
+import { durationOf, fromFence, fromSeries, type BoundData } from './spec';
 
 const point = (label: string, value: number | null, extra: Partial<ChartPoint> = {}): ChartPoint =>
   ({ key: label, label, color: 'gray', value, text: String(value), count: 1, rows: [`row-${label}`], ...extra });
@@ -8,16 +9,74 @@ const series = (kind: ChartSeries['kind'], points: ChartPoint[], extra: Partial<
   ({ kind, x: 'x', function: 'countAll', points, ...extra });
 
 describe('fromFence', () => {
-  const points = [{ label: 'A', value: 1 }, { label: 'B', value: 2 }];
-  it.each([['bar', 'column'], ['line', 'line'], ['area', 'area'], ['donut', 'donut']] as const)('draws a %s fence as a %s', (type, kind) => {
-    const spec = fromFence({ kind: 'chart', type, title: 'Sales' }, points);
-    expect(spec).toEqual({ kind, title: 'Sales', series: [{ name: 'Sales', points: [{ key: 'A', label: 'A', value: 1 }, { key: 'B', label: 'B', value: 2 }] }] });
+  const block = (extra: Partial<ChartBlock> & Pick<ChartBlock, 'type'>): ChartBlock => ({ kind: 'chart', ...extra });
+  const rows = [{ label: 'A', value: 1, link: '[[Page]]' }, { label: 'B', value: 2 }];
+
+  it.each([
+    ['bar', 'column'], ['column', 'column'], ['line', 'line'], ['area', 'area'], ['pie', 'pie'], ['donut', 'donut'],
+    ['radar', 'radar'], ['polar', 'polar'], ['cloud', 'cloud'],
+  ] as const)('draws the %s fence as a %s with one series of its rows and their links', (type, kind) => {
+    expect(fromFence(block({ type, title: 'Sales', data: rows }))).toEqual({
+      kind, title: 'Sales',
+      series: [{ name: 'Sales', points: [{ key: 'A', label: 'A', value: 1, link: '[[Page]]' }, { key: 'B', label: 'B', value: 2 }] }],
+    });
   });
 
   it('has no title, scheme or animation a fence does not name', () => {
-    const spec = fromFence({ kind: 'chart', type: 'line' }, points);
+    const spec = fromFence(block({ type: 'line', data: rows }));
     expect(Object.keys(spec).sort()).toEqual(['kind', 'series', 'title']);
     expect(spec.title).toBeUndefined();
+  });
+
+  it('carries stacked, unit, scheme and animate', () => {
+    const spec = fromFence(block({ type: 'area', stacked: true, unit: 'h', scheme: 'purple', animate: { duration: 0, play: true }, data: rows }));
+    expect(spec).toMatchObject({ stacked: true, unit: 'h', scheme: 'purple', animate: { duration: 0, play: true } });
+  });
+
+  it('splits rows with values into one series for each name', () => {
+    const spec = fromFence(block({ type: 'column', series: ['2025', '2026'], data: [{ label: 'A', values: [1, 2], link: '[[Page]]' }, { label: 'B', values: [3, 4] }] }));
+    expect(spec.series.map(item => item.name)).toEqual(['2025', '2026']);
+    expect(spec.series[1]!.points).toEqual([{ key: 'A', label: 'A', value: 2, link: '[[Page]]' }, { key: 'B', label: 'B', value: 4 }]);
+  });
+
+  it('gives a scatter point its numbers, its label and its link, and a bubble its size', () => {
+    const scatter = fromFence(block({ type: 'scatter', data: [{ x: 1, y: 2, label: 'One', link: '[[Page]]' }, { x: 3, y: 4 }] }));
+    expect(scatter.series[0]!.points).toEqual([
+      { key: 'One', label: 'One', value: 2, x: 1, y: 2, link: '[[Page]]' }, { key: null, label: '3, 4', value: 4, x: 3, y: 4 },
+    ]);
+    expect(fromFence(block({ type: 'bubble', data: [{ x: 1, y: 2, size: 5 }] })).series[0]!.points[0]).toMatchObject({ x: 1, y: 2, size: 5 });
+  });
+
+  it('makes the rows of a heatmap its series, in the order of their columns, with a hole where a cell is missing', () => {
+    const spec = fromFence(block({ type: 'heatmap', data: [{ x: 'Mon', y: 'AM', value: 1 }, { x: 'Tue', y: 'AM', value: 2 }, { x: 'Tue', y: 'PM', value: 3 }] }));
+    expect(spec.series.map(item => item.name)).toEqual(['AM', 'PM']);
+    expect(spec.series.map(item => item.points.map(point => [point.label, point.value]))).toEqual([
+      [['Mon', 1], ['Tue', 2]], [['Mon', null], ['Tue', 3]],
+    ]);
+  });
+
+  it('dates a calendar point', () => {
+    const spec = fromFence(block({ type: 'calendar', data: [{ date: '2026-12-14', value: 3 }] }));
+    expect(spec.series[0]!.points).toEqual([{ key: '2026-12-14', label: '2026-12-14', value: 3, date: '2026-12-14' }]);
+  });
+
+  describe('from a source', () => {
+    const bound: BoundData = { labels: ['A', 'B'], columns: [{ name: 'X', values: [1, 2] }, { name: 'Y', values: [3, 4] }] };
+
+    it('builds a series for each value column, named by the block or else by the column', () => {
+      expect(fromFence(block({ type: 'bar', title: 'T' }), bound).series.map(item => [item.name, item.points.map(point => point.value)])).toEqual([['X', [1, 2]], ['Y', [3, 4]]]);
+      expect(fromFence(block({ type: 'bar', series: ['2025', '2026'] }), bound).series.map(item => item.name)).toEqual(['2025', '2026']);
+    });
+
+    it('names the one series of a single column after the title, and gives a database point its row', () => {
+      const spec = fromFence(block({ type: 'line', title: 'T' }), { labels: ['A'], columns: [{ name: 'X', values: [1] }], rows: ['row-a'] });
+      expect(spec.series).toEqual([{ name: 'T', points: [{ key: 'A', label: 'A', value: 1, rows: ['row-a'] }] }]);
+    });
+
+    it('dates the points of a calendar', () => {
+      const spec = fromFence(block({ type: 'calendar' }), { labels: ['2026-12-14'], columns: [{ name: 'X', values: [1] }] });
+      expect(spec.series[0]!.points[0]).toMatchObject({ date: '2026-12-14', value: 1 });
+    });
   });
 });
 

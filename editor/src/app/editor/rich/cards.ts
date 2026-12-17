@@ -1,11 +1,9 @@
 import { dateKey } from '../../../core/daily';
-import { parseWikiLink } from '../../../core/markdown/parse';
 import type { ChartBlock, RichBlock } from '../../../core/richBlocks';
-import { resolveLinkTarget } from '../../../core/search';
 import { getHost } from '../../../host/EditorHost';
 import { getMirror, subscribeMirror } from '../../../host/mirror';
 import { openPage } from '../../../host/router';
-import { calcText, timelineEvents } from './bound';
+import { calcText, readWikiLink, timelineEvents } from './bound';
 import './cards.css';
 
 type Card = Exclude<RichBlock, ChartBlock>;
@@ -34,8 +32,7 @@ function action(parent: HTMLElement, label: string, run: () => void) {
 // A wiki link (`[[Page|alias]]`, `[[Page#heading]]`) as a link that opens the page it names; a name that matches no
 // page stays plain text.
 function pageLink(parent: HTMLElement, value: string, ko: boolean) {
-  const link = parseWikiLink(value.slice(2, -2), false);
-  const id = resolveLinkTarget(getMirror(), link.target);
+  const { link, id } = readWikiLink(value);
   const label = link.alias || (id ? getMirror().pages[id]?.title : '') || link.target;
   if (!id) {
     const missing = add(parent, 'span', 'label', label);
