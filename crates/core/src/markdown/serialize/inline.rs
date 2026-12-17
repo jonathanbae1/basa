@@ -408,7 +408,7 @@ fn escape_position(s: &str) -> Option<usize> {
             && (trimmed[hashes..].is_empty() || trimmed[hashes..].starts_with(js_space)))
         || trimmed
             .strip_prefix(['-', '+'])
-            .is_some_and(|rest| rest.starts_with(js_space))
+            .is_some_and(list_marker_end)
         || trimmed
             .strip_prefix('[')
             .and_then(|rest| rest.split_once(']'))
@@ -428,6 +428,12 @@ fn escape_position(s: &str) -> Option<usize> {
     (digits > 0
         && trimmed[digits..]
             .strip_prefix(['.', ')'])
-            .is_some_and(|rest| rest.starts_with(js_space)))
+            .is_some_and(list_marker_end))
     .then_some(offset + digits)
+}
+
+// A marker followed by a space opens a list item, and so does a marker alone on its line: `-` on its own reads back
+// as an empty bullet.
+fn list_marker_end(rest: &str) -> bool {
+    rest.is_empty() || rest.starts_with(js_space)
 }

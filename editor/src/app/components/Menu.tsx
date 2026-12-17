@@ -14,6 +14,7 @@ export interface ActionEntry {
   checked?: boolean;
   disabled?: boolean;
   danger?: boolean;
+  // as formatShortcut takes it, `Mod+D`; the open menu runs the action on it while its search field is empty
   shortcut?: string;
   icon?: LucideIcon;
 }

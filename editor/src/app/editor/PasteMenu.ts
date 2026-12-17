@@ -34,9 +34,15 @@ export interface PastePopup {
   keyDown(event: KeyboardEvent): boolean;
 }
 
+// The views with a paste choice on screen: the link toolbar, which a pasted link would open at the same place, waits.
+const choosing = new WeakSet<EditorView>();
+
+export function pasteChoiceOpen(view: EditorView): boolean { return choosing.has(view); }
+
 /** The floating choice menu shared by paste alternatives (links, pictures, pasted tables). */
 export function createPastePopup(): PastePopup {
   let popup: HTMLElement | null = null;
+  let shownIn: EditorView | null = null;
   let stopOutside: (() => void) | null = null;
   let actions: HTMLButtonElement[] = [];
   let items: PasteMenuItem[] = [];
@@ -47,6 +53,8 @@ export function createPastePopup(): PastePopup {
     stopOutside = null;
     popup?.remove();
     popup = null;
+    if (shownIn) choosing.delete(shownIn);
+    shownIn = null;
     actions = [];
     items = [];
   }
@@ -59,6 +67,8 @@ export function createPastePopup(): PastePopup {
   function show(view: EditorView, choices: PasteMenuItem[]) {
     close();
     items = choices;
+    shownIn = view;
+    choosing.add(view);
     const owner = view.dom.ownerDocument;
     const menu = owner.createElement('div');
     menu.className = 'menu popover floating-layer paste-menu';
@@ -210,6 +220,8 @@ export const PasteMenu = Extension.create({
           const { from } = selection;
           const link = kind !== 'local' ? schema.marks.link?.create({ href: text, target: null }) : null;
           tr.replaceSelectionWith(schema.text(text, link ? [link] : []), false);
+          // marked before the paste lands, so the link toolbar does not open for the pasted link under the choice
+          choosing.add(view);
           view.dispatch(tr.setMeta(rangeKey, { from, to: from + text.length, text }).scrollIntoView());
           show(view, kind);
           return true;

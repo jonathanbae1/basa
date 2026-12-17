@@ -57,6 +57,23 @@ fn marked_quote_header_does_not_open_callout_or_panic() {
 }
 
 #[test]
+fn a_paragraph_of_only_a_list_marker_reads_back_as_that_paragraph() {
+    for marker in ["-", "+", "1.", "2)"] {
+        let doc: DocNode = serde_json::from_value(json!({"type":"doc","content":[
+            {"type":"paragraph","content":[{"type":"text","text":"ff"}]},
+            {"type":"paragraph","content":[{"type":"text","text":marker}]}
+        ]}))
+        .unwrap();
+        let written = serialize(&doc, &NoNamer);
+        assert_eq!(
+            parse(&written, &NoResolver, LIMITS).unwrap(),
+            doc,
+            "{written}"
+        );
+    }
+}
+
+#[test]
 fn literal_bullet_after_a_quoted_break_stays_in_the_paragraph() {
     let doc = parse("> intro  \n+\n> `code`", &NoResolver, LIMITS).unwrap();
     let written = serialize(&doc, &NoNamer);

@@ -302,6 +302,18 @@ describe('the block menu', () => {
     expect(items().map(labelOf)).toContain('Duplicate');
   });
 
+  it('deletes the block on Backspace while the search field is empty, and edits the search once it has text', async () => {
+    make([p('Hello'), p('World')]);
+    await open(rightClick(0)!);
+    typeInSearch('x');
+    press(document.querySelector('.menu-search')!, { key: 'Backspace' });
+    expect(texts(editor)).toEqual(['Hello', 'World']);
+    typeInSearch('');
+    press(document.querySelector('.menu-search')!, { key: 'Backspace' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(texts(editor)).toEqual(['World']);
+  });
+
   it('runs the first match on Return and an item on click', async () => {
     make([p('Hello'), p('World')]);
     await open(rightClick(0)!);

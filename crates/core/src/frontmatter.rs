@@ -146,6 +146,18 @@ pub fn read_mapping(yaml: &str) -> Result<Map<String, Value>, String> {
     })
 }
 
+/// The full reader for the settings inside a block such as `chart`; the error text names the block, not the file.
+pub(crate) fn read_block_mapping(yaml: &str) -> Result<Map<String, Value>, String> {
+    parse::read_mapping(yaml).map_err(|error| match error {
+        parse::ReadError::NotMapping => {
+            "The block's settings are not a list of `key: value` lines.".to_string()
+        }
+        parse::ReadError::Syntax(message) => {
+            format!("The block's settings could not be read: {message}")
+        }
+    })
+}
+
 /// Where the frontmatter block of a file lies, in bytes.
 pub(crate) struct Block {
     /// The first byte of the opener line (after a byte order mark).

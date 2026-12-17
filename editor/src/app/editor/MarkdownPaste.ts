@@ -58,11 +58,12 @@ export const MarkdownPaste = Extension.create<{ resolvePage: (title: string) => 
         handlePaste(view, event) {
           const clipboard = event.clipboardData;
           if (!clipboard || clipboard.getData('text/html')) return false;
+          // Inside code the text is pasted as it is, line breaks included.
+          const { $from } = view.state.selection;
+          if ($from.parent.type.spec.code || (view.state.storedMarks ?? $from.marks()).some(mark => mark.type.spec.code)) return false;
           const text = clipboard.getData('text/plain');
           const copiedPage = /^\[\[([^\[\]\r\n]{1,400})\]\]$/.exec(text);
           if (copiedPage) {
-            const { $from } = view.state.selection;
-            if ($from.parent.type.spec.code || (view.state.storedMarks ?? $from.marks()).some(mark => mark.type.spec.code)) return false;
             const { target, alias, anchor } = parseWikiLink(copiedPage[1]!, false);
             const id = target && resolvePage(target);
             const pageLink = view.state.schema.nodes.pageLink;
