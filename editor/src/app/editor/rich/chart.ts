@@ -59,59 +59,36 @@ function databaseData(source: Extract<Source, { database: string }>) {
   return points;
 }
 
-function svg(tag: string, attrs: Record<string, string | number>) {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
-  return node;
-}
-
-const colors = ['blue', 'orange', 'green', 'purple', 'pink', 'brown', 'yellow', 'red', 'gray'];
-function color(index: number) {
-  return `var(--c-${colors[index % colors.length]}-text)`;
-}
-
-function draw(plot: SVGElement, type: ChartBlock['type'], points: readonly Point[], low: number, high: number) {
-  if (type === 'donut') {
-    const total = points.reduce((sum, p) => sum + p.value / high, 0);
-    let offset = 0;
-    points.forEach(({ value }, i) => {
-      const length = 100 * (value / high) / total;
-      if (length) plot.append(svg('circle', { cx: 80, cy: 80, r: 64, pathLength: 100, fill: 'none', stroke: color(i),
-        'stroke-width': 24, 'stroke-dasharray': `${length} 100`, 'stroke-dashoffset': -offset, transform: 'rotate(-90 80 80)' }));
-      offset += length;
-    });
-    return;
-  }
-  const scale = Math.max(high, -low) || 1;
-  const y = (value: number) => 152 - 144 * (value / scale - low / scale) / ((high / scale - low / scale) || 1);
-  const zero = y(0);
-  const step = 400 / points.length;
-  plot.append(svg('path', { d: `M0 ${zero}H400`, stroke: 'var(--text-3)', 'vector-effect': 'non-scaling-stroke' }));
-  if (type === 'bar') {
-    const width = Math.min(84, step * 0.68);
-    points.forEach(({ value }, i) => {
-      const top = y(value);
-      plot.append(svg('rect', { x: step * (i + 0.5) - width / 2, y: Math.min(top, zero), width, height: Math.abs(top - zero), rx: 2 }));
-    });
-    return;
-  }
-  const x = (i: number) => points.length === 1 ? 200 : 6 + 388 * i / (points.length - 1);
-  const line = 'M' + points.map(({ value }, i) => `${x(i)} ${y(value)}`).join('L');
-  if (type === 'area') plot.append(svg('path', { d: `${line}V${zero}H${x(0)}Z`, opacity: 0.16 }));
-  plot.append(svg('path', { d: line, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
-  if (points.length <= 32) points.forEach(({ value }, i) => plot.append(svg('circle', { cx: x(i), cy: y(value), r: 3 })));
-}
-
 export function renderChart(target: HTMLElement, block: ChartBlock, editor: Editor, ko: boolean): () => void {
   const source = block.from;
   const donut = block.type === 'donut';
   const names = ko ? { bar: '막대 차트', line: '꺾은선 차트', area: '영역 차트', donut: '도넛 차트' }
     : { bar: 'Bar chart', line: 'Line chart', area: 'Area chart', donut: 'Donut chart' };
+  let stopDrawing: (() => void) | undefined;
+  // the number of the paint whose chart is wanted: the drawing code is a chunk that loads when the first chart is drawn
+  let painted = 0;
+  function stop() {
+    painted++;
+    stopDrawing?.();
+    stopDrawing = undefined;
+  }
   function warn(message: string) {
     target.dataset.warning = message;
     target.textContent = message;
   }
+  function draw(plot: HTMLElement, points: readonly Point[]) {
+    const mine = painted;
+    // a point opens nothing yet: a table's points have no page to open, and a point that carries a `link` will pass an
+    // `onOpen` here
+    import('../../charts/draw').then(({ drawFence }) => {
+      if (mine === painted) stopDrawing = drawFence(plot, block, points, ko);
+    }).catch((error: unknown) => {
+      console.error('Could not load the chart', error);
+      plot.textContent = ko ? '차트를 불러오지 못했습니다.' : 'Could not load the chart.';
+    });
+  }
   function paint(points: readonly Point[] | null | undefined) {
+    stop();
     if (!points) return warn(ko ? '차트의 원본과 열 이름, 숫자 값을 확인하세요.' : 'Check the chart source, columns and numeric values.');
     let low = 0, high = 0;
     for (const { value } of points) { low = Math.min(low, value); high = Math.max(high, value); }
@@ -122,30 +99,17 @@ export function renderChart(target: HTMLElement, block: ChartBlock, editor: Edit
     const caption = document.createElement('figcaption');
     caption.textContent = block.title || names[block.type];
     figure.append(caption);
-    if (!points.length) {
-      figure.append(ko ? '원본에 표시할 행을 추가하세요.' : 'Add rows to the source to show this chart.');
-    } else {
-      const plot = svg('svg', { role: 'img', 'aria-label': names[block.type], viewBox: donut ? '0 0 160 160' : '0 0 400 160', preserveAspectRatio: donut ? 'xMidYMid meet' : 'none' });
-      draw(plot, block.type, points, low, high);
-      const legend = document.createElement('dl');
-      points.forEach(({ label, value }, i) => {
-        const item = document.createElement('div');
-        const term = document.createElement('dt');
-        term.textContent = label;
-        if (donut) term.style.setProperty('--slice', color(i));
-        const number = document.createElement('dd');
-        number.textContent = String(value);
-        item.append(term, number);
-        legend.append(item);
-      });
-      figure.append(plot, legend);
-    }
+    const plot = document.createElement('div');
+    if (points.length) figure.append(plot);
+    else figure.append(ko ? '원본에 표시할 행을 추가하세요.' : 'Add rows to the source to show this chart.');
     target.replaceChildren(figure);
+    if (points.length) draw(plot, points);
   }
   if (source && 'database' in source) {
     const update = () => paint(databaseData(source));
     update();
-    return subscribeMirror(update);
+    const unsubscribe = subscribeMirror(update);
+    return () => { unsubscribe(); stop(); };
   }
   if (source) {
     let current = tableOf(editor, source.table);
@@ -157,8 +121,8 @@ export function renderChart(target: HTMLElement, block: ChartBlock, editor: Edit
       paint(tableData(next, source));
     };
     editor.on('update', update);
-    return () => { editor.off('update', update); };
+    return () => { editor.off('update', update); stop(); };
   }
   paint(block.data);
-  return () => {};
+  return stop;
 }

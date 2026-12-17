@@ -34,3 +34,7 @@ use([
 export function createChart(el: HTMLElement): ECharts {
   return init(el, undefined, { renderer: 'svg' });
 }
+
+// what `drawChart` loads with the library: the option of a spec and the page's colours, in the same chunk
+export { buildOption } from './option';
+export { onThemeChange, readTheme } from './theme';

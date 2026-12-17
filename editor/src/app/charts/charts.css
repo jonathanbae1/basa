@@ -1,0 +1,11 @@
+/* The parts every chart has, whichever surface draws it. */
+
+.chart-plot { width: 100%; }
+/* the buttons of a chart's points, for a keyboard and a screen reader; the focused one shows its tooltip */
+.chart-points { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); list-style: none; white-space: nowrap; }
+.chart-play { margin-top: var(--sp-8); padding: var(--sp-4) var(--sp-12); border: 1px solid var(--line); border-radius: var(--r-6); color: var(--text-2); font-size: var(--fs-ui-sm); cursor: pointer; }
+.chart-play:hover { background: var(--hover); color: var(--text); }
+.chart-cloud { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: var(--sp-4) var(--sp-16); margin: 0; padding: var(--sp-8) 0; list-style: none; overflow-wrap: anywhere; word-break: keep-all; }
+.chart-word { font-weight: 600; line-height: 1.25; }
+button.chart-word { padding: 0; border: 0; background: none; cursor: pointer; }
+button.chart-word:is(:hover, :focus-visible) { text-decoration: underline; }

@@ -15,29 +15,3 @@
   word-break: keep-all;
 }
 .rich-chart figcaption { color: var(--text); font-weight: 600; }
-.rich-chart > svg {
-  display: block;
-  width: 100%;
-  height: clamp(140px, 25vw, 210px);
-  color: var(--accent);
-  fill: currentColor;
-}
-.rich-chart dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
-  gap: 6px 16px;
-  margin: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-.rich-chart dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.rich-chart dt::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-inline-end: 6px;
-  border-radius: var(--r-2);
-  background: var(--slice, var(--accent));
-}
-.rich-chart dd { margin: 0; font-weight: 600; color: var(--text); }
