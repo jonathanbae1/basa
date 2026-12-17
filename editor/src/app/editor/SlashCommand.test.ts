@@ -9,7 +9,7 @@ import { Callout } from './Blocks';
 import { imageMenuEntries } from './EditorMenus';
 import { Image } from './Media';
 import { Column, Columns } from './Structure';
-import { openDialog } from '../../host/ui';
+import { openDialog, toast } from '../../host/ui';
 import { parseRich } from '../../core/loader';
 import { getHost, setHost } from '../../host/EditorHost';
 
@@ -108,6 +108,10 @@ describe('layout and media menu commands', () => {
       for (let i = 0; i < 4; i++) await Promise.resolve();
     });
     expect(preview).toHaveBeenCalledExactlyOnceWith('https://example.org/post');
+    expect(vi.mocked(toast).mock.calls).toEqual([
+      ['Enter a web address that starts with http:// or https://.', { tone: 'error' }],
+      ['Enter a web address that starts with http:// or https://.', { tone: 'error' }],
+    ]);
     const content = editor.getJSON().content!;
     expect(content.map((node) => node.type)).toEqual(['callout', 'paragraph']);
     expect(content[0]?.attrs).toMatchObject({

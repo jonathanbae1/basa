@@ -378,6 +378,7 @@ export const en = {
   'editor.blockWordsOne': '{count} word',
   'editor.bold': 'Bold',
   'editor.bookmarkUrl': 'Link to bookmark',
+  'editor.bookmarkUrlInvalid': 'Enter a web address that starts with http:// or https://.',
   'editor.calloutIcon': 'Callout icon',
   'editor.calloutTitle': 'Callout title',
   'editor.changeIcon': 'Change icon',

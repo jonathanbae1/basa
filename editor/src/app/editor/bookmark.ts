@@ -3,9 +3,9 @@ import { parseRich } from '../../core/richBlocks';
 import type { LinkPreview } from '../../host/EditorHost';
 
 // The header of a `source` callout holds the address between `|` and `]`, so an address with either cannot be one.
-export function bookmarkMeta(url: string): string { return `url:${url}|kind:link`; }
+function bookmarkMeta(url: string): string { return `url:${url}|kind:link`; }
 
-export function hostName(url: string): string {
+function hostName(url: string): string {
   try {
     return new URL(url).hostname;
   } catch {
@@ -13,7 +13,7 @@ export function hostName(url: string): string {
   }
 }
 
-export function oneLine(text: string | null): string { return (text ?? '').replace(/\s+/g, ' ').trim(); }
+function oneLine(text: string | null): string { return (text ?? '').replace(/\s+/g, ' ').trim(); }
 
 // An address the core accepts as the source of a callout, and whose header can carry it.
 export function bookmarkableUrl(url: string): boolean {

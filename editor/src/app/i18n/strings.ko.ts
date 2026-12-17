@@ -381,6 +381,7 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'editor.blockWordsOne': '단어 {count}개',
   'editor.bold': '굵게',
   'editor.bookmarkUrl': '북마크할 링크',
+  'editor.bookmarkUrlInvalid': 'http:// 또는 https://로 시작하는 웹 주소를 입력하세요.',
   'editor.calloutIcon': '콜아웃 아이콘',
   'editor.calloutTitle': '콜아웃 제목',
   'editor.changeIcon': '아이콘 변경',

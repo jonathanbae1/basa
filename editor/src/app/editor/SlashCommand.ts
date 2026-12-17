@@ -11,7 +11,7 @@ import {
 import { slashItems, slashSearch, youtubeId, type InsertNode, type SlashAction } from '../../core/loader';
 import { fetchLinkPreview } from '../../host/desktop';
 import { pickFiles } from '../../host/files';
-import { openDialog } from '../../host/ui';
+import { openDialog, toast } from '../../host/ui';
 import { getState } from '../../host/workspace';
 import { openLinkedViewPicker } from '../components/database/LinkedViewPicker';
 import { t } from '../i18n';
@@ -131,7 +131,8 @@ function runAction(editor: Editor, action: SlashAction, options: SlashOptions) {
         openDialog({ kind: 'source', title: t(action.titleKey), value: '', language: action.language,
           onSave(value) {
             const src = value.trim();
-            if (editor.isDestroyed || !bookmarkableUrl(src)) return;
+            if (editor.isDestroyed) return;
+            if (!bookmarkableUrl(src)) { toast(t('editor.bookmarkUrlInvalid'), { tone: 'error' }); return; }
             void fetchLinkPreview(src).catch(() => null).then((preview) => {
               if (editor.isDestroyed) return;
               placeBlock(editor, bookmarkCallout(editor.schema, src, preview), 'after');

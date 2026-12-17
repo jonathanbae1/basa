@@ -783,7 +783,7 @@
      "attrs": {
       "language": "compare"
      },
-     "text": "title: Chart library\noptions:\n  - name: ECharts\n    summary: Every kind but the cloud\n    pros: [Complete, Maintained]\n    cons: [Large bundle]\n    facts: {Licence: Apache-2.0, Size: 330 KiB}\n  - name: Hand-drawn SVG\n    summary: No dependency\n    pros: [Small]\n    cons: [Every kind written by hand]\n    facts: {Licence: MIT, Size: 12 KiB}\npick: ECharts\nwhy: Every chart type with SVG output"
+     "text": "title: Which laptop\noptions:\n  - name: Air\n    summary: Light and quiet\n    pros: [Battery, Weight]\n    cons: [Fewer ports]\n    facts: {Price: 1199, Weight: 1.2 kg}\n  - name: Pro\n    summary: Faster and heavier\n    pros: [Speed, Screen]\n    cons: [Price]\n    facts: {Price: 1999, Weight: 1.6 kg}\npick: Air\nwhy: Carried every day"
     },
     "select": "after"
    }
