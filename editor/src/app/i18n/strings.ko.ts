@@ -444,6 +444,7 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'editor.openInNewTab': '새 탭에서 열기',
   'editor.openLink': '링크 열기',
   'editor.openNoteFor': '{date} 노트 열기',
+  'editor.pasteDatabase': '데이터베이스',
   'editor.pasteEmbedVideo': '동영상 임베드',
   'editor.pasteKeepLink': '링크로 유지',
   'editor.pasteKeepText': '텍스트로 유지',

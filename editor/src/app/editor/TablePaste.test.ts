@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { Editor, getSchema, type JSONContent } from '@tiptap/core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { markdownToDoc } from '../../core/markdown/parse';
 import { docToMarkdown } from '../../core/markdown/serialize';
 import type { DocNode } from '../../core/model';
+import { getHost, setHost, type Command, type EditorHost, type Result } from '../../host/EditorHost';
 import { createExtensions } from './extensions';
 
 const options = {
@@ -11,6 +13,7 @@ const options = {
   findPages: () => [], createPage: () => null, resolveTarget: () => null,
   createFromTarget: () => null, renderEmbed: () => null,
   openTag: () => {}, createChild: () => null, openDate: () => {},
+  currentPage: () => ({ id: 'current', title: 'Reading' }),
   onBlockMenu: () => {}, resolvePage: () => null,
 };
 const schema = getSchema(createExtensions(options));
@@ -33,6 +36,16 @@ function canon(value: unknown): unknown {
   }));
 }
 
+const baseHost = getHost();
+let hostMock: { execute: Mock<(commands: Command[]) => Result<void>> } | null = null;
+
+function mockHost() {
+  const execute = vi.fn((_commands: Command[]): Result<void> => ({ ok: true, value: undefined }));
+  hostMock = { execute };
+  setHost(hostMock as unknown as EditorHost);
+  return hostMock;
+}
+
 const editors: Editor[] = [];
 function mount(content: JSONContent | string = '<p></p>'): Editor {
   const editor = new Editor({ element: document.body.appendChild(document.createElement('div')), extensions: createExtensions(options), content });
@@ -46,6 +59,10 @@ afterEach(() => {
     editor.destroy();
   }
   document.body.replaceChildren();
+  if (hostMock) {
+    setHost(baseHost);
+    hostMock = null;
+  }
 });
 
 function paste(editor: Editor, clipboard: { text?: string; html?: string }): Event {
@@ -91,6 +108,26 @@ function roundTrip(editor: Editor): { markdown: string; table: JSONContent } {
 
 const cellTypes = (table: JSONContent) =>
   (table.content ?? []).map((row) => (row.content ?? []).map((cell) => cell.type));
+
+const menuItems = () =>
+  [...document.querySelectorAll<HTMLButtonElement>('.paste-menu .menu-item')].map((item) => item.textContent);
+
+function frontmatter(text: string): Record<string, unknown> {
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
+  expect(match).not.toBeNull();
+  return parseYaml(match![1]!) as Record<string, unknown>;
+}
+
+function nodeOfType(node: unknown, type: string): JSONContent | undefined {
+  if (!node || typeof node !== 'object') return undefined;
+  const item = node as JSONContent;
+  if (item.type === type) return item;
+  for (const child of item.content ?? []) {
+    const found = nodeOfType(child, type);
+    if (found) return found;
+  }
+  return undefined;
+}
 
 describe('pasting HTML tables', () => {
   it('reads a Google Sheets copy whose first row is <td> as a pipe table with a header row', () => {
@@ -152,7 +189,8 @@ describe('pasting tab-separated text', () => {
     const { markdown, table } = roundTrip(editor);
     expect(markdown).toContain('| Name | Age |\n| --- | --- |\n| Ann | 30 |\n| Bo | 31 |');
     expect(cellTypes(table)).toEqual([['tableHeader', 'tableHeader'], ['tableCell', 'tableCell'], ['tableCell', 'tableCell']]);
-    expect(document.querySelector('.paste-menu')).toBeNull();
+    expect(menuItems()).toEqual(['Table', 'Database']);
+    expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Table');
   });
 
   it('leaves ragged TSV and a single line with tabs as text', () => {
@@ -173,11 +211,10 @@ describe('pasting tab-separated text', () => {
 });
 
 describe('pasting comma-separated text', () => {
-  it('offers Table and Keep text, and Enter turns quoted CSV into a table', () => {
+  it('offers Table, Database and Keep text, and Enter turns quoted CSV into a table', () => {
     const editor = mount();
     paste(editor, { text: 'name,note\n"Doe, Jane","She said ""hi"""' });
-    const items = [...document.querySelectorAll<HTMLButtonElement>('.paste-menu .menu-item')].map((item) => item.textContent);
-    expect(items).toEqual(['Table', 'Keep text']);
+    expect(menuItems()).toEqual(['Table', 'Database', 'Keep text']);
     expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Table');
     press(editor, 'Enter');
     expect(document.querySelector('.paste-menu')).toBeNull();
@@ -200,7 +237,7 @@ describe('pasting comma-separated text', () => {
   it('keeps the text when Keep text is chosen', () => {
     const editor = mount();
     paste(editor, { text: 'a,b\n1,2' });
-    document.querySelectorAll<HTMLButtonElement>('.paste-menu .menu-item')[1]!.click();
+    document.querySelectorAll<HTMLButtonElement>('.paste-menu .menu-item')[2]!.click();
     expect(document.querySelector('.paste-menu')).toBeNull();
     expect(tableIn(editor.getJSON())).toBeUndefined();
     expect(editor.getText()).toContain('a,b');
@@ -222,5 +259,136 @@ describe('pasting comma-separated text', () => {
     expect(document.querySelector('.paste-menu')).toBeNull();
     expect(tableIn(editor.getJSON())).toBeUndefined();
     expect(editor.getText()).toBe('plain HTML');
+  });
+});
+
+describe('making a database from a pasted table', () => {
+  it('offers Table, Database and, for CSV, Keep text under the cap, with Table first', () => {
+    const html = mount();
+    paste(html, { html: '<table><tr><th>Name</th><th>Score</th></tr><tr><td>Ada</td><td>10</td></tr></table>' });
+    expect(menuItems()).toEqual(['Table', 'Database']);
+    expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Table');
+    press(html, 'Enter');
+    expect(document.querySelector('.paste-menu')).toBeNull();
+    expect(tableIn(html.getJSON())).toBeDefined();
+
+    const tsv = mount();
+    paste(tsv, { text: 'Name\tScore\nAda\t10' });
+    expect(menuItems()).toEqual(['Table', 'Database']);
+    expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Table');
+    press(tsv, 'Escape');
+
+    const csv = mount();
+    paste(csv, { text: 'name,score\nAda,10' });
+    expect(menuItems()).toEqual(['Table', 'Database', 'Keep text']);
+    expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Table');
+  });
+
+  it('offers Database at 2,000 cells and not at 2,001', () => {
+    const exact = ['a,b'];
+    for (let i = 0; i < 999; i++) exact.push(`r${i},v${i}`);
+    const under = mount();
+    paste(under, { text: exact.join('\n') });
+    expect(menuItems()).toEqual(['Table', 'Database', 'Keep text']);
+    press(under, 'Escape');
+
+    const over = mount();
+    exact.push('r999,v999');
+    paste(over, { text: exact.join('\n') });
+    expect(menuItems()).toEqual(['Table', 'Keep text']);
+  });
+
+  it('creates one folder of files with two text properties and four rows, then links the database', () => {
+    const { execute } = mockHost();
+    const editor = mount();
+    paste(editor, {
+      text: 'Project\tOwner\tStatus\nAlpha\tAda\tDone\nBeta\tBo\tOpen\nGamma\tCy\tOpen\nDelta\tDi\tDone',
+    });
+    document.querySelectorAll<HTMLButtonElement>('.paste-menu .menu-item')[1]!.click();
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    const commands = execute.mock.calls[0]![0];
+    expect(commands).toHaveLength(1);
+    const command = commands[0] as Extract<Command, { type: 'page.createFromFolder' }>;
+    expect(command.type).toBe('page.createFromFolder');
+    expect(command.parentId).toBe('current');
+    expect(command.title).toBe('Reading table');
+    expect(command.literal).toBe(true);
+    expect(command.files).toHaveLength(5);
+
+    const root = command.files[0]!;
+    expect(root.path).toBe('Reading table.md');
+    const data = frontmatter(root.text);
+    expect(data.kind).toBe('database');
+    const database = data.database as {
+      properties: Array<{ id: string; name: string; type: string }>;
+      views: Array<{ name: string; type: string }>;
+    };
+    expect(database.properties.map((prop) => [prop.name, prop.type])).toEqual([['Owner', 'text'], ['Status', 'text']]);
+    expect(database.properties.every((prop) => /^[A-Za-z0-9_-]+$/.test(prop.id))).toBe(true);
+    expect(database.views[0]!.type).toBe('table');
+
+    const rows = command.files.slice(1);
+    expect(rows.map((file) => file.path)).toEqual([
+      'Reading table/Alpha.md',
+      'Reading table/Beta.md',
+      'Reading table/Gamma.md',
+      'Reading table/Delta.md',
+    ]);
+    expect(frontmatter(rows[0]!.text)).toMatchObject({ Owner: 'Ada', Status: 'Done' });
+    expect(frontmatter(rows[3]!.text)).toMatchObject({ Owner: 'Di', Status: 'Done' });
+
+    expect(tableIn(editor.getJSON())).toBeUndefined();
+    const link = nodeOfType(editor.getJSON(), 'pageLink');
+    expect(link?.attrs).toMatchObject({ id: command.id, label: 'Reading table' });
+  });
+
+  it('turns pasted CSV into a linked database instead of leaving the text', () => {
+    const { execute } = mockHost();
+    const editor = mount();
+    paste(editor, { text: 'name,score\nAda,10\nBo,20' });
+    document.querySelectorAll<HTMLButtonElement>('.paste-menu .menu-item')[1]!.click();
+    expect(execute).toHaveBeenCalledTimes(1);
+    const command = execute.mock.calls[0]![0][0] as Extract<Command, { type: 'page.createFromFolder' }>;
+    expect(command.files.map((file) => file.path)).toEqual([
+      'Reading table.md',
+      'Reading table/Ada.md',
+      'Reading table/Bo.md',
+    ]);
+    expect(frontmatter(command.files[1]!.text)).toMatchObject({ score: '10' });
+    expect(tableIn(editor.getJSON())).toBeUndefined();
+    expect(nodeOfType(editor.getJSON(), 'pageLink')?.attrs).toMatchObject({ id: command.id });
+    expect(editor.getText()).not.toContain('name,score');
+  });
+
+  it('keeps row titles that contain path characters, quotes or placeholders distinct and literal', () => {
+    const { execute } = mockHost();
+    const editor = mount();
+    paste(editor, {
+      text: 'Name\tValue\nA/B "C" {{date}}\tone\nA/B "C" {{date}}\ttwo\n\tthree\nAda\tfour\nada\tfive',
+    });
+    document.querySelectorAll<HTMLButtonElement>('.paste-menu .menu-item')[1]!.click();
+    const command = execute.mock.calls[0]![0][0] as Extract<Command, { type: 'page.createFromFolder' }>;
+    expect(command.literal).toBe(true);
+    const rows = command.files.slice(1);
+    expect(rows.map((file) => file.path)).toEqual([
+      'Reading table/A B C {{date}}.md',
+      'Reading table/A B C {{date}} 2.md',
+      'Reading table/Untitled.md',
+      'Reading table/Ada.md',
+      'Reading table/ada 2.md',
+    ]);
+    expect(new Set(rows.map((file) => file.path.toLowerCase())).size).toBe(rows.length);
+    for (const file of rows) {
+      const parts = file.path.split('/');
+      expect(parts).toHaveLength(2);
+      expect(parts[1]).toMatch(/\.md$/);
+      expect(parts[1]).not.toMatch(/[\\/:*?"<>|]/);
+    }
+    const first = frontmatter(rows[0]!.text);
+    expect(first).toMatchObject({ title: 'A/B "C" {{date}}', Value: 'one' });
+    expect(rows[0]!.text).toContain('{{date}}');
+    expect(frontmatter(rows[1]!.text)).toMatchObject({ title: 'A/B "C" {{date}}', Value: 'two' });
+    expect(frontmatter(rows[2]!.text)).toMatchObject({ Value: 'three' });
   });
 });

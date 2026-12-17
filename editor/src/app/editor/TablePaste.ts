@@ -1,8 +1,13 @@
 import { Extension } from '@tiptap/core';
 import { Fragment, Slice, type Node as PmNode, type Schema } from '@tiptap/pm/model';
 import { Plugin, TextSelection } from '@tiptap/pm/state';
+import type { EditorView } from '@tiptap/pm/view';
+import type { PageId } from '../../core/model';
+import { reservedPropertyName } from '../../core/loader';
+import { getHost } from '../../host/EditorHost';
+import { newPageId } from '../../host/files';
 import { t } from '../i18n';
-import { createPastePopup } from './PasteMenu';
+import { createPastePopup, type PasteMenuItem } from './PasteMenu';
 
 const listBlocks: Record<string, true> = { bulletList: true, orderedList: true, taskList: true };
 
@@ -189,10 +194,227 @@ export function parseCsv(text: string): string[][] | null {
   return parsed;
 }
 
-export const TablePaste = Extension.create({
+const MAX_DATABASE_CELLS = 2000;
+const RESERVED_KEYS = new Set([
+  'title', 'icon', 'kind', 'tags', 'tag', 'database', 'cover', 'id', 'order', 'favorite', 'hidetasks', 'aliases',
+]);
+
+function rowsFromTable(table: PmNode): string[][] {
+  const rows: string[][] = [];
+  table.forEach((row) => {
+    if (row.type.name !== 'tableRow') return;
+    const cells: string[] = [];
+    row.forEach((cell) => cells.push(blockText(cell)));
+    rows.push(cells);
+  });
+  return rows;
+}
+
+function firstTable(content: Fragment): PmNode | null {
+  let found: PmNode | null = null;
+  content.descendants((node) => {
+    if (found) return false;
+    if (node.type.name === 'table') {
+      found = node;
+      return false;
+    }
+    return true;
+  });
+  return found;
+}
+
+function tableRangeNear(doc: PmNode, anchor: number): { from: number; to: number; node: PmNode } | null {
+  const pos = Math.max(0, Math.min(anchor, doc.content.size));
+  let best: { from: number; to: number; node: PmNode; distance: number } | null = null;
+  doc.descendants((node, offset) => {
+    if (node.type.name !== 'table') return true;
+    const from = offset;
+    const to = offset + node.nodeSize;
+    const distance = pos < from ? from - pos : pos > to ? pos - to : 0;
+    if (!best
+      || distance < best.distance
+      || (distance === best.distance && node.nodeSize < best.node.nodeSize)) {
+      best = { from, to, node, distance };
+    }
+    return true;
+  });
+  return best;
+}
+
+function utf8Length(text: string): number {
+  let bytes = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0)!;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+function safeFileName(title: string, maxLength: number): string {
+  let clean = '';
+  let gap = false;
+  for (const char of title) {
+    const code = char.codePointAt(0)!;
+    if (/\s/.test(char) || code <= 0x1f || '<>:"/\\|?*#^[]'.includes(char)) {
+      gap = clean.length > 0;
+      continue;
+    }
+    if (gap) {
+      clean += ' ';
+      gap = false;
+    }
+    clean += char;
+  }
+  clean = clean.replace(/^[. ]+|[. ]+$/g, '');
+  let stem = clean;
+  while (stem && (stem.length > maxLength || utf8Length(stem) > 240)) {
+    const chars = [...stem];
+    chars.pop();
+    stem = chars.join('').trimEnd();
+  }
+  if (!stem || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(stem)) return 'Untitled';
+  return stem;
+}
+
+function uniqueStem(raw: string, used: Set<string>): string {
+  const base = safeFileName(raw, 120);
+  let name = base;
+  for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} ${n}`;
+  used.add(name.toLowerCase());
+  return name;
+}
+
+function yamlString(value: string): string {
+  return JSON.stringify(value);
+}
+
+interface DatabaseFiles {
+  title: string;
+  files: { path: string; text: string }[];
+}
+
+function buildDatabaseFiles(pageTitle: string, rows: string[][]): DatabaseFiles {
+  const title = `${pageTitle.trim() || t('page.untitled')} table`;
+  const root = safeFileName(title, 120);
+  const width = rows.reduce((largest, row) => Math.max(largest, row.length), 0);
+  const header = rows[0] ?? [];
+  const usedProps = new Set<string>();
+  const props: { id: string; name: string }[] = [];
+  for (let column = 1; column < width; column++) {
+    let base = (header[column] ?? '').trim() || `Column ${column + 1}`;
+    base = base.slice(0, 200);
+    const taken = (name: string) =>
+      usedProps.has(name.toLowerCase()) || RESERVED_KEYS.has(name.toLowerCase()) || reservedPropertyName(name);
+    let name = base;
+    if (taken(name)) {
+      let n = 2;
+      while (taken(`${base} ${n}`)) n++;
+      name = `${base} ${n}`;
+    }
+    usedProps.add(name.toLowerCase());
+    props.push({ id: `p${column}`, name });
+  }
+
+  const rootLines = ['---', 'kind: "database"', 'database:'];
+  if (props.length) {
+    rootLines.push('  properties:');
+    for (const prop of props) {
+      rootLines.push(`    - {id: ${yamlString(prop.id)}, name: ${yamlString(prop.name)}, type: "text"}`);
+    }
+  } else {
+    rootLines.push('  properties: []');
+  }
+  rootLines.push('  views:', '    - {id: "table", name: "Table", type: "table"}', '---', '');
+  const files = [{ path: `${root}.md`, text: rootLines.join('\n') }];
+
+  const usedRows = new Set<string>();
+  for (const row of rows.slice(1)) {
+    const rawTitle = (row[0] ?? '').trim();
+    const stem = uniqueStem(rawTitle || 'Untitled', usedRows);
+    const lines = ['---'];
+    if (rawTitle && rawTitle !== stem) lines.push(`title: ${yamlString(rawTitle)}`);
+    for (let column = 1; column < width; column++) {
+      const prop = props[column - 1];
+      if (!prop) continue;
+      lines.push(`${yamlString(prop.name)}: ${yamlString(row[column] ?? '')}`);
+    }
+    lines.push('---', '');
+    files.push({ path: `${root}/${stem}.md`, text: lines.join('\n') });
+  }
+  return { title, files };
+}
+
+export interface TablePasteOptions {
+  currentPage(): { id: PageId; title: string } | null;
+}
+
+function replaceTableWithLink(view: EditorView, range: { from: number; to: number }, id: PageId, label: string): void {
+  const { schema } = view.state;
+  const chip = schema.nodes.pageLink?.create({ id, label, anchor: null });
+  const paragraph = schema.nodes.paragraph;
+  if (!chip || !paragraph) return;
+  view.dispatch(view.state.tr.replaceWith(range.from, range.to, paragraph.create(null, chip)).scrollIntoView());
+}
+
+function pasteSlice(view: EditorView, slice: Slice, from: number): number {
+  const tr = view.state.tr;
+  const single = slice.openStart === 0 && slice.openEnd === 0 && slice.content.childCount === 1
+    ? slice.content.firstChild
+    : null;
+  if (single) tr.replaceSelectionWith(single, false);
+  else tr.replaceSelection(slice);
+  tr.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste');
+  view.dispatch(tr);
+  return tr.mapping.map(from, -1);
+}
+
+export const TablePaste = Extension.create<TablePasteOptions>({
   name: 'tablePaste',
+  addOptions() {
+    return { currentPage: () => null };
+  },
   addProseMirrorPlugins() {
     const menu = createPastePopup();
+    const { currentPage } = this.options;
+
+    function showTableMenu(
+      view: EditorView,
+      rows: string[][],
+      pastedDoc: PmNode,
+      tableAction: () => void,
+      replaceLink: (id: PageId, label: string) => void,
+      keepText: boolean,
+    ) {
+      const items: PasteMenuItem[] = [
+        { label: t('editor.pasteTable'), run: tableAction },
+      ];
+      if (rows.reduce((count, row) => count + row.length, 0) <= MAX_DATABASE_CELLS) {
+        items.push({
+          label: t('editor.pasteDatabase'),
+          run() {
+            if (!view.state.doc.eq(pastedDoc)) return;
+            const page = currentPage();
+            if (!page) return;
+            const built = buildDatabaseFiles(page.title, rows);
+            const id = newPageId();
+            const result = getHost().execute([{
+              type: 'page.createFromFolder',
+              id,
+              parentId: page.id,
+              now: Date.now(),
+              files: built.files,
+              title: built.title,
+              literal: true,
+            }]);
+            if (!result.ok) return;
+            replaceLink(id, built.title);
+          },
+        });
+      }
+      if (keepText) items.push({ label: t('editor.pasteKeepText'), run() {} });
+      menu.show(view, items);
+    }
+
     return [new Plugin({
       props: {
         transformPasted(slice, view) {
@@ -202,19 +424,45 @@ export const TablePaste = Extension.create({
         handlePaste(view, event, slice) {
           menu.close();
           const clipboard = event.clipboardData;
-          if (!clipboard || clipboard.getData('text/html')) return false;
-          const text = clipboard.getData('text/plain');
-          if (!text) return false;
+          if (!clipboard) return false;
           const { selection } = view.state;
           const { $from } = selection;
-          if ($from.parent.type.spec.code
-            || (view.state.storedMarks ?? $from.marks()).some((mark) => mark.type.spec.code)) return false;
+          const inCode = $from.parent.type.spec.code
+            || (view.state.storedMarks ?? $from.marks()).some((mark) => mark.type.spec.code);
+
+          if (clipboard.getData('text/html')) {
+            if (inCode) return false;
+            const pasted = firstTable(slice.content);
+            if (!pasted) return false;
+            const from = selection.from;
+            const anchor = pasteSlice(view, slice, from);
+            const range = tableRangeNear(view.state.doc, anchor);
+            if (!range) return true;
+            const rows = rowsFromTable(range.node);
+            const pastedDoc = view.state.doc;
+            showTableMenu(view, rows, pastedDoc, () => {}, (id, label) => {
+              replaceTableWithLink(view, range, id, label);
+            }, false);
+            return true;
+          }
+
+          const text = clipboard.getData('text/plain');
+          if (!text || inCode) return false;
 
           const tsv = parseTsv(text);
           if (tsv) {
             const table = tableFromRows(view.state.schema, tsv);
             if (!table) return false;
-            view.dispatch(view.state.tr.replaceSelection(new Slice(Fragment.from(table), 0, 0)).scrollIntoView());
+            const from = selection.from;
+            const tr = view.state.tr.replaceSelection(new Slice(Fragment.from(table), 0, 0)).scrollIntoView();
+            view.dispatch(tr);
+            const anchor = tr.mapping.map(from, -1);
+            const range = tableRangeNear(view.state.doc, anchor);
+            if (!range) return true;
+            const pastedDoc = view.state.doc;
+            showTableMenu(view, tsv, pastedDoc, () => {}, (id, label) => {
+              replaceTableWithLink(view, range, id, label);
+            }, false);
             return true;
           }
 
@@ -226,22 +474,30 @@ export const TablePaste = Extension.create({
           const { from, to } = selection;
           const inserted = view.state.tr.replaceSelection(slice);
           view.dispatch(inserted.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste'));
-          menu.show(view, [
-            {
-              label: t('editor.pasteTable'),
-              run() {
-                if (!view.state.doc.eq(inserted.doc)) return;
-                const tr = view.state.tr;
-                for (let i = inserted.steps.length - 1; i >= 0; i--) {
-                  tr.step(inserted.steps[i]!.invert(inserted.docs[i]!));
-                }
-                tr.setSelection(TextSelection.create(tr.doc, from, to));
-                tr.replaceSelection(new Slice(Fragment.from(table), 0, 0));
-                view.dispatch(tr.scrollIntoView());
-              },
-            },
-            { label: t('editor.pasteKeepText'), run() {} },
-          ]);
+          const pastedDoc = view.state.doc;
+          showTableMenu(view, csv, pastedDoc, () => {
+            if (!view.state.doc.eq(inserted.doc)) return;
+            const tr = view.state.tr;
+            for (let i = inserted.steps.length - 1; i >= 0; i--) {
+              tr.step(inserted.steps[i]!.invert(inserted.docs[i]!));
+            }
+            tr.setSelection(TextSelection.create(tr.doc, from, to));
+            tr.replaceSelection(new Slice(Fragment.from(table), 0, 0));
+            view.dispatch(tr.scrollIntoView());
+          }, (id, label) => {
+            if (!view.state.doc.eq(inserted.doc)) return;
+            const chip = view.state.schema.nodes.pageLink?.create({ id, label, anchor: null });
+            if (!chip) return;
+            const tr = view.state.tr;
+            for (let i = inserted.steps.length - 1; i >= 0; i--) {
+              tr.step(inserted.steps[i]!.invert(inserted.docs[i]!));
+            }
+            tr.setSelection(TextSelection.create(tr.doc, from, to));
+            const $at = tr.doc.resolve(from);
+            if ($at.parent.inlineContent) tr.replaceSelectionWith(chip);
+            else tr.replaceWith(from, to, view.state.schema.nodes.paragraph!.create(null, chip));
+            view.dispatch(tr.scrollIntoView());
+          }, true);
           return true;
         },
         handleKeyDown(_view, event) {
