@@ -5,20 +5,24 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { closeHistory } from '@tiptap/pm/history';
 import { SlashCommand } from './SlashCommand';
+import { Callout } from './Blocks';
 import { imageMenuEntries } from './EditorMenus';
 import { Image } from './Media';
 import { Column, Columns } from './Structure';
 import { openDialog } from '../../host/ui';
+import { parseRich } from '../../core/loader';
+import { getHost, setHost } from '../../host/EditorHost';
 
 vi.mock('../../host/ui', () => ({ openDialog: vi.fn(), toast: vi.fn() }));
 const HtmlEmbed = Node.create({ name: 'htmlEmbed', group: 'block', atom: true, addAttributes: () => ({ html: { default: '' } }), renderHTML: () => ['div'] });
+const baseHost = getHost();
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let editor: Editor;
-afterEach(() => { act(() => editor?.destroy()); vi.clearAllMocks(); });
+afterEach(() => { act(() => editor?.destroy()); setHost(baseHost); vi.clearAllMocks(); });
 function make(content: object) {
   editor = new Editor({
     element: document.createElement('div'),
-    extensions: [StarterKit.configure({ trailingNode: false }), Image, Columns, Column, HtmlEmbed, SlashCommand],
+    extensions: [StarterKit.configure({ trailingNode: false }), Image, Columns, Column, Callout, HtmlEmbed, SlashCommand],
     content,
   });
   return editor;
@@ -59,6 +63,62 @@ describe('layout and media menu commands', () => {
     const columns = (editor.getJSON() as JSONContent).content?.find((node) => node.type === 'columns');
     expect(columns?.content).toHaveLength(count);
     expect(columns?.content?.every((node) => node.attrs?.width === null)).toBe(true);
+  });
+  it('inserts a pie chart from /pie and lands in a paragraph after it', async () => {
+    make({ type: 'doc', content: [{ type: 'paragraph' }] });
+    await act(async () => { editor.commands.insertContent('/pie'); });
+    const rows = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+    expect(rows[0]?.querySelector('.suggestion-title')?.textContent).toBe('Pie chart');
+    await act(async () => {
+      editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    const content = editor.getJSON().content!;
+    expect(content.map((node) => node.type)).toEqual(['codeBlock', 'paragraph']);
+    expect(content[0]?.attrs?.language).toBe('chart');
+    const source = content[0]?.content?.map((node) => ('text' in node ? node.text : '')).join('') ?? '';
+    expect(parseRich('chart', source)).toMatchObject({ block: { kind: 'chart', type: 'pie' } });
+    expect(content[1]?.content).toBeUndefined();
+    expect(editor.state.selection.$from.parent.type.name).toBe('paragraph');
+    expect(editor.state.selection.$from.parent.content.size).toBe(0);
+  });
+  it('inserts a status callout from /status', async () => {
+    make({ type: 'doc', content: [{ type: 'paragraph' }] });
+    await run('status', 'Status card');
+    const content = editor.getJSON().content!;
+    expect(content.map((node) => node.type)).toEqual(['callout', 'paragraph']);
+    expect(content[0]?.attrs).toMatchObject({
+      kind: 'status', meta: 'state:on track|owner:Me|due:2026-12-31', title: 'Project',
+    });
+    expect(content[0]?.content?.[0]).toMatchObject({
+      type: 'paragraph', content: [{ type: 'text', text: 'Next step: Write the brief' }],
+    });
+  });
+  it('inserts a source callout when the bookmark dialog saves a link', async () => {
+    const preview = vi.fn().mockResolvedValue({ title: ' How we cut\n the app ', description: 'Notes on\n removing the shell.' });
+    setHost(Object.assign(Object.create(baseHost), { fetchLinkPreview: preview }));
+    make({ type: 'doc', content: [{ type: 'paragraph' }] });
+    await run('bookmark', 'Bookmark');
+    const dialog = vi.mocked(openDialog).mock.calls[0]![0];
+    if (dialog.kind !== 'source') throw new Error('Expected source dialog');
+    expect(dialog).toMatchObject({ title: 'Link to bookmark', language: 'markdown', value: '' });
+    await act(async () => {
+      dialog.onSave('https://example.org/a|b');
+      dialog.onSave('not a link');
+      dialog.onSave('  https://example.org/post  ');
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    });
+    expect(preview).toHaveBeenCalledExactlyOnceWith('https://example.org/post');
+    const content = editor.getJSON().content!;
+    expect(content.map((node) => node.type)).toEqual(['callout', 'paragraph']);
+    expect(content[0]?.attrs).toMatchObject({
+      kind: 'source', meta: 'url:https://example.org/post|kind:link', title: 'How we cut the app',
+    });
+    expect(content[0]?.content?.[0]).toMatchObject({
+      type: 'paragraph', content: [{ type: 'text', text: 'Notes on removing the shell.' }],
+    });
+    const attrs = content[0]!.attrs as { meta: string; title: string };
+    expect(parseRich('source', 'Notes on removing the shell.', attrs.meta, attrs.title))
+      .toMatchObject({ block: { kind: 'source', url: 'https://example.org/post', sourceKind: 'link' } });
   });
   it('aligns an image and edits its caption through block menu entries', () => {
     make({ type: 'doc', content: [{ type: 'image', attrs: { src: 'https://example.com/a.png' } }] });

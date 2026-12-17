@@ -15,7 +15,9 @@ assert.equal(core.slashItems(), items);
 assert.deepEqual(core.slashSearch('heading 2', titles, keywords), [
   { id: 'h2', section: null }, { id: 'toggleH2', section: null },
 ]);
-assert.deepEqual(core.slashSearch('', titles, keywords), catalog.items.slice().sort((a, b) => a.blankOrder - b.blankOrder)
+assert.deepEqual(core.slashSearch('', titles, keywords), catalog.items
+  .filter((item) => item.blankOrder != null)
+  .sort((a, b) => a.blankOrder - b.blankOrder)
   .map(({ id, section }) => ({ id, section })));
 assert.deepEqual(core.turnTargets()[4], {
   slashId: 'h4', titleKey: 'slash.items.h4.title', target: { kind: 'heading', level: 4 }, icon: 'Heading4',
@@ -48,7 +50,7 @@ assert.equal(core.youtubeId('https://www.youtube.com/watch?v=aaaaaaaaaaa&v=bbbbb
 function throws(call, prefix) {
   assert.throws(call, (error) => error instanceof core.CoreError && error.message.startsWith(prefix), prefix);
 }
-throws(() => core.slashSearch('', titles.slice(1), keywords), 'slashSearch: titles has 40 entries and keywords has 41; expected 41');
+throws(() => core.slashSearch('', titles.slice(1), keywords), 'slashSearch: titles has 58 entries and keywords has 59; expected 59');
 throws(() => core.blockCounts({}), 'argument 0 must be an array');
 throws(() => core.mediaKind(null), 'argument 0 must be a string');
 throws(() => core.tableGripMenu('other', 0, 1, 1, false), 'argument 0: unknown variant');

@@ -1291,7 +1291,7 @@ export function planSetReverseLink(state: WorkspaceState, rowId: PageId, reverse
 
 // Editor tables: the core supplies data and decisions, not ProseMirror transactions.
 
-export type SlashSection = 'basic' | 'media' | 'layout' | 'pagesAndData' | 'mathsAndDiagrams';
+export type SlashSection = 'basic' | 'media' | 'layout' | 'pagesAndData' | 'mathsAndDiagrams' | 'visual';
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export type TurnTarget =
   | { kind: 'paragraph' | 'bulletList' | 'orderedList' | 'taskList' | 'checklist' | 'blockquote' | 'codeBlock' }
@@ -1303,12 +1303,13 @@ export type InsertNode =
   | { type: 'htmlEmbed'; attrs: { html: string } }
   | { type: 'table'; rows: number; columns: number; headerRow: boolean }
   | { type: 'columns'; columns: number }
-  | { type: 'codeBlock'; attrs: { language: string }; text: string };
+  | { type: 'codeBlock'; attrs: { language: string }; text: string }
+  | { type: 'callout'; attrs: { kind: string; meta: string; title: string }; text: string };
 export type SlashAction =
   | { kind: 'turn'; target: TurnTarget | { kind: 'callout'; tone: 'note' } }
   | { kind: 'insertBlock'; node: InsertNode; select: 'node' | 'after' | 'firstCell' | 'firstColumn' | 'endOfText' }
   | { kind: 'pickFiles'; accept: string; multiple: boolean }
-  | { kind: 'sourceDialog'; titleKey: TranslationKey; language: string; onSave: 'imageIfYoutubeId' }
+  | { kind: 'sourceDialog'; titleKey: TranslationKey; language: string; onSave: 'imageIfYoutubeId' | 'bookmark' }
   | { kind: 'mathDialog'; block: boolean }
   | { kind: 'toggleMark'; mark: 'highlight' }
   | { kind: 'createChild'; embed: boolean }

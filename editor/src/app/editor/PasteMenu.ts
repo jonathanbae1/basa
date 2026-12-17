@@ -2,9 +2,9 @@ import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { mediaKind, youtubeId } from '../../core/loader';
-import { parseRich } from '../../core/richBlocks';
 import { fetchLinkPreview } from '../../host/desktop';
 import { t } from '../i18n';
+import { bookmarkCallout, bookmarkableUrl } from './bookmark';
 
 const picture = /\.(?:png|jpe?g|gif|webp|svg|avif|bmp)(?:\?[^#]*)?$/i;
 const rooted = /^(?:\/(?!\/)|[a-z]:[/\\]|file:\/\/)/i;
@@ -129,29 +129,14 @@ export function createPastePopup(): PastePopup {
   };
 }
 
-// The header of a `source` callout holds the address between `|` and `]`, so an address with either cannot be one.
-function bookmarkMeta(url: string): string { return `url:${url}|kind:link`; }
-
-function hostName(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return '';
-  }
-}
-
 // A bookmark replaces the paragraph that holds the link, so it is offered only where a callout can stand in that
 // place, and only for an address the core accepts as the source of a callout.
 function bookmarkable(state: EditorState, url: string): boolean {
   const { $from } = state.selection;
   const callout = state.schema.nodes.callout;
-  const title = hostName(url);
-  if (!callout || !title || /[|\]]/.test(url) || $from.parent.type.name !== 'paragraph' || $from.depth < 1) return false;
-  return $from.node(-1).canReplaceWith($from.index(-1), $from.indexAfter(-1), callout)
-    && 'block' in parseRich('source', '', bookmarkMeta(url), title);
+  if (!callout || $from.parent.type.name !== 'paragraph' || $from.depth < 1) return false;
+  return $from.node(-1).canReplaceWith($from.index(-1), $from.indexAfter(-1), callout) && bookmarkableUrl(url);
 }
-
-function oneLine(text: string | null): string { return (text ?? '').replace(/\s+/g, ' ').trim(); }
 
 export const PasteMenu = Extension.create({
   name: 'pasteMenu',
@@ -175,11 +160,7 @@ export const PasteMenu = Extension.create({
       const current = rangeKey.getState(view.state);
       if (view.isDestroyed || !current || current.text !== span.text) return;
       const { tr, schema } = view.state;
-      const quote = oneLine(preview?.description ?? null);
-      const callout = schema.nodes.callout!.create(
-        { kind: 'source', meta: bookmarkMeta(span.text), title: oneLine(preview?.title ?? null) || hostName(span.text) },
-        schema.nodes.paragraph!.create(null, quote ? schema.text(quote) : null),
-      );
+      const callout = bookmarkCallout(schema, span.text, preview);
       view.dispatch(tr.replaceRangeWith(current.from, current.to, callout).setMeta(rangeKey, null).scrollIntoView());
     }
 
