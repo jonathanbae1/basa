@@ -12,16 +12,33 @@
 
 .rich-grid { margin-top: var(--sp-8); min-width: 0; }
 .rich-grid-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-6); background: var(--surface-page); }
-.rich-grid table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.rich-grid table { border-collapse: collapse; width: 100%; table-layout: auto; font-variant-numeric: tabular-nums; }
 .rich-grid th { padding: var(--sp-4) var(--sp-6); text-align: left; font: 600 var(--fs-ui-sm)/var(--lh-ui) var(--font-sans); color: var(--text-2); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .rich-grid td { padding: 1px; border-bottom: 1px solid var(--line); }
+/* the page's own tables share out a fixed width, put text at the top of a cell and keep it 80px wide; the data table
+   keeps each cell as wide as its control and scrolls sideways, with the controls in the middle */
+.rich-grid :is(th, td) { min-width: 0; vertical-align: middle; }
+.rich-grid table:has(input[type="radio"]) :is(th, td):first-child { width: 3rem; text-align: center; }
 .rich-grid tr:last-child td { border-bottom: 0; }
 .rich-grid th:last-child, .rich-grid td:last-child { width: 2.5rem; text-align: center; }
-.rich-grid input { box-sizing: border-box; width: 100%; min-width: 6em; padding: var(--sp-4) var(--sp-6); border: 1px solid transparent; border-radius: var(--r-5); background: transparent; color: var(--text); font: inherit; }
+.rich-grid input, .rich-grid select { box-sizing: border-box; width: 100%; min-width: 6em; padding: var(--sp-4) var(--sp-6); border: 1px solid transparent; border-radius: var(--r-5); background: transparent; color: var(--text); font: inherit; }
 .rich-grid input[data-number] { text-align: right; }
-.rich-grid input:hover { border-color: var(--line); }
-.rich-grid input:focus { outline: none; border-color: var(--accent); background: var(--surface-raised); }
-.rich-grid input[aria-invalid="true"] { border-color: var(--danger); color: var(--danger); }
+.rich-grid input:hover:not(:disabled), .rich-grid select:hover { border-color: var(--line); }
+.rich-grid input:focus, .rich-grid select:focus { outline: none; border-color: var(--accent); background-color: var(--surface-raised); }
+.rich-grid input:disabled { color: var(--text-3); }
+/* a choice looks like the cells beside it, with a small caret drawn in the theme's colour */
+.rich-grid select {
+  appearance: none;
+  padding-right: var(--sp-16);
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+  background-position: calc(100% - 11px) 55%, calc(100% - 7px) 55%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  cursor: default;
+}
+.rich-grid input[type="radio"] { width: auto; min-width: 0; margin: 0 auto; display: block; accent-color: var(--accent); }
+.rich-grid input[type="radio"]:focus-visible { outline: 2px solid var(--accent); }
+.rich-grid input[aria-invalid="true"], .rich-grid select[aria-invalid="true"] { border-color: var(--danger); color: var(--danger); }
 .rich-grid input::placeholder { color: var(--text-3); }
 .rich-grid button { border: 1px solid var(--line); background: var(--surface-raised); color: var(--text-2); border-radius: var(--r-5); font: var(--fs-ui-sm)/var(--lh-ui) var(--font-sans); padding: var(--sp-4) var(--sp-8); }
 .rich-grid button:focus-visible { outline: 2px solid var(--accent); }

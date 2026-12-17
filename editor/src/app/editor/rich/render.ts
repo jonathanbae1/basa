@@ -3,7 +3,7 @@ import { DOMSerializer, Fragment, type Node as PmNode } from '@tiptap/pm/model';
 import { canonicalRich, parseRich, type RichBlock } from '../../../core/richBlocks';
 import { renderCard } from './cards';
 import { renderChart } from './chart';
-import { hasInlineData, mountDataTable } from './dataTable';
+import { gridOf, mountDataTable } from './dataTable';
 import './view.css';
 import type { RichSession } from './view';
 
@@ -133,12 +133,16 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
     session.edited = false;
     sync();
   };
-  if (block.kind !== 'chart') { sync(); return stopCard; }
-  const stop = renderChart(target, block, editor, ko);
-  const observer = new MutationObserver(sync);
-  observer.observe(target, { attributes: true, attributeFilter: ['data-warning'] });
+  let stop = stopCard;
+  let observer: MutationObserver | undefined;
+  if (block.kind === 'chart') {
+    stop = renderChart(target, block, editor, ko);
+    observer = new MutationObserver(sync);
+    observer.observe(target, { attributes: true, attributeFilter: ['data-warning'] });
+  }
   let stopGrid: (() => void) | undefined;
-  if (hasInlineData(block)) {
+  const table = gridOf(block, ko, session.grid.open ? session.grid.order : undefined);
+  if (table) {
     const state = session.grid;
     const grid = document.createElement('div');
     const edit = document.createElement('button');
@@ -165,7 +169,7 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
       actions.toggleAttribute('data-open', state.open && editable);
       if (state.open && editable) {
         if (flushGrid) return;
-        const mounted = mountDataTable(grid, block, { current: node.textContent, ko, state, host });
+        const mounted = mountDataTable(grid, table, { current: node.textContent, ko, state, host });
         flushGrid = mounted.flush;
         stopGrid = mounted.dispose;
       } else if (flushGrid) {
@@ -190,5 +194,5 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
     };
   }
   sync();
-  return () => { stopGrid?.(); stop(); observer.disconnect(); };
+  return () => { stopGrid?.(); stop?.(); observer?.disconnect(); };
 }
