@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { aggregateFunctions, DEFAULT_ZOOM, newView, resultType, TITLE_PROP, ZOOMS } from '../../../core/database';
-import type { AggregateFunction, ChartDef, DatabaseDef, PageId, PropDef, ViewDef } from '../../../core/model';
+import { DEFAULT_ZOOM, ZOOMS } from '../../../core/database';
+import type { DatabaseDef, PageId, ViewDef } from '../../../core/model';
 import { t, type TranslationKey } from '../../i18n';
 import { Popover } from '../Popover';
-import { aggregateLabel } from './PropertyFormat';
 import { updateView } from './actions';
 import { CARD_SIZES, useViewPrefs } from './viewPrefs';
 
@@ -43,44 +42,9 @@ export function BoardOptions({ dbId, viewId }: { dbId: PageId; viewId: string })
   </>;
 }
 
-export const defaultChart = (database: DatabaseDef, viewId: string): ChartDef => newView('chart', database, () => viewId).chart!;
-
-export function chartFunctions(prop: PropDef): AggregateFunction[] {
-  return aggregateFunctions(resultType(prop)).filter((fn) => fn !== 'showOriginal' && fn !== 'earliest' && fn !== 'latest');
-}
-
-const KINDS = { bar: 'database.chartBar', column: 'database.chartColumn', line: 'database.chartLine', donut: 'database.chartDonut' } as const;
-const ZOOM_LABELS: Record<typeof ZOOMS[number], TranslationKey> = {
+export const ZOOM_LABELS: Record<typeof ZOOMS[number], TranslationKey> = {
   day: 'database.zoomDay', week: 'database.zoomWeek', month: 'database.zoomMonth', quarter: 'database.zoomQuarter', year: 'database.zoomYear',
 };
-
-export function ChartPanel({ dbId, database, view, anchor, onClose }: PanelProps) {
-  const chart = view.chart ?? defaultChart(database, view.id);
-  const property = database.properties.find((prop) => prop.id === chart.y.property);
-  const patch = (change: Partial<ChartDef>) => updateView(dbId, view.id, (v) => ({ ...v, chart: { ...(v.chart ?? chart), ...change } }));
-  return <Popover anchor={anchor} onClose={onClose} label={t('database.chartSettings')} className="db-panel">
-    <ViewField label={t('database.chartKind')} value={chart.kind} change={(kind) => patch({ kind: kind as ChartDef['kind'] })}>
-      {Object.entries(KINDS).map(([kind, label]) => <option key={kind} value={kind}>{t(label)}</option>)}
-    </ViewField>
-    <ViewField label={t('database.chartX')} value={chart.x} change={(x) => patch({ x })}>
-      <option value={TITLE_PROP}>{t('database.name')}</option>{database.properties.map((prop) => <option key={prop.id} value={prop.id}>{prop.name}</option>)}
-    </ViewField>
-    <ViewField label={t('database.chartY')} value={chart.y.property ?? ''} change={(id) => {
-      const found = database.properties.find((prop) => prop.id === id);
-      const functions = found ? chartFunctions(found) : [];
-      const fn = chart.y.property && functions.includes(chart.y.function) ? chart.y.function
-        : functions.includes('sum') ? 'sum' : functions[0] ?? 'countAll';
-      patch({ y: found ? { property: id, function: fn } : { function: 'countAll' } });
-    }}><option value="">{t('database.chartCountRows')}</option>{database.properties.map((prop) => <option key={prop.id} value={prop.id}>{prop.name}</option>)}</ViewField>
-    {property && <ViewField label={t('database.chartCalculation')} value={chart.y.function} change={(fn) => patch({ y: { ...chart.y, function: fn as AggregateFunction } })}>
-      {chartFunctions(property).map((fn) => <option key={fn} value={fn}>{aggregateLabel(fn)}</option>)}
-    </ViewField>}
-    <ViewField label={t('database.chartSort')} value={chart.sort ?? 'x'} change={(sort) => patch({ sort: sort as ChartDef['sort'] })}>
-      <option value="x">{t('database.chartSortX')}</option><option value="value">{t('database.chartSortValue')}</option>
-    </ViewField>
-    <ViewSwitch label={t('database.chartHideEmpty')} on={!!chart.hideEmpty} toggle={() => patch({ hideEmpty: !chart.hideEmpty })} />
-  </Popover>;
-}
 
 export function TimelinePanel({ dbId, database, view, anchor, onClose }: PanelProps) {
   const dates = database.properties.filter((prop) => prop.type === 'date' || prop.type === 'created' || prop.type === 'edited' ||

@@ -21,6 +21,7 @@ pub const TABLE: &[(&str, Func)] = &[
     ("quickDue", quick_due_of),
     ("whenSuggestions", when_suggestions),
     ("parseRich", parse_rich),
+    ("canonicalRich", canonical_rich),
     ("dateKey", date_key_of),
     ("parseDateKey", parse_date_key_of),
     ("pageIdFromHref", page_id_from_href),
@@ -107,6 +108,12 @@ fn parse_rich(args: &Args) -> Res<Value> {
         Ok(block) => json!({"block": block}),
         Err(warning) => json!({"warning": warning}),
     })
+}
+
+/// The normal YAML text of a fence block that `parseRich` returned, or `null` for a callout block.
+fn canonical_rich(args: &Args) -> Res<Value> {
+    let block: Value = args.typed(0)?;
+    Ok(basa_core::rich_blocks::canonical(&block).map_or(Value::Null, Value::String))
 }
 
 fn quick_due_of(args: &Args) -> Res<Value> {

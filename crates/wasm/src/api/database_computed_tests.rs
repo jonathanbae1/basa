@@ -261,6 +261,65 @@ fn calc_values_and_chart_series_are_computed_over_the_filtered_rows() {
 }
 
 #[test]
+fn chart_series_of_the_scatter_and_calendar_kinds_read_computed_columns() {
+    let args = |chart: Value| {
+        json!([
+            pages(),
+            "projects",
+            projects(),
+            {
+                "id": "c", "name": "C", "type": "chart", "filters": [], "sorts": [],
+                "groupBy": null, "dateProp": null, "hidden": [], "chart": chart,
+            },
+            project_rows(),
+            "2026-11-15"
+        ])
+    };
+    // a rollup is a number column: the project without tasks has no value and is left out
+    let scatter = ok(
+        "chartSeries",
+        args(json!({
+            "kind": "scatter", "x": "budget", "y": {"function": "countAll", "property": "spent"},
+            "scheme": "orange", "animate": {"duration": 0},
+        })),
+    );
+    assert_eq!(scatter["scheme"], "orange");
+    assert_eq!(scatter["animate"], json!({"duration": 0}));
+    let points: Vec<(Value, Value)> = scatter["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["x"].clone(), p["y"].clone()))
+        .collect();
+    assert_eq!(
+        points,
+        [(json!(100.0), json!(15.0)), (json!(50.0), json!(20.0))]
+    );
+    assert_eq!(scatter["points"][0]["rows"], json!(["a"]));
+    // a text column cannot be an axis
+    assert_eq!(
+        ok(
+            "chartSeries",
+            args(json!({"kind": "bubble", "x": "title", "y": {"function": "countAll"}}))
+        ),
+        json!({"error": "A bubble chart needs a number property for x"})
+    );
+    // a calendar counts the rows of each day of a date column
+    let calendar = ok(
+        "chartSeries",
+        args(json!({"kind": "calendar", "x": "made", "y": {"function": "countAll"}})),
+    );
+    assert_eq!(calendar["kind"], "calendar");
+    assert!(
+        calendar["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["key"].as_str().is_some_and(|key| key.len() == 10))
+    );
+}
+
+#[test]
 fn relations_resolve_by_the_one_rule_and_the_reverse_lookup_gives_ids() {
     let project = tasks()["properties"][0].clone();
     assert_eq!(

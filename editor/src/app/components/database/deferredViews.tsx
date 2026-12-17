@@ -2,6 +2,7 @@
 import { t } from '../../i18n';
 import { lazyOverlay } from '../lazyOverlay';
 import type { ViewProps } from './TableView';
+import type { PanelProps } from './ViewPanels';
 
 const pending = () => <p className="muted db-hint" role="status">{t('database.loadingView')}</p>;
 function unavailable(error: unknown) {
@@ -14,3 +15,5 @@ export const ChartView = lazyOverlay<ViewProps & { today: string }>(
 export const TimelineView = lazyOverlay<ViewProps>(
   () => import('./TimelineView').then(m => ({ default: m.TimelineView }), unavailable), pending,
 );
+// the chart's settings carry the lists of every kind, so they load with the first chart that is configured
+export const ChartPanel = lazyOverlay<PanelProps>(() => import('./ChartPanel').then(m => ({ default: m.ChartPanel })));

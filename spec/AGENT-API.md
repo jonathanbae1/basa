@@ -617,6 +617,22 @@ Each entry of `blocks`:
 | `markdown` | the block's source text without the blank lines around it, including a marker-line `^id` that belongs to it (ENV-5, BID-1) |
 | `range` | `[start, end)` byte offsets of the block's span in the file (ENV-5): from the block's start to the next block's start, so it includes the blank lines after the block, and for the first block those before it |
 | `grouped` | `true` when the block shares a `Group` span with its neighbours (ENV-7); `range` is then the group's span |
+| `summary` | present only on a display block that is valid (section 5.8): a one-line text, at most 120 characters, that says what the block holds. Other blocks, and a display block that does not parse, have no `summary` field |
+
+A `summary` is English text made by the core, so every client shows the same line. By kind:
+
+| Kind | `summary` |
+|---|---|
+| `stats` | the items joined by ` · `: `Installed size 33.7 MiB · Phase 1 8/13`; an item bound to a database is `Phase 1: percentChecked of Done` (`Open: countAll` without a property) |
+| `chart` | `Bar chart: Installed size, 2 points, highest Notion (259.1)` (the title and the highest point are left out when the chart has none); a chart bound with `from` is `Bar chart of a database view` or `Bar chart of a table`, followed by `: <title>` when it has a title |
+| `timeline` | `Timeline: 5 items, 2026-12-01 to 2026-12-20`; bound to a database, `Timeline of a database view` |
+| `compare` | `Compare: GPUI (picked), Swift on Mac` |
+| `status` | `Status at risk: M5 hub sync · Needs you: 1` (the `Needs you` part is left out at 0) |
+| `source` | `Source (article): Retrieval beats long context` (the address when the callout has no title) |
+| `agent-run` | `omp: partial · Finished W1 to W9` (the `result` alone when there is no `summary`) |
+
+A value that a bound block takes from a database is named, not computed: the summary does not read the database.
+Line breaks inside a field become spaces. A longer line is cut after 119 characters and ends with `…`.
 
 ```json
 { "page": "k3f9a2", "format": "blocks" }
@@ -728,11 +744,18 @@ body hit (1 hit plus the 6 phrase bonus). Pages with two or more body hits tie o
 at the start of the title. The recency term (0 to 2) breaks near ties. A fuzzy-only word yields no snippet. `title_match` is true when every word matches the
 title by substring or by a title rule.
 
+**Snippets in display blocks.** A hit inside a valid display block (section 5.8) does not show the block's raw
+YAML or callout text. The block gives one snippet, whatever the number of hits in it, and that snippet is the block's
+`summary` (section 4.2) in `before`, with `match` and `after` empty: `{ "before": "Bar chart: Installed size, 2 points,
+highest Notion (259.1)", "match": "", "after": "" }`. The hit still counts toward `score` and ranking, and it
+still takes one of the three snippets of the hit. A hit inside a display block that does not parse has the usual snippet.
+
 `best_block` is `null` when there is no matching body block (for example, a title-only or tag-only hit).
-Otherwise it identifies the top-level block containing the first snippet's match text (folded as for search).
+Otherwise it identifies the top-level block containing the first hit's matched text (folded as for search).
 If that text cannot be located, it uses the first block that contains the most folded query terms.
 It contains the block's `address` as in `read_page` with `format: "blocks"`, its `block_id` if the block has
-a parsed `^id`, and a plain-text `snippet` from the block. A list or table is one block; an item or cell
+a parsed `^id`, and a plain-text `snippet` from the block (the `summary` when the block is a valid display
+block). A list or table is one block; an item or cell
 is not itself an edit target. To edit, first use `read_page` for the current revision, then use the address
 as `edit_page.ops[].target` (sections 3.4–3.5).
 

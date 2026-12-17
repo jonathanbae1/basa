@@ -1,8 +1,8 @@
 use crate::{
     aggregate::is_function,
     model::{
-        COLORS, ChartDef, ChartY, DatabaseDef, FilterRule, PropDef, PropType, PropValue,
-        RelationDef, RollupDef, SelectOption, SortRule, ViewDef,
+        COLORS, ChartAnimate, ChartDef, ChartY, DatabaseDef, FilterRule, PropDef, PropType,
+        PropValue, RelationDef, RollupDef, SelectOption, SortRule, ViewDef,
     },
     page_file::is_valid_id,
 };
@@ -262,7 +262,14 @@ fn sort(object: &Fields) -> Option<SortRule> {
 fn chart(object: &Fields) -> Option<ChartDef> {
     let y = object.get("y")?.as_object()?;
     Some(ChartDef {
-        kind: choice(object, "kind", &["bar", "column", "line", "donut"])?,
+        kind: choice(
+            object,
+            "kind",
+            &[
+                "bar", "column", "line", "donut", "area", "pie", "radar", "polar", "scatter",
+                "bubble", "heatmap", "calendar", "cloud",
+            ],
+        )?,
         x: operand(object, "x")?,
         y: ChartY {
             function: function(y.get("function")?)?.to_owned(),
@@ -270,7 +277,28 @@ fn chart(object: &Fields) -> Option<ChartDef> {
         },
         sort: choice(object, "sort", &["x", "value"]).unwrap_or_default(),
         hide_empty: flag(object, "hideEmpty"),
+        by: operand(object, "by"),
+        x_group: choice(object, "xGroup", &["day", "week", "month", "year"]),
+        size: operand(object, "size"),
+        stacked: flag(object, "stacked"),
+        scheme: choice(
+            object,
+            "scheme",
+            &["green", "blue", "purple", "orange", "red"],
+        ),
+        animate: object
+            .get("animate")
+            .and_then(Value::as_object)
+            .and_then(chart_animate),
     })
+}
+
+fn chart_animate(object: &Fields) -> Option<ChartAnimate> {
+    let animate = ChartAnimate {
+        duration: integer(object, "duration", 0..=5000),
+        play: flag(object, "play"),
+    };
+    (animate != ChartAnimate::default()).then_some(animate)
 }
 
 fn view(object: &Fields) -> Option<ViewDef> {

@@ -5,11 +5,12 @@ import type { DatabaseDef, PageId, PageMeta, ViewDef } from '../../../core/model
 import { unclaimedKeys } from '../../../core/properties';
 import { t } from '../../i18n';
 import { turnOn, updateView } from './actions';
+import { ChartPanel } from './deferredViews';
 import { FilterPanel } from './FilterPanel';
 import { PropertiesPanel } from './PropertiesPanel';
 import { Menu, type MenuEntry } from '../Menu';
 import { Popover } from '../Popover';
-import { BoardOptions, ChartPanel, PageIconsSwitch, TimelinePanel, ViewField, ViewSwitch, type PanelProps } from './ViewPanels';
+import { BoardOptions, PageIconsSwitch, TimelinePanel, ViewField, ViewSwitch, type PanelProps } from './ViewPanels';
 
 type SortRule = ViewDef['sorts'][number];
 

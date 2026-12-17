@@ -1,6 +1,7 @@
 use crate::{
-    doc::doc_to_plain_text,
+    doc::{MarkedBlock, doc_to_plain_text, doc_to_plain_text_marked},
     model::{DocNode, PageMeta, WorkspaceState},
+    rich_blocks,
     tags::{matches_key, tags_of},
     title_match::matches_title,
     tree::{ancestors_of, live_pages},
@@ -149,25 +150,56 @@ fn score(query: &ParsedQuery, phrase: &str, title: &str, body: &str, age: f64) -
 
 const CONTEXT_BYTES: usize = 60;
 
+/// A display block of the plain text, in the bytes of the folded text, with its summary.
+type FoldedBlock<'a> = (std::ops::Range<usize>, &'a str);
+
+/// Where each marked block lies in the folded text. A block starts and ends at a line break, which no
+/// folding crosses.
+fn folded_blocks<'a>(text: &str, blocks: &'a [MarkedBlock]) -> Vec<FoldedBlock<'a>> {
+    let (mut at, mut folded) = (0, 0);
+    blocks
+        .iter()
+        .map(|block| {
+            folded += fold_text(&text[at..block.range.start]).len();
+            let start = folded;
+            folded += fold_text(&text[block.range.clone()]).len();
+            at = block.range.end;
+            (start..folded, block.mark.as_str())
+        })
+        .collect()
+}
+
+/// The excerpts of the hits, each with the text it matched. A hit inside a display block is one excerpt
+/// for the whole block: its summary is `before`, and `match` and `after` are empty.
 fn snippets(
     text: &str,
     folded: &str,
+    blocks: &[FoldedBlock<'_>],
     phrase: &str,
     terms: &[String],
     count: usize,
-) -> Vec<SearchSnippet> {
-    let mut selected = Vec::<(usize, usize)>::new();
+) -> Vec<(SearchSnippet, String)> {
+    // The folded start, the folded end and the block of each hit.
+    let mut selected = Vec::<(usize, usize, Option<usize>)>::new();
     let phrases = (terms.len() > 1).then_some(phrase);
     let needles = phrases.into_iter().chain(terms.iter().map(String::as_str));
     // Reserve nearby hits in phrase/query order, then present the selections in body order.
     'needles: for needle in needles {
         for (start, _) in folded.match_indices(needle) {
-            if selected.iter().any(|&(left, right)| {
-                (left.saturating_sub(CONTEXT_BYTES)..=right + CONTEXT_BYTES).contains(&start)
-            }) {
+            let block = blocks.iter().position(|(range, _)| range.contains(&start));
+            let taken = if block.is_some() {
+                selected.iter().any(|hit| hit.2 == block)
+            } else {
+                selected.iter().any(|&(left, right, hit)| {
+                    hit.is_none()
+                        && (left.saturating_sub(CONTEXT_BYTES)..=right + CONTEXT_BYTES)
+                            .contains(&start)
+                })
+            };
+            if taken {
                 continue;
             }
-            selected.push((start, start + needle.len()));
+            selected.push((start, start + needle.len(), block));
             if selected.len() == count.max(1) {
                 break 'needles;
             }
@@ -190,7 +222,16 @@ fn snippets(
     }
     offsets.push(text.len());
     let mut result = Vec::with_capacity(selected.len());
-    for (start, end) in selected {
+    for (start, end, block) in selected {
+        if let Some(block) = block {
+            let snippet = SearchSnippet {
+                before: blocks[block].1.to_owned(),
+                r#match: String::new(),
+                after: String::new(),
+            };
+            result.push((snippet, folded[start..end].to_owned()));
+            continue;
+        }
         let from = offsets[start];
         let mut to = end;
         while offsets[to] == offsets[end - 1] {
@@ -212,11 +253,13 @@ fn snippets(
         if right != line_end {
             after.push('…');
         }
-        result.push(SearchSnippet {
+        let matched = text[from..to].to_owned();
+        let snippet = SearchSnippet {
             before,
-            r#match: text[from..to].to_owned(),
+            r#match: matched.clone(),
             after,
-        });
+        };
+        result.push((snippet, matched));
     }
     result
 }
@@ -227,6 +270,16 @@ fn plain_text(query: &ParsedQuery, doc: Option<&DocNode>) -> String {
         String::new()
     } else {
         doc.map(doc_to_plain_text).unwrap_or_default()
+    }
+}
+
+/// [`plain_text`] with the display blocks that stand for their summaries.
+fn plain_text_marked(query: &ParsedQuery, doc: Option<&DocNode>) -> (String, Vec<MarkedBlock>) {
+    if query.terms.is_empty() && query.excluded.is_empty() {
+        Default::default()
+    } else {
+        doc.map(|doc| doc_to_plain_text_marked(doc, rich_blocks::node_summary))
+            .unwrap_or_default()
     }
 }
 
@@ -272,10 +325,19 @@ pub fn search_workspace<'a>(
     hits.into_iter()
         .take(limit)
         .map(|(page, score)| {
-            let text = plain_text(&query, state.docs.get(&page.id));
+            let (text, blocks) = plain_text_marked(&query, state.docs.get(&page.id));
             let folded = fold_text(&text);
-            let snippets = snippets(&text, &folded, &phrase, &query.terms, snippet_count);
-            let first = snippets.first();
+            let blocks = folded_blocks(&text, &blocks);
+            let found = snippets(
+                &text,
+                &folded,
+                &blocks,
+                &phrase,
+                &query.terms,
+                snippet_count,
+            );
+            let first_match = found.first().map(|(_, matched)| matched.clone());
+            let snippets: Vec<_> = found.into_iter().map(|(snippet, _)| snippet).collect();
             let path = ancestors_of(&state.pages, &page.id)
                 .into_iter()
                 .rev()
@@ -285,8 +347,8 @@ pub fn search_workspace<'a>(
                 page,
                 score: score.value,
                 title_match: score.title,
-                snippet: first.cloned(),
-                first_match: first.map(|s| s.r#match.clone()),
+                snippet: snippets.first().cloned(),
+                first_match,
                 snippets,
                 path,
             }

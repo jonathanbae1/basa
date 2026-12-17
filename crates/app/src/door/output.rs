@@ -267,15 +267,18 @@ fn page_read() -> Value {
 }
 
 pub(super) fn read_page() -> Value {
-    let block = object([
-        ("index", index()),
-        ("type", text()),
-        ("block_id", type_or_null("string")),
-        ("address", block_address()),
-        ("markdown", text()),
-        ("range", range()),
-        ("grouped", boolean()),
-    ]);
+    let block = optional(
+        object([
+            ("index", index()),
+            ("type", text()),
+            ("block_id", type_or_null("string")),
+            ("address", block_address()),
+            ("markdown", text()),
+            ("range", range()),
+            ("grouped", boolean()),
+        ]),
+        [("summary", text())],
+    );
     let full = alternatives(
         page_read(),
         [
@@ -430,7 +433,19 @@ fn view_definition() -> Value {
     let chart_y = optional(object([("function", text())]), [("property", text())]);
     let chart = optional(
         object([("kind", text()), ("x", text()), ("y", chart_y)]),
-        [("sort", text()), ("hideEmpty", boolean())],
+        [
+            ("sort", text()),
+            ("hideEmpty", boolean()),
+            ("by", text()),
+            ("xGroup", text()),
+            ("size", text()),
+            ("stacked", boolean()),
+            ("scheme", text()),
+            (
+                "animate",
+                optional(object([]), [("duration", index()), ("play", boolean())]),
+            ),
+        ],
     );
     optional(
         object([

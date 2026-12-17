@@ -1,18 +1,25 @@
 import type { Editor } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import type { Node as PmNode } from '@tiptap/pm/model';
 import type { NodeView } from '@tiptap/pm/view';
 import { dateLocale } from '../../i18n';
 import { drawNearViewport } from '../nearViewport';
 import type { previewBlock } from './render';
 
-export const richLanguages = ['stats', 'timeline', 'chart', 'agent-run'];
+const fences = ['stats', 'timeline', 'chart', 'compare', 'agent-run'];
+export const richLanguages = [...fences, ...fences.map(name => `basa-${name}`)];
 export function isRich(node: PmNode): boolean {
   return node.type.name === 'callout' ? ['status', 'source'].includes(node.attrs.kind) : richLanguages.includes(node.attrs.language);
 }
 
-// ProseMirror retains the actual source as contentDOM. A preview never replaces
-// a node, creates a transaction, or handles composition events from the source.
-export function richView(initial: PmNode, editor: Editor): NodeView {
+// What the preview knows of the person's work in the source: `edited` is set when they typed in it while it was open,
+// and `replace` writes the normal form of the block over its text as one step that can be undone.
+export type RichSession = { edited: boolean; replace(text: string): void };
+
+// ProseMirror retains the actual source as contentDOM. A preview never replaces a node or handles composition events
+// from the source. The one transaction it makes is the `replace` of a session, when the person switches a block they
+// edited back to Preview; loading a page and writes by others leave the source as it is.
+export function richView(initial: PmNode, editor: Editor, getPos: () => number | undefined): NodeView {
   let node = initial;
   const callout = node.type.name === 'callout';
   const dom = document.createElement('div');
@@ -26,12 +33,32 @@ export function richView(initial: PmNode, editor: Editor): NodeView {
   dom.append(preview, source);
   let dispose: (() => void) | undefined;
   let dead = false;
+  let changed = false;
+  const session: RichSession = {
+    edited: false,
+    replace(text) {
+      const pos = getPos();
+      if (typeof pos !== 'number' || !editor.isEditable) return;
+      const tr = editor.state.tr.insertText(text, pos + 1, pos + node.nodeSize - 1);
+      editor.view.dispatch(closeHistory(tr));
+    },
+  };
+  // A change of this block's text with the selection left inside it is the person typing there.
+  const onTransaction = () => {
+    const typed = changed;
+    changed = false;
+    const pos = getPos();
+    if (!typed || source.dataset.open !== 'true' || typeof pos !== 'number') return;
+    const { from, to } = editor.state.selection;
+    if (from > pos && to < pos + node.nodeSize) session.edited = true;
+  };
+  editor.on('transaction', onTransaction);
   let render: typeof previewBlock | undefined;
   function draw() {
     dispose?.();
     preview.replaceChildren();
     source.hidden = false;
-    dispose = render?.(node, editor, preview, source, dateLocale() === 'ko');
+    dispose = render?.(node, editor, preview, source, dateLocale() === 'ko', session);
   }
   const cancel = drawNearViewport(dom, () => {
     void import('./render').then(module => {
@@ -49,13 +76,14 @@ export function richView(initial: PmNode, editor: Editor): NodeView {
     dom, contentDOM: body,
     update(next) {
       if (next.type !== node.type || !isRich(next)) return false;
-      const changed = !node.eq(next);
+      const differs = !node.eq(next);
+      if (next.textContent !== node.textContent) changed = true;
       node = next;
-      if (changed && render) draw();
+      if (differs && render) draw();
       return true;
     },
     stopEvent: event => preview.contains(event.target as Node),
     ignoreMutation: mutation => mutation.type !== 'selection' && !body.contains(mutation.target),
-    destroy() { dead = true; cancel(); dispose?.(); },
+    destroy() { dead = true; editor.off('transaction', onTransaction); cancel(); dispose?.(); },
   };
 }

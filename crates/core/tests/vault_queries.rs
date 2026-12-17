@@ -177,6 +177,41 @@ fn hierarchy_orders_orphans_and_guards_cycles() {
 }
 
 #[test]
+fn a_hit_inside_a_display_block_shows_its_summary() {
+    let mut workspace = state([page("a", "A.md", "Report", None)]);
+    workspace.docs.insert(
+        "a".into(),
+        body(concat!(
+            "Intro mentions notion once.\n\n",
+            "```chart\ntype: bar\ntitle: Installed size\n",
+            "data: [{label: Linear, value: 66}, {label: Notion, value: 259.1}]\n```\n\n",
+            "> [!status|state:done] Launch\n> Owner: notion team\n\n",
+            "```chart\ntype: nope\nnotion: broken\n```\n",
+        )),
+    );
+    let hit = &search_workspace(&workspace, "notion", 5, 5, 0.0)[0];
+    let found: Vec<_> = hit
+        .snippets
+        .iter()
+        .map(|s| (s.before.as_str(), s.r#match.as_str(), s.after.as_str()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("Intro mentions ", "notion", " once."),
+            (
+                "Bar chart: Installed size, 2 points, highest Notion (259.1)",
+                "",
+                ""
+            ),
+            ("Status done: Launch", "", ""),
+            ("", "notion", ": broken"),
+        ]
+    );
+    assert_eq!(hit.first_match.as_deref(), Some("notion"));
+}
+
+#[test]
 fn search_scores_filters_and_folded_multi_snippets() {
     let mut archive = page("a", "A.md", "Cafe", None);
     archive.archived_at = Some(1.0);
