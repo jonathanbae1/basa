@@ -1,18 +1,76 @@
 import type { Editor } from '@tiptap/core';
-import type { Node as PmNode } from '@tiptap/pm/model';
-import { parseRich } from '../../../core/richBlocks';
+import { DOMSerializer, Fragment, type Node as PmNode } from '@tiptap/pm/model';
+import { canonicalRich, parseRich, type RichBlock } from '../../../core/richBlocks';
 import { renderCard } from './cards';
-import { renderChart } from './chart';
+import { isPlainChart, renderChart } from './chart';
 import './view.css';
+import type { RichSession } from './view';
 
-export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement, source: HTMLElement, ko: boolean) {
+// The text of an inline node as the core reads it for a projection: links by their alias or label.
+function inlineText(node: PmNode): string {
+  return node.textBetween(0, node.content.size, '', leaf => {
+    switch (leaf.type.name) {
+      case 'hardBreak': return '\n';
+      case 'pageLink': return leaf.attrs.alias || leaf.attrs.label || '';
+      case 'dateMention': return leaf.attrs.date ?? '';
+      case 'inlineMath': return leaf.attrs.latex ?? '';
+      default: return '';
+    }
+  });
+}
+
+// What the core expects of a status body: a paragraph as its lines, a task as `- [ ] text` or `- [x] text`. Other blocks
+// are Markdown the projection does not read.
+function statusText(node: PmNode): string {
+  const lines: string[] = [];
+  node.forEach(child => {
+    if (child.type.name === 'paragraph') lines.push(inlineText(child));
+    else if (child.type.name === 'taskList') {
+      child.forEach(item => lines.push(`- [${item.attrs.checked ? 'x' : ' '}] ${inlineText(item.firstChild ?? item).replaceAll('\n', ' ')}`));
+    }
+  });
+  return lines.join('\n');
+}
+
+// The body of a status callout for reading: what the card does not already show as a field or a request. Nothing in it
+// can be followed or fetched.
+function statusBody(node: PmNode, block: Extract<RichBlock, { kind: 'status' }>, editor: Editor): HTMLElement | DocumentFragment | null {
+  const fields = new Set(block.fields.map(field => `${field.label}\0${field.value}`));
+  const needs = new Set(block.needs);
+  const shown: PmNode[] = [];
+  node.forEach(child => {
+    if (child.type.name === 'paragraph') {
+      const lines = inlineText(child).split('\n').map(line => line.trim()).filter(Boolean);
+      const pair = (line: string) => line.split(/:(.*)/s).slice(0, 2).map(part => part.trim()).join('\0');
+      if (lines.length && lines.every(line => fields.has(pair(line)))) return;
+    } else if (child.type.name === 'taskList') {
+      const items: PmNode[] = [];
+      child.forEach(item => {
+        if (item.attrs.checked || !needs.has(inlineText(item.firstChild ?? item).replaceAll('\n', ' ').trim())) items.push(item);
+      });
+      if (!items.length) return;
+      if (items.length < child.childCount) { shown.push(child.copy(Fragment.from(items))); return; }
+    }
+    shown.push(child);
+  });
+  if (!shown.length) return null;
+  const body = DOMSerializer.fromSchema(editor.schema).serializeFragment(Fragment.from(shown));
+  body.querySelectorAll('img, iframe, video, audio, object, embed').forEach(media => media.remove());
+  body.querySelectorAll('a').forEach(link => link.removeAttribute('href'));
+  body.querySelectorAll('input').forEach(input => { input.disabled = true; });
+  return body;
+}
+
+export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement, source: HTMLElement, ko: boolean, session: RichSession) {
   const callout = node.type.name === 'callout';
   const kind: string = callout ? node.attrs.kind : node.attrs.language;
-  const body = callout ? node.textBetween(0, node.content.size, '\n', leaf => leaf.type.name === 'hardBreak' ? '\n' : '\ufffc') : node.textContent;
+  const status = callout && kind === 'status';
+  const body = status ? statusText(node)
+    : callout ? node.textBetween(0, node.content.size, '\n', leaf => leaf.type.name === 'hardBreak' ? '\n' : '\ufffc') : node.textContent;
   const meta: string = node.attrs.meta ?? '';
   const title: string = node.attrs.title ?? '';
   let plain = true;
-  if (callout) node.descendants(child => {
+  if (callout && !status) node.descendants(child => {
     if (!child.isText && child.type.name !== 'paragraph' && child.type.name !== 'hardBreak') plain = false;
     return plain;
   });
@@ -33,10 +91,13 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
   }
   if ('warning' in result) { warning(result.warning); return; }
   const { block } = result;
+  // A chart the hand-drawn renderer cannot draw keeps its source on view.
+  if (block.kind === 'chart' && !isPlainChart(block)) return;
   const target = document.createElement('div');
   preview.append(target);
-  if (block.kind !== 'chart') renderCard(target, block, ko);
-  if (callout) { source.hidden = true; return; }
+  const stopCard = block.kind === 'chart' ? undefined
+    : renderCard(target, block, ko, block.kind === 'status' ? statusBody(node, block, editor) : null);
+  if (callout) { source.hidden = true; return stopCard; }
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'rich-toggle';
@@ -50,8 +111,18 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
     toggle.textContent = raw ? (ko ? '미리보기' : 'Preview') : (ko ? '원본' : 'Source');
     toggle.setAttribute('aria-expanded', String(!source.hidden));
   };
-  toggle.onclick = () => { source.dataset.open = String(source.hidden); sync(); };
-  if (block.kind !== 'chart') { sync(); return; }
+  toggle.onclick = () => {
+    const raw = !source.hidden;
+    source.dataset.open = String(!raw);
+    if (raw) {
+      // Back to Preview after the person edited the source: the block takes its normal form, as one step to undo.
+      const text = session.edited ? canonicalRich(block) : null;
+      if (text !== null && text !== node.textContent) session.replace(text);
+    }
+    session.edited = false;
+    sync();
+  };
+  if (block.kind !== 'chart') { sync(); return stopCard; }
   const stop = renderChart(target, block, editor, ko);
   const observer = new MutationObserver(sync);
   observer.observe(target, { attributes: true, attributeFilter: ['data-warning'] });

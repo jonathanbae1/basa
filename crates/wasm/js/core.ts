@@ -578,22 +578,62 @@ export function whenSuggestions(text: string, today: string): string[] {
 }
 
 type Figure = { label: string; value: number };
+type Scheme = 'green' | 'blue' | 'purple' | 'orange' | 'red';
+type StatItem = {
+  label: string; value?: number | string; unit?: string; delta?: number; good?: 'up' | 'down'; note?: string;
+  from?: { database: PageId; view: string; calc: string; property?: string };
+};
+type TimelineItem = {
+  date: string; label: string; detail?: string; state?: 'done' | 'planned' | 'at risk' | 'blocked'; link?: string;
+};
+// One data row of a chart: the shape follows the chart type (and `series`)
+export type ChartRow =
+  | (Figure & { link?: string })
+  | { label: string; values: number[]; link?: string }
+  | { x: number; y: number; size?: number; label?: string; link?: string }
+  | { x: string; y: string; value: number }
+  | { date: string; value: number };
 export type ChartBlock = {
-  kind: 'chart'; title?: string; type: 'bar' | 'line' | 'area' | 'donut'; data?: Figure[];
-  from?: ({ table: string } | { database: PageId; view: string }) & { label: string; value: string };
+  kind: 'chart'; title?: string;
+  type: 'bar' | 'column' | 'line' | 'area' | 'pie' | 'donut' | 'radar' | 'polar' | 'cloud'
+    | 'scatter' | 'bubble' | 'heatmap' | 'calendar';
+  series?: string[]; stacked?: boolean; unit?: string; scheme?: Scheme;
+  animate?: { duration?: number; play?: boolean };
+  data?: ChartRow[];
+  from?: ({ table: string } | { database: PageId; view: string }) & { label: string; value: string | string[] };
 };
 export type AgentRun = {
-  kind: 'agent-run'; title?: string; agent: string; start: string; finish: string;
-  result: string; summary: string; steps: string[];
+  kind: 'agent-run'; title?: string; agent: string; result: string; start?: string; finish?: string;
+  summary?: string; steps?: string[]; changes?: string[];
 };
-export type RichBlock = ChartBlock | AgentRun
-  | { kind: 'status'; title: string; state: 'on track' | 'at risk' | 'blocked' | 'done'; fields: { label: string; value: string }[] }
-  | { kind: 'source'; title: string; sourceKind: string; url: string; quote: string }
-  | { kind: 'stats'; title?: string; items: (Figure & { unit?: string; delta?: number })[] }
-  | { kind: 'timeline'; title?: string; items: { date: string; label: string; detail?: string }[] };
+export type CompareBlock = {
+  kind: 'compare'; title?: string; pick: string; why?: string;
+  options: { name: string; summary?: string; pros?: string[]; cons?: string[]; facts?: Record<string, string | number> }[];
+};
+export type RichBlock = ChartBlock | AgentRun | CompareBlock
+  | {
+    kind: 'status'; title: string; state: 'on track' | 'at risk' | 'blocked' | 'paused' | 'done';
+    owner?: string; due?: string; updated?: string; fields: { label: string; value: string }[]; needs?: string[];
+  }
+  | {
+    kind: 'source'; title: string; sourceKind: string; url: string; quote?: string; read?: string;
+    confidence?: 'low' | 'medium' | 'high';
+  }
+  | { kind: 'stats'; title?: string; items: StatItem[] }
+  | {
+    kind: 'timeline'; title?: string; items?: TimelineItem[];
+    from?: { database: PageId; view: string; date: string; label: string };
+  };
 
+// A fence name or callout kind (`basa-chart` reads as `chart`) and its text give the block, or the reason it is not one
 export function parseRich(kind: string, body: string, meta = '', title = ''): { block: RichBlock } | { warning: string } {
   return call('parseRich', [kind, body, meta, title]) as { block: RichBlock } | { warning: string };
+}
+
+// The normal YAML text of a fence block `parseRich` returned (keys in schema order, short lists in flow style);
+// null for a callout block. Only an explicit user action may write it over the source.
+export function canonicalRich(block: RichBlock): string | null {
+  return call('canonicalRich', [block]) as string | null;
 }
 
 // local calendar date as yyyy mm dd joined by hyphens

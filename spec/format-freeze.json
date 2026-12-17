@@ -5,10 +5,10 @@
   "seed": 744176,
   "wasm_docs": 1200,
   "vault_docs": 90,
-  "docs": 1748,
-  "vaults": 53
+  "docs": 1749,
+  "vaults": 54
  },
- "recorded_seconds": 43,
+ "recorded_seconds": 40,
  "docs": {
   "gen/01080": {
    "input": "773fff2441ca74e87e409c5dfd919331a9eea039242070529270bb4aa0422eba",
@@ -11251,6 +11251,15 @@
    "tree": "155744cf7b0c68a81ea0fe9359e913b4a8d97a71c3abaf2c549bae8db3966f94",
    "writeback": "55a78f921e87106777d054299ac9b36cc3ec9af5e0153e898e6772288b0aa757",
    "fmpatch": "a65ca2d043e1bc06a711ba39b8abef1c160cc80a5976c283fd9c25611ce3b7f2"
+  },
+  "spec/fixtures/vaults/display-blocks/input/Blocks.md": {
+   "input": "14a55d473ee28f6bf1295e8491fb783927d6cb980245578360f079cc7b798e19",
+   "doc": "14fee54e018fb92bc9ed8c3dad4a899838f3ea4e5c357120f6c73c2fd8b765ee",
+   "md": "bf77874ee75773fa500bfabf8b00cf60b8223521da9966c57dda80e50604a026",
+   "blocks": "a1e91c7277bd9c1d7d319e4ffc7649dda2f9137fbd46f6ec6be06adbffba33af",
+   "tree": "bc09c6bbf26926d08a9ec243302abcb2a04160746fdb22aad273cdbc7d23336c",
+   "writeback": "d0abde7cdbe556bf5a8501ea47479e632189a5197f5bc1803b9192537008ad4e",
+   "fmpatch": "46c5df5d0a3580551d83d33e0cfcada74cbf0aaad28a75de668900af075ea829"
   }
  },
  "vaults": {
@@ -11677,6 +11686,14 @@
    "get_graph": "77d35e472fe2687a1763f59ba6a9e72b8523075466a281f6d7cc4bae10bbc674",
    "list_rows": "50c93a26f250e4888ae24ebe60d717b88dbd3b9b41a207a09a0ea1f8f79d7b9a",
    "conflict_copy": "ae35bb2c9ab94c6f77e9973e6031962c8157c17e51104607f5ee0ac1194c45ef"
+  },
+  "fixture-display-blocks": {
+   "list_pages": "f98114326960d42b509e7aa8517ff04629a64afb732c70efa7b9a413da333dff",
+   "search_pages": "09ef461217dc21d38d761323f535b1f5f5da5935f11563ecde17a6fb64130791",
+   "list_tags": "b35b1ec1c0c72c4bbd16bd9d6c2cbcac8224272cd7e6ecf504a78f2c7e989b2a",
+   "get_graph": "565a794c809e1c46026ca6e376fcb0a21f376c52115e025b691cfbe8c82fa093",
+   "list_rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "conflict_copy": "7e9f4cc971dbda43d9d7a1a34c936eabcf392b3f35f03d96fc7e17408342655d"
   }
  }
 }

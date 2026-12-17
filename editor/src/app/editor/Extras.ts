@@ -355,7 +355,7 @@ export const CodeBlock = HighlightedCodeBlock.extend({
   addNodeView() {
     return ({ node: initial, editor, getPos }) => {
       let node = initial;
-      if (isRich(node)) return richView(node, editor);
+      if (isRich(node)) return richView(node, editor, getPos);
       const dom = styled('div', 'code-block');
       const select = styled('select', 'code-language');
       select.contentEditable = 'false';
@@ -486,7 +486,7 @@ export function calloutNodeView(): NodeViewRenderer {
   return ({ node: initial, editor, getPos }) => {
     let node = initial;
     let dead = false;
-    if (isRich(node)) return richView(node, editor);
+    if (isRich(node)) return richView(node, editor, getPos);
     const dom = styled('div', 'callout');
     const icon = styled('button', 'callout-icon');
     const fold = styled('button', 'callout-fold');

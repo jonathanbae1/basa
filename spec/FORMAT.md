@@ -317,34 +317,112 @@ a construct belong to it up to the next block's start. Unchanged blocks retain t
 
 ### Display blocks
 
-Basa recognizes two existing callout kinds and four existing code fence languages. These are views, not commands.
+Basa recognizes two callout kinds and five code fence languages. These are views, not commands.
 Reading, rendering and following a chart source never run code or fetch a URL. Links and Inbox navigation require a
 user action. The document retains its ordinary `callout` or `codeBlock` node; other readers can display the Markdown
 as written. Source-preserving writes keep untouched bytes, including fence length, whitespace and line endings.
 If validation fails, show the source as code with a warning. Do not reject the containing write or discard the block.
+Every block that was valid before a field below was added is still valid and means the same.
 
-Use **`basa blocks --schema`** or the MCP resource `basa://blocks/schema` for the core descriptor. Fields are closed.
-The payload limit is 16 KiB, counting UTF-8 bytes of the body, title and metadata. Fences hold one YAML mapping
-(no aliases or tags), optionally with a `title`. Supply numbers as numbers, not formatted strings. Quote strings that
-would otherwise parse as booleans or numbers. Units belong beside the value, not in it.
+Use **`basa blocks --schema`** or the MCP resource `basa://blocks/schema` for the core descriptor. Fields are closed:
+a key that is not listed makes the block invalid. The payload limit is 16 KiB, counting UTF-8 bytes of the body, title
+and metadata. Fences hold one YAML mapping (no aliases or tags), optionally with a `title`. Supply numbers as numbers,
+not formatted strings. Quote strings that would otherwise parse as booleans or numbers. A date is a real
+`YYYY-MM-DD` day. A *wiki link* is `[[Page]]`, `[[Page|alias]]` or `[[Page#heading]]`, written as a quoted string in
+YAML.
 
-- **`status`**: `> [!status|state:on track] Title`. States: `on track`, `at risk`, `blocked`, `done`. Use 1–32
-  `Label: value` fields in the plain body. Separate fields with a quoted blank line or a Markdown hard break, not a
-  soft wrap. Only the first colon separates label and value. `Needs you` highlights a request.
-- **`source`**: `> [!source|url:https://example.org/report|kind:article] Title` and a nonempty plain quote below.
-  `kind` describes the source (`sourceKind` in the projection). Only HTTP and HTTPS links are accepted.
-- **`stats`**: `items` holds 2–4 `{label, value}` mappings. `unit` is optional text and `delta` an optional signed number.
-- **`timeline`**: `items` holds 1–128 `{date, label, detail?}` mappings. Use a real `YYYY-MM-DD` day. Order is the
-  author's; past, today and planned are relative to the viewer's local day.
-- **`chart`**: `type` is `bar`, `line`, `area` or `donut`. Prefer `from: {table: ports23, label: Place, value: Count}`
+A fence named `basa-<name>` (`basa-stats`, `basa-chart`, `basa-timeline`, `basa-compare`, `basa-agent-run`) is the
+same block as the fence `<name>`, for pages where the short name already means something else. The file keeps the
+name it has. The callouts have no such name.
+
+- **`status`**: `> [!status|state:on track] Title`. States: `on track`, `at risk`, `blocked`, `paused`, `done`.
+  Optional header keys: `owner` (text), `due` and `updated` (dates). The body is Markdown. A `Label: value` line is a
+  field (at most 32; only the first colon separates label and value; `Needs you` highlights a request). A
+  `- [ ]` task is a request for the reader, collected as a `needs` item (at most 32) and shown as a chip; done tasks,
+  other lists, headings and other prose are allowed and are not part of the projection. Separate fields with a
+  quoted blank line or a Markdown hard break, not a soft wrap. A field line with an empty label or value is invalid.
+- **`source`**: `> [!source|url:https://example.org/report|kind:article] Title`, with an optional plain quote below.
+  `kind` describes the source (`sourceKind` in the projection). Only HTTP and HTTPS links are accepted. Optional header
+  keys: `read` (the day it was read) and `confidence` (`low`, `medium`, `high`).
+- **`stats`**: `items` holds 1–6 mappings `{label, value}`. `value` is a number or text (`33.7 MiB`). Optional: `unit`
+  (text), `delta` (a signed number), `good` (`up` or `down`: which direction of `delta` is good), `note` (text). Instead
+  of `value`, an item may give `from: {database, view, calc, property?}`: the number is computed from the saved view
+  of that database by the aggregate function `calc` of DB-10 (`countAll`, `sum`, `percentChecked` and the others;
+  `property` is the property id for the functions that need one). Exactly one of `value` and `from`; no computed
+  value is written to the file.
+- **`timeline`**: `items` holds 1–128 mappings `{date, label, detail?, state?, link?}`. `date` is a `YYYY-MM-DD` day,
+  a month `YYYY-MM`, or a range `YYYY-MM-DD..YYYY-MM-DD` whose end is not before its start. `state` is `done`,
+  `planned`, `at risk` or `blocked`. `link` is a wiki link. An item with only a date and a label may be written
+  `- 2026-12-14: Text`. Instead of `items`, `from: {database, view, date, label}` draws the rows of a database view
+  (property ids for `date` and `label`); give one of the two. Order is the author's; past, today and planned are
+  relative to the viewer's local day.
+- **`chart`**: `type` is `bar`, `column`, `line`, `area`, `pie`, `donut`, `radar`, `polar`, `scatter`, `bubble`,
+  `heatmap`, `calendar` or `cloud`. Prefer `from: {table: ports23, label: Place, value: Count}`
   (the table block ID, without `^`, and two header names on this page) or
   `from: {database: dbId, view: viewId, label: propId, value: numberPropId}` (stable IDs, using the saved view's filters
-  and order). An inline `data` list holds 1–256 `{label, value}` mappings. If both are present, `from` wins. Never
-  silently substitute old inline data for a missing source. A donut needs nonnegative values with a positive total.
-- **`agent-run`**: `agent` is the writer name, `start` and `finish` are ISO timestamps with seconds and `Z` or a
-  numeric offset (`+09:00`), `result` and `summary` are text, `steps` is a list of 1–64 strings. Finish must not
-  precede start. The Inbox link filters retained changes by writer and time, not by a new run ID. It cannot restore
+  and order); `value` may be a list of up to 4 names, one per series. An inline `data` list holds 1–256 rows. If both
+  are present, `from` wins. Never silently substitute old inline data for a missing source. Optional: `series` (up to
+  4 names), `stacked` (a boolean), `unit` (text), `scheme` (`green`, `blue`, `purple`, `orange`, `red`: the colour
+  ramp of a `heatmap` or `calendar`, the accent of the others), `animate: {duration, play}` (`duration` 0–5000 ms,
+  0 turns the animation off; `play: true` asks for a play/pause control). Rows by type:
+
+  | Types | Row |
+  |---|---|
+  | `bar`, `column`, `line`, `area`, `pie`, `donut`, `radar`, `polar`, `cloud` | `{label, value, link?}`; with `series`, `{label, values: [n, …], link?}` with one number for each series name |
+  | `scatter` | `{x, y, size?, label?, link?}` (numbers) |
+  | `bubble` | `{x, y, size, label?, link?}` (numbers; `size` is required and not negative) |
+  | `heatmap` | `{x, y, value}` (`x` and `y` text, `value` a number) |
+  | `calendar` | `{date, value}` (a `YYYY-MM-DD` day) |
+
+  `link` is a wiki link that a click on the point opens. A `pie` or `donut` needs nonnegative values with a positive
+  total. `series` is not allowed on `scatter`, `bubble`, `heatmap` or `calendar`.
+- **`compare`**: `options` holds 2–4 mappings `{name, summary?, pros?, cons?, facts?}` with unique names, and `pick` is
+  the `name` of one of them. Optional: `title`, `why` (text). `pros` and `cons` are lists of 1–16 texts; `facts` is a
+  mapping of 1–16 names to text or numbers, and a name shared by several options is one row of the comparison.
+- **`agent-run`**: `agent` is the writer name and `result` is text; both are required. Optional: `start` and `finish`
+  (ISO timestamps with seconds and `Z` or a numeric offset such as `+09:00`; when both are given, finish must not
+  precede start), `summary` (text), `steps` (1–64 strings) and `changes` (1–64 wiki links to the pages the run
+  changed). The Inbox link filters retained changes by writer and time, not by a new run ID. It cannot restore
   cleared or expired changes and does not imply that Basa executed the steps.
+
+```compare
+title: Chart library
+pick: ECharts
+why: Every chart type with SVG output
+options:
+  - name: ECharts
+    summary: Every kind but the cloud
+    pros: [Complete, Maintained]
+    facts: {Licence: Apache-2.0, Size: 330 KiB}
+  - name: Hand-drawn SVG
+    summary: No dependency
+    cons: [Every kind written by hand]
+```
+
+```chart
+type: calendar
+title: Writing streak
+scheme: green
+data:
+  - {date: 2026-12-14, value: 3}
+  - {date: 2026-12-15, value: 1}
+```
+
+```markdown
+> [!status|state:at risk|owner:Kim|due:2026-12-24] Launch
+> Next step: Sign-off
+>
+> - [ ] Approve the budget
+> - [ ] Book the venue
+> - [x] Draft the plan
+```
+
+Software that writes a block back may use the **canonical form**: keys in the order the schema lists them, short lists
+and mappings in flow style (`[a, b]`, `{label: A, value: 1}`), a two-space indent, an item written `- date: text`
+spelled out as `{date, label}`. It reads back as the same block. A page is never rewritten into canonical form on
+load, import or agent write; only an explicit user action on a block does it. The editor does it when a person who
+edited the source of a fence block switches it back to Preview and the source is a valid block: the block's text is
+replaced by its canonical form in one edit, which Undo reverses.
 
 ### Button block
 
