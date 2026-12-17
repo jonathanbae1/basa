@@ -409,6 +409,33 @@ fn inline_breaks_cannot_start_markdown_blocks() {
 }
 
 #[test]
+fn a_literal_plus_after_a_break_in_a_quote_preserves_inline_marks() {
+    let bytes = b"> Before\n";
+    let page = parse(bytes);
+    let mut edited = page.doc.clone().unwrap();
+    let quote = &mut edited.content.as_mut().unwrap()[0];
+    quote.content.as_mut().unwrap()[0].content = Some(
+        serde_json::from_value(json!([
+            {"type":"text","text":"Intro"},
+            {"type":"hardBreak"},
+            {"type":"text","text":"+ "},
+            {"type":"text","text":"code","marks":[{"type":"code"}]},
+            {"type":"text","text":" "},
+            {"type":"text","text":"link","marks":[{"type":"link","attrs":{"href":"/doc"}}]},
+            {"type":"text","text":" and "},
+            {"type":"text","text":"bold","marks":[{"type":"bold"}]}
+        ]))
+        .unwrap(),
+    );
+
+    let out = write(bytes, &page, &edited).unwrap();
+    assert_eq!(out, b"> Intro<br>+ `code` [link](/doc) and **bold**\n");
+    let reopened = parse(&out);
+    assert_eq!(reopened.doc.as_ref(), Some(&edited));
+    assert_eq!(write(&out, &reopened, &edited).unwrap(), out);
+}
+
+#[test]
 fn a_marker_split_across_text_styles_stays_literal() {
     for marker in ["1.", "1)", "-", "+", "##"] {
         let doc: DocNode = serde_json::from_value(json!({"type":"doc","content":[
