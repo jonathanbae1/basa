@@ -4,6 +4,7 @@ import type { Node as PmNode } from '@tiptap/pm/model';
 import type { NodeView } from '@tiptap/pm/view';
 import { dateLocale } from '../../i18n';
 import { drawNearViewport } from '../nearViewport';
+import type { GridState } from './dataTable';
 import type { previewBlock } from './render';
 
 const fences = ['stats', 'timeline', 'chart', 'compare', 'agent-run'];
@@ -13,12 +14,14 @@ export function isRich(node: PmNode): boolean {
 }
 
 // What the preview knows of the person's work in the source: `edited` is set when they typed in it while it was open,
-// and `replace` writes the normal form of the block over its text as one step that can be undone.
-export type RichSession = { edited: boolean; replace(text: string): void };
+// and `replace` writes the normal form of the block over its text as one step that can be undone. `grid` is the state of
+// a chart's data table, which is drawn again with every write and so cannot hold it.
+export type RichSession = { edited: boolean; grid: GridState; replace(text: string): void };
 
 // ProseMirror retains the actual source as contentDOM. A preview never replaces a node or handles composition events
-// from the source. The one transaction it makes is the `replace` of a session, when the person switches a block they
-// edited back to Preview; loading a page and writes by others leave the source as it is.
+// from the source. The transactions it makes are the `replace` of a session: when the person switches a block they
+// edited back to Preview, and when they change a cell of a chart's data table. Loading a page and writes by others leave
+// the source as it is.
 export function richView(initial: PmNode, editor: Editor, getPos: () => number | undefined): NodeView {
   let node = initial;
   const callout = node.type.name === 'callout';
@@ -36,6 +39,7 @@ export function richView(initial: PmNode, editor: Editor, getPos: () => number |
   let changed = false;
   const session: RichSession = {
     edited: false,
+    grid: { open: false, cell: null },
     replace(text) {
       const pos = getPos();
       if (typeof pos !== 'number' || !editor.isEditable) return;

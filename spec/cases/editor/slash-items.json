@@ -24,6 +24,11 @@
    "key": "mathsAndDiagrams",
    "titleKey": "slash.sections.mathsAndDiagrams",
    "english": "Maths and diagrams"
+  },
+  {
+   "key": "visual",
+   "titleKey": "slash.sections.visual",
+   "english": "Charts and cards"
   }
  ],
  "items": [
@@ -697,6 +702,369 @@
    "action": {
     "kind": "insertText",
     "text": "[["
+   }
+  },
+  {
+   "id": "chart",
+   "titleKey": "slash.items.chart.title",
+   "descriptionKey": "slash.items.chart.description",
+   "keywordsKey": "slash.items.chart.keywords",
+   "icon": "ChartColumn",
+   "hint": null,
+   "section": "visual",
+   "blankOrder": 41,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Hours this week\ntype: bar\nunit: h\ndata:\n  - {label: Mon, value: 3}\n  - {label: Tue, value: 5}\n  - {label: Wed, value: 4}\n  - {label: Thu, value: 6}\n  - {label: Fri, value: 2}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "stats",
+   "titleKey": "slash.items.stats.title",
+   "descriptionKey": "slash.items.stats.description",
+   "keywordsKey": "slash.items.stats.keywords",
+   "icon": "Activity",
+   "hint": null,
+   "section": "visual",
+   "blankOrder": 42,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "stats"
+     },
+     "text": "title: This week\nitems:\n  - {label: Tasks done, value: 18, delta: 4, good: up}\n  - {label: Focus time, value: 12.5, unit: h, delta: -1.5, good: up}\n  - {label: Open bugs, value: 3, delta: -2, good: down}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "timeline",
+   "titleKey": "slash.items.timeline.title",
+   "descriptionKey": "slash.items.timeline.description",
+   "keywordsKey": "slash.items.timeline.keywords",
+   "icon": "ListOrdered",
+   "hint": null,
+   "section": "visual",
+   "blankOrder": 43,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "timeline"
+     },
+     "text": "title: Launch\nitems:\n  - {date: 2026-12-01, label: Draft, state: done}\n  - {date: 2026-12-10, label: Review, state: at risk}\n  - {date: 2026-12-20, label: Ship, state: planned}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "compare",
+   "titleKey": "slash.items.compare.title",
+   "descriptionKey": "slash.items.compare.description",
+   "keywordsKey": "slash.items.compare.keywords",
+   "icon": "Scale",
+   "hint": null,
+   "section": "visual",
+   "blankOrder": 44,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "compare"
+     },
+     "text": "title: Which laptop\noptions:\n  - name: Air\n    summary: Light and quiet\n    pros: [Battery, Weight]\n    cons: [Fewer ports]\n    facts: {Price: 1199, Weight: 1.2 kg}\n  - name: Pro\n    summary: Faster and heavier\n    pros: [Speed, Screen]\n    cons: [Price]\n    facts: {Price: 1999, Weight: 1.6 kg}\npick: Air\nwhy: Carried every day"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "status",
+   "titleKey": "slash.items.status.title",
+   "descriptionKey": "slash.items.status.description",
+   "keywordsKey": "slash.items.status.keywords",
+   "icon": "CircleDot",
+   "hint": null,
+   "section": "visual",
+   "blankOrder": 45,
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "callout",
+     "attrs": {
+      "kind": "status",
+      "meta": "state:on track|owner:Me|due:2026-12-31",
+      "title": "Project"
+     },
+     "text": "Next step: Write the brief"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "bookmark",
+   "titleKey": "slash.items.bookmark.title",
+   "descriptionKey": "slash.items.bookmark.description",
+   "keywordsKey": "slash.items.bookmark.keywords",
+   "icon": "Bookmark",
+   "hint": null,
+   "section": "visual",
+   "blankOrder": 46,
+   "action": {
+    "kind": "sourceDialog",
+    "titleKey": "editor.bookmarkUrl",
+    "language": "markdown",
+    "onSave": "bookmark"
+   }
+  },
+  {
+   "id": "chartColumn",
+   "titleKey": "slash.items.chartColumn.title",
+   "descriptionKey": "slash.items.chartColumn.description",
+   "keywordsKey": "slash.items.chartColumn.keywords",
+   "icon": "ChartColumn",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Tickets by team\ntype: column\ndata:\n  - {label: Support, value: 34}\n  - {label: Sales, value: 21}\n  - {label: Ops, value: 12}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartLine",
+   "titleKey": "slash.items.chartLine.title",
+   "descriptionKey": "slash.items.chartLine.description",
+   "keywordsKey": "slash.items.chartLine.keywords",
+   "icon": "ChartLine",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Weekly active users\ntype: line\ndata:\n  - {label: W1, value: 120}\n  - {label: W2, value: 138}\n  - {label: W3, value: 151}\n  - {label: W4, value: 164}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartArea",
+   "titleKey": "slash.items.chartArea.title",
+   "descriptionKey": "slash.items.chartArea.description",
+   "keywordsKey": "slash.items.chartArea.keywords",
+   "icon": "ChartArea",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Storage used\ntype: area\nunit: GB\ndata:\n  - {label: Jul, value: 12}\n  - {label: Aug, value: 18}\n  - {label: Sep, value: 23}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartPie",
+   "titleKey": "slash.items.chartPie.title",
+   "descriptionKey": "slash.items.chartPie.description",
+   "keywordsKey": "slash.items.chartPie.keywords",
+   "icon": "ChartPie",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Time spent\ntype: pie\ndata:\n  - {label: Design, value: 12}\n  - {label: Build, value: 20}\n  - {label: Review, value: 8}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartDonut",
+   "titleKey": "slash.items.chartDonut.title",
+   "descriptionKey": "slash.items.chartDonut.description",
+   "keywordsKey": "slash.items.chartDonut.keywords",
+   "icon": "ChartPie",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Budget by area\ntype: donut\nunit: k\ndata:\n  - {label: Product, value: 40}\n  - {label: Design, value: 25}\n  - {label: Ops, value: 35}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartRadar",
+   "titleKey": "slash.items.chartRadar.title",
+   "descriptionKey": "slash.items.chartRadar.description",
+   "keywordsKey": "slash.items.chartRadar.keywords",
+   "icon": "ChartRadar",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Team skills\ntype: radar\ndata:\n  - {label: Design, value: 4}\n  - {label: Build, value: 5}\n  - {label: Test, value: 3}\n  - {label: Docs, value: 4}\n  - {label: Ops, value: 2}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartPolar",
+   "titleKey": "slash.items.chartPolar.title",
+   "descriptionKey": "slash.items.chartPolar.description",
+   "keywordsKey": "slash.items.chartPolar.keywords",
+   "icon": "Radar",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Commits by day\ntype: polar\ndata:\n  - {label: Mon, value: 7}\n  - {label: Tue, value: 4}\n  - {label: Wed, value: 9}\n  - {label: Thu, value: 6}\n  - {label: Fri, value: 3}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartScatter",
+   "titleKey": "slash.items.chartScatter.title",
+   "descriptionKey": "slash.items.chartScatter.description",
+   "keywordsKey": "slash.items.chartScatter.keywords",
+   "icon": "ChartScatter",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Sleep and focus\ntype: scatter\ndata:\n  - {x: 6, y: 62, label: Mon}\n  - {x: 7, y: 71, label: Tue}\n  - {x: 8, y: 78, label: Wed}\n  - {x: 7.5, y: 74, label: Thu}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartBubble",
+   "titleKey": "slash.items.chartBubble.title",
+   "descriptionKey": "slash.items.chartBubble.description",
+   "keywordsKey": "slash.items.chartBubble.keywords",
+   "icon": "ChartNetwork",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Projects by size\ntype: bubble\ndata:\n  - {x: 12, y: 4, size: 30, label: Notes}\n  - {x: 8, y: 7, size: 18, label: Charts}\n  - {x: 5, y: 3, size: 9, label: Search}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartHeatmap",
+   "titleKey": "slash.items.chartHeatmap.title",
+   "descriptionKey": "slash.items.chartHeatmap.description",
+   "keywordsKey": "slash.items.chartHeatmap.keywords",
+   "icon": "Grid3x3",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Focus by slot\ntype: heatmap\ndata:\n  - {x: Mon, y: Morning, value: 3}\n  - {x: Mon, y: Afternoon, value: 2}\n  - {x: Tue, y: Morning, value: 4}\n  - {x: Tue, y: Afternoon, value: 1}\n  - {x: Wed, y: Morning, value: 2}\n  - {x: Wed, y: Afternoon, value: 3}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartCalendar",
+   "titleKey": "slash.items.chartCalendar.title",
+   "descriptionKey": "slash.items.chartCalendar.description",
+   "keywordsKey": "slash.items.chartCalendar.keywords",
+   "icon": "CalendarRange",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Writing streak\ntype: calendar\nscheme: green\ndata:\n  - {date: 2026-12-07, value: 2}\n  - {date: 2026-12-08, value: 1}\n  - {date: 2026-12-09, value: 3}\n  - {date: 2026-12-10, value: 1}\n  - {date: 2026-12-11, value: 2}\n  - {date: 2026-12-12, value: 1}\n  - {date: 2026-12-13, value: 0}\n  - {date: 2026-12-14, value: 3}\n  - {date: 2026-12-15, value: 1}\n  - {date: 2026-12-16, value: 2}"
+    },
+    "select": "after"
+   }
+  },
+  {
+   "id": "chartCloud",
+   "titleKey": "slash.items.chartCloud.title",
+   "descriptionKey": "slash.items.chartCloud.description",
+   "keywordsKey": "slash.items.chartCloud.keywords",
+   "icon": "Cloud",
+   "hint": null,
+   "section": "visual",
+   "action": {
+    "kind": "insertBlock",
+    "node": {
+     "type": "codeBlock",
+     "attrs": {
+      "language": "chart"
+     },
+     "text": "title: Topics\ntype: cloud\ndata:\n  - {label: Notes, value: 14}\n  - {label: Charts, value: 11}\n  - {label: Slash, value: 9}\n  - {label: Markdown, value: 8}\n  - {label: Editor, value: 7}\n  - {label: Tables, value: 6}\n  - {label: Search, value: 5}\n  - {label: Sync, value: 4}"
+    },
+    "select": "after"
    }
   }
  ]

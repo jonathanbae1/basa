@@ -3,13 +3,15 @@ import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection, PluginKey, TextSelection } from '@tiptap/pm/state';
 import Suggestion from '@tiptap/suggestion';
 import {
-  CalendarDays, ChevronRight, CodeXml, Columns2, Columns3, Heading, Heading1, Heading2, Heading3,
-  Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus, Paperclip, Pilcrow,
-  Quote, Sigma, Table, Table2, Workflow, type LucideIcon,
+  Activity, Bookmark, CalendarDays, CalendarRange, ChartArea, ChartColumn, ChartLine, ChartNetwork, ChartPie,
+  ChartRadar, ChartScatter, ChevronRight, CircleDot, Cloud, CodeXml, Columns2, Columns3, Grid3x3, Heading, Heading1,
+  Heading2, Heading3, Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus,
+  Paperclip, Pilcrow, Quote, Radar, Scale, Sigma, Table, Table2, Workflow, type LucideIcon,
 } from 'lucide-react';
 import { slashItems, slashSearch, youtubeId, type InsertNode, type SlashAction } from '../../core/loader';
+import { fetchLinkPreview } from '../../host/desktop';
 import { pickFiles } from '../../host/files';
-import { openDialog } from '../../host/ui';
+import { openDialog, toast } from '../../host/ui';
 import { getState } from '../../host/workspace';
 import { openLinkedViewPicker } from '../components/database/LinkedViewPicker';
 import { t } from '../i18n';
@@ -18,15 +20,17 @@ import { insertFiles } from './Media';
 import { removeRefusedLinks, viewAnchor } from './PageLink';
 import { renderSuggestion, type MenuItem } from './SuggestionMenu';
 import { listItemAtCursor, listKind, turnListItem } from './turnInto';
+import { bookmarkCallout, bookmarkableUrl } from './bookmark';
 
 export interface SlashOptions {
   createChild: (kind: 'database') => { id: string; done: Promise<boolean> } | null;
 }
 
 const icons: Readonly<Record<string, LucideIcon>> = {
-  CalendarDays, ChevronRight, CodeXml, Columns2, Columns3, Heading, Heading1, Heading2, Heading3,
-  Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus, Paperclip, Pilcrow,
-  Quote, Sigma, Table, Table2, Workflow,
+  Activity, Bookmark, CalendarDays, CalendarRange, ChartArea, ChartColumn, ChartLine, ChartNetwork, ChartPie,
+  ChartRadar, ChartScatter, ChevronRight, CircleDot, Cloud, CodeXml, Columns2, Columns3, Grid3x3, Heading, Heading1,
+  Heading2, Heading3, Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus,
+  Paperclip, Pilcrow, Quote, Radar, Scale, Sigma, Table, Table2, Workflow,
 };
 
 function slashCatalog() {
@@ -123,6 +127,18 @@ function runAction(editor: Editor, action: SlashAction, options: SlashOptions) {
             if (node) placeBlock(editor, node, 'node');
           },
         });
+      } else if (action.language === 'markdown' && action.onSave === 'bookmark') {
+        openDialog({ kind: 'source', title: t(action.titleKey), value: '', language: action.language,
+          onSave(value) {
+            const src = value.trim();
+            if (editor.isDestroyed) return;
+            if (!bookmarkableUrl(src)) { toast(t('editor.bookmarkUrlInvalid'), { tone: 'error' }); return; }
+            void fetchLinkPreview(src).catch(() => null).then((preview) => {
+              if (editor.isDestroyed) return;
+              placeBlock(editor, bookmarkCallout(editor.schema, src, preview), 'after');
+            });
+          },
+        });
       }
       break;
     case 'mathDialog': {
@@ -173,6 +189,10 @@ function makeBlock(editor: Editor, spec: Exclude<InsertNode, { type: 'table' }>)
     }
     case 'codeBlock':
       return type.create(spec.attrs, editor.schema.text(spec.text));
+    case 'callout': {
+      const paragraph = editor.schema.nodes.paragraph;
+      return paragraph ? type.create(spec.attrs, paragraph.create(null, spec.text ? editor.schema.text(spec.text) : null)) : undefined;
+    }
     case 'button':
     case 'htmlEmbed':
       return type.create(spec.attrs);

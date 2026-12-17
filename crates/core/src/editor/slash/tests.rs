@@ -31,6 +31,7 @@ fn blank_hits() -> Vec<Value> {
         .as_array()
         .unwrap()
         .iter()
+        .filter(|item| item.get("blankOrder").is_some_and(|order| !order.is_null()))
         .collect::<Vec<_>>();
     items.sort_by_key(|item| item["blankOrder"].as_u64().unwrap());
     items
@@ -53,6 +54,7 @@ fn table_matches_the_contract() {
         SlashSection::Layout,
         SlashSection::PagesAndData,
         SlashSection::MathsAndDiagrams,
+        SlashSection::Visual,
     ] {
         let observed = catalog["sections"]
             .as_array()
@@ -110,7 +112,7 @@ fn slash_model() {
             assert_eq!(
                 slash_search(query, t, k).unwrap_err().to_string(),
                 format!(
-                    "slashSearch: titles has {} entries and keywords has {}; expected 41",
+                    "slashSearch: titles has {} entries and keywords has {}; expected 59",
                     t.len(),
                     k.len()
                 )
@@ -163,7 +165,7 @@ fn whitespace_and_fold() {
             ],
             "{c:?}"
         );
-        assert_eq!(hit_ids(&c.to_string()).len(), 41, "{c:?}");
+        assert_eq!(hit_ids(&c.to_string()).len(), 47, "{c:?}");
     }
     for c in ['\u{85}', '\u{180E}', '\u{200B}'] {
         assert!(hit_ids(&format!("toggle{c}heading")).is_empty());
@@ -191,6 +193,77 @@ fn whitespace_and_fold() {
     }
     assert_eq!(hit_ids("İnline"), ["inlineMath", "inlineDatabase"]);
     assert_eq!(hit_ids("K"), hit_ids("k"));
+}
+
+#[test]
+fn visual_samples_are_valid_canonical_rich_blocks() {
+    for (id, expected_kind) in [
+        ("chart", Some("bar")),
+        ("stats", None),
+        ("timeline", None),
+        ("compare", None),
+        ("chartColumn", Some("column")),
+        ("chartLine", Some("line")),
+        ("chartArea", Some("area")),
+        ("chartPie", Some("pie")),
+        ("chartDonut", Some("donut")),
+        ("chartRadar", Some("radar")),
+        ("chartPolar", Some("polar")),
+        ("chartScatter", Some("scatter")),
+        ("chartBubble", Some("bubble")),
+        ("chartHeatmap", Some("heatmap")),
+        ("chartCalendar", Some("calendar")),
+        ("chartCloud", Some("cloud")),
+    ] {
+        let item = slash_items().iter().find(|item| item.id == id).unwrap();
+        let SlashAction::InsertBlock {
+            node: InsertNode::CodeBlock { attrs, text },
+            select: InsertSelect::After,
+        } = item.action
+        else {
+            panic!("{id} does not insert a code block");
+        };
+        let kind = if expected_kind.is_some() {
+            "chart"
+        } else {
+            attrs.language
+        };
+        assert_eq!(attrs.language, kind, "{id}");
+        let block = crate::rich_blocks::parse(kind, text, "", "")
+            .unwrap_or_else(|error| panic!("{id}: {error}"));
+        assert_eq!(block["kind"], kind, "{id}");
+        if let Some(chart_type) = expected_kind {
+            assert_eq!(block["type"], chart_type, "{id}");
+        }
+        assert_eq!(
+            crate::rich_blocks::canonical(&block).unwrap(),
+            text,
+            "{id} sample is not canonical"
+        );
+    }
+    let item = slash_items()
+        .iter()
+        .find(|item| item.id == "status")
+        .unwrap();
+    let SlashAction::InsertBlock {
+        node: InsertNode::Callout { attrs, text },
+        select: InsertSelect::After,
+    } = item.action
+    else {
+        panic!("status does not insert a callout");
+    };
+    assert_eq!(attrs.kind, "status");
+    assert_eq!(
+        crate::rich_blocks::parse("status", text, attrs.meta, attrs.title).unwrap(),
+        json!({
+            "kind": "status",
+            "state": "on track",
+            "owner": "Me",
+            "due": "2026-12-31",
+            "title": "Project",
+            "fields": [{"label": "Next step", "value": "Write the brief"}],
+        })
+    );
 }
 
 #[test]

@@ -25,6 +25,7 @@ pub enum SlashSection {
     Layout,
     PagesAndData,
     MathsAndDiagrams,
+    Visual,
 }
 
 impl SlashSection {
@@ -35,6 +36,7 @@ impl SlashSection {
             Self::Layout => "slash.sections.layout",
             Self::PagesAndData => "slash.sections.pagesAndData",
             Self::MathsAndDiagrams => "slash.sections.mathsAndDiagrams",
+            Self::Visual => "slash.sections.visual",
         }
     }
 }
@@ -126,6 +128,10 @@ pub enum InsertNode {
         attrs: CodeAttrs,
         text: &'static str,
     },
+    Callout {
+        attrs: CalloutAttrs,
+        text: &'static str,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -145,6 +151,13 @@ pub struct CodeAttrs {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct CalloutAttrs {
+    pub kind: &'static str,
+    pub meta: &'static str,
+    pub title: &'static str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum InsertSelect {
     Node,
@@ -158,6 +171,7 @@ pub enum InsertSelect {
 #[serde(rename_all = "camelCase")]
 pub enum SourceSave {
     ImageIfYoutubeId,
+    Bookmark,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -188,7 +202,9 @@ macro_rules! catalog {
     }
 }
 
-use InsertNode::{Button, CodeBlock, Columns, HorizontalRule, HtmlEmbed, Table, TableOfContents};
+use InsertNode::{
+    Button, Callout, CodeBlock, Columns, HorizontalRule, HtmlEmbed, Table, TableOfContents,
+};
 use SlashAction::{
     CreateChild, InsertBlock, InsertText, LinkedViewPicker, MathDialog, PickFiles, SourceDialog,
     ToggleMark,
@@ -246,6 +262,80 @@ catalog! {
     DATE: "date", "CalendarDays", Some("@"), PagesAndData, InsertText { text: "@" };
     EMBED: "embed", "Link2", Some("![["), PagesAndData, InsertText { text: "![[" };
     LINK: "link", "Link2", Some("[["), PagesAndData, InsertText { text: "[[" };
+    CHART: "chart", "ChartColumn", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Hours this week\ntype: bar\nunit: h\ndata:\n  - {label: Mon, value: 3}\n  - {label: Tue, value: 5}\n  - {label: Wed, value: 4}\n  - {label: Thu, value: 6}\n  - {label: Fri, value: 2}" },
+        select: InsertSelect::After,
+    };
+    STATS: "stats", "Activity", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "stats" }, text: "title: This week\nitems:\n  - {label: Tasks done, value: 18, delta: 4, good: up}\n  - {label: Focus time, value: 12.5, unit: h, delta: -1.5, good: up}\n  - {label: Open bugs, value: 3, delta: -2, good: down}" },
+        select: InsertSelect::After,
+    };
+    TIMELINE: "timeline", "ListOrdered", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "timeline" }, text: "title: Launch\nitems:\n  - {date: 2026-12-01, label: Draft, state: done}\n  - {date: 2026-12-10, label: Review, state: at risk}\n  - {date: 2026-12-20, label: Ship, state: planned}" },
+        select: InsertSelect::After,
+    };
+    COMPARE: "compare", "Scale", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "compare" }, text: "title: Which laptop\noptions:\n  - name: Air\n    summary: Light and quiet\n    pros: [Battery, Weight]\n    cons: [Fewer ports]\n    facts: {Price: 1199, Weight: 1.2 kg}\n  - name: Pro\n    summary: Faster and heavier\n    pros: [Speed, Screen]\n    cons: [Price]\n    facts: {Price: 1999, Weight: 1.6 kg}\npick: Air\nwhy: Carried every day" },
+        select: InsertSelect::After,
+    };
+    STATUS: "status", "CircleDot", None, Visual, InsertBlock {
+        node: Callout {
+            attrs: CalloutAttrs { kind: "status", meta: "state:on track|owner:Me|due:2026-12-31", title: "Project" },
+            text: "Next step: Write the brief",
+        },
+        select: InsertSelect::After,
+    };
+    BOOKMARK: "bookmark", "Bookmark", None, Visual, SourceDialog {
+        title_key: "editor.bookmarkUrl", language: "markdown", on_save: SourceSave::Bookmark,
+    };
+    CHART_COLUMN: "chartColumn", "ChartColumn", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Tickets by team\ntype: column\ndata:\n  - {label: Support, value: 34}\n  - {label: Sales, value: 21}\n  - {label: Ops, value: 12}" },
+        select: InsertSelect::After,
+    };
+    CHART_LINE: "chartLine", "ChartLine", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Weekly active users\ntype: line\ndata:\n  - {label: W1, value: 120}\n  - {label: W2, value: 138}\n  - {label: W3, value: 151}\n  - {label: W4, value: 164}" },
+        select: InsertSelect::After,
+    };
+    CHART_AREA: "chartArea", "ChartArea", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Storage used\ntype: area\nunit: GB\ndata:\n  - {label: Jul, value: 12}\n  - {label: Aug, value: 18}\n  - {label: Sep, value: 23}" },
+        select: InsertSelect::After,
+    };
+    CHART_PIE: "chartPie", "ChartPie", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Time spent\ntype: pie\ndata:\n  - {label: Design, value: 12}\n  - {label: Build, value: 20}\n  - {label: Review, value: 8}" },
+        select: InsertSelect::After,
+    };
+    CHART_DONUT: "chartDonut", "ChartPie", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Budget by area\ntype: donut\nunit: k\ndata:\n  - {label: Product, value: 40}\n  - {label: Design, value: 25}\n  - {label: Ops, value: 35}" },
+        select: InsertSelect::After,
+    };
+    CHART_RADAR: "chartRadar", "ChartRadar", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Team skills\ntype: radar\ndata:\n  - {label: Design, value: 4}\n  - {label: Build, value: 5}\n  - {label: Test, value: 3}\n  - {label: Docs, value: 4}\n  - {label: Ops, value: 2}" },
+        select: InsertSelect::After,
+    };
+    CHART_POLAR: "chartPolar", "Radar", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Commits by day\ntype: polar\ndata:\n  - {label: Mon, value: 7}\n  - {label: Tue, value: 4}\n  - {label: Wed, value: 9}\n  - {label: Thu, value: 6}\n  - {label: Fri, value: 3}" },
+        select: InsertSelect::After,
+    };
+    CHART_SCATTER: "chartScatter", "ChartScatter", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Sleep and focus\ntype: scatter\ndata:\n  - {x: 6, y: 62, label: Mon}\n  - {x: 7, y: 71, label: Tue}\n  - {x: 8, y: 78, label: Wed}\n  - {x: 7.5, y: 74, label: Thu}" },
+        select: InsertSelect::After,
+    };
+    CHART_BUBBLE: "chartBubble", "ChartNetwork", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Projects by size\ntype: bubble\ndata:\n  - {x: 12, y: 4, size: 30, label: Notes}\n  - {x: 8, y: 7, size: 18, label: Charts}\n  - {x: 5, y: 3, size: 9, label: Search}" },
+        select: InsertSelect::After,
+    };
+    CHART_HEATMAP: "chartHeatmap", "Grid3x3", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Focus by slot\ntype: heatmap\ndata:\n  - {x: Mon, y: Morning, value: 3}\n  - {x: Mon, y: Afternoon, value: 2}\n  - {x: Tue, y: Morning, value: 4}\n  - {x: Tue, y: Afternoon, value: 1}\n  - {x: Wed, y: Morning, value: 2}\n  - {x: Wed, y: Afternoon, value: 3}" },
+        select: InsertSelect::After,
+    };
+    CHART_CALENDAR: "chartCalendar", "CalendarRange", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Writing streak\ntype: calendar\nscheme: green\ndata:\n  - {date: 2026-12-07, value: 2}\n  - {date: 2026-12-08, value: 1}\n  - {date: 2026-12-09, value: 3}\n  - {date: 2026-12-10, value: 1}\n  - {date: 2026-12-11, value: 2}\n  - {date: 2026-12-12, value: 1}\n  - {date: 2026-12-13, value: 0}\n  - {date: 2026-12-14, value: 3}\n  - {date: 2026-12-15, value: 1}\n  - {date: 2026-12-16, value: 2}" },
+        select: InsertSelect::After,
+    };
+    CHART_CLOUD: "chartCloud", "Cloud", None, Visual, InsertBlock {
+        node: CodeBlock { attrs: CodeAttrs { language: "chart" }, text: "title: Topics\ntype: cloud\ndata:\n  - {label: Notes, value: 14}\n  - {label: Charts, value: 11}\n  - {label: Slash, value: 9}\n  - {label: Markdown, value: 8}\n  - {label: Editor, value: 7}\n  - {label: Tables, value: 6}\n  - {label: Search, value: 5}\n  - {label: Sync, value: 4}" },
+        select: InsertSelect::After,
+    };
 }
 
 macro_rules! grouped_hits {
@@ -296,6 +386,12 @@ const BLANK: &[SlashHit] = grouped_hits![
     INLINE_MATH,
     DIAGRAM,
     HIGHLIGHT,
+    CHART,
+    STATS,
+    TIMELINE,
+    COMPARE,
+    STATUS,
+    BOOKMARK,
 ];
 
 pub fn slash_items() -> &'static [SlashItem] {
