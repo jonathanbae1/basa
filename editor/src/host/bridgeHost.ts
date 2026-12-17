@@ -7,7 +7,7 @@ import { HostPrefs } from './hostPrefs';
 import type { FileMeta, PageId } from '../core/model';
 import { mirrorPath } from './mirror';
 import type { Preferences } from './preferences';
-import type { Command, Dialog, EditorHost, Result, StoredFile, ToastOptions } from './EditorHost';
+import type { Command, Dialog, EditorHost, LinkPreview, Result, StoredFile, ToastOptions } from './EditorHost';
 
 import type { HostContext } from './hostContext';
 export type { Transport } from './hostContext';
@@ -152,6 +152,10 @@ export class BridgeHost implements EditorHost {
 
   fetchImage(url: string): Promise<{ type: string; data: ArrayBuffer } | null> {
     return this.hostFiles.fetchImage(url);
+  }
+
+  fetchLinkPreview(url: string): Promise<LinkPreview | null> {
+    return this.hostFiles.fetchLinkPreview(url);
   }
 
   // page embeds: the core renders the html (docToHtml is not in the bundle)

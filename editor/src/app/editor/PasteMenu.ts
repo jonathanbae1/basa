@@ -2,6 +2,8 @@ import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { mediaKind, youtubeId } from '../../core/loader';
+import { parseRich } from '../../core/richBlocks';
+import { fetchLinkPreview } from '../../host/desktop';
 import { t } from '../i18n';
 
 const picture = /\.(?:png|jpe?g|gif|webp|svg|avif|bmp)(?:\?[^#]*)?$/i;
@@ -117,25 +119,65 @@ export function createPastePopup(): PastePopup {
   };
 }
 
+// The header of a `source` callout holds the address between `|` and `]`, so an address with either cannot be one.
+function bookmarkMeta(url: string): string { return `url:${url}|kind:link`; }
+
+function hostName(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+}
+
+// A bookmark replaces the paragraph that holds the link, so it is offered only where a callout can stand in that
+// place, and only for an address the core accepts as the source of a callout.
+function bookmarkable(state: EditorState, url: string): boolean {
+  const { $from } = state.selection;
+  const callout = state.schema.nodes.callout;
+  const title = hostName(url);
+  if (!callout || !title || /[|\]]/.test(url) || $from.parent.type.name !== 'paragraph' || $from.depth < 1) return false;
+  return $from.node(-1).canReplaceWith($from.index(-1), $from.indexAfter(-1), callout)
+    && 'block' in parseRich('source', '', bookmarkMeta(url), title);
+}
+
+function oneLine(text: string | null): string { return (text ?? '').replace(/\s+/g, ' ').trim(); }
+
 export const PasteMenu = Extension.create({
   name: 'pasteMenu',
   addProseMirrorPlugins() {
     const menu = createPastePopup();
 
-    function show(view: EditorView, kind: keyof typeof choice) {
-      menu.show(view, [
-        {
-          label: t(choice[kind]),
-          run() {
-            const span = rangeKey.getState(view.state);
-            if (!span) return;
-            const { tr, schema } = view.state;
-            const image = schema.nodes.image!.create({ src: span.text, alt: '' });
-            view.dispatch(tr.replaceRangeWith(span.from, span.to, image).setMeta(rangeKey, null).scrollIntoView());
-          },
-        },
-        { label: t('editor.pasteKeepLink'), run() {} },
-      ]);
+    function pasteImage(view: EditorView) {
+      const span = rangeKey.getState(view.state);
+      if (!span) return;
+      const { tr, schema } = view.state;
+      const image = schema.nodes.image!.create({ src: span.text, alt: '' });
+      view.dispatch(tr.replaceRangeWith(span.from, span.to, image).setMeta(rangeKey, null).scrollIntoView());
+    }
+
+    // The page is read only now, by the host, and the link stays in the page while it is read. The link also stays
+    // when the person has changed it meanwhile.
+    async function makeBookmark(view: EditorView) {
+      const span = rangeKey.getState(view.state);
+      if (!span) return;
+      const preview = await fetchLinkPreview(span.text).catch(() => null);
+      const current = rangeKey.getState(view.state);
+      if (view.isDestroyed || !current || current.text !== span.text) return;
+      const { tr, schema } = view.state;
+      const quote = oneLine(preview?.description ?? null);
+      const callout = schema.nodes.callout!.create(
+        { kind: 'source', meta: bookmarkMeta(span.text), title: oneLine(preview?.title ?? null) || hostName(span.text) },
+        schema.nodes.paragraph!.create(null, quote ? schema.text(quote) : null),
+      );
+      view.dispatch(tr.replaceRangeWith(current.from, current.to, callout).setMeta(rangeKey, null).scrollIntoView());
+    }
+
+    function show(view: EditorView, kind: keyof typeof choice | 'link') {
+      const keep = { label: t('editor.pasteKeepLink'), run() {} };
+      menu.show(view, kind === 'link'
+        ? [keep, { label: t('editor.pasteBookmark'), run() { void makeBookmark(view); } }]
+        : [{ label: t(choice[kind]), run() { pasteImage(view); } }, keep]);
     }
 
     return [new Plugin<PastedRange | null>({
@@ -162,9 +204,9 @@ export const PasteMenu = Extension.create({
           menu.close();
           const text = event.clipboardData?.getData('text/plain') ?? '';
           const { selection, schema, tr } = view.state;
-          if (!selection.empty || !selection.$from.parent.isTextblock || selection.$from.parent.type.spec.code || !schema.nodes.image) return false;
+          if (!selection.empty || !selection.$from.parent.isTextblock || selection.$from.parent.type.spec.code) return false;
           const kind = pastedKind(text);
-          if (!kind || kind === 'link') return false;
+          if (!kind || (kind === 'link' ? !bookmarkable(view.state, text) : !schema.nodes.image)) return false;
           const { from } = selection;
           const link = kind !== 'local' ? schema.marks.link?.create({ href: text, target: null }) : null;
           tr.replaceSelectionWith(schema.text(text, link ? [link] : []), false);

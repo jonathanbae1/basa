@@ -72,7 +72,7 @@ export type EditorMessage = WriteMessage | ResyncMessage | FormatState
   | {type: 'toast'; message: string; tone: 'info' | 'error'; actionLabel?: string} | {type: 'dialog'; dialog: DialogRequest}
   | {type: 'storeFiles'; files: Array<{name: string; type: string; data: string}>} | {type: 'getFile'; fileId: string}
   | {type: 'saveFile'; name: string; data: string; mimeType: string} | {type: 'copyImage'; fileId: string}
-  | {type: 'fetchImage'; url: string} | {type: 'openVaultLink'; href: string; pagePath: string | null}
+  | {type: 'fetchImage'; url: string} | {type: 'fetchLinkPreview'; url: string} | {type: 'openVaultLink'; href: string; pagePath: string | null}
   | {type: 'preferences'; operation: 'get'} | {type: 'preferences'; operation: 'set'; patch: Partial<Preferences>}
   | {type: 'propertyTypes'; operation: 'read'} | {type: 'propertyTypes'; operation: 'write'; types: Record<string, string>}
   | {type: 'embedContent'; embedId: string; html: string} | {type: 'embedFolder'; embedId: string; folder: string} | {type: 'openHtmlFile'; path: string} | {type: 'fileExists'; path: string} | {type: 'embedFrame'; embedId: string; kind: 'youtube'; videoId: string; rect: Rect | null; playing: boolean};

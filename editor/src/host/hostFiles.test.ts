@@ -75,6 +75,14 @@ describe('HostFiles bridge', () => {
     expect(await host.fetchImage('https://example.com/missing')).toBeNull();
   });
 
+  it('asks for a link preview and preserves an unreadable page', async () => {
+    const { host, request } = setup({ title: 'T', description: null });
+    expect(await host.fetchLinkPreview('https://example.com/a')).toEqual({ title: 'T', description: null });
+    expect(request).toHaveBeenCalledWith({ type: 'fetchLinkPreview', url: 'https://example.com/a' });
+    request.mockResolvedValueOnce(null);
+    expect(await host.fetchLinkPreview('https://example.com/missing')).toBeNull();
+  });
+
   it('forwards the link and page path and returns the host result', async () => {
     const { host, request } = setup(true);
     expect(await host.openVaultLink('./a.pdf', 'P.md')).toBe(true);
@@ -83,13 +91,14 @@ describe('HostFiles bridge', () => {
     expect(await host.openVaultLink('bad', null)).toBe(false);
   });
 
-  it.each(['getFile', 'copyImage', 'fetchImage', 'openVaultLink'] as const)('propagates %s transport errors', async (method) => {
+  it.each(['getFile', 'copyImage', 'fetchImage', 'fetchLinkPreview', 'openVaultLink'] as const)('propagates %s transport errors', async (method) => {
     const { host, request } = setup(null);
     const error = new Error('bridge failed');
     request.mockRejectedValueOnce(error);
     const calls = {
       getFile: () => host.getFile('f'),
       copyImage: () => host.copyImage('f'), fetchImage: () => host.fetchImage('url'),
+      fetchLinkPreview: () => host.fetchLinkPreview('url'),
       openVaultLink: () => host.openVaultLink('href', null),
     };
     await expect(calls[method]()).rejects.toBe(error);

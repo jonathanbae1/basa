@@ -457,6 +457,7 @@ export const en = {
   'editor.openInNewTab': 'Open in New Tab',
   'editor.openLink': 'Open link',
   'editor.openNoteFor': 'Open the note for {date}',
+  'editor.pasteBookmark': 'Make a bookmark',
   'editor.pasteDatabase': 'Database',
   'editor.pasteEmbedVideo': 'Embed the video',
   'editor.pasteKeepLink': 'Keep it as a link',
