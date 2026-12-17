@@ -31,6 +31,7 @@ import { colorLabel } from '../i18n/labels';
 import { blockCounts, copyBlockLink, deleteBlocks, duplicateBlocks } from './BlockActions';
 import { moveBlock, type BlockMenuRequest } from './BlockHandle';
 import { selectedBlocks, type BlockRange } from './BlockSelect';
+import { pasteChoiceOpen } from './PasteMenu';
 import type { TableMenuRequest } from './TableControls';
 import {
   deleteColumn, deleteRow, duplicateColumn, duplicateRow, insertColumn, insertRow,
@@ -74,7 +75,7 @@ function menuEntries(nodes: MenuNode[], select: (id: string) => void, updatedAt:
     if ('submenu' in node) return { label, icon, submenu: menuEntries(node.submenu, select, updatedAt) };
     return {
       label, icon, danger: node.danger, disabled: node.disabled ?? undefined, checked: node.checked ?? undefined,
-      shortcut: node.shortcut ? formatShortcut(node.shortcut) : undefined,
+      shortcut: node.shortcut ?? undefined,
       onSelect: () => select(node.id),
     };
   });
@@ -623,7 +624,7 @@ export function FormattingMenu({ editor }: { editor: Editor }) {
 }
 
 const linkVisible: BubbleMenuProps['shouldShow'] = ({ editor, state, element, view }) =>
-  editor.isEditable && (view.hasFocus() || element.contains(document.activeElement))
+  editor.isEditable && !pasteChoiceOpen(view) && (view.hasFocus() || element.contains(document.activeElement))
   && state.selection instanceof TextSelection && state.selection.empty && editor.isActive('link');
 
 export function LinkMenu({ editor }: { editor: Editor }) {

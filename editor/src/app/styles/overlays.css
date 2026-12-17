@@ -81,7 +81,6 @@ select.text-input { cursor: default; }
 /* Layers ----------------------------------------------------------------------------------------------------- */
 .popover { border: 1px solid var(--line); border-radius: var(--r-8); background: var(--surface-raised); box-shadow: var(--shadow-popover); color: var(--text); }
 .floating-layer { position: fixed; z-index: var(--z-float); }
-:is(.menu, .panel-popover).floating-layer { visibility: hidden; }
 .menu-layer, .select-layer, .combobox-layer, .popover-layer, .suggestion-layer { z-index: var(--z-float); }
 .panel-popover {
   display: flex;

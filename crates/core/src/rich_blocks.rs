@@ -424,7 +424,7 @@ fn yaml(body: &str) -> Result<Value, String> {
             }
         }
     }
-    crate::frontmatter::read_mapping(body).map(Value::Object)
+    crate::frontmatter::read_block_mapping(body).map(Value::Object)
 }
 
 /// Rewrites timeline items written `- 2026-12-14: Text` as `{date, label}`.

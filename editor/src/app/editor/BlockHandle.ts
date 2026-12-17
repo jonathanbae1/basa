@@ -88,7 +88,25 @@ export function moveBlock(state: EditorState, dispatch: ((tr: Transaction) => vo
 }
 
 function locate(view: EditorView, y: number, x: number | undefined): Target | null {
-  function search(parent: PMNode, start: number): Target | null {
+  // The items of a list have a few pixels between them. A pointer there belongs to the nearer item, as if it were on
+  // that item's edge, and not to the list, whose handle would stand at its first line.
+  function inList(list: PMNode, start: number, at: number): Target | null {
+    const direct = search(list, start, at);
+    if (direct) return direct;
+    let edge: number | null = null;
+    let distance = Infinity;
+    list.forEach((_item, offset) => {
+      const element = view.nodeDOM(start + offset);
+      if (!(element instanceof HTMLElement)) return;
+      const rect = element.getBoundingClientRect();
+      const away = at < rect.top ? rect.top - at : at >= rect.bottom ? at - rect.bottom + 1 : 0;
+      if (away >= distance || rect.bottom <= rect.top) return;
+      distance = away;
+      edge = Math.min(Math.max(at, rect.top), rect.bottom - 1);
+    });
+    return edge === null ? null : search(list, start, edge);
+  }
+  function search(parent: PMNode, start: number, at: number): Target | null {
     let hit: Target | null = null;
     parent.forEach((node, offset) => {
       if (hit) return;
@@ -96,25 +114,29 @@ function locate(view: EditorView, y: number, x: number | undefined): Target | nu
       const element = view.nodeDOM(pos);
       if (!(element instanceof HTMLElement)) return;
       const rect = element.getBoundingClientRect();
-      if (y < rect.top || y >= rect.bottom) return;
+      if (at < rect.top || at >= rect.bottom) return;
       if (parent.type.name === 'columns' && x !== undefined && (x < rect.left || x >= rect.right)) return;
       const name = node.type.name;
-      if (name === 'columns' || name === 'column' || name === 'bulletList' || name === 'orderedList' || name === 'taskList') {
-        hit = search(node, pos + 1) ?? { pos, element };
+      if (name === 'bulletList' || name === 'orderedList' || name === 'taskList') {
+        hit = inList(node, pos + 1, at) ?? { pos, element };
+      } else if (name === 'columns' || name === 'column') {
+        hit = search(node, pos + 1, at) ?? { pos, element };
       } else if (name === 'listItem' || name === 'taskItem') {
         node.forEach((child, inner) => {
           if (hit || !['bulletList', 'orderedList', 'taskList'].includes(child.type.name)) return;
           const nested = view.nodeDOM(pos + 1 + inner);
           if (!(nested instanceof HTMLElement)) return;
           const box = nested.getBoundingClientRect();
-          if (y >= box.top && y < box.bottom) hit = search(child, pos + inner + 2);
+          // the item's own space below a nested list that ends it belongs to that list's last item
+          const last = inner + child.nodeSize === node.content.size;
+          if (at >= box.top && (at < box.bottom || last)) hit = inList(child, pos + inner + 2, Math.min(at, box.bottom - 1));
         });
         hit ??= { pos, element };
       } else hit = { pos, element };
     });
     return hit;
   }
-  return search(view.state.doc, 0);
+  return search(view.state.doc, 0, y);
 }
 
 function linkedPage(node: PMNode): string | null {

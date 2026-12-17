@@ -2,6 +2,7 @@ import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent as ReactKeyEvent, ReactNode } from 'react';
+import { formatShortcut, matchesShortcut } from '../../host/actions';
 import { useOverlayClose } from './overlayClose';
 import { sides } from './placement';
 import type { ActionEntry, MenuEntry, MenuProps, SubmenuEntry } from './Menu';
@@ -20,6 +21,15 @@ const isItem = (entry: MenuEntry): entry is ActionEntry | SubmenuEntry => isActi
 interface Found {
   action: ActionEntry;
   parents: string[];
+}
+
+function byShortcut(entries: MenuEntry[], event: KeyboardEvent): ActionEntry | null {
+  for (const entry of entries) {
+    const hit = isSubmenu(entry) ? byShortcut(entry.submenu, event)
+      : isAction(entry) && !entry.disabled && entry.shortcut && matchesShortcut(entry.shortcut, event) ? entry : null;
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function search(entries: MenuEntry[], needle: string, parents: string[] = []): Found[] {
@@ -102,7 +112,7 @@ export default function MenuPanel(props: MenuProps) {
         <span className="menu-label">{entry.label}</span>
         {trail && <span className="menu-trail">{trail.join(' › ')}</span>}
         {entry.checked === true && <span className="menu-check">✓</span>}
-        {entry.shortcut ? <kbd className="menu-shortcut">{entry.shortcut}</kbd> : null}
+        {entry.shortcut ? <kbd className="menu-shortcut">{formatShortcut(entry.shortcut)}</kbd> : null}
       </>
     );
     const radio = entry.checked !== undefined;
@@ -177,8 +187,19 @@ export default function MenuPanel(props: MenuProps) {
     popup.querySelector<HTMLElement>(searchLabel !== undefined ? SEARCH : FIRST_ITEM)?.focus({ preventScroll: true });
   }, [popup]);
 
+  // The shortcuts the menu shows work while it is open: Delete removes the block, as its row says. Once the search field
+  // has text, the keys edit that text.
   const onKeyDown = (event: ReactKeyEvent<HTMLDivElement>) => {
-    if (event.key === 'Tab') leave();
+    if (event.key === 'Tab') {
+      leave();
+      return;
+    }
+    if (text !== '') return;
+    const action = byShortcut(entries, event.nativeEvent);
+    if (!action) return;
+    event.preventDefault();
+    event.stopPropagation();
+    run(action);
   };
 
   const rows = found

@@ -182,6 +182,16 @@ describe('pasting HTML tables', () => {
   });
 });
 
+describe('pasting into a code block', () => {
+  it('keeps the text and its line breaks as they are, even when it reads as Markdown', () => {
+    const editor = mount({ type: 'doc', content: [{ type: 'codeBlock', attrs: { language: 'chart' } }] });
+    editor.commands.setTextSelection(1);
+    const yaml = 'type: calendar\ntitle: Writing days\ndata:\n  - {date: 2026-12-01, value: 2}\n  - {date: 2026-12-15, value: 4}';
+    paste(editor, { text: yaml });
+    expect(editor.getJSON().content).toEqual([{ type: 'codeBlock', attrs: expect.objectContaining({ language: 'chart' }), content: [{ type: 'text', text: yaml }] }]);
+  });
+});
+
 describe('pasting tab-separated text', () => {
   it('pastes TSV as a table with the first line as header', () => {
     const editor = mount();
