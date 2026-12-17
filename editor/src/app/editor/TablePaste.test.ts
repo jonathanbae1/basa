@@ -284,17 +284,27 @@ describe('making a database from a pasted table', () => {
     expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Table');
   });
 
-  it('offers Database at 2,000 cells and not at 2,001', () => {
-    const exact = ['a,b'];
-    for (let i = 0; i < 999; i++) exact.push(`r${i},v${i}`);
+  it('offers Database at 2,000 cells and not over it while within the file cap', () => {
+    const columns = (count: number) => Array.from({ length: count }, (_, index) => `c${index}`).join('\t');
+    const exact = [columns(10)];
+    for (let i = 0; i < 199; i++) exact.push(Array.from({ length: 10 }, (_, index) => `r${i}v${index}`).join('\t'));
     const under = mount();
     paste(under, { text: exact.join('\n') });
-    expect(menuItems()).toEqual(['Table', 'Database', 'Keep text']);
+    expect(menuItems()).toEqual(['Table', 'Database']);
     press(under, 'Escape');
 
+    const wide = [columns(11)];
+    for (let i = 0; i < 199; i++) wide.push(Array.from({ length: 11 }, (_, index) => `r${i}v${index}`).join('\t'));
     const over = mount();
-    exact.push('r999,v999');
-    paste(over, { text: exact.join('\n') });
+    paste(over, { text: wide.join('\n') });
+    expect(menuItems()).toEqual(['Table']);
+  });
+
+  it('does not offer Database for 200 data rows, over the starter file cap', () => {
+    const rows = ['name,score'];
+    for (let i = 0; i < 200; i++) rows.push(`row${i},${i}`);
+    const editor = mount();
+    paste(editor, { text: rows.join('\n') });
     expect(menuItems()).toEqual(['Table', 'Keep text']);
   });
 

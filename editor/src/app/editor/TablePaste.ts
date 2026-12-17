@@ -195,6 +195,8 @@ export function parseCsv(text: string): string[][] | null {
 }
 
 const MAX_DATABASE_CELLS = 2000;
+// Mirrors MAX_FILES in crates/core/src/starter.rs, the most files page.createFromFolder accepts.
+const MAX_DATABASE_FILES = 200;
 const RESERVED_KEYS = new Set([
   'title', 'icon', 'kind', 'tags', 'tag', 'database', 'cover', 'id', 'order', 'favorite', 'hidetasks', 'aliases',
 ]);
@@ -388,7 +390,10 @@ export const TablePaste = Extension.create<TablePasteOptions>({
       const items: PasteMenuItem[] = [
         { label: t('editor.pasteTable'), run: tableAction },
       ];
-      if (rows.reduce((count, row) => count + row.length, 0) <= MAX_DATABASE_CELLS) {
+      const cells = rows.reduce((count, row) => count + row.length, 0);
+      // One root database file plus one file per data row.
+      const files = rows.length;
+      if (cells <= MAX_DATABASE_CELLS && files <= MAX_DATABASE_FILES) {
         items.push({
           label: t('editor.pasteDatabase'),
           run() {
