@@ -237,6 +237,12 @@ describe('motion', () => {
     expect(buildOption(one('column'), THEME, { duration: 0, ko: false }).option).toMatchObject({ animation: false, animationDuration: 0 });
   });
 
+  it('keeps the tooltip and the axis line at the pointer instead of gliding after it', () => {
+    for (const kind of ['column', 'bar', 'line', 'area', 'polar', 'radar', 'pie', 'donut'] as const) {
+      expect(option(one(kind)).tooltip, kind).toMatchObject({ transitionDuration: 0, axisPointer: { animation: false } });
+    }
+  });
+
   it('shows the leading points of a play, and keeps every category on the axis', () => {
     const early = option(one('column'), 2);
     expect(early.series[0].data).toHaveLength(2);
