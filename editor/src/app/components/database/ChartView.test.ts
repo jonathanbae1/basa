@@ -231,7 +231,7 @@ describe('the other kinds', () => {
   it('draws a calendar of the days of a date', async () => {
     await open(chart('calendar', { x: 'due' }));
     const option = (await drawn()).last();
-    expect(option.calendar.map(item => item.range)).toEqual(['2026']);
+    expect(option.calendar.map(item => item.range)).toEqual([['2026-01-01', '2026-03-31']]);
     expect(await values()).toEqual([['2026-03-04', 1], ['2026-03-10', 2]]);
   });
 
