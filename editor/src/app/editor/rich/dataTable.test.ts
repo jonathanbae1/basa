@@ -328,6 +328,38 @@ it('keeps a comparison valid: 2 to 4 options with new names, and a pick when the
   expect(block.pick).toBe('Pro');
 });
 
+// The press on a choice moves the focus before the choice is made. Had the table been drawn again then, the control
+// pressed would be gone from the page and the click or the choice would reach nothing.
+it('writes the typing of a cell with a pick or a choice made by the pointer, without losing either', async () => {
+  const page = await setup(laptops, { language: 'compare' });
+  page.openTable();
+  // typed, not yet committed; the press on the radio takes the focus nowhere, as WebKit does
+  page.type(page.cell(1, 2), 'Bigger screen');
+  const radio = page.cell(1, 0);
+  radio.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+  page.cell(1, 2).blur();
+  expect(radio.isConnected).toBe(true);
+  radio.checked = true;
+  radio.dispatchEvent(new Event('change', { bubbles: true }));
+  const block = page.block('compare');
+  expect(block.pick).toBe('Pro');
+  expect(block.options[1]!.summary).toBe('Bigger screen');
+
+  const timeline = await setup('items:\n  - {date: 2026-12-01, label: Plan}\n  - {date: 2026-12-10, label: Build}', { language: 'timeline' });
+  timeline.openTable();
+  // here the focus goes to the select, as Chromium does
+  timeline.type(timeline.cell(0, 3), 'Kickoff');
+  const select = timeline.select(1, 2);
+  select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+  select.focus();
+  expect(select.isConnected).toBe(true);
+  select.value = 'done';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  const items = timeline.block('timeline').items!;
+  expect(items[0]!.detail).toBe('Kickoff');
+  expect(items[1]!.state).toBe('done');
+});
+
 it('leaves a list with a ; in one of its items to the source', async () => {
   const page = await setup("pick: A\noptions:\n  - name: A\n    pros: ['Fast; cheap']\n  - name: B", { language: 'compare' });
   page.openTable();

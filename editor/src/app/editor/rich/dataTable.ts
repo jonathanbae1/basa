@@ -410,9 +410,14 @@ export function mountDataTable(parent: HTMLElement, grid: Grid, { current, ko, s
   };
 
   // the person's hand on a button must not move the focus, or the cell being typed in would be committed and the
-  // table drawn again under the pointer before the click is made
+  // table drawn again under the pointer before the click is made. A choice and a pick cannot keep the focus where it
+  // is, so the commit the focus leaving would make waits for the choice, which writes the typing with it.
+  let choosing = false;
+  const isChoice = (element: EventTarget | null) =>
+    element instanceof HTMLSelectElement || (element instanceof HTMLInputElement && element.type === 'radio');
   root.addEventListener('mousedown', event => {
     if ((event.target as HTMLElement).closest('button')) event.preventDefault();
+    choosing = isChoice(event.target);
   });
   root.addEventListener('input', event => {
     const control = event.target as Control;
@@ -420,8 +425,15 @@ export function mountDataTable(parent: HTMLElement, grid: Grid, { current, ko, s
   });
   // a choice and a pick are made at once, not when the focus leaves them
   root.addEventListener('change', event => {
-    const control = event.target as Control;
-    if (control instanceof HTMLSelectElement || control.type === 'radio') commit(coords(control));
+    if (dead || !isChoice(event.target)) return;
+    choosing = false;
+    commit(coords(event.target));
+  });
+  // a pick of the option already picked changes nothing, but writes what was typed before it
+  root.addEventListener('click', event => {
+    if (dead || !(event.target instanceof HTMLInputElement) || event.target.type !== 'radio') return;
+    choosing = false;
+    commit(coords(event.target));
   });
   root.addEventListener('focusin', event => {
     if (!dead) state.cell = coords(event.target);
@@ -430,6 +442,10 @@ export function mountDataTable(parent: HTMLElement, grid: Grid, { current, ko, s
     if (dead) return;
     const to = coords((event as FocusEvent).relatedTarget);
     state.cell = to;
+    if (choosing) {
+      choosing = false;
+      return;
+    }
     commit(to);
   });
   root.addEventListener('keydown', event => {
