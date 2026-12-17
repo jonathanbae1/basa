@@ -275,7 +275,9 @@ fn calc_values(args: &Args) -> Res<Value> {
 
 /// `chartSeries(state, databaseId, database, view, rows, today)` gives `{kind, x, function, points:
 /// [{key, label, color, value, text, count, rows: [page id, …]}]}` for the view's chart, or
-/// `{error}` when it cannot be drawn.
+/// `{error}` when it cannot be drawn. A scatter or bubble point also has `x`, `y` and (bubble)
+/// `size`; `series: [{key, label, color, points}]` splits the points by the chart's `by` for the
+/// kinds that draw series and for a heatmap; `stacked`, `scheme` and `animate` are echoed when set.
 fn chart_series(args: &Args) -> Res<Value> {
     let database: DatabaseDef = args.typed(2)?;
     let view: ViewDef = args.typed(3)?;

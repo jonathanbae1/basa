@@ -430,7 +430,19 @@ fn view_definition() -> Value {
     let chart_y = optional(object([("function", text())]), [("property", text())]);
     let chart = optional(
         object([("kind", text()), ("x", text()), ("y", chart_y)]),
-        [("sort", text()), ("hideEmpty", boolean())],
+        [
+            ("sort", text()),
+            ("hideEmpty", boolean()),
+            ("by", text()),
+            ("xGroup", text()),
+            ("size", text()),
+            ("stacked", boolean()),
+            ("scheme", text()),
+            (
+                "animate",
+                optional(object([]), [("duration", index()), ("play", boolean())]),
+            ),
+        ],
     );
     optional(
         object([

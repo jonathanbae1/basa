@@ -3,7 +3,7 @@ PropValue Null
 RelationDef RelationDef { database: None, reverse_of: None, limit: None }
 RollupDef RollupDef { relation: "", property: "", function: "" }
 ChartY ChartY { function: "", property: None }
-ChartDef ChartDef { kind: "", x: "", y: ChartY { function: "", property: None }, sort: "", hide_empty: false }
+ChartDef ChartDef { kind: "", x: "", y: ChartY { function: "", property: None }, sort: "", hide_empty: false, by: None, x_group: None, size: None, stacked: false, scheme: None, animate: None }
 PropDef PropDef { id: "", name: "", kind: Text, options: [], formula: None, display: None, max: None, description: None, date_format: None, result: None, relation: None, rollup: None, number_format: None, currency: None, decimals: None, button: None }
 FilterRule FilterRule { id: "", prop: "", op: "", value: Null, relative: None }
 ViewDef ViewDef { id: "", name: "", kind: "", filters: [], sorts: [], group_by: None, date_prop: None, hidden: [], widths: None, filter_mode: None, properties: None, wrap: false, page_icons: false, frozen: None, group_order: None, group_hidden: [], calcs: None, chart: None, end_prop: None, zoom: None, sub_items: None, sub_group_by: None }

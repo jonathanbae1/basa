@@ -88,13 +88,26 @@ export interface RollupDef {
   function: AggregateFunction;
 }
 
+export type ChartKind = 'bar' | 'column' | 'line' | 'donut' | 'area' | 'pie' | 'radar' | 'polar' | 'scatter' | 'bubble' | 'heatmap' | 'calendar' | 'cloud';
+export type ChartScheme = 'green' | 'blue' | 'purple' | 'orange' | 'red';
+
 export interface ChartDef {
-  kind: 'bar' | 'column' | 'line' | 'donut';
-  // the property the rows are grouped by
+  kind: ChartKind;
+  // the property the rows are grouped by; for a scatter or bubble chart a number property
   x: string;
   y: { function: AggregateFunction; property?: string };
   sort?: 'x' | 'value';
   hideEmpty?: boolean;
+  // a second grouping: one series per group, the rows of a heatmap
+  by?: string;
+  // how the days of a date `x` are grouped; month when absent, day for a calendar
+  xGroup?: 'day' | 'week' | 'month' | 'year';
+  // the number property that sizes a bubble
+  size?: string;
+  stacked?: boolean;
+  scheme?: ChartScheme;
+  // duration in milliseconds (0 to 5000, 600 when absent); play adds a button that builds the chart point by point
+  animate?: { duration?: number; play?: boolean };
 }
 
 // option ids for selects, yyyy mm dd for dates
@@ -283,13 +296,30 @@ export interface ChartPoint {
   text: string;
   count: number;
   rows: PageId[];
+  // a scatter or bubble point is one row: the numbers it plots
+  x?: number;
+  y?: number;
+  size?: number;
+}
+
+// the points of one group of `by`, one for each point of `ChartSeries.points` in the same order
+export interface ChartGroup {
+  key: string | null;
+  label: string;
+  color: ColorName;
+  points: ChartPoint[];
 }
 
 export interface ChartSeries {
-  kind: ChartDef['kind'];
+  kind: ChartKind;
   x: string;
   function: AggregateFunction;
   points: ChartPoint[];
+  // present for the kinds that draw series and a heatmap, when the chart has `by`
+  series?: ChartGroup[];
+  stacked?: boolean;
+  scheme?: ChartScheme;
+  animate?: { duration?: number; play?: boolean };
 }
 
 // what a link of a relation cell resolves to (`relation.rs`)
