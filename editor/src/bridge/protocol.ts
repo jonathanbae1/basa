@@ -20,6 +20,9 @@ export interface WriteMessage { type: 'write'; requestId: string; pageId: string
 export interface AckMessage { type: 'ack'; requestId: string; ok: boolean; revision?: Revision; error?: string; outcome: 'applied' | 'merged' | 'conflict' | 'rejected'; code?: string; conflict?: {file: string | null} }
 export interface PatchMessage { type: 'patch'; pageId: string; fromRevision: Revision; toRevision: Revision; ops: PatchOp[]; docAttrs?: Record<string, unknown> }
 export interface BacklinksReply { items: Array<{ pageId: string; title: string; icon: string | null; contexts: string[] }> }
+// `block`, `from` and `to` locate the first mention in the source page (the `page.linkMention` command takes them back):
+// the top-level block and the character range in that block's plain text; `text` is the mention as written
+export interface UnlinkedMentionsReply { items: Array<{ pageId: string; title: string; icon: string | null; snippet: string; block: number; from: number; to: number; text: string }> }
 export interface FlushMessage { type: 'flush'; pageId: string }
 // where the reader was on a page: the scroller's offset in CSS pixels, and the selection as document positions
 export interface ViewState { scrollTop: number; selection: { from: number; to: number } | null }
@@ -69,10 +72,11 @@ export type EditorMessage = WriteMessage | ResyncMessage | FormatState
   | {type: 'execute'; commandId: string; commands: Command[]; bases: Record<PageId, Revision | null>}
   | {type: 'pageHtml'; pageId: string; anchor: string | null}
   | {type: 'backlinks'; pageId: string}
+  | {type: 'unlinkedMentions'; pageId: string}
   | {type: 'toast'; message: string; tone: 'info' | 'error'; actionLabel?: string} | {type: 'dialog'; dialog: DialogRequest}
   | {type: 'storeFiles'; files: Array<{name: string; type: string; data: string}>} | {type: 'getFile'; fileId: string}
   | {type: 'saveFile'; name: string; data: string; mimeType: string} | {type: 'copyImage'; fileId: string}
-  | {type: 'fetchImage'; url: string} | {type: 'openVaultLink'; href: string; pagePath: string | null}
+  | {type: 'fetchImage'; url: string} | {type: 'fetchLinkPreview'; url: string} | {type: 'openVaultLink'; href: string; pagePath: string | null}
   | {type: 'preferences'; operation: 'get'} | {type: 'preferences'; operation: 'set'; patch: Partial<Preferences>}
   | {type: 'propertyTypes'; operation: 'read'} | {type: 'propertyTypes'; operation: 'write'; types: Record<string, string>}
   | {type: 'embedContent'; embedId: string; html: string} | {type: 'embedFolder'; embedId: string; folder: string} | {type: 'openHtmlFile'; path: string} | {type: 'fileExists'; path: string} | {type: 'embedFrame'; embedId: string; kind: 'youtube'; videoId: string; rect: Rect | null; playing: boolean};

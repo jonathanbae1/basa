@@ -457,6 +457,7 @@ export const en = {
   'editor.openInNewTab': 'Open in New Tab',
   'editor.openLink': 'Open link',
   'editor.openNoteFor': 'Open the note for {date}',
+  'editor.pasteBookmark': 'Make a bookmark',
   'editor.pasteDatabase': 'Database',
   'editor.pasteEmbedVideo': 'Embed the video',
   'editor.pasteKeepLink': 'Keep it as a link',
@@ -512,6 +513,10 @@ export const en = {
   'emoji.failed': 'Couldn’t load emoji.',
   'emoji.loading': 'Loading…',
 
+  'linkedFrom.link': 'Link',
+  'linkedFrom.linkAria': 'Link “{title}” to this page',
+  'linkedFrom.mentions': 'Mentioned without a link',
+  'linkedFrom.noMentions': 'No unlinked mentions.',
   'linkedFrom.title': 'Linked from',
 
   'page.addAProperty': 'Add a property',

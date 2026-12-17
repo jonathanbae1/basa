@@ -151,6 +151,23 @@ pub struct FfiBacklink {
     pub contexts: Vec<String>,
 }
 
+/// One page that mentions the queried page's title without linking to it.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiMention {
+    pub source_id: String,
+    pub title: String,
+    pub icon: Option<String>,
+    /// The line around the mention, clipped with `…` when it is long.
+    pub snippet: String,
+    /// The index of the top-level block of the source page that holds the mention.
+    pub block: u32,
+    /// The mention's range in the plain text of that block, counted in characters.
+    pub from: u32,
+    pub to: u32,
+    /// The mention as written, which can differ from the title in case.
+    pub text: String,
+}
+
 /// Graph options. Defaults: `orphans` true, `tags` false, `hierarchy` false, `focus` none, `depth` 1.
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct FfiGraphOptions {
@@ -293,6 +310,10 @@ impl VaultHandle {
     /// Pages that link to `page_id`, in the core's order, with the context of each link.
     pub fn backlinks(&self, page_id: String) -> Result<Vec<FfiBacklink>, VaultError>;
 
+    /// Pages whose text mentions the title of `page_id` without linking to it, at most `limit`, each with its first
+    /// mention. An unknown `page_id` is `PageNotFound`.
+    pub fn unlinked_mentions(&self, page_id: String, limit: u32) -> Result<Vec<FfiMention>, VaultError>;
+
     /// The graph for `options`, with positions.
     pub fn graph(&self, options: FfiGraphOptions) -> FfiGraph;
 
@@ -326,6 +347,7 @@ constructor that is not named `new` becomes a `static func` and the class has no
 | `mirror_json()` | `func mirrorJson() -> String` |
 | `search(query, limit)` | `func search(query: String, limit: UInt32) -> [FfiSearchHit]` |
 | `backlinks(page_id)` | `func backlinks(pageId: String) throws -> [FfiBacklink]` |
+| `unlinked_mentions(page_id, limit)` | `func unlinkedMentions(pageId: String, limit: UInt32) throws -> [FfiMention]` |
 | `graph(options)` | `func graph(options: FfiGraphOptions) -> FfiGraph` |
 | `today(local_date)` | `func today(localDate: String) throws -> FfiDailyNote` |
 | `subscribe(subscriber)` | `func subscribe(subscriber: VaultSubscriber) -> UInt64` |
@@ -337,6 +359,7 @@ constructor that is not named `new` becomes a `static func` and the class has no
 | `FfiSnippet` | `struct FfiSnippet { before, matched, after: String }` |
 | `FfiSearchHit` | `struct FfiSearchHit { pageId, title: String, icon: String?, path: [String], score: Double, titleMatch: Bool, snippet: FfiSnippet? }` |
 | `FfiBacklink` | `struct FfiBacklink { sourceId, title: String, icon: String?, contexts: [String] }` |
+| `FfiMention` | `struct FfiMention { sourceId, title: String, icon: String?, snippet: String, block, from, to: UInt32, text: String }` |
 | `FfiGraphOptions` | `struct FfiGraphOptions { orphans, tags, hierarchy: Bool, focus: String?, depth: UInt32 }` |
 | `FfiGraphNode` | `struct FfiGraphNode { id, label: String, kind: FfiGraphNodeKind, pageId: String?, degree: UInt32, group: String, x, y: Double }` |
 | `FfiGraphLink` | `struct FfiGraphLink { source, target: String, kind: FfiGraphLinkKind }` |
@@ -406,6 +429,14 @@ Both return the core's lists unchanged. `search` order is the core's score order
 `search` calls `search_workspace`, the function behind the `search_pages` tool, so the app and an agent get one
 ranking. A title that matches a word only by Korean initial consonants or word-boundary fuzzy matching adds a
 fixed 7.5 to the score; `spec/AGENT-API.md` 4.3 lists the rules.
+
+`unlinked_mentions` calls `core::links::unlinked_mentions`: the live pages other than `page_id` whose text holds the
+title of `page_id` as a whole word (a Hangul title may be followed by a particle), ignoring case, outside code and outside
+a link to the page; a title under three characters (two for Hangul) finds nothing. Each page appears once, with its
+first mention in document order. `block`, `from` and `to` are the locator the `page.linkMention` command takes back
+(BRIDGE.md): `block` indexes the top-level blocks of the page's document and `from`, `to` count Unicode scalar values in
+the plain text of that block: the inline text of each paragraph, heading, toggle title and code block in it, the alt text
+of an image, the name of a file, the source of a formula or raw block, one line each, joined by `\n`.
 
 ### 4.5 `graph`
 

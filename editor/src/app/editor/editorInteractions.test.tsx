@@ -6,9 +6,11 @@ import StarterKit from '@tiptap/starter-kit';
 import { setTimeout as nextTurn } from 'node:timers/promises';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import tables from '../../../../spec/cases/inline-tables.json';
+import { markdownToDoc, parseRich, type DocNode } from '../../core/loader';
 import type { FileMeta } from '../../core/model';
+import { docToMarkdown } from '../../core/markdown/serialize';
 import { MAX_FILE_BYTES } from '../../host/attachments';
 import { getHost, setHost, type Result } from '../../host/EditorHost';
 import { applyMirror } from '../../host/mirror';
@@ -323,6 +325,107 @@ describe('editor interactions', () => {
     key(editor.view.dom, 'Escape');
     expect(document.querySelector('.paste-menu')).toBeNull();
     expect(editor.state.doc.firstChild?.textContent).toBe('s/a.pngeed');
+  });
+
+  describe('a pasted web address', () => {
+    const url = 'https://example.org/post';
+    function offer(preview: Mock, text = url, content = '<p>seed</p>') {
+      setHost(Object.assign(Object.create(baseHost), { fetchLinkPreview: preview }));
+      const editor = mount([Image, Callout, PasteMenu], content);
+      editor.commands.setTextSelection(editor.state.doc.firstChild!.content.size + 1);
+      paste(editor, text);
+      return editor;
+    }
+    const saved = (editor: Editor) => docToMarkdown(editor.getJSON() as DocNode, { titleOf: () => null });
+    const choose = async (editor: Editor, label: string) => {
+      [...document.querySelectorAll<HTMLElement>('.paste-menu button')].find((button) => button.textContent === label)!.click();
+      await nextTurn(0);
+      return editor;
+    };
+
+    it('offers Link first and Bookmark, and fetches nothing until Bookmark is chosen', async () => {
+      const preview = vi.fn().mockResolvedValue({ title: 'T', description: null });
+      const editor = offer(preview);
+      expect([...document.querySelectorAll('.paste-menu button')].map((button) => button.textContent))
+        .toEqual(['Keep it as a link', 'Make a bookmark']);
+      expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Keep it as a link');
+      key(editor.view.dom, 'Enter');
+      await nextTurn(0);
+      expect(preview).not.toHaveBeenCalled();
+      expect(editor.getJSON().content?.map((node) => node.type)).toEqual(['paragraph']);
+      expect(editor.state.doc.firstChild?.textContent).toBe(`seed${url}`);
+      expect(editor.state.doc.firstChild?.lastChild?.marks.map((mark) => mark.attrs.href)).toEqual([url]);
+    });
+
+    it('keeps the link on Escape without asking the host', async () => {
+      const preview = vi.fn();
+      const editor = offer(preview);
+      key(editor.view.dom, 'Escape');
+      await nextTurn(0);
+      expect(document.querySelector('.paste-menu')).toBeNull();
+      expect(preview).not.toHaveBeenCalled();
+      expect(editor.state.doc.firstChild?.textContent).toBe(`seed${url}`);
+    });
+
+    it('replaces the link with a source callout that the core reads back as a valid source', async () => {
+      const preview = vi.fn().mockResolvedValue({ title: ' How we cut\n the app ', description: 'Notes on\n removing the shell.' });
+      const editor = offer(preview, url, '<p></p>');
+      await choose(editor, 'Make a bookmark');
+      expect(preview).toHaveBeenCalledExactlyOnceWith(url);
+      expect(editor.getJSON().content?.map((node) => node.type)).toEqual(['callout']);
+      const markdown = saved(editor);
+      expect(markdown).toBe(`> [!source|url:${url}|kind:link] How we cut the app\n> Notes on removing the shell.\n`);
+      const callout = markdownToDoc(markdown).content![0]!;
+      const attrs = callout.attrs as { kind: string; meta: string; title: string };
+      expect(attrs).toMatchObject({ kind: 'source', meta: `url:${url}|kind:link`, title: 'How we cut the app' });
+      expect(parseRich('source', 'Notes on removing the shell.', attrs.meta, attrs.title)).toEqual({
+        block: expect.objectContaining({ kind: 'source', url, sourceKind: 'link', title: 'How we cut the app', quote: 'Notes on removing the shell.' }),
+      });
+    });
+
+    it('writes no quote line when the page has no description', async () => {
+      const editor = offer(vi.fn().mockResolvedValue({ title: 'Only a title', description: null }), url, '<p></p>');
+      await choose(editor, 'Make a bookmark');
+      const markdown = saved(editor);
+      // the core writes the empty body of any callout as a bare quote marker
+      expect(markdown).toBe(`> [!source|url:${url}|kind:link] Only a title\n>\n`);
+      const attrs = markdownToDoc(markdown).content![0]!.attrs as { meta: string; title: string };
+      const result = parseRich('source', '', attrs.meta, attrs.title);
+      expect(result).toHaveProperty('block.kind', 'source');
+      expect(result).not.toHaveProperty('block.quote');
+    });
+
+    it.each([
+      ['an unreachable page', () => Promise.resolve(null)],
+      ['a failed request', () => Promise.reject(new Error('offline'))],
+      ['a page without a title', () => Promise.resolve({ title: null, description: null })],
+    ])('titles the bookmark with the host name for %s', async (_name, reply) => {
+      const editor = offer(vi.fn(reply), url, '<p></p>');
+      await choose(editor, 'Make a bookmark');
+      expect(saved(editor)).toBe(`> [!source|url:${url}|kind:link] example.org\n>\n`);
+    });
+
+    it('keeps the link when it was edited while the page was being read', async () => {
+      let resolve: (reply: { title: string; description: null }) => void = () => {};
+      const editor = offer(vi.fn(() => new Promise((done) => { resolve = done; })));
+      await choose(editor, 'Make a bookmark');
+      editor.commands.insertContentAt(editor.state.doc.firstChild!.content.size - 2, 'x');
+      resolve({ title: 'Late', description: null });
+      await nextTurn(0);
+      expect(editor.getJSON().content?.map((node) => node.type)).toEqual(['paragraph']);
+      expect(editor.state.doc.firstChild?.textContent).toBe(`seed${url.slice(0, -3)}x${url.slice(-3)}`);
+    });
+
+    it.each([
+      ['an address with a bar', 'https://example.org/a|b', '<p>seed</p>'],
+      ['an address with a bracket', 'https://example.org/a]b', '<p>seed</p>'],
+      ['a list item', url, '<ul><li><p></p></li></ul>'],
+    ])('offers no bookmark for %s', (_name, text, content) => {
+      const preview = vi.fn();
+      offer(preview, text, content);
+      expect(document.querySelector('.paste-menu')).toBeNull();
+      expect(preview).not.toHaveBeenCalled();
+    });
   });
 
   it('uses dot paths and keeps stored image identity above an ordinary source', () => {

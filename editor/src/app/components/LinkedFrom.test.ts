@@ -46,9 +46,9 @@ describe('LinkedFrom', () => {
   it('hides empty and failed results and logs errors', async () => {
     request.mockResolvedValueOnce({ items: [] }).mockRejectedValueOnce(new Error('offline'));
     await render();
-    expect(container.textContent).toBe('');
+    expect(container.textContent).not.toContain('Linked from');
     await act(async () => { window.dispatchEvent(new Event('focus')); });
-    expect(container.textContent).toBe('');
+    expect(container.textContent).not.toContain('Linked from');
     expect(post).toHaveBeenCalledWith({ type: 'log', level: 'error', text: 'backlinks failed: offline' });
   });
   it('drops a previous page reply', async () => {
@@ -57,7 +57,7 @@ describe('LinkedFrom', () => {
     await render();
     pageId = 'next';
     await act(async () => resolve({ items }));
-    expect(container.textContent).toBe('');
+    expect(container.textContent).not.toContain('Source');
     await render();
   });
   it('refreshes after mirror and focus, and ignores an older refresh', async () => {
@@ -66,7 +66,7 @@ describe('LinkedFrom', () => {
     await render();
     await act(async () => { applyMirror([]); });
     await act(async () => resolve({ items }));
-    expect(container.textContent).toBe('');
+    expect(container.textContent).not.toContain('Source');
     await act(async () => { window.dispatchEvent(new Event('focus')); });
     expect(request).toHaveBeenCalledTimes(3);
   });

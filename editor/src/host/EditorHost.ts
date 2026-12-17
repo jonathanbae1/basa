@@ -3,6 +3,9 @@
 import type { DatabaseDef, FileMeta, PageId, PropValue } from '../core/model';
 import type { Preferences } from './preferences';
 
+// what the host read from a web page: its title and description, each null when the page has none
+export interface LinkPreview { title: string | null; description: string | null }
+
 // a change to the index the database views and the properties panel make. only the commands the taken
 // code issues exist here; the core defines the real set
 export type Command =
@@ -39,6 +42,9 @@ export type Command =
       title?: string;
       tzOffsetMinutes?: number;
     }
+  // turns one occurrence of the title of `targetId` in page `pageId` into a page link; `block`, `from` and `to` are the
+  // locator an `unlinkedMentions` reply gives, and the host refuses when the text there is no longer `text`
+  | { type: 'page.linkMention'; pageId: PageId; targetId: PageId; block: number; from: number; to: number; text: string; now: number }
   | { type: 'page.saveAsTemplate'; pageId: PageId; id: PageId; now: number; templateFor?: PageId; tzOffsetMinutes?: number }
   // an empty template for a database, under the Templates page
   | { type: 'page.createTemplate'; id: PageId; templateFor: PageId; title?: string; now: number }
@@ -136,6 +142,8 @@ export interface EditorHost {
   copyImage(fileId: string): Promise<boolean>;
   pickFiles(accept: string, multiple: boolean): Promise<File[]>;
   fetchImage(url: string): Promise<{ type: string; data: ArrayBuffer } | null>;
+  // the title and description of the web page at `url`, read by the host on request; null when it cannot be read
+  fetchLinkPreview(url: string): Promise<LinkPreview | null>;
 
   // html of another page, for page embeds (replaces core/site.ts docToHtml). null while unknown
   embedHtml(id: PageId, anchor: string | null): string | null;

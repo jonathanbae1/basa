@@ -1,5 +1,5 @@
 import type { FileMeta } from '../core/model';
-import type { Result, StoredFile } from './EditorHost';
+import type { LinkPreview, Result, StoredFile } from './EditorHost';
 import type { HostContext } from './hostContext';
 
 function encodeBytes(data: ArrayBuffer): string {
@@ -89,5 +89,9 @@ export class HostFiles {
   async fetchImage(url: string): Promise<{ type: string; data: ArrayBuffer } | null> {
     const reply = await this.ctx.transport.request({ type: 'fetchImage', url }) as { type: string; data: string } | null;
     return reply === null ? null : { type: reply.type, data: decodeBytes(reply.data) };
+  }
+
+  async fetchLinkPreview(url: string): Promise<LinkPreview | null> {
+    return await this.ctx.transport.request({ type: 'fetchLinkPreview', url }) as LinkPreview | null;
   }
 }
