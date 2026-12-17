@@ -3,6 +3,7 @@ import { DOMSerializer, Fragment, type Node as PmNode } from '@tiptap/pm/model';
 import { canonicalRich, parseRich, type RichBlock } from '../../../core/richBlocks';
 import { renderCard } from './cards';
 import { renderChart } from './chart';
+import { hasInlineData, mountDataTable } from './dataTable';
 import './view.css';
 import type { RichSession } from './view';
 
@@ -96,10 +97,15 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
   const stopCard = block.kind === 'chart' ? undefined
     : renderCard(target, block, ko, block.kind === 'status' ? statusBody(node, block, editor) : null);
   if (callout) { source.hidden = true; return stopCard; }
+  const actions = document.createElement('div');
+  actions.className = 'rich-actions';
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'rich-toggle';
-  preview.prepend(toggle);
+  actions.append(toggle);
+  preview.prepend(actions);
+  // a button pressed with the pointer must not take the focus from the cell being typed in (see the data table)
+  actions.onmousedown = event => event.preventDefault();
   const sync = () => {
     const failed = target.hasAttribute('data-warning');
     const raw = source.dataset.open === 'true';
@@ -108,8 +114,15 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
     source.hidden = !failed && !raw;
     toggle.textContent = raw ? (ko ? '미리보기' : 'Preview') : (ko ? '원본' : 'Source');
     toggle.setAttribute('aria-expanded', String(!source.hidden));
+    syncGrid?.();
   };
+  let syncGrid: (() => void) | undefined;
+  let flushGrid: (() => 'none' | 'wrote' | 'invalid') | undefined;
   toggle.onclick = () => {
+    // a cell typed in and not yet committed is written first, which draws this block again: the click is made again there
+    const flushed = flushGrid?.();
+    if (flushed === 'invalid') return;
+    if (flushed === 'wrote') { preview.querySelector<HTMLButtonElement>('.rich-toggle')?.click(); return; }
     const raw = !source.hidden;
     source.dataset.open = String(!raw);
     if (raw) {
@@ -124,6 +137,58 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
   const stop = renderChart(target, block, editor, ko);
   const observer = new MutationObserver(sync);
   observer.observe(target, { attributes: true, attributeFilter: ['data-warning'] });
+  let stopGrid: (() => void) | undefined;
+  if (hasInlineData(block)) {
+    const state = session.grid;
+    const grid = document.createElement('div');
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'rich-toggle rich-edit-data';
+    actions.append(edit);
+    preview.append(grid);
+    const host = {
+      write: (text: string) => session.replace(text),
+      undo: () => { editor.commands.undo(); },
+      redo: () => { editor.commands.redo(); },
+      close() {
+        state.open = false;
+        state.cell = null;
+        sync();
+        edit.focus();
+      },
+    };
+    syncGrid = () => {
+      const editable = editor.isEditable && !target.hasAttribute('data-warning') && source.dataset.open !== 'true';
+      edit.hidden = !editable;
+      edit.textContent = state.open ? (ko ? '완료' : 'Done') : (ko ? '데이터 편집' : 'Edit data');
+      edit.setAttribute('aria-expanded', String(state.open && editable));
+      actions.toggleAttribute('data-open', state.open && editable);
+      if (state.open && editable) {
+        if (flushGrid) return;
+        const mounted = mountDataTable(grid, block, { current: node.textContent, ko, state, host });
+        flushGrid = mounted.flush;
+        stopGrid = mounted.dispose;
+      } else if (flushGrid) {
+        stopGrid?.();
+        stopGrid = flushGrid = undefined;
+        grid.replaceChildren();
+      }
+    };
+    edit.onclick = () => {
+      if (state.open) {
+        // Done: a cell typed in and not yet committed is written, or kept open when it does not hold what the chart needs
+        state.open = false;
+        state.cell = null;
+        const flushed = flushGrid?.();
+        if (flushed === 'invalid') { state.open = true; return; }
+        if (flushed === 'wrote') return;
+      } else {
+        state.open = true;
+        state.cell = { row: 0, col: 0 };
+      }
+      sync();
+    };
+  }
   sync();
-  return () => { stop(); observer.disconnect(); };
+  return () => { stopGrid?.(); stop(); observer.disconnect(); };
 }
