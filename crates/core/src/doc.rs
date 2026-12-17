@@ -145,8 +145,65 @@ pub fn inline_text(node: &DocNode) -> String {
 /// The text of the blocks of a document, one line per block, lines joined with `\n`.
 pub fn doc_to_plain_text(doc: &DocNode) -> String {
     let mut lines: Vec<String> = Vec::new();
-    let mut pending = vec![doc];
+    push_lines(doc, &mut lines, &no_mark, &mut Vec::new());
+    lines.join("\n")
+}
+
+/// A block of [`doc_to_plain_text_marked`] with the text that stands for it: `range` is the bytes of the
+/// block in the plain text.
+pub struct MarkedBlock {
+    pub range: std::ops::Range<usize>,
+    pub mark: String,
+}
+
+fn no_mark(_: &DocNode) -> Option<String> {
+    None
+}
+
+/// The text of [`doc_to_plain_text`] and, for each block to which `mark` gives a text, where its lines are.
+/// A marked block is not searched for other marked blocks, and a block without lines is not listed.
+pub fn doc_to_plain_text_marked(
+    doc: &DocNode,
+    mark: impl Fn(&DocNode) -> Option<String>,
+) -> (String, Vec<MarkedBlock>) {
+    let mut lines: Vec<String> = Vec::new();
+    let mut spans = Vec::new();
+    push_lines(doc, &mut lines, &mark, &mut spans);
+    let mut starts = Vec::with_capacity(lines.len() + 1);
+    let mut at = 0;
+    for line in &lines {
+        starts.push(at);
+        at += line.len() + 1;
+    }
+    starts.push(at);
+    let blocks = spans
+        .into_iter()
+        .map(|(first, end, mark)| MarkedBlock {
+            range: starts[first]..starts[end] - 1,
+            mark,
+        })
+        .collect();
+    (lines.join("\n"), blocks)
+}
+
+/// Appends the lines of `root`; `marked` gets the line span `(first, end)` and the text of each block that
+/// `mark` names.
+fn push_lines(
+    root: &DocNode,
+    lines: &mut Vec<String>,
+    mark: &impl Fn(&DocNode) -> Option<String>,
+    marked: &mut Vec<(usize, usize, String)>,
+) {
+    let mut pending = vec![root];
     while let Some(node) = pending.pop() {
+        if let Some(text) = mark(node) {
+            let first = lines.len();
+            push_lines(node, lines, &no_mark, &mut Vec::new());
+            if lines.len() > first {
+                marked.push((first, lines.len(), text));
+            }
+            continue;
+        }
         match node.kind.as_str() {
             "paragraph" | "heading" | "codeBlock" | "detailsSummary" => {
                 let line = inline_text(node);
@@ -155,15 +212,14 @@ pub fn doc_to_plain_text(doc: &DocNode) -> String {
                 }
                 continue;
             }
-            "image" => push_attr_line(&mut lines, node, "alt"),
-            "fileAttachment" => push_attr_line(&mut lines, node, "name"),
-            "blockMath" => push_attr_line(&mut lines, node, "latex"),
-            "rawBlock" => push_attr_line(&mut lines, node, "text"),
+            "image" => push_attr_line(lines, node, "alt"),
+            "fileAttachment" => push_attr_line(lines, node, "name"),
+            "blockMath" => push_attr_line(lines, node, "latex"),
+            "rawBlock" => push_attr_line(lines, node, "text"),
             _ => {}
         }
         pending.extend(node.children().iter().rev());
     }
-    lines.join("\n")
 }
 
 fn push_attr_line(lines: &mut Vec<String>, node: &DocNode, key: &str) {
