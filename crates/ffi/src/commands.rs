@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use basa_core::commands::{self, Command, PageFile, PageFiles, Planned};
+use basa_core::load::IndexResolver;
+use basa_core::markdown::Resolver;
 use basa_core::ops::Outcome;
 use basa_vault::duplicate::{CopyParent, CopyTarget};
 use basa_vault::session::PageRef;
@@ -158,6 +160,27 @@ pub(crate) fn execute(shared: &Arc<Shared>, request_json: String) -> String {
                                 },
                             );
                         }
+                    }
+                }
+                if let Command::PageLinkMention {
+                    page_id, target_id, ..
+                } = &command
+                {
+                    // The link is written as the target's title: it must reach the target from the source's
+                    // folder, which the core cannot tell without the vault's link index.
+                    let index = vault.index();
+                    let reaches = index
+                        .state
+                        .pages
+                        .get(page_id)
+                        .zip(index.state.pages.get(target_id))
+                        .is_some_and(|(source, target)| {
+                            let dir = basa_core::vault_paths::dirname(&source.path);
+                            IndexResolver::new(index, dir).resolve_page(target.display_title())
+                                == Some(target_id.clone())
+                        });
+                    if !reaches {
+                        return Err("the title does not name the page alone".into());
                     }
                 }
                 let planned = commands::plan(&vault.index().state, &files, &command)

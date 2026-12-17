@@ -1,5 +1,5 @@
-//! `page.setIcon`, `page.setCover`, `page.setFavorite` and `task.setChecked` through `execute` on
-//! real vault folders, and the list reads `tags`, `pages_with_tag`, `tasks` and `favorites`.
+//! `page.setIcon`, `page.setCover`, `page.setFavorite`, `task.setChecked` and `page.linkMention` through `execute` on
+//! real vault folders, and the list reads `tags`, `pages_with_tag`, `tasks`, `favorites` and `unlinked_mentions`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -671,4 +671,118 @@ fn tags_count_pages_as_list_tags_does_and_a_tag_view_includes_subtags() {
     assert!(handle.pages_with_tag("garden".into()).is_empty());
     let one = &handle.pages_with_tag("Work/Garden".into())[0];
     assert_eq!((one.id.as_str(), one.title.as_str()), ("pc", "C"));
+}
+
+// ---------------------------------------------------------------- unlinked mentions
+
+fn link_mention(mention: &FfiMention, target: &str) -> Value {
+    json!({"type": "page.linkMention", "pageId": mention.source_id, "targetId": target,
+        "block": mention.block, "from": mention.from, "to": mention.to, "text": mention.text, "now": 1})
+}
+
+#[test]
+fn a_listed_mention_becomes_a_link_and_nothing_else_changes() {
+    let source = page(
+        "ps",
+        "status: draft # keep\n",
+        "# Heading\n\nFirst  paragraph.\n\nWe discussed NOTE and a notebook here.\n\n* item\n",
+    );
+    let other = page("po", "", "Nothing here.\n");
+    let folder = Folder::new(&[
+        ("Note.md", &page("pn", "", "The page.\n")),
+        ("Source.md", &source),
+        ("Other.md", &other),
+    ]);
+    let handle = folder.open();
+    let hits = handle.unlinked_mentions("pn".into(), 10).unwrap();
+    assert_eq!(hits.len(), 1);
+    let hit = &hits[0];
+    assert_eq!(
+        (
+            hit.source_id.as_str(),
+            hit.title.as_str(),
+            hit.text.as_str()
+        ),
+        ("ps", "Source", "NOTE")
+    );
+    assert_eq!(hit.snippet, "We discussed NOTE and a notebook here.");
+    assert_eq!((hit.block, hit.from, hit.to), (2, 13, 17));
+
+    let result = run(&handle, json!([link_mention(hit, "pn")]));
+    ok(&result);
+    assert_eq!(result["writePaths"], json!(["Source.md"]));
+    assert_eq!(
+        folder.read("Source.md"),
+        source.replace("discussed NOTE and", "discussed [[Note|NOTE]] and")
+    );
+    assert_eq!(folder.read("Other.md"), other);
+    assert!(
+        handle
+            .unlinked_mentions("pn".into(), 10)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(handle.backlinks("pn".into()).unwrap()[0].source_id, "ps");
+    assert!(matches!(
+        handle.unlinked_mentions("missing".into(), 10),
+        Err(VaultError::PageNotFound { .. })
+    ));
+}
+
+#[test]
+fn a_mention_whose_text_changed_since_the_lookup_is_refused_and_writes_nothing() {
+    let source = page("ps", "", "We discussed Note here.\n");
+    let folder = Folder::new(&[
+        ("Note.md", &page("pn", "", "The page.\n")),
+        ("Source.md", &source),
+    ]);
+    let handle = folder.open();
+    let hit = handle.unlinked_mentions("pn".into(), 10).unwrap().remove(0);
+    let edited = page("ps", "", "We discussed Other here.\n");
+    fs::write(folder.vault().join("Source.md"), &edited).unwrap();
+    let result = run(&handle, json!([link_mention(&hit, "pn")]));
+    assert_eq!(result["ok"], json!(false), "{result}");
+    assert_eq!(result["failedIndex"], json!(0));
+    assert_eq!(folder.read("Source.md"), edited);
+}
+
+#[test]
+fn a_title_that_does_not_reach_the_page_alone_is_refused_rather_than_linked_to_a_guess() {
+    let source = page("ps", "", "We discussed Note here.\n");
+    // two pages titled Note, and a page titled Zed that the file name Note.md reaches
+    let folder = Folder::new(&[
+        ("A.md", &page("pa", "title: Note\n", "One.\n")),
+        ("B.md", &page("pb", "title: Note\n", "Two.\n")),
+        ("Note.md", &page("pz", "title: Zed\n", "Three.\n")),
+        ("Source.md", &source),
+    ]);
+    let handle = folder.open();
+    for target in ["pa", "pb"] {
+        let hit = handle
+            .unlinked_mentions(target.into(), 10)
+            .unwrap()
+            .remove(0);
+        let result = run(&handle, json!([link_mention(&hit, target)]));
+        assert_eq!(result["ok"], json!(false), "{result}");
+    }
+    assert_eq!(folder.read("Source.md"), source);
+}
+
+#[test]
+fn a_title_that_the_vault_reaches_by_another_pages_file_name_is_refused() {
+    let source = page("ps", "", "We discussed Note here.\n");
+    let folder = Folder::new(&[
+        ("Elsewhere.md", &page("pe", "title: Note\n", "One.\n")),
+        ("Note.md", &page("pz", "title: Zed\n", "Two.\n")),
+        ("Source.md", &source),
+    ]);
+    let handle = folder.open();
+    let hit = handle.unlinked_mentions("pe".into(), 10).unwrap().remove(0);
+    let result = run(&handle, json!([link_mention(&hit, "pe")]));
+    assert_eq!(result["ok"], json!(false), "{result}");
+    assert_eq!(
+        result["error"],
+        json!("the title does not name the page alone")
+    );
+    assert_eq!(folder.read("Source.md"), source);
 }

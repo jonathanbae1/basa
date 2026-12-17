@@ -30,6 +30,7 @@ pub mod legacy_layout;
 pub mod links;
 pub mod load;
 pub mod markdown;
+pub mod mention_commands;
 pub mod merge;
 pub mod migrations;
 pub mod model;

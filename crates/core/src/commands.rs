@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::envelope::{LIMITS, Page, parse_page};
-use crate::markdown::NoResolver;
+use crate::markdown::{NoResolver, Resolver};
 use crate::model::{DatabaseDef, PageId, PageKind, PageMeta, PropType, PropValue, WorkspaceState};
 use crate::ops::{Change, RejectCode, Rejection, Revision, Snapshot, WriteRequest};
 use crate::page_file::{is_valid_id, managed_frontmatter, render_page_text, write_property};
@@ -23,7 +23,7 @@ use crate::vault_paths::{
     basename, dirname, is_page_file, join_path, safe_file_name, strip_extension,
 };
 
-use crate::{field_commands, template_commands, trash_commands, tree_commands};
+use crate::{field_commands, mention_commands, template_commands, trash_commands, tree_commands};
 
 type Properties = BTreeMap<String, PropValue>;
 type Extra = Map<String, Value>;
@@ -190,6 +190,19 @@ pub enum Command {
         #[serde(skip_serializing_if = "Option::is_none")]
         tz_offset_minutes: Option<i32>,
     },
+    /// Turns one occurrence of the title of `target_id` in `page_id` into a page link. `block`, `from` and `to` locate
+    /// it as `links::unlinked_mentions` reports it: the top-level block and the character range in that block's
+    /// plain text, which must still read `text`.
+    #[serde(rename = "page.linkMention")]
+    PageLinkMention {
+        page_id: PageId,
+        target_id: PageId,
+        block: usize,
+        from: usize,
+        to: usize,
+        text: String,
+        now: f64,
+    },
     #[serde(rename = "templates.runDue")]
     TemplatesRunDue {
         today: String,
@@ -203,9 +216,9 @@ impl Command {
     pub fn page_id(&self) -> Option<&PageId> {
         match self {
             Self::TrashEmpty | Self::TemplatesRunDue { .. } => None,
-            Self::TaskSetChecked { page_id, .. } | Self::TaskSetDue { page_id, .. } => {
-                Some(page_id)
-            }
+            Self::TaskSetChecked { page_id, .. }
+            | Self::TaskSetDue { page_id, .. }
+            | Self::PageLinkMention { page_id, .. } => Some(page_id),
             Self::PageCreate { id, .. }
             | Self::PageRename { id, .. }
             | Self::PageSetProperties { id, .. }
@@ -342,7 +355,14 @@ pub(crate) fn check_new_id(pages: &Pages, id: &str) -> Result<(), Rejection> {
 }
 
 pub(crate) fn parse_writable(file: &PageFile) -> Result<Page, Rejection> {
-    let parsed = parse_page(&file.bytes, &NoResolver, LIMITS);
+    parse_writable_with(file, &NoResolver)
+}
+
+pub(crate) fn parse_writable_with(
+    file: &PageFile,
+    resolver: &dyn Resolver,
+) -> Result<Page, Rejection> {
+    let parsed = parse_page(&file.bytes, resolver, LIMITS);
     if let Some(reason) = parsed.read_only {
         let (code, message) = match reason {
             ReadOnlyReason::OverLimit => ("over_limit", "page is too large"),
@@ -702,6 +722,7 @@ pub fn plan(
 ) -> Result<Vec<Planned>, Rejection> {
     if let Some(result) = template_commands::plan(state, files, command)
         .or_else(|| field_commands::plan(state, files, command))
+        .or_else(|| mention_commands::plan(state, files, command))
         .or_else(|| tree_commands::plan(state, files, command))
         .or_else(|| trash_commands::plan(state, files, command))
     {
@@ -811,6 +832,9 @@ fn reduce_one(pages: &mut Pages, command: &Command) -> Result<Vec<PageId>, Rejec
         return result;
     }
     if let Some(result) = field_commands::reduce(pages, command) {
+        return result;
+    }
+    if let Some(result) = mention_commands::reduce(pages, command) {
         return result;
     }
     if let Some(result) = tree_commands::reduce(pages, command) {

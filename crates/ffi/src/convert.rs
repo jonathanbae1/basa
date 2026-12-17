@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use basa_core::daily::{date_key, parse_date_key};
 use basa_core::graph::{self, GraphLinkKind, GraphNodeKind, GraphOptions};
 use basa_core::graph_layout::{LayoutOptions, layout};
-use basa_core::links::backlinks_to;
+use basa_core::links::{backlinks_to, unlinked_mentions as find_unlinked_mentions};
 use basa_core::load::Loaded;
 use basa_core::model::{PageKind, PageMeta, WorkspaceState};
 use basa_core::ops::WriterClass;
@@ -21,8 +21,8 @@ use serde_json::{Value, json};
 
 use crate::{
     FfiBacklink, FfiChangeOrigin, FfiGraph, FfiGraphLink, FfiGraphLinkKind, FfiGraphNode,
-    FfiGraphNodeKind, FfiGraphOptions, FfiPageKind, FfiPageNode, FfiPageRead, FfiReadOnly,
-    FfiSearchHit, FfiSnippet, VaultError,
+    FfiGraphNodeKind, FfiGraphOptions, FfiMention, FfiPageKind, FfiPageNode, FfiPageRead,
+    FfiReadOnly, FfiSearchHit, FfiSnippet, VaultError,
 };
 
 /// The empty document of a page without content.
@@ -288,6 +288,31 @@ pub(crate) fn backlinks(
             title: backlink.source.display_title().to_owned(),
             icon: backlink.source.icon.clone(),
             contexts: backlink.contexts,
+        })
+        .collect())
+}
+
+pub(crate) fn unlinked_mentions(
+    state: &WorkspaceState,
+    page_id: &str,
+    limit: u32,
+) -> Result<Vec<FfiMention>, VaultError> {
+    if !state.pages.contains_key(page_id) {
+        return Err(VaultError::PageNotFound {
+            page_id: page_id.to_owned(),
+        });
+    }
+    Ok(find_unlinked_mentions(state, page_id, limit as usize)
+        .into_iter()
+        .map(|mention| FfiMention {
+            source_id: mention.source.id.clone(),
+            title: mention.source.display_title().to_owned(),
+            icon: mention.source.icon.clone(),
+            snippet: mention.snippet,
+            block: count(mention.block),
+            from: count(mention.from),
+            to: count(mention.to),
+            text: mention.text,
         })
         .collect())
 }

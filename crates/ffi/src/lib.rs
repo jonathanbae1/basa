@@ -243,6 +243,24 @@ pub struct FfiBacklink {
     pub contexts: Vec<String>,
 }
 
+/// One page that mentions the queried page's title without linking to it, with where the first mention is (FFI
+/// unlinked mentions). `block`, `from` and `to` are the locator the `page.linkMention` command takes back.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiMention {
+    pub source_id: String,
+    pub title: String,
+    pub icon: Option<String>,
+    /// The line around the mention, clipped with `…` when it is long.
+    pub snippet: String,
+    /// The index of the top-level block of the source page that holds the mention.
+    pub block: u32,
+    /// The mention's range in the plain text of that block, counted in characters.
+    pub from: u32,
+    pub to: u32,
+    /// The mention as written, which can differ from the title in case.
+    pub text: String,
+}
+
 /// Graph options: orphans, tags, hierarchy, optional focus page and depth. Baseline values
 /// are true, false, false, no focus and 1. The shell owns the user’s orphans preference.
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
@@ -749,6 +767,16 @@ impl VaultHandle {
     /// Pages that link to `page_id`, in the core's order, with the context of each link.
     pub fn backlinks(&self, page_id: String) -> Result<Vec<FfiBacklink>, VaultError> {
         convert::backlinks(&lock(&self.shared.vault).index().state, &page_id)
+    }
+
+    /// Pages whose text mentions the title of `page_id` without linking to it, at most `limit`, each with its first
+    /// mention. An unknown `page_id` is `PageNotFound`.
+    pub fn unlinked_mentions(
+        &self,
+        page_id: String,
+        limit: u32,
+    ) -> Result<Vec<FfiMention>, VaultError> {
+        convert::unlinked_mentions(&lock(&self.shared.vault).index().state, &page_id, limit)
     }
 
     /// The graph for `options`, with positions.

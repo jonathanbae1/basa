@@ -22,8 +22,13 @@ pub struct Backlink<'a> {
 pub struct Mention<'a> {
     pub source: &'a PageMeta,
     pub snippet: String,
-    /// Byte offset of the occurrence's title in the source page's plain text.
-    pub offset: usize,
+    /// The index of the top-level block of the source page that holds the occurrence.
+    pub block: usize,
+    /// The occurrence's range in the plain text of that block, counted in characters.
+    pub from: usize,
+    pub to: usize,
+    /// The occurrence as written, which can differ from the title in case.
+    pub text: String,
 }
 
 pub fn page_id_from_href(href: &str) -> Option<&str> {
@@ -196,35 +201,83 @@ fn mention_boundary(
     }
 }
 
-fn find_mention(
-    text: &str,
-    excluded: &[(usize, usize)],
-    folded_title: &str,
+/// The title of a page as the text that mentions it is found by: case-folded, with the words that may follow
+/// a Hangul title.
+pub(crate) struct TitleMatcher {
+    folded_title: String,
     title_ends_hangul: bool,
-    particles: &[String],
-) -> Option<(usize, usize)> {
-    if folded_title.is_empty() {
-        return None;
+    particles: Vec<String>,
+}
+
+impl TitleMatcher {
+    /// `None` for a title too short to find without false hits.
+    pub(crate) fn new(title: &str) -> Option<Self> {
+        let minimum = if title.chars().any(is_hangul) { 2 } else { 3 };
+        if title.chars().count() < minimum {
+            return None;
+        }
+        Some(Self {
+            folded_title: folded_with_offsets(title).0,
+            title_ends_hangul: title.chars().next_back().is_some_and(is_hangul),
+            particles: KOREAN_PARTICLES
+                .iter()
+                .map(|particle| folded_with_offsets(particle).0)
+                .collect(),
+        })
     }
-    let mut masked = text.as_bytes().to_vec();
-    for &(start, end) in excluded {
-        for byte in &mut masked[start..end] {
-            *byte = b' ';
+
+    /// The byte ranges of `text` that mention the title, in order, outside the `excluded` ranges.
+    pub(crate) fn mentions(&self, text: &str, excluded: &[(usize, usize)]) -> Mentions<'_> {
+        let mut masked = text.as_bytes().to_vec();
+        for &(start, end) in excluded {
+            masked[start..end].fill(b' ');
+        }
+        // Masking replaces whole characters with spaces, so the bytes stay valid UTF-8.
+        let masked = String::from_utf8(masked).expect("masked text stays UTF-8");
+        let (folded, offsets) = folded_with_offsets(&masked);
+        Mentions {
+            matcher: self,
+            masked,
+            folded,
+            offsets,
+            next: 0,
         }
     }
-    let masked = String::from_utf8(masked).ok()?;
-    let (folded, offsets) = folded_with_offsets(&masked);
-    for (start, _) in folded.match_indices(folded_title) {
-        let end = start + folded_title.len();
-        if !mention_boundary(&folded, start, end, title_ends_hangul, particles) {
-            continue;
+}
+
+pub(crate) struct Mentions<'a> {
+    matcher: &'a TitleMatcher,
+    masked: String,
+    folded: String,
+    offsets: Vec<usize>,
+    next: usize,
+}
+
+impl Iterator for Mentions<'_> {
+    type Item = (usize, usize);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let matcher = self.matcher;
+        while let Some(found) = self.folded[self.next..].find(&matcher.folded_title) {
+            let start = self.next + found;
+            let end = start + matcher.folded_title.len();
+            self.next = end;
+            if !mention_boundary(
+                &self.folded,
+                start,
+                end,
+                matcher.title_ends_hangul,
+                &matcher.particles,
+            ) {
+                continue;
+            }
+            let from = self.offsets[start];
+            let last = self.offsets[end - 1];
+            let length = self.masked[last..].chars().next().map_or(0, char::len_utf8);
+            return Some((from, last + length));
         }
-        let from = offsets[start];
-        let last = offsets[end - 1];
-        let length = masked[last..].chars().next().map_or(0, char::len_utf8);
-        return Some((from, last + length));
+        None
     }
-    None
 }
 
 fn mention_snippet(text: &str, from: usize, to: usize) -> String {
@@ -247,10 +300,11 @@ fn mention_snippet(text: &str, from: usize, to: usize) -> String {
     snippet
 }
 
+/// The plain text of a block with the byte ranges that never count as mentions.
 #[derive(Default)]
-struct MentionText {
-    text: String,
-    excluded: Vec<(usize, usize)>,
+pub(crate) struct MentionText {
+    pub(crate) text: String,
+    pub(crate) excluded: Vec<(usize, usize)>,
 }
 
 impl MentionText {
@@ -342,7 +396,7 @@ fn inline_mention_text(
 
 /// The plain text of `doc`, with the byte ranges of code blocks, inline code and links to
 /// `target_id` marked, in the same layout as [`doc::doc_to_plain_text`].
-fn mention_text(doc: &DocNode, target_id: &str) -> MentionText {
+pub(crate) fn mention_text(doc: &DocNode, target_id: &str) -> MentionText {
     let mut result = MentionText::default();
     let mut pending = vec![doc];
     while let Some(node) = pending.pop() {
@@ -369,6 +423,8 @@ fn mention_text(doc: &DocNode, target_id: &str) -> MentionText {
     result
 }
 
+/// The pages whose text mentions the title of `target_id` without linking to it, at most `limit`, each with the first
+/// such mention.
 pub fn unlinked_mentions<'a>(
     state: &'a WorkspaceState,
     target_id: &str,
@@ -380,17 +436,9 @@ pub fn unlinked_mentions<'a>(
     let Some(target) = state.pages.get(target_id) else {
         return Vec::new();
     };
-    let title = target.display_title();
-    let minimum = if title.chars().any(is_hangul) { 2 } else { 3 };
-    if title.chars().count() < minimum {
+    let Some(matcher) = TitleMatcher::new(target.display_title()) else {
         return Vec::new();
-    }
-    let folded_title = folded_with_offsets(title).0;
-    let title_ends_hangul = title.chars().next_back().is_some_and(is_hangul);
-    let particles: Vec<String> = KOREAN_PARTICLES
-        .iter()
-        .map(|particle| folded_with_offsets(particle).0)
-        .collect();
+    };
     live_pages(&state.pages)
         .into_iter()
         .filter_map(|source| {
@@ -398,18 +446,17 @@ pub fn unlinked_mentions<'a>(
                 return None;
             }
             let doc = state.docs.get(&source.id)?;
-            let mention = mention_text(doc, target_id);
-            let (from, to) = find_mention(
-                &mention.text,
-                &mention.excluded,
-                &folded_title,
-                title_ends_hangul,
-                &particles,
-            )?;
-            Some(Mention {
-                source,
-                snippet: mention_snippet(&mention.text, from, to),
-                offset: from,
+            doc.children().iter().enumerate().find_map(|(block, node)| {
+                let mention = mention_text(node, target_id);
+                let (from, to) = matcher.mentions(&mention.text, &mention.excluded).next()?;
+                Some(Mention {
+                    source,
+                    snippet: mention_snippet(&mention.text, from, to),
+                    block,
+                    from: mention.text[..from].chars().count(),
+                    to: mention.text[..to].chars().count(),
+                    text: mention.text[from..to].to_owned(),
+                })
             })
         })
         .take(limit)
@@ -419,7 +466,6 @@ pub fn unlinked_mentions<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::doc::doc_to_plain_text;
     use serde_json::json;
     use std::collections::BTreeMap;
 
@@ -455,7 +501,7 @@ mod tests {
     }
 
     #[test]
-    fn finds_whole_words_case_insensitively_with_the_offset() {
+    fn finds_whole_words_case_insensitively_with_the_block_and_range() {
         let state = workspace(
             vec![
                 page("target", "Note"),
@@ -473,9 +519,23 @@ mod tests {
         let hits = unlinked_mentions(&state, "target", 10);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].source.id, "source");
-        let text = doc_to_plain_text(&state.docs["source"]);
-        assert_eq!(&text[hits[0].offset..hits[0].offset + "NOTE".len()], "NOTE");
+        assert_eq!((hits[0].block, hits[0].from, hits[0].to), (0, 9, 13));
+        assert_eq!(hits[0].text, "NOTE");
         assert_eq!(hits[0].snippet, "Read the NOTE and a notebook, or notes.");
+    }
+
+    #[test]
+    fn counts_the_range_in_characters_of_the_block() {
+        let state = workspace(
+            vec![page("target", "페이지"), page("source", "Source")],
+            vec![(
+                "source",
+                doc(vec![para("첫째"), para("café 이 페이지는 좋다")]),
+            )],
+        );
+        let hits = unlinked_mentions(&state, "target", 10);
+        assert_eq!((hits[0].block, hits[0].from, hits[0].to), (1, 7, 10));
+        assert_eq!(hits[0].text, "페이지");
     }
 
     #[test]
@@ -504,7 +564,7 @@ mod tests {
     }
 
     #[test]
-    fn excludes_code_and_code_blocks_but_keeps_offsets_aligned() {
+    fn excludes_code_and_code_blocks_but_keeps_ranges_aligned() {
         let linked =
             bare_para(json!([{"type": "text", "text": "Note", "marks": [{"type": "code"}]}]));
         let code_block =
@@ -535,8 +595,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["mixed"]
         );
-        let text = doc_to_plain_text(&state.docs["mixed"]);
-        assert_eq!(&text[hits[0].offset..hits[0].offset + 4], "Note");
+        assert_eq!((hits[0].block, hits[0].from, hits[0].to), (1, 5, 9));
         assert_eq!(hits[0].snippet, "Then Note here.");
     }
 
