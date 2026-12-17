@@ -347,6 +347,61 @@ steps: [Compared site names, Linked the missing report]
 ```
 ````
 
+The blocks take more fields than the report above shows. Each one is optional, and `basa blocks --schema` lists them:
+
+- `status`: state `paused`; header keys `owner`, `due` and `updated` (dates); the body is any Markdown, and each
+  `- [ ]` task becomes a "Needs you" chip.
+- `source`: header keys `read` (a date) and `confidence` (`low`, `medium`, `high`); the quote may be left out.
+- `stats`: 1–6 items; `value` may be text (`33.7 MiB`); `good: up | down` colours `delta`; `note`; or
+  `from: {database, view, calc, property?}` instead of `value` to show an aggregate of a saved view.
+- `timeline`: `- 2026-12-14: Text` as a short item; `date` may be a month or a range; `state` (`done`, `planned`,
+  `at risk`, `blocked`); `link` (a wiki link); or `from: {database, view, date, label}` for the rows of a view.
+- `agent-run`: only `agent` and `result` are required; `changes` lists the pages the run changed as wiki links.
+- `compare`: 2–4 options and the one you pick; keys the options share in `facts` become rows.
+- `chart`: more types (`column`, `pie`, `radar`, `polar`, `scatter`, `bubble`, `heatmap`, `calendar`, `cloud`),
+  `series`, `stacked`, `unit`, `scheme` and `animate`.
+
+````markdown
+> [!status|state:at risk|owner:Kim|due:2026-12-24] Launch
+> Next step: Sign-off
+>
+> - [ ] Approve the budget
+> - [ ] Book the venue
+> - [x] Draft the plan
+````
+
+````markdown
+```stats
+items:
+  - {label: Size, value: 33.7 MiB, good: down, delta: -1.5, note: Since May}
+  - {label: Open, from: {database: dbId, view: viewId, calc: countAll}}
+```
+
+```timeline
+items:
+  - 2026-12-14: Ship it
+  - {date: 2026-12-01..2026-12-14, label: Sprint, state: at risk, link: "[[Sprint plan]]"}
+```
+
+```compare
+title: Chart library
+pick: ECharts
+why: Every chart type with SVG output
+options:
+  - name: ECharts
+    summary: Every kind but the cloud
+    pros: [Complete, Maintained]
+    facts: {Licence: Apache-2.0, Size: 330 KiB}
+  - name: Hand-drawn SVG
+    summary: No dependency
+    cons: [Every kind written by hand]
+```
+````
+
+A fence named `basa-<name>` is the same block as `<name>`; use it where the short name means something else on that
+page. The app tidies a block into its canonical form only when a person edits its source and switches back to
+Preview; your writes keep the bytes you send.
+
 Use the exact writer and timestamps so the Inbox link finds the right changes. Give charts a `from` table or
 saved database view rather than duplicating values. If there is no source, use `data: [{label: North, value: 22}]`.
 For a view use `from: {database: dbId, view: viewId, label: nameProp, value: countProp}` with IDs from

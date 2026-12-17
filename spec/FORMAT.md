@@ -420,7 +420,9 @@ data:
 Software that writes a block back may use the **canonical form**: keys in the order the schema lists them, short lists
 and mappings in flow style (`[a, b]`, `{label: A, value: 1}`), a two-space indent, an item written `- date: text`
 spelled out as `{date, label}`. It reads back as the same block. A page is never rewritten into canonical form on
-load, import or agent write; only an explicit user action on a block does it.
+load, import or agent write; only an explicit user action on a block does it. The editor does it when a person who
+edited the source of a fence block switches it back to Preview and the source is a valid block: the block's text is
+replaced by its canonical form in one edit, which Undo reverses.
 
 ### Button block
 

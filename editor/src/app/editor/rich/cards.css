@@ -33,7 +33,10 @@
   line-height: var(--lh-heading);
 }
 .rich-card .rich-unit { margin-inline-start: var(--sp-4); }
-.rich-card .rich-delta { color: var(--accent-ink); }
+.rich-card .rich-metric { min-width: 0; }
+.rich-card .rich-delta[data-tone='good'] { color: var(--c-green-text); }
+.rich-card .rich-delta[data-tone='bad'] { color: var(--c-red-text); }
+.rich-card .rich-note { color: var(--text-2); font-size: var(--fs-ui-sm); }
 .rich-card .rich-event {
   position: relative;
   padding-inline-start: var(--sp-20);
@@ -58,11 +61,19 @@
   box-sizing: content-box;
 }
 .rich-card .rich-event[data-when='past']::after { background: var(--text-2); border-color: var(--text-2); }
-.rich-card .rich-event[data-when='today']::after { background: var(--accent); }
+.rich-card .rich-event[data-when='today']::after, .rich-card .rich-event[data-when='now']::after { background: var(--accent); }
+.rich-card .rich-event[data-state='done']::after { background: var(--c-green-text); border-color: var(--c-green-text); }
+.rich-card .rich-event[data-state='planned']::after { background: var(--surface-page); border-style: dashed; border-color: var(--text-2); }
+.rich-card .rich-event[data-state='at risk']::after { background: var(--c-orange-text); border-color: var(--c-orange-text); }
+.rich-card .rich-event[data-state='blocked']::after { background: var(--c-red-text); border-color: var(--c-red-text); }
+.rich-card .rich-event[data-state='done'] > .rich-title { color: var(--text-2); }
+.rich-card .rich-event > .rich-action { max-width: 100%; text-align: start; font-weight: 500; }
+.rich-card .rich-event > .rich-title + .rich-detail, .rich-card .rich-event > .rich-action + .rich-detail { margin-top: 0; }
 .rich-card .rich-detail { color: var(--text-2); }
 .rich-card .rich-state { color: var(--c-green-text); font-weight: 600; }
 .rich-card .rich-state[data-state='blocked'] { color: var(--c-red-text); }
 .rich-card .rich-state[data-state='at risk'] { color: var(--c-orange-text); }
+.rich-card .rich-state[data-state='paused'] { color: var(--text-2); }
 .rich-card .rich-field { border-top: 1px solid var(--line); padding-top: var(--sp-8); }
 .rich-card .rich-value { margin: 0; }
 .rich-card .rich-needed {
@@ -73,6 +84,21 @@
   padding: var(--sp-8) var(--sp-12);
 }
 .rich-card .rich-needed .rich-label { color: var(--accent-ink); font-weight: 600; }
+.rich-card .rich-needs { display: grid; gap: var(--sp-6); }
+.rich-card .rich-needs .rich-label { color: var(--accent-ink); font-weight: 600; }
+.rich-card .rich-chips { display: flex; flex-wrap: wrap; gap: var(--sp-6); margin: 0; padding: 0; list-style: none; }
+.rich-card li.rich-chip {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-10);
+  border-radius: var(--r-pill);
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+}
+.rich-card .rich-body { border-top: 1px solid var(--line); padding-top: var(--sp-10); }
+.rich-card .rich-body > :first-child { margin-top: 0; }
+.rich-card .rich-body > :last-child { margin-bottom: 0; }
+.rich-card ul.rich-changes { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.rich-card li.rich-change { margin: 0; padding: 0; }
 .rich-card .rich-quote, .rich-card .rich-summary, .rich-card .rich-detail, .rich-card .rich-value {
   white-space: pre-wrap;
 }
@@ -81,6 +107,59 @@
   border-inline-start: 2px solid var(--line-strong);
   font-size: var(--fs-page);
   line-height: var(--lh-page);
+}
+.rich-card .rich-compare { container-type: inline-size; display: grid; gap: var(--sp-12); }
+.rich-card .rich-options {
+  display: grid;
+  grid-template-columns: repeat(var(--options), minmax(0, 1fr));
+  gap: var(--sp-12);
+}
+.rich-card .rich-option {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-8);
+  min-width: 0;
+  padding: var(--sp-12);
+  border: 1px solid var(--line);
+  border-radius: var(--r-8);
+}
+.rich-card .rich-option[data-pick='true'] { border: 2px solid var(--accent); padding: calc(var(--sp-12) - 1px); }
+.rich-card .rich-badge {
+  padding: 0 var(--sp-8);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--surface-page);
+  font-size: var(--fs-ui-sm);
+  font-weight: 600;
+}
+.rich-card ul.rich-points { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.rich-card li.rich-point { display: flex; gap: var(--sp-6); margin: 0; padding: 0; }
+.rich-card li.rich-point::before { flex: none; font-weight: 600; }
+.rich-card ul.rich-points[data-kind='pro'] li::before { content: '+'; color: var(--c-green-text); }
+.rich-card ul.rich-points[data-kind='con'] li::before { content: '−'; color: var(--c-red-text); }
+.rich-card table.rich-facts { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rich-card .rich-facts th, .rich-card .rich-facts td {
+  padding: var(--sp-6) var(--sp-8);
+  border-top: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.rich-card .rich-facts thead th, .rich-card .rich-facts thead td { border-top: none; }
+.rich-card .rich-facts th { color: var(--text-2); font-size: var(--fs-ui-sm); font-weight: 500; }
+.rich-card .rich-why { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
+@container (max-width: 640px) {
+  .rich-card .rich-options[data-count='3'], .rich-card .rich-options[data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 480px) {
+  .rich-card .rich-options[data-count] { grid-template-columns: minmax(0, 1fr); }
+  .rich-card .rich-facts, .rich-card .rich-facts tbody, .rich-card .rich-facts tr { display: block; }
+  .rich-card .rich-facts thead { display: none; }
+  .rich-card .rich-facts tr { border-top: 1px solid var(--line); padding-block: var(--sp-6); }
+  .rich-card .rich-facts th, .rich-card .rich-facts td { display: block; border: none; padding: var(--sp-2) 0; }
+  .rich-card .rich-facts td { display: flex; justify-content: space-between; gap: var(--sp-12); }
+  .rich-card .rich-facts td::before { content: attr(data-option); color: var(--text-2); }
 }
 .rich-card .rich-credit { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-8); }
 .rich-card ol.rich-steps { margin: 0; padding-inline-start: var(--sp-20); list-style: decimal; }
