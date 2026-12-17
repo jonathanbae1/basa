@@ -61,3 +61,4 @@ pub mod tree;
 pub mod tree_commands;
 pub mod vault_paths;
 pub mod view_columns;
+pub mod when;

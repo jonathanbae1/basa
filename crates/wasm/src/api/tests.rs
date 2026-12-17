@@ -452,6 +452,15 @@ fn quick_due_reads_only_edge_dates_and_checks_calendar_and_clock_bounds() {
 }
 
 #[test]
+fn when_suggestions_give_date_keys_for_words_in_both_languages() {
+    let read = |text| ok("whenSuggestions", json!([text, "2026-12-30"]));
+    assert_eq!(read("jan 2"), json!(["2027-01-02"]));
+    assert_eq!(read("다음 주 금요일"), json!(["2027-01-08"]));
+    assert_eq!(read("next fri"), json!(["2027-01-08", "2027-01-01"]));
+    assert_eq!(read("feb 30"), json!([]));
+}
+
+#[test]
 fn split_due_reports_the_text_date_and_reminder_time_of_a_task_paragraph() {
     assert_eq!(
         ok("splitDue", json!(["Pay rent 📅 2026-12-15 09:00 today"])),

@@ -572,6 +572,11 @@ export function quickDue(input: string, today: string): QuickDue | null {
   return call('quickDue', [input, today]) as QuickDue | null;
 }
 
+// The dates (`YYYY-MM-DD`, best reading first) that words such as `next fri` or `다음 주 금요일` mean on the day `today`
+export function whenSuggestions(text: string, today: string): string[] {
+  return call('whenSuggestions', [text, today]) as string[];
+}
+
 type Figure = { label: string; value: number };
 export type ChartBlock = {
   kind: 'chart'; title?: string; type: 'bar' | 'line' | 'area' | 'donut'; data?: Figure[];

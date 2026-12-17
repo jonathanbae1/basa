@@ -8,6 +8,7 @@ use crate::{
     page_file::is_js_space,
     tags::inline_tags,
     tree::{Pages, active_pages, ancestry},
+    when::parse_when,
 };
 use regex::Regex;
 use serde_json::Value;
@@ -97,19 +98,7 @@ pub fn quick_due(input: &str, today: &str) -> Option<(String, String, Option<Str
         } else {
             continue;
         };
-        let word = &parts[1];
-        let date = if word == "오늘" || word.eq_ignore_ascii_case("today") {
-            today
-        } else if word == "내일" || word.eq_ignore_ascii_case("tomorrow") {
-            Date::from_days(today.days() + 1)
-        } else if word.starts_with("다음") || word.as_bytes()[0].eq_ignore_ascii_case(&b'n') {
-            Date::from_days(today.days() + 7 - (today.weekday() as i64 + 6) % 7)
-        } else {
-            due_date(word)?
-        };
-        if date.year > 9999 {
-            return None;
-        }
+        let date = *parse_when(&parts[1], today).first()?;
         let time = if let Some(hour) = parts.get(3) {
             let mut hour: u8 = hour.as_str().parse().ok()?;
             let minute: u8 = parts
