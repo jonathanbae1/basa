@@ -3,20 +3,18 @@ title: "CRM"
 icon: "🤝"
 kind: database
 database:
-  description: "People and companies you are talking to. Set a follow-up date and the \"Follow-up due\" box turns on when it arrives."
+  description: "Follow-ups for a small print studio. Open a contact for the conversation behind the next step."
   properties:
-    - {id: "company", name: "Company", type: "text"}
-    - {id: "role", name: "Role", type: "text"}
-    - {id: "stage", name: "Stage", type: "select", options: [{id: "lead", name: "Lead", color: "gray"}, {id: "contacted", name: "Contacted", color: "blue"}, {id: "meeting", name: "Meeting", color: "yellow"}, {id: "proposal", name: "Proposal", color: "orange"}, {id: "won", name: "Won", color: "green"}, {id: "lost", name: "Lost", color: "brown"}]}
-    - {id: "source", name: "Source", type: "select", options: [{id: "referral", name: "Referral", color: "green"}, {id: "event", name: "Event", color: "purple"}, {id: "website", name: "Website", color: "blue"}, {id: "cold-outreach", name: "Cold outreach", color: "gray"}]}
-    - {id: "email", name: "Email", type: "text"}
-    - {id: "last", name: "Last contact", type: "date", dateFormat: "MMM D"}
-    - {id: "follow", name: "Follow up", type: "date", dateFormat: "MMM D"}
-    - {id: "value", name: "Deal value", type: "number"}
-    - {id: "due", name: "Follow-up due", type: "formula", formula: "and(not(empty(prop(\"Follow up\"))), dateStart(prop(\"Follow up\")) <= today(), prop(\"Stage\") != \"Won\", prop(\"Stage\") != \"Lost\")", result: "checkbox", description: "A follow-up date that has arrived for a deal that is still open."}
+    - {id: "stage", name: "Stage", type: "select", options: [{id: "intro", name: "Introduction", color: "gray"}, {id: "brief", name: "Brief received", color: "blue"}, {id: "quote", name: "Quoted", color: "orange"}, {id: "active", name: "Active", color: "green"}]}
+    - {id: "company", name: "Organization", type: "text"}
+    - {id: "topic", name: "Next step", type: "text"}
+    - {id: "last", name: "Last contact", type: "date", dateFormat: "MMM D, YYYY"}
+    - {id: "next", name: "Follow up", type: "date", dateFormat: "MMM D, YYYY"}
+    - {id: "related", name: "Introduced by", type: "relation", description: "Link the person who made this introduction."}
+    - {id: "due", name: "Due", type: "formula", formula: "and(not(empty(prop(\"Follow up\"))), dateStart(prop(\"Follow up\")) <= today())", result: "checkbox"}
   views:
-    - {id: "pipeline", name: "Pipeline", type: "board", groupBy: "stage", groupOrder: ["lead", "contacted", "meeting", "proposal", "won", "lost"], groupHidden: ["lost"], properties: ["company", "value", "follow"]}
-    - {id: "followups", name: "Follow-ups", type: "table", filters: [{id: "f1", prop: "due", op: "checked"}], sorts: [{prop: "follow", dir: "asc"}], properties: ["company", "stage", "follow", "last", "email"]}
-    - {id: "all", name: "All contacts", type: "table", sorts: [{prop: "title", dir: "asc"}], properties: ["company", "role", "stage", "source", "last", "value"], frozen: 1}
-    - {id: "won", name: "Won deals", type: "gallery", filters: [{id: "f1", prop: "stage", op: "is", value: "won"}], sorts: [{prop: "value", dir: "desc"}], properties: ["company", "value"]}
+    - {id: "today", name: "Due now", type: "list", properties: ["company", "topic", "next"], filters: [{id: "f1", prop: "next", op: "lte", relative: "today"}], sorts: [{prop: "next", dir: "asc"}]}
+    - {id: "stages", name: "Pipeline", type: "board", properties: ["company", "topic", "next"], groupBy: "stage", groupOrder: ["intro", "brief", "quote", "active"]}
+    - {id: "contacts", name: "Contacts", type: "table", properties: ["company", "stage", "last", "next", "due", "topic", "related"], sorts: [{prop: "title", dir: "asc"}]}
+    - {id: "calls", name: "Follow-ups", type: "calendar", dateProp: "next"}
 ---

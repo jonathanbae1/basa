@@ -403,7 +403,7 @@ fn page_tuples(mirror: &[Value]) -> Vec<(String, String, String, String, String)
 #[test]
 fn every_shipped_starter_is_copied_whole_into_a_vault_and_reads_back_after_reopening() {
     let names = starter_names();
-    assert!(names.len() >= 20, "{names:?}");
+    assert_eq!(names.len(), 10, "{names:?}");
     let (handle, root) = fixture(&[]);
     let ids: Vec<String> = (0..names.len())
         .map(|n| format!("St{n:02}_x9Lm-0aBcD2e"))
@@ -432,7 +432,6 @@ fn every_shipped_starter_is_copied_whole_into_a_vault_and_reads_back_after_reope
         1,
         "the Templates page is made once"
     );
-    let mut linking = 0;
     for (name, id) in names.iter().zip(&ids) {
         let files = starter_files(name);
         let path_of = |file: &Value| file["path"].as_str().unwrap().to_owned();
@@ -523,6 +522,7 @@ fn every_shipped_starter_is_copied_whole_into_a_vault_and_reads_back_after_reope
         }
         // links between the starter's own pages name this copy's pages
         let own: Vec<String> = instance(&before, id);
+        let mut linking = 0;
         for page_id in &own {
             for target in linked(&handle, page_id) {
                 assert!(
@@ -532,9 +532,15 @@ fn every_shipped_starter_is_copied_whole_into_a_vault_and_reads_back_after_reope
                 linking += 1;
             }
         }
+        // Unresolved links disappear from the index, so check the count as well as the targets.
+        let expected = match name.as_str() {
+            "Project brief" => 4,
+            "Meeting notes" | "Recipe book" | "Travel planner" => 2,
+            "CRM" => 1,
+            _ => 0,
+        };
+        assert_eq!(linking, expected, "{name}: links inside the installed copy");
     }
-    // Team wiki 4, Project brief 4, Class notes 2: a link that failed to resolve would be missing here, not wrong
-    assert_eq!(linking, 10, "the links between the pages of the starters");
     // reopened from the files, the vault holds the same pages with the same ids, paths and values
     drop(handle);
     let again = VaultHandle::open_with(

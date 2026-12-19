@@ -1,9 +1,16 @@
----
-icon: "🧾"
----
-Every decision that changed the plan, with the reason. Back to the [project brief](../Project%20brief.md).
+## {{date-3}} · No cash deposit
 
-| Date | Decision | Why | Decided by |
-| --- | --- | --- | --- |
-| {{date}} | Example: ship the first version without sharing | Keeps the first release small | |
-|  |  |  |  |
+A deposit would rule out neighbors who need the service most. We will lend one tool at a time and collect a return date and preferred contact method.
+
+```compare
+pick: Paper receipt
+options:
+  - name: Paper receipt
+    pros: [Works without a phone, Fits in the tool case]
+    cons: [Needs a second copy at the desk]
+  - name: Email receipt
+    pros: [Easy to search]
+    cons: [Needs a connection at the shed]
+```
+
+Revisit after the first two open days. See the [[Project brief]] for the pilot scope.
