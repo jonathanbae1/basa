@@ -17,19 +17,101 @@ use std::io;
 use std::sync::Arc;
 
 use basa_sync::HttpTransport;
-use basa_sync::cycle::{CycleOptions, CycleReport, cycle};
+use basa_sync::cycle::{self, CycleOptions, CycleReport, cycle, mobile_cycle};
 use basa_sync::hold::{self, HoldError, HoldStatus};
 use basa_sync::state::HubConfig;
 use basa_sync::transport::Transport;
 use basa_vault::session::Vault;
 
-use crate::{FfiChangeOrigin, Shared, VaultError, convert, lock};
+use crate::{FfiChangeOrigin, Shared, VaultError, VaultHandle, convert, lock};
 
 /// A hub address and the name this device syncs under (`<state>/sync/hub.json`).
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct FfiHubConfig {
     pub url: String,
     pub device: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiLargeFile {
+    pub path: String,
+    pub size: u64,
+    pub downloaded: bool,
+}
+
+fn mobile_transport(
+    shared: &Shared,
+    url: &str,
+    token: &str,
+) -> Result<(HttpTransport, String), VaultError> {
+    let config = checked_config(shared, token, Some(url))?;
+    if url.contains(['?', '#']) || HttpTransport::origin(url).is_err() {
+        return Err(invalid("hub_url", "Invalid hub address."));
+    }
+    shared.settle_batches(&mut lock(&shared.vault))?;
+    let transport =
+        HttpTransport::new(url, token).map_err(|_| invalid("token", "Invalid device token."))?;
+    Ok((transport, config.device))
+}
+
+#[uniffi::export]
+impl VaultHandle {
+    /// Verify a device token without changing configuration or exchanging vault data.
+    pub fn sync_check_device(&self, url: String, token: String) -> Result<(), VaultError> {
+        HttpTransport::check_device(&url, &token)
+            .map_err(|_| invalid("token", "Check the hub address and device token."))
+    }
+
+    pub fn sync_mobile(&self, url: String, token: String) -> Result<FfiSyncReport, VaultError> {
+        let (transport, device) = mobile_transport(&self.shared, &url, &token)?;
+        Ok(run_with(&self.shared, &transport, &device, mobile_cycle))
+    }
+
+    pub fn sync_large_files(&self) -> Result<Vec<FfiLargeFile>, VaultError> {
+        cycle::large_files(&self.shared.vault)
+            .map(|files| {
+                files
+                    .into_iter()
+                    .map(|f| FfiLargeFile {
+                        path: f.path,
+                        size: f.size,
+                        downloaded: f.downloaded,
+                    })
+                    .collect()
+            })
+            .map_err(|e| io_error("sync/state.json", &e))
+    }
+
+    pub fn sync_download(
+        &self,
+        url: String,
+        token: String,
+        path: String,
+    ) -> Result<(), VaultError> {
+        let (transport, _) = mobile_transport(&self.shared, &url, &token)?;
+        cycle::download(&self.shared.vault, &transport, &path).map_err(|e| io_error(&path, &e))?;
+        self.publish_transfer(path);
+        Ok(())
+    }
+
+    pub fn sync_evict(&self, path: String) -> Result<(), VaultError> {
+        self.shared.settle_batches(&mut lock(&self.shared.vault))?;
+        cycle::evict(&self.shared.vault, &path).map_err(|e| io_error(&path, &e))?;
+        self.publish_transfer(path);
+        Ok(())
+    }
+}
+
+impl VaultHandle {
+    fn publish_transfer(&self, path: String) {
+        self.shared.publish(
+            &lock(&self.shared.vault),
+            vec![],
+            vec![],
+            vec![path],
+            FfiChangeOrigin::Sync,
+        );
+    }
 }
 
 /// How many items of each kind a cycle moved.
@@ -323,12 +405,21 @@ fn fingerprints_of(vault: &Vault) -> Fingerprints {
 /// Runs the cycle on `transport` and publishes what it adopted. Split from `sync_now` so tests can use a transport
 /// of their own.
 fn run(shared: &Arc<Shared>, transport: &dyn Transport, device: &str) -> FfiSyncReport {
+    run_with(shared, transport, device, cycle)
+}
+
+fn run_with(
+    shared: &Arc<Shared>,
+    transport: &dyn Transport,
+    device: &str,
+    run_cycle: fn(&std::sync::Mutex<Vault>, &dyn Transport, &CycleOptions<'_>) -> CycleReport,
+) -> FfiSyncReport {
     let before = fingerprints_of(&lock(&shared.vault));
     let options = CycleOptions {
         device,
         ..CycleOptions::default()
     };
-    let outcome = cycle(&shared.vault, transport, &options);
+    let outcome = run_cycle(&shared.vault, transport, &options);
     // A cycle that stopped on an error may still have adopted some items, so the comparison is made either way.
     {
         let vault = lock(&shared.vault);
@@ -600,6 +691,46 @@ mod tests {
             }),
             "a refused configuration leaves the stored one alone"
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn mobile_credentials_are_bound_to_the_saved_address_and_are_not_reflected() {
+        let (handle, _events, root) = device(&[]);
+        let stored = "https://hub.invalid/vault";
+        let previous = "https://hub.invalid/another";
+        let secret = "synthetic-secret";
+        handle
+            .sync_configure(stored.into(), "phone".into())
+            .unwrap();
+        for error in [
+            handle
+                .sync_mobile(previous.into(), secret.into())
+                .unwrap_err(),
+            handle
+                .sync_download(previous.into(), secret.into(), "file".into())
+                .unwrap_err(),
+            handle
+                .inbox_sync_for(previous.into(), secret.into())
+                .unwrap_err(),
+        ] {
+            assert!(
+                matches!(error, VaultError::InvalidArgument { ref name, .. } if name == "hub_url")
+            );
+            assert!(!format!("{error:?}").contains(secret));
+        }
+        for invalid in [
+            format!("https://user:{secret}@hub.invalid"),
+            format!("https://hub.invalid/?token={secret}"),
+            format!("https://hub.invalid/#{secret}"),
+        ] {
+            let error = handle
+                .sync_check_device(invalid, secret.into())
+                .unwrap_err();
+            assert!(!format!("{error:?}").contains(secret));
+        }
+        assert_eq!(handle.sync_config().unwrap().unwrap().url, stored);
+        assert_eq!(handle.sync_status(), None);
         fs::remove_dir_all(root).unwrap();
     }
 
