@@ -11,6 +11,8 @@ export interface DrawOptions {
   // called with the point a click opens; a chart without it has nothing to open
   onOpen?: (point: ChartSpecPoint) => void;
   ko: boolean;
+  // Only additive measures have a meaningful total. Never sum averages or percentages.
+  sumSlices?: boolean;
 }
 
 // the longest list of buttons a chart offers to a keyboard; a calendar has at most a year's worth of days
@@ -28,7 +30,7 @@ function pointOfClick(spec: PlotSpec, event: { data?: unknown; targetType?: stri
   return own;
 }
 
-export function drawChart(target: HTMLElement, spec: ChartSpec, { onOpen, ko }: DrawOptions): () => void {
+export function drawChart(target: HTMLElement, spec: ChartSpec, { onOpen, ko, sumSlices }: DrawOptions): () => void {
   if (!isPlot(spec)) return drawCloud(target, spec, { onOpen });
   const plot = document.createElement('div');
   plot.className = 'chart-plot';
@@ -51,10 +53,25 @@ export function drawChart(target: HTMLElement, spec: ChartSpec, { onOpen, ko }: 
   let total = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
   const reduced = prefersReducedMotion();
+  // Let the same accessible point buttons be the visible legend on phones.
+  // A paged legend inside the SVG can cut through the last amount at the pager.
+  const touchLegend = (spec.kind === 'pie' || spec.kind === 'donut') && !spec.animate?.play
+    && (spec.series[0]?.points.length ?? 0) <= MAX_BUTTONS && matchMedia('(pointer: coarse)').matches;
+  let legend: HTMLUListElement | undefined;
+  if (touchLegend) {
+    scroll.classList.add('chart-ring');
+    plot.style.height = '228px';
+  }
 
   function render(animated: boolean, update = false) {
     const built = build(spec as PlotSpec, theme, { duration: animated ? durationOf(spec.animate, reduced) : 0, ko, shown });
     total = built.total;
+    if (touchLegend) {
+      delete built.option.legend;
+      if (legend) built.targets.forEach(({ swatch }, index) => {
+        (legend!.children[index] as HTMLElement).style.setProperty('--swatch', swatch!);
+      });
+    }
     chart!.setOption(built.option, update ? { replaceMerge: ['series'] } : { notMerge: true });
     return built;
   }
@@ -126,24 +143,39 @@ export function drawChart(target: HTMLElement, spec: ChartSpec, { onOpen, ko }: 
         armed = undefined;
         onOpen(point);
       });
-      // the same points for a keyboard and a screen reader; a focused one shows its tooltip
-      const list = document.createElement('ul');
-      list.className = 'chart-points';
-      for (const { point, series, index } of built.targets.slice(0, MAX_BUTTONS)) {
-        const item = document.createElement('li');
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.pointKey = point.key ?? '';
-        button.textContent = `${point.label}: ${point.text ?? `${point.value ?? ''}${spec.unit ?? ''}`}`;
-        button.addEventListener('click', () => onOpen(point));
-        if (series >= 0) {
-          button.addEventListener('focus', () => chart?.dispatchAction({ type: 'showTip', seriesIndex: series, dataIndex: index }));
-          button.addEventListener('blur', () => chart?.dispatchAction({ type: 'hideTip' }));
-        }
-        item.append(button);
-        list.append(item);
+    }
+    if (touchLegend && sumSlices && spec.kind === 'donut' && built.targets.length) {
+      const sum = built.targets.reduce((amount, { point }) => amount + point.value!, 0);
+      const label = sum.toLocaleString(ko ? 'ko' : 'en', { maximumSignificantDigits: 12 });
+      if (Number.isFinite(sum) && label.length <= 8) {
+        const center = document.createElement('span');
+        center.className = 'chart-ring-total';
+        center.textContent = `${ko ? '합계' : 'Total'}\n${label}`;
+        scroll.append(center);
       }
-      target.append(list);
+    }
+    if (onOpen || touchLegend) {
+      legend = document.createElement('ul');
+      legend.className = touchLegend ? 'chart-points chart-key' : 'chart-points';
+      for (const { point, series, index, swatch } of built.targets.slice(0, MAX_BUTTONS)) {
+        const item = document.createElement('li');
+        if (touchLegend) item.style.setProperty('--swatch', swatch!);
+        const label = `${point.label}: ${point.text ?? `${point.value ?? ''}${spec.unit ?? ''}`}`;
+        if (onOpen) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.pointKey = point.key ?? '';
+          button.textContent = label;
+          button.addEventListener('click', () => onOpen(point));
+          if (series >= 0) {
+            button.addEventListener('focus', () => chart?.dispatchAction({ type: 'showTip', seriesIndex: series, dataIndex: index }));
+            button.addEventListener('blur', () => chart?.dispatchAction({ type: 'hideTip' }));
+          }
+          item.append(button);
+        } else item.textContent = label;
+        legend.append(item);
+      }
+      target.append(legend);
     }
     if (spec.animate?.play && !reduced) start();
   }).catch((error: unknown) => {

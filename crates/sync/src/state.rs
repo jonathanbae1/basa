@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::planner::{Base, BaseEntry};
-use crate::protocol::{Op, OpResult, Revision};
+use crate::protocol::{ManifestEntry, Op, OpResult, Revision};
 
 pub const STATE_VERSION: u32 = 1;
 
@@ -53,6 +53,10 @@ pub struct State {
     /// The hub `seq` last processed in full.
     pub seq: u64,
     pub base: Base,
+    /// Mobile's last large-file catalogue. An entry **outside** `base` is remote-only:
+    /// its absence can never produce a delete, even for a reader unaware of this field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub large_files: Vec<ManifestEntry>,
     /// The `seq_no` of the next op; never reused.
     pub next_op: u64,
     pub pending: Vec<Pending>,
@@ -67,6 +71,7 @@ impl Default for State {
             epoch: None,
             seq: 0,
             base: Base::default(),
+            large_files: Vec::new(),
             next_op: 1,
             pending: Vec::new(),
             acked_through: 0,

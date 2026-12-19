@@ -6,8 +6,8 @@
   .page-header-actions { opacity: 1; }
 }
 
-@media (max-width: 640px) {
-  .page { padding: 8px var(--sp-20) 30vh 44px; }
+@media (max-width: 640px), (pointer: coarse) and (max-width: 960px) {
+  .page { padding: var(--sp-8) var(--sp-20) 30vh 44px; }
   .page:is(.width-full, .page-database) { margin: 0; }
   .page-title { --fs-title: clamp(28px, 7.5vw, 32px); margin: var(--sp-12) 0 var(--sp-16); }
   .code-block.is-mermaid:not(.hide-code) .code-split { grid-template-columns: minmax(0, 1fr); }
@@ -15,25 +15,168 @@
   .row-prop.is-extra { grid-template-columns: min(40%, 150px) minmax(0, 1fr) auto; }
   .row-prop-name { padding-inline: var(--sp-4); line-height: 1.45; }
   div.toc { display: none; }
+
+  /* Keep the active view, More and Add reachable even with all five tools. */
+  .db-bar { flex-direction: column; align-items: stretch; gap: var(--sp-4); }
+  .db-tabs > .db-tab[role="tab"] { flex-shrink: 1; min-width: 0; }
+  .db-tabs .db-tab { height: 44px; padding-inline: var(--sp-6); }
+  .db-tabs .icon-button.small, .db-tools > :is(.icon-button.small, .text-tool) {
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+  .db-tools { overflow-x: auto; }
+  .db-tools > button { flex-shrink: 0; }
+  .db-tools > button > svg { width: 17px; height: 17px; }
+}
+
+@media (max-width: 640px) {
   .block-handle { left: -44px; grid-template-columns: 44px; grid-template-rows: 44px; margin-top: -11px; touch-action: none; }
   .block-handle.is-list-item { left: -56px; }
 }
 
+/* Keep the same writing gutter when a phone rotates. Read-only previews have no block handles. */
+@media (pointer: coarse) and (max-width: 960px) {
+  .page {
+    --gap-heading: 1em;
+    --gap-block: 0.65em;
+    --fs-h1: 1.5em;
+    --fs-h2: 1.25em;
+  }
+  .page:has(.page-title:read-only) { padding-inline: var(--sp-20); }
+  .page-cover { height: clamp(88px, 18vh, 160px); }
+  .page-cover-actions { right: var(--sp-12); bottom: var(--sp-8); }
+  .page-icon-row { float: left; margin: 0 var(--sp-8) 0 -4px; }
+  .page-icon { width: 44px; height: 44px; margin: 0; font-size: 32px; }
+  .page-icon:disabled { opacity: 1; }
+  .page-title-heading { display: flow-root; }
+  .page-title { --fs-title: clamp(26px, 7vw, 30px); margin: var(--sp-6) 0 var(--sp-12); }
+  .page-icon-row + .page-title-heading .page-title { margin-top: var(--sp-4); }
+  .page-scroll { scroll-padding-block: var(--sp-16); }
+  .columns { flex-direction: column; gap: var(--gap-block); }
+  .columns > .column { flex: none; }
+  .columns-resize-handle { display: none; }
+  .row-prop.is-extra:has(.row-prop-actions > :nth-child(2)) { grid-template-columns: minmax(0, 1fr) auto; }
+  .row-prop.is-extra:has(.row-prop-actions > :nth-child(2)) .row-prop-value { grid-column: 1 / -1; grid-row: 2; }
+  .tiptap .tableWrapper table { font-size: 1em; }
+  .tiptap .tableWrapper :is(td, th) { height: 44px; padding: var(--sp-8); }
+  .tiptap .tableWrapper th:first-child:has(+ td) { position: relative; }
+  .tiptap h2 { padding-inline-start: 0.65em; }
+  .tiptap h2::before { margin-inline-start: -0.65em; margin-inline-end: calc(0.65em - 4px); }
+
+  /* An empty database body is a real insertion point only when editing. */
+  .page-database .tiptap[contenteditable="false"] > p:only-child:has(> br.ProseMirror-trailingBreak:only-child) { display: none; }
+  .db-description { margin-bottom: var(--sp-4); }
+  .db-bar { gap: var(--sp-2); padding-bottom: var(--sp-4); margin-bottom: var(--sp-6); }
+  .db-tabs .db-tab { min-height: 44px; height: auto; }
+  .db-tabs .db-tab > svg { flex: none; }
+  .db-tabs > .db-tab[aria-haspopup="menu"] { max-width: 40%; white-space: normal; overflow-wrap: anywhere; }
+  .db-tools > .db-tool-unused, .db-tools > .text-tool:disabled:not(:has(.db-tool-count:not(:empty))) { display: none; }
+  /* Without filter or sort counts, the only preview tool is Properties. */
+  .db-bar:has(.text-tool:first-child:disabled):not(:has(.db-tool-count:not(:empty))) { flex-direction: row; }
+  .db-scroll-row { flex-wrap: wrap; gap: var(--sp-4); margin-bottom: var(--sp-4); }
+  .db-scroll-frame::before, .db-scroll-frame::after { width: 14px; }
+  .db-column-head { padding-block: var(--sp-4); gap: var(--sp-2); }
+  .db-column-head .db-column-collapse { display: none; }
+  .db-column-toggle { flex: 1; }
+  .db-calendar-head, .db-suggest, .db-rule, .segmented { flex-wrap: wrap; }
+  .db-rule > .text-input { flex-basis: 8em; }
+  .db-prop-name, .menu-label, .select-option-text { min-width: 0; overflow-wrap: anywhere; }
+  .db-list .link-row { padding-inline: 0; }
+  .db-list > li + li { border-top: 1px solid var(--line); }
+  .db-card-prop .chip, .row-prop-value .chip { white-space: normal; overflow-wrap: anywhere; }
+  .db-card-label { max-width: min(8em, 32vw); }
+  .chip { padding: 2px var(--sp-6); }
+  .db-card, .db-list .link-row, .db-header, .db-card-more, .db-new-row, .db-show-more,
+  .db-column-toggle, .db-day-detail .db-event, .db-calc, .db-calendar-head .button { min-height: 44px; }
+  .db-table :is(th, td), .db-table tfoot td { height: 44px; }
+  .db-table .db-title { padding-right: 0; gap: var(--sp-2); }
+  .db-table .db-open, .db-table .prop-url .icon-button, .db-column-hide, .db-calc:enabled { opacity: 1; }
+  .db-day-count { min-height: 44px; }
+  .db-day:has(.db-day-add) { padding-top: 44px; }
+  .db-day .db-day-add { inset: 0 0 auto; width: 100%; height: 44px; opacity: 1; justify-items: start; }
+  .db-day:has(.db-day-add) .db-day-number { position: absolute; top: 11px; pointer-events: none; }
+}
+
 @media (pointer: coarse) {
+  :root { --font-sans: -apple-system, system-ui, sans-serif; }
+  .page-tools-trigger { float: right; width: 44px; height: 44px; margin-right: -8px; }
+  .page-tools-trigger + .page-title-heading { display: flow-root; }
+  .page-tools .page-header-actions { flex-direction: column; margin: 0; opacity: 1; }
+  .page-tools .add-icon { height: auto; gap: var(--sp-10); color: var(--text); font-size: var(--fs-ui); }
+  .page-tools .unlinked-mentions { margin: 0; padding: 0; }
+  .page-tools .unlinked-mentions:only-child { border: 0; }
+  .page-tools .unlinked-mentions h2 { margin: 0; }
+  .page-tools .unlinked-mentions-toggle { width: 100%; padding-inline: var(--sp-8); color: var(--text-2); font-weight: 500; }
+  .page-tools :is(.unlinked-mentions-open, .unlinked-mentions-link) { min-height: 44px; }
+  .db-scroll-hint > span { display: none; }
+  .db-scroll-row:has(> .db-scroll-hint:only-child) { justify-content: flex-end; }
+
+  /* Reserve space in the first card line for Edit/Done, never over the form or the source. */
+  .rich-block .rich-actions:has(> .rich-edit-card:not([hidden])):has(+ div > .rich-card) {
+    position: absolute;
+    top: var(--sp-4);
+    right: var(--sp-8);
+  }
+  .rich-actions:has(> .rich-edit-card:not([hidden])) + div > .rich-card > :first-child { padding-right: 5em; }
+  .rich-block .rich-edit-card {
+    min-width: 44px;
+    border: 0;
+    background: none;
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
   .page-cover-actions, .row-prop-actions { opacity: 1; }
-  .add-icon, .row-prop-button { min-height: 44px; }
+  .add-icon, .row-prop-button, .row-prop-add, .template-strip-choice, .linked-from-row,
+  .unlinked-mentions-toggle, .rich-toggle, .rich-grid button, .menu-item, .select-option,
+  .suggestion-item, .segmented button, .panel-popover :is(.button, .select-button, .link-button),
+  .page-cover-actions .button, .db-title-input, .prop-input, .prop-select, .prop-date-text { min-height: 44px; }
+  .menu-item, .segmented button, .panel-popover .button { height: auto; white-space: normal; }
+  .menu-item { padding-block: var(--sp-6); }
+  .panel-popover { max-width: min(520px, 100vw - 16px); }
+  .menu { max-width: min(320px, 100vw - 16px); }
+  .select-popover { max-width: calc(100vw - 16px); }
+  .panel-popover > * { flex-shrink: 0; }
+  .panel-popover :is(.text-input, .select-button), .menu-search { min-height: 44px; }
+  :is(input, textarea, select):is(.text-input, .menu-search, .db-description, .db-title-input, .prop-input),
+  .rich-grid :is(input:not([type="radio"]), select), .rich-form :is(input, select) { font-size: 16px; }
+  .db-scroll-hint .icon-button, .db-new-caret,
+  .db-column-head .icon-button, .db-table .icon-button, .db-calendar-head .icon-button,
+  .row-prop-actions .icon-button, .panel-popover .icon-button, .emoji-groups > button {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .db-scroll-hint .icon-button > svg { width: 17px; height: 17px; }
+  .db-tools > button:focus-visible, .db-tabs > button:focus-visible { outline-offset: -2px; }
+  .db-table-wrap, .db-board, .tableWrapper, .rich-grid-scroll, .db-tools, .emoji-groups {
+    overscroll-behavior-x: contain;
+  }
+  .emoji-picker .emoji-grid { grid-template-columns: repeat(var(--emoji-columns), minmax(0, 1fr)); }
+  .emoji-img { width: 1em; height: 1em; }
+  .emoji-picker .emoji-choice { min-height: 44px; font-size: 24px; }
+  .emoji-picker .emoji-all { max-height: min(340px, 45vh); }
+  .page-header-actions .add-icon:active, .page-icon:enabled:active, .db-card:active,
+  .db-list .link-row:active, .menu-item:active { background: var(--press); }
   .table-grip-row { grid-template-columns: 18px; grid-template-rows: 30px; }
   .table-grip-column { grid-template-columns: 30px; grid-template-rows: 18px; }
   .table-add-column { grid-template-columns: 18px; }
   .table-add-row { grid-template-rows: 18px; }
 
   /* Selection toolbar: keep the same 8px viewport gutter as its positioning inset. */
-  .toolbar[role="toolbar"]:has(> .tool-button) {
+  .toolbar[role="toolbar"], .toolbar.link-popover {
     width: max-content;
     max-width: calc(100vw - 16px);
-    flex-wrap: wrap;
   }
-  .toolbar[role="toolbar"] > .tool-button {
+  .toolbar :is(.link-form, .link-input, .link-preview) { min-width: 0; }
+  .toolbar :is(.link-input, .link-preview, .link-apply) { min-height: 44px; }
+  .toolbar .link-input { font-size: 16px; }
+  .toolbar .link-apply, .toolbar .toolbar-divider { flex: none; }
+  .toolbar[role="toolbar"] {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .toolbar > .tool-button, .toolbar .color-dot {
     flex: none;
     width: 44px;
     height: 44px;

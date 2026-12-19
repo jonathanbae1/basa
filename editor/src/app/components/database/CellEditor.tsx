@@ -24,14 +24,19 @@ export function CellEditor({ field, value, label, placeholder, multiline, readOn
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [touch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
 
   const place = () => {
     const editor = area.current;
     if (!editor) return;
     const cell = (field.closest('td') ?? field).getBoundingClientRect();
     const own = field.getBoundingClientRect();
-    const left = own.left + parseFloat(getComputedStyle(field).paddingLeft || '0') - PAD;
-    const width = Math.max(cell.right - left, 0);
+    const origin = own.left + parseFloat(getComputedStyle(field).paddingLeft || '0') - PAD;
+    const cellWidth = Math.max(cell.right - origin, 0);
+    // A partly scrolled column can start outside the phone, or be wider than it.
+    // Constrain the overlay, not the saved column width or the field underneath.
+    const width = touch ? Math.min(cellWidth, window.innerWidth - 2 * EDGE) : cellWidth;
+    const left = touch ? Math.max(EDGE, Math.min(origin, window.innerWidth - EDGE - width)) : origin;
     const reach = Math.max(width, Math.min(MAX_WIDTH, window.innerWidth - left - EDGE));
     editor.style.left = `${left}px`;
     editor.style.top = `${cell.top}px`;
@@ -48,7 +53,7 @@ export function CellEditor({ field, value, label, placeholder, multiline, readOn
       editor.style.height = 'auto';
       if (editor.scrollHeight) editor.style.height = `${editor.scrollHeight + editor.offsetHeight - editor.clientHeight}px`;
     }
-    setExpanded(editor.offsetHeight > cell.height + 1 || editor.offsetWidth > width + 1);
+    setExpanded(left !== origin || width !== cellWidth || editor.offsetHeight > cell.height + 1 || editor.offsetWidth > width + 1);
   };
 
   useLayoutEffect(() => {

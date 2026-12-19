@@ -5,7 +5,7 @@
 use basa_core::favorites;
 use basa_core::model::{PageMeta, WorkspaceState};
 use basa_core::tags::{collect_tags, pages_with_tag};
-use basa_core::tasks::collect_tasks;
+use basa_core::tasks::{TaskRef, collect_reminders, collect_tasks};
 use basa_core::tree::ancestors_of;
 
 use crate::{FfiPageRef, FfiTag, FfiTask};
@@ -53,7 +53,15 @@ pub(crate) fn pages_tagged(state: &WorkspaceState, tag: &str) -> Vec<FfiPageRef>
 /// the core's order and in document order within a page. `index` is the number
 /// `task.setChecked` takes.
 pub(crate) fn tasks(state: &WorkspaceState) -> Vec<FfiTask> {
-    collect_tasks(state)
+    task_rows(state, collect_tasks(state))
+}
+
+pub(crate) fn reminders(state: &WorkspaceState) -> Vec<FfiTask> {
+    task_rows(state, collect_reminders(state))
+}
+
+fn task_rows(state: &WorkspaceState, tasks: Vec<TaskRef>) -> Vec<FfiTask> {
+    tasks
         .into_iter()
         .filter_map(|task| {
             let page = state.pages.get(&task.page_id)?;

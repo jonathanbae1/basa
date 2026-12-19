@@ -3,17 +3,17 @@ title: "Travel planner"
 icon: "✈️"
 kind: database
 database:
-  description: "Everything for a trip in one place. Give each item a date or a range of dates, a cost and a status."
+  description: "Three days in York. Costs are per person in pounds, including the return train."
   properties:
-    - {id: "kind", name: "Type", type: "select", options: [{id: "transport", name: "Transport", color: "purple"}, {id: "stay", name: "Stay", color: "blue"}, {id: "activity", name: "Activity", color: "green"}, {id: "food", name: "Food", color: "orange"}]}
-    - {id: "status", name: "Status", type: "select", options: [{id: "idea", name: "Idea", color: "gray"}, {id: "planned", name: "Planned", color: "yellow"}, {id: "booked", name: "Booked", color: "green"}, {id: "done", name: "Done", color: "blue"}]}
-    - {id: "dates", name: "Dates", type: "date", dateFormat: "MMM D"}
+    - {id: "status", name: "Status", type: "select", options: [{id: "book", name: "To book", color: "orange"}, {id: "ready", name: "Confirmed", color: "green"}, {id: "free", name: "Walk in", color: "blue"}]}
+    - {id: "day", name: "Day", type: "date", dateFormat: "MMM D, YYYY"}
+    - {id: "time", name: "Time", type: "text"}
+    - {id: "place", name: "Meeting point", type: "text"}
     - {id: "cost", name: "Cost", type: "number"}
-    - {id: "ref", name: "Booking reference", type: "text"}
-    - {id: "link", name: "Link", type: "url"}
+    - {id: "info", name: "Information", type: "url"}
   views:
-    - {id: "calendar", name: "Calendar", type: "calendar", dateProp: "dates"}
-    - {id: "status", name: "By status", type: "board", groupBy: "status", groupOrder: ["idea", "planned", "booked", "done"], properties: ["kind", "dates", "cost"]}
-    - {id: "itinerary", name: "Itinerary", type: "table", sorts: [{prop: "dates", dir: "asc"}], properties: ["kind", "status", "dates", "cost", "ref"], frozen: 1}
-    - {id: "costs", name: "Costs", type: "table", filters: [{id: "f1", prop: "cost", op: "notEmpty", value: null}], sorts: [{prop: "cost", dir: "desc"}], properties: ["kind", "cost", "status"]}
+    - {id: "trip", name: "Itinerary", type: "table", properties: ["day", "time", "place", "cost", "status"], sorts: [{prop: "day", dir: "asc"}, {prop: "time", dir: "asc"}]}
+    - {id: "todo", name: "To book", type: "list", properties: ["day", "time", "cost"], filters: [{id: "f1", prop: "status", op: "is", value: "book"}], sorts: [{prop: "day", dir: "asc"}]}
+    - {id: "calendar", name: "Dates", type: "calendar", dateProp: "day"}
+    - {id: "booking", name: "Bookings", type: "board", properties: ["day", "cost"], groupBy: "status", groupOrder: ["book", "ready", "free"]}
 ---

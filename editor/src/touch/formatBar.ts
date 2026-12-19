@@ -113,8 +113,13 @@ export class FormatBar {
     const top = edgePadding(16).top;
     const margin = { top, bottom: 48, left: 0, right: 0 };
     editor.view.setProps({ scrollMargin: margin, scrollThreshold: margin });
+    let revealFrame = 0;
     const reveal = () => {
-      if (editor.isFocused) requestAnimationFrame(() => editor.isDestroyed || editor.commands.scrollIntoView());
+      if (!editor.isFocused || revealFrame) return;
+      revealFrame = requestAnimationFrame(() => {
+        revealFrame = 0;
+        if (!editor.isDestroyed && editor.isFocused && !editor.view.composing) editor.commands.scrollIntoView();
+      });
     };
     window.addEventListener('resize', reveal);
     this.stop = () => {
@@ -122,6 +127,9 @@ export class FormatBar {
       editor.off('focus', changed);
       editor.off('blur', changed);
       window.removeEventListener('resize', reveal);
+      if (revealFrame) cancelAnimationFrame(revealFrame);
+      if (this.frame) cancelAnimationFrame(this.frame);
+      this.frame = 0;
     };
     this.report();
   }
@@ -154,7 +162,7 @@ export class FormatBar {
       (document.activeElement as HTMLElement | null)?.blur();
       return { ok: true };
     }
-    if (!editor || editor.isDestroyed || !editor.isEditable) return { ok: false };
+    if (!editor || editor.isDestroyed || !editor.isEditable || editor.view.composing) return { ok: false };
     const chain = () => editor.chain().focus();
     switch (action) {
       case 'bold':

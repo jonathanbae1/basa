@@ -6,7 +6,6 @@ import { subscribeMirror } from '../../host/mirror';
 import { t } from '../i18n';
 import { Emoji } from './Emoji';
 import { ownIcon } from './ownIcon';
-import { UnlinkedMentions } from './UnlinkedMentions';
 
 export function LinkedFrom({ pageId, bridge }: { pageId: string; bridge: EditorBridge }) {
   const [items, setItems] = useState<BacklinksReply['items']>([]);
@@ -32,16 +31,14 @@ export function LinkedFrom({ pageId, bridge }: { pageId: string; bridge: EditorB
     return () => { active = false; unsubscribe(); window.removeEventListener('focus', refresh); };
   }, [bridge, pageId]);
 
-  return <>
-    {items.length > 0 && <section className="linked-from" aria-label={t('linkedFrom.title')}>
-      <h2>{t('linkedFrom.title')}</h2>
-      {items.map((item) => <button type="button" className="linked-from-row" key={item.pageId}
-        onClick={() => bridge.host.openPage(item.pageId, null, null)}>
-        <span className="linked-from-icon">{item.icon && ownIcon(item.icon) !== null ? <Emoji emoji={item.icon} /> : <FileText size={15} strokeWidth={1.75} />}</span>
-        <span className="linked-from-title">{item.title}</span>
-        {item.contexts[0] && <span className="linked-from-context">{item.contexts[0]}</span>}
-      </button>)}
-    </section>}
-    <UnlinkedMentions pageId={pageId} bridge={bridge} />
-  </>;
+  if (!items.length) return null;
+  return <section className="linked-from" aria-label={t('linkedFrom.title')}>
+    <h2>{t('linkedFrom.title')}</h2>
+    {items.map((item) => <button type="button" className="linked-from-row" key={item.pageId}
+      onClick={() => bridge.host.openPage(item.pageId, null, null)}>
+      <span className="linked-from-icon">{item.icon && ownIcon(item.icon) !== null ? <Emoji emoji={item.icon} /> : <FileText size={15} strokeWidth={1.75} />}</span>
+      <span className="linked-from-title">{item.title}</span>
+      {item.contexts[0] && <span className="linked-from-context">{item.contexts[0]}</span>}
+    </button>)}
+  </section>;
 }

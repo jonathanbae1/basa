@@ -10,6 +10,7 @@ import { TemplateStrip, isEmptyDoc } from '../app/components/TemplateStrip';
 import { templateTarget } from '../core/database';
 import { TableOfContents } from '../app/components/TableOfContents';
 import { LinkedFrom } from '../app/components/LinkedFrom';
+import { UnlinkedMentions } from '../app/components/UnlinkedMentions';
 import { CoverBanner } from '../app/components/Cover';
 import { DatabaseDescription, DatabaseView } from '../app/components/database/DatabaseView';
 import { usePreferences } from '../host/preferences';
@@ -22,6 +23,7 @@ export function App({ bridge }: { bridge: EditorBridge }) {
   const preferences = usePreferences();
   const state = useWorkspace();
   const [addingProperty, setAddingProperty] = useState(false);
+  const [touch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
   // the editor of the loaded page, which the outline reads its headings from
   const [editor, setEditor] = useState<Editor | null>(null);
   const [filledPage, setFilledPage] = useState<string | null>(null);
@@ -71,6 +73,7 @@ export function App({ bridge }: { bridge: EditorBridge }) {
         {meta && <CoverBanner key={`cover-${meta.id}`} page={meta} editable={editable} />}
         <article className={`page font-${preferences.font} width-${preferences.width}${meta?.kind === 'database' ? ' page-database' : ''}`}>
           {meta && <PageTitle key={`title-${meta.id}`} page={meta} editable={editable} onEnter={bridge.focusStart} inputRef={titleInput}
+            mobileTools={touch && editable && <UnlinkedMentions pageId={meta.id} bridge={bridge} />}
             onReturn={() => dismiss(meta.id)}
             canAddProperty={meta.kind === 'page' && !database && Object.keys(meta.extra).length === 0 && !addingProperty}
             onAddProperty={() => setAddingProperty(true)} />}
@@ -105,6 +108,7 @@ export function App({ bridge }: { bridge: EditorBridge }) {
           />
           {meta?.kind === 'database' && <DatabaseView key={`database-${meta.id}`} page={meta} editable={editable} />}
           {filledPage === loaded.pageId && <LinkedFrom key={`linked-${loaded.pageId}`} pageId={loaded.pageId} bridge={bridge} />}
+          {!touch && filledPage === loaded.pageId && <UnlinkedMentions key={`mentions-${loaded.pageId}`} pageId={loaded.pageId} bridge={bridge} />}
         </article>
       </div>
       <TableOfContents editor={editor} width={preferences.width} />

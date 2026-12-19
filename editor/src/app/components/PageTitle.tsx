@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { PageMeta } from '../../core/model';
 import { getHost } from '../../host/EditorHost';
 import { run } from '../../host/workspace';
@@ -9,7 +9,8 @@ import { Emoji } from './Emoji';
 import { EmojiPicker } from './EmojiPicker';
 import { ownIcon } from './ownIcon';
 import { CoverPicker } from './Cover';
-import { ImageIcon, ListPlus, Smile } from 'lucide-react';
+import { Popover } from './Popover';
+import { ImageIcon, ListPlus, SlidersHorizontal, Smile } from 'lucide-react';
 
 function onLastVisualLine(input: HTMLTextAreaElement): boolean {
   if (input.selectionStart === input.value.length) return true;
@@ -46,6 +47,7 @@ export function PageTitle({
   onReturn,
   inputRef,
   canAddProperty = false,
+  mobileTools,
   onAddProperty,
 }: {
   page: PageMeta;
@@ -54,12 +56,14 @@ export function PageTitle({
   onReturn?: () => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   canAddProperty?: boolean;
+  mobileTools?: ReactNode;
   onAddProperty?: () => void;
 }) {
   const [text, setText] = useState(page.title);
   const [iconAnchor, setIconAnchor] = useState<HTMLElement | null>(null);
   const [coverAnchor, setCoverAnchor] = useState<HTMLElement | null>(null);
   const iconTrigger = useRef<HTMLButtonElement>(null);
+  const [toolsAnchor, setToolsAnchor] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (!input) return;
@@ -149,6 +153,20 @@ export function PageTitle({
 
   // the icon the page chose; the document emoji of an imported page is shown as no icon (the file keeps it)
   const icon = ownIcon(page.icon);
+  const actions = editable && (!icon || !page.cover || canAddProperty) && <div className="page-header-actions">
+    {!icon && <button ref={mobileTools ? undefined : iconTrigger} type="button" className="add-icon" onClick={(event) => {
+      setIconAnchor(toolsAnchor ?? event.currentTarget);
+      setToolsAnchor(null);
+    }}><Smile size={14} /> {t('page.addIcon')}</button>}
+    {!page.cover && <button type="button" className="add-icon" onClick={(event) => {
+      setCoverAnchor(toolsAnchor ?? event.currentTarget);
+      setToolsAnchor(null);
+    }}><ImageIcon size={14} /> {t('page.addCover')}</button>}
+    {canAddProperty && <button type="button" className="add-icon" onClick={() => {
+      setToolsAnchor(null);
+      onAddProperty?.();
+    }}><ListPlus size={14} /> {t('page.addPropertyShort')}</button>}
+  </div>;
   return (
     <>
       {icon && (
@@ -157,11 +175,16 @@ export function PageTitle({
             onClick={(event) => setIconAnchor(event.currentTarget)}><Emoji emoji={icon} /></button>
         </div>
       )}
-      {editable && (!icon || !page.cover || canAddProperty) && <div className="page-header-actions">
-        {!icon && <button ref={iconTrigger} type="button" className="add-icon" onClick={(event) => setIconAnchor(event.currentTarget)}><Smile size={14} /> {t('page.addIcon')}</button>}
-        {!page.cover && <button type="button" className="add-icon" onClick={(event) => setCoverAnchor(event.currentTarget)}><ImageIcon size={14} /> {t('page.addCover')}</button>}
-        {canAddProperty && <button type="button" className="add-icon" onClick={onAddProperty}><ListPlus size={14} /> {t('page.addPropertyShort')}</button>}
-      </div>}
+      {mobileTools ? <>
+        <button ref={icon ? undefined : iconTrigger} type="button" className="icon-button page-tools-trigger"
+          aria-label={t('slash.sections.more')} aria-expanded={!!toolsAnchor} aria-haspopup="dialog"
+          onClick={(event) => setToolsAnchor(toolsAnchor ? null : event.currentTarget)}><SlidersHorizontal size={18} /></button>
+        {toolsAnchor && <Popover anchor={toolsAnchor} placement="bottom-end" className="page-tools"
+          label={t('slash.sections.more')} onClose={() => setToolsAnchor(null)}>
+          {actions}
+          {mobileTools}
+        </Popover>}
+      </> : actions}
       {iconAnchor && editable && <EmojiPicker anchor={iconAnchor} current={page.icon}
         onClose={() => setIconAnchor(null)} onPick={(icon) => run({ type: 'page.setIcon', id: page.id, icon, now: Date.now() })} />}
       {coverAnchor && editable && <CoverPicker page={page} anchor={coverAnchor} onClose={() => setCoverAnchor(null)} />}

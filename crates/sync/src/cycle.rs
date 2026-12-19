@@ -199,14 +199,191 @@ pub fn cycle(
     transport: &dyn Transport,
     opts: &CycleOptions<'_>,
 ) -> CycleReport {
+    cycle_with_policy(vault, transport, opts, false)
+}
+
+/// Like `cycle`, but leave files over 15 MiB on the hub until explicitly requested.
+pub fn mobile_cycle(
+    vault: &Mutex<Vault>,
+    transport: &dyn Transport,
+    opts: &CycleOptions<'_>,
+) -> CycleReport {
+    cycle_with_policy(vault, transport, opts, true)
+}
+
+fn cycle_with_policy(
+    vault: &Mutex<Vault>,
+    transport: &dyn Transport,
+    opts: &CycleOptions<'_>,
+    on_demand: bool,
+) -> CycleReport {
     let mut report = CycleReport {
         device: opts.device.to_owned(),
         ..CycleReport::default()
     };
-    if let Err(CycleError(message)) = run(vault, transport, opts, &mut report) {
+    if let Err(CycleError(message)) = run(vault, transport, opts, &mut report, on_demand) {
         report.errors.push(message);
     }
     report
+}
+
+fn cycle_lock(state_dir: &Path) -> io::Result<File> {
+    fs::create_dir_all(sync_dir(state_dir))?;
+    let lock = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(lock_file(state_dir))?;
+    match lock.try_lock() {
+        Ok(()) => Ok(lock),
+        Err(TryLockError::WouldBlock) => Err(io::Error::other(
+            "another sync cycle is running on this vault",
+        )),
+        Err(TryLockError::Error(error)) => Err(error),
+    }
+}
+
+const LARGE_FILE_BYTES: u64 = 15 * 1024 * 1024;
+
+fn large_file(entry: &ManifestEntry) -> bool {
+    entry.size > LARGE_FILE_BYTES
+        && !is_page_file(&entry.path)
+        && basa_vault::paths::validate_relative(&entry.path).is_ok()
+}
+
+#[derive(Debug)]
+pub struct LargeFile {
+    pub path: String,
+    pub size: u64,
+    pub downloaded: bool,
+}
+
+pub fn large_files(vault: &Mutex<Vault>) -> io::Result<Vec<LargeFile>> {
+    let guard = lock_vault(vault);
+    let state = State::load(guard.state_dir())?;
+    state
+        .large_files
+        .into_iter()
+        .filter(large_file)
+        .map(|entry| {
+            let path = basa_vault::paths::resolve_entry(guard.root(), &entry.path)
+                .map_err(io::Error::other)?;
+            Ok(LargeFile {
+                downloaded: state
+                    .base
+                    .entries
+                    .get(&path_key(&entry.path))
+                    .is_some_and(|base| base.rev == entry.rev)
+                    && path.try_exists()?,
+                path: entry.path,
+                size: entry.size,
+            })
+        })
+        .collect()
+}
+
+/// A single-file transfer shares the cycle lock, checkpoint and hold. No push or walk.
+pub fn download(vault: &Mutex<Vault>, transport: &dyn Transport, path: &str) -> io::Result<()> {
+    transfer(vault, Some(transport), path)
+}
+
+/// Forget the base *before* unlinking. A stop either leaves a matching local copy (which
+/// advances on the next walk) or no base and no copy (which cannot plan a deletion).
+pub fn evict(vault: &Mutex<Vault>, path: &str) -> io::Result<()> {
+    transfer(vault, None, path)
+}
+
+fn transfer(vault: &Mutex<Vault>, transport: Option<&dyn Transport>, path: &str) -> io::Result<()> {
+    let dir = lock_vault(vault).state_dir().to_owned();
+    let _lock = cycle_lock(&dir)?;
+    let mut state = State::load(&dir)?;
+    if hold::load(&dir)?.is_some() || !state.pending.is_empty() {
+        return Err(io::Error::other(
+            "Finish the pending sync before changing downloads.",
+        ));
+    }
+    let entry = state
+        .large_files
+        .iter()
+        .find(|e| e.path == path && large_file(e))
+        .ok_or_else(|| io::Error::other("Sync to refresh this file's availability."))?;
+    let key = path_key(path);
+    let writer = basa_vault::versions::SYNC_WRITER;
+    if let Some(transport) = transport {
+        if state.base.entries.contains_key(&key) {
+            return Err(io::Error::other("Sync first to reconcile local changes."));
+        }
+        let manifest = transport
+            .manifest(None)
+            .map_err(io::Error::other)?
+            .ok_or_else(|| io::Error::other("Missing hub manifest."))?;
+        let mut matches = manifest.entries.iter().filter(|e| path_key(&e.path) == key);
+        if state.epoch.as_ref() != Some(&manifest.epoch)
+            || matches.next() != Some(entry)
+            || matches.next().is_some()
+            || entry.rev.len() != 64
+            || !entry.rev.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return Err(io::Error::other(
+                "The file changed on the hub. Sync and open it again.",
+            ));
+        }
+        let download = download_dir(&dir);
+        fs::create_dir_all(&download)?;
+        let scratch = Scratch(download.join(".basa-tmp-demand"));
+        if scratch.0.try_exists()? {
+            fs::remove_file(&scratch.0)?;
+        }
+        if !matches!(
+            transport
+                .get_blob(&entry.rev, &scratch.0)
+                .map_err(io::Error::other)?,
+            BlobFetch::Found
+        ) || fs::metadata(&scratch.0)?.len() != entry.size
+            || sha256_file(&scratch.0)? != entry.rev
+        {
+            return Err(io::Error::other(
+                "The download did not match the hub revision.",
+            ));
+        }
+        let result = lock_vault(vault).sync_put_file_with(
+            path,
+            None,
+            &scratch.0,
+            writer,
+            None,
+            OnConflict::Reject,
+            None,
+        );
+        if result.outcome != VaultOutcome::Applied {
+            return Err(io::Error::other(
+                "The vault refused the download. Sync before trying again.",
+            ));
+        }
+        state.base.insert(BaseEntry {
+            path: path.to_owned(),
+            rev: entry.rev.clone(),
+            id: None,
+        });
+        return state.store(&dir);
+    }
+
+    let base = state
+        .base
+        .entries
+        .remove(&key)
+        .filter(|base| base.path == path && base.rev == entry.rev)
+        .ok_or_else(|| io::Error::other("Only a synced download can be removed."))?;
+    state.store(&dir)?;
+    let result = lock_vault(vault).sync_delete(path, base.rev.clone(), writer, None);
+    if result.outcome != VaultOutcome::Applied {
+        state.base.insert(base);
+        state.store(&dir)?;
+        return Err(io::Error::other(
+            "The vault kept this file. Sync local changes first.",
+        ));
+    }
+    Ok(())
 }
 
 fn run(
@@ -214,24 +391,13 @@ fn run(
     transport: &dyn Transport,
     opts: &CycleOptions<'_>,
     report: &mut CycleReport,
+    on_demand: bool,
 ) -> Result<(), CycleError> {
     let (root, state_dir) = {
         let guard = lock_vault(vault);
         (guard.root().to_path_buf(), guard.state_dir().to_path_buf())
     };
-    fs::create_dir_all(sync_dir(&state_dir))?;
-    let lock = File::options()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(lock_file(&state_dir))?;
-    match lock.try_lock() {
-        Ok(()) => {}
-        Err(TryLockError::WouldBlock) => {
-            return fail("another sync cycle is running on this vault");
-        }
-        Err(TryLockError::Error(error)) => return Err(error.into()),
-    }
+    let lock = cycle_lock(&state_dir)?;
     let state = State::load(&state_dir)?;
     if let Some(hold) = hold::load(&state_dir)? {
         report.held = Some(hold.status(hold::now_ms()));
@@ -256,6 +422,7 @@ fn run(
         vault,
         transport,
         opts,
+        on_demand,
         root,
         state_dir,
         state,
@@ -454,6 +621,7 @@ struct Engine<'a> {
     vault: &'a Mutex<Vault>,
     transport: &'a dyn Transport,
     opts: &'a CycleOptions<'a>,
+    on_demand: bool,
     root: PathBuf,
     state_dir: PathBuf,
     state: State,
@@ -664,6 +832,7 @@ impl Engine<'_> {
             });
         }
         self.state.base = base;
+        self.state.large_files.clear();
         self.state.pending.clear();
         self.state.acked_through = self.state.next_op - 1;
         self.state.epoch = Some(hub.epoch.clone());
@@ -1213,6 +1382,12 @@ impl Engine<'_> {
         };
         let plan = plan(&acked.base, local, &hub_side);
         let mut fin = finalize_base(&self.state.base, &acked, &hub.entries);
+        self.state.large_files.clear();
+        if self.on_demand {
+            self.state
+                .large_files
+                .extend(hub.entries.iter().filter(|e| large_file(e)).cloned());
+        }
         self.note_acks();
         for excluded in &plan.excluded {
             self.report
@@ -1345,9 +1520,36 @@ impl Engine<'_> {
                 path,
                 rev,
                 captured,
-                ..
+                size,
             } = adopt
             {
+                if self.on_demand && *size > LARGE_FILE_BYTES && !is_page_file(path) {
+                    // A changed cached copy must not open as if it were current. Drop only
+                    // the revision observed by the walk, after durably forgetting the base.
+                    // Settle outstanding receipts first: replay must not recreate that base.
+                    if let Some(old) = captured {
+                        if !self.state.pending.is_empty() {
+                            // If the hub already preserved our push as a conflict copy,
+                            // do not push those same bytes again on the next round.
+                            fin.insert(BaseEntry {
+                                path: path.clone(),
+                                rev: old.clone(),
+                                id: None,
+                            });
+                            self.replan = true;
+                            continue;
+                        }
+                        remove_item(&mut self.state.base, item);
+                        self.save("adopt")?;
+                        if let Adoption::Deferred(reason) = self.adopt_delete(path, old) {
+                            self.defer(path, reason);
+                            continue;
+                        }
+                        self.report.adopted_files.push(path.clone());
+                    }
+                    remove_item(&mut fin, item);
+                    continue;
+                }
                 match self.adopt_put(path, rev, captured.as_deref(), writer_of(path))? {
                     Adoption::Settled => {
                         replace_item(

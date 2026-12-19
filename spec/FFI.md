@@ -566,6 +566,13 @@ listed in section 4.2; the whole mirror is replaced on every message and sibling
 reads that need the mutex queue behind that write. Swift calls writes off the main actor, and also calls potentially
 blocking reads off the main actor. Subscriber callbacks remain on the delivery thread and run with no core lock held.
 
+### Quick capture
+
+`capture(id, title, text, task, now) -> bool` writes a new top-level page with literal text as a note or
+an unchecked task. `now` is milliseconds since the Unix epoch. Each queued capture owns a fresh page ID.
+The method returns `true` after writing the page and body together and publishing the change, or `false` when
+that ID already exists. Redelivery must not overwrite a later edit. Empty or NUL-containing text is refused.
+
 ### Markdown export and copy
 
 `export_markdown(page_id: String, destination_dir: String) -> Result<String, VaultError>`
@@ -610,6 +617,7 @@ pub struct FfiTask {
 | `tags()` / `tags() -> [FfiTag]` | `core::tags::collect_tags` over the pages that are not trashed, not inside a trashed page, not archived and not inside an archived page. A page's tags are its `tags:` property and the `#tags` in its text, without duplicates. `count` is the number of such pages that carry exactly that tag, the count of the agent door's `list_tags`; a page tagged `project/garden` does not count for `project`. Tags that differ only in case are one tag, named by the first spelling met in path order. Sorted by name ignoring case. |
 | `pages_with_tag(tag)` / `pagesWithTag(tag:) -> [FfiPageRef]` | The pages carrying `tag` or a subtag of it (`tag_matches`: `project` finds `project/garden`, case ignored, `projects` does not match), most recently updated first, then by path. An unknown tag gives an empty list. |
 | `tasks()` / `tasks() -> [FfiTask]` | `core::tasks::collect_tasks`: the tasks of every page that is not trashed, archived or hiding its tasks (`hide_tasks` on it or an ancestor), page by page in the core's path order and in document order inside a page. `index` is the task's position in its page, the `index` of `task.setChecked`; `text` is the task's first paragraph as plain text, trimmed, without the selected due marker and date when present; `due` is that date as `YYYY-MM-DD` or `None`, and `remind_at` is the `HH:MM` local time written after it or `None`, cut from `text` as well (FORMAT TASK-1–4). `index` counts every checkbox item of the page, but the items of a checklist (a `+` list, FORMAT TASK-7) are not listed, so the indexes of the listed tasks can skip numbers. `tags` is the task's own `#tags` followed by the page's `tags:` property, without duplicates, `[]` when there are none (FORMAT TASK-5); the `#tags` of other tasks on the page are not included, and `text` keeps the task's own tags. `page_title` is the display title. A task inside a table cell is listed and counted in the index, and `task.setChecked` refuses it with `unsupported_task`. Pages the core holds no block tree for (over a limit) have no tasks here. |
+| `reminders()` / `reminders() -> [FfiTask]` | Unchecked tasks with a reminder time, including tasks hidden from the Tasks list. Trashed, archived and template pages are excluded (FORMAT TASK-8). |
 | `favorites()` / `favorites() -> [FfiPageRef]` | The starred pages (`favorite:` holds a valid key, FORMAT FAV-1) that are not in the trash nor inside a trashed page, in favorite order: key in byte order, equal keys by `id` (FAV-2). |
 
 `FfiPageRef.path` is the titles of the ancestors, the top-level page first, the page itself excluded, as
@@ -803,14 +811,19 @@ locally has a revision only that device has, so its key is that device's.
 
 ### Hub sync
 
-`VaultHandle` has six sync methods; the records are in `crates/ffi/src/hub_sync.rs`.
+`VaultHandle` exposes the following sync methods; the records are in `crates/ffi/src/hub_sync.rs`.
 
 | Method | Does |
 |---|---|
 | `sync_configure(hub_url, device_name)` | Writes `<state>/sync/hub.json`. The URL must be HTTPS, or `http://127.0.0.1[:port]`, and the device name must not be empty; a refused URL or name writes nothing and is `InvalidArgument`. The token is not stored here. |
 | `sync_config() -> FfiHubConfig?` | The stored hub `url` and `device` name, or `None` before `sync_configure`, so the app keeps them in one place. Throws `Io` when the file cannot be read. |
 | `sync_now(token) -> FfiSyncReport` | Runs one `basa_sync::cycle` on this handle's vault with `token`. Blocking: call it off the main thread. The vault mutex is held only to copy the index and for each adopt write, never across network I/O. |
-| `sync_status() -> FfiSyncReport?` | The last report of this handle, from memory; `None` before the first `sync_now`. |
+| `sync_status() -> FfiSyncReport?` | The last report of this handle, from memory; `None` before the first cycle. |
+| `sync_check_device(url, token)` | Verify the device credential without exchanging files or changing configuration. |
+| `sync_mobile(url, token) -> FfiSyncReport` | Sync with the configured hub, leaving non-page files over 15 MiB on demand. The URL must match the stored address. |
+| `sync_large_files() -> [FfiLargeFile]` | List the last mobile catalog (`path`, `size` in bytes, `downloaded`). A remote-only entry has no local sync base, so its absence does not generate a delete. |
+| `sync_download(url, token, path)` | Fetch one catalog entry from the configured hub. Check its current revision and verify the transfer before installing the local file. |
+| `sync_evict(path)` | Remove only an unchanged, synced download. Clear the local sync base before unlinking so an interruption cannot turn an eviction into a remote deletion. |
 | `sync_hold() -> FfiSyncHold?` | The sync hold from `<state>/sync/hold.json`, without a cycle or a request; `None` when sync is not held. |
 | `sync_release(holder, taken_ms) -> FfiSyncHold?` | The person's release of the hold the app showed: removed, expired or not, only while it is still that hold (same holder and `taken_ms`, compared under the cycle lock), and returned. A hold another writer took since stays, and the call is `WriteRefused`; `None` when nothing holds sync. Waits up to 10 s for a running cycle (`WriteRefused` after that), so call it off the main thread. |
 

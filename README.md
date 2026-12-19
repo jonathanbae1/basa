@@ -145,7 +145,9 @@ To update on a Mac, let Basa do it: **Settings → About** checks GitHub for a n
 checks its signature and notarization, and installs it when you relaunch. On Windows and Linux, the same page links
 to the download; install it over the old version.
 
-The release also includes the `basa` CLI for macOS and Linux. The iPhone app is being rebuilt and is not available for now.
+The release also includes the `basa` CLI for macOS and Linux. The iPhone app is available from source only.
+On an Apple silicon Mac with Xcode 26 or later, run `scripts/build-ios.sh --help` for the prerequisites and
+`scripts/build-ios.sh prepare` to generate `apple/Basa.xcodeproj`. Select the `BasaiOS` scheme and an iPhone simulator.
 
 Try the [example vault](examples/README.md) first, then a copy of your own notes.
 
@@ -326,7 +328,8 @@ was made with `--schema`. Requests that carry an `Origin` header are refused unl
 | `crates/vault` | Reading and writing a vault on disk: atomic writes, the lock, history, the file watcher. |
 | `crates/app` | The `basa` binary: the CLI, the MCP server and `basa serve`. |
 | `crates/sync` | The sync protocol and client. |
-| `crates/ffi`, `crates/wasm` | The core as the vault library the desktop apps call (with UniFFI Swift bindings for the upcoming iPhone app) and as WebAssembly. |
+| `crates/ffi`, `crates/wasm` | The vault library the desktop and iPhone apps call, its UniFFI Swift bindings and the WebAssembly core. |
+| `apple/` | The iPhone app (iOS 26 or later), Share extension and Control Center control. |
 | `editor/` | The page editor and database views (TypeScript, Tiptap), backed by the WebAssembly core. |
 | `resources/` | Starter templates and colour themes shared by the apps. |
 | `spec/` | The vault format, agent API and bridge contracts, and the conformance fixtures. |

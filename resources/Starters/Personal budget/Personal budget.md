@@ -3,18 +3,17 @@ title: "Personal budget"
 icon: "💰"
 kind: database
 database:
-  description: "Log what comes in and what goes out. The signed amount is positive for income and negative for expenses."
+  description: "Amounts in dollars. Mark a payment cleared when it appears on the account."
   properties:
-    - {id: "type", name: "Type", type: "select", options: [{id: "income", name: "Income", color: "green"}, {id: "expense", name: "Expense", color: "red"}]}
-    - {id: "category", name: "Category", type: "select", options: [{id: "salary", name: "Salary", color: "green"}, {id: "housing", name: "Housing", color: "blue"}, {id: "food", name: "Food", color: "orange"}, {id: "transport", name: "Transport", color: "purple"}, {id: "health", name: "Health", color: "pink"}, {id: "fun", name: "Fun", color: "yellow"}, {id: "savings", name: "Savings", color: "gray"}]}
+    - {id: "flow", name: "Flow", type: "select", options: [{id: "out", name: "Expense", color: "orange"}, {id: "in", name: "Income", color: "green"}]}
+    - {id: "category", name: "Category", type: "select", options: [{id: "pay", name: "Pay", color: "green"}, {id: "food", name: "Food", color: "orange"}, {id: "home", name: "Home", color: "blue"}, {id: "travel", name: "Transport", color: "purple"}, {id: "fun", name: "Leisure", color: "pink"}]}
     - {id: "amount", name: "Amount", type: "number"}
-    - {id: "date", name: "Date", type: "date", dateFormat: "MMM D"}
-    - {id: "paid", name: "Paid", type: "checkbox"}
-    - {id: "signed", name: "Signed amount", type: "formula", formula: "if(prop(\"Type\") == \"Income\", prop(\"Amount\"), 0 - prop(\"Amount\"))", result: "number", description: "Income as it is, expenses as a negative number."}
-    - {id: "notes", name: "Notes", type: "text"}
+    - {id: "day", name: "Date", type: "date", dateFormat: "MMM D, YYYY"}
+    - {id: "cleared", name: "Payment", type: "select", options: [{id: "pending", name: "Pending", color: "orange"}, {id: "paid", name: "Cleared", color: "green"}]}
+    - {id: "net", name: "Net", type: "formula", formula: "if(prop(\"Flow\") == \"Income\", prop(\"Amount\"), 0 - prop(\"Amount\"))", result: "number"}
   views:
-    - {id: "month", name: "Last month", type: "table", filters: [{id: "f1", prop: "date", op: "gte", relative: "monthAgo"}], sorts: [{prop: "date", dir: "desc"}], properties: ["type", "category", "amount", "signed", "date", "paid"], frozen: 1}
-    - {id: "categories", name: "By category", type: "board", groupBy: "category", properties: ["amount", "date"]}
-    - {id: "calendar", name: "Calendar", type: "calendar", dateProp: "date"}
-    - {id: "unpaid", name: "Unpaid", type: "table", filters: [{id: "f1", prop: "paid", op: "unchecked"}, {id: "f2", prop: "type", op: "is", value: "expense"}], sorts: [{prop: "date", dir: "asc"}], properties: ["category", "amount", "date"]}
+    - {id: "spending", name: "Paid expenses", type: "chart", chart: {kind: "donut", x: "category", y: {function: "sum", property: "amount"}, sort: "x", hideEmpty: true, scheme: "blue"}, filters: [{id: "f1", prop: "flow", op: "is", value: "out"}, {id: "f2", prop: "cleared", op: "is", value: "paid"}]}
+    - {id: "ledger", name: "Ledger", type: "table", properties: ["day", "flow", "category", "amount", "cleared", "net"], sorts: [{prop: "day", dir: "desc"}]}
+    - {id: "bills", name: "Due next", type: "list", properties: ["day", "amount"], filters: [{id: "f1", prop: "flow", op: "is", value: "out"}, {id: "f2", prop: "cleared", op: "is", value: "pending"}], sorts: [{prop: "day", dir: "asc"}]}
+    - {id: "dates", name: "Cash calendar", type: "calendar", dateProp: "day"}
 ---

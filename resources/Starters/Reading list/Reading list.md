@@ -3,19 +3,18 @@ title: "Reading list"
 icon: "📚"
 kind: database
 database:
-  description: "Books and articles you want to read, are reading, or have finished."
+  description: "Each book has room for the passage or question worth coming back to."
   properties:
+    - {id: "status", name: "Status", type: "select", options: [{id: "next", name: "Up next", color: "gray"}, {id: "reading", name: "Reading", color: "blue"}, {id: "done", name: "Finished", color: "green"}]}
     - {id: "author", name: "Author", type: "text"}
-    - {id: "kind", name: "Type", type: "select", options: [{id: "fiction", name: "Fiction", color: "purple"}, {id: "non-fiction", name: "Non-Fiction", color: "orange"}]}
-    - {id: "status", name: "Status", type: "select", options: [{id: "to-read", name: "To read", color: "gray"}, {id: "reading", name: "Reading", color: "blue"}, {id: "finished", name: "Finished", color: "green"}, {id: "abandoned", name: "Abandoned", color: "brown"}]}
-    - {id: "rating", name: "Rating", type: "number", description: "From 1 to 5 stars, once you have finished."}
-    - {id: "started", name: "Started", type: "date", dateFormat: "MMM d, YYYY"}
-    - {id: "finishedOn", name: "Finished on", type: "date", dateFormat: "MMM d, YYYY"}
-    - {id: "link", name: "Link", type: "url"}
-    - {id: "notes", name: "Notes", type: "text"}
+    - {id: "format", name: "Form", type: "select", options: [{id: "fiction", name: "Fiction", color: "purple"}, {id: "nonfiction", name: "Nonfiction", color: "orange"}]}
+    - {id: "bookmark", name: "Bookmark", type: "text"}
+    - {id: "opened", name: "Started", type: "date", dateFormat: "MMM D, YYYY"}
+    - {id: "source", name: "Source", type: "url"}
+    - {id: "edited", name: "Last note", type: "edited"}
   views:
-    - {id: "all", name: "All", type: "table", sorts: [{prop: "title", dir: "asc"}], properties: ["author", "kind", "status", "rating", "started", "finishedOn", "link"], frozen: 1}
-    - {id: "now", name: "Reading now", type: "table", filters: [{id: "f1", prop: "status", op: "is", value: "reading"}], sorts: [{prop: "started", dir: "desc"}], properties: ["author", "started", "link", "notes"], wrap: true}
-    - {id: "shelf", name: "By status", type: "board", groupBy: "status", groupOrder: ["reading", "to-read", "finished", "abandoned"], groupHidden: ["abandoned"], properties: ["author", "rating"]}
-    - {id: "gallery", name: "Gallery", type: "gallery", properties: ["author", "kind", "rating"]}
+    - {id: "shelf", name: "Bookshelf", type: "board", properties: ["author", "bookmark"], groupBy: "status", groupOrder: ["next", "reading", "done"]}
+    - {id: "reading", name: "Open books", type: "list", properties: ["author", "bookmark"], filters: [{id: "f1", prop: "status", op: "is", value: "reading"}]}
+    - {id: "catalog", name: "Catalogue", type: "table", properties: ["author", "format", "status", "opened", "source", "edited"], sorts: [{prop: "title", dir: "asc"}]}
+    - {id: "notes", name: "Finished", type: "gallery", properties: ["author", "format"], filters: [{id: "f1", prop: "status", op: "is", value: "done"}]}
 ---

@@ -5,6 +5,7 @@
 //! in `convert`, the subscriber registry and its delivery thread in `events`; editing methods
 //! delegate to `edit`, `commands` and `files`.
 
+mod capture;
 mod commands;
 mod convert;
 mod edit;
@@ -949,6 +950,11 @@ impl VaultHandle {
     /// in document order within a page.
     pub fn tasks(&self) -> Vec<FfiTask> {
         lists::tasks(&lock(&self.shared.vault).index().state)
+    }
+
+    /// Unchecked tasks with a reminder time, including those hidden from Tasks (FORMAT TASK-8).
+    pub fn reminders(&self) -> Vec<FfiTask> {
+        lists::reminders(&lock(&self.shared.vault).index().state)
     }
 
     /// The starred pages that are not in the trash, in favorite order (FORMAT FAV-2).

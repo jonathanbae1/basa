@@ -6,7 +6,7 @@
 //! broken starter is refused: a check that nothing fails is no check.
 
 use basa_core::daily::{Date, date_key, parse_date_key};
-use basa_core::database::{filter_ops_for, visible_rows};
+use basa_core::database::{chart_series, filter_ops_for, visible_rows};
 use basa_core::envelope::{self, LIMITS};
 use basa_core::formula::{self, Formulas};
 use basa_core::markdown::NoResolver;
@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use unicode_normalization::{is_nfc, is_nfd};
 
 const TODAY: &str = "2026-11-15";
-const CATEGORIES: &[&str] = &["Personal", "Work", "School", "Creative", "Home"];
+const CATEGORIES: &[&str] = &["Personal", "Work", "Home"];
 /// Names that belong to the user's own data and never to a shipped starter.
 const PERSONAL: &[&str] = &[
     "Korea",
@@ -203,7 +203,8 @@ fn check_database(db: &DatabaseDef) -> Result<(), String> {
         if !view_ids.insert(&view.id) {
             return Err(at("id twice"));
         }
-        if !["table", "board", "calendar", "list", "gallery"].contains(&view.kind.as_str()) {
+        if !["table", "board", "calendar", "list", "gallery", "chart"].contains(&view.kind.as_str())
+        {
             return Err(at("unknown type"));
         }
         for id in view.properties.iter().flatten().chain(&view.hidden) {
@@ -393,6 +394,12 @@ fn check_rows(db: &DatabaseDef, rows: &[PageMeta]) -> Result<(), String> {
     }
     for view in &db.views {
         let shown = visible_rows(rows, view, db, TODAY);
+        if view.kind == "chart" {
+            let series = chart_series(view, db, rows, TODAY)?;
+            if series.points.is_empty() {
+                return Err(format!("view {} has no chart points", view.name));
+            }
+        }
         let dated = match (view.kind.as_str(), &view.date_prop) {
             ("calendar", Some(date)) => shown
                 .iter()
@@ -422,7 +429,12 @@ fn page_kinds(text: &str) -> Result<BTreeSet<String>, String> {
         return Err(format!("read-only: {reason:?}"));
     }
     let mut kinds = BTreeSet::new();
-    node_kinds(page.doc.as_ref().ok_or("no block tree")?, &mut kinds);
+    let doc = page.doc.as_ref().ok_or("no block tree")?;
+    let warnings = basa_core::rich_blocks::warnings(doc);
+    if !warnings.is_empty() {
+        return Err(warnings.join("; "));
+    }
+    node_kinds(doc, &mut kinds);
     if kinds.contains("rawBlock") || kinds.contains("htmlInline") {
         return Err("raw HTML: markup the editor does not know".into());
     }
@@ -550,8 +562,9 @@ fn check_folder(folder: &Folder) -> Result<Starter, String> {
             .iter()
             .filter(|p| p.part == Part::Template)
             .collect();
-        if templates.len() > 2 || templates.iter().any(|t| t.template_for.is_none()) {
-            return Err("at most two templates, each of the database".into());
+        if !(1..=2).contains(&templates.len()) || templates.iter().any(|t| t.template_for.is_none())
+        {
+            return Err("one or two templates, each of the database".into());
         }
         rows_of(&starter, &db, Part::Template)?;
         check_rows(&db, &rows)?;
@@ -601,7 +614,21 @@ fn database_of(folder: &Folder) -> DatabaseDef {
 #[test]
 fn every_starter_folder_is_a_valid_starter() {
     let all = folders();
-    assert!(all.len() >= 20, "{} starters", all.len());
+    assert_eq!(
+        all.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(),
+        [
+            "CRM",
+            "Daily journal",
+            "Habit tracker",
+            "Job tracker",
+            "Meeting notes",
+            "Personal budget",
+            "Project brief",
+            "Reading list",
+            "Recipe book",
+            "Travel planner",
+        ]
+    );
     let mut orders = BTreeSet::new();
     let mut categories = BTreeSet::new();
     let (mut databases, mut pages) = (0, 0);
@@ -625,22 +652,7 @@ fn every_starter_folder_is_a_valid_starter() {
         CATEGORIES.len(),
         "{categories:?}: every category has a starter"
     );
-    assert!(
-        databases >= 15 && pages >= 3,
-        "{databases} databases, {pages} pages"
-    );
-    // the six starters of the first version are still there
-    let names: Vec<&str> = all.iter().map(|f| f.name.as_str()).collect();
-    for kept in [
-        "Job tracker",
-        "Reading list",
-        "Meeting notes",
-        "Weekly planner",
-        "Habit tracker",
-        "Project tracker",
-    ] {
-        assert!(names.contains(&kept), "{kept}");
-    }
+    assert_eq!((databases, pages), (8, 2));
 }
 
 #[test]
@@ -648,27 +660,20 @@ fn crm_keeps_the_accent_in_the_contact_name_after_installation() {
     let mut crm = load("CRM");
     let starter = check_folder(&crm).unwrap();
     let rows = rows_of(&starter, &database_of(&crm), Part::Below).unwrap();
-    let contact = rows.iter().find(|r| r.title == "Tomás Lindqvist").unwrap();
+    let contact = rows.iter().find(|r| r.title == "Inés Mora").unwrap();
     let index = crm
         .files
         .iter()
         .position(|f| f.path == contact.path)
         .unwrap();
-    for name in ["Tomás Lindqvist", "Toma\u{301}s Lindqvist"] {
+    for name in ["Inés Mora", "Ine\u{301}s Mora"] {
         crm.files[index].path = format!("CRM/{name}.md");
         assert!(matches!(check_folder(&crm), Err(e) if e.contains("Unicode normalization")));
     }
 }
 
 #[test]
-fn the_job_tracker_keeps_its_schema_and_every_other_database_has_a_template_story() {
-    let tracker = database_of(&load("Job tracker"));
-    assert_eq!((tracker.properties.len(), tracker.views.len()), (28, 10));
-    assert_eq!(
-        tracker.views.iter().map(|v| v.filters.len()).sum::<usize>(),
-        20
-    );
-    // Fiction and Non-Fiction row templates, as a book notes database has them
+fn reading_templates_and_project_decisions_belong_to_their_starter() {
     let reading = load("Reading list");
     let starter = read_starter(&reading.files).unwrap();
     let templates: Vec<&str> = starter
@@ -679,7 +684,7 @@ fn the_job_tracker_keeps_its_schema_and_every_other_database_has_a_template_stor
         .collect();
     assert_eq!(
         templates,
-        ["Templates/Fiction.md", "Templates/Non-Fiction.md"]
+        ["Templates/Fiction.md", "Templates/Nonfiction.md"]
     );
     assert!(
         starter
@@ -718,7 +723,7 @@ fn a_database_starter_makes_a_page_of_each_view_kind_the_gallery_promises() {
         kinds.extend(db.views.iter().map(|v| v.kind.clone()));
         types.extend(db.properties.iter().map(|p| kind_name(p.kind)));
     }
-    for view in ["table", "board", "calendar", "list", "gallery"] {
+    for view in ["table", "board", "calendar", "list", "gallery", "chart"] {
         assert!(kinds.contains(view), "no starter has a {view} view");
     }
     for prop in [
@@ -738,6 +743,61 @@ fn a_database_starter_makes_a_page_of_each_view_kind_the_gallery_promises() {
     }
 }
 
+#[test]
+fn expense_chart_excludes_income_and_pending_bills_and_walks_land_on_the_right_days() {
+    let points = |name, kind| {
+        let folder = load(name);
+        let db = database_of(&folder);
+        let starter = read_starter(&folder.files).unwrap();
+        let rows = rows_of(&starter, &db, Part::Below).unwrap();
+        let view = &db.views[0];
+        assert_eq!(view.chart.as_ref().unwrap().kind, kind);
+        chart_series(view, &db, &rows, TODAY).unwrap().points
+    };
+    let spending = points("Personal budget", "donut");
+    for (category, total) in [
+        ("Food", 35.0),
+        ("Home", 420.0),
+        ("Transport", 36.0),
+        ("Leisure", 12.0),
+    ] {
+        let point = spending.iter().find(|p| p.label == category).unwrap();
+        assert_eq!(point.value, PropValue::Number(total), "{category}");
+    }
+    assert_eq!(spending.len(), 4);
+    let walks = points("Habit tracker", "calendar");
+    assert_eq!(walks.len(), 7);
+    let today = walks
+        .iter()
+        .find(|p| p.key.as_deref() == Some(TODAY))
+        .unwrap();
+    assert_eq!(today.value, PropValue::Number(11.0));
+}
+
+#[test]
+fn saved_shortlists_exclude_unrelated_rows_after_frontmatter_normalization() {
+    for (name, view_id, count) in [
+        ("Daily journal", "keep", 2),
+        ("Personal budget", "bills", 1),
+        ("Habit tracker", "short", 2),
+        ("Reading list", "reading", 2),
+        ("Reading list", "notes", 1),
+        ("Recipe book", "quick", 3),
+        ("Travel planner", "todo", 2),
+        ("Job tracker", "prep", 1),
+        ("Job tracker", "open", 5),
+        ("CRM", "today", 3),
+    ] {
+        let folder = load(name);
+        let db = database_of(&folder);
+        let starter = read_starter(&folder.files).unwrap();
+        let rows = rows_of(&starter, &db, Part::Below).unwrap();
+        let view = db.views.iter().find(|v| v.id == view_id).unwrap();
+        let shown = visible_rows(&rows, view, &db, TODAY);
+        assert_eq!(shown.len(), count, "{name}: {}", view.name);
+    }
+}
+
 // ---- negative controls: the checks above refuse what they are for
 
 fn first_error(result: Result<(), String>) -> String {
@@ -746,7 +806,7 @@ fn first_error(result: Result<(), String>) -> String {
 
 #[test]
 fn a_database_with_a_broken_view_formula_or_filter_is_refused() {
-    let good = database_of(&load("Goal tracker"));
+    let good = database_of(&load("Job tracker"));
     assert_eq!(check_database(&good), Ok(()));
     let mutated = |change: &dyn Fn(&mut DatabaseDef)| {
         let mut db = good.clone();
@@ -810,13 +870,13 @@ fn a_database_with_a_broken_view_formula_or_filter_is_refused() {
 
 #[test]
 fn sample_rows_with_an_unknown_option_a_stray_key_or_a_bad_date_are_refused() {
-    let goal = load("Goal tracker");
-    let db = database_of(&goal);
+    let tracker = load("Job tracker");
+    let db = database_of(&tracker);
     let rows = |change: &dyn Fn(&mut Vec<StarterFile>)| {
         let mut folder = Folder {
-            name: goal.name.clone(),
-            files: goal.files.clone(),
-            meta: goal.meta.clone(),
+            name: tracker.name.clone(),
+            files: tracker.files.clone(),
+            meta: tracker.meta.clone(),
         };
         change(&mut folder.files);
         let starter = read_starter(&folder.files).unwrap();
@@ -826,47 +886,47 @@ fn sample_rows_with_an_unknown_option_a_stray_key_or_a_bad_date_are_refused() {
     let edit_row = |files: &mut Vec<StarterFile>, from: &str, to: &str| {
         let row = files
             .iter_mut()
-            .find(|f| f.path == "Goal tracker/Run a half marathon.md")
+            .find(|f| f.path == "Job tracker/Arc Press.md")
             .unwrap();
         assert!(row.text.contains(from), "{from}");
         row.text = row.text.replace(from, to);
     };
     assert!(
-        rows(&|f| edit_row(f, "Status: \"In progress\"", "Status: \"Almost\""))
+        rows(&|f| edit_row(f, "Status: \"Interview\"", "Status: \"Almost\""))
             .unwrap_err()
             .contains("Almost is not an option of Status")
     );
     assert!(
-        rows(&|f| edit_row(f, "Progress: 45", "Progres: 45"))
+        rows(&|f| edit_row(f, "Role: ", "Roel: "))
             .unwrap_err()
             .contains("not properties")
     );
     assert!(
-        rows(&|f| edit_row(f, "\"{{date+90}}\"", "\"next spring\""))
+        rows(&|f| edit_row(f, "\"{{date+2}}\"", "\"next spring\""))
             .unwrap_err()
             .contains("not properties, or hold a value")
     );
-    assert!(rows(&|f| edit_row(f, "\"{{date+90}}\"", "\"2026-13-45\"")).is_err());
+    assert!(rows(&|f| edit_row(f, "\"{{date+2}}\"", "\"2026-13-45\"")).is_err());
 }
 
 #[test]
 fn a_view_that_shows_no_sample_row_and_a_formula_that_cannot_be_computed_are_refused() {
-    let goal = load("Goal tracker");
-    let db = database_of(&goal);
-    let starter = read_starter(&goal.files).unwrap();
+    let tracker = load("Job tracker");
+    let db = database_of(&tracker);
+    let starter = read_starter(&tracker.files).unwrap();
     let rows = rows_of(&starter, &db, Part::Below).unwrap();
     assert_eq!(check_rows(&db, &rows), Ok(()));
-    // no row is dropped: the "Active" view needs an in-progress goal
-    let achieved: Vec<PageMeta> = rows
+    // The pipeline still has all its cards, but none qualify for the interview list.
+    let applied: Vec<PageMeta> = rows
         .iter()
         .cloned()
         .map(|mut row| {
             row.properties
-                .insert("status".into(), PropValue::Text("achieved".into()));
+                .insert("status".into(), PropValue::Text("applied".into()));
             row
         })
         .collect();
-    assert!(first_error(check_rows(&db, &achieved)).contains("view Active shows no sample row"));
+    assert!(first_error(check_rows(&db, &applied)).contains("view Interviews shows no sample row"));
     // a formula that reads a property the row cannot give is an error on that row
     let mut broken = db.clone();
     broken
@@ -874,27 +934,27 @@ fn a_view_that_shows_no_sample_row_and_a_formula_that_cannot_be_computed_are_ref
         .iter_mut()
         .find(|p| p.kind == PropType::Formula)
         .unwrap()
-        .formula = Some("dateBetween(prop(\"Target date\"), now(), 2)".into());
+        .formula = Some("dateBetween(prop(\"Deadline\"), now(), 2)".into());
     assert!(first_error(check_rows(&broken, &rows)).contains("formula Days left"));
 }
 
 #[test]
 fn a_folder_with_a_wrong_template_a_missing_root_a_personal_name_or_plain_text_is_refused() {
-    let goal = load("Goal tracker");
+    let tracker = load("Job tracker");
     let with = |change: &dyn Fn(&mut Folder)| {
         let mut folder = Folder {
-            name: goal.name.clone(),
-            files: goal.files.clone(),
-            meta: goal.meta.clone(),
+            name: tracker.name.clone(),
+            files: tracker.files.clone(),
+            meta: tracker.meta.clone(),
         };
         change(&mut folder);
         check_folder(&folder).expect_err("the check let a broken starter through")
     };
     assert!(
         check_folder(&Folder {
-            name: goal.name.clone(),
-            files: goal.files.clone(),
-            meta: goal.meta.clone()
+            name: tracker.name.clone(),
+            files: tracker.files.clone(),
+            meta: tracker.meta.clone()
         })
         .is_ok()
     );
@@ -907,11 +967,11 @@ fn a_folder_with_a_wrong_template_a_missing_root_a_personal_name_or_plain_text_i
             .unwrap();
         template.text = template
             .text
-            .replace("Goal tracker.md", "Goal tracker/Run a half marathon.md");
+            .replace("Job tracker.md", "Job tracker/Arc Press.md");
     });
     assert!(wrong.contains("starter_template_for"), "{wrong}");
     assert!(
-        with(&|f| f.files.retain(|file| file.path != "Goal tracker.md")).contains("starter_root")
+        with(&|f| f.files.retain(|file| file.path != "Job tracker.md")).contains("starter_root")
     );
     assert!(with(&|f| f.name = "Other name".into()).contains("not named like its folder"));
     assert!(with(&|f| f.files[1].text.push_str("\nWorks at OpenAI.\n")).contains("OpenAI"));
@@ -922,7 +982,7 @@ fn a_folder_with_a_wrong_template_a_missing_root_a_personal_name_or_plain_text_i
     let many = with(&|f| {
         for n in 0..4 {
             f.files.push(StarterFile {
-                path: format!("Goal tracker/Extra {n}.md"),
+                path: format!("Job tracker/Extra {n}.md"),
                 text: "x".into(),
             });
         }
@@ -931,9 +991,9 @@ fn a_folder_with_a_wrong_template_a_missing_root_a_personal_name_or_plain_text_i
     assert!(
         with(&|f| f
             .files
-            .retain(|file| !file.path.starts_with("Goal tracker/Run")
-                && !file.path.starts_with("Goal tracker/Save")
-                && !file.path.starts_with("Goal tracker/Read")))
+            .retain(|file| !file.path.starts_with("Job tracker/Arc")
+                && !file.path.starts_with("Job tracker/Glasshouse")
+                && !file.path.starts_with("Job tracker/Pebble")))
         .contains("sample rows")
     );
     // a third template
@@ -952,7 +1012,7 @@ fn a_folder_with_a_wrong_template_a_missing_root_a_personal_name_or_plain_text_i
             });
         }
     });
-    assert!(third.contains("at most two templates"), "{third}");
+    assert!(third.contains("one or two templates"), "{third}");
 }
 
 #[test]

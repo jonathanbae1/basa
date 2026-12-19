@@ -2,45 +2,28 @@
 title: "Meeting notes"
 icon: "📝"
 ---
-> [!info] Meeting details
-> **Date:** {{date:dddd, MMMM D, YYYY}} at {{time}}
-> **Attendees:**
-> **Goal:**
+## Market stall review
 
-<div data-columns>
-<div data-column>
+{{date}} · Noor, Kit and Jo · 25 minutes
 
-## Agenda
+> [!note] Decision
+> Keep the entrance clear. Move pickup to the side window and reserve the front counter for new orders.
 
-- [ ] First topic
-- [ ] Second topic
-- [ ] Open questions
+## Before the next market
 
-</div>
-<div data-column>
+- [x] **Kit** measured the side window. Two trays fit side by side.
+- [ ] **Jo** will print a pickup sign by {{date+1}}.
+- [ ] **Noor** will walk the queue with a stroller by {{date+2}}.
 
-## Decisions
+<details>
+<summary>Why not a second counter?</summary>
 
-- 
-- 
+We have room for another table, but nobody to staff it during setup. The window gives us two lines with the same crew.
 
-</div>
-</div>
-
-## Notes
-
-
-
-## Action items
-
-- [ ] Send the notes to the attendees
-- [ ] 
+</details>
 
 ---
 
-<details>
-<summary>Background and links</summary>
+## Next conversation · {{date+4}}
 
-Context, documents and notes from earlier meetings.
-
-</details>
+Bring the [[Queue observations]] and decide whether to keep the window open all day or only at lunch.

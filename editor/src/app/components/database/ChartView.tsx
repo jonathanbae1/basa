@@ -15,20 +15,22 @@ export const hasData = (series: ChartSeries): boolean => series.points.length > 
 interface ChartGraphicProps {
   spec: ChartSpec;
   name: string;
+  sumSlices: boolean;
   onPoint(point: ChartSpecPoint, anchor: DOMRect): void;
 }
 
 // A chart drawn by the one renderer. A click opens its point where it was made; a point pressed from the keyboard opens
 // where its button is.
-function ChartGraphic({ spec, name, onPoint }: ChartGraphicProps) {
+function ChartGraphic({ spec, name, sumSlices, onPoint }: ChartGraphicProps) {
   const host = useRef<HTMLDivElement>(null);
   const pointer = useRef<DOMRect | null>(null);
   const open = useRef(onPoint);
   open.current = onPoint;
   useEffect(() => drawChart(host.current!, spec, {
     ko: dateLocale() === 'ko',
+    sumSlices,
     onOpen: (point) => open.current(point, pointer.current ?? host.current!.getBoundingClientRect()),
-  }), [spec]);
+  }), [spec, sumSlices]);
   return <div className="db-chart-graphic" role="group" aria-label={t('database.chartAria', { name })} ref={host}
     onClickCapture={(e) => {
       const key = (e.target as Element).closest('.chart-points');
@@ -49,8 +51,9 @@ export function ChartView({ dbId, database, view, rows, today, editable }: { dbI
     <span className="db-chart-empty">{t('database.chartEmpty')}</span>
     {editable && <NewRowButton dbId={dbId} onCreated={openPage} />}
   </div>;
+  const measure = view.chart.y.function;
   return <div className="db-chart">
-    <ChartGraphic spec={spec} name={name} onPoint={(point, anchor) => {
+    <ChartGraphic spec={spec} name={name} sumSlices={measure === 'sum' || measure === 'countAll'} onPoint={(point, anchor) => {
       // a point of one row opens that row, a point of several lists them
       if (point.rows?.length === 1) openPage(point.rows[0]!);
       else if (point.rows?.length) setSelected({ point, anchor });

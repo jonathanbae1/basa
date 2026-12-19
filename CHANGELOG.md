@@ -4,6 +4,13 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
+## Unreleased
+
+- The template gallery now offers ten redesigned starters, from a daily journal to a project brief, a budget
+  and a job tracker. The change affects new copies only. Pages already in a vault stay as they are.
+- The iPhone app is back in the source tree, with a local vault, optional hub sync and the same editor and
+  starters as the desktop apps. It is not part of the desktop release.
+
 ## [0.2.2]
 
 Basa keeps syncing with its window closed, Settings installs the `basa` command and connects your agents, and

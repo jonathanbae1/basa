@@ -95,6 +95,33 @@ describe('bridge v1', () => {
     ]);
   });
 
+  it('holds navigation while Korean marked text is still owned by the input method', () => {
+    const bridge = new EditorBridge({ post: () => {}, request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    const kit = makeKit('한국어');
+    bridge.receive({ type: 'formatBar', enabled: true });
+    bridge.receive({ type: 'loadPage', pageId: 'p', revision: 'r1', doc: kit.editor.getJSON(), readOnly: false, generation: 1 });
+    const session = bridge.snapshot()!.session;
+    session.attach(kit.editor);
+    const flush = () => bridge.receive({ type: 'flush', pageId: 'p' });
+    try {
+      expect(flush()).toMatchObject({ dirty: false });
+      kit.composition('start');
+      expect(flush()).toMatchObject({ dirty: true, requestId: null });
+      kit.composition('end');
+      expect(flush()).toMatchObject({ dirty: false });
+      kit.composition('start');
+      kit.type(0, 0, '새 ');
+      const write = flush();
+      expect(write).toMatchObject({ dirty: true, requestId: expect.any(String) });
+      expect(flush()).toEqual(write);
+      kit.composition('end');
+    } finally {
+      bridge.receive({ type: 'formatBar', enabled: false });
+      session.discard();
+      kit.destroy();
+    }
+  });
+
   it('blocks read-only writes and does not acknowledge success without a revision', () => {
     const kit = makeKit('Hello');
     kit.editor.commands.insertContent('!');

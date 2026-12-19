@@ -1,0 +1,171 @@
+name: Basa
+options:
+  # actool does not traverse a symlink to an appiconset.
+  preGenCommand: |
+    set -e
+    cp -R ../brand/AppIcon.appiconset Assets.xcassets/
+    cp ../brand/apple-touch-icon.png Assets.xcassets/BasaMark.imageset/
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SUPPORTS_MACCATALYST: NO
+    # The simulator library is built for Apple silicon.
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+
+settingGroups:
+  iPhone:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+  captureGroup:
+    CODE_SIGN_ENTITLEMENTS: Metadata/Basa.entitlements
+
+targetTemplates:
+  CaptureExtension:
+    type: app-extension
+    platform: iOS
+    settings:
+      groups: [iPhone, captureGroup]
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Generated/${target_name}-Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+
+targets:
+  Basa:
+    type: application
+    platform: iOS
+    sources:
+      - iOS
+      - Shared
+      - Generated/basa_ffi.swift
+      - Assets.xcassets
+      - path: Metadata/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../editor/dist
+        type: folder
+        buildPhase: resources
+      - path: ../resources/Starters
+        type: folder
+        buildPhase: resources
+      - path: ../resources/Themes
+        type: folder
+        buildPhase: resources
+    settings:
+      groups: [iPhone, captureGroup]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: Generated/Basa-Info.plist
+      properties:
+        CFBundleDisplayName: Basa
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [basa]
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        BGTaskSchedulerPermittedIdentifiers: [dev.basa.ios.refresh]
+        UIBackgroundModes: [fetch]
+        NSLocalNetworkUsageDescription: Connect to your Basa hub on the local network to sync your vault.
+        NSCameraUsageDescription: Take a photo or video to attach to your page.
+        NSMicrophoneUsageDescription: Record sound for media you attach to your page.
+        NSPhotoLibraryUsageDescription: Choose photos or videos to attach to your page.
+    dependencies:
+      - framework: Frameworks/BasaFFI.xcframework
+        embed: false
+      - sdk: Security.framework
+      - target: BasaShare
+        embed: true
+      - target: BasaControls
+        embed: true
+
+  BasaShare:
+    templates: [CaptureExtension]
+    sources:
+      - Share
+      - Shared/CaptureQueue.swift
+      - Shared/CaptureComposer.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios.share
+    info:
+      properties:
+        CFBundleDisplayName: Basa
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 10
+
+  BasaControls:
+    templates: [CaptureExtension]
+    sources:
+      - Controls
+      - Shared/OpenCaptureIntent.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios.controls
+    info:
+      properties:
+        CFBundleDisplayName: Basa Controls
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  BasaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      groups: [iPhone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Basa.app/Basa
+        BUNDLE_LOADER: $(TEST_HOST)
+    dependencies:
+      - target: Basa
+
+  BasaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      groups: [iPhone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Basa
+    dependencies:
+      - target: Basa
+
+schemes:
+  BasaiOS:
+    build:
+      targets:
+        Basa: all
+        BasaTests: [test]
+        BasaUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [BasaTests, BasaUITests]
+    archive:
+      config: Release
