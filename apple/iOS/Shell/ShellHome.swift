@@ -1,0 +1,127 @@
+import SwiftUI
+
+struct BasaMark: View {
+    let size: CGFloat
+    var body: some View {
+        Image("BasaMark")
+            .resizable()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+struct ShellHome: View {
+    @Environment(Workspace.self) private var workspace
+
+    var body: some View {
+        ScrollView {
+            if workspace.pages.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    BasaMark(size: 54)
+                    Text("Welcome to Basa").font(.largeTitle.bold()).padding(.top, 16)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Your pages live on this iPhone. You can read and edit them offline.")
+                        .foregroundStyle(.secondary).lineSpacing(3).padding(.top, 10)
+                    Button { workspace.newPage() } label: {
+                        Label("Create a page", systemImage: "square.and.pencil")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(Color(uiColor: .systemBackground))
+                    }
+                    .buttonStyle(.glassProminent).accessibilityIdentifier("home.newPage")
+                    .padding(.top, 24).padding(.bottom, 10)
+                    starterLink
+                    Divider().padding(.leading, 42)
+                    todayLink
+                    if workspace.sync.configuration == nil {
+                        Divider().padding(.leading, 42)
+                        Button { workspace.go(.settings) } label: {
+                            action("Connect to a hub", subtitle: "Sync an existing vault", icon: "arrow.triangle.2.circlepath", color: .teal)
+                        }.accessibilityIdentifier("home.connect")
+                    }
+                }
+                .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 28).frame(maxWidth: 530)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    TimelineView(.periodic(from: Calendar.current.startOfDay(for: .now), by: 3600)) { context in
+                        Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
+                            .font(.title.bold()).accessibilityAddTraits(.isHeader)
+                    }.padding(.top, 18).padding(.bottom, 8)
+                    todayLink
+                    let favorites = workspace.pages.ordered(by: workspace.favorites)
+                    let pinned = Set(workspace.favorites)
+                    let recent = workspace.pages.ordered(by: workspace.recent.filter { !pinned.contains($0) }).prefix(6)
+                    if !favorites.isEmpty {
+                        ShellHeading("Favorites")
+                        ForEach(favorites, id: \.id) { page in
+                            ShellPageLink(page: page, prefix: "home.favorite")
+                        }
+                    }
+                    if !recent.isEmpty {
+                        ShellHeading("Recently opened")
+                        ForEach(recent, id: \.id) { page in
+                            ShellPageLink(page: page, prefix: "home.recent")
+                        }
+                    }
+                    let shown = pinned.union(recent.map(\.id))
+                    let other = workspace.pages.filter { $0.parentId == nil && !shown.contains($0.id) }
+                    if !other.isEmpty {
+                        ShellHeading(shown.isEmpty ? "Top-level pages" : "Other pages")
+                        ForEach(other, id: \.id) { page in
+                            ShellPageLink(page: page, prefix: "home.page")
+                        }
+                    }
+                    Divider().padding(.top, 22)
+                    starterLink
+                }.padding(.horizontal, 22).padding(.bottom, 22)
+            }
+        }.buttonStyle(.plain)
+    }
+
+    private var starterLink: some View {
+        Button { workspace.go(.templates) } label: {
+            action("Browse starters", subtitle: "Try a journal, budget or planner", icon: "rectangle.stack", color: .indigo)
+        }.accessibilityIdentifier("home.templates")
+    }
+
+    private var todayLink: some View {
+        Button { workspace.today() } label: {
+            action("Today’s note", subtitle: "Open your daily journal", icon: "calendar", color: .red)
+        }.accessibilityIdentifier("home.today")
+    }
+
+    private func action(_ title: String, subtitle: String, icon: String, color: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon).foregroundStyle(color).font(.title3).frame(width: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body.weight(.medium))
+                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
+        }.padding(.vertical, 14).contentShape(Rectangle())
+    }
+}
+
+struct ShellHeading: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+    var body: some View {
+        Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            .padding(.top, 26).padding(.bottom, 8)
+    }
+}
+
+struct ShellPageLink: View {
+    @Environment(Workspace.self) private var workspace
+    let page: FfiPageNode
+    let prefix: String
+    var body: some View {
+        Button { workspace.open(page.id) } label: {
+            HStack(spacing: 12) {
+                PageMark(icon: page.icon, kind: page.kind)
+                Text(page.title).lineLimit(2)
+            }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
+        }.accessibilityIdentifier("\(prefix).\(page.id)")
+    }
+}

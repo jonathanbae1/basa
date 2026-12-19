@@ -92,7 +92,9 @@ Linux에서는 Vulkan, glibc 2.39 이상, GTK 4.18 이상, libadwaita 1.5 이상
 
 Mac에서는 Basa가 직접 업데이트합니다. **설정 → 정보**가 하루에 한 번 GitHub에서 새 버전을 확인하고, 내려받은 뒤 서명과 공증을 확인하여 다시 시작할 때 설치합니다. Windows와 Linux에서는 같은 화면에 다운로드 링크가 표시되며, 내려받은 파일을 기존 버전 위에 설치하면 됩니다.
 
-릴리스에는 macOS와 Linux용 `basa` CLI도 포함되어 있습니다. iPhone 앱은 다시 개발하고 있어 현재 사용할 수 없습니다.
+릴리스에는 macOS와 Linux용 `basa` CLI도 포함되어 있습니다. iPhone 앱은 현재 소스 코드로만 제공합니다.
+Xcode 26 이상을 설치한 Apple Silicon Mac에서 `scripts/build-ios.sh --help`로 필요한 도구를 확인한 후
+`scripts/build-ios.sh prepare`를 실행하면 `apple/Basa.xcodeproj`가 생성됩니다. Xcode에서 `BasaiOS` 스킴과 iPhone 시뮬레이터를 선택하세요.
 
 먼저 [예제 보관함](examples/README.md)에서 사용해 보고, 그다음 자신의 노트 사본을 사용하세요.
 
@@ -228,7 +230,8 @@ claude mcp add --transport http basa https://basa.example.com/mcp --header "Auth
 | `crates/vault` | 보관함의 파일 읽기와 쓰기, 원자적 쓰기, 잠금, 기록, 파일 감시를 담당합니다. |
 | `crates/app` | CLI, MCP 서버, `basa serve`를 제공하는 `basa` 실행 파일입니다. |
 | `crates/sync` | 동기화 프로토콜과 클라이언트입니다. |
-| `crates/ffi`, `crates/wasm` | 데스크톱 앱이 호출하는 보관함 라이브러리(다시 개발할 iPhone 앱을 위한 UniFFI Swift 바인딩 포함)와 WebAssembly 코어를 제공합니다. |
+| `crates/ffi`, `crates/wasm` | 데스크톱 앱과 iPhone 앱이 호출하는 보관함 라이브러리, UniFFI Swift 바인딩과 WebAssembly 코어를 제공합니다. |
+| `apple/` | iOS 26 이상에서 실행되는 iPhone 앱, 공유 확장 프로그램과 제어 센터 컨트롤이 있습니다. |
 | `editor/` | WebAssembly 코어를 사용하는 페이지 편집기와 데이터베이스 뷰입니다. TypeScript와 Tiptap으로 작성되었습니다. |
 | `resources/` | 앱에서 공유하는 시작 템플릿과 색상 테마가 있습니다. |
 | `spec/` | 보관함 형식, 에이전트 API와 브리지 계약 및 적합성 테스트 데이터가 있습니다. |
