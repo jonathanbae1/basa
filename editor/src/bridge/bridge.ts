@@ -2,8 +2,8 @@
 //
 //   JS -> host: window.webkit.messageHandlers.basa.postMessage(msg), or the console when there is no
 //               host (a plain browser), so the bundle can be opened and tested without a native host.
-//   host -> JS: window.basa.receive(msg). It exists as soon as the bundle's script has run, so the host
-//               may call it from didFinish. `ready` follows the first loadPage, not the page load.
+//   host -> JS: await window.basaStartup before calling window.basa.receive(msg).
+//               `ready` follows the first loadPage, not the page load.
 import type { Editor } from '@tiptap/core';
 import { commitBeforeFlush } from '../app/editor/commits';
 import { setEmbedTransport } from '../app/editor/HtmlEmbed';
@@ -24,6 +24,7 @@ import type { SessionOutput } from './pageSession';
 import type { AckMessage, FlushReply, PageLoad, PatchMessage, PatchReply, Revision, ViewState } from './protocol';
 import { cancelViewFollow, parseViewState, readViewState, restoreViewState, scrollToTop } from './viewState';
 import { FormatBar } from '../touch/formatBar';
+import { nativeFormatBar } from '../touch/keyboardBar';
 
 export interface LoadedPage {
   pageId: PageId;
@@ -39,6 +40,7 @@ export interface LoadedPage {
 
 declare global {
   interface Window {
+    basaStartup?: Promise<void>;
     basa?: { receive(message: unknown): unknown };
     webkit?: { messageHandlers?: { basa?: { postMessage(message: unknown): unknown } } };
   }
@@ -239,6 +241,11 @@ export class EditorBridge {
     commitBeforeFlush();
     if (this.page && typeof pageId === 'string') {
       const reply = this.page.session.flush(pageId);
+      // EP-ED-12 still commits edits already in the document. On iPhone a clean
+      // reply alone cannot authorize navigation while WebKit owns marked text.
+      if (!reply.dirty && nativeFormatBar() && this.page.pageId === pageId && this.page.session.isComposing) {
+        return { requestId: null, dirty: true };
+      }
       const view = this.filledPageId === pageId ? readViewState(this.editor) : null;
       return view ? { ...reply, view } : reply;
     }
@@ -264,7 +271,7 @@ export class EditorBridge {
     }
     // Position inside the first paragraph, not on the task or its checkbox.
     editor.commands.setTextSelection(target + 2);
-    editor.commands.focus(null, { scrollIntoView: false });
+    if (!nativeFormatBar()) editor.commands.focus(null, { scrollIntoView: false });
     return true;
   }
 
@@ -285,7 +292,10 @@ export class EditorBridge {
       // the page stays at its top, where the title and properties are; only the caret goes to the first block. a
       // database page keeps it out of the body: that is one line above the views, and a caret there would show its
       // placeholder over a table that is the page's point
-      if (getMirror().pages[pageId ?? '']?.kind !== 'database')
+      // On a phone, opening an existing note is a read action. A software
+      // keyboard should appear only for a blank page or a deliberate edit.
+      if (!this.page?.readOnly && (!nativeFormatBar() || editor.isEmpty) &&
+          getMirror().pages[pageId ?? '']?.kind !== 'database')
         editor.commands.focus('start', { scrollIntoView: false });
     }
     if (this.pendingTask !== null) {

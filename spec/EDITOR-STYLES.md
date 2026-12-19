@@ -847,6 +847,9 @@ div.popover.suggestion-menu[role=listbox]
 
 ### 3.16 Database shell, tabs, toolbar, new row
 
+At 640 px and below, the view tabs and tools occupy separate rows. The active view label can shrink before
+the overflow and add controls. The tabs and tool buttons are at least 44 px tall.
+
 `section.database` > `div.db-bar` (`div.db-tabs[role=tablist]` with `button.db-tab[.is-active]`, overflow button "N more…", add button, and the hidden measuring `div.db-tabs-ruler`; `div.db-tools` with `button.text-tool` and `db-tool-count`) + the view + `span.db-new-split` (`db-new-row` + `db-new-caret`) + `p.db-count`. Also `db-description`, `db-suggest` (column suggestion), `db-hint`. Linked and inline databases wrap this in `div.inline-database`.
 
 **Live databases embedded in prose (native screenflow follow-up).** For `![[Job Search]]` on Welcome, the database title, controls, chart and timeline stay aligned to the prose. Only the horizontal table and board scrollers extend to the page scroller width (exclude a classic scrollbar). In a 1000 px WebKit viewport the text starts at x=140, the board spans x=0..1000 and its first 260 px column starts at x=52, showing part of Offer. In 1400 px the corresponding x positions are 340, 0 and 252. In a 390 px narrow viewport the text starts at 44, the board at 12, and the first column at 28; the trailing inset is 32. Chromium with an 11 px gutter uses a 989 px board at a 1000 px viewport. Standalone databases do not receive this breakout.

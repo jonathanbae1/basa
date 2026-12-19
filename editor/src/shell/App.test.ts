@@ -93,6 +93,30 @@ afterEach(() => {
 });
 
 describe('page database composition', () => {
+  it('keeps touch previews clean and only looks up mentions from the editable page tools', async () => {
+    const match = window.matchMedia.bind(window);
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation(query => match(query === '(pointer: coarse)' ? 'all' : query));
+    const request = vi.spyOn(bridge.host.ctx.transport, 'request');
+    const lookup = { type: 'unlinkedMentions', pageId };
+    try {
+      readOnly = true;
+      render();
+      expect(container.querySelector('.page-tools-trigger, .unlinked-mentions')).toBeNull();
+      readOnly = false;
+      render();
+      expect(container.querySelector('.unlinked-mentions')).toBeNull();
+      await act(async () => container.querySelector<HTMLButtonElement>('.page-tools-trigger')!.click());
+      expect(document.querySelector('.page-tools')!.textContent).toContain('Add cover');
+      expect(request).not.toHaveBeenCalledWith(lookup);
+      await act(async () => document.querySelector<HTMLButtonElement>('.page-tools .unlinked-mentions-toggle')!.click());
+      expect(request).toHaveBeenCalledWith(lookup);
+      expect(document.querySelector('.page-tools')!.textContent).toContain('No unlinked mentions.');
+    } finally {
+      request.mockRestore();
+      media.mockRestore();
+    }
+  });
+
   it('shows fixture rows in the table and switches to the board', () => {
     render();
     expect(container.querySelector('.database')).not.toBeNull();

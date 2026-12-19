@@ -19,6 +19,7 @@ export interface PointTarget {
   point: ChartSpecPoint;
   series: number;
   index: number;
+  swatch?: string;
 }
 
 export interface Built {
@@ -180,7 +181,9 @@ export function buildOption(spec: PlotSpec, theme: ChartTheme, { duration, ko, s
     };
   } else if (kind === 'pie' || kind === 'donut') {
     const slices = first.filter(point => (point.value ?? 0) > 0);
-    allTargets(0, slices);
+    slices.forEach((point, index) => targets.push({
+      point, series: 0, index, swatch: pointColor(point) ?? cycle[index % cycle.length]!,
+    }));
     total = slices.length;
     const texts = new Map(slices.map(point => [point.label, text(point)]));
     option = {
@@ -190,7 +193,7 @@ export function buildOption(spec: PlotSpec, theme: ChartTheme, { duration, ko, s
       series: [{
         type: 'pie', radius: kind === 'donut' ? ['46%', '70%'] : '70%', center: ['50%', '45%'], label: { show: false },
         itemStyle: { borderColor: theme.background, borderWidth: 2 },
-        data: cut(slices).map((point, at) => dataOf(point, { itemStyle: { color: pointColor(point) ?? cycle[at % cycle.length]!, borderColor: theme.background, borderWidth: 2 } })),
+        data: cut(slices).map((point, at) => dataOf(point, { itemStyle: { color: targets[at]!.swatch, borderColor: theme.background, borderWidth: 2 } })),
       }],
     };
   } else if (kind === 'scatter' || kind === 'bubble') {

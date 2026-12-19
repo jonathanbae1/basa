@@ -72,8 +72,9 @@ async function main(): Promise<void> {
   render();
 }
 
-main().catch((error: unknown) => {
+// Navigation can finish while the WASM and editor chunks are still loading.
+window.basaStartup = main().catch((error: unknown) => {
   // no bridge exists yet to report through, so the failure is shown where the editor would be
   console.error('the editor did not start', error);
   document.getElementById('root')!.textContent = `The editor did not start: ${error instanceof Error ? error.message : String(error)}`;
-});
+}).finally(() => window.dispatchEvent(new Event('basa-started')));

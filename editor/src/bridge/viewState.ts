@@ -4,6 +4,7 @@
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
 import type { ViewState } from './protocol';
+import { nativeFormatBar } from '../touch/keyboardBar';
 
 // what ends the follow-up of a restored scroll position: the reader scrolls or types, or this much time has passed
 const SETTLE_MS = 1500;
@@ -53,7 +54,7 @@ export function restoreViewState(editor: Editor, state: ViewState, scroller: HTM
     const { from, to } = clampSelection(state.selection, doc.content.size);
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.between(doc.resolve(from), doc.resolve(to))));
   }
-  editor.commands.focus(null, { scrollIntoView: false });
+  if (!nativeFormatBar()) editor.commands.focus(null, { scrollIntoView: false });
   if (!scroller) return;
   followScroll(scroller, state.scrollTop);
 }

@@ -1,12 +1,14 @@
 import { Extension } from '@tiptap/core';
 import { Fragment } from '@tiptap/pm/model';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { NodeSelection, Plugin, Selection, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tiptap/pm/state';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { EditorView } from '@tiptap/pm/view';
 import { getHost } from '../../host/EditorHost';
 import { BridgeHost } from '../../host/bridgeHost';
 import { attachBlockTouch } from '../../touch/blockTouch';
+import { nativeFormatBar } from '../../touch/keyboardBar';
 import { t } from '../i18n';
 import { selectedBlocks } from './BlockSelect';
 
@@ -181,7 +183,23 @@ export const BlockHandle = Extension.create<{ onMenu: (request: BlockMenuRequest
   },
   addProseMirrorPlugins() {
     const onMenu = this.options.onMenu;
-    return [new Plugin({ view(view) {
+    // A view decoration keeps pickup outside the editable document and its mutation observer.
+    const pickup = new PluginKey<DecorationSet>('blockPickup');
+    return [new Plugin<DecorationSet>({
+      key: pickup,
+      state: {
+        init: () => DecorationSet.empty,
+        apply(tr, previous) {
+          if (tr.docChanged) return DecorationSet.empty;
+          const pos = tr.getMeta(pickup) as number | null | undefined;
+          if (pos === undefined) return previous;
+          if (pos === null) return DecorationSet.empty;
+          const node = tr.doc.nodeAt(pos)!;
+          return DecorationSet.create(tr.doc, [Decoration.node(pos, pos + node.nodeSize, { class: 'is-touch-source' })]);
+        },
+      },
+      props: { decorations: state => pickup.getState(state) },
+      view(view) {
       const root = view.dom;
       const host = root.parentElement ?? root;
       const doc = root.ownerDocument;
@@ -195,15 +213,15 @@ export const BlockHandle = Extension.create<{ onMenu: (request: BlockMenuRequest
       handle.draggable = true;
       host.append(handle);
       let target: Target | null = null;
-      let touchX: number | undefined;
+      let touchPage: string | null = null;
+      let destroying = false;
       let pageDragHost: BridgeHost | null = null;
       const hide = () => {
         target = null;
         handle.classList.remove('is-visible');
       };
-      const place = (y: number, x?: number) => {
-        if (!view.editable || handle.classList.contains('is-dragging')) return;
-        target = locate(view, y, x);
+      const position = (next: Target | null) => {
+        target = next;
         if (!target) return hide();
         const { element } = target;
         handle.classList.toggle('is-list-item', element.matches('li'));
@@ -216,15 +234,15 @@ export const BlockHandle = Extension.create<{ onMenu: (request: BlockMenuRequest
         handle.style.transform = indent ? `translateX(${indent}px)` : '';
         handle.classList.add('is-visible');
       };
+      const place = (y: number, x?: number) => {
+        if (view.editable && !handle.classList.contains('is-dragging')) position(locate(view, y, x));
+      };
       const hover = (event: MouseEvent) => {
         if (handle.contains(event.target as Node) || !win.matchMedia('(hover: hover)').matches) return;
         place(event.clientY, event.clientX);
       };
-      const observeTouchX = (event: PointerEvent) => {
-        if (event.pointerType === 'touch') touchX = event.clientX;
-      };
       const click = (event: MouseEvent) => {
-        if (!target || !view.editable) return;
+        if (!target || !view.editable || view.composing) return;
         event.preventDefault();
         const before = view.state.selection;
         pickNode(view, target.pos);
@@ -259,8 +277,22 @@ export const BlockHandle = Extension.create<{ onMenu: (request: BlockMenuRequest
       const keepFocus = (event: MouseEvent) => {
         if (event.button === 0 && !win.matchMedia('(hover: hover)').matches) event.preventDefault();
       };
-      const detachTouch = attachBlockTouch({ view, host, handle, current: () => target, place: (y) => place(y, touchX) });
-      root.addEventListener('pointerdown', observeTouchX);
+      const touch = attachBlockTouch({
+        view, host, handle, current: () => target, place,
+        onDrag(phase, from) {
+          if (phase === 'lift') view.dispatch(view.state.tr.setMeta(pickup, from));
+          if (phase === 'cancel' && !destroying && pickup.getState(view.state) !== DecorationSet.empty) {
+            view.dispatch(view.state.tr.setMeta(pickup, null));
+          }
+          if (phase === 'drop') hide();
+          if (!nativeFormatBar()) return;
+          const editorHost = getHost();
+          if (!(editorHost instanceof BridgeHost)) return;
+          if (phase === 'lift') touchPage = editorHost.currentPageId();
+          if (touchPage) editorHost.ctx.transport.post({ type: 'blockDrag', pageId: touchPage, phase });
+          if (phase !== 'lift') touchPage = null;
+        },
+      });
       host.addEventListener('mousemove', hover);
       host.addEventListener('mouseleave', hide);
       handle.addEventListener('mousedown', keepFocus);
@@ -269,12 +301,25 @@ export const BlockHandle = Extension.create<{ onMenu: (request: BlockMenuRequest
       handle.addEventListener('dragend', dragEnd);
       return {
         update(next, previous) {
-          if (!next.editable || (target && next.state.doc !== previous.doc && next.nodeDOM(target.pos) !== target.element)) hide();
+          touch.update();
+          if (!next.editable) return hide();
+          if (!target) return;
+          // Return, list indentation and hardware arrow keys can move the caret without a new tap.
+          const selection = next.state.selection;
+          if (nativeFormatBar() && !next.composing && !handle.classList.contains('is-dragging') &&
+              selection instanceof TextSelection && selection.empty && !selection.eq(previous.selection)) {
+            const active = movableBlock(next.state);
+            if (active && active.start !== target.pos) {
+              const element = next.nodeDOM(active.start);
+              return position(element instanceof HTMLElement ? { pos: active.start, element } : null);
+            }
+          }
+          if (next.state.doc !== previous.doc && (target.pos >= next.state.doc.content.size || next.nodeDOM(target.pos) !== target.element)) hide();
         },
         destroy() {
-          detachTouch();
+          destroying = true;
+          touch.destroy();
           dragEnd();
-          root.removeEventListener('pointerdown', observeTouchX);
           host.removeEventListener('mousemove', hover);
           host.removeEventListener('mouseleave', hide);
           handle.remove();

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PropDef, ViewDef } from '../../../core/model';
 import { DatabaseView } from './DatabaseView';
 import { act, change, cleanup, click, createElement, key, livePage, mountDatabase, render } from './testkit';
@@ -96,6 +96,33 @@ describe('table: the editor of a cell', () => {
     expect(document.activeElement).toBe(editor());
     expect(editor()!.selectionStart).toBe(4);
     expect(field.value).toBe('The agent panel beside the page');
+  });
+
+  it('keeps a wide, horizontally scrolled cell editable inside the touch viewport', async () => {
+    const match = window.matchMedia.bind(window);
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation(query => match(query === '(pointer: coarse)' ? 'all' : query));
+    const viewport = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(375);
+    try {
+      await open();
+      const field = cell('r1');
+      const bounds = new DOMRect(-90, 60, 550, LINE);
+      field.getBoundingClientRect = () => bounds;
+      Object.defineProperty(field.closest('td')!, 'getBoundingClientRect', { value: () => bounds });
+      const measure = HTMLTextAreaElement.prototype.getBoundingClientRect;
+      const layout = vi.spyOn(HTMLTextAreaElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLTextAreaElement) {
+        return this.classList.contains('cell-editor')
+          ? new DOMRect(parseFloat(this.style.left), parseFloat(this.style.top), parseFloat(this.style.minWidth), LINE)
+          : measure.call(this);
+      });
+      try {
+        await click(field);
+        const area = editor()!;
+        expect(area.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+        expect(area.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+        expect(area.value).toBe(field.value);
+        expect(document.activeElement).toBe(area);
+      } finally { layout.mockRestore(); }
+    } finally { viewport.mockRestore(); media.mockRestore(); }
   });
 
   it('is as large as the cell while the text fits and grows, marked expanded, when it does not', async () => {
