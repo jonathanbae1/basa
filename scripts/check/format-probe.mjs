@@ -680,6 +680,8 @@ function frozenFields(reply, listKey) {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function formatUtc(ms, pattern) {
   const t = new Date(ms);
+  // FORMAT: created and edited properties without dateFormat use YYYY-MM-DD HH:mm.
+  if (pattern == null) return t.toISOString().slice(0, 16).replace('T', ' ');
   const two = (n) => String(n).padStart(2, '0');
   return pattern.replace(/YYYY|MMM|HH|mm|D|d|[A-Za-z]+/g, (token) => {
     switch (token) {
@@ -697,7 +699,7 @@ function pinBirthTime(reply, created, file) {
   const birth = Math.floor(fs.statSync(file).birthtimeMs);
   const properties = { ...reply.properties };
   for (const { name, pattern } of created) {
-    if (!pattern || properties[name] == null) continue;
+    if (properties[name] == null) continue;
     const expected = formatUtc(birth, pattern);
     // Any other value, the pinned modification time's display included, must not match the recorded digest.
     properties[name] = properties[name] === expected
@@ -1400,6 +1402,16 @@ async function selfTest(args) {
   const problems = [];
   const log = (s) => process.stdout.write(`${s}\n`);
   try {
+    const clock = path.join(base, 'clock.md');
+    fs.writeFileSync(clock, 'Clock');
+    const born = Math.floor(fs.statSync(clock).birthtimeMs);
+    const pinned = ms => pinBirthTime(
+      { properties: { Created: formatUtc(ms) } }, [{ name: 'Created' }], clock,
+    ).properties.Created;
+    if (pinned(born) !== '2001-01-01 00:00' || pinned(born + 60000) === '2001-01-01 00:00') {
+      problems.push('default-format creation time must match the file before normalization');
+    }
+
     const a = path.join(base, 'a');
     await run({ ...args, corpus: 'tiny', out: a });
     const aDigests = loadDigests(a);

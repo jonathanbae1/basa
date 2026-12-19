@@ -3,7 +3,9 @@ mod cycle_common;
 
 use std::{fs, path::Path};
 
-use basa_sync::cycle::{CycleOptions, CycleReport, download, evict, large_files, mobile_cycle};
+use basa_sync::cycle::{
+    Counts, CycleOptions, CycleReport, download, evict, large_files, mobile_cycle,
+};
 use basa_sync::protocol::{Manifest, PushReply, PushRequest};
 use basa_sync::state::{State, download_dir};
 use basa_sync::transport::{BlobFetch, Result, Transport, TransportError};
@@ -112,7 +114,7 @@ fn upgrade_evict_reopen_and_download_again_preserves_other_devices() {
     interrupted.store(&phone.state_dir()).unwrap();
     phone.reopen();
     let resumed = sync(phone);
-    assert_eq!(resumed.pushed, Default::default());
+    assert_eq!(resumed.pushed, Counts::default());
     assert!(large_files(&phone.vault).unwrap()[0].downloaded);
     phone.write(FILE, b"offline edit");
     assert!(evict(&phone.vault, FILE).is_err());

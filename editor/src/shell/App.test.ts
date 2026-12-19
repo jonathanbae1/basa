@@ -47,6 +47,7 @@ const bridge = {
   subscribe: () => () => {},
   snapshot: () => loaded,
   filled: () => {},
+  focusStart: vi.fn(),
   host: { ctx: { transport: { request: () => Promise.resolve({ items: [] }) } }, log: () => {} },
 } as unknown as EditorBridge;
 let loaded: { pageId: string; readOnly: boolean; doc: object; fresh?: boolean; session: null };
@@ -365,6 +366,7 @@ describe('Start with a template on a new page', () => {
     render();
     expect(strip()).not.toBeNull();
     returnInTitle();
+    expect(bridge.focusStart).toHaveBeenCalled();
     expect(strip()).toBeNull();
     // the host sends the page again (a reload); it was dismissed
     render();

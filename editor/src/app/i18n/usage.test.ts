@@ -183,7 +183,6 @@ describe('no unused key', () => {
 
     const keys = new Set(Object.keys(dictionary));
     expect([...used].filter((key) => !keys.has(key)).sort()).toEqual([]);
-    // The dictionary retains this heading even though no row uses it.
-    expect([...keys].filter((key) => !used.has(key)).sort()).toEqual(['slash.sections.more']);
+    expect([...keys].filter((key) => !used.has(key)).sort()).toEqual([]);
   });
 });
