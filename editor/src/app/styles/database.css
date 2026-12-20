@@ -218,9 +218,21 @@ button.db-tab:not(.is-active):hover { background: var(--hover); color: var(--tex
 /* Only a top-level embed can leave the prose column: the whole block, bar and view, spans the scrollport up to 88px from
    each edge, which is where the content of a database page stands. The prose around it keeps its column. */
 .page-scroll:has(.tiptap > p > .page-embed.is-live .inline-database) { container-type: inline-size; }
-:where(.tiptap > p > .page-embed.is-live) .inline-database {
+:where(.tiptap > p > .page-embed.is-live) .inline-database,
+.block-handle.is-inline-database {
   --db-bleed: max(0px, calc((100cqi - 100%) / 2 - 88px));
-  margin-inline: calc(-1 * var(--db-bleed));
+  margin-inline-start: calc(-1 * var(--db-bleed));
+}
+:where(.tiptap > p > .page-embed.is-live) .inline-database {
+  margin-inline-end: calc(-1 * var(--db-bleed));
+}
+/* Keep the pointer inside the editor while crossing the gap outside the prose column. */
+@media (hover: hover) {
+  .block-handle.is-inline-database::after {
+    content: "";
+    position: absolute;
+    inset: 0 -12px 0 100%;
+  }
 }
 
 /* ---- 3.17 Table ---- */

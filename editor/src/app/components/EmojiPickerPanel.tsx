@@ -10,12 +10,9 @@ import { edgePadding } from './safeArea';
 const DISTANCE = 6;
 const EDGE = 8;
 
-// the grid is ten emoji wide, and Base UI moves over it by rows
-const COLUMNS = 10;
-
-function rowsOf(entries: EmojiEntry[]): EmojiEntry[][] {
+function rowsOf(entries: EmojiEntry[], columns: number): EmojiEntry[][] {
   const rows: EmojiEntry[][] = [];
-  for (let at = 0; at < entries.length; at += COLUMNS) rows.push(entries.slice(at, at + COLUMNS));
+  for (let at = 0; at < entries.length; at += columns) rows.push(entries.slice(at, at + columns));
   return rows;
 }
 
@@ -35,6 +32,8 @@ export default function EmojiPickerPanel({
   onClose: () => void;
 }) {
   const [remembered] = useState(readRecent);
+  // Base UI moves by rows. Match the number of touch targets drawn across the grid.
+  const [columns] = useState(() => window.matchMedia('(pointer: coarse)').matches ? 6 : 10);
   const [entries, setEntries] = useState<EmojiEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -96,7 +95,8 @@ export default function EmojiPickerPanel({
     >
       <BaseCombobox.Portal>
         <BaseCombobox.Positioner className="combobox-layer" anchor={anchor} positionMethod="fixed" side="bottom" align="start" sideOffset={DISTANCE} collisionPadding={margin}>
-          <BaseCombobox.Popup className="popover panel-popover emoji-picker" aria-label={t('emoji.chooseIcon')} initialFocus finalFocus={false}>
+          <BaseCombobox.Popup className="popover panel-popover emoji-picker" style={{ '--emoji-columns': columns } as React.CSSProperties}
+            aria-label={t('emoji.chooseIcon')} initialFocus finalFocus={false}>
             <div className="emoji-top">
               <BaseCombobox.Input
                 ref={search}
@@ -173,7 +173,7 @@ export default function EmojiPickerPanel({
               <BaseCombobox.List className="emoji-all" aria-label={t('emoji.emoji')}>
                 {(group: { value: string; items: EmojiEntry[] }) => (
                   <BaseCombobox.Group key={group.value} items={group.items}>
-                    {rowsOf(group.items).map((row) => (
+                    {rowsOf(group.items, columns).map((row) => (
                       <BaseCombobox.Row key={row[0]!.order} className="emoji-grid">
                         {row.map((entry) => (
                           <BaseCombobox.Item key={entry.order} value={entry} className="emoji-choice" aria-label={entry.label} title={entry.label} onClick={() => choose(entry.unicode)}>

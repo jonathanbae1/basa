@@ -6,6 +6,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# The archive paths passed to bindgen and Xcode must point to this build,
+# even when the calling shell normally shares a Cargo target directory.
+export CARGO_TARGET_DIR="$ROOT/target"
 
 TARGETS=(aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim)
 LIB=libbasa_ffi.a

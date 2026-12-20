@@ -476,6 +476,23 @@ fn a_reminder_time_is_separate_and_checklist_items_are_not_listed() {
 }
 
 #[test]
+fn hidden_tasks_keep_reminders_but_templates_and_completed_tasks_do_not() {
+    let timed = "- [ ] Call \u{1f4c5} 2027-06-01 09:00\n- [x] Sent \u{1f4c5} 2027-06-01 10:00\n- [ ] Read \u{1f4c5} 2027-06-01\n";
+    let folder = Folder::new(&[
+        ("A.md", &page("pa", "hideTasks: true\n", "")),
+        ("A/Child.md", &page("child", "", timed)),
+        ("Templates.md", &page("templates", "kind: templates\n", "")),
+        ("Templates/Copy.md", &page("copy", "", timed)),
+    ]);
+    let handle = folder.open();
+    assert!(handle.tasks().is_empty());
+    let reminders = handle.reminders();
+    assert_eq!(reminders.len(), 1);
+    assert_eq!(reminders[0].page_id, "child");
+    assert_eq!(reminders[0].remind_at.as_deref(), Some("09:00"));
+}
+
+#[test]
 fn task_dates_are_separate_and_checking_preserves_the_marker() {
     let folder = Folder::new(&[(
         "A.md",

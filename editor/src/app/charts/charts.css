@@ -2,8 +2,37 @@
 
 .chart-scroll { overflow-x: auto; }
 .chart-plot { width: 100%; }
+.chart-ring { position: relative; }
+.chart-ring-total {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  text-align: center;
+  white-space: pre;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chart-ring-total::first-line { color: var(--text-2); font-size: 12px; font-weight: 400; }
 /* the buttons of a chart's points, for a keyboard and a screen reader; the focused one shows its tooltip */
 .chart-points { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); list-style: none; white-space: nowrap; }
+.chart-key {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  column-gap: var(--sp-12);
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.chart-key li { display: flex; align-items: center; gap: var(--sp-8); min-height: 32px; }
+.chart-key li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--swatch); }
+.chart-key button { flex: 1; min-height: 44px; text-align: start; }
 .chart-play { margin-top: var(--sp-8); padding: var(--sp-4) var(--sp-12); border: 1px solid var(--line); border-radius: var(--r-6); color: var(--text-2); font-size: var(--fs-ui-sm); cursor: pointer; }
 .chart-play:hover { background: var(--hover); color: var(--text); }
 .chart-cloud { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: var(--sp-4) var(--sp-16); margin: 0; padding: var(--sp-8) 0; list-style: none; overflow-wrap: anywhere; word-break: keep-all; }

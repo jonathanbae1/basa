@@ -214,19 +214,34 @@ pub fn tasks_hidden(pages: &Pages, id: &str) -> bool {
 }
 
 pub fn collect_tasks(state: &WorkspaceState) -> Vec<TaskRef> {
+    collect(state, false)
+}
+
+/// TASK-8: hiding a page from Tasks does not turn off its reminders.
+pub fn collect_reminders(state: &WorkspaceState) -> Vec<TaskRef> {
+    collect(state, true)
+}
+
+fn collect(state: &WorkspaceState, reminders: bool) -> Vec<TaskRef> {
     let mut result = Vec::new();
     for page in active_pages(&state.pages) {
-        if ancestry(&state.pages, &page.id).any(|p| p.kind == PageKind::Templates || p.hide_tasks) {
+        if ancestry(&state.pages, &page.id)
+            .any(|p| p.kind == PageKind::Templates || (!reminders && p.hide_tasks))
+        {
             continue;
         }
         let Some(doc) = state.docs.get(&page.id) else {
             continue;
         };
         let page_tags = first_spellings(page.tags.clone());
-        for mut task in tasks_in_doc(&page.id, doc)
-            .into_iter()
-            .filter(|task| !task.text.trim().is_empty())
-        {
+        for mut task in tasks_in_doc(&page.id, doc) {
+            if reminders {
+                if task.checked || task.remind_at.is_none() {
+                    continue;
+                }
+            } else if task.text.trim().is_empty() {
+                continue;
+            }
             task.page_tags.clone_from(&page_tags);
             result.push(task);
         }

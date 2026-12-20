@@ -53,7 +53,8 @@ export type HostMessage =
   | {type: 'pageHtmlChanged'; pageIds: string[]} | {type: 'filesChanged'; paths: string[]} | FlushMessage | {type: 'preferencesChanged'; values: Preferences}
   | {type: 'commandResult'; commandId: string; ok: boolean; failedIndex?: number; error?: string; revisions?: Record<PageId, Revision>}
   | {type: 'getMetrics'} | {type: 'debugState'} | {type: 'debugEnable'}
-  | {type: 'formatBar'; enabled: boolean} | FormatMessage;
+  | {type: 'formatBar'; enabled: boolean} | FormatMessage
+  | {type: 'chrome'; top: number; bottom: number} | {type: 'scrollToTop'; pageId: string};
 // a button of the iPhone's bar above the keyboard (touch/formatBar.ts); the reply is {ok: boolean}
 export type FormatMessage = {type: 'format'} & (
   | {action: 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'highlight' | 'undo' | 'redo' | 'indent' | 'outdent' | 'insert' | 'pageLink' | 'blur'}
@@ -65,7 +66,9 @@ export type EditorMessage = WriteMessage | ResyncMessage | FormatState
   | {type: 'openLink'; href: string} | {type: 'log'; level: 'info' | 'warn' | 'error'; text: string}
   | {type: 'titleDraft'; pageId: string; title: string}
   | {type: 'pageDrag'; pageId: string | null}
+  | {type: 'blockDrag'; pageId: string; phase: 'lift' | 'drop' | 'cancel'}
   | {type: 'pageRendered'; pageId: string}
+  | {type: 'scroll'; pageId: string; top: number}
   | {type: 'openRunDiffs'; pageId: string; agent: string; start: number; finish: number}
   | {type: 'openPage'; pageId: string; find: string | null; anchor: string | null; newTab?: boolean} | {type: 'openTag'; tag: string} | {type: 'openToday'; date: string}
   | ConflictStateMessage

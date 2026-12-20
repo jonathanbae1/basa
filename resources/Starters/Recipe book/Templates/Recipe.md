@@ -1,21 +1,17 @@
 ---
 templateFor: "Recipe book.md"
-Difficulty: "Medium"
-Servings: 4
+Make again: false
 ---
-> [!note] Before you start
-> Where the recipe comes from, and what you would change next time.
+## Ingredients for two
 
-## Ingredients
+- Main ingredient and quantity
+- Seasoning
 
-- 
-- 
-- 
+## Method
 
-## Steps
+1. Prepare the ingredients.
+2. Cook until tender.
 
-1. 
-2. 
-3. 
+## Next time
 
-## Notes
+What would I change?

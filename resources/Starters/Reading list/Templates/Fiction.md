@@ -1,23 +1,13 @@
 ---
 templateFor: "Reading list.md"
-Type: "Fiction"
+Form: "Fiction"
 Status: "Reading"
 Started: "{{date}}"
 ---
-> [!note] First impressions
-> Why did you pick it up, and what did you expect?
+## Scene to keep
 
-## Characters
+What changed for the character?
 
-- 
-- 
+## Discussion
 
-## Plot notes
-
-- 
-
-## Favorite lines
-
-- 
-
-## Verdict
+Which detail made the ending feel possible?

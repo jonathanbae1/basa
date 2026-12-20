@@ -130,6 +130,27 @@ describe('clicks', () => {
     expect(onOpen).toHaveBeenCalledWith(spec.series[0]!.points[1]);
   });
 
+  it('keeps the full touch legend, total and source actions for positive donut slices', async () => {
+    const media = matchMedia;
+    vi.stubGlobal('matchMedia', (query: string) => query === '(pointer: coarse)' ? { matches: true } : media(query));
+    try {
+      const spec: ChartSpec = { kind: 'donut', series: [{ name: 'Paid', points: [
+        pt('Transport', 36, { text: '$36' }), pt('Home', 420), pt('Refund', -30),
+      ] }] };
+      const onOpen = vi.fn();
+      dispose = drawChart(target, spec, { ko: false, onOpen, sumSlices: true });
+      await ready();
+      expect(target.querySelector('.chart-ring-total')?.textContent).toContain('456');
+      const entries = target.querySelectorAll('button');
+      expect([...entries].map(entry => entry.textContent)).toEqual(['Transport: $36', 'Home: 420']);
+      entries[0]!.click();
+      expect(onOpen).toHaveBeenCalledWith(spec.series[0]!.points[0]);
+      expect(charts[0]!.last().legend).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('needs a second tap on a touch screen: the first one only shows the tooltip', async () => {
     const onOpen = vi.fn();
     const spec = column();

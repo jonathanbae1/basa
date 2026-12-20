@@ -1,20 +1,25 @@
 import { Fragment } from '@tiptap/pm/model';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { NodeSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
+import { t } from '../app/i18n';
+import { chromeInsets } from '../bridge/chrome';
 
 type Drop = { insertPos: number; line: { top: number; left: number; width: number } };
 type Target = { element: HTMLElement; pos: number };
+type Row = Target & { end: number };
 type Options = {
   view: EditorView;
   host: HTMLElement;
   handle: HTMLElement;
   current: () => Target | null;
-  place: (clientY: number) => void;
+  place: (clientY: number, clientX: number) => void;
+  onDrag: (phase: 'lift' | 'drop' | 'cancel', from: number) => void;
 };
 
 export function moveBlockTo(view: EditorView, from: number, insertPos: number): boolean {
   const { doc } = view.state;
+  if (!view.editable || view.composing || from < 0 || from >= doc.content.size || insertPos < 0 || insertPos > doc.content.size) return false;
   const source = doc.resolve(from);
   const gap = doc.resolve(insertPos);
   const node = source.nodeAfter;
@@ -36,37 +41,59 @@ export function moveBlockTo(view: EditorView, from: number, insertPos: number): 
   if (!parent.canReplace(first, last, replacement)) return false;
   const tr = view.state.tr.replaceWith(Math.min(from, insertPos), Math.max(end, insertPos), replacement);
   const dest = forward ? insertPos - node.nodeSize : insertPos;
-  view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, dest)).scrollIntoView());
-  return true;
+  // Collapse a text selection to its moving end. Never borrow a caret from a sibling of an atom.
+  const selection = view.state.selection;
+  const caret = selection instanceof TextSelection && selection.head > from && selection.head < end
+    ? TextSelection.create(tr.doc, dest + selection.head - from)
+    : node.isAtom ? null : TextSelection.findFrom(tr.doc.resolve(dest + 1), 1, true);
+  tr.setSelection(caret && caret.from < dest + node.nodeSize ? caret : NodeSelection.create(tr.doc, dest));
+  view.dispatch(tr);
+  return view.state.doc !== doc && view.state.doc.nodeAt(dest) === node;
 }
 
-export function dropTargetAt(view: EditorView, from: number, y: number): Drop | null {
-  const $source = view.state.doc.resolve(from);
-  if (!$source.nodeAfter?.isBlock || $source.textOffset) return null;
-  let last: Drop | null = null;
-  for (let i = 0, pos = $source.start(); i < $source.parent.childCount; i++) {
-    const node = $source.parent.child(i);
+// Resolve siblings once at pickup. Read live bounds only along the search path as the page scrolls.
+function siblings(view: EditorView, from: number) {
+  const rows: Row[] = [];
+  const doc = view.state.doc;
+  if (from < 0 || from >= doc.content.size) return rows;
+  const source = doc.resolve(from);
+  if (!source.nodeAfter?.isBlock || source.textOffset) return rows;
+  const start = source.start();
+  source.parent.forEach((node, offset) => {
+    const pos = start + offset;
     const element = view.nodeDOM(pos);
-    const next = pos + node.nodeSize;
-    if (element instanceof Element) {
-      const rect = element.getBoundingClientRect();
-      const { top, bottom, left, width } = rect;
-      if (y < (top + bottom) / 2) return { insertPos: pos, line: { top, left, width } };
-      last = { insertPos: next, line: { top: bottom, left, width } };
+    if (element instanceof HTMLElement && element.getBoundingClientRect().height > 0) {
+      rows.push({ pos, end: pos + node.nodeSize, element });
     }
-    pos = next;
+  });
+  return rows;
+}
+
+export function dropTargetAt(view: EditorView, from: number, y: number, rows = siblings(view, from)): Drop | null {
+  let low = 0;
+  let high = rows.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    const { top, bottom } = rows[mid]!.element.getBoundingClientRect();
+    if (y < (top + bottom) / 2) high = mid;
+    else low = mid + 1;
   }
-  return last;
+  const after = low === rows.length;
+  const row = rows[after ? low - 1 : low];
+  if (!row || !row.element.isConnected) return null;
+  const { top, bottom, left, width } = row.element.getBoundingClientRect();
+  return { insertPos: after ? row.end : row.pos, line: { top: after ? bottom : top, left, width } };
 }
 
 const HOLD_MS = 500;
 const SLOP = 10;
 const EDGE = 64;
-const SPEED = 14;
+const MAX_SPEED = 840; // CSS pixels per second, independent of display refresh rate
 
 type Gesture = {
   id: number;
   x: number;
+  startX: number;
   startY: number;
   y: number;
   source: Target;
@@ -74,57 +101,85 @@ type Gesture = {
   beyondSlop: boolean;
 };
 
-export function attachBlockTouch({ view, host, handle, current, place }: Options): () => void {
+export function attachBlockTouch({ view, host, handle, current, place, onDrag }: Options) {
   const doc = host.ownerDocument;
   const win = doc.defaultView!;
-  let scroller: HTMLElement | null = null;
   let gesture: Gesture | null = null;
-  let ghost: HTMLElement | null = null;
-  let line: HTMLElement | null = null;
+  let lifted: {
+    ghost: HTMLElement;
+    line: HTMLElement;
+    rows: Row[];
+    scroller: HTMLElement | null;
+    end: number;
+  } | null = null;
   let timer = 0;
   let frame = 0;
+  let previousTime = 0;
   let suppressClick = false;
   let bodyTouch = false;
 
-  function draw(): Drop | null {
-    if (!gesture || !ghost || !line || gesture.revision !== view.state.doc) return null;
-    const drop = dropTargetAt(view, gesture.source.pos, gesture.y);
-    ghost.style.top = `${gesture.y - 14}px`;
-    if (drop) {
-      line.hidden = false;
-      Object.assign(line.style, { top: `${drop.line.top - 1}px`, left: `${drop.line.left}px`, width: `${drop.line.width}px` });
-    } else line.hidden = true;
+  function valid(g: Gesture) {
+    return !view.isDestroyed && view.editable && !view.composing && g.revision === view.state.doc &&
+      g.source.element.isConnected && view.nodeDOM(g.source.pos) === g.source.element;
+  }
+
+  function draw(g: Gesture, time?: number): Drop | null {
+    if (!lifted) return null;
+    const { scroller, line, ghost, rows, end } = lifted;
+    const bounds = scroller?.getBoundingClientRect();
+    const outerTop = Math.max(0, bounds?.top ?? 0);
+    const outerBottom = Math.min(win.innerHeight, bounds?.bottom ?? win.innerHeight);
+    const inside = g.y >= outerTop && g.y <= outerBottom && g.x >= (bounds?.left ?? 0) && g.x <= (bounds?.right ?? win.innerWidth);
+    // the scroll edges are those of the page the reader sees: the shell's glass over the full-bleed scroller does not
+    // count, so a block dragged under it scrolls at full speed
+    const chrome = chromeInsets();
+    const top = outerTop + (chrome?.top ?? 0);
+    const bottom = outerBottom - (chrome?.bottom ?? 0);
+    if (inside && scroller && time !== undefined && bottom > top) {
+      const edge = Math.min(EDGE, (bottom - top) / 3);
+      const distance = Math.max(0, Math.min(g.y - top, bottom - g.y));
+      if (distance < edge) {
+        const dt = previousTime ? Math.min(time - previousTime, 32) : 1000 / 60;
+        const speed = MAX_SPEED * (1 - distance / edge) ** 2;
+        const old = scroller.scrollTop;
+        scroller.scrollTop += Math.sign(g.y - (top + bottom) / 2) * Math.max(1, speed * dt / 1000);
+        if (old !== scroller.scrollTop) frame = win.requestAnimationFrame(render);
+      }
+    }
+    previousTime = frame && time !== undefined ? time : 0;
+    const drop = inside ? dropTargetAt(view, g.source.pos, g.y, rows) : null;
+    // Leave the insertion point clear of both the preview and the fingertip.
+    ghost.style.transform = g.y - top < 76 ? `translateY(${g.y + 24}px)` : `translateY(${g.y - 24}px) translateY(-100%)`;
+    line.hidden = !drop || drop.insertPos === g.source.pos || drop.insertPos === end;
+    if (!drop || line.hidden) return null;
+    Object.assign(line.style, { top: `${drop.line.top - 1}px`, left: `${drop.line.left}px`, width: `${drop.line.width}px` });
     return drop;
   }
 
-  function scroll(): void {
+  function render(time: number) {
     frame = 0;
-    if (!gesture || !ghost || !scroller || gesture.revision !== view.state.doc) return;
-    const { top, bottom } = scroller.getBoundingClientRect();
-    const direction = gesture.y < top + EDGE ? -1 : gesture.y > bottom - EDGE ? 1 : 0;
-    if (!direction) return;
-    const previous = scroller.scrollTop;
-    scroller.scrollTop += SPEED * direction;
-    if (scroller.scrollTop === previous) return;
-    draw();
-    frame = win.requestAnimationFrame(scroll);
+    if (gesture && valid(gesture)) draw(gesture, time);
+    else cancel();
   }
 
   function lift(): void {
-    if (!gesture || gesture.beyondSlop || !view.editable || gesture.revision !== view.state.doc) return;
+    if (!gesture || gesture.beyondSlop || !valid(gesture)) return cancel();
     const { element, pos } = gesture.source;
+    const rows = siblings(view, pos);
+    const source = rows.find(row => row.pos === pos);
+    if (!source) return cancel();
     const { left, width } = element.getBoundingClientRect();
-    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
-    ghost = doc.createElement('div');
+    const ghost = doc.createElement('div');
     ghost.className = 'block-ghost';
-    ghost.textContent = element.textContent;
+    ghost.textContent = element.textContent?.trim().slice(0, 160) || element.querySelector('img')?.alt || t('editor.block');
     Object.assign(ghost.style, { left: `${left}px`, width: `${width}px` });
-    line = doc.createElement('div');
+    const line = doc.createElement('div');
     line.className = 'block-drop-line';
+    ghost.setAttribute('aria-hidden', 'true');
+    line.setAttribute('aria-hidden', 'true');
     doc.body.append(ghost, line);
     handle.classList.add('is-dragging');
-    draw();
-    scroller = host.closest<HTMLElement>('.page-scroll');
+    let scroller = host.closest<HTMLElement>('.page-scroll');
     if (!scroller) {
       for (let ancestor = host.parentElement; ancestor; ancestor = ancestor.parentElement) {
         if (/^(auto|scroll)$/.test(win.getComputedStyle(ancestor).overflowY)) {
@@ -133,15 +188,22 @@ export function attachBlockTouch({ view, host, handle, current, place }: Options
         }
       }
     }
-    if (scroller) frame = win.requestAnimationFrame(scroll);
+    lifted = { ghost, line, rows, scroller, end: source.end };
+    // Don't disturb the caret, keyboard, or selection until a move actually commits.
+    draw(gesture);
+    onDrag('lift', pos);
   }
 
   function arm(event: PointerEvent): void {
-    if (event.pointerType !== 'touch' || event.button !== 0 || gesture || !view.editable) return;
-    const source = current();
-    if (!source) return;
+    if (gesture) return;
     suppressClick = false;
-    gesture = { id: event.pointerId, x: event.clientX, startY: event.clientY, y: event.clientY,
+    if (event.pointerType !== 'touch' || event.button !== 0 || !view.editable) return;
+    const source = current();
+    if (!source || view.composing) {
+      suppressClick = true;
+      return;
+    }
+    gesture = { id: event.pointerId, x: event.clientX, startX: event.clientX, startY: event.clientY, y: event.clientY,
       source, revision: view.state.doc, beyondSlop: false };
     handle.draggable = false;
     timer = win.setTimeout(lift, HOLD_MS);
@@ -149,12 +211,12 @@ export function attachBlockTouch({ view, host, handle, current, place }: Options
 
   function move(event: PointerEvent): void {
     if (!gesture || event.pointerId !== gesture.id) return;
+    gesture.x = event.clientX;
     gesture.y = event.clientY;
-    if (ghost) {
+    if (lifted) {
       event.preventDefault();
-      draw();
-      if (scroller && !frame) frame = win.requestAnimationFrame(scroll);
-    } else if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.startY) > SLOP) {
+      if (!frame) frame = win.requestAnimationFrame(render);
+    } else if (Math.hypot(gesture.x - gesture.startX, gesture.y - gesture.startY) > SLOP) {
       gesture.beyondSlop = true;
       win.clearTimeout(timer);
     }
@@ -163,24 +225,43 @@ export function attachBlockTouch({ view, host, handle, current, place }: Options
   function clean(): void {
     win.clearTimeout(timer);
     if (frame) win.cancelAnimationFrame(frame);
-    frame = 0;
+    frame = previousTime = 0;
     gesture = null;
-    ghost?.remove();
-    line?.remove();
-    ghost = line = null;
+    lifted?.ghost.remove();
+    lifted?.line.remove();
+    lifted = null;
     handle.draggable = true;
     handle.classList.remove('is-dragging');
   }
 
+  function cancel(): void {
+    if (!gesture) return;
+    const active = !!lifted;
+    const from = gesture.source.pos;
+    suppressClick = true;
+    clean();
+    if (active) onDrag('cancel', from);
+  }
+
   function finish(event: PointerEvent): void {
     if (!gesture || event.pointerId !== gesture.id) return;
+    if (event.type !== 'pointerup' || !valid(gesture)) return cancel();
     const from = gesture.source.pos;
-    const completed = event.type === 'pointerup';
-    if (completed) gesture.y = event.clientY;
-    const drop = completed ? draw() : null;
-    suppressClick = completed && (!!ghost || gesture.beyondSlop);
+    gesture.x = event.clientX;
+    gesture.y = event.clientY;
+    const active = !!lifted;
+    const drop = draw(gesture);
+    suppressClick = active || gesture.beyondSlop || Math.hypot(gesture.x - gesture.startX, gesture.y - gesture.startY) > SLOP;
     clean();
-    if (drop && view.editable) moveBlockTo(view, from, drop.insertPos);
+    if (active) onDrag(drop && moveBlockTo(view, from, drop.insertPos) ? 'drop' : 'cancel', from);
+  }
+
+  function interrupt(event: PointerEvent): void {
+    if (gesture && event.pointerId !== gesture.id) cancel();
+  }
+
+  function escape(event: KeyboardEvent): void {
+    if (event.key === 'Escape') cancel();
   }
 
   function suppress(event: MouseEvent): void {
@@ -197,7 +278,7 @@ export function attachBlockTouch({ view, host, handle, current, place }: Options
   function bodyTap(event: MouseEvent): void {
     if (!bodyTouch && (event as PointerEvent).pointerType !== 'touch') return;
     bodyTouch = false;
-    if (view.editable) place(event.clientY);
+    if (view.editable && !view.composing) place(event.clientY, event.clientX);
   }
 
   handle.addEventListener('pointerdown', arm);
@@ -207,14 +288,35 @@ export function attachBlockTouch({ view, host, handle, current, place }: Options
   doc.addEventListener('pointermove', move, { passive: false });
   doc.addEventListener('pointerup', finish);
   doc.addEventListener('pointercancel', finish);
-  return () => {
-    handle.removeEventListener('pointerdown', arm);
-    handle.removeEventListener('click', suppress, true);
-    view.dom.removeEventListener('pointerdown', rememberPointer);
-    view.dom.removeEventListener('click', bodyTap);
-    doc.removeEventListener('pointermove', move);
-    doc.removeEventListener('pointerup', finish);
-    doc.removeEventListener('pointercancel', finish);
-    clean();
+  handle.addEventListener('lostpointercapture', finish);
+  doc.addEventListener('pointerdown', interrupt);
+  doc.addEventListener('keydown', escape);
+  doc.addEventListener('visibilitychange', cancel);
+  view.dom.addEventListener('compositionstart', cancel);
+  win.addEventListener('blur', cancel);
+  win.addEventListener('pagehide', cancel);
+  win.addEventListener('resize', cancel);
+  return {
+    update() {
+      if (gesture && !valid(gesture)) cancel();
+    },
+    destroy() {
+      handle.removeEventListener('pointerdown', arm);
+      handle.removeEventListener('click', suppress, true);
+      view.dom.removeEventListener('pointerdown', rememberPointer);
+      view.dom.removeEventListener('click', bodyTap);
+      doc.removeEventListener('pointermove', move);
+      doc.removeEventListener('pointerup', finish);
+      doc.removeEventListener('pointercancel', finish);
+      handle.removeEventListener('lostpointercapture', finish);
+      doc.removeEventListener('pointerdown', interrupt);
+      doc.removeEventListener('keydown', escape);
+      doc.removeEventListener('visibilitychange', cancel);
+      view.dom.removeEventListener('compositionstart', cancel);
+      win.removeEventListener('blur', cancel);
+      win.removeEventListener('pagehide', cancel);
+      win.removeEventListener('resize', cancel);
+      cancel();
+    },
   };
 }

@@ -235,13 +235,8 @@
   touch-action: none;
 }
 
-/* Table of contents block: it floats at the middle of the page's right edge, whatever line it was written on. */
+/* The document block stays in flow. Only the outline rail in frame.css floats. */
 .tiptap nav.toc {
-  position: absolute;
-  top: 50%;
-  right: var(--sp-24);
-  z-index: var(--z-rail);
-  translate: 0 -50%;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -253,6 +248,7 @@
 }
 nav.toc .toc-item {
   display: block;
+  overflow-wrap: anywhere;
   padding: 7px var(--sp-10);
   border-radius: var(--r-4);
   font-size: var(--fs-ui);
@@ -528,3 +524,52 @@ figure[data-align] > figcaption { display: block; }
 .tiptap :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, nav, button, a).ProseMirror-selectednode { border-radius: var(--r-2); }
 .ProseMirror-gapcursor::after { border-top-color: var(--text); }
 .prosemirror-dropcursor-block, .prosemirror-dropcursor-inline { z-index: var(--z-dropcursor); }
+
+/* Keep the same pickup area when a phone rotates past the narrow layout breakpoint. */
+@media (pointer: coarse) and (width > 640px) {
+  .block-handle { left: -44px; grid-template: 44px / 44px; margin-top: -11px; touch-action: none; }
+  .block-handle.is-list-item { left: -56px; }
+}
+@media (pointer: coarse) {
+  .block-handle {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .block-handle.is-visible:is(:active, .is-dragging) {
+    background: var(--accent-select);
+    background-clip: content-box;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 5px solid transparent;
+    grid-template: 1fr / 1fr;
+    border-radius: 14px;
+    color: var(--accent);
+  }
+}
+.tiptap .is-touch-source { opacity: 0.12; }
+body > .block-ghost {
+  top: 0;
+  opacity: 1;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  max-width: min(340px, calc(100vw - 52px));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-radius: var(--r-6);
+  user-select: none;
+}
+body > .block-drop-line::before {
+  content: '';
+  position: absolute;
+  inset: -3px auto auto -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body > .block-ghost { animation: block-pickup 140ms ease-out; }
+  @keyframes block-pickup { from { scale: 0.98; } }
+}

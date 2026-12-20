@@ -10,6 +10,7 @@ import structureCases from '../../../../spec/cases/blocks/structure.json';
 import { getHost } from '../../host/EditorHost';
 import { BridgeHost } from '../../host/bridgeHost';
 import { dropTargetAt, moveBlockTo } from '../../touch/blockTouch';
+import { setNativeFormatBar } from '../../touch/keyboardBar';
 import { blockCounts, blockShortcuts, copyBlockLink, duplicateBlocks, linkable } from './BlockActions';
 import { blockMenuAt, moveBlock } from './BlockHandle';
 import type { BlockMenuRequest } from './BlockHandle';
@@ -44,6 +45,7 @@ function mount(content: JSONContent[] | string, onBlockMenu: (request: BlockMenu
 
 afterEach(() => {
   for (const { editor, page } of fixtures.splice(0)) { editor.destroy(); page.remove(); }
+  setNativeFormatBar(false);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -359,15 +361,21 @@ describe('block handle transactions and touch', () => {
     const source = editor.state.doc.firstChild;
     expect(moveBlockTo(view, 0, 12)).toBe(true);
     expect(editor.state.doc.lastChild).toBe(source);
-    expect(selection(editor)).toEqual(['NodeSelection', 9, 12]);
+    expect(selection(editor)).toEqual(['TextSelection', 10, 10]);
     expect(moveBlockTo(view, 9, 9)).toBe(false);
     expect(moveBlockTo(view, 9, 0)).toBe(true);
     expect(editor.state.doc.firstChild).toBe(source);
   });
 
+  it('selects a moved divider rather than moving its caret into the next paragraph', () => {
+    const { editor } = mount([p('A'), { type: 'horizontalRule' }, p('B')]);
+    expect(moveBlockTo(editor.view, 3, 0)).toBe(true);
+    expect(selection(editor)).toEqual(['NodeSelection', 0, 1]);
+  });
+
   it.each([[499, 0, 0, false], [500, 10, 0, true], [500, 7, 7, true], [500, 8, 8, false]])(
     'uses a 500 ms hold and Euclidean slop (%s ms, %s x, %s y)', (hold, dx, dy, lifted) => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] });
       const onMenu = vi.fn();
       const { page, surface, editor } = mount([p('Alpha'), p('Beta'), p('Gamma')], onMenu);
       flatGeometry(page, surface, editor);
@@ -385,6 +393,7 @@ describe('block handle transactions and touch', () => {
       expect(handle.classList.contains('is-dragging')).toBe(lifted);
       touch(document, 'pointermove', 70, 136);
       touch(document, 'pointerup', 70, 136, 2);
+      vi.advanceTimersByTime(16);
       expect(!!document.querySelector('.block-ghost')).toBe(lifted);
       if (lifted) expect(document.querySelector<HTMLElement>('.block-drop-line')?.style.top).toBe('139px');
       touch(document, 'pointerup', 70, 136);
@@ -412,15 +421,72 @@ describe('block handle transactions and touch', () => {
     vi.advanceTimersByTime(500);
     touch(document, 'pointermove', 70, 136);
     const line = document.querySelector<HTMLElement>('.block-drop-line')!;
-    expect(line.style.top).toBe('139px');
     vi.advanceTimersByTime(16);
-    expect(page.scrollTop).toBe(14);
-    expect(line.style.top).toBe('125px');
+    expect(page.scrollTop).toBeGreaterThan(0);
+    expect(page.scrollTop).toBeLessThan(14);
+    expect(parseFloat(line.style.top)).toBeCloseTo(139 - page.scrollTop);
+    const firstStep = page.scrollTop;
+    touch(document, 'pointermove', 70, 168);
+    vi.advanceTimersByTime(16);
+    expect(page.scrollTop - firstStep).toBeGreaterThan(firstStep);
     touch(document, 'pointercancel', 70, 136);
     expect(document.querySelector('.block-drop-line')).toBeNull();
     expect(handle.draggable).toBe(true);
     checkBody(editor, [p('Alpha'), p('Beta'), p('Gamma')]);
   });
+
+  it('picks up the row reached by keyboard navigation instead of the last tapped row', () => {
+    vi.useFakeTimers();
+    setNativeFormatBar(true);
+    const { page, surface, editor } = mount([p('Alpha'), p('Beta'), p('Gamma')]);
+    flatGeometry(page, surface, editor);
+    const first = editor.view.dom.firstElementChild!;
+    const handle = surface.querySelector<HTMLButtonElement>('.block-handle')!;
+    touch(first, 'pointerdown', 170, 75);
+    mouse(first, 'click', 170, 75);
+    editor.commands.setTextSelection(8);
+    touch(handle, 'pointerdown', 70, 115);
+    vi.advanceTimersByTime(500);
+    expect(document.querySelector('.block-ghost')?.textContent).toBe('Beta');
+    touch(document, 'pointerup', 70, 170);
+    checkBody(editor, [p('Alpha'), p('Gamma'), p('Beta')]);
+  });
+
+  it.each(['stale', 'blur', 'second finger', 'outside', 'same gap', 'drop'])(
+    'pairs pickup with only the actual outcome and leaves no stale drag on %s', (outcome) => {
+      vi.useFakeTimers();
+      setNativeFormatBar(true);
+      const host = getHost() as BridgeHost;
+      vi.spyOn(host, 'currentPageId').mockReturnValue('page');
+      const post = vi.spyOn(host.ctx.transport, 'post');
+      const { page, surface, editor } = mount([p('Alpha'), p('Beta'), p('Gamma')]);
+      flatGeometry(page, surface, editor);
+      const first = editor.view.dom.firstElementChild!;
+      const handle = surface.querySelector<HTMLButtonElement>('.block-handle')!;
+      editor.commands.setTextSelection(3);
+      touch(first, 'pointerdown', 170, 75);
+      mouse(first, 'click', 170, 75);
+      touch(handle, 'pointerdown', 70, 75);
+      vi.advanceTimersByTime(500);
+      expect(selection(editor)).toEqual(['TextSelection', 3, 3]);
+      expect(editor.view.dom.querySelector('.is-touch-source')).toBe(first);
+      touch(document, 'pointermove', 70, 136);
+      if (outcome === 'stale') editor.commands.insertContent('!');
+      if (outcome === 'blur') window.dispatchEvent(new Event('blur'));
+      if (outcome === 'second finger') touch(document, 'pointerdown', 80, 140, 2);
+      if (['stale', 'blur', 'second finger'].includes(outcome)) expect(document.querySelector('.block-ghost')).toBeNull();
+      touch(document, 'pointerup', outcome === 'outside' ? -1 : 70, outcome === 'same gap' ? 75 : 136);
+      const moved = outcome === 'drop';
+      expect(editor.view.dom.querySelector('.is-touch-source')).toBeNull();
+      if (moved) expect(selection(editor)).toEqual(['TextSelection', 9, 9]);
+      expect(post.mock.calls.map(([message]) => message).filter(message => message.type === 'blockDrag')).toEqual([
+        { type: 'blockDrag', pageId: 'page', phase: 'lift' },
+        { type: 'blockDrag', pageId: 'page', phase: moved ? 'drop' : 'cancel' },
+      ]);
+      checkBody(editor, moved ? [p('Beta'), p('Alpha'), p('Gamma')] : [p(outcome === 'stale' ? 'Al!pha' : 'Alpha'), p('Beta'), p('Gamma')]);
+      expect(document.querySelector('.block-ghost')).toBeNull();
+    },
+  );
 
   it('opens the anchored menu on a short tap, and sends page drag only for a solitary resolved link', () => {
     vi.useFakeTimers();

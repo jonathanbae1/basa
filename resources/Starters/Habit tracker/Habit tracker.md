@@ -3,64 +3,16 @@ title: "Habit tracker"
 icon: "✅"
 kind: database
 database:
-  description: "One row for each habit; tick the days you kept it. The week's count is worked out for you."
+  description: "A ten-minute walk after lunch is the goal. Shorter walks count too."
   properties:
-    - id: goal
-      name: "Goal"
-      type: select
-      options:
-        - {id: daily, name: "Every day", color: green}
-        - {id: weekdays, name: "Weekdays", color: blue}
-        - {id: weekly, name: "Once a week", color: purple}
-    - id: mon
-      name: "Mon"
-      type: checkbox
-    - id: tue
-      name: "Tue"
-      type: checkbox
-    - id: wed
-      name: "Wed"
-      type: checkbox
-    - id: thu
-      name: "Thu"
-      type: checkbox
-    - id: fri
-      name: "Fri"
-      type: checkbox
-    - id: sat
-      name: "Sat"
-      type: checkbox
-    - id: sun
-      name: "Sun"
-      type: checkbox
-    - id: days
-      name: "Days done"
-      type: formula
-      formula: 'if(prop("Mon"), 1, 0) + if(prop("Tue"), 1, 0) + if(prop("Wed"), 1, 0) + if(prop("Thu"), 1, 0) + if(prop("Fri"), 1, 0) + if(prop("Sat"), 1, 0) + if(prop("Sun"), 1, 0)'
-      result: number
-      description: "How many days of the week you ticked."
-    - id: notes
-      name: "Notes"
-      type: text
+    - {id: "day", name: "Day", type: "date", dateFormat: "MMM D, YYYY"}
+    - {id: "minutes", name: "Minutes", type: "number"}
+    - {id: "cue", name: "Cue", type: "select", options: [{id: "tea", name: "After tea", color: "green"}, {id: "lunch", name: "After lunch", color: "yellow"}, {id: "work", name: "After work", color: "purple"}]}
+    - {id: "met", name: "Met goal", type: "formula", formula: "prop(\"Minutes\") >= 10", result: "checkbox"}
+    - {id: "note", name: "What helped", type: "text"}
   views:
-    - id: week
-      name: "This week"
-      type: table
-      sorts:
-        - {prop: title, dir: asc}
-      properties: [goal, mon, tue, wed, thu, fri, sat, sun, days]
-      frozen: 1
-    - id: goals
-      name: "By goal"
-      type: board
-      groupBy: goal
-      groupOrder: [daily, weekdays, weekly]
-      properties: [days]
-    - id: daily
-      name: "Every day"
-      type: table
-      filterMode: and
-      filters:
-        - {id: f1, prop: goal, op: is, value: daily}
-      properties: [mon, tue, wed, thu, fri, sat, sun, days]
+    - {id: "pace", name: "Walking minutes", type: "chart", chart: {kind: "calendar", x: "day", y: {function: "sum", property: "minutes"}, sort: "x", hideEmpty: true, scheme: "green"}}
+    - {id: "week", name: "Recent walks", type: "table", properties: ["day", "minutes", "met", "cue", "note"], sorts: [{prop: "day", dir: "desc"}], filters: [{id: "f1", prop: "day", op: "gte", relative: "weekAgo"}, {id: "f2", prop: "day", op: "lte", relative: "today"}]}
+    - {id: "log", name: "Daily notes", type: "calendar", dateProp: "day"}
+    - {id: "short", name: "Short walks", type: "list", properties: ["day", "minutes", "note"], filters: [{id: "f1", prop: "minutes", op: "lt", value: 10}]}
 ---

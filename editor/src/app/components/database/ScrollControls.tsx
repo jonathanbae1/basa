@@ -136,7 +136,7 @@ export function ScrollRow({ children }: { children?: ReactNode }) {
   return <div className="db-scroll-row" ref={row}>
     <div className="db-scroll-hint" hidden={!reach.overflow}>
       <button className="icon-button tiny" type="button" aria-label={t('database.scrollLeft')} disabled={!reach.start} onClick={() => go.current(-1)}><ChevronLeft size={13} /></button>
-      {t('database.scrollAcross')}
+      <span>{t('database.scrollAcross')}</span>
       <button className="icon-button tiny" type="button" aria-label={t('database.scrollRight')} disabled={!reach.end} onClick={() => go.current(1)}><ChevronRight size={13} /></button>
     </div>
     {children}
