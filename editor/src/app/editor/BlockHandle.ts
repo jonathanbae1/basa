@@ -225,6 +225,7 @@ export const BlockHandle = Extension.create<{ onMenu: (request: BlockMenuRequest
         if (!target) return hide();
         const { element } = target;
         handle.classList.toggle('is-list-item', element.matches('li'));
+        handle.classList.toggle('is-inline-database', element.parentElement === root && element.matches('p:has(> .page-embed.is-live .inline-database)'));
         const row = element.matches('li') ? element.querySelector('p') ?? element : element;
         const box = element.getBoundingClientRect();
         const rowBox = row.getBoundingClientRect();
