@@ -235,13 +235,8 @@
   touch-action: none;
 }
 
-/* Table of contents block: it floats at the middle of the page's right edge, whatever line it was written on. */
+/* The document block stays in flow. Only the outline rail in frame.css floats. */
 .tiptap nav.toc {
-  position: absolute;
-  top: 50%;
-  right: var(--sp-24);
-  z-index: var(--z-rail);
-  translate: 0 -50%;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -253,6 +248,7 @@
 }
 nav.toc .toc-item {
   display: block;
+  overflow-wrap: anywhere;
   padding: 7px var(--sp-10);
   border-radius: var(--r-4);
   font-size: var(--fs-ui);

@@ -170,7 +170,7 @@ Heading sizes scale with page text, including the corresponding toggle summaries
 
 ### 2.1 Page width, font and reading mode
 
-`article.page` classes `font-*` and `width-*` (+ `page-database` for databases). At 1400 px: comfortable content 720 px (article `max-width 832`, padding `56px 56px 315px 56px`, centred), wide 1080 px, full 1165 px (window minus gutters); the TOC block moves with the content edge (`nav.toc` left 377 → 737 px from comfortable to wide). At 900 px the article side margins shrink to 28.5 px and the editor `min-height` is 40 vh (360 at 900 high); at 390 px padding is `8px 20px 253px 44px`, page title `clamp(28px, 8vw, 32px)` with margin 12 0 18, property grid `110px 1fr 26px`, cover 28 vh. Reading mode and read-only pages set the editor `contenteditable=false` and disable/readonly the title, properties and database controls (`reading-mode:light`: add-property and row actions disappear, value cells grow into the action column); there is no class.
+`article.page` classes `font-*` and `width-*` (+ `page-database` for databases). At 1400 px: comfortable content 720 px (article `max-width 832`, padding `56px 56px 315px 56px`, centred), wide 1080 px, full 1165 px (window minus gutters). At 900 px the article side margins shrink to 28.5 px and the editor `min-height` is 40 vh (360 at 900 high); at 390 px padding is `8px 20px 253px 44px`, page title `clamp(28px, 8vw, 32px)` with margin 12 0 18, property grid `110px 1fr 26px`, cover 28 vh. Reading mode and read-only pages set the editor `contenteditable=false` and disable/readonly the title, properties and database controls (`reading-mode:light`: add-property and row actions disappear, value cells grow into the action column); there is no class.
 
 ## 3. Components
 
@@ -483,6 +483,8 @@ div.ProseMirror.prose.tiptap[role=textbox]
 <!-- generated:end 3.7 -->
 
 ### 3.8 Toggle, columns, table of contents block
+
+Unlike the floating outline rail, the table of contents stays where it was inserted. Long headings wrap within the text column and the next block starts below the last entry. This takes precedence over the absolute positions recorded for `nav.toc` in the outline snapshot.
 
 `div.toggle[data-type=details]` > `button` (chevron) + `div` > `summary` (`data-level` for toggle headings) + `div[data-type=detailsContent]`; open toggles carry `is-open`. `div.columns` (flex, `--columns`) > `div.column` (+ `span.columns-resize-handle`). `nav.toc` block lists `a.toc-item.toc-1…3` or `p.toc-empty`.
 
