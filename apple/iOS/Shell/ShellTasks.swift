@@ -45,32 +45,45 @@ struct ShellTasks: View {
                                         // previous section's snapshot.
                                         ForEach(items, id: \.self) { task in
                                             row(task, group: group)
-                                                .listRowInsets(EdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10))
+                                                .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
                                                 .alignmentGuide(.listRowSeparatorLeading) { _ in 48 }
                                         }
                                     } header: {
                                         if group != .done {
-                                            HStack {
-                                                Text(group.rawValue).font(.headline)
-                                                    .foregroundStyle(group == .overdue ? Color.red : .primary)
-                                                Text(items.count, format: .number).font(.subheadline)
-                                                    .foregroundStyle(.secondary).monospacedDigit()
-                                            }.textCase(nil).accessibilityElement(children: .combine)
+                                            HStack(spacing: 6) {
+                                                Text(group.rawValue)
+                                                    .font(.subheadline.weight(.semibold))
+                                                    .foregroundStyle(group == .overdue ? Color.red : .secondary)
+                                                Text(items.count, format: .number)
+                                                    .font(.caption.weight(.medium))
+                                                    .foregroundStyle(.secondary)
+                                                    .monospacedDigit()
+                                            }
+                                            .textCase(nil)
+                                            .padding(.top, 4)
+                                            .accessibilityElement(children: .combine)
                                         }
                                     }
                                 }
                             }
-                        }.listStyle(.plain)
+                        }
+                        .listStyle(.plain)
+                        .scrollEdgeEffectStyle(.soft, for: .all)
                     }
                 }
             } else { ProgressView().frame(maxHeight: .infinity) }
         }
+        .onChange(of: completed) { Feedback.selection() }
         .task(id: workspace.generation) { await load() }
         .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             if let editing {
                 TaskSchedule(task: editing) { due, time in
                     self.editing = nil
-                    change(editing, fields: ["type": "task.setDue", "due": due as Any, "remindAt": time as Any])
+                    change(
+                        editing,
+                        fields: ["type": "task.setDue", "due": due as Any, "remindAt": time as Any],
+                        feedback: due == nil ? .warning : .success
+                    )
                 }
             }
         }
@@ -106,45 +119,64 @@ struct ShellTasks: View {
             .disabled(changing != nil).accessibilityIdentifier("tasks.toggle.\(task.shellID)")
             .accessibilityLabel(task.checked ? "Reopen \(title)" : "Complete \(title)")
             Button {
+                Feedback.selection()
                 workspace.revealTask = (pageID: task.pageId, index: Int(task.index))
                 workspace.open(task.pageId)
             } label: {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(title).strikethrough(task.checked).lineLimit(typeSize.isAccessibilitySize ? nil : 4)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .strikethrough(task.checked)
+                        .foregroundStyle(task.checked ? .secondary : .primary)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 4)
                     if task.pageTitle != title {
                         Text(task.pageTitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if group == .today {
                         if let time = task.remindAt {
                             Label(TaskDate.displayTime(time), systemImage: "clock")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
                         }
                     } else if let due = task.due {
                         Text(TaskDate.label(day: due, time: task.remindAt))
-                            .font(.subheadline).foregroundStyle(group == .overdue ? Color.red : .secondary)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(group == .overdue ? Color.red : .secondary)
                     }
-                }.padding(.vertical, 11).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                }.padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }.accessibilityIdentifier("tasks.open.\(task.shellID)")
-            Button { editing = task } label: {
-                Image(systemName: "calendar").font(.subheadline).foregroundStyle(.secondary)
+            Button {
+                Feedback.selection()
+                editing = task
+            } label: {
+                Image(systemName: "calendar")
+                    .font(.subheadline)
+                    .foregroundStyle(task.due != nil && !task.checked ? Color.accentColor : .secondary)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .disabled(changing != nil).accessibilityLabel("Schedule \(title)")
             .accessibilityIdentifier("tasks.schedule.\(task.shellID)")
-        }.buttonStyle(.plain).padding(.vertical, 4)
+        }.buttonStyle(.plain).padding(.vertical, 2)
         .swipeActions(edge: .leading) {
             Button(task.checked ? "Reopen" : "Complete", systemImage: task.checked ? "arrow.uturn.backward" : "checkmark") {
                 toggle(task)
-            }.tint(Color(red: 0.28, green: 0.26, blue: 0.66)).disabled(changing != nil)
+            }.tint(Color.accentColor).disabled(changing != nil)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Schedule", systemImage: "calendar") { editing = task }
-                .disabled(changing != nil)
+            Button("Schedule", systemImage: "calendar") {
+                Feedback.selection()
+                editing = task
+            }
+            .disabled(changing != nil)
         }
     }
 
+    private enum TaskFeedback { case snap, selection, success, warning }
+
     private func toggle(_ task: FfiTask) {
-        change(task, fields: ["type": "task.setChecked", "checked": !task.checked])
+        change(
+            task,
+            fields: ["type": "task.setChecked", "checked": !task.checked],
+            feedback: task.checked ? .selection : .snap
+        )
     }
 
     private func load() async {
@@ -155,13 +187,13 @@ struct ShellTasks: View {
                 }
             }
             guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion || tasks == nil ? nil : .easeInOut(duration: 0.2)) {
+            withAnimation(reduceMotion || tasks == nil ? nil : .snappy(duration: 0.22)) {
                 tasks = values
             }
         } catch { workspace.report(error) }
     }
 
-    private func change(_ task: FfiTask, fields: [String: Any]) {
+    private func change(_ task: FfiTask, fields: [String: Any], feedback: TaskFeedback) {
         guard changing == nil else { return }
         changing = task.shellID
         Task {
@@ -180,7 +212,12 @@ struct ShellTasks: View {
                     command["now"] = Date.now.timeIntervalSince1970 * 1000
                     try vault.apply([command], bases: [task.pageId: revision])
                 }
-                Feedback.success()
+                switch feedback {
+                case .snap: Feedback.snap()
+                case .selection: Feedback.selection()
+                case .success: Feedback.success()
+                case .warning: Feedback.warning()
+                }
                 workspace.refresh()
             } catch { workspace.report(error); await load() }
         }
@@ -225,6 +262,7 @@ private struct TaskSchedule: View {
     @State private var choosingDate = false
     @State private var formHeight: CGFloat = 300
     @AppStorage(TaskReminders.key) private var remindersEnabled = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(task: FfiTask, save: @escaping (String?, String?) -> Void) {
@@ -239,7 +277,10 @@ private struct TaskSchedule: View {
         NavigationStack {
             Form {
                 Section {
-                    Button { choosingDate.toggle() } label: {
+                    Button {
+                        Feedback.selection()
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { choosingDate.toggle() }
+                    } label: {
                         LabeledContent("Due date") {
                             Text(date, style: .date).foregroundStyle(.tint)
                         }.foregroundStyle(.primary).frame(minHeight: 44)

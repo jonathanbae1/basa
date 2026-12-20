@@ -121,55 +121,65 @@ final class FormatBarFeature {
 struct FormatBarView: View {
     static let height: CGFloat = 60
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var glass
     @ObservedObject var model: FormatBarModel
     /// Sends `format` with an action and its fields.
     let run: (_ action: String, _ fields: [String: Any]) -> Void
     let editLink: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            if model.focused {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 0) {
-                        tool("Insert Block", "plus", action: "insert", enabled: model.block != "codeBlock")
-                        button("To-do", "checklist", active: model.block == "taskList", enabled: model.block != "other") {
-                            run("turnInto", ["target": ["kind": model.block == "taskList" ? "paragraph" : "taskList"]])
+        // One glass container for the tool capsule and the hide button: they draw as one piece of glass, and the
+        // capsule morphs into the button's place when the caret leaves the page body.
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                if model.focused {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 0) {
+                            tool("Insert Block", "plus", action: "insert", enabled: model.block != "codeBlock")
+                            button("To-do", "checklist", active: model.block == "taskList", enabled: model.block != "other") {
+                                run("turnInto", ["target": ["kind": model.block == "taskList" ? "paragraph" : "taskList"]])
+                            }
+                            blockMenu
+                            tool("Bold", "bold", action: "bold", active: model.marks.contains("bold"))
+                            tool("Italic", "italic", action: "italic", active: model.marks.contains("italic"))
+                            tool("Undo", "arrow.uturn.backward", action: "undo", enabled: model.canUndo)
+                            tool("Redo", "arrow.uturn.forward", action: "redo", enabled: model.canRedo)
+                            tool("Strikethrough", "strikethrough", action: "strike", active: model.marks.contains("strike"))
+                            tool("Code", "chevron.left.forwardslash.chevron.right", action: "code", active: model.marks.contains("code"))
+                            button("Link", "link", active: model.marks.contains("link"), action: editLink)
+                            tool("Link to Page", "doc.text", action: "pageLink", enabled: model.block != "codeBlock")
+                            tool("Outdent", "decrease.indent", action: "outdent", enabled: model.canOutdent)
+                            tool("Indent", "increase.indent", action: "indent", enabled: model.canIndent)
                         }
-                        blockMenu
-                        tool("Bold", "bold", action: "bold", active: model.marks.contains("bold"))
-                        tool("Italic", "italic", action: "italic", active: model.marks.contains("italic"))
-                        tool("Undo", "arrow.uturn.backward", action: "undo", enabled: model.canUndo)
-                        tool("Redo", "arrow.uturn.forward", action: "redo", enabled: model.canRedo)
-                        tool("Strikethrough", "strikethrough", action: "strike", active: model.marks.contains("strike"))
-                        tool("Code", "chevron.left.forwardslash.chevron.right", action: "code", active: model.marks.contains("code"))
-                        button("Link", "link", active: model.marks.contains("link"), action: editLink)
-                        tool("Link to Page", "doc.text", action: "pageLink", enabled: model.block != "codeBlock")
-                        tool("Outdent", "decrease.indent", action: "outdent", enabled: model.canOutdent)
-                        tool("Indent", "increase.indent", action: "indent", enabled: model.canIndent)
+                        .padding(.horizontal, 6)
                     }
-                    .padding(.horizontal, 6)
-                }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .frame(height: 48)
-                .glassEffect(.regular, in: .capsule)
-                .overlay {
-                    if colorScheme == .light {
-                        Capsule().strokeBorder(.separator, lineWidth: 0.5).allowsHitTesting(false)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .frame(height: 48)
+                    .glassEffect(.regular, in: .capsule)
+                    .glassEffectID("tools", in: glass)
+                    .overlay {
+                        if colorScheme == .light {
+                            Capsule().strokeBorder(.separator, lineWidth: 0.5).allowsHitTesting(false)
+                        }
                     }
+                } else {
+                    Spacer()
                 }
-            } else {
-                Spacer()
+                // the one control that stands alone on the glass: it gives under the finger like system glass does
+                button("Hide Keyboard", "keyboard.chevron.compact.down") { run("blur", [:]) }
+                    .frame(width: 48, height: 48)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .glassEffectID("hide", in: glass)
+                    .overlay {
+                        if colorScheme == .light {
+                            Circle().strokeBorder(.separator, lineWidth: 0.5).allowsHitTesting(false)
+                        }
+                    }
             }
-            button("Hide Keyboard", "keyboard.chevron.compact.down") { run("blur", [:]) }
-                .frame(width: 48, height: 48)
-                .glassEffect(.regular, in: .circle)
-                .overlay {
-                    if colorScheme == .light {
-                        Circle().strokeBorder(.separator, lineWidth: 0.5).allowsHitTesting(false)
-                    }
-                }
         }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: model.focused)
         .font(.body)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.horizontal, 12)
@@ -195,10 +205,16 @@ struct FormatBarView: View {
             }
             .disabled(model.block == "other")
             Section("Style") {
-                Toggle(isOn: Binding(get: { model.marks.contains("underline") }, set: { _ in run("underline", [:]) })) {
+                Toggle(isOn: Binding(get: { model.marks.contains("underline") }, set: { _ in
+                    Feedback.selection()
+                    run("underline", [:])
+                })) {
                     Label("Underline", systemImage: "underline")
                 }
-                Toggle(isOn: Binding(get: { model.marks.contains("highlight") }, set: { _ in run("highlight", [:]) })) {
+                Toggle(isOn: Binding(get: { model.marks.contains("highlight") }, set: { _ in
+                    Feedback.selection()
+                    run("highlight", [:])
+                })) {
                     Label("Highlight", systemImage: "highlighter")
                 }
             }
@@ -208,13 +224,14 @@ struct FormatBarView: View {
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(GlassKeyStyle())
         .accessibilityLabel("Block Type")
         .accessibilityIdentifier("format.Block Type")
     }
 
     private func turnItem(_ title: LocalizedStringKey, _ symbol: String, _ target: [String: Any], is kind: String) -> some View {
         Button {
+            Feedback.selection()
             run("turnInto", ["target": target])
         } label: {
             Label(title, systemImage: model.block == kind ? "checkmark" : symbol)
@@ -228,7 +245,10 @@ struct FormatBarView: View {
     private func button(
         _ label: LocalizedStringResource, _ symbol: String, active: Bool = false, enabled: Bool = true, action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        Button {
+            Feedback.selection()
+            action()
+        } label: {
             Image(systemName: symbol)
                 .fontWeight(active ? .bold : .regular)
                 .frame(width: 44, height: 44)
@@ -237,11 +257,27 @@ struct FormatBarView: View {
                 }
                 .contentShape(.rect)
         }
+        .buttonStyle(GlassKeyStyle())
         .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
         .disabled(!enabled)
         .accessibilityLabel(Text(label))
         .accessibilityAddTraits(active ? .isSelected : [])
         // named by the English text, so a test finds the button in any language
         .accessibilityIdentifier("format.\(label.key)")
+    }
+}
+
+/// The bar's keys: a soft disc comes up under the finger and the key sinks a little, as on system glass. Reduce Motion
+/// keeps the disc and drops the movement.
+private struct GlassKeyStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background {
+                if configuration.isPressed { Circle().fill(.primary.opacity(0.14)).padding(3) }
+            }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.88 : 1)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: configuration.isPressed)
     }
 }

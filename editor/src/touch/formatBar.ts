@@ -6,6 +6,7 @@ import { currentKind, normalizeHref, turnInto } from '../app/editor/EditorMenus'
 import type { TurnTarget } from '../app/editor/turnInto';
 import { indentListItem, outdentListItem } from '../app/editor/turnInto';
 import { edgePadding } from '../app/components/safeArea';
+import { chromeInsets, subscribeChrome } from '../bridge/chrome';
 import { setNativeFormatBar } from './keyboardBar';
 
 const MARKS = ['bold', 'italic', 'underline', 'strike', 'code', 'highlight', 'link'] as const;
@@ -110,9 +111,14 @@ export class FormatBar {
     // the caret stays clear of the bars over the page and of the keyboard with the bar on it: the page scrolls inside its
     // own scroller, which WebKit does not move for the caret, so a tap low on the page left the caret under the keyboard
     // until something was typed, and then it sat on the keyboard's edge
-    const top = edgePadding(16).top;
-    const margin = { top, bottom: 48, left: 0, right: 0 };
-    editor.view.setProps({ scrollMargin: margin, scrollThreshold: margin });
+    // the shell's glass over the page, when the host measures it, is cleared the same way
+    const setMargin = () => {
+      if (editor.isDestroyed) return;
+      const margin = { top: edgePadding(16).top, bottom: Math.max(48, (chromeInsets()?.bottom ?? 0) + 16), left: 0, right: 0 };
+      editor.view.setProps({ scrollMargin: margin, scrollThreshold: margin });
+    };
+    setMargin();
+    const stopChrome = subscribeChrome(setMargin);
     let revealFrame = 0;
     const reveal = () => {
       if (!editor.isFocused || revealFrame) return;
@@ -123,6 +129,7 @@ export class FormatBar {
     };
     window.addEventListener('resize', reveal);
     this.stop = () => {
+      stopChrome();
       editor.off('transaction', changed);
       editor.off('focus', changed);
       editor.off('blur', changed);

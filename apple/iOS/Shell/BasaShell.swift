@@ -7,46 +7,46 @@ struct BasaShell: View {
     @State private var drawerOpen = false
     @State private var keyboardVisible = false
     @State private var expanded: Set<String> = []
-    @State private var slide: CGFloat = 0
-    @Namespace private var tabSelection
+    @State private var drawerSlide: CGFloat = 0
+    @State private var historySlide: CGFloat = 0
+    @State private var headerHeight: CGFloat = 0
+    @State private var dockHeight: CGFloat = 0
+    @Namespace private var captureSource
 
     private var sign: CGFloat { direction == .rightToLeft ? -1 : 1 }
-    private var settle: Animation { reduceMotion ? .easeOut(duration: 0.14) : .snappy(duration: 0.26) }
+    private var settle: Animation? { reduceMotion ? nil : .snappy(duration: 0.26) }
+    private var showsDock: Bool {
+        if keyboardVisible { return false }
+        if case .page = workspace.route { return true }
+        return !workspace.route.isDetail
+    }
 
     var body: some View {
         @Bindable var workspace = workspace
         GeometryReader { proxy in
             let width = max(1, min(390, proxy.size.width - 56))
-            let position = min(width, max(0, (drawerOpen ? width : 0) + slide))
+            let position = min(width, max(0, (drawerOpen ? width : 0) + drawerSlide))
             let progress = position / width
-            let chrome = max(0, 1 - progress * 4)
             ZStack(alignment: .leading) {
                 Color(uiColor: .secondarySystemBackground).ignoresSafeArea()
-                if drawerOpen || slide != 0 {
+                if drawerOpen || drawerSlide != 0 {
                     WorkspaceDrawer(expanded: $expanded, reveal: progress, close: closeDrawer)
                         .frame(width: width)
                         .allowsHitTesting(drawerOpen)
                         .accessibilityHidden(!drawerOpen)
                         .transition(.opacity)
                 }
-                VStack(spacing: 0) {
-                    header.opacity(chrome)
-                    content.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .safeAreaInset(edge: .bottom, spacing: 0) {
-                            if !keyboardVisible && !workspace.route.isDetail {
-                                dock.opacity(chrome)
-                                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-                            }
-                        }
+                if historySlide != 0 {
+                    ShellSymbol(historySlide > 0 ? "chevron.backward" : "chevron.forward")
+                        .frame(maxWidth: .infinity, alignment: historySlide > 0 ? .leading : .trailing)
+                        .accessibilityHidden(true)
                 }
-                .background(Color(uiColor: .systemBackground))
-                .overlay { Color.black.opacity(0.48 * progress).allowsHitTesting(false) }
-                .clipShape(.rect(cornerRadius: progress * 26, style: .continuous))
-                .scaleEffect(x: 1, y: reduceMotion ? 1 : 1 - 0.035 * progress)
-                .background(Color(uiColor: .systemBackground).ignoresSafeArea().opacity(1 - progress))
-                .allowsHitTesting(!drawerOpen)
-                .accessibilityHidden(drawerOpen)
-                .offset(x: sign * position)
+                surface(insets: proxy.safeAreaInsets, visibility: max(0, 1 - progress * 4))
+                    .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+                    .overlay { Color.black.opacity(0.48 * progress).ignoresSafeArea().allowsHitTesting(false) }
+                    .allowsHitTesting(!drawerOpen)
+                    .accessibilityHidden(drawerOpen)
+                    .offset(x: sign * (position + historySlide))
                 if drawerOpen {
                     Button(action: closeDrawer) {
                         Color.clear.contentShape(Rectangle())
@@ -58,57 +58,111 @@ struct BasaShell: View {
                 }
             }
             .contentShape(Rectangle())
-            .gesture(DrawerPan(open: drawerOpen, sign: sign, container: proxy.size.width, route: workspace.route) { distance, velocity, phase in
-                let travel = distance * sign
+            .gesture(ShellPan(drawerOpen: drawerOpen, sign: sign, width: proxy.size.width,
+                              route: workspace.route, canGoBack: workspace.canGoBack,
+                              canGoForward: workspace.canGoForward, navigating: workspace.navigating) {
+                action, distance, velocity, phase in
+                let isDrawer = action == .open || action == .close
+                let extent = isDrawer ? width : proxy.size.width
+                let toward: CGFloat = action == .close || action == .forward ? -1 : 1
+                let travel = max(0, distance * toward)
                 if phase == .changed || phase == .began {
-                    if !reduceMotion { slide = travel }
+                    guard !reduceMotion else { return }
+                    if isDrawer { drawerSlide = toward * travel }
+                    else { historySlide = toward * min(travel, extent) * 0.42 }
                     return
                 }
-                let intent = (travel + sign * velocity * 0.15) * (drawerOpen ? -1 : 1)
-                let commit = phase == .ended && abs(travel) > 20 && intent > width * 0.38
-                withAnimation(reduceMotion ? nil : settle) {
-                    slide = 0
-                    if commit {
-                        if drawerOpen { closeDrawer() } else { openDrawer() }
+                let commit = phase == .ended && !workspace.navigating && travel > 20
+                    && travel + toward * velocity * 0.15 > extent * 0.38
+                withAnimation(settle) {
+                    drawerSlide = 0
+                    historySlide = 0
+                    guard commit else { return }
+                    switch action {
+                    case .open: openDrawer()
+                    case .close: closeDrawer()
+                    case .back: workspace.back()
+                    case .forward: workspace.forward()
                     }
+                    Feedback.snap()
                 }
-                if commit { Feedback.selection() }
             })
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            withAnimation(.easeOut(duration: 0.16)) { keyboardVisible = true }
+            guard !workspace.showCapture else { return }
+            keyboardVisible = true
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            withAnimation(.easeOut(duration: 0.16)) { keyboardVisible = false }
+            keyboardVisible = false
         }
         .onChange(of: workspace.route) { closeDrawer() }
         .onChange(of: workspace.showCapture) { if workspace.showCapture { closeDrawer() } }
-        .sheet(isPresented: $workspace.showCapture) { CaptureView() }
+        .sheet(isPresented: $workspace.showCapture) {
+            if reduceMotion || !showsDock { CaptureView() }
+            else { CaptureView().navigationTransition(.zoom(sourceID: "capture", in: captureSource)) }
+        }
     }
 
-    private func openDrawer() {
-        guard !drawerOpen else { return }
-        if keyboardVisible {
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    // Native destinations transition independently. Every page shares the same mounted editor.
+    private var destinationID: Route? {
+        if case .page = workspace.route { return nil }
+        return workspace.route
+    }
+
+    private func surface(insets: EdgeInsets, visibility: CGFloat) -> some View {
+        ZStack {
+            content(insets: insets)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .id(destinationID)
+                .transition(reduceMotion ? .opacity : .push(from: workspace.wentBack ? .leading : .trailing))
         }
+        .animation(reduceMotion ? .easeOut(duration: 0.14) : settle, value: destinationID)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            ShellHeader(openDrawer: openDrawer)
+                .opacity(visibility)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if showsDock {
+                ShellDock(captureSource: captureSource)
+                    .opacity(visibility)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockHeight = $0 }
+            }
+        }
+    }
+
+    @ViewBuilder private func content(insets: EdgeInsets) -> some View {
         if case let .page(id) = workspace.route {
-            expanded.formUnion(workspace.pages.ancestors(of: id).map(\.id))
+            // Keep one EditorHost across page changes. WebKit handles its own scroll clearance;
+            // SwiftUI still shortens its viewport for the keyboard.
+            let clearance = EdgeInsets(top: insets.top + headerHeight, leading: 0,
+                                       bottom: keyboardVisible ? 0 : insets.bottom + dockHeight, trailing: 0)
+            PageEditor(pageID: id)
+                .disabled(drawerOpen || workspace.showCapture)
+                .ignoresSafeArea(.container, edges: .vertical)
+                .onChange(of: clearance, initial: true) {
+                    workspace.chrome.setInsets(top: clearance.top, bottom: clearance.bottom)
+                }
+        } else {
+            let route = workspace.route
+            nativeContent
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    let insets = geometry.contentInsets
+                    let end = geometry.contentSize.height + insets.top + insets.bottom - geometry.containerSize.height
+                    return max(0, min(end, geometry.contentOffset.y + insets.top))
+                } action: { _, offset in
+                    if route == workspace.route { workspace.chrome.scrolled(to: offset) }
+                }
         }
-        withAnimation(reduceMotion ? nil : settle) { drawerOpen = true }
     }
 
-    private func closeDrawer() {
-        guard drawerOpen else { return }
-        withAnimation(reduceMotion ? nil : settle) { drawerOpen = false }
-    }
-
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private var nativeContent: some View {
         switch workspace.route {
         case .home: ShellHome()
-        case .page(let id): PageEditor(pageID: id)
+        case .page: EmptyView() // The editor owns its scroll observation.
         case .search: ShellSearch()
         case .tasks: ShellTasks()
-        case .tags: ShellTags()
+        case .tags: ShellTags(tag: nil)
         case .tag(let name): ShellTags(tag: name)
         case .trash: ShellTrash()
         case .inbox: InboxView()
@@ -120,152 +174,17 @@ struct BasaShell: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 8) {
-            Group {
-                if workspace.route.isDetail {
-                    Button { workspace.back() } label: { ShellSymbol("chevron.backward") }
-                        .accessibilityLabel("Back").accessibilityIdentifier("shell.back")
-                        .accessibilityAction(named: "Open menu", openDrawer)
-                } else {
-                    Button(action: openDrawer) { ShellSymbol("line.3.horizontal") }
-                        .accessibilityLabel("Open menu").accessibilityIdentifier("shell.menu")
-                }
-            }.glassEffect()
-            Group {
-                if case let .page(id) = workspace.route {
-                    Button(action: openDrawer) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "sidebar.left").font(.subheadline)
-                            Text(workspace.pages.first { $0.id == id }?.title ?? "Page")
-                        }.padding(.horizontal, 12).frame(minHeight: 44)
-                    }
-                    .glassEffect()
-                    .accessibilityIdentifier("shell.location")
-                    .accessibilityHint("Browse the vault. Touch and hold for parent pages.")
-                    .contextMenu {
-                        Button("Home", systemImage: "house") { workspace.go(.home) }
-                        ForEach(workspace.pages.ancestors(of: id), id: \.id) { parent in
-                            Button(parent.title, systemImage: "doc") { workspace.open(parent.id) }
-                        }
-                    }
-                } else {
-                    Text(workspace.route.shellTitle)
-                        .contentTransition(.opacity)
-                        .animation(.easeOut(duration: 0.14), value: workspace.route.shellTitle)
-                        .accessibilityAddTraits(.isHeader)
-                }
-            }
-            .font(.headline).lineLimit(1).frame(maxWidth: .infinity)
-            if case let .page(id) = workspace.route {
-                PageActions(pageID: id).id(id)
-            } else {
-                Color.clear.frame(width: 44, height: 44).allowsHitTesting(false)
-            }
+    private func openDrawer() {
+        guard !drawerOpen else { return }
+        if keyboardVisible {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
-        .buttonStyle(.plain).foregroundStyle(.primary)
-        .padding(.horizontal, 16).padding(.vertical, 6)
+        withAnimation(settle) { drawerOpen = true }
     }
 
-    private var dock: some View {
-        HStack(spacing: 18) {
-            HStack(spacing: 0) {
-                tab(.home, "house", "home")
-                tab(.search, "magnifyingglass", "search")
-                tab(.tasks, "checkmark.circle", "tasks")
-                tab(.inbox, "tray", "inbox")
-            }
-            .padding(4).glassEffect()
-            .animation(settle, value: workspace.route)
-            Button { workspace.showCapture = true } label: {
-                Image(systemName: "plus").font(.title2.weight(.medium)).frame(width: 54, height: 54)
-            }
-            .foregroundStyle(Color(uiColor: .systemBackground))
-            .background(.primary, in: Circle())
-            .accessibilityLabel("Quick capture").accessibilityIdentifier("shell.capture")
-            .contextMenu {
-                Button("New page", systemImage: "square.and.pencil") { workspace.newPage() }
-                Button("Browse starters", systemImage: "rectangle.stack") { workspace.go(.templates) }
-            }
-        }
-        .buttonStyle(.plain).frame(maxWidth: 384)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .padding(.horizontal, 20).padding(.vertical, 6)
-        .frame(maxWidth: .infinity)
-        .background {
-            let paper = Color(uiColor: .systemBackground)
-            LinearGradient(colors: [paper.opacity(0), paper, paper, paper, paper], startPoint: .top, endPoint: .bottom)
-                .padding(.top, -18)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-        }
-    }
-
-    private func tab(_ route: Route, _ icon: String, _ key: String) -> some View {
-        let selected = workspace.route == route
-        return Button { workspace.go(route) } label: {
-            Image(systemName: icon).font(.title3.weight(.medium))
-                .symbolVariant(selected ? .fill : .none)
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .background {
-                    if selected {
-                        Capsule().fill(.primary.opacity(0.10))
-                            .matchedGeometryEffect(id: "tab", in: tabSelection, properties: reduceMotion ? [] : .frame)
-                    }
-                }
-                .contentShape(Capsule())
-        }
-        .accessibilityLabel(route == .home ? "Home" : route.shellTitle)
-        .accessibilityIdentifier("tab.\(key)")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// A simultaneous SwiftUI drag moves the tapped row along with the finger and
-/// can activate it on release. Claim only a horizontal drawer pan, cancelling
-/// that row's touch. Leave vertical scrolling and WebKit's block gutter alone.
-private struct DrawerPan: UIGestureRecognizerRepresentable {
-    let open: Bool
-    let sign: CGFloat
-    let container: CGFloat
-    let route: Route
-    let update: (CGFloat, CGFloat, UIGestureRecognizer.State) -> Void
-
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var pan: DrawerPan
-        let converter: CoordinateSpaceConverter
-
-        init(_ pan: DrawerPan, _ converter: CoordinateSpaceConverter) {
-            self.pan = pan
-            self.converter = converter
-        }
-
-        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            guard let velocity = converter.localVelocity, abs(velocity.x) > abs(velocity.y) * 1.45 else { return false }
-            if pan.open { return velocity.x * pan.sign < 0 }
-            guard velocity.x * pan.sign > 0, let delta = converter.localTranslation else { return false }
-            let start = converter.localLocation
-            if case .page = pan.route, start.y - delta.y > 56 { return false }
-            let x = start.x - delta.x
-            return (pan.sign > 0 ? x : pan.container - x) <= 24
-        }
-    }
-
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(self, converter) }
-
-    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let recognizer = UIPanGestureRecognizer()
-        recognizer.maximumNumberOfTouches = 1
-        recognizer.delegate = context.coordinator
-        return recognizer
-    }
-
-    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        context.coordinator.pan = self
-    }
-
-    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        update(recognizer.translation(in: recognizer.view).x, recognizer.velocity(in: recognizer.view).x, recognizer.state)
+    private func closeDrawer() {
+        guard drawerOpen else { return }
+        withAnimation(settle) { drawerOpen = false }
     }
 }
 
@@ -283,7 +202,8 @@ extension Route {
         case .page: "Page"
         case .search: "Search"
         case .tasks: "Tasks"
-        case .tags, .tag: "Tags"
+        case .tags: "Tags"
+        case let .tag(name): "#\(name)"
         case .trash: "Trash"
         case .inbox: "Inbox"
         case .templates: "Starters"

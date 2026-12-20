@@ -568,8 +568,10 @@ blocking reads off the main actor. Subscriber callbacks remain on the delivery t
 
 ### Quick capture
 
-`capture(id, title, text, task, now) -> bool` writes a new top-level page with literal text as a note or
-an unchecked task. `now` is milliseconds since the Unix epoch. Each queued capture owns a fresh page ID.
+`capture(id, title, text, task, now, parent_id) -> bool` writes a new page with literal text as a note or
+an unchecked task. A `None` parent creates a top-level page. A specified parent must still exist and not be
+in Trash; a missing destination never redirects the capture to the top level.
+`now` is milliseconds since the Unix epoch. Each queued capture owns a fresh page ID.
 The method returns `true` after writing the page and body together and publishing the change, or `false` when
 that ID already exists. Redelivery must not overwrite a later edit. Empty or NUL-containing text is refused.
 

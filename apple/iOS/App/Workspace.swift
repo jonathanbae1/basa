@@ -1,6 +1,11 @@
 import Foundation
 import Observation
 
+struct SavedCapture: Identifiable {
+    let id: String
+    let destination: String
+}
+
 enum Route: Hashable {
     case home, tasks, inbox, search, templates, settings, trash, files, tags
     case page(String), history(String), run(String), tag(String)
@@ -16,13 +21,22 @@ final class Workspace {
     private(set) var favorites: [String]
     private(set) var recent: [String]
     private(set) var route: Route = .home
+    private(set) var wentBack = false
+    private(set) var navigating = false
+    var searchQuery = ""
+    let chrome = ScrollChrome()
+    var canGoBack: Bool { !history.isEmpty }
+    var canGoForward: Bool { !future.isEmpty }
     var errorMessage: String?
     var showCapture = false
+    var savedCapture: SavedCapture?
     var revealTask: (pageID: String, index: Int)?
+    // Scroll and selection outlive the web view when a native destination replaces it.
+    @ObservationIgnored var editorViews: [String: EditorMessage] = [:]
     @ObservationIgnored var flushEditor: (() async throws -> Void)?
     @ObservationIgnored private var subscription: UInt64?
-    @ObservationIgnored private var history: [Route] = []
-    @ObservationIgnored private var navigating = false
+    private var history: [Route] = []
+    private var future: [Route] = []
     @ObservationIgnored private var pendingSync: Task<Void, Never>?
     @ObservationIgnored private var refreshing = false
     @ObservationIgnored private var needsRefresh = false
@@ -67,6 +81,7 @@ final class Workspace {
 
     func report(_ error: Error) {
         if error is CancellationError { return }
+        Feedback.error()
         switch error as? VaultError {
         case let .Io(_, message), let .InvalidArgument(_, message), let .WriteRefused(message):
             errorMessage = message
@@ -101,12 +116,15 @@ final class Workspace {
         if event.generation > generation { refresh() }
         if !event.removed.isEmpty {
             let removed = Set(event.removed)
-            history.removeAll { route in
+            for id in removed { editorViews.removeValue(forKey: id) }
+            func deleted(_ route: Route) -> Bool {
                 switch route {
                 case let .page(id), let .history(id): return removed.contains(id)
                 default: return false
                 }
             }
+            history.removeAll(where: deleted)
+            future.removeAll(where: deleted)
         }
         reminders.schedule(in: self)
         guard event.origin != .sync else { return }
@@ -131,13 +149,12 @@ final class Workspace {
     }
 
     func back() {
-        navigate(remember: false) {
-            while let destination = self.history.popLast() {
-                if case let .page(id) = destination, !self.pages.contains(where: { $0.id == id }) { continue }
-                return destination
-            }
-            return .home
-        }
+        navigate(.back) { self.history.last ?? .home }
+    }
+
+    func forward() {
+        guard canGoForward else { return }
+        navigate(.forward) { self.future.last ?? self.route }
     }
 
     func today() {
@@ -159,8 +176,10 @@ final class Workspace {
         }
     }
 
-    /// A failed or still-pending save must not unmount the editor or consume Back.
-    private func navigate(remember: Bool = true, to destination: @escaping () async throws -> Route) {
+    private enum Direction { case visit, back, forward }
+
+    /// Commit both stacks together only after the editor and destination succeed.
+    private func navigate(_ direction: Direction = .visit, to destination: @escaping () async throws -> Route) {
         guard !navigating else { return }
         navigating = true
         Task {
@@ -169,11 +188,20 @@ final class Workspace {
                 try await flushEditor?()
                 let next = try await destination()
                 guard next != route else { return }
-                if next == .home {
-                    history.removeAll()
-                } else if remember {
+                switch direction {
+                case .visit:
+                    future.removeAll()
+                    if next == .home { history.removeAll() } else { history.append(route) }
+                case .back:
+                    _ = history.popLast()
+                    future.append(route)
+                case .forward:
+                    _ = future.popLast()
                     history.append(route)
                 }
+                wentBack = direction == .back
+                chrome.reset()
+                savedCapture = nil
                 route = next
                 if case let .page(id) = next {
                     recent.removeAll { $0 == id }

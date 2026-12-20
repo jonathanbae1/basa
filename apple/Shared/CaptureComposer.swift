@@ -1,6 +1,8 @@
 import SwiftUI
 
-struct CaptureComposer: View {
+/// `Destination` is the row between the kind picker and the text: the app's choice of where
+/// the capture goes. It is told whether the text is still empty. The Share extension has none.
+struct CaptureComposer<Destination: View>: View {
     @State private var text: String
     @State private var task = false
     @State private var saving = false
@@ -11,16 +13,23 @@ struct CaptureComposer: View {
     @Environment(\.verticalSizeClass) private var height
 
     private let original: String
+    private let parent: String?
     private let cancel: () -> Void
     private let save: @MainActor (CaptureReceipt) async throws -> Void
+    private let destination: (Bool) -> Destination
 
-    init(text: String, cancel: @escaping () -> Void,
-         save: @escaping @MainActor (CaptureReceipt) async throws -> Void) {
+    init(text: String, parent: String?, cancel: @escaping () -> Void,
+         save: @escaping @MainActor (CaptureReceipt) async throws -> Void,
+         @ViewBuilder destination: @escaping (_ empty: Bool) -> Destination) {
         self.original = text
         self._text = State(initialValue: text)
+        self.parent = parent
         self.cancel = cancel
         self.save = save
+        self.destination = destination
     }
+
+    private var hasText: Bool { text.contains { !$0.isWhitespace } }
 
     private var picker: some View {
         Picker("Capture as", selection: $task) {
@@ -39,6 +48,7 @@ struct CaptureComposer: View {
                         picker.pickerStyle(.segmented).frame(minHeight: 44)
                     }
                 }
+                destination(!hasText)
                 TextEditor(text: $text)
                     .focused($focused)
                     .scrollDismissesKeyboard(.interactively)
@@ -81,9 +91,10 @@ struct CaptureComposer: View {
                         ProgressView().accessibilityLabel("Saving")
                     } else {
                         Button("Save", action: submit)
+                            .buttonStyle(.glassProminent)
                             .accessibilityIdentifier("capture.save")
                             .keyboardShortcut(.return, modifiers: .command)
-                            .disabled(!text.contains { !$0.isWhitespace })
+                            .disabled(!hasText)
                     }
                 }
             }
@@ -102,11 +113,18 @@ struct CaptureComposer: View {
         saving = true
         Task { @MainActor in
             do {
-                try await save(CaptureReceipt(text: text, task: task))
+                try await save(CaptureReceipt(text: text, task: task, parent: parent))
             } catch {
                 saving = false
                 errorMessage = error.localizedDescription
             }
         }
+    }
+}
+
+extension CaptureComposer where Destination == EmptyView {
+    init(text: String, cancel: @escaping () -> Void,
+         save: @escaping @MainActor (CaptureReceipt) async throws -> Void) {
+        self.init(text: text, parent: nil, cancel: cancel, save: save) { _ in EmptyView() }
     }
 }

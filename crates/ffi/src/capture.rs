@@ -5,6 +5,7 @@ use basa_core::commands::{self, Command, PageFiles, Planned};
 use basa_core::markdown::{self, NoNamer};
 use basa_core::model::{DocMark, DocNode};
 use basa_core::ops::{Change, OnConflict, Outcome};
+use basa_core::vault_paths::is_in_trash;
 
 use crate::{FfiChangeOrigin, VaultError, VaultHandle, lock};
 
@@ -39,8 +40,10 @@ fn body(text: &str, task: bool) -> String {
 
 #[uniffi::export]
 impl VaultHandle {
-    /// Creates a top-level note or task from literal text. Returns false on redelivery.
-    /// `id` is the immutable, randomly generated receipt ID, not a destination page.
+    /// Creates a note or task page from literal text: at the top level, or as a new child of
+    /// `parent_id`. Returns false on redelivery. `id` is the immutable, randomly generated
+    /// receipt ID and becomes the new page's ID. A parent that is missing or in the trash is
+    /// `PageNotFound` and nothing is written: the capture never moves to another place.
     pub fn capture(
         &self,
         id: String,
@@ -48,6 +51,7 @@ impl VaultHandle {
         text: String,
         task: bool,
         now: f64,
+        parent_id: Option<String>,
     ) -> Result<bool, VaultError> {
         if text.trim().is_empty() || text.contains('\0') {
             return Err(VaultError::InvalidArgument {
@@ -56,12 +60,23 @@ impl VaultHandle {
             });
         }
         let mut vault = lock(&self.shared.vault);
-        if vault.index().state.pages.contains_key(&id) {
+        let pages = &vault.index().state.pages;
+        if pages.contains_key(&id) {
             return Ok(false);
+        }
+        if let Some(parent) = &parent_id {
+            let live = pages
+                .get(parent)
+                .is_some_and(|page| !is_in_trash(&page.path));
+            if !live {
+                return Err(VaultError::PageNotFound {
+                    page_id: parent.clone(),
+                });
+            }
         }
         let command = Command::PageCreate {
             id: id.clone(),
-            parent_id: None,
+            parent_id,
             now,
             title: Some(title),
             kind: None,
@@ -109,27 +124,130 @@ mod tests {
     use super::*;
     use basa_vault::session::OpenOptions;
 
+    const NOW: f64 = 1_787_328_000_000.0;
+
+    fn open_in(root: &std::path::Path) -> std::sync::Arc<VaultHandle> {
+        let vault = root.join("vault");
+        std::fs::create_dir_all(&vault).unwrap();
+        VaultHandle::open_with(
+            vault.to_str().unwrap(),
+            OpenOptions {
+                state_root: Some(root.join("state")),
+            },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_capture_under_a_parent_becomes_its_child_once() {
+        let root = tempfile::tempdir().unwrap();
+        let handle = open_in(root.path());
+        let parent = "AZ-9_NrQhv5w2fq4".to_string();
+        let child = "BZ-9_NrQhv5w2fq4".to_string();
+        assert!(
+            handle
+                .capture(
+                    parent.clone(),
+                    "Trip".into(),
+                    "Plan".into(),
+                    false,
+                    NOW,
+                    None
+                )
+                .unwrap()
+        );
+        let under = Some(parent.clone());
+        assert!(
+            handle
+                .capture(
+                    child.clone(),
+                    "Pack".into(),
+                    "Pack".into(),
+                    true,
+                    NOW,
+                    under.clone()
+                )
+                .unwrap()
+        );
+        let tree = handle.page_tree();
+        let node = tree.iter().find(|node| node.id == child).unwrap();
+        assert_eq!(node.parent_id, under);
+        assert_eq!(node.depth, 1);
+        assert_eq!(handle.tasks().len(), 1);
+        let revision = handle.read_page(child.clone()).unwrap().revision;
+        assert!(
+            !handle
+                .capture(
+                    child.clone(),
+                    "Again".into(),
+                    "Other".into(),
+                    false,
+                    NOW,
+                    under
+                )
+                .unwrap()
+        );
+        assert_eq!(handle.read_page(child).unwrap().revision, revision);
+        assert_eq!(handle.page_tree().len(), 2);
+    }
+
+    #[test]
+    fn a_missing_or_trashed_parent_is_refused_without_writing() {
+        let root = tempfile::tempdir().unwrap();
+        let handle = open_in(root.path());
+        let parent = "AZ-9_NrQhv5w2fq4".to_string();
+        let note = "BZ-9_NrQhv5w2fq4".to_string();
+        let capture = |under: &str| {
+            handle.capture(
+                note.clone(),
+                "Pack".into(),
+                "Pack".into(),
+                false,
+                NOW,
+                Some(under.into()),
+            )
+        };
+        assert!(matches!(
+            capture("CZ-9_NrQhv5w2fq4"),
+            Err(VaultError::PageNotFound { page_id }) if page_id == "CZ-9_NrQhv5w2fq4"
+        ));
+        assert!(handle.page_tree().is_empty());
+        assert!(
+            handle
+                .capture(
+                    parent.clone(),
+                    "Trip".into(),
+                    "Plan".into(),
+                    false,
+                    NOW,
+                    None
+                )
+                .unwrap()
+        );
+        let trash = serde_json::json!({
+            "type": "execute", "commandId": "trash", "bases": {},
+            "commands": [{ "type": "page.trash", "id": parent, "now": NOW }],
+        });
+        let reply: serde_json::Value =
+            serde_json::from_str(&handle.execute(trash.to_string())).unwrap();
+        assert_eq!(reply["ok"], true, "{reply}");
+        assert!(matches!(
+            capture(&parent),
+            Err(VaultError::PageNotFound { page_id }) if page_id == parent
+        ));
+        assert!(handle.read_page(note).is_err());
+    }
+
     #[test]
     fn redelivery_after_reopening_preserves_the_original_capture() {
         let root = tempfile::tempdir().unwrap();
-        let vault = root.path().join("vault");
-        std::fs::create_dir(&vault).unwrap();
-        let open = || {
-            VaultHandle::open_with(
-                vault.to_str().unwrap(),
-                OpenOptions {
-                    state_root: Some(root.path().join("state")),
-                },
-            )
-            .unwrap()
-        };
+        let open = || open_in(root.path());
         let handle = open();
         let id = "AZ-9_NrQhv5w2fq4".to_string();
         let text = "Buy **tea** {{date}} 한글\nhttps://example.org/shop";
-        let now = 1_787_328_000_000.0;
         assert!(
             handle
-                .capture(id.clone(), "Errand".into(), text.into(), true, now)
+                .capture(id.clone(), "Errand".into(), text.into(), true, NOW, None)
                 .unwrap()
         );
         let saved = handle.read_page(id.clone()).unwrap();
@@ -140,14 +258,21 @@ mod tests {
         let reopened = open();
         assert!(
             !reopened
-                .capture(id.clone(), "New".into(), "Replacement".into(), false, now)
+                .capture(
+                    id.clone(),
+                    "New".into(),
+                    "Replacement".into(),
+                    false,
+                    NOW,
+                    None
+                )
                 .unwrap()
         );
         assert_eq!(reopened.read_page(id).unwrap().revision, saved.revision);
         assert_eq!(reopened.page_tree().len(), 1);
         assert!(
             reopened
-                .capture("other".into(), "No".into(), "   ".into(), false, now)
+                .capture("other".into(), "No".into(), "   ".into(), false, NOW, None)
                 .is_err()
         );
         assert_eq!(reopened.page_tree().len(), 1);

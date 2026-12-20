@@ -36,35 +36,57 @@ struct ShellTrash: View {
                     List {
                         ForEach(pages, id: \.id) { page in
                             HStack(alignment: .top, spacing: 12) {
-                                PageMark(icon: page.icon).padding(.top, 10)
+                                PageMark(icon: page.icon).padding(.top, 8)
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(page.title).font(.body.weight(.medium))
+                                    Text(page.title).font(.body.weight(.medium)).lineLimit(2)
                                     Text("Deleted \(Date(timeIntervalSince1970: page.trashedAt / 1000), format: .dateTime.month().day().year())")
-                                        .font(.subheadline).foregroundStyle(.secondary)
-                                    Text("Restores to \(page.restoreTo ?? "the top level")").font(.subheadline).foregroundStyle(.secondary)
+                                        .font(.caption).foregroundStyle(.secondary)
+                                    Text("Restores to \(page.restoreTo ?? "the top level")")
+                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                                     Button { restore(page) } label: {
                                         Label("Restore", systemImage: "arrow.uturn.backward")
+                                            .font(.subheadline.weight(.medium))
                                             .frame(minHeight: 44).contentShape(Rectangle())
-                                    }.buttonStyle(.borderless)
-                                        .accessibilityLabel("Restore \(page.title)").accessibilityIdentifier("trash.restore.\(page.id)")
-                                }.padding(.top, 10)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel("Restore \(page.title)")
+                                    .accessibilityIdentifier("trash.restore.\(page.id)")
+                                }.padding(.top, 6)
                                 Spacer(minLength: 0)
-                                Button(role: .destructive) { deletion = .page(page) } label: { ShellSymbol("trash") }
-                                    .buttonStyle(.borderless).accessibilityLabel("Delete \(page.title) permanently")
+                                Button(role: .destructive) {
+                                    Feedback.selection()
+                                    deletion = .page(page)
+                                } label: { ShellSymbol("trash") }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel("Delete \(page.title) permanently")
                                     .accessibilityIdentifier("trash.delete.\(page.id)")
                             }
+                            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 12))
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 58 }
                             .swipeActions(edge: .leading) {
                                 Button("Restore", systemImage: "arrow.uturn.backward") { restore(page) }
                                     .tint(.accentColor)
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button("Delete permanently", systemImage: "trash") { deletion = .page(page) }
-                                    .tint(.red)
+                                Button("Delete permanently", systemImage: "trash") {
+                                    Feedback.selection()
+                                    deletion = .page(page)
+                                }
+                                .tint(.red)
                             }
                         }
-                        Button("Empty Trash", role: .destructive) { deletion = .all }
-                            .frame(minHeight: 44).accessibilityIdentifier("trash.empty")
-                    }.listStyle(.plain).disabled(busy)
+                        Button("Empty Trash", role: .destructive) {
+                            Feedback.selection()
+                            deletion = .all
+                        }
+                        .font(.body.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .center)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+                        .accessibilityIdentifier("trash.empty")
+                    }
+                    .listStyle(.plain)
+                    .scrollEdgeEffectStyle(.soft, for: .all)
+                    .disabled(busy)
                 }
             } else { ProgressView("Loading Trash…") }
         }
@@ -75,16 +97,16 @@ struct ShellTrash: View {
             } catch { workspace.report(error) }
         }
         .confirmationDialog(deletion?.question ?? "Delete permanently?", isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }), titleVisibility: .visible, presenting: deletion) { target in
-            Button("Delete permanently", role: .destructive) { apply(target.command) }
+            Button("Delete permanently", role: .destructive) { apply(target.command, destructive: true) }
                 .accessibilityIdentifier("trash.deleteConfirm")
         } message: { _ in Text("This cannot be undone.") }
     }
 
     private func restore(_ page: FfiTrashedPage) {
-        apply(["type": "page.restore", "id": page.id])
+        apply(["type": "page.restore", "id": page.id], destructive: false)
     }
 
-    private func apply(_ command: [String: Any]) {
+    private func apply(_ command: [String: Any], destructive: Bool) {
         guard !busy else { return }
         busy = true
         Task {
@@ -95,8 +117,8 @@ struct ShellTrash: View {
                     try vault.apply([command])
                     return vault.trash()
                 }
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { pages = remaining }
-                Feedback.success()
+                withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { pages = remaining }
+                if destructive { Feedback.warning() } else { Feedback.success() }
                 workspace.refresh()
             } catch { workspace.report(error) }
         }

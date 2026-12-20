@@ -18,11 +18,11 @@ final class InboxTests: XCTestCase {
         let edited: String
         do {
             let vault = try open()
-            XCTAssertTrue(try vault.capture(id: id, title: "Trip", text: "Seoul", task: false, now: 123))
+            XCTAssertTrue(try vault.capture(id: id, title: "Trip", text: "Seoul", task: false, now: 123, parentId: nil))
             original = try vault.readPage(pageId: id).revision
             try vault.apply([["type": "page.setFavorite", "id": id, "favorite": true]])
             edited = try vault.readPage(pageId: id).revision
-            XCTAssertTrue(try vault.capture(id: newPageID(), title: "Other", text: "Busan", task: false, now: 124))
+            XCTAssertTrue(try vault.capture(id: newPageID(), title: "Other", text: "Busan", task: false, now: 124, parentId: nil))
             XCTAssertTrue(try ReviewFeed(vault, route: nil).items.isEmpty)
             journal = state.appendingPathComponent("vaults/\(vault.stateKey())/journal")
         }

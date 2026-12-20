@@ -40,66 +40,81 @@ struct ShellHome: View {
                         }.accessibilityIdentifier("home.connect")
                     }
                 }
-                .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 28).frame(maxWidth: 530)
+                .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 32).frame(maxWidth: 530)
+                .frame(maxWidth: .infinity)
             } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     TimelineView(.periodic(from: Calendar.current.startOfDay(for: .now), by: 3600)) { context in
                         Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
                             .font(.title.bold()).accessibilityAddTraits(.isHeader)
-                    }.padding(.top, 18).padding(.bottom, 8)
+                    }.padding(.top, 12).padding(.bottom, 6)
                     todayLink
                     let favorites = workspace.pages.ordered(by: workspace.favorites)
                     let pinned = Set(workspace.favorites)
-                    let recent = workspace.pages.ordered(by: workspace.recent.filter { !pinned.contains($0) }).prefix(6)
+                    let recent = Array(workspace.pages.ordered(by: workspace.recent.filter { !pinned.contains($0) }).prefix(6))
                     if !favorites.isEmpty {
                         ShellHeading("Favorites")
-                        ForEach(favorites, id: \.id) { page in
-                            ShellPageLink(page: page, prefix: "home.favorite")
-                        }
+                        pageSection(favorites, prefix: "home.favorite")
                     }
                     if !recent.isEmpty {
                         ShellHeading("Recently opened")
-                        ForEach(recent, id: \.id) { page in
-                            ShellPageLink(page: page, prefix: "home.recent")
-                        }
+                        pageSection(recent, prefix: "home.recent")
                     }
                     let shown = pinned.union(recent.map(\.id))
                     let other = workspace.pages.filter { $0.parentId == nil && !shown.contains($0.id) }
                     if !other.isEmpty {
                         ShellHeading(shown.isEmpty ? "Top-level pages" : "Other pages")
-                        ForEach(other, id: \.id) { page in
-                            ShellPageLink(page: page, prefix: "home.page")
-                        }
+                        pageSection(other, prefix: "home.page")
                     }
-                    Divider().padding(.top, 22)
+                    Divider().padding(.top, 18)
                     starterLink
-                }.padding(.horizontal, 22).padding(.bottom, 22)
+                }.padding(.horizontal, 20).padding(.bottom, 28)
             }
-        }.buttonStyle(.plain)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .all)
+        .buttonStyle(.plain)
+    }
+
+    private func pageSection(_ pages: [FfiPageNode], prefix: String) -> some View {
+        ForEach(pages, id: \.id) { page in
+            ShellPageLink(page: page, prefix: prefix)
+            if page.id != pages.last?.id {
+                Divider().padding(.leading, 38)
+            }
+        }
     }
 
     private var starterLink: some View {
-        Button { workspace.go(.templates) } label: {
+        Button {
+            Feedback.selection()
+            workspace.go(.templates)
+        } label: {
             action("Browse starters", subtitle: "Try a journal, budget or planner", icon: "rectangle.stack", color: .indigo)
         }.accessibilityIdentifier("home.templates")
     }
 
     private var todayLink: some View {
-        Button { workspace.today() } label: {
+        Button {
+            Feedback.selection()
+            workspace.today()
+        } label: {
             action("Today’s note", subtitle: "Open your daily journal", icon: "calendar", color: .red)
         }.accessibilityIdentifier("home.today")
     }
 
     private func action(_ title: String, subtitle: String, icon: String, color: Color) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).foregroundStyle(color).font(.title3).frame(width: 30)
-            VStack(alignment: .leading, spacing: 3) {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+                .font(.title3)
+                .frame(width: 30)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body.weight(.medium))
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
-        }.padding(.vertical, 14).contentShape(Rectangle())
+            Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+        }.padding(.vertical, 12).contentShape(Rectangle())
     }
 }
 
@@ -107,8 +122,9 @@ struct ShellHeading: View {
     let title: String
     init(_ title: String) { self.title = title }
     var body: some View {
-        Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-            .padding(.top, 26).padding(.bottom, 8)
+        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 22).padding(.bottom, 6)
     }
 }
 
@@ -117,10 +133,15 @@ struct ShellPageLink: View {
     let page: FfiPageNode
     let prefix: String
     var body: some View {
-        Button { workspace.open(page.id) } label: {
+        Button {
+            Feedback.selection()
+            workspace.open(page.id)
+        } label: {
             HStack(spacing: 12) {
                 PageMark(icon: page.icon, kind: page.kind)
                 Text(page.title).lineLimit(2)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
             }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
         }.accessibilityIdentifier("\(prefix).\(page.id)")
     }

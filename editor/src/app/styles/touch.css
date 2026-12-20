@@ -183,6 +183,24 @@
   }
 }
 
+/* The iPhone shell's glass over the page (bridge `chrome`, src/bridge/chrome.ts). The web view is full bleed: at rest the
+   page starts below the top glass and its end clears the bottom glass, and while it scrolls it flows under both. The
+   cover runs under the top glass too. Only a host that sends `chrome` sets the attribute and the two lengths. */
+:root[data-chrome] .page-scroll {
+  padding-top: var(--chrome-top);
+  scroll-padding-top: calc(var(--chrome-top) + var(--sp-16));
+  scroll-padding-bottom: calc(var(--chrome-bottom) + var(--sp-16));
+  /* Soften only the moving document. Keep the status clock and home indicator
+     clear, without putting an opaque strip behind the native glass. */
+  mask-image: linear-gradient(to bottom,
+    transparent calc(var(--chrome-top) * 0.46),
+    black var(--chrome-top),
+    black calc(100% - var(--chrome-bottom)),
+    transparent calc(100% - var(--chrome-bottom) * 0.32));
+}
+:root[data-chrome] .page-scroll > .page-cover { box-sizing: content-box; margin-top: calc(var(--chrome-top) * -1); padding-top: var(--chrome-top); }
+:root[data-chrome] .page { padding-bottom: max(30vh, calc(var(--chrome-bottom) + var(--sp-16))); }
+
 /* Touch drag of a block: the lifted copy and the line it will drop on (src/touch/blockTouch.ts). */
 .block-handle.is-dragging { background: var(--press); color: var(--text-2); cursor: grabbing; }
 .block-ghost {

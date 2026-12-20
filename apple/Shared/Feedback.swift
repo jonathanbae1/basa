@@ -10,6 +10,9 @@ enum Feedback {
     private static let landing = UIImpactFeedbackGenerator(style: .light)
 
     static func success() { notification.notificationOccurred(.success) }
+    static func warning() { notification.notificationOccurred(.warning) }
+    static func error() { notification.notificationOccurred(.error) }
+    static func snap() { landing.impactOccurred() }
     static func selection() { tick.selectionChanged() }
     static func lift() {
         pickup.impactOccurred()

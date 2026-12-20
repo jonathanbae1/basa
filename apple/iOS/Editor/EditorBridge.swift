@@ -20,6 +20,7 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
         view.navigationDelegate = self
         view.uiDelegate = self
         view.keyboardBar = format.bar.view
+        view.installStatusTap { [weak self] in self?.returnToTop() }
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.scrollView.keyboardDismissMode = .interactive
         view.isOpaque = false
@@ -73,6 +74,7 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
         case "write", "execute": mutate(body)
         case "formatState": format.model.update(body)
         case "blockDrag": blockDrag(body)
+        case "scroll": scrolled(body)
         case "resync": changed()
         case "openPage": if let id = body["pageId"] as? String { workspace.open(id) }
         case "openTag":

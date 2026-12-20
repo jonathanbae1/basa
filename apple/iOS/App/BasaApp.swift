@@ -50,6 +50,34 @@ private struct WorkspaceRoot: View {
     var body: some View {
         BasaShell()
             .environment(workspace)
+            .overlay(alignment: .bottom) {
+                if let saved = workspace.savedCapture, !workspace.showCapture {
+                    HStack(spacing: 12) {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                            .accessibilityHidden(true)
+                        Text("Saved in \(saved.destination)")
+                            .lineLimit(2)
+                        Button("Open") {
+                            workspace.savedCapture = nil
+                            workspace.open(saved.id)
+                        }
+                        .fontWeight(.semibold)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityIdentifier("capture.open")
+                    }
+                    .font(.subheadline)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                    .glassEffect(in: .capsule)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 84)
+                    .task(id: saved.id) {
+                        do { try await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 8 : 3)) }
+                        catch { return }
+                        if workspace.savedCapture?.id == saved.id { workspace.savedCapture = nil }
+                    }
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .basaCaptureQueued)) { _ in
                 Task {
                     do { try await workspace.importCaptures() } catch { workspace.report(error) }

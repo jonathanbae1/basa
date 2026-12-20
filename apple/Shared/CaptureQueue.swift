@@ -14,14 +14,18 @@ struct CaptureReceipt: Codable, Sendable {
     let text: String
     let task: Bool
     let created: Date
+    /// The page the capture becomes a child of. Absent, as in every receipt written before
+    /// destinations existed and in every queued one, means the top level.
+    let parent: String?
 
-    init(text: String, task: Bool) throws {
+    init(text: String, task: Bool, parent: String? = nil) throws {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !text.contains("\0") else { throw CaptureError.invalidText }
         self.id = newPageID()
         self.text = text
         self.task = task
         self.created = Date()
+        self.parent = parent
     }
 
     // The full first line remains in the body, even when the filename needs shortening.
@@ -38,7 +42,7 @@ struct CaptureReceipt: Codable, Sendable {
 }
 
 enum CaptureError: LocalizedError {
-    case unavailable, invalidText, unreadable, unsupported
+    case unavailable, invalidText, unreadable, unsupported, missingParent
 
     var errorDescription: String? {
         switch self {
@@ -46,6 +50,7 @@ enum CaptureError: LocalizedError {
         case .invalidText: "Enter some text without null characters."
         case .unreadable: "A saved capture couldn’t be read. It remains in the queue."
         case .unsupported: "Share a web link or plain text with Basa."
+        case .missingParent: "The page you chose no longer exists. Choose another place to save."
         }
     }
 }

@@ -40,7 +40,7 @@ struct PageActions: View {
                     .accessibilityIdentifier("page.newChild")
                 Button("Duplicate", systemImage: "doc.on.doc") {
                     let copy = newPageID()
-                    change("page.duplicate", fields: ["newId": copy]) { workspace.open(copy) }
+                    change("page.duplicate", fields: ["newId": copy], feedback: .success) { workspace.open(copy) }
                 }.accessibilityIdentifier("page.duplicate")
                 Button("Move to…", systemImage: "folder") { sheet = .move }.accessibilityIdentifier("page.move")
                 Divider()
@@ -57,19 +57,20 @@ struct PageActions: View {
                 else { ShellSymbol("ellipsis") }
             }.accessibilityLabel("Page actions").accessibilityIdentifier("shell.pageMenu")
         }
-        .glassEffect().disabled(busy)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .disabled(busy)
         .alert("Rename page", isPresented: $rename) {
             TextField("Title", text: $title).submitLabel(.done).accessibilityIdentifier("rename.title")
             Button("Cancel", role: .cancel) {}
             Button("Save") {
-                change("page.rename", fields: ["title": title.trimmingCharacters(in: .whitespacesAndNewlines)])
+                change("page.rename", fields: ["title": title.trimmingCharacters(in: .whitespacesAndNewlines)], feedback: .success)
             }.keyboardShortcut(.defaultAction)
                 .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("rename.save")
         }
         .confirmationDialog("Move “\(page?.title ?? "this page")” and its subpages to Trash?", isPresented: $confirmTrash, titleVisibility: .visible) {
             Button("Move to Trash", role: .destructive) {
-                change("page.trash") { workspace.back() }
+                change("page.trash", feedback: .warning) { workspace.back() }
             }.accessibilityIdentifier("trash.confirm")
         } message: { Text("You can restore them from Trash.") }
         .sheet(item: $sheet) { presentation in
@@ -77,7 +78,7 @@ struct PageActions: View {
             case .move:
                 MovePage(pageID: pageID) { parentID in
                     sheet = nil
-                    change("page.move", fields: ["parentId": parentID as Any])
+                    change("page.move", fields: ["parentId": parentID as Any], feedback: .success)
                 }
             case .properties: PageProperties(pageID: pageID)
             case .share(let text): ActivitySheet(text: text)
@@ -85,7 +86,10 @@ struct PageActions: View {
         }
     }
 
+    private enum ActionFeedback { case success, warning }
+
     private func share() {
+        Feedback.selection()
         run {
             let body = try await workspace.perform { try $0.pageMarkdown(pageId: pageID) }
             guard workspace.route == .page(pageID) else { return }
@@ -94,7 +98,7 @@ struct PageActions: View {
         }
     }
 
-    private func change(_ type: String, fields: [String: Any] = [:], after: @escaping () -> Void = {}) {
+    private func change(_ type: String, fields: [String: Any] = [:], feedback: ActionFeedback, after: @escaping () -> Void = {}) {
         run {
             try await workspace.perform { vault in
                 var command = fields
@@ -102,6 +106,10 @@ struct PageActions: View {
                 command["id"] = pageID
                 command["now"] = Date.now.timeIntervalSince1970 * 1000
                 try vault.apply([command])
+            }
+            switch feedback {
+            case .success: Feedback.success()
+            case .warning: Feedback.warning()
             }
             workspace.refresh()
             if workspace.route == .page(pageID) { after() }
@@ -185,6 +193,7 @@ private struct MovePage: View {
                 if choices.isEmpty && searching { Text("No matching pages").foregroundStyle(.secondary) }
             }
             .scrollDismissesKeyboard(.interactively)
+            .scrollEdgeEffectStyle(.soft, for: .all)
             .navigationTitle("Move to").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Find a parent page")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }

@@ -65,17 +65,20 @@ final class EditorHost: NSObject, ObservableObject {
     private var wanted: String?
     private(set) var pageID: String?
     private var session: PageSession?
-    private var views: [String: EditorMessage] = [:]
     private var tail: Task<Void, Never>?
     private var serial: UInt64 = 0
     private var needsReload = false
     private var commandFailure: String?
     private var pendingImports = 0
     private var processLost = false
+    private var mounted = false
+    private var chrome: (top: CGFloat, bottom: CGFloat)?
+    private var scrollReport: (page: String, top: CGFloat)?
 
     init(workspace: Workspace) { self.workspace = workspace }
 
     func mount(_ id: String) {
+        mounted = true
         workspace.flushEditor = { [weak self] in try await self?.flush() }
         if subscription == nil {
             subscription = workspace.vault.subscribe(subscriber: VaultEvents { [weak self] event in self?.notify(event) })
@@ -84,6 +87,8 @@ final class EditorHost: NSObject, ObservableObject {
     }
 
     func unmount() {
+        mounted = false
+        scrollReport = nil
         draggingBlock = false
         workspace.flushEditor = nil
         if let subscription { workspace.vault.unsubscribe(token: subscription) }
@@ -133,11 +138,12 @@ final class EditorHost: NSObject, ObservableObject {
                 }
                 guard wanted == id else { return }
                 try await send(["type": "formatBar", "enabled": true])
+                try await sendChrome()
                 try await sendMirror(mirror)
                 removePlayers()
                 embeds.clear()
                 var message = load
-                message["restore"] = views[id]
+                message["restore"] = workspace.editorViews[id]
                 try await send(message)
                 pageID = id
                 session = next
@@ -196,6 +202,43 @@ final class EditorHost: NSObject, ObservableObject {
             catch { saveFailure = error.localizedDescription }
             if serial == sequence { tail = nil }
         }
+    }
+
+    /// What the shell's glass covers at the top and bottom of the page (`Workspace.chrome`). The editor takes it
+    /// before it loads a page, so the page is drawn clear of the glass from its first frame, and again at each change.
+    func setChrome(top: CGFloat, bottom: CGFloat) {
+        chrome = (top, bottom)
+        guard ready, webView != nil else { return }
+        Task {
+            do { try await sendChrome() }
+            catch { workspace.report(error) }
+        }
+    }
+
+    private func sendChrome() async throws {
+        guard let chrome else { return }
+        try await send(["type": "chrome", "top": Double(chrome.top), "bottom": Double(chrome.bottom)])
+    }
+
+    /// A tap on the status bar (`StatusTapScroller`): the open page goes back to its top. Not while a block is lifted,
+    /// a page is opening or the editor is not showing one.
+    func returnToTop() {
+        guard mounted, let id = pageID, wanted == id, ready, !loading, failure == nil, !draggingBlock else { return }
+        Task {
+            do { try await send(["type": "scrollToTop", "pageId": id]) }
+            catch { workspace.report(error) }
+        }
+    }
+
+    /// The page's scroll offset, as the editor reports it. It names its page: a report of any page but the one wanted
+    /// is from one that is being left, and the shell is not told of it.
+    func scrolled(_ message: EditorMessage) {
+        guard mounted, failure == nil, let id = message["pageId"] as? String, id == wanted,
+              let value = (message["top"] as? NSNumber)?.doubleValue, value.isFinite else { return }
+        let top = CGFloat(max(0, value))
+        if let last = scrollReport, last.page == id, last.top == top { return }
+        scrollReport = (id, top)
+        workspace.chrome.scrolled(to: top)
     }
 
     func blockDrag(_ message: EditorMessage) {
@@ -422,7 +465,7 @@ final class EditorHost: NSObject, ObservableObject {
                 throw EditorError(conflict.saved ? "Choose which version to keep before leaving." : "The conflict copy hasn’t been saved yet.")
             }
             if reply["dirty"] as? Bool == false, serial == before, tail == nil {
-                views[pageID] = reply["view"] as? EditorMessage
+                workspace.editorViews[pageID] = reply["view"] as? EditorMessage
                 return
             }
         }

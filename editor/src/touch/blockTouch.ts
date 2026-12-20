@@ -3,6 +3,7 @@ import type { Node as PMNode } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { t } from '../app/i18n';
+import { chromeInsets } from '../bridge/chrome';
 
 type Drop = { insertPos: number; line: { top: number; left: number; width: number } };
 type Target = { element: HTMLElement; pos: number };
@@ -126,12 +127,17 @@ export function attachBlockTouch({ view, host, handle, current, place, onDrag }:
     if (!lifted) return null;
     const { scroller, line, ghost, rows, end } = lifted;
     const bounds = scroller?.getBoundingClientRect();
-    const top = Math.max(0, bounds?.top ?? 0);
-    const bottom = Math.min(win.innerHeight, bounds?.bottom ?? win.innerHeight);
-    const inside = g.y >= top && g.y <= bottom && g.x >= (bounds?.left ?? 0) && g.x <= (bounds?.right ?? win.innerWidth);
+    const outerTop = Math.max(0, bounds?.top ?? 0);
+    const outerBottom = Math.min(win.innerHeight, bounds?.bottom ?? win.innerHeight);
+    const inside = g.y >= outerTop && g.y <= outerBottom && g.x >= (bounds?.left ?? 0) && g.x <= (bounds?.right ?? win.innerWidth);
+    // the scroll edges are those of the page the reader sees: the shell's glass over the full-bleed scroller does not
+    // count, so a block dragged under it scrolls at full speed
+    const chrome = chromeInsets();
+    const top = outerTop + (chrome?.top ?? 0);
+    const bottom = outerBottom - (chrome?.bottom ?? 0);
     if (inside && scroller && time !== undefined && bottom > top) {
       const edge = Math.min(EDGE, (bottom - top) / 3);
-      const distance = Math.min(g.y - top, bottom - g.y);
+      const distance = Math.max(0, Math.min(g.y - top, bottom - g.y));
       if (distance < edge) {
         const dt = previousTime ? Math.min(time - previousTime, 32) : 1000 / 60;
         const speed = MAX_SPEED * (1 - distance / edge) ** 2;

@@ -22,7 +22,8 @@ import { afterNextRender, KeystrokeMeter } from './metrics';
 import { PageSession } from './pageSession';
 import type { SessionOutput } from './pageSession';
 import type { AckMessage, FlushReply, PageLoad, PatchMessage, PatchReply, Revision, ViewState } from './protocol';
-import { cancelViewFollow, parseViewState, readViewState, restoreViewState, scrollToTop } from './viewState';
+import { PageChrome } from './chrome';
+import { cancelViewFollow, pageScroller, parseViewState, readViewState, restoreViewState, scrollToTop } from './viewState';
 import { FormatBar } from '../touch/formatBar';
 import { nativeFormatBar } from '../touch/keyboardBar';
 
@@ -74,6 +75,8 @@ export class EditorBridge {
   private readonly listeners = new Set<() => void>();
   // the iPhone's bar above the keyboard, off until the host sends `formatBar`
   private readonly formatBar: FormatBar;
+  // the iPhone shell's glass over the page and the page's scroll offset for it, off until the host sends `chrome`
+  private readonly chrome: PageChrome;
 
   constructor(
     private readonly transport: Transport,
@@ -90,6 +93,9 @@ export class EditorBridge {
     this.formatBar = new FormatBar((state) => this.transport.post({ ...state }));
     this.dispatch.register('formatBar', (m) => this.formatBar.enable(m.enabled === true));
     this.dispatch.register('format', (m) => this.formatBar.run(m));
+    this.chrome = new PageChrome((report) => this.transport.post({ ...report }));
+    this.dispatch.register('chrome', (m) => this.chrome.set(m));
+    this.dispatch.register('scrollToTop', (m) => this.chrome.scrollToTop(m.pageId));
     this.dispatch.register('loadPage', (m) => this.loadPage(m));
     // The host has finished the leave protocol. A warm native route must
     // detach the page, so even Back to the same ID is a new arrival.
@@ -97,6 +103,7 @@ export class EditorBridge {
       if (!this.page || this.page.pageId !== pageId) return false;
       this.page.session.discard();
       cancelViewFollow();
+      this.chrome.detach();
       this.formatBar.attach(null);
       this.page = this.editor = this.filledPageId = this.pendingView = null;
       this.pendingTask = null;
@@ -203,8 +210,10 @@ export class EditorBridge {
     // another page: what the previous one had not saved is dropped (the host flushes before it switches). Only this
     // load restores; a reload of the open page (above) keeps the reader where they are
     this.page?.session.discard();
-    // the restore of the page being left must not pull the scroller back while the next one loads
+    // the restore of the page being left must not pull the scroller back while the next one loads, and its scrolling
+    // is not the next page's
     cancelViewFollow();
+    this.chrome.detach();
     this.page = { ...pageOf(load), session: new PageSession(load, this.sessionOutput()) };
     this.pendingView = view;
     this.pendingTask = null;
@@ -298,6 +307,8 @@ export class EditorBridge {
           getMirror().pages[pageId ?? '']?.kind !== 'database')
         editor.commands.focus('start', { scrollIntoView: false });
     }
+    // after the page is placed: the host hears the offset it opened at, then each change of it
+    this.chrome.attach(pageScroller(), pageId ?? null);
     if (this.pendingTask !== null) {
       this.revealTask(editor, this.pendingTask);
       this.pendingTask = null;
