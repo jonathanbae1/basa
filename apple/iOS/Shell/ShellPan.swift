@@ -3,11 +3,12 @@ import SwiftUI
 /// Claim only a deliberate horizontal swipe, cancelling the row under the finger.
 /// A held touch in the editor belongs to text selection or the block handle.
 struct ShellPan: UIGestureRecognizerRepresentable {
-    enum Action { case open, close, back, forward }
+    enum Action { case open, close, back, forward, pageTabs, scrub }
 
     let drawerOpen: Bool
     let sign: CGFloat
     let width: CGFloat
+    let tabFrame: CGRect
     let route: Route
     let canGoBack: Bool
     let canGoForward: Bool
@@ -41,12 +42,17 @@ struct ShellPan: UIGestureRecognizerRepresentable {
             }
             // Fail before WebKit's 500 ms pickup, even if the subsequent drag is fast.
             if case .page = pan.route, ProcessInfo.processInfo.systemUptime - began > 0.3 { return false }
-            let x = converter.localLocation.x - delta.x
-            let leading = pan.sign > 0 ? x : pan.width - x
-            if leadingSwipe, leading <= 24 {
+            let start = CGPoint(x: converter.localLocation.x - delta.x, y: converter.localLocation.y - delta.y)
+            let leading = pan.sign > 0 ? start.x : pan.width - start.x
+            if pan.tabFrame.contains(start), pan.route.tabIndex != nil {
+                action = .scrub
+            } else if leadingSwipe, leading <= 24 {
                 action = pan.route.isDetail && pan.canGoBack ? .back : .open
             } else if !leadingSwipe, pan.width - leading <= 24, pan.canGoForward {
                 action = .forward
+            } else if let index = pan.route.tabIndex,
+                      Route.tabs.indices.contains(index + (leadingSwipe ? -1 : 1)) {
+                action = .pageTabs
             } else {
                 return false
             }
@@ -69,7 +75,13 @@ struct ShellPan: UIGestureRecognizerRepresentable {
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
         guard let action = context.coordinator.action else { return }
-        update(action, sign * recognizer.translation(in: recognizer.view).x,
-               sign * recognizer.velocity(in: recognizer.view).x, recognizer.state)
+        let distance: CGFloat
+        if action == .scrub {
+            let x = context.coordinator.converter.localLocation.x
+            distance = sign > 0 ? x - tabFrame.minX : tabFrame.maxX - x
+        } else {
+            distance = sign * recognizer.translation(in: recognizer.view).x
+        }
+        update(action, distance, sign * recognizer.velocity(in: recognizer.view).x, recognizer.state)
     }
 }

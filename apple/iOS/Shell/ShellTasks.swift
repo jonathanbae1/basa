@@ -45,29 +45,34 @@ struct ShellTasks: View {
                                         // previous section's snapshot.
                                         ForEach(items, id: \.self) { task in
                                             row(task, group: group)
-                                                .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12))
-                                                .alignmentGuide(.listRowSeparatorLeading) { _ in 48 }
+                                                .listRowInsets(EdgeInsets(top: 2, leading: 12, bottom: 2, trailing: 12))
+                                                .listRowSeparator(.hidden)
+                                                .listRowBackground(Color.clear)
                                         }
                                     } header: {
                                         if group != .done {
                                             HStack(spacing: 6) {
                                                 Text(group.rawValue)
-                                                    .font(.subheadline.weight(.semibold))
-                                                    .foregroundStyle(group == .overdue ? Color.red : .secondary)
+                                                    .font(.footnote.weight(.semibold))
+                                                    .foregroundStyle(group == .overdue ? Color.red : group == .today ? .primary : .secondary)
                                                 Text(items.count, format: .number)
                                                     .font(.caption.weight(.medium))
-                                                    .foregroundStyle(.secondary)
+                                                    .foregroundStyle(.tertiary)
                                                     .monospacedDigit()
                                             }
                                             .textCase(nil)
-                                            .padding(.top, 4)
+                                            .padding(.top, 10)
+                                            .padding(.bottom, 2)
                                             .accessibilityElement(children: .combine)
                                         }
                                     }
+                                    .listSectionSeparator(.hidden)
                                 }
                             }
                         }
                         .listStyle(.plain)
+                        .scrollContentBackground(.hidden)
+                        .contentMargins(.bottom, 24, for: .scrollContent)
                         .scrollEdgeEffectStyle(.soft, for: .all)
                     }
                 }
@@ -112,7 +117,9 @@ struct ShellTasks: View {
                 if changing == task.shellID { ProgressView().frame(width: 44, height: 44) }
                 else {
                     Image(systemName: task.checked ? "checkmark.circle.fill" : "circle")
-                        .font(.title2).foregroundStyle(task.checked ? Color.accentColor : .secondary)
+                        .font(.title3)
+                        .fontWeight(.regular)
+                        .foregroundStyle(task.checked ? Color.accentColor : Color(uiColor: .tertiaryLabel))
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
             }
@@ -123,13 +130,13 @@ struct ShellTasks: View {
                 workspace.revealTask = (pageID: task.pageId, index: Int(task.index))
                 workspace.open(task.pageId)
             } label: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .strikethrough(task.checked)
                         .foregroundStyle(task.checked ? .secondary : .primary)
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 4)
                     if task.pageTitle != title {
-                        Text(task.pageTitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        Text(task.pageTitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                     }
                     if group == .today {
                         if let time = task.remindAt {
@@ -141,7 +148,7 @@ struct ShellTasks: View {
                             .font(.caption.weight(.medium))
                             .foregroundStyle(group == .overdue ? Color.red : .secondary)
                     }
-                }.padding(.vertical, 10).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                }.padding(.vertical, 9).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }.accessibilityIdentifier("tasks.open.\(task.shellID)")
             Button {
                 Feedback.selection()
@@ -149,24 +156,12 @@ struct ShellTasks: View {
             } label: {
                 Image(systemName: "calendar")
                     .font(.subheadline)
-                    .foregroundStyle(task.due != nil && !task.checked ? Color.accentColor : .secondary)
+                    .foregroundStyle(task.due != nil && !task.checked ? Color.accentColor : Color(uiColor: .tertiaryLabel))
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .disabled(changing != nil).accessibilityLabel("Schedule \(title)")
             .accessibilityIdentifier("tasks.schedule.\(task.shellID)")
-        }.buttonStyle(.plain).padding(.vertical, 2)
-        .swipeActions(edge: .leading) {
-            Button(task.checked ? "Reopen" : "Complete", systemImage: task.checked ? "arrow.uturn.backward" : "checkmark") {
-                toggle(task)
-            }.tint(Color.accentColor).disabled(changing != nil)
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button("Schedule", systemImage: "calendar") {
-                Feedback.selection()
-                editing = task
-            }
-            .disabled(changing != nil)
-        }
+        }.buttonStyle(.plain)
     }
 
     private enum TaskFeedback { case snap, selection, success, warning }

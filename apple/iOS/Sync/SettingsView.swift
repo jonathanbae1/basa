@@ -1,9 +1,14 @@
 import SwiftUI
 
+/// Settings, presented as a sheet over the workspace: a searchable list of compact, icon-led groups. Each row and
+/// group answers to the words that name it, so the search finds a control by what it does.
 struct SettingsView: View {
     @Environment(Workspace.self) private var workspace
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("appearance") private var appearance = "system"
+    @State private var query = ""
     @State private var setup = false
     @State private var forgetting = false
     @State private var releasing: FfiSyncHold?
@@ -11,19 +16,42 @@ struct SettingsView: View {
 
     private var sync: HubSync { workspace.sync }
     private var busy: Bool { sync.syncing || changingConnection }
+    private var term: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        Form {
-            syncSection
-            conflictsSection
-            if let report = sync.report { details(report) }
-            if sync.configuration != nil { connectionSection }
-            sensitiveSection
-            vaultSection
-            appearanceSection
-            TaskReminderSettings()
-            versionSection
+        NavigationStack {
+            let show = visible
+            Form {
+                if show.sync { syncSection }
+                if show.conflicts { conflictsSection }
+                if show.details, let report = sync.report { details(report) }
+                if show.connection { connectionSection }
+                if show.release || show.disconnect { sensitiveSection(show) }
+                if show.pages || show.files || show.trash { vaultSection(show) }
+                if show.appearance { appearanceSection }
+                if show.reminders { TaskReminderSettings() }
+                if show.version { versionSection }
+            }
+            .formStyle(.grouped)
+            .listSectionSpacing(.compact)
+            .environment(\.defaultMinListRowHeight, 40)
+            .scrollDismissesKeyboard(.interactively)
+            .overlay {
+                if !show.any { ContentUnavailableView.search(text: term) }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    // A failed disconnect or release reports to the workspace when it finishes: stay until it has.
+                    Button("Done") { dismiss() }
+                        .disabled(changingConnection)
+                        .accessibilityIdentifier("settings.done")
+                }
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search settings"))
         }
+        .interactiveDismissDisabled(changingConnection)
         .sheet(isPresented: $setup) { HubSetup(sync: sync) }
         .confirmationDialog("Disconnect from this hub?", isPresented: $forgetting, titleVisibility: .visible) {
             Button("Remove device token", role: .destructive) {
@@ -43,43 +71,102 @@ struct SettingsView: View {
         }
     }
 
+    /// The sheet sits over the workspace: a row that goes elsewhere closes it as it goes.
+    private func leave(for destination: () -> Void) {
+        dismiss()
+        destination()
+    }
+
+    // MARK: - Search
+
+    private struct Visible {
+        var sync = true, conflicts = true, details = true, connection = true, release = true, disconnect = true
+        var pages = true, files = true, trash = true, appearance = true, reminders = true, version = true
+
+        var any: Bool {
+            sync || conflicts || details || connection || release || disconnect || pages || files || trash
+                || appearance || reminders || version
+        }
+    }
+
+    private func matches(_ words: String...) -> Bool {
+        term.isEmpty || words.contains { $0.localizedStandardContains(term) }
+    }
+
+    private func pendingPaths(_ report: FfiSyncReport) -> [String] {
+        report.rejected.map(\.path) + report.deferred.map(\.path) + report.excluded.map(\.item)
+            + report.incompleteLocal + report.incompleteHub
+    }
+
+    private var visible: Visible {
+        let report = sync.report
+        let hold = report?.held != nil && sync.errorMessage == nil
+        var show = Visible()
+        show.sync = matches(String(localized: "Sync"), String(localized: syncState.title), String(localized: "Sync now"),
+                            String(localized: "Connect to a hub"), String(localized: "Hub"), "Status")
+        show.conflicts = !sync.conflicts.isEmpty
+            && (matches(String(localized: "Conflicts")) || sync.conflicts.contains { matches($0.path, $0.conflictFile ?? "") })
+        show.details = report.map { !pendingPaths($0).isEmpty || !$0.warnings.isEmpty } == true
+            && matches(String(localized: "Last sync"), String(localized: "Pending"), String(localized: "Warnings"))
+        show.connection = sync.configuration != nil
+            && matches(String(localized: "Connection"), String(localized: "Hub"), String(localized: "Device"),
+                       String(localized: "Update connection"), "Keychain")
+        show.release = hold
+            && matches(String(localized: "Release sync hold"), String(localized: "Sync"))
+        show.disconnect = sync.connected
+            && matches(String(localized: "Disconnect"), String(localized: "Connection"), String(localized: "Device"), "Token")
+        show.pages = matches(String(localized: "Pages"), String(localized: "Vault"))
+        show.files = matches(String(localized: "Files"), String(localized: "Vault"), "Attachments", "Downloads")
+        show.trash = matches(String(localized: "Trash"), String(localized: "Vault"), "Deleted")
+        show.appearance = matches(String(localized: "Appearance"), String(localized: "System"), String(localized: "Light"),
+                                  String(localized: "Dark"), "Theme", "Dark mode")
+        show.reminders = matches(String(localized: "Task reminders"), "Notifications", "Reminders", "Tasks", "Due")
+        show.version = matches(String(localized: "Version"), versionText)
+        return show
+    }
+
+    // MARK: - Sync
+
     private var syncSection: some View {
         let state = syncState
         return Section {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    if busy {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: state.symbol).foregroundStyle(state.color)
-                    }
+            HStack(spacing: 12) {
+                if busy {
+                    ProgressView().controlSize(.small).frame(width: 28, height: 28)
+                } else {
+                    SettingsIcon(state.symbol, tint: state.color)
+                }
+                VStack(alignment: .leading, spacing: 2) {
                     Text(state.title).font(.headline)
+                    if let error = sync.errorMessage {
+                        Text(error).font(.footnote).foregroundStyle(.red)
+                    } else if let hold = sync.report?.held {
+                        Text("\(hold.holder): \(hold.reason)").font(.footnote).foregroundStyle(.secondary)
+                    } else if let report = sync.report, !sync.syncing {
+                        let date = Date(timeIntervalSince1970: Double(report.finishedMs) / 1000)
+                        Text("Last sync: \(date, format: .dateTime.month().day().hour().minute())")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
-                if let error = sync.errorMessage {
-                    Text(error).font(.callout).foregroundStyle(.red)
-                } else if let hold = sync.report?.held {
-                    Text("\(hold.holder): \(hold.reason)").font(.callout)
-                } else if let report = sync.report, !sync.syncing {
-                    let date = Date(timeIntervalSince1970: Double(report.finishedMs) / 1000)
-                    Text("Last sync: \(date, format: .dateTime.month().day().hour().minute())")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-            }.padding(.vertical, 4)
+            }
             if sync.configuration == nil {
                 manageConnection
             } else if sync.connected || sync.errorMessage != nil {
-                Button(sync.errorMessage == nil ? "Sync now" : "Try again", systemImage: "arrow.triangle.2.circlepath") {
+                Button {
                     Task { await sync.synchronize() }
+                } label: {
+                    Label {
+                        if sync.errorMessage == nil { Text("Sync now") } else { Text("Try again") }
+                    } icon: {
+                        SettingsIcon("arrow.triangle.2.circlepath")
+                    }
                 }
-                .buttonStyle(.borderedProminent)
                 .disabled(busy)
                 .accessibilityIdentifier("settings.sync")
             }
-        } header: {
-            Text("Sync")
         } footer: {
             if sync.configuration != nil {
-                Text("Files over 15 MB download when you open them. Removing a download keeps the original on the hub.")
+                Text("Files over 15 MB download when you open them.")
             } else {
                 Text("Connect a hub to sync this vault across devices.")
             }
@@ -89,98 +176,125 @@ struct SettingsView: View {
     // MARK: - Conflicts (surfaced immediately after status)
 
     @ViewBuilder private var conflictsSection: some View {
-        if !sync.conflicts.isEmpty {
-            Section {
-                ForEach(sync.conflicts, id: \.self) { conflict in
-                    let path = conflict.conflictFile ?? conflict.path
-                    Button {
+        Section {
+            ForEach(sync.conflicts, id: \.self) { conflict in
+                let path = conflict.conflictFile ?? conflict.path
+                Button {
+                    leave {
                         if let page = workspace.pages.first(where: { $0.path == path }) {
                             workspace.open(page.id)
                         } else {
                             workspace.go(.files)
                         }
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(conflict.path).foregroundStyle(.primary)
-                                Text(conflict.conflictFile ?? "Open original")
-                                    .font(.callout).foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 4)
-                            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
-                        }.frame(minHeight: 44).contentShape(Rectangle())
                     }
+                } label: {
+                    HStack(spacing: 12) {
+                        SettingsIcon("exclamationmark.triangle.fill", tint: .orange)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(conflict.path).foregroundStyle(.primary)
+                            Text(conflict.conflictFile ?? "Open original")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
+                    }.contentShape(Rectangle())
                 }
-            } header: {
-                Text("Conflicts")
-            } footer: {
-                Text("The hub kept its version at the original path. Open the separate copy to review your changes.")
             }
+        } header: {
+            Text("Conflicts")
+        } footer: {
+            Text("The hub kept its version. Open the separate copy to review your changes.")
         }
     }
 
     private var manageConnection: some View {
-        Button(sync.connected ? "Update connection" : "Connect to a hub") { setup = true }
-            .disabled(busy)
-            .accessibilityIdentifier("settings.connection.manage")
+        Button { setup = true } label: {
+            Label {
+                if sync.connected { Text("Update connection") } else { Text("Connect to a hub") }
+            } icon: {
+                SettingsIcon("link")
+            }
+        }
+        .disabled(busy)
+        .accessibilityIdentifier("settings.connection.manage")
     }
 
     private var connectionSection: some View {
         Section {
             if let config = sync.configuration {
-                LabeledContent("Hub", value: config.url).privacySensitive()
-                LabeledContent("Device", value: config.device).privacySensitive()
+                LabeledContent {
+                    Text(config.url).privacySensitive()
+                } label: {
+                    Label { Text("Hub") } icon: { SettingsIcon("network") }
+                }
+                LabeledContent {
+                    Text(config.device).privacySensitive()
+                } label: {
+                    Label { Text("Device") } icon: { SettingsIcon("iphone") }
+                }
             }
             manageConnection
         } header: {
             Text("Connection")
         } footer: {
-            Text("Basa stores this iPhone’s device token in Keychain, not in the vault.")
+            Text("The device token is kept in Keychain, not in the vault.")
         }
     }
 
     /// Sensitive and destructive controls, separated from the actions above.
-    @ViewBuilder private var sensitiveSection: some View {
-        if sync.connected || sync.report?.held != nil && sync.errorMessage == nil {
-            Section {
-                if let hold = sync.report?.held, sync.errorMessage == nil {
-                    Button("Release sync hold") { releasing = hold }
-                        .disabled(busy)
-                        .accessibilityIdentifier("settings.connection.releaseHold")
+    private func sensitiveSection(_ show: Visible) -> some View {
+        Section {
+            if show.release, let hold = sync.report?.held {
+                Button { releasing = hold } label: {
+                    Label { Text("Release sync hold") } icon: { SettingsIcon("lock.open", tint: .orange) }
                 }
-                if sync.connected {
-                    Button("Disconnect", role: .destructive) { forgetting = true }
-                        .disabled(busy)
-                        .accessibilityIdentifier("settings.connection.disconnect")
+                .disabled(busy)
+                .accessibilityIdentifier("settings.connection.releaseHold")
+            }
+            if show.disconnect {
+                Button(role: .destructive) { forgetting = true } label: {
+                    Label { Text("Disconnect") } icon: { SettingsIcon("wifi.slash", tint: .red) }
                 }
-            } footer: {
-                Text("Disconnecting removes this iPhone’s device token. Your pages and downloads stay on this iPhone.")
+                .disabled(busy)
+                .accessibilityIdentifier("settings.connection.disconnect")
+            }
+        } footer: {
+            if show.disconnect {
+                Text("Disconnecting removes this iPhone’s device token. Pages and downloads stay on this iPhone.")
             }
         }
     }
 
     // MARK: - Vault overview
 
-    private var vaultSection: some View {
+    private func vaultSection(_ show: Visible) -> some View {
         Section {
-            LabeledContent("Pages", value: "\(workspace.pages.count)")
+            if show.pages {
+                LabeledContent {
+                    Text("\(workspace.pages.count)")
+                } label: {
+                    Label { Text("Pages") } icon: { SettingsIcon("doc.text") }
+                }
                 .accessibilityIdentifier("settings.vault.pages")
-            Button { workspace.go(.files) } label: {
-                vaultLinkLabel("Files", systemImage: "folder")
-            }.accessibilityIdentifier("settings.vault.files")
-            Button { workspace.go(.trash) } label: {
-                vaultLinkLabel("Trash", systemImage: "trash")
-            }.accessibilityIdentifier("settings.vault.trash")
+            }
+            if show.files {
+                Button { leave { workspace.go(.files) } } label: {
+                    vaultLinkLabel("Files", systemImage: "folder")
+                }.accessibilityIdentifier("settings.vault.files")
+            }
+            if show.trash {
+                Button { leave { workspace.go(.trash) } } label: {
+                    vaultLinkLabel("Trash", systemImage: "trash")
+                }.accessibilityIdentifier("settings.vault.trash")
+            }
         } header: {
             Text("Vault")
         }
     }
 
-    private func vaultLinkLabel(_ title: String, systemImage: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage).frame(width: 24).foregroundStyle(Color.accentColor)
+    private func vaultLinkLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        HStack(spacing: 12) {
+            SettingsIcon(systemImage)
             Text(title).foregroundStyle(.primary)
             Spacer(minLength: 4)
             Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
@@ -195,18 +309,17 @@ struct SettingsView: View {
                 appearancePicker
             } else {
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .top, spacing: 10) {
                         appearanceOption(value: "system", title: "System")
                         appearanceOption(value: "light", title: "Light")
                         appearanceOption(value: "dark", title: "Dark")
                     }
                     appearancePicker
                 }
+                .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 10, trailing: 16))
             }
         } header: {
             Text("Appearance")
-        } footer: {
-            Text("System follows your iPhone’s appearance.")
         }
     }
 
@@ -222,38 +335,38 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.appearance.picker")
     }
 
-    private func appearanceOption(value: String, title: String) -> some View {
+    private func appearanceOption(value: String, title: LocalizedStringResource) -> some View {
         let selected = appearance == value
         return Button {
             guard appearance != value else { return }
-            appearance = value
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { appearance = value }
             Feedback.selection()
         } label: {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 AppearancePreview(mode: value)
-                    .overlay(alignment: .topTrailing) {
-                        if selected {
-                            Image(systemName: "checkmark.circle.fill")
-                                .symbolRenderingMode(.palette)
-                                .foregroundStyle(.white, Color.accentColor)
-                                .padding(6)
-                        }
-                    }
                     .overlay {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .stroke(selected ? Color.accentColor : Color.secondary.opacity(0.25),
-                                    lineWidth: selected ? 2 : 1)
+                                    lineWidth: selected ? 2 : 0.5)
                     }
-                Text(title)
-                    .font(.subheadline.weight(selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? .primary : .secondary)
+                HStack(spacing: 4) {
+                    Text(title)
+                        .font(.footnote.weight(selected ? .semibold : .regular))
+                        .foregroundStyle(selected ? .primary : .secondary)
+                    if selected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(Color.accentColor)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
             }
-            .frame(minWidth: 96, maxWidth: .infinity)
+            .frame(minWidth: 88, maxWidth: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.appearance.\(value)")
-        .accessibilityLabel("\(title) appearance")
+        .accessibilityLabel(Text("\(String(localized: title)) appearance"))
         .accessibilityValue(selected ? "Selected" : "")
         .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
@@ -265,7 +378,6 @@ struct SettingsView: View {
             Text(versionText)
                 .font(.footnote).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.vertical, 2)
                 .accessibilityIdentifier("settings.version")
         }
     }
@@ -284,6 +396,8 @@ struct SettingsView: View {
 
     // MARK: - Connection state
 
+    /// A change that can fail reports to the workspace when it ends; the sheet stays up until then (`Done` and the
+    /// swipe are off), so the report is never made to a screen that has gone.
     private func changeConnection(_ change: @escaping () async throws -> Void) {
         guard !changingConnection else { return }
         changingConnection = true
@@ -294,7 +408,7 @@ struct SettingsView: View {
         }
     }
 
-    private var syncState: (title: String, symbol: String, color: Color) {
+    private var syncState: (title: LocalizedStringResource, symbol: String, color: Color) {
         if sync.syncing { return ("Syncing…", "arrow.triangle.2.circlepath", .secondary) }
         if changingConnection { return ("Updating connection…", "wifi", .secondary) }
         if sync.errorMessage != nil { return ("Sync needs attention", "exclamationmark.triangle.fill", .red) }
@@ -306,18 +420,37 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private func details(_ report: FfiSyncReport) -> some View {
-        let pending = report.rejected.map(\.path) + report.deferred.map(\.path) + report.excluded.map(\.item)
-            + report.incompleteLocal + report.incompleteHub
-        if !pending.isEmpty || !report.warnings.isEmpty {
-            Section("Last sync") {
-                ForEach(pending.indices, id: \.self) { index in
-                    Label(pending[index].isEmpty ? "Vault folder" : pending[index], systemImage: "clock")
-                }
-                if !report.warnings.isEmpty {
-                    Text("Some files need attention. Check storage and file permissions before syncing again.")
-                }
+        let pending = pendingPaths(report)
+        Section("Last sync") {
+            ForEach(pending.indices, id: \.self) { index in
+                Label(pending[index].isEmpty ? "Vault folder" : pending[index], systemImage: "clock")
+            }
+            if !report.warnings.isEmpty {
+                Text("Some files need attention. Check storage and file permissions before syncing again.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// A row's symbol on a soft tinted square: the one colour a row carries.
+private struct SettingsIcon: View {
+    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 28
+    let symbol: String
+    var tint: Color
+
+    init(_ symbol: String, tint: Color = .accentColor) {
+        self.symbol = symbol
+        self.tint = tint
+    }
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: side, height: side)
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
@@ -337,8 +470,8 @@ private struct AppearancePreview: View {
                 schematic(dark: mode == "dark")
             }
         }
-        .frame(height: 64)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .frame(height: 60)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .accessibilityHidden(true)
     }
 

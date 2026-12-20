@@ -3,6 +3,7 @@ import SwiftUI
 struct ShellHeader: View {
     @Environment(Workspace.self) private var workspace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let position: CGFloat?
     let openDrawer: () -> Void
 
     var body: some View {
@@ -29,6 +30,12 @@ struct ShellHeader: View {
                             .padding(.horizontal, 96)
                             .transition(.opacity)
                     }
+                } else if let position {
+                    TabTitle(position: position)
+                        .font(.headline).lineLimit(1)
+                        .padding(.horizontal, 52)
+                        .accessibilityAddTraits(.isHeader)
+                        .allowsHitTesting(false)
                 } else {
                     title(workspace.route.shellTitle).padding(.horizontal, 52)
                 }
@@ -92,19 +99,30 @@ struct ShellHeader: View {
     }
 }
 
+/// Each title fades out before the next one appears, even when the user
+/// holds two destinations halfway between tabs.
+private struct TabTitle: View, Animatable {
+    var position: CGFloat
+    var animatableData: CGFloat {
+        get { position }
+        set { position = newValue }
+    }
+
+    var body: some View {
+        let index = min(Route.tabs.count - 1, max(0, Int(position.rounded())))
+        Text(Route.tabs[index].route.shellTitle)
+            .opacity(max(0, 1 - 2 * abs(position - CGFloat(index))))
+    }
+}
+
 struct ShellDock: View {
     @Environment(Workspace.self) private var workspace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var selection
+    @Environment(\.layoutDirection) private var direction
     @Namespace private var glass
     let captureSource: Namespace.ID
-
-    private static let tabs: [(route: Route, icon: String, key: String)] = [
-        (.home, "house", "home"),
-        (.search, "magnifyingglass", "search"),
-        (.tasks, "checkmark.circle", "tasks"),
-        (.inbox, "tray", "inbox")
-    ]
+    let position: CGFloat?
+    @Binding var tabFrame: CGRect
 
     private var compact: Bool { workspace.chrome.compact }
     private var animation: Animation? { reduceMotion ? nil : .snappy(duration: 0.26) }
@@ -113,10 +131,10 @@ struct ShellDock: View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 14) {
                 HStack(spacing: 0) {
-                    ForEach(Self.tabs, id: \.route) { item in
-                        tab(item.route, item.icon, item.key)
+                    ForEach(Route.tabs.indices, id: \.self) { index in
+                        tab(index)
                     }
-                    if compact && !Self.tabs.contains(where: { $0.route == workspace.route }) {
+                    if compact && position == nil {
                         Button(action: expand) {
                             Image(systemName: "square.grid.2x2").font(.title3.weight(.medium))
                                 .frame(width: 46, height: 46).contentShape(Circle())
@@ -124,6 +142,19 @@ struct ShellDock: View {
                         .accessibilityLabel("Show tabs").accessibilityIdentifier("shell.expandTabs")
                     }
                 }
+                .background(alignment: .leading) {
+                    if let position, !compact {
+                        GeometryReader { proxy in
+                            let width = proxy.size.width / CGFloat(Route.tabs.count)
+                            Capsule()
+                                .fill(.primary.opacity(0.09))
+                                .frame(width: width)
+                                .offset(x: (direction == .rightToLeft ? -1 : 1) * width * position)
+                        }
+                        .allowsHitTesting(false)
+                    }
+                }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("shell")) } action: { tabFrame = $0 }
                 .padding(4)
                 .frame(width: compact ? 54 : nil)
                 .glassEffect()
@@ -138,7 +169,6 @@ struct ShellDock: View {
         .padding(.horizontal, 20).padding(.vertical, 6)
         .frame(maxWidth: .infinity)
         .animation(animation, value: compact)
-        .animation(animation, value: workspace.route)
     }
 
     private var capture: some View {
@@ -166,25 +196,22 @@ struct ShellDock: View {
         workspace.chrome.expand()
     }
 
-    @ViewBuilder private func tab(_ route: Route, _ icon: String, _ key: String) -> some View {
+    @ViewBuilder private func tab(_ index: Int) -> some View {
+        let (route, icon, key) = Route.tabs[index]
         let selected = workspace.route == route
+        let highlighted = position.map { Int($0.rounded()) == index } ?? false
         if !compact || selected {
             Button {
                 if compact { expand() }
                 else if !selected {
                     Feedback.selection()
-                    workspace.go(route)
+                    withAnimation(animation) { workspace.go(route) }
                 }
             } label: {
                 Image(systemName: icon).font(.title3.weight(.medium))
-                    .symbolVariant(selected ? .fill : .none)
+                    .symbolVariant(highlighted ? .fill : .none)
+                    .contentTransition(.symbolEffect(.replace))
                     .frame(maxWidth: .infinity, minHeight: 46)
-                    .background {
-                        if selected {
-                            Capsule().fill(.primary.opacity(0.10))
-                                .matchedGeometryEffect(id: "tab", in: selection, properties: reduceMotion ? [] : .frame)
-                        }
-                    }
                     .contentShape(Capsule())
             }
             .accessibilityLabel(route == .home ? "Home" : route.shellTitle)

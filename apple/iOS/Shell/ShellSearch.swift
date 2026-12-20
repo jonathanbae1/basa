@@ -129,8 +129,8 @@ struct ShellSearch: View {
             .scrollEdgeEffectStyle(.soft, for: .all)
             .scrollDismissesKeyboard(.interactively)
         }
-        .onAppear {
-            if term.isEmpty { focused = true }
+        .onChange(of: workspace.route) {
+            if workspace.route != .search { focused = false }
         }
         .onChange(of: term) {
             hits = nil

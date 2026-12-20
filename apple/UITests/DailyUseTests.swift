@@ -86,6 +86,15 @@ final class DailyUseTests: XCTestCase {
         )).firstMatch
         XCTAssertTrue(schedule.waitForExistence(timeout: 6))
         let toggleID = schedule.identifier.replacingOccurrences(of: "tasks.schedule.", with: "tasks.toggle.")
+        // Paging across a task must not apply a row action to it.
+        let row = app.buttons[toggleID]
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: schedule.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        XCTAssertTrue(app.buttons["tab.search"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        tap("tab.tasks")
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        XCTAssertEqual(row.label, "Complete \(name)")
         schedule.tap()
         tap("schedule.save")
         XCTAssertTrue(app.buttons["schedule.save"].waitForNonExistence(timeout: 6))
@@ -191,15 +200,17 @@ final class DailyUseTests: XCTestCase {
         let expandButton = app.buttons["drawer.expand.\(parentID)"]
         XCTAssertTrue(expandButton.waitForExistence(timeout: 6))
         XCTAssertEqual(expandButton.value as? String, "Collapsed")
+        XCTAssertTrue(expandButton.wait(for: \.isHittable, toEqual: true, timeout: 5))
         let childRow = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'drawer.page.' AND label CONTAINS %@", childTitle
         )).firstMatch
         XCTAssertFalse(childRow.exists, "Drawer should stay collapsed until explicitly expanded")
         expandButton.tap()
-        XCTAssertEqual(expandButton.value as? String, "Expanded")
         XCTAssertTrue(childRow.waitForExistence(timeout: 4))
+        XCTAssertEqual(expandButton.value as? String, "Expanded")
         // Collapsing manually and reopening the drawer keeps it collapsed.
         expandButton.tap()
+        XCTAssertTrue(childRow.waitForNonExistence(timeout: 4))
         XCTAssertEqual(expandButton.value as? String, "Collapsed")
         tap("shell.closeMenu")
         XCTAssertTrue(expandButton.waitForNonExistence(timeout: 4))
@@ -274,5 +285,98 @@ final class DailyUseTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.03)).tap()
         XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 5))
         screenshot("Returned to top")
+    }
+
+    func testHorizontalTabPagingAndPartialSwipeCancel() {
+        app.launch()
+        XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tab.home"].isSelected)
+
+        func midDrag(from startX: CGFloat, to endX: CGFloat, velocity: XCUIGestureVelocity = .fast) {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: 0.5))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: endX, dy: 0.5))
+            start.press(forDuration: 0.04, thenDragTo: end, withVelocity: velocity, thenHoldForDuration: 0)
+        }
+
+        // Partial swipe from Home toward Search cancels without switching tabs.
+        midDrag(from: 0.72, to: 0.58, velocity: .slow)
+        XCTAssertTrue(app.buttons["tab.home"].isSelected)
+        XCTAssertTrue(app.buttons["home.today"].isHittable)
+        XCTAssertFalse(app.buttons["tab.search"].isSelected)
+
+        // Home -> Search
+        midDrag(from: 0.85, to: 0.15)
+        XCTAssertTrue(app.buttons["tab.search"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["tab.search"].isSelected)
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "Swiping into Search should not raise the keyboard")
+
+        // Search -> Tasks
+        midDrag(from: 0.85, to: 0.15)
+        XCTAssertTrue(app.buttons["tab.tasks"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["tab.tasks"].isSelected)
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 6))
+
+        // Partial swipe back from Tasks toward Search cancels.
+        midDrag(from: 0.28, to: 0.42, velocity: .slow)
+        XCTAssertTrue(app.buttons["tab.tasks"].isSelected)
+
+        // Tasks -> Search
+        midDrag(from: 0.15, to: 0.85)
+        XCTAssertTrue(app.buttons["tab.search"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["tab.search"].isSelected)
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "Returning to Search should not raise the keyboard")
+    }
+
+    func testDockScrubMovesAcrossSeveralTabsInBothDirections() {
+        app.launch()
+        let home = app.buttons["tab.home"]
+        let inbox = app.buttons["tab.inbox"]
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        home.press(forDuration: 0.08, thenDragTo: inbox)
+        XCTAssertTrue(inbox.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertTrue(app.buttons["Cleared"].isHittable)
+        inbox.press(forDuration: 0.08, thenDragTo: home)
+        XCTAssertTrue(home.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertTrue(app.buttons["home.today"].isHittable)
+    }
+
+    func testSearchFocusDoneRestoresDockAndSettingsSheetReturns() {
+        app.launch()
+        tap("tab.search")
+        let search = app.textFields["search.field"]
+        XCTAssertTrue(search.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "Opening Search should not auto-focus the field")
+
+        // Explicit field tap opens the keyboard; Done dismisses it and restores a usable dock.
+        search.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
+        tap("Done")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["tab.tasks"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["tab.tasks"].isHittable)
+        XCTAssertTrue(app.buttons["shell.capture"].isHittable)
+
+        // Open Settings sheet from the drawer while on Search, then Done returns to Search.
+        tap("shell.menu")
+        tap("drawer.settings")
+        let done = app.buttons["settings.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 6))
+        let filter = app.searchFields.firstMatch
+        XCTAssertTrue(filter.waitForExistence(timeout: 6))
+        screenshot("Settings sheet")
+        filter.tap()
+        filter.typeText("Trash")
+        XCTAssertTrue(app.buttons["settings.vault.trash"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings.vault.files"].waitForNonExistence(timeout: 5))
+        tap("Close")
+        XCTAssertTrue(done.waitForExistence(timeout: 6))
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["tab.search"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["tab.search"].isSelected)
+        XCTAssertTrue(search.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
     }
 }

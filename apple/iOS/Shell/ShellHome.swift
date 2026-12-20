@@ -13,6 +13,7 @@ struct BasaMark: View {
 
 struct ShellHome: View {
     @Environment(Workspace.self) private var workspace
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ScrollView {
@@ -23,21 +24,27 @@ struct ShellHome: View {
                         .accessibilityAddTraits(.isHeader)
                     Text("Your pages live on this iPhone. You can read and edit them offline.")
                         .foregroundStyle(.secondary).lineSpacing(3).padding(.top, 10)
-                    Button { workspace.newPage() } label: {
+                    Button {
+                        Feedback.selection()
+                        workspace.newPage()
+                    } label: {
                         Label("Create a page", systemImage: "square.and.pencil")
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(Color(uiColor: .systemBackground))
                     }
                     .buttonStyle(.glassProminent).accessibilityIdentifier("home.newPage")
-                    .padding(.top, 24).padding(.bottom, 10)
-                    starterLink
-                    Divider().padding(.leading, 42)
-                    todayLink
-                    if workspace.sync.configuration == nil {
-                        Divider().padding(.leading, 42)
-                        Button { workspace.go(.settings) } label: {
-                            action("Connect to a hub", subtitle: "Sync an existing vault", icon: "arrow.triangle.2.circlepath", color: .teal)
-                        }.accessibilityIdentifier("home.connect")
+                    .padding(.top, 24).padding(.bottom, 16)
+                    VStack(alignment: .leading, spacing: 4) {
+                        starterLink
+                        todayLink
+                        if workspace.sync.configuration == nil {
+                            Button {
+                                Feedback.selection()
+                                workspace.showSettings = true
+                            } label: {
+                                action("Connect to a hub", subtitle: "Sync an existing vault", icon: "arrow.triangle.2.circlepath", color: .teal)
+                            }.accessibilityIdentifier("home.connect")
+                        }
                     }
                 }
                 .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 32).frame(maxWidth: 530)
@@ -46,9 +53,18 @@ struct ShellHome: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     TimelineView(.periodic(from: Calendar.current.startOfDay(for: .now), by: 3600)) { context in
                         Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
-                            .font(.title.bold()).accessibilityAddTraits(.isHeader)
-                    }.padding(.top, 12).padding(.bottom, 6)
+                            .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    }
+                    .padding(.top, 10)
+                    .padding(.bottom, 12)
+
                     todayLink
+                        .padding(.horizontal, 12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.035))
+                        )
+
                     let favorites = workspace.pages.ordered(by: workspace.favorites)
                     let pinned = Set(workspace.favorites)
                     let recent = Array(workspace.pages.ordered(by: workspace.recent.filter { !pinned.contains($0) }).prefix(6))
@@ -66,9 +82,16 @@ struct ShellHome: View {
                         ShellHeading(shown.isEmpty ? "Top-level pages" : "Other pages")
                         pageSection(other, prefix: "home.page")
                     }
-                    Divider().padding(.top, 18)
+
+                    Rectangle()
+                        .fill(Color.primary.opacity(colorScheme == .dark ? 0.09 : 0.06))
+                        .frame(height: 0.5)
+                        .padding(.top, 22)
+                        .padding(.bottom, 6)
                     starterLink
-                }.padding(.horizontal, 20).padding(.bottom, 28)
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .all)
@@ -78,9 +101,6 @@ struct ShellHome: View {
     private func pageSection(_ pages: [FfiPageNode], prefix: String) -> some View {
         ForEach(pages, id: \.id) { page in
             ShellPageLink(page: page, prefix: prefix)
-            if page.id != pages.last?.id {
-                Divider().padding(.leading, 38)
-            }
         }
     }
 
@@ -105,15 +125,16 @@ struct ShellHome: View {
     private func action(_ title: String, subtitle: String, icon: String, color: Color) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
-                .foregroundStyle(color)
+                .fontWeight(.regular)
+                .foregroundStyle(color.opacity(0.9))
                 .font(.title3)
-                .frame(width: 30)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body.weight(.medium))
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
         }.padding(.vertical, 12).contentShape(Rectangle())
     }
 }
@@ -122,9 +143,9 @@ struct ShellHeading: View {
     let title: String
     init(_ title: String) { self.title = title }
     var body: some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, 22).padding(.bottom, 6)
+            .padding(.top, 24).padding(.bottom, 6)
     }
 }
 
@@ -141,8 +162,7 @@ struct ShellPageLink: View {
                 PageMark(icon: page.icon, kind: page.kind)
                 Text(page.title).lineLimit(2)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
-            }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
+            }.frame(maxWidth: .infinity, minHeight: 46, alignment: .leading).contentShape(Rectangle())
         }.accessibilityIdentifier("\(prefix).\(page.id)")
     }
 }

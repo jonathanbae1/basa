@@ -7,8 +7,16 @@ struct SavedCapture: Identifiable {
 }
 
 enum Route: Hashable {
-    case home, tasks, inbox, search, templates, settings, trash, files, tags
+    case home, tasks, inbox, search, templates, trash, files, tags
     case page(String), history(String), run(String), tag(String)
+
+    static let tabs: [(route: Route, icon: String, key: String)] = [
+        (.home, "house", "home"),
+        (.search, "magnifyingglass", "search"),
+        (.tasks, "checkmark.circle", "tasks"),
+        (.inbox, "tray", "inbox")
+    ]
+    var tabIndex: Int? { Self.tabs.firstIndex { $0.route == self } }
 }
 
 @MainActor @Observable
@@ -29,6 +37,7 @@ final class Workspace {
     var canGoForward: Bool { !future.isEmpty }
     var errorMessage: String?
     var showCapture = false
+    var showSettings = false
     var savedCapture: SavedCapture?
     var revealTask: (pageID: String, index: Int)?
     // Scroll and selection outlive the web view when a native destination replaces it.
@@ -144,8 +153,16 @@ final class Workspace {
     func open(_ id: String) { go(.page(id)) }
 
     func go(_ target: Route) {
-        guard route != target else { return }
-        navigate { target }
+        guard route != target, !navigating else { return }
+        // A horizontal tab switch has no document to flush. Commit it in the
+        // gesture's own transaction so the content and selection settle together.
+        if route.tabIndex != nil, target.tabIndex != nil {
+            future.removeAll()
+            history.removeAll()
+            present(target, goingBack: false)
+        } else {
+            navigate { target }
+        }
     }
 
     func back() {
@@ -199,10 +216,7 @@ final class Workspace {
                     _ = future.popLast()
                     history.append(route)
                 }
-                wentBack = direction == .back
-                chrome.reset()
-                savedCapture = nil
-                route = next
+                present(next, goingBack: direction == .back)
                 if case let .page(id) = next {
                     recent.removeAll { $0 == id }
                     recent.insert(id, at: 0)
@@ -211,6 +225,13 @@ final class Workspace {
                 }
             } catch { report(error) }
         }
+    }
+
+    private func present(_ target: Route, goingBack: Bool) {
+        wentBack = goingBack
+        chrome.reset()
+        savedCapture = nil
+        route = target
     }
 
     func toggleFavorite(_ id: String) {

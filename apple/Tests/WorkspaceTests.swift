@@ -80,8 +80,8 @@ final class WorkspaceTests: XCTestCase {
         let page = try workspace.vault.createBlankPage(parentID: nil)
         workspace.open(page)
         try await until { workspace.route == .page(page) }
-        workspace.go(.settings)
-        try await until { workspace.route == .settings }
+        workspace.go(.files)
+        try await until { workspace.route == .files }
         workspace.back()
         try await until { workspace.route == .page(page) }
         workspace.flushEditor = { throw VaultError.WriteRefused(message: "Not saved") }
@@ -91,7 +91,7 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertTrue(workspace.canGoForward)
         workspace.flushEditor = nil
         workspace.forward()
-        try await until { workspace.route == .settings }
+        try await until { workspace.route == .files }
         workspace.back()
         try await until { workspace.route == .page(page) }
         workspace.go(.tasks)
