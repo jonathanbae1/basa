@@ -13,7 +13,7 @@ use basa_core::model::{PageKind, PageMeta, WorkspaceState};
 use basa_core::ops::WriterClass;
 use basa_core::ops::revision_of;
 use basa_core::report::ReadOnlyReason;
-use basa_core::search::{SearchSnippet, search_workspace};
+use basa_core::search::{SearchSnippet, search_workspace_where};
 use basa_core::tree::{effective_parent, flatten_tree};
 use basa_vault::read::{read_file, sha256_hex};
 use basa_vault::session::{PageRead, Vault, VaultError as CoreError};
@@ -132,6 +132,9 @@ pub(crate) fn page_tree(index: &Loaded) -> Vec<FfiPageNode> {
             kind: page_kind(page.kind),
             depth: count(depth),
             has_file: !index.folder_only.contains(&page.id),
+            is_folder: page.kind == PageKind::Page
+                && (index.folder_only.contains(&page.id)
+                    || page.extra.get("basaFolder") == Some(&Value::Bool(true))),
         })
         .collect()
 }
@@ -255,10 +258,17 @@ pub(crate) fn search(
     limit: u32,
     now: f64,
 ) -> Vec<FfiSearchHit> {
-    if limit == 0 {
-        return Vec::new();
-    }
-    search_workspace(state, query, limit as usize, 1, now)
+    search_where(state, query, limit, now, |_| true)
+}
+
+pub(crate) fn search_where(
+    state: &WorkspaceState,
+    query: &str,
+    limit: u32,
+    now: f64,
+    include: impl Fn(&str) -> bool,
+) -> Vec<FfiSearchHit> {
+    search_workspace_where(state, query, limit as usize, 1, now, include)
         .into_iter()
         .map(|result| FfiSearchHit {
             page_id: result.page.id.clone(),

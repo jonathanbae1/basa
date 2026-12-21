@@ -92,6 +92,8 @@ pub struct FfiPageNode {
     pub depth: u32,
     /// False for a folder-only page that has no note yet.
     pub has_file: bool,
+    /// True for a directory-only entry or a note marked as a workspace folder.
+    pub is_folder: bool,
 }
 
 /// Why a page opens read-only. `code` is a stable snake_case string so a new reason does not change
@@ -353,7 +355,7 @@ constructor that is not named `new` becomes a `static func` and the class has no
 | `subscribe(subscriber)` | `func subscribe(subscriber: VaultSubscriber) -> UInt64` |
 | `unsubscribe(token)` | `func unsubscribe(token: UInt64)` |
 | `VaultSubscriber::on_event(event)` | `protocol VaultSubscriber: AnyObject, Sendable { func onEvent(event: FfiChangeEvent) }` |
-| `FfiPageNode` | `struct FfiPageNode { id, parentId: String?, path, title, icon: String?, kind: FfiPageKind, depth: UInt32, hasFile: Bool }` |
+| `FfiPageNode` | `struct FfiPageNode { id, parentId: String?, path, title, icon: String?, kind: FfiPageKind, depth: UInt32, hasFile: Bool, isFolder: Bool }` |
 | `FfiPageRead` | `struct FfiPageRead { pageId, path, title, revision, docJson: String, readOnly: FfiReadOnly? }` |
 | `FfiReadOnly` | `struct FfiReadOnly { code, message: String }` |
 | `FfiSnippet` | `struct FfiSnippet { before, matched, after: String }` |

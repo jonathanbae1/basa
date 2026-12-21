@@ -101,6 +101,37 @@ fn star(id: &str, index: Option<usize>) -> Value {
     }
 }
 
+#[test]
+fn workspace_folder_survives_reopen_without_reclassifying_pages_with_children() {
+    let folder = Folder::new(&[
+        ("Notes.md", &page("notes", "author: Ada\n", "My notes\n")),
+        ("Notes/Sub.md", &page("sub", "", "Content\n")),
+    ]);
+    let handle = folder.open();
+    let set =
+        |id: &str, folder: bool| json!({"type":"page.setFolder","id":id,"folder":folder,"now":1});
+    assert!(!handle.page_tree()[0].is_folder);
+    ok(&run(&handle, json!([set("notes", true)])));
+    assert!(folder.open().page_tree()[0].is_folder);
+    ok(&run(&handle, json!([set("notes", false)])));
+    assert_eq!(
+        folder.read("Notes.md"),
+        page("notes", "author: Ada\n", "My notes\n")
+    );
+    ok(&run_with(
+        &handle,
+        json!([{"type":"page.create","id":"folder","title":"Plans","parentId":null,"now":1},set("folder",true)]),
+        json!({"folder":null}),
+    ));
+    assert!(
+        folder
+            .open()
+            .page_tree()
+            .iter()
+            .any(|p| p.id == "folder" && p.is_folder)
+    );
+}
+
 fn favorite_ids(handle: &VaultHandle) -> Vec<String> {
     handle.favorites().into_iter().map(|p| p.id).collect()
 }

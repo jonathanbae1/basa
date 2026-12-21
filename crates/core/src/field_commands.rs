@@ -64,7 +64,8 @@ pub(crate) fn plan(
 ) -> Option<Result<Vec<Planned>, Rejection>> {
     if !matches!(
         command,
-        Command::PageSetIcon { .. }
+        Command::PageSetFolder { .. }
+            | Command::PageSetIcon { .. }
             | Command::PageSetCover { .. }
             | Command::PageSetFavorite { .. }
             | Command::PageSetHideTasks { .. }
@@ -84,6 +85,9 @@ pub(crate) fn plan(
         let file = require_file(files, id)?;
         parse_writable(file)?;
         Ok(match command {
+            Command::PageSetFolder { folder, .. } => {
+                vec![patch(file, "basaFolder", folder.then_some(true).into())]
+            }
             Command::PageSetIcon { icon: value, .. } => {
                 vec![patch(file, "icon", icon(value.as_deref())?.into())]
             }
@@ -162,7 +166,8 @@ pub(crate) fn reduce(
 ) -> Option<Result<Vec<PageId>, Rejection>> {
     if !matches!(
         command,
-        Command::PageSetIcon { .. }
+        Command::PageSetFolder { .. }
+            | Command::PageSetIcon { .. }
             | Command::PageSetCover { .. }
             | Command::PageSetFavorite { .. }
             | Command::PageSetHideTasks { .. }
@@ -193,6 +198,14 @@ pub(crate) fn reduce(
         }
         let page = pages.get_mut(id).unwrap();
         page.updated_at = match command {
+            Command::PageSetFolder { folder, now, .. } => {
+                if *folder {
+                    page.extra.insert("basaFolder".into(), Value::Bool(true));
+                } else {
+                    page.extra.remove("basaFolder");
+                }
+                *now
+            }
             Command::PageSetIcon {
                 icon: value, now, ..
             } => {
