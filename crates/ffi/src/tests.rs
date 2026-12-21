@@ -267,6 +267,9 @@ fn search_maps_hits_and_honours_limit_and_empty_queries() {
     let snippet = hit.snippet.as_ref().unwrap();
     assert_eq!(snippet.matched, "quasar");
     assert_eq!(convert::search(&index.state, "quasar", 1, now).len(), 1);
+    let second = &hits[1].page_id;
+    let scoped = convert::search_where(&index.state, "quasar", 1, now, |id| id == second);
+    assert_eq!(scoped[0].page_id, *second);
     assert!(convert::search(&index.state, "quasar", 0, now).is_empty());
     assert!(convert::search(&index.state, "   ", 10, now).is_empty());
     assert!(convert::search(&index.state, "", 10, now).is_empty());

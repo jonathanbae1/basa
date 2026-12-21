@@ -642,6 +642,23 @@ pub struct VaultHandle {
 }
 
 impl VaultHandle {
+    /// Desktop folder search. The tree already has the set of visible descendants.
+    pub fn search_in_pages(
+        &self,
+        query: &str,
+        limit: u32,
+        pages: &std::collections::HashSet<String>,
+    ) -> Vec<FfiSearchHit> {
+        let vault = lock(&self.shared.vault);
+        convert::search_where(
+            &vault.index().state,
+            query,
+            limit,
+            convert::now_ms(),
+            |id| pages.contains(id),
+        )
+    }
+
     /// Run only against the configuration for which the desktop obtained this credential.
     pub fn sync_now_for(&self, url: &str, token: &str) -> Result<FfiSyncReport, VaultError> {
         hub_sync::sync_now(&self.shared, token, Some(url))

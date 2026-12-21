@@ -290,6 +290,18 @@ pub fn search_workspace<'a>(
     snippet_count: usize,
     now: f64,
 ) -> Vec<SearchResult<'a>> {
+    search_workspace_where(state, query, limit, snippet_count, now, |_| true)
+}
+
+/// Apply the caller's scope before reading document bodies, ranking and truncation.
+pub fn search_workspace_where<'a>(
+    state: &'a WorkspaceState,
+    query: &str,
+    limit: usize,
+    snippet_count: usize,
+    now: f64,
+    include: impl Fn(&str) -> bool,
+) -> Vec<SearchResult<'a>> {
     let query = parse_query(query);
     if limit == 0 || (query.terms.is_empty() && query.tags.is_empty()) {
         return Vec::new();
@@ -297,6 +309,9 @@ pub fn search_workspace<'a>(
     let phrase = query.terms.join(" ");
     let mut hits = Vec::new();
     for page in live_pages(&state.pages) {
+        if !include(&page.id) {
+            continue;
+        }
         let doc = state.docs.get(&page.id);
         if !query.tags.is_empty() {
             let tags: Vec<_> = tags_of(page, doc)
