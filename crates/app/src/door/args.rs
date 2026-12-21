@@ -37,6 +37,11 @@ pub fn reserved_writer(writer: &str) -> bool {
     basa_vault::versions::RESERVED_WRITERS.contains(&writer)
 }
 
+/// The link that opens a page in the Basa app: `basa://page/<id>`. The id alphabet needs no escaping.
+pub fn page_link(id: &str) -> String {
+    format!("basa://page/{id}")
+}
+
 pub fn is_page_id(s: &str) -> bool {
     (1..=64).contains(&s.len())
         && s.bytes()

@@ -106,7 +106,7 @@ const starter = StarterKit.configure({
   dropcursor: { width: 2, color: 'var(--accent)' },
   heading: { levels: [1, 2, 3, 4, 5, 6] },
   link: {
-    defaultProtocol: 'https', protocols: ['http', 'https', 'mailto', 'file'],
+    defaultProtocol: 'https', protocols: ['http', 'https', 'mailto', 'file', 'basa'],
     openOnClick: false, linkOnPaste: true, autolink: true,
     HTMLAttributes: { target: null, rel: 'noopener noreferrer nofollow' },
   },
@@ -142,6 +142,6 @@ export function createExtensions(options: ExtensionOptions): AnyExtension[] {
     toggle, toggleTitle, DetailsContent, FindReplace, PasteMenu, ClickBelow, OwnCaret, LongUrl,
     BlockHandle.configure({ onMenu: onBlockMenu }),
     TableControls.configure(onTableMenu ? { onMenu: onTableMenu } : {}),
-    BlockSelect, MarkdownPaste.configure({ resolvePage }), TablePaste.configure(currentPage ? { currentPage } : {}),
+    BlockSelect, MarkdownPaste.configure({ resolvePage, titleOf: pageLink.getTitle }), TablePaste.configure(currentPage ? { currentPage } : {}),
   ];
 }

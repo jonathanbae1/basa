@@ -173,7 +173,7 @@ it('offers only usable page actions on a chip, including in reading mode', async
     await act(async () => { items[index]!.click(); });
   };
   await choose(2);
-  expect(await navigator.clipboard.readText()).toBe('[[Work/Field#Beds]]');
+  expect(await navigator.clipboard.readText()).toBe('basa://page/field#Beds');
   await choose(1);
   expect(document.querySelector('.page-peek-body')?.textContent).toContain('The specimen is under glass.');
   expect(page.posted.some(msg => msg.type === 'openPage')).toBe(false);
@@ -489,4 +489,22 @@ describe('closing the menu of a date mention', () => {
     expect(paragraphs(page.editor)[0]!.content![0]).toEqual({ type: 'text', text: 'alZpha beta' });
     expect(paragraphs(page.editor)[0]!.content).toContainEqual(mention);
   });
+});
+
+it('opens a basa://page link in reading mode as a page of its own', async () => {
+  const page = await mountBody();
+  page.bridge.receive({ type: 'mirror', pages: [
+    { id: 'p', path: 'Shared.md', title: 'Shared', icon: null, parent: null },
+    { id: 'field', path: 'Work/Field.md', title: 'Field', icon: null, parent: null },
+  ] });
+  page.load('p', 14, 'r1', { type: 'doc', content: [
+    { type: 'paragraph', content: [{ type: 'text', text: 'go', marks: [{ type: 'link', attrs: { href: 'basa://page/field#%5Eblk' } }] }] },
+  ] });
+  await page.render({ editable: false });
+  const link = page.shell.querySelector<HTMLAnchorElement>('.tiptap a')!;
+  expect(link.getAttribute('href')).toBe('basa://page/field#%5Eblk');
+  await act(async () => {
+    for (const type of ['mousedown', 'mouseup', 'click']) link.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }));
+  });
+  expect(page.posted.at(-1)).toMatchObject({ type: 'openPage', pageId: 'field', anchor: '^blk' });
 });

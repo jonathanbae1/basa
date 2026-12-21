@@ -28,6 +28,7 @@ import { t } from '../i18n';
 import { blockShortcuts } from './BlockActions';
 import { blockMenuAt, type BlockMenuRequest } from './BlockHandle';
 import { findMatches } from './Blocks';
+import { basaPageLink } from './BasaLink';
 import { BlockMenu, FormattingMenu, LinkMenu, TableGripMenu, openHref } from './EditorMenus';
 import { DuePicker } from './DuePicker';
 import { FindBar } from './FindBar';
@@ -99,10 +100,7 @@ function pageLinks(pageId: PageId): PageLinkOptions {
 }
 
 function copyPageLink(id: PageId, anchor: string | null) {
-  const target = pathOf(id)?.replace(/\.md$/i, '') ?? titleOf(id);
-  const text = docToMarkdown({ type: 'doc', content: [
-    { type: 'paragraph', content: [{ type: 'pageLink', attrs: { id, anchor } }] },
-  ] }, { titleOf: () => target }).trimEnd();
+  const text = basaPageLink(id, anchor);
   void getHost().copyText(text).then(copied => {
     if (copied) toast(t('editor.linkCopied'));
     else toast(t('editor.couldNotCopy'), { tone: 'error' });

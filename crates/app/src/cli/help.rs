@@ -16,20 +16,42 @@ Exit codes: 0 success (a read, or outcome applied/merged), 1 lock_timeout/io/int
 4 read_only/over_limit/address/exists/not_found. Error replies stay JSON and have code, message, detail
 and usually a hint that names the fix.";
 
-/// The text of `basa --help` and `basa help`.
+/// The text of `basa`, `basa --help` and `basa help`.
 pub fn overview() -> String {
+    r"  ____    _    ____    _
+ | __ )  / \  / ___|  / \
+ |  _ \ / _ \ \___ \ / _ \     Markdown notes for people and agents
+ | |_) / ___ \ ___) / ___ \
+ |____/_/   \_\____/_/   \_\
+
+Start here   Replace ~/Notes with the folder that holds your Markdown files.
+  basa page list --vault ~/Notes --format table
+  basa search meeting --vault ~/Notes --format table
+  basa page read Meeting.md --vault ~/Notes
+  basa link Meeting.md --vault ~/Notes
+
+Explore      Run basa help <command> for options and examples.
+  page, search, tags, graph, link      Find, edit and share pages
+  db, template, file, batch            Work with rows, templates and files
+  tasks, personal-tasks                Find tasks across your notes
+  vault, doctor, watch, import         Check, monitor or import a vault
+  sync, serve                          Sync devices or run a hub
+  guide, mcp, blocks, completions      Set up agents and shell tools
+
+  basa help page           Browse page commands
+  basa page edit --help    See how to edit a page safely
+  basa help all            Browse the full command reference
+  basa guide               Read the agent guide
+"
+    .into()
+}
+
+fn catalog() -> String {
     let mut out = String::from(
-        "\
-basa: a Markdown vault with coordinated writes, for people and for agents.
+        "Usage: basa <command> [options] --vault <dir>
+Run `basa help <group> <command>` for an example or `basa guide` for the agent guide.
 
-usage: basa <group> <command> [positional] [--flag value ...] --vault <dir> [--writer <name>]
-            [--format json|table|md]
-
-New here? Run `basa guide` for the agent primer (read, edit, conflict loop, block addresses, Markdown
-conventions). Run `basa help <group> <command>` (or `<command> --help`) for one command's arguments and
-a worked example.
-
-commands:
+Commands:
 ",
     );
     for spec in TOOLS {
@@ -65,6 +87,8 @@ pub fn topic(words: &[String]) -> Result<String, Failure> {
         return Ok(command_help(spec));
     }
     match (group, command) {
+        ("all", "") => Ok(catalog()),
+        ("link", "") => Ok(LINK.to_string()),
         ("import", "notion" | "") => Ok(IMPORT.to_string()),
         ("vault", "check") => Ok(VAULT_CHECK.to_string()),
         ("vault", "") => Ok(format!("{}\n{VAULT_CHECK}", group_help(group))),
@@ -81,7 +105,7 @@ pub fn topic(words: &[String]) -> Result<String, Failure> {
         _ => Err(Failure::bad_argument(
             "command",
             format!(
-                "no help for {:?}: run `basa --help` for the commands",
+                "no help for {:?}: run `basa help all` for the commands",
                 words.iter().take(2).cloned().collect::<Vec<_>>().join(" ")
             ),
         )),
@@ -92,10 +116,25 @@ fn group_help(group: &str) -> String {
     let mut out =
         format!("basa {group}: commands (run `basa help {group} <command>` for one):\n\n");
     for spec in TOOLS.iter().filter(|t| t.command.0 == group) {
-        out.push_str(&format!("  {}\n      {}\n", usage(spec), spec.title));
+        out.push_str(&format!(
+            "  {group} {:<16} {}\n",
+            spec.command.1, spec.title
+        ));
     }
     out
 }
+
+const LINK: &str = "\
+basa link <page> --vault <dir> [--markdown]
+
+Print a basa://page/<id> link that opens the page in Basa.
+Use a page id or a path relative to the vault, including .md.
+Add --markdown to use the page title as the link text.
+
+Example:
+  basa link Meeting.md --vault ~/Notes
+  basa link 'Work/Team notes.md' --vault ~/Notes --markdown
+";
 
 const IMPORT: &str = "\
 basa import notion <source> --vault <target> [--dry-run true|false] [--notion-meta <dir>]
@@ -216,7 +255,7 @@ comes from, what to do after a conflict, block addresses, the shape of ops, the 
 Basa understands, writer names and the version history commands.
 ";
 
-/// `group command <positional> --flag <placeholder> ...` for the overview and the usage line.
+/// `group command <positional> --flag <placeholder> ...` for the catalog and the usage line.
 fn usage(spec: &ToolSpec) -> String {
     let mut parts = vec![
         format!("{} {}", spec.command.0, spec.command.1)
@@ -621,7 +660,7 @@ mod tests {
         ] {
             assert!(text.contains(needle), "{needle:?} missing from:\n{text}");
         }
-        assert!(overview().contains("page tags"));
+        assert!(group_help("page").contains("page tags"));
     }
 
     #[test]
@@ -652,8 +691,13 @@ mod tests {
     }
 
     #[test]
-    fn the_overview_lists_every_command_and_points_to_the_guide() {
-        let text = overview();
+    fn overview_fits_a_standard_terminal_and_links_to_the_full_catalog() {
+        let overview = overview();
+        assert!(overview.lines().count() <= 24);
+        assert!(overview.lines().all(|line| line.len() <= 80));
+        assert!(overview.contains("basa help all"));
+        assert!(overview.contains("basa guide"));
+        let text = topic(&words(&["all"])).unwrap();
         for spec in TOOLS {
             assert!(
                 text.contains(

@@ -3,6 +3,7 @@ import { Fragment, Slice, type Node as PmNode } from '@tiptap/pm/model';
 import { Plugin } from '@tiptap/pm/state';
 import { markdownToDoc, parseWikiLink } from '../../core/markdown/parse';
 import type { PageId } from '../../core/model';
+import { parseBasaPageLink } from './BasaLink';
 import { toast } from '../../host/ui';
 
 const blockSyntax = /^(?:#{1,6}[ \t]+\S|[ \t]*(?:(?:[-+*]|\d+[.)])[ \t]+\S|>)|```|\|[^\n]*\|[ \t]*$)/m;
@@ -64,11 +65,11 @@ function normalizeChecklists(fragment: Fragment): Fragment {
   return changed ? Fragment.fromArray(children) : fragment;
 }
 
-export const MarkdownPaste = Extension.create<{ resolvePage: (title: string) => PageId | null }>({
+export const MarkdownPaste = Extension.create<{ resolvePage: (title: string) => PageId | null; titleOf: (id: PageId) => string | null }>({
   name: 'markdownPaste',
-  addOptions: () => ({ resolvePage: () => null }),
+  addOptions: () => ({ resolvePage: () => null, titleOf: () => null }),
   addProseMirrorPlugins() {
-    const { resolvePage } = this.options;
+    const { resolvePage, titleOf } = this.options;
     return [new Plugin({
       props: {
         transformPasted(slice) {
@@ -91,6 +92,15 @@ export const MarkdownPaste = Extension.create<{ resolvePage: (title: string) => 
             const pageLink = view.state.schema.nodes.pageLink;
             if (!id || !pageLink) return false;
             const chip = pageLink.create({ id, label: alias ?? target, alias, anchor });
+            view.dispatch(view.state.tr.replaceSelectionWith(chip).scrollIntoView());
+            return true;
+          }
+          const basaLink = parseBasaPageLink(text);
+          const linkedTitle = basaLink && titleOf(basaLink.id);
+          if (basaLink && linkedTitle) {
+            const pageLink = view.state.schema.nodes.pageLink;
+            if (!pageLink) return false;
+            const chip = pageLink.create({ id: basaLink.id, label: linkedTitle, anchor: basaLink.anchor });
             view.dispatch(view.state.tr.replaceSelectionWith(chip).scrollIntoView());
             return true;
           }
