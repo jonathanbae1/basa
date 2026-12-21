@@ -35,6 +35,7 @@ extension Array where Element == FfiPageNode {
 struct PageMark: View {
     var icon: String?
     var kind: FfiPageKind = .page
+    var isFolder = false
     var body: some View {
         Group {
             if let icon, !icon.isEmpty {
@@ -50,7 +51,7 @@ struct PageMark: View {
                 case .templates:
                     Image(systemName: "square.on.square").fontWeight(.regular).foregroundStyle(.purple.opacity(0.88))
                 case .page:
-                    Image(systemName: "doc.text").fontWeight(.regular).foregroundStyle(.secondary)
+                    Image(systemName: isFolder ? "folder" : "doc.text").fontWeight(.regular).foregroundStyle(.secondary)
                 }
             }
         }.frame(width: 24).accessibilityHidden(true)
@@ -384,7 +385,7 @@ struct WorkspaceDrawer: View {
             }
         } label: {
             HStack(spacing: 10) {
-                PageMark(icon: page.icon, kind: page.kind)
+                PageMark(icon: page.icon, kind: page.kind, isFolder: page.isFolder)
                 Text(page.title)
                     .fontWeight(selected ? .medium : .regular)
                     .lineLimit(2)

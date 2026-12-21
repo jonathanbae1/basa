@@ -4,12 +4,61 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
-## Unreleased
+## [0.2.3]
 
-- The template gallery now offers ten redesigned starters, from a daily journal to a project brief, a budget
-  and a job tracker. The change affects new copies only. Pages already in a vault stay as they are.
-- The iPhone app is back in the source tree, with a local vault, optional hub sync and the same editor and
-  starters as the desktop apps. It is not part of the desktop release.
+Organize notes in workspace folders, connect a project without moving its files, choose what appears on Home
+and edit charts and cards directly on the page.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.2.3.dmg` and drag **Basa**
+  to **Applications**. If you already use Basa, check **Settings → About** for the update.
+- **Windows 11 (x64):** Run `Basa-Setup-0.2.3.exe`. It upgrades your installation in place and downloads
+  Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen warns you, check that the file
+  came from this release and its SHA-256 matches `SHA256SUMS` before choosing **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Run `chmod +x Basa-Linux-0.2.3-x86_64.AppImage` and launch the AppImage.
+  For an application menu entry, extract `Basa-Linux-0.2.3-x86_64.tar.gz` and run `./install.sh` inside.
+- **Command line:** The three `basa-v0.2.3-*.tar.gz` archives contain the CLI for Apple silicon, Intel Mac
+  and x86_64 Linux. `SHA256SUMS` covers all seven downloads.
+
+### New
+
+- **Workspace folders.** Choose **Workspace → + → New Folder**, or right-click a note and choose **Turn into
+  folder**. The note and its children stay in place. Click the name for an overview, **Open page** for the
+  original note, or **Focus** to limit the tree, search and linked personal tasks to that folder.
+- **Project connections.** Connect a repository, local directory or website from a folder. Names and ordinary
+  web links sync, but local paths stay on each device. Use **Locate…** to choose the local copy elsewhere.
+  Disconnecting a synced project removes the connection on all devices, not the project files.
+- **Make it yours.** Change the workspace icon and color. Choose **Customize** on Home to hide or reorder
+  sections. Hover over a folder picture to reveal **Change picture**, then fit, fill, zoom or reposition the
+  image. Saving a picture leaves the original file untouched.
+- **Charts and cards.** Insert charts and cards from the slash menu. Edit chart data, stats, comparisons and
+  timelines in a table. Database charts support a second grouping and calendar heatmaps.
+- **Paste and share.** Paste a spreadsheet or CSV as a table or database, turn a pasted web address into a
+  bookmark, and link unlinked mentions from backlinks. Copy a page link from the editor or run
+  `basa link Meeting.md --vault ~/Notes`. Add `--markdown` for a Markdown link.
+- **Ten redesigned starters** include a daily journal, project brief, budget and job tracker. Only new copies
+  change. Pages already in the vault stay as they are.
+
+### Better and fixed
+
+- Opening pages and editing long documents does less work. Sync skips redundant writes when nothing changed.
+- Home shows the source page once for consecutive undated tasks. The checkboxes stay aligned.
+- Mac: toggling the sidebar on a document no longer resizes the editor by the whole sidebar width in one frame.
+- Sync setup distinguishes finding Tailscale from making the hub reachable. Set up Tailscale Serve or an HTTPS
+  proxy and enter its HTTPS address.
+- Pasting into code blocks keeps line breaks. Chart tooltips follow the pointer, and choosing a value immediately
+  after typing in a table keeps the selection.
+- `basa help` starts with examples. `basa help all` lists every command.
+
+### Format and compatibility
+
+- Folder notes use `basaFolder: true` in Markdown frontmatter. Connecting a directory-only folder creates a
+  sibling Markdown note for its identity. Workspace settings and connections live under `Basa Workspace/`.
+  Links with a query or fragment stay local. Keep secrets out of synced names and link paths.
+- The iPhone app is available **from source only** for iOS 26 or later. It includes a local vault, optional
+  hub sync, the shared editor and starters, Share and Control Center extensions. Folder notes have a folder
+  icon. Tap a cover to change or remove it. There is no iPhone installer in this desktop release.
 
 ## [0.2.2]
 

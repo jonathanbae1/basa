@@ -53,6 +53,15 @@ describe('CoverBanner', () => {
     expect(blank.getAttribute('style')).toBeNull();
   });
 
+  it('opens the picker on a cover tap without removing the picture', async () => {
+    await render(createElement(CoverBanner, { page: page('gradient-1'), editable: true }));
+    await click(byLabel('Choose cover'));
+    expect(document.querySelector('.cover-picker')).not.toBeNull();
+    expect(lastCover()).toBeUndefined();
+    await click(document.querySelector<HTMLElement>('.cover-picker .popover-actions button:last-child')!);
+    expect(lastCover()).toMatchObject({ type: 'page.setCover', id: 'db', cover: null });
+  });
+
   it('offers Change and Remove to an editable page', async () => {
     const banner = (await render(createElement(CoverBanner, { page: page('gradient-1'), editable: true }))).firstElementChild as HTMLElement;
     expect([...banner.querySelectorAll('.page-cover-actions .button.small')].map((button) => button.textContent)).toEqual(['Change', 'Remove']);
