@@ -14,7 +14,7 @@ fault-injection = []
 
 [dependencies]
 basa-core.workspace = true
-jiff = "0.2"
+jiff = "1"
 uuid = { version = "1", features = ["v5"] }
 markdown-it.workspace = true
 serde.workspace = true

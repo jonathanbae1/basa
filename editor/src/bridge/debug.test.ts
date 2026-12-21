@@ -59,6 +59,8 @@ describe('test-only debug controls', () => {
     setDebugTestMode(true);
     document.body.innerHTML = '<section data-database-view="board"><span data-database-row-title>First</span><span data-database-row-title>Second</span></section>';
     const iframe = document.createElement('iframe');
+    // happy-dom 21 loads iframe pages only on request, but always gives a srcdoc frame its own window.
+    iframe.srcdoc = '';
     document.body.append(iframe);
     window.dispatchEvent(new MessageEvent('message', { source: window, origin: 'self', data: 'ignored' }));
     for (let i = 0; i < 52; i++) window.dispatchEvent(new MessageEvent('message', { source: iframe.contentWindow, origin: 'null', data: i }));
