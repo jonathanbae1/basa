@@ -21,6 +21,11 @@ and edit charts and cards directly on the page.
 - **Command line:** The three `basa-v0.2.3-*.tar.gz` archives contain the CLI for Apple silicon, Intel Mac
   and x86_64 Linux. `SHA256SUMS` covers all seven downloads.
 
+**Linux re-download:** Both v0.2.3 Linux desktop downloads were replaced after release to fix an empty Workspace
+sidebar. They keep the same file names, and `SHA256SUMS` now lists the hashes of the replacements. If you
+downloaded them earlier, download them again, quit Basa completely, then launch the new AppImage, or extract the new
+archive and run `./install.sh` again. A running copy keeps the old executable until it is quit.
+
 ### New
 
 - **Workspace folders.** Choose **Workspace → + → New Folder**, or right-click a note and choose **Turn into
@@ -37,14 +42,18 @@ and edit charts and cards directly on the page.
 - **Paste and share.** Paste a spreadsheet or CSV as a table or database, turn a pasted web address into a
   bookmark, and link unlinked mentions from backlinks. Copy a page link from the editor or run
   `basa link Meeting.md --vault ~/Notes`. Add `--markdown` for a Markdown link.
-- **Ten redesigned starters** include a daily journal, project brief, budget and job tracker. Only new copies
-  change. Pages already in the vault stay as they are.
+- **Starter gallery.** The template gallery's **Starters** tab offers ten redesigned starters, including a daily
+  journal, project brief, budget, job tracker, reading list and recipe book. Preview one from Home or the gallery
+  before adding a copy. Only new copies change; pages already in the vault stay as they are.
 
 ### Better and fixed
 
 - Opening pages and editing long documents does less work. Sync skips redundant writes when nothing changed.
 - Home shows the source page once for consecutive undated tasks. The checkboxes stay aligned.
-- Mac: toggling the sidebar on a document no longer resizes the editor by the whole sidebar width in one frame.
+- Mac: hiding or showing the sidebar on a document no longer makes the app blink or resize the editor by the whole
+  sidebar width in one frame.
+- Linux: opening a vault fills the Workspace outline right away instead of leaving it empty until another update
+  arrives. The rebuilt Linux downloads above include this fix.
 - Sync setup distinguishes finding Tailscale from making the hub reachable. Set up Tailscale Serve or an HTTPS
   proxy and enter its HTTPS address.
 - Pasting into code blocks keeps line breaks. Chart tooltips follow the pointer, and choosing a value immediately

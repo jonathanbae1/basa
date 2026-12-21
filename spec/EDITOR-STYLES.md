@@ -166,7 +166,7 @@ Heading sizes scale with page text, including the corresponding toggle summaries
 - **Print** (`@media print`, 816 px wide page): `.view` becomes `display: block` with the page background, `.page-scroll` loses its overflow and fixed height, `article.page` loses its margin, padding and max-width and fills the sheet, the cover keeps 8 px radius, text and editor boxes take the sheet width (`variants.json` `print:light`). Floating controls (handles, grips, toc rail) are not hidden by any rule that was observable: decide in the rewrite.
 - **Reduced motion.** All `transition-duration`/`animation-duration` become 1e-06 s (`variants.json` `reduced-motion:light`).
 - **RTL.** No `dir` is emitted, no logical properties were observed; `direction: ltr` throughout. Not supported today.
-- **Touch** (no class switches it): `(pointer: coarse)` is read by script and by the stylesheet. In the 390×844 touch pass the scrollbar takes no width (page 390 vs 379 wide), cover and property actions stay visible without hover, the block handle is placed by a tap (`blockTouch.ts`), the formatting toolbar sits **below** the selection (offset 32, no flip), table grips follow the caret cell, menus stay open while the keyboard resizes the window. Native bar above the keyboard is not DOM. See `variants.json` `viewport-390-touch:light` (diff against `viewport-390`).
+- **Touch** (no class switches it): `(pointer: coarse)` is read by script and by the stylesheet. In the 390×844 touch pass the scrollbar takes no width (page 390 vs 379 wide), property actions stay visible and tapping a cover opens its picker on devices without hover, the block handle is placed by a tap (`blockTouch.ts`), the formatting toolbar sits **below** the selection (offset 32, no flip), table grips follow the caret cell, menus stay open while the keyboard resizes the window. Native bar above the keyboard is not DOM. See `variants.json` `viewport-390-touch:light` (diff against `viewport-390`).
 
 ### 2.1 Page width, font and reading mode
 
@@ -176,7 +176,7 @@ Heading sizes scale with page text, including the corresponding toggle summaries
 
 ### 3.1 Page shell and cover
 
-Structure: `div.view > div.page-scroll > [div.page-cover] + article.page`, and `div.toc` as a sibling of the scroller. The cover is a full-width band 28 vh high with gradient `cover-gradient-1…12` or an image (`cover-image`, background-image set inline); `div.page-cover-actions` (Change/Remove buttons) sits bottom-right and fades in on hover or focus, remaining visible on coarse pointers (opacity 0 → 1, 140 ms).
+Structure: `div.view > div.page-scroll > [div.page-cover] + article.page`, and `div.toc` as a sibling of the scroller. The cover is a full-width band 28 vh high with gradient `cover-gradient-1…12` or an image (`cover-image`, background-image set inline); `div.page-cover-actions` (Change/Remove buttons) sits bottom-right and fades in on hover or focus, while `(hover: none)` hides that group and shows `button.page-cover-tap` across the band. A tap opens the picker, where Remove is a separate action.
 
 <!-- generated:begin 3.1 -->
 ```
@@ -298,7 +298,16 @@ section.row-props
 
 ### 3.4 Template strip, banner, repeat bar, linked-from
 
-The strip appears under the title of a fresh empty page; the banner under the title of a database template; the repeat bar on pages under Templates; "Linked from" closes every page.
+The page tools (`.page-tools`, `.page-tools-trigger`) group actions on narrow touch surfaces.
+Below backlinks, `.unlinked-mentions` offers matching snippets and a Link action. It is separate from
+the backlinks already present in `section.linked-from`.
+
+A display block (`.rich-block`) shows a `.rich-card` or its source. The `.rich-actions` controls
+switch views or open an editor. Chart data, stats, comparisons and timelines use a `.rich-grid`
+inside `.rich-grid-scroll`; status and source cards use `.rich-form`. On touch screens the edit
+button stays clear of the first line of the card.
+
+The strip appears under the title of a fresh empty page; the banner under the title of a database template; the repeat bar on pages under Templates. The backlinks and unlinked mentions sections follow the editor body when present.
 
 <!-- generated:begin 3.4 -->
 ```

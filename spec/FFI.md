@@ -1,7 +1,9 @@
 # FFI reference
 
 This document describes the Rust surface exposed to Swift by `crates/ffi`. The generated Swift bindings
-are retained for the upcoming iPhone app; there is currently no Swift consumer in this repository.
+are used by the SwiftUI iPhone app in `apple/iOS/`. The desktop apps use the Rust library directly.
+Run `scripts/build-ios.sh prepare` to rebuild the editor and XCFramework, generate the bindings and
+create `apple/Basa.xcodeproj`. Generated files are outputs, not sources to edit.
 
 ## 1. Rules of the surface
 
