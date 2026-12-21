@@ -9,6 +9,7 @@ import type { EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { dateKey, parseDateKey } from '../../core/daily';
 import { dateLocale, t } from '../i18n';
+import { remapDecorations } from './changedSpan';
 import { lineText, markerDeletion, markerSpan, selectedMarker } from './dueMarker';
 import type { DueMarker } from './dueMarker';
 
@@ -104,9 +105,10 @@ function chipDom(doc: Document, marker: DueMarker | null, checked: boolean, open
   return button;
 }
 
-function decorate(doc: PMNode, open: (pos: number, button: HTMLElement) => void): DecorationSet {
+// the decorations of the to-dos that start between two positions; the whole document is 0 to its size
+function dueDecorations(doc: PMNode, from: number, to: number, today: string, open: (pos: number, button: HTMLElement) => void): Decoration[] {
   const found: Decoration[] = [];
-  doc.descendants((node, pos, parent) => {
+  doc.nodesBetween(from, to, (node, pos, parent) => {
     if (node.isTextblock) return false;
     if (node.type.name !== 'taskItem' || parent?.type.name !== 'taskList' || parent.attrs.checklist) return true;
     const paragraph = node.firstChild;
@@ -116,9 +118,8 @@ function decorate(doc: PMNode, open: (pos: number, button: HTMLElement) => void)
     const content = lineText(paragraph);
     const marker = selectedMarker(content);
     const checked = node.attrs.checked === true;
-    const [from, to] = marker ? markerSpan(content, marker) : [0, 0];
-    if (marker) found.push(Decoration.inline(start + from, start + to, { class: 'due-marker' }));
-    const today = dateKey(new Date());
+    const [markerFrom, markerTo] = marker ? markerSpan(content, marker) : [0, 0];
+    if (marker) found.push(Decoration.inline(start + markerFrom, start + markerTo, { class: 'due-marker' }));
     found.push(Decoration.widget(end, (view, getPos) => chipDom(view.dom.ownerDocument, marker, checked, (button) => {
       const at = getPos();
       if (at !== undefined) open(at, button);
@@ -130,7 +131,27 @@ function decorate(doc: PMNode, open: (pos: number, button: HTMLElement) => void)
     }));
     return true;
   });
-  return DecorationSet.create(doc, found);
+  return found;
+}
+
+// the outermost to-do a position is in, which is the unit a change in it draws again (a to-do holds the to-dos under it)
+function outermostTodo(doc: PMNode, pos: number): [number, number] | null {
+  const $pos = doc.resolve(pos);
+  for (let depth = 1; depth <= $pos.depth; depth++) {
+    if ($pos.node(depth).type.name === 'taskItem') return [$pos.before(depth), $pos.after(depth)];
+  }
+  return null;
+}
+
+// the decorations and the day they were drawn for: a chip tells overdue from today, so a new day draws them all again
+interface Chips {
+  set: DecorationSet;
+  today: string;
+}
+
+function decorate(doc: PMNode, open: (pos: number, button: HTMLElement) => void): Chips {
+  const today = dateKey(new Date());
+  return { set: DecorationSet.create(doc, dueDecorations(doc, 0, doc.content.size, today, open)), today };
 }
 
 // the to-do the selection is in, innermost first, so that its button can show while the caret is on it
@@ -153,7 +174,7 @@ export const DueChip = Extension.create<DueChipOptions>({
   },
   addProseMirrorPlugins() {
     const { editor } = this;
-    const key = new PluginKey<DecorationSet>('dueChip');
+    const key = new PluginKey<Chips>('dueChip');
     const open = (pos: number, button: HTMLElement) => {
       if (editor.isEditable) this.options.openDue({ pos, anchor: button.getBoundingClientRect() });
     };
@@ -161,11 +182,16 @@ export const DueChip = Extension.create<DueChipOptions>({
       key,
       state: {
         init: (_config, state) => decorate(state.doc, open),
-        apply: (tr, set, _old, state) => (tr.docChanged ? decorate(state.doc, open) : set),
+        apply: (tr, chips, old, state) => {
+          if (!tr.docChanged) return chips;
+          if (dateKey(new Date()) !== chips.today) return decorate(state.doc, open);
+          const { today } = chips;
+          return { today, set: remapDecorations(chips.set, tr, old.doc, state.doc, outermostTodo, (from, to) => dueDecorations(state.doc, from, to, today, open)) };
+        },
       },
       props: {
         decorations(state) {
-          const base = key.getState(state)!;
+          const base = key.getState(state)!.set;
           const caret = caretItem(state);
           return caret ? base.add(state.doc, [caret]) : base;
         },

@@ -46,3 +46,36 @@ fn open_file_path_is_not_directory() {
         "file path must return NotADirectory"
     );
 }
+/// A refresh reuses the bytes of a file it read earlier only while the file is unchanged, and a file rewritten with
+/// the same size and the old modification time (a restoring sync tool) still reaches the index.
+#[cfg(unix)]
+#[test]
+fn refresh_sees_an_external_rewrite_after_its_bytes_were_reused() {
+    use std::time::Duration;
+    let temp = support::Temp::new("");
+    let path = temp.root.join("Note.md");
+    std::fs::write(&path, "# Alpha\n\nfirst words\n").unwrap();
+    let mut vault = temp.open();
+    // Reuse starts once the file's times are older than the scan that read it.
+    std::thread::sleep(Duration::from_millis(2_300));
+    vault.refresh(&[], &[]);
+    let (changed, removed) = vault.refresh(&[], &[]);
+    assert!(changed.is_empty() && removed.is_empty());
+    let before = vault.scanned_revision("Note.md").cloned().unwrap();
+    let modified = std::fs::metadata(&path).unwrap().modified().unwrap();
+    std::fs::write(&path, "# Alpha\n\nFIRST WORDS\n").unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(modified)
+        .unwrap();
+    let (changed, _) = vault.refresh(&[], &[]);
+    assert_eq!(changed.len(), 1);
+    let after = vault.scanned_revision("Note.md").unwrap();
+    assert_ne!(*after, before);
+    assert_eq!(
+        *after,
+        basa_core::ops::revision_of(&std::fs::read(&path).unwrap())
+    );
+}

@@ -642,6 +642,22 @@ pub struct VaultHandle {
 }
 
 impl VaultHandle {
+    /// Native clients can send the page array without a JSON text round trip.
+    pub fn mirror(&self) -> serde_json::Value {
+        convert::mirror(&lock(&self.shared.vault))
+    }
+
+    /// Read just the indexed cover, without constructing the full editor mirror.
+    pub fn page_cover(&self, page_id: &str) -> Option<String> {
+        lock(&self.shared.vault)
+            .index()
+            .state
+            .pages
+            .get(page_id)?
+            .cover
+            .clone()
+    }
+
     /// Desktop folder search. The tree already has the set of visible descendants.
     pub fn search_in_pages(
         &self,
@@ -771,7 +787,7 @@ impl VaultHandle {
 
     /// The index mirror for the web view as a JSON array string; see section 4.2.
     pub fn mirror_json(&self) -> String {
-        convert::mirror_json(&lock(&self.shared.vault))
+        self.mirror().to_string()
     }
 
     /// Search titles and bodies. A zero limit or empty or all-whitespace query yields no results.

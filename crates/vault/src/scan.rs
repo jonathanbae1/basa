@@ -19,6 +19,10 @@
 //! - SC-14 an older vault's registry (`legacy_layout::REGISTRY_FILE`, in the own folder or the older one) is the one
 //!   hidden file read; its failures are reports.
 //! - SC-15 a name that is not UTF-8 is skipped with a report. SC-16 a vanished entry is a report, not an error.
+//! - SC-17 `scan_cached` lists as `scan` does and may hand back the bytes of an `.md` file it read before instead of
+//!   reading it again, only when the file's inode, size and modification and change times are unchanged and
+//!   all of them were at least `RACY_MS` older than the moment that earlier scan began (so a later write cannot have
+//!   left the same times); where those times are not all available (not Unix) nothing is reused.
 
 use crate::paths::{self, Error};
 use crate::read::read_limited;
@@ -27,6 +31,7 @@ use basa_core::legacy_layout;
 use basa_core::load::{ScannedFile, ScannedFolder, VaultScan};
 use basa_core::report::Report;
 use basa_core::vault_paths::{OWN_DIR, TRASH_DIR, extension, is_conflict_copy, join_path};
+use std::collections::HashMap;
 use std::fs::{self, DirEntry, Metadata};
 use std::io;
 use std::path::Path;
@@ -97,10 +102,92 @@ fn children(dir: &Path) -> io::Result<Vec<Child>> {
     Ok(children)
 }
 
+/// A file's identity as the filesystem reports it without reading it: inode and device, size, modification and
+/// change times (seconds and nanoseconds each).
+type Signature = [i64; 8];
+
+/// A file's `Signature` and the newest of its modification and change times in milliseconds; `None` where the
+/// platform does not report them all (a file is then always read).
+#[cfg(unix)]
+fn signature(meta: &Metadata) -> Option<(Signature, i64)> {
+    use std::os::unix::fs::MetadataExt;
+    let newest = (meta.mtime() * 1000 + meta.mtime_nsec() / 1_000_000)
+        .max(meta.ctime() * 1000 + meta.ctime_nsec() / 1_000_000);
+    let signature = [
+        meta.dev() as i64,
+        meta.ino() as i64,
+        meta.size() as i64,
+        meta.mtime(),
+        meta.mtime_nsec(),
+        meta.ctime(),
+        meta.ctime_nsec(),
+        0,
+    ];
+    Some((signature, newest))
+}
+
+#[cfg(not(unix))]
+fn signature(_meta: &Metadata) -> Option<(Signature, i64)> {
+    None
+}
+
+/// A file counts as unchanged only when its times are this much older than the scan that read it: file systems
+/// stamp times in steps (up to 2 s on FAT), so a write just after a read could carry the same times.
+const RACY_MS: i64 = 2_000;
+/// A file above this size is not kept for reuse, and the kept bytes of one `ScanCache` stay under `MAX_KEPT_BYTES`.
+const MAX_KEPT_FILE: u64 = 4 << 20;
+const MAX_KEPT_BYTES: usize = 128 << 20;
+
+struct Kept {
+    signature: Signature,
+    bytes: Vec<u8>,
+}
+
+/// The `.md` bytes of the last scan that `scan_cached` may hand back for a file that did not change (SC-17).
+/// A scan moves the bytes it reuses into its result; `keep` moves the bytes of a finished scan back here.
+#[derive(Default)]
+pub(crate) struct ScanCache {
+    kept: HashMap<String, Kept>,
+    /// The signatures of the files the last `scan_cached` took as settled, before `keep` moves their bytes in.
+    settled: HashMap<String, Signature>,
+}
+
+impl ScanCache {
+    /// Takes over the bytes of `scan`'s settled files, which `scan_cached` produced from this cache. The bytes leave
+    /// `scan`: read what you need from them first.
+    pub(crate) fn keep(&mut self, scan: &mut VaultScan) {
+        self.kept.clear();
+        let mut total = 0usize;
+        for file in &mut scan.files {
+            let Some(signature) = self.settled.remove(&file.path) else {
+                continue;
+            };
+            let Some(bytes) = file.bytes.take() else {
+                continue;
+            };
+            if total + bytes.len() > MAX_KEPT_BYTES {
+                file.bytes = Some(bytes);
+                continue;
+            }
+            total += bytes.len();
+            self.kept
+                .insert(file.path.clone(), Kept { signature, bytes });
+        }
+        self.settled.clear();
+    }
+}
+
 struct Walk {
     scan: VaultScan,
     listed: usize,
     stopped: bool,
+    /// Bytes of the last scan to reuse, and the files of this scan that qualify for the next one.
+    reuse: HashMap<String, Kept>,
+    settled: HashMap<String, Signature>,
+    /// When this scan began, in milliseconds since the epoch.
+    began_ms: i64,
+    /// How much older than `began_ms` a file's times must be for its bytes to be kept (`RACY_MS`).
+    racy_ms: i64,
 }
 
 impl Walk {
@@ -196,9 +283,26 @@ impl Walk {
         };
         let mut bytes = None;
         if extension(&child.name) == "md" {
+            let stat = signature(&meta);
+            let reused = stat.and_then(|(signature, _)| {
+                let kept = self.reuse.remove(rel)?;
+                (kept.signature == signature).then_some(kept.bytes)
+            });
+            if let (Some(read), Some((signature, _))) = (reused, stat) {
+                self.settled.insert(rel.to_owned(), signature);
+                return self.listed_file(folder, rel, &meta, Some(read));
+            }
             hook::at("read", &child.entry.path());
             match read_limited(&child.entry.path(), MAX_SCAN_BYTES as u64) {
-                Ok(Some(read)) => bytes = Some(read),
+                Ok(Some(read)) => {
+                    if let Some((signature, newest_ms)) = stat
+                        && meta.len() <= MAX_KEPT_FILE
+                        && newest_ms + self.racy_ms <= self.began_ms
+                    {
+                        self.settled.insert(rel.to_owned(), signature);
+                    }
+                    bytes = Some(read);
+                }
                 Ok(None) => self.skip(
                     rel,
                     format!("page is over {MAX_SCAN_BYTES} bytes: listed, not read"),
@@ -206,10 +310,15 @@ impl Walk {
                 Err(error) => return self.skip(rel, format!("page not readable: {error}")),
             }
         }
+        self.listed_file(folder, rel, &meta, bytes);
+    }
+
+    fn listed_file(&mut self, folder: &str, rel: &str, meta: &Metadata, bytes: Option<Vec<u8>>) {
         if !self.room(folder) {
+            self.settled.remove(rel);
             return;
         }
-        let (mtime_ms, birthtime_ms) = stamps(&meta);
+        let (mtime_ms, birthtime_ms) = stamps(meta);
         self.scan.files.push(ScannedFile {
             path: rel.to_owned(),
             size: meta.len(),
@@ -244,18 +353,47 @@ impl Walk {
 
 /// The files and folders of the vault at `root`, and what the walk could not take in (SC-1 to SC-16).
 pub fn scan(root: &Path) -> paths::Result<VaultScan> {
+    scan_reusing(root, HashMap::new(), RACY_MS).map(|(scan, _)| scan)
+}
+
+/// `scan`, reading again only the `.md` files that `cache` cannot vouch for (SC-17). `cache` is left holding
+/// the signatures of this scan's settled files: call `ScanCache::keep` with the scan once it has been used.
+pub(crate) fn scan_cached(root: &Path, cache: &mut ScanCache) -> paths::Result<VaultScan> {
+    scan_cached_within(root, cache, RACY_MS)
+}
+
+fn scan_cached_within(
+    root: &Path,
+    cache: &mut ScanCache,
+    racy_ms: i64,
+) -> paths::Result<VaultScan> {
+    let (scan, settled) = scan_reusing(root, std::mem::take(&mut cache.kept), racy_ms)?;
+    cache.settled = settled;
+    Ok(scan)
+}
+
+fn scan_reusing(
+    root: &Path,
+    reuse: HashMap<String, Kept>,
+    racy_ms: i64,
+) -> paths::Result<(VaultScan, HashMap<String, Signature>)> {
+    let began_ms = millis(Ok(SystemTime::now())).unwrap_or(0);
     let top = children(root).map_err(|e| Error::io(root, e))?;
     let mut walk = Walk {
         scan: VaultScan::default(),
         listed: 0,
         stopped: false,
+        reuse,
+        settled: HashMap::new(),
+        began_ms,
+        racy_ms,
     };
     walk.walk(root, "", top, 0);
     walk.registry(root);
     let VaultScan { files, folders, .. } = &mut walk.scan;
     files.sort_by(|a, b| a.path.cmp(&b.path));
     folders.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok(walk.scan)
+    Ok((walk.scan, walk.settled))
 }
 
 /// A test-only point where a test changes the folder between the scan listing an entry and reading it, so that
@@ -323,6 +461,114 @@ mod tests {
         let path = dir.path().join(rel);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         File::create(path).unwrap().set_len(size).unwrap();
+    }
+
+    /// Scans with `cache` and keeps the result, as the vault does; returns the scan (its bytes moved into `cache`
+    /// are gone, so the bytes are read first) and how many `.md` files were read from disk.
+    #[cfg(unix)]
+    fn cached_scan(
+        dir: &TempDir,
+        cache: &mut ScanCache,
+        racy_ms: i64,
+    ) -> (Vec<(String, Vec<u8>)>, usize) {
+        use std::cell::Cell;
+        use std::rc::Rc;
+        let reads = Rc::new(Cell::new(0usize));
+        let counted = Rc::clone(&reads);
+        let mut scan = hook::with(
+            move |stage, _| {
+                if stage == "read" {
+                    counted.set(counted.get() + 1);
+                }
+            },
+            || scan_cached_within(dir.path(), cache, racy_ms).unwrap(),
+        );
+        let seen = scan
+            .files
+            .iter()
+            .map(|f| (f.path.clone(), f.bytes.clone().unwrap()))
+            .collect();
+        cache.keep(&mut scan);
+        (seen, reads.get())
+    }
+
+    /// Times are stamped in steps; a pause makes the next write carry a later stamp than the last read.
+    #[cfg(unix)]
+    fn pause() {
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_unchanged_file_is_not_read_again_and_a_changed_one_is() {
+        let dir = TempDir::new("scan-cache-hit");
+        fs::write(dir.path().join("a.md"), "alpha").unwrap();
+        fs::write(dir.path().join("b.md"), "bravo").unwrap();
+        pause();
+        let mut cache = ScanCache::default();
+        let (first, reads) = cached_scan(&dir, &mut cache, 0);
+        assert_eq!(reads, 2);
+        let (second, reads) = cached_scan(&dir, &mut cache, 0);
+        assert_eq!((reads, &second), (0, &first));
+        // `b.md` changes without changing its size; `a.md` is replaced by a file of equal bytes.
+        pause();
+        fs::write(dir.path().join("b.md"), "BRAVO").unwrap();
+        fs::remove_file(dir.path().join("a.md")).unwrap();
+        fs::write(dir.path().join("a.md"), "alpha").unwrap();
+        pause();
+        let (third, reads) = cached_scan(&dir, &mut cache, 0);
+        assert_eq!(reads, 2);
+        assert_eq!(third[1], ("b.md".to_owned(), b"BRAVO".to_vec()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_rewrite_that_restores_the_modification_time_is_still_read() {
+        let dir = TempDir::new("scan-cache-restored-mtime");
+        let path = dir.path().join("a.md");
+        fs::write(&path, "alpha").unwrap();
+        let before = fs::metadata(&path).unwrap().modified().unwrap();
+        pause();
+        let mut cache = ScanCache::default();
+        assert_eq!(cached_scan(&dir, &mut cache, 0).1, 1);
+        pause();
+        fs::write(&path, "OMEGA").unwrap();
+        File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(before)
+            .unwrap();
+        let (seen, reads) = cached_scan(&dir, &mut cache, 0);
+        assert_eq!(reads, 1);
+        assert_eq!(seen[0].1, b"OMEGA");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_written_within_the_racy_window_is_never_kept() {
+        let dir = TempDir::new("scan-cache-racy");
+        fs::write(dir.path().join("a.md"), "alpha").unwrap();
+        let mut cache = ScanCache::default();
+        for _ in 0..2 {
+            assert_eq!(cached_scan(&dir, &mut cache, RACY_MS).1, 1);
+        }
+    }
+
+    #[test]
+    fn a_plain_scan_never_reuses_bytes() {
+        let dir = TempDir::new("scan-cache-plain");
+        fs::write(dir.path().join("a.md"), "alpha").unwrap();
+        let reads = std::rc::Rc::new(std::cell::Cell::new(0usize));
+        let counted = std::rc::Rc::clone(&reads);
+        hook::with(
+            move |stage, _| counted.set(counted.get() + usize::from(stage == "read")),
+            || {
+                scan(dir.path()).unwrap();
+                scan(dir.path()).unwrap();
+            },
+        );
+        assert_eq!(reads.get(), 2);
     }
 
     #[test]
