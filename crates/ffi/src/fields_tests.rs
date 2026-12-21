@@ -132,6 +132,94 @@ fn workspace_folder_survives_reopen_without_reclassifying_pages_with_children() 
     );
 }
 
+fn node(handle: &VaultHandle, title: &str) -> FfiPageNode {
+    handle
+        .page_tree()
+        .into_iter()
+        .find(|p| p.title == title)
+        .unwrap()
+}
+
+#[test]
+fn folder_only_page_gets_its_marker_so_another_device_reads_the_same_page() {
+    let folder = Folder::new(&[("Plans/Sub.md", &page("sub", "", "Content\n"))]);
+    let first = folder.open();
+    let second = folder.open();
+    let (a, b) = (node(&first, "Plans"), node(&second, "Plans"));
+    assert!(!a.has_file && a.is_folder);
+    assert!(
+        !folder.vault().join("Plans.md").exists(),
+        "scanning writes nothing"
+    );
+    let set = json!({"type":"page.setFolder","id":a.id,"folder":true,"now":1});
+    let result = run(&first, json!([set]));
+    ok(&result);
+    assert_eq!(result["writePaths"], json!(["Plans.md"]));
+    let marker = folder.read("Plans.md");
+    assert!(
+        marker.starts_with("---\n") && marker.ends_with("---\n"),
+        "{marker:?}"
+    );
+    assert!(
+        marker.contains(&a.id) && marker.contains("basaFolder: true"),
+        "{marker:?}"
+    );
+    // the page keeps its id and its child
+    let after = node(&first, "Plans");
+    assert_eq!((after.id.as_str(), after.has_file), (a.id.as_str(), true));
+    assert_eq!(
+        node(&first, "Sub").parent_id.as_deref(),
+        Some(a.id.as_str())
+    );
+    // a device that scans afterwards reads the id from the file, not one of its own
+    let third = folder.open();
+    let c = node(&third, "Plans");
+    assert_eq!(
+        (c.id.as_str(), c.has_file, c.is_folder),
+        (a.id.as_str(), true, true)
+    );
+    assert_eq!(
+        node(&third, "Sub").parent_id.as_deref(),
+        Some(a.id.as_str())
+    );
+    // the second open still believes the page has no file: its write must not replace the marker
+    let lost = run(
+        &second,
+        json!([{"type":"page.setFolder","id":b.id,"folder":true,"now":2}]),
+    );
+    assert_eq!(lost["ok"], false, "{lost}");
+    assert_eq!(folder.read("Plans.md"), marker);
+    assert_eq!(fs::read_dir(folder.vault()).unwrap().count(), 2);
+}
+
+#[test]
+fn folder_marker_creation_never_overwrites_a_file_that_appeared() {
+    let folder = Folder::new(&[("Plans/Sub.md", &page("sub", "", "Content\n"))]);
+    let handle = folder.open();
+    let id = node(&handle, "Plans").id;
+    let theirs = page("remote", "", "kept\n");
+    fs::write(folder.vault().join("Plans.md"), &theirs).unwrap();
+    let result = run(
+        &handle,
+        json!([{"type":"page.setFolder","id":id,"folder":true,"now":1}]),
+    );
+    assert_eq!(result["ok"], false, "{result}");
+    assert_eq!(folder.read("Plans.md"), theirs);
+}
+
+#[test]
+fn clearing_a_folder_only_page_still_has_no_file_to_patch() {
+    let folder = Folder::new(&[("Plans/Sub.md", &page("sub", "", "Content\n"))]);
+    let handle = folder.open();
+    let id = node(&handle, "Plans").id;
+    let result = run(
+        &handle,
+        json!([{"type":"page.setFolder","id":id,"folder":false,"now":1}]),
+    );
+    assert_eq!(result["ok"], false, "{result}");
+    assert!(!folder.vault().join("Plans.md").exists());
+}
+
 fn favorite_ids(handle: &VaultHandle) -> Vec<String> {
     handle.favorites().into_iter().map(|p| p.id).collect()
 }
