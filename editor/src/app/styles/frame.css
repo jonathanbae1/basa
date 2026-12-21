@@ -7,6 +7,7 @@
 
 /* Cover */
 .page-cover { position: relative; height: 28vh; max-height: 260px; background-position: 50% 50%; background-size: cover; }
+.page-cover-tap { display: none; }
 .page-cover-actions { position: absolute; right: var(--sp-24); bottom: var(--sp-12); opacity: 0; transition: opacity var(--dur-2) var(--ease); }
 .page-cover:hover .page-cover-actions, .page-cover-actions:focus-within { opacity: 1; }
 .cover-grid { display: grid; grid-template-columns: repeat(4, 70px); gap: var(--sp-6); }

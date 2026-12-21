@@ -159,7 +159,7 @@ struct ShellPageLink: View {
             workspace.open(page.id)
         } label: {
             HStack(spacing: 12) {
-                PageMark(icon: page.icon, kind: page.kind)
+                PageMark(icon: page.icon, kind: page.kind, isFolder: page.isFolder)
                 Text(page.title).lineLimit(2)
                 Spacer(minLength: 0)
             }.frame(maxWidth: .infinity, minHeight: 46, alignment: .leading).contentShape(Rectangle())

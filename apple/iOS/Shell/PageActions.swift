@@ -176,7 +176,7 @@ private struct MovePage: View {
                 ForEach(choices, id: \.id) { node in
                     Button { move(node.id) } label: {
                         HStack {
-                            PageMark(icon: node.icon, kind: node.kind)
+                            PageMark(icon: node.icon, kind: node.kind, isFolder: node.isFolder)
                             VStack(alignment: .leading) {
                                 Text(node.title).foregroundStyle(.primary)
                                 if searching, node.parentId != nil {

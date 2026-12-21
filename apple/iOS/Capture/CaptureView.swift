@@ -92,7 +92,7 @@ private struct CaptureDestinationRow: View {
                 if missing {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
                 } else if let page {
-                    PageMark(icon: page.icon, kind: page.kind)
+                    PageMark(icon: page.icon, kind: page.kind, isFolder: page.isFolder)
                 } else {
                     Image(systemName: "house").foregroundStyle(.secondary).frame(width: 26)
                 }
@@ -162,7 +162,7 @@ private struct CaptureDestinationPicker: View {
 
     private func title(_ node: FfiPageNode, path: Bool) -> some View {
         HStack {
-            PageMark(icon: node.icon, kind: node.kind)
+            PageMark(icon: node.icon, kind: node.kind, isFolder: node.isFolder)
             VStack(alignment: .leading) {
                 Text(node.title).foregroundStyle(.primary)
                 if path, node.parentId != nil {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { PageMeta } from '../../core/model';
 import { getHost } from '../../host/EditorHost';
 import { toast } from '../../host/ui';
@@ -55,8 +55,7 @@ export function CoverPicker({ page, anchor, onClose }: { page: PageMeta; anchor:
 
 // The banner above the title. A gradient is a class; anything else names an image in the vault.
 export function CoverBanner({ page, editable }: { page: PageMeta; editable: boolean }) {
-  const change = useRef<HTMLButtonElement>(null);
-  const [picking, setPicking] = useState(false);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const cover = page.cover;
   if (!cover) return null;
 
@@ -68,15 +67,18 @@ export function CoverBanner({ page, editable }: { page: PageMeta; editable: bool
       style={typeof url === 'string' ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined}
     >
       {editable && (
-        <div className="page-cover-actions">
-          <button ref={change} type="button" className="button small" onClick={() => setPicking(true)}>
-            {t('cover.change')}
-          </button>
-          <button type="button" className="button small" onClick={() => setCover(page, null)}>
-            {t('cover.remove')}
-          </button>
-          {picking && change.current && <CoverPicker page={page} anchor={change.current} onClose={() => setPicking(false)} />}
-        </div>
+        <>
+          <button type="button" className="page-cover-tap" aria-label={t('cover.choose')} onClick={(e) => setAnchor(e.currentTarget)} />
+          <div className="page-cover-actions">
+            <button type="button" className="button small" onClick={(e) => setAnchor(e.currentTarget)}>
+              {t('cover.change')}
+            </button>
+            <button type="button" className="button small" onClick={() => setCover(page, null)}>
+              {t('cover.remove')}
+            </button>
+          </div>
+          {anchor && <CoverPicker page={page} anchor={anchor} onClose={() => setAnchor(null)} />}
+        </>
       )}
     </div>
   );

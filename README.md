@@ -115,7 +115,7 @@ answers automatically is the next stage and is not built yet.
   VPS** that you run yourself (`basa serve`). Setup walks you through connecting to a server or making this
   computer the hub; then the page shows the sync status, with **Sync now** and **Pause**. A saved conflict copy can
   be marked once with **Review changes → Mark as reviewed**, which clears the notice on every synced device running
-  0.2.1 or later, and a change you read in the Inbox is read on your other devices that sync through a 0.2.2 hub.
+  0.2.1 or later, and Inbox read status syncs through hubs running 0.2.2 or later.
   On Mac and Linux, Basa keeps syncing with its window closed and shows the sync status in the menu bar or system
   tray, and **Open at login** in **Settings → General** starts it in the background when you log in.
 - **English and Korean**: follow the system language or choose one in **Settings → General** on desktop. Text is set
@@ -124,18 +124,18 @@ answers automatically is the next stage and is not built yet.
 
 ## Download Basa
 
-Basa 0.2.2 keeps syncing with its window closed on Mac and Linux, installs the `basa` command and connects your
-agents from Settings on the Mac, and makes database views scroll and fill wide windows.
+Basa 0.2.3 lets you organize pages in folders, connect a project without moving its files, customize Home
+and edit charts and cards directly on the page. [See what changed](CHANGELOG.md#023).
 Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
 | Platform | Install |
 |---|---|
-| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.2.2.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
-| Windows 11 · x64 | Run `Basa-Setup-0.2.2.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
-| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.2.2-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.2.2-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
+| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.2.3.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
+| Windows 11 · x64 | Run `Basa-Setup-0.2.3.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
+| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.2.3-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.2.3-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
 
 **Windows SmartScreen:** The installer is unsigned. If Windows shows **Windows protected your PC**, run
-`Get-FileHash .\Basa-Setup-0.2.2.exe` in PowerShell in the download folder. Only if the file came from the
+`Get-FileHash .\Basa-Setup-0.2.3.exe` in PowerShell in the download folder. Only if the file came from the
 official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
 On Linux, use a Wayland session with Vulkan, glibc 2.39+, GTK 4.18+, libadwaita 1.5+, WebKitGTK 6.0,
@@ -249,7 +249,7 @@ IDs; the hub listens only on `127.0.0.1:7420`. **Make it reachable** looks for T
 of a reverse proxy or Tailscale Serve that you point at `127.0.0.1:7420`. **Add a device** shows the device's access
 key once, with a QR code for a phone. The same screen then lists connected devices and lets you revoke one. Pause
 stops the local service; other devices keep their files and can retry when it resumes. Changing modes never deletes
-the local vault, and devices and hubs from 0.2.0 and 0.2.1 still sync with 0.2.2 ones. For a separate always-on
+the local vault. Workspace folders and connections need Basa 0.2.3 to appear in the sidebar. For a separate always-on
 host, use the steps below.
 
 The hub is the sync server for one vault. Install `basa` and `git` on the server, create a vault directory, then

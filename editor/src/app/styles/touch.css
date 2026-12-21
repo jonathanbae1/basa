@@ -98,6 +98,13 @@
   .db-day:has(.db-day-add) .db-day-number { position: absolute; top: 11px; pointer-events: none; }
 }
 
+/* A tap opens the picker, which also offers Remove. Never put a hidden
+   destructive action under the first tap. */
+@media (hover: none) {
+  .page-cover-actions { display: none; }
+  .page-cover-tap { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+}
+
 @media (pointer: coarse) {
   :root { --font-sans: -apple-system, system-ui, sans-serif; }
   .page-tools-trigger { float: right; width: 44px; height: 44px; margin-right: -8px; }
@@ -126,7 +133,7 @@
     color: var(--accent-ink);
     font-weight: 500;
   }
-  .page-cover-actions, .row-prop-actions { opacity: 1; }
+  .row-prop-actions { opacity: 1; }
   .add-icon, .row-prop-button, .row-prop-add, .template-strip-choice, .linked-from-row,
   .unlinked-mentions-toggle, .rich-toggle, .rich-grid button, .menu-item, .select-option,
   .suggestion-item, .segmented button, .panel-popover :is(.button, .select-button, .link-button),
