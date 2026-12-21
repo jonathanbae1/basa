@@ -5,7 +5,7 @@ use crate::{
     paths, read,
 };
 use jiff::{
-    SignedDuration, Span, Timestamp, Zoned,
+    SignedDuration, Span, Timestamp, ZonedDateTime,
     civil::{Date, Time},
     tz::{AmbiguousOffset, TimeZone},
 };
@@ -89,7 +89,7 @@ impl Todo {
     }
 
     pub fn toggle(&mut self) {
-        self.toggle_on(Zoned::now().date());
+        self.toggle_on(ZonedDateTime::now().date());
     }
 
     fn toggle_on(&mut self, today: Date) {
