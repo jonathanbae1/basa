@@ -67,6 +67,8 @@ struct CacheEntry {
     inode: u64,
     stamped_ns: i64,
     rev: String,
+    /// The id of frontmatter as `page_id_of_bytes` read it; `None` for a file that is not a scanned page.
+    id: Option<String>,
 }
 
 /// Longer than the step of any file system clock the apps run on.
@@ -78,9 +80,9 @@ struct CacheFile {
     entries: BTreeMap<String, CacheEntry>,
 }
 
-const CACHE_VERSION: u32 = 2;
+const CACHE_VERSION: u32 = 3;
 
-/// The revisions of non-Markdown files, keyed by path, valid while `(size, mtime, ctime, inode)` do
+/// The revisions (and page ids) of files, keyed by path, valid while `(size, mtime, ctime, inode)` do
 /// not change. It is a cache: losing it costs time only, so a missing or unreadable file is an empty
 /// cache. Kept in `<state>/sync/hashes.json`.
 #[derive(Debug, Default)]
@@ -294,9 +296,8 @@ struct Limits {
     depth: usize,
 }
 
-/// Walk the vault at `root` (a canonical path, `paths::canonical_root`). `Markdown` pages are
-/// always hashed; every other file by `cache`, which the walk updates (call `HashCache::save`
-/// afterwards). Never fails: whatever it could not list is in `incomplete`.
+/// Walk the vault at `root` (a canonical path, `paths::canonical_root`). Every file is hashed through `cache`,
+/// which the walk updates (call `HashCache::save` afterwards). Never fails: whatever it could not list is in `incomplete`.
 pub fn walk(root: &Path, cache: &mut HashCache) -> SyncWalk {
     walk_with(
         root,
@@ -409,26 +410,6 @@ fn list_file(absolute: &Path, path: &str, cache: &mut HashCache) -> Option<WalkE
     // The stamp is taken before the bytes are read: a write during the read leaves a stamp that
     // is already stale, so the next walk hashes again.
     let meta = fs::metadata(absolute).ok()?;
-    if is_page_file(path) {
-        if meta.len() <= MAX_SCAN_BYTES as u64 {
-            let mut bytes = Vec::with_capacity(meta.len() as usize);
-            File::open(absolute).ok()?.read_to_end(&mut bytes).ok()?;
-            return Some(WalkEntry {
-                path: path.to_owned(),
-                rev: basa_core::ops::hex(&Sha256::digest(&bytes)),
-                size: bytes.len() as u64,
-                id: page_id_of_bytes(&bytes),
-            });
-        }
-        // Too large to parse for an id; it is still hashed.
-        let (rev, size) = hash_file(absolute).ok()?;
-        return Some(WalkEntry {
-            path: path.to_owned(),
-            rev,
-            size,
-            id: None,
-        });
-    }
     let stamped_ns = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since| {
@@ -447,10 +428,22 @@ fn list_file(absolute: &Path, path: &str, cache: &mut HashCache) -> Option<WalkE
             path: path.to_owned(),
             rev: known.rev.clone(),
             size: known.size,
-            id: None,
+            id: known.id.clone(),
         });
     }
-    let (rev, size) = hash_file(absolute).ok()?;
+    let (rev, size, id) = if is_page_file(path) && meta.len() <= MAX_SCAN_BYTES as u64 {
+        let mut bytes = Vec::with_capacity(meta.len() as usize);
+        File::open(absolute).ok()?.read_to_end(&mut bytes).ok()?;
+        (
+            basa_core::ops::hex(&Sha256::digest(&bytes)),
+            bytes.len() as u64,
+            page_id_of_bytes(&bytes),
+        )
+    } else {
+        // A page too large to parse for an id is still hashed.
+        let (rev, size) = hash_file(absolute).ok()?;
+        (rev, size, None)
+    };
     if let Some((mtime_ns, ctime_ns, inode)) = stamp {
         cache.entries.insert(
             path.to_owned(),
@@ -461,6 +454,7 @@ fn list_file(absolute: &Path, path: &str, cache: &mut HashCache) -> Option<WalkE
                 inode,
                 stamped_ns,
                 rev: rev.clone(),
+                id: id.clone(),
             },
         );
         cache.dirty = true;
@@ -469,7 +463,7 @@ fn list_file(absolute: &Path, path: &str, cache: &mut HashCache) -> Option<WalkE
         path: path.to_owned(),
         rev,
         size,
-        id: None,
+        id,
     })
 }
 
@@ -688,17 +682,22 @@ mod tests {
     }
 
     #[test]
-    fn a_markdown_page_is_hashed_every_time() {
-        let dir = TempDir::new("walk-md-always");
+    fn a_cached_page_keeps_its_id_and_a_same_size_edit_is_seen() {
+        let dir = TempDir::new("walk-md-cached");
         dir.write("p.md", b"---\nid: p1\n---\none");
+        std::thread::sleep(CLOCK_STEP * 2);
         let mut cache = HashCache::default();
         walk(dir.path(), &mut cache);
-        assert!(cache.is_empty(), "pages are not cached");
-        dir.write("p.md", b"---\nid: p1\n---\ntwo");
-        assert_eq!(
-            walk(dir.path(), &mut cache).entries[0].rev,
-            rev(b"---\nid: p1\n---\ntwo")
-        );
+        assert_eq!(cache.len(), 1);
+        let hit = walk(dir.path(), &mut cache);
+        assert_eq!(hit.entries[0].id.as_deref(), Some("p1"));
+        assert_eq!(hit.entries[0].rev, rev(b"---\nid: p1\n---\none"));
+        // Same size, different bytes (and a different id): ctime moves, so the entry is not trusted.
+        std::thread::sleep(CLOCK_STEP * 2);
+        dir.write("p.md", b"---\nid: p2\n---\none");
+        let edited = walk(dir.path(), &mut cache);
+        assert_eq!(edited.entries[0].id.as_deref(), Some("p2"));
+        assert_eq!(edited.entries[0].rev, rev(b"---\nid: p2\n---\none"));
     }
 
     #[test]
