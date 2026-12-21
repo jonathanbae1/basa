@@ -205,6 +205,8 @@ pub struct Vault {
     /// Revision of every page file the last scan listed; `None` for a file it did not read.
     /// What `refresh` compares against.
     revisions: BTreeMap<String, Option<Revision>>,
+    /// The bytes of the files the last scan read, for the next scan to reuse where a file did not change.
+    scan_cache: scan::ScanCache,
     /// Indexed path to id.
     by_path: HashMap<String, PageId>,
     ids: IdSource,
@@ -442,7 +444,8 @@ impl Vault {
         // scan, which would not see a page parked under a hidden name.
         let recovered = crate::sync_ops::recovery::recover_on_open(&root, &state_dir);
         let adopted = crate::own_folder::adopt_older_folder(&root);
-        let scan = scan::scan(&root).map_err(|e| read_error(e, ""))?;
+        let mut scan_cache = scan::ScanCache::default();
+        let mut scan = scan::scan_cached(&root, &mut scan_cache).map_err(|e| read_error(e, ""))?;
         let mut ids = IdSource::new();
         let mut index = load::load(&scan, &previous, &mut || ids.next_id());
         index.reports.extend(unreadable);
@@ -451,10 +454,13 @@ impl Vault {
         if stored.as_ref() != Some(&index.path_index) {
             save_path_index(&state_dir, &index.path_index)?;
         }
+        let revisions = revisions_of(&scan);
+        scan_cache.keep(&mut scan);
         Ok(Vault {
             root,
             state_dir,
-            revisions: revisions_of(&scan),
+            revisions,
+            scan_cache,
             by_path: by_path_of(&index),
             index,
             base,
@@ -482,6 +488,7 @@ impl Vault {
             root,
             state_dir,
             revisions: revisions_of(&scan),
+            scan_cache: scan::ScanCache::default(),
             by_path: by_path_of(&index),
             index,
             base,
@@ -521,6 +528,12 @@ impl Vault {
     /// The current index.
     pub fn index(&self) -> &Loaded {
         &self.index
+    }
+
+    /// The revision of the page file at `path` as the last scan read it, with no file access: the revision the
+    /// current index was built from. `None` for a path the scan did not list or did not read.
+    pub fn scanned_revision(&self, path: &str) -> Option<&Revision> {
+        self.revisions.get(path)?.as_ref()
     }
 
     /// Every finding since open: scan, read-only pages, duplicate ids, import.
@@ -640,7 +653,7 @@ impl Vault {
         removed: &[String],
     ) -> (Vec<PageId>, Vec<PageId>) {
         let _ = (changed, removed);
-        let scan = match scan::scan(&self.root) {
+        let mut scan = match scan::scan_cached(&self.root, &mut self.scan_cache) {
             Ok(scan) => scan,
             Err(error) => {
                 self.index.reports.push(Report::Other {
@@ -653,6 +666,7 @@ impl Vault {
         let revisions = revisions_of(&scan);
         let ids = &mut self.ids;
         let mut index = load::load(&scan, &self.index.path_index, &mut || ids.next_id());
+        self.scan_cache.keep(&mut scan);
 
         let old = &self.index.state.pages;
         let new = &index.state.pages;

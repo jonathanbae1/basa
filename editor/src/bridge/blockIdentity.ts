@@ -49,15 +49,28 @@ export class IdSource {
   }
 }
 
-function indexOfBlockAt(doc: PMNode, pos: number): number {
-  // the top-level block holding pos; pos between two blocks belongs to the one after it
+// the offset where each top-level block of `doc` starts, plus the size of the content after the last one
+function blockStarts(doc: PMNode): number[] {
+  const starts: number[] = new Array<number>(doc.childCount + 1);
   let offset = 0;
   for (let i = 0; i < doc.childCount; i++) {
-    const end = offset + doc.child(i).nodeSize;
-    if (pos < end) return i;
-    offset = end;
+    starts[i] = offset;
+    offset += doc.child(i).nodeSize;
   }
-  return doc.childCount - 1;
+  starts[doc.childCount] = offset;
+  return starts;
+}
+
+// the top-level block holding pos; pos between two blocks belongs to the one after it
+function indexOfBlockAt(starts: readonly number[], pos: number): number {
+  let low = 0;
+  let high = starts.length - 2;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (pos < starts[middle + 1]!) high = middle;
+    else low = middle + 1;
+  }
+  return low;
 }
 
 export function mapBlockIds(
@@ -70,21 +83,27 @@ export function mapBlockIds(
   const result: Array<string | null> = new Array<string | null>(newDoc.childCount).fill(null);
   const used = new Set<string>();
 
-  const candidates = new Map<PMNode, number[]>();
-  newDoc.forEach((node, _offset, index) => {
-    const list = candidates.get(node);
-    if (list) list.push(index);
-    else candidates.set(node, [index]);
-  });
+  // the new indexes of each node object; most objects stand once, so the list is made only for a duplicate
+  const candidates = new Map<PMNode, number | number[]>();
+  for (let index = 0; index < newDoc.childCount; index++) {
+    const node = newDoc.child(index);
+    const known = candidates.get(node);
+    if (known === undefined) candidates.set(node, index);
+    else if (typeof known === 'number') candidates.set(node, [known, index]);
+    else known.push(index);
+  }
 
-  // where each old block lands, by its first inner position (see the header for the split rules)
+  // where an old block lands, by its first inner position (see the header for the split rules); worked out only for
+  // the blocks that need it, which for an edit inside one block is that block alone
   // (a block removed whole lands on a neighbour that already has an id, so it gets nothing in pass 2)
-  const landing: number[] = [];
-  let offset = 0;
-  oldDoc.forEach((node) => {
-    landing.push(indexOfBlockAt(newDoc, tr.mapping.map(offset + 1, node.content.size === 0 ? -1 : 1)));
-    offset += node.nodeSize;
-  });
+  let oldStarts: number[] | null = null;
+  let newStarts: number[] | null = null;
+  const landing = (i: number): number => {
+    oldStarts ??= blockStarts(oldDoc);
+    newStarts ??= blockStarts(newDoc);
+    const position = tr.mapping.map(oldStarts[i]! + 1, oldDoc.child(i).content.size === 0 ? -1 : 1);
+    return indexOfBlockAt(newStarts, position);
+  };
 
   const claim = (index: number, id: string): void => {
     result[index] = id;
@@ -92,27 +111,35 @@ export function mapBlockIds(
   };
 
   // 1. the same node object
-  oldDoc.forEach((node, _offset, i) => {
-    const list = candidates.get(node);
-    if (!list) return;
+  for (let i = 0; i < oldDoc.childCount; i++) {
+    const list = candidates.get(oldDoc.child(i));
+    if (list === undefined) continue;
+    if (typeof list === 'number') {
+      if (result[list] === null) claim(list, oldIds[i]!);
+      continue;
+    }
     const free = list.filter((index) => result[index] === null);
-    const pick = free.includes(landing[i]!) ? landing[i]! : free[0];
-    if (pick !== undefined) claim(pick, oldIds[i]!);
-  });
+    if (!free.length) continue;
+    const at = free.length > 1 ? landing(i) : free[0]!;
+    claim(free.includes(at) ? at : free[0]!, oldIds[i]!);
+  }
   // 2. an edited block, by position
-  oldDoc.forEach((node, _offset, i) => {
-    if (used.has(oldIds[i]!)) return;
-    const index = landing[i]!;
-    if (result[index] === null && !candidates.has(node)) claim(index, oldIds[i]!);
-  });
+  for (let i = 0; i < oldDoc.childCount; i++) {
+    if (used.has(oldIds[i]!)) continue;
+    const node = oldDoc.child(i);
+    if (candidates.has(node)) continue;
+    const index = landing(i);
+    if (result[index] === null) claim(index, oldIds[i]!);
+  }
   // 3. a node an earlier state held, 4. a new block
-  const oldIdSet = new Set(oldIds);
-  newDoc.forEach((node, _offset, index) => {
-    if (result[index] !== null) return;
-    const earlier = lastIdOf.get(node);
+  let oldIdSet: Set<string> | null = null;
+  for (let index = 0; index < result.length; index++) {
+    if (result[index] !== null) continue;
+    oldIdSet ??= new Set(oldIds);
+    const earlier = lastIdOf.get(newDoc.child(index));
     if (earlier !== undefined && !used.has(earlier) && !oldIdSet.has(earlier)) claim(index, earlier);
     else claim(index, source.next());
-  });
+  }
   return result as string[];
 }
 

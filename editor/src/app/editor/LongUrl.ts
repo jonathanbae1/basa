@@ -2,6 +2,7 @@ import { Extension } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type Selection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { remapDecorations } from './changedSpan';
 
 // Long addresses in the text of a page (a Sentry DSN, a tracking link) run over several lines. They are drawn shortened in
 // the middle, "https://0123456789abcdef0123456789ab…io/4500000000000001", and the whole address is the hover title of what is
@@ -51,10 +52,11 @@ export function shortened(url: string): { head: number; tail: number } | null {
   return { head, tail };
 }
 
-// the long addresses written as text in a document: not in code, and not those split by a mark in the middle
-export function findLongUrls(doc: ProseNode): LongUrl[] {
+// the long addresses written as text between two positions of a document, the whole document being 0 to its size: not in
+// code, and not those split by a mark in the middle
+function longUrlsBetween(doc: ProseNode, from: number, to: number): LongUrl[] {
   const found: LongUrl[] = [];
-  doc.descendants((node, pos, parent) => {
+  doc.nodesBetween(from, to, (node, pos, parent) => {
     if (parent?.type.spec.code) return false;
     if (!node.isText || node.marks.some((mark) => mark.type.spec.code)) return;
     for (const match of node.text!.matchAll(ADDRESS)) {
@@ -63,6 +65,11 @@ export function findLongUrls(doc: ProseNode): LongUrl[] {
     }
   });
   return found;
+}
+
+// the long addresses written as text in a document
+export function findLongUrls(doc: ProseNode): LongUrl[] {
+  return longUrlsBetween(doc, 0, doc.content.size);
 }
 
 // whether the selection is in the address, or at either edge of it with no text selected, which is when it is edited; a
@@ -82,26 +89,45 @@ function ellipsis(): HTMLElement {
   return dots;
 }
 
-const key = new PluginKey<LongUrl[]>('longUrl');
+// the text a position is in: the addresses of it are drawn again when any of it changes
+function textblockAround(doc: ProseNode, pos: number): [number, number] | null {
+  const $pos = doc.resolve(pos);
+  return $pos.parent.isTextblock ? [$pos.start(), $pos.end()] : null;
+}
 
-const plugin = new Plugin<LongUrl[]>({
+// what is drawn for each address: the whole of it (the one the selection is looked up by), the middle that is hidden, and
+// the ellipsis in its place
+function drawn(urls: LongUrl[]): Decoration[] {
+  return urls.flatMap((url) => {
+    const { head, tail } = shortened(url.url)!;
+    return [
+      Decoration.inline(url.from, url.to, { class: 'url-long', title: url.url }, { url: url.url }),
+      Decoration.inline(url.from + head, url.to - tail, { class: 'url-elided' }),
+      Decoration.widget(url.from + head, ellipsis, { side: -1, ignoreSelection: true, key: `url-${url.url}` }),
+    ];
+  });
+}
+
+// every long address is drawn shortened in the state, and the ones the selection is in are taken out when drawing
+const key = new PluginKey<DecorationSet>('longUrl');
+
+const plugin = new Plugin<DecorationSet>({
   key,
   state: {
-    init: (_, { doc }) => findLongUrls(doc),
-    apply: (tr, urls) => (tr.docChanged ? findLongUrls(tr.doc) : urls),
+    init: (_, { doc }) => DecorationSet.create(doc, drawn(findLongUrls(doc))),
+    apply: (tr, set, old, state) => (tr.docChanged
+      ? remapDecorations(set, tr, old.doc, state.doc, textblockAround, (from, to) => drawn(longUrlsBetween(state.doc, from, to)))
+      : set),
   },
   props: {
     decorations(state) {
-      const urls = key.getState(state)!.filter((url) => !isBeingEdited(state.selection, url));
-      if (!urls.length) return null;
-      return DecorationSet.create(state.doc, urls.flatMap((url) => {
-        const { head, tail } = shortened(url.url)!;
-        return [
-          Decoration.inline(url.from, url.to, { class: 'url-long', title: url.url }),
-          Decoration.inline(url.from + head, url.to - tail, { class: 'url-elided' }),
-          Decoration.widget(url.from + head, ellipsis, { side: -1, ignoreSelection: true, key: `url-${url.url}` }),
-        ];
-      }));
+      const all = key.getState(state)!;
+      const { selection } = state;
+      const edited = all.find(selection.from, selection.to, (spec) => typeof spec.url === 'string')
+        .map((deco) => ({ from: deco.from, to: deco.to, url: (deco.spec as { url: string }).url }))
+        .filter((url) => isBeingEdited(selection, url));
+      if (!edited.length) return all;
+      return all.remove(edited.flatMap((url) => all.find(url.from, url.to).filter((deco) => deco.from >= url.from && deco.to <= url.to)));
     },
   },
 });

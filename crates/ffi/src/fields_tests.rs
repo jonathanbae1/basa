@@ -263,6 +263,7 @@ fn icon_and_cover_change_exactly_their_own_frontmatter_line() {
         &handle,
         json!([set("page.setCover", json!("gradient-4"))]),
     ));
+    assert_eq!(handle.page_cover("pa").as_deref(), Some("gradient-4"));
     assert_eq!(
         folder.read("A.md"),
         page(
@@ -281,6 +282,7 @@ fn icon_and_cover_change_exactly_their_own_frontmatter_line() {
     ));
     assert_eq!(folder.read("A.md"), before);
     assert_eq!(handle.page_tree()[0].icon, None);
+    assert_eq!(handle.page_cover("pa"), None);
 
     // a refusal stops the batch and says which command
     let result = run(

@@ -197,20 +197,27 @@ export const Column = Node.create({
 });
 
 type Heading = { pos: number; size: number; level: number; title: string };
-const outlines = new WeakMap<PMNode, Heading[]>();
+// the headings of a document, and whether it holds an outline that links to them
+type Outline = { headings: Heading[]; hasOutline: boolean };
+const outlines = new WeakMap<PMNode, Outline>();
 let outlineId = 0;
 
-function headings(doc: PMNode): Heading[] {
+function outlineOf(doc: PMNode): Outline {
   const prior = outlines.get(doc);
   if (prior) return prior;
-  const current: Heading[] = [];
+  const current: Outline = { headings: [], hasOutline: false };
   doc.descendants((node, pos) => {
+    if (node.type.name === 'tableOfContents') current.hasOutline = true;
     if (node.type.name !== 'heading') return;
-    current.push({ pos, size: node.nodeSize, level: node.attrs.level as number, title: node.textContent });
+    current.headings.push({ pos, size: node.nodeSize, level: node.attrs.level as number, title: node.textContent });
     return false;
   });
   outlines.set(doc, current);
   return current;
+}
+
+function headings(doc: PMNode): Heading[] {
+  return outlineOf(doc).headings;
 }
 
 export const TableOfContents = Node.create<object, { prefix: string }>({
@@ -224,10 +231,20 @@ export const TableOfContents = Node.create<object, { prefix: string }>({
   renderHTML: ({ HTMLAttributes }) => ['nav', { ...HTMLAttributes, 'data-toc': '', class: 'toc' }],
   addProseMirrorPlugins() {
     const { prefix } = this.storage;
+    // the ids are what the outline links to, so a page without an outline needs none; the set is kept for the document, which
+    // does not change when only the selection moves
+    let drawnFor: PMNode | null = null;
+    let drawn = DecorationSet.empty;
     return [new Plugin({ props: {
       decorations(state) {
-        return DecorationSet.create(state.doc, headings(state.doc).map(({ pos, size }, index) =>
-          Decoration.node(pos, pos + size, { id: `${prefix}${index}` })));
+        if (drawnFor !== state.doc) {
+          const { headings: found, hasOutline } = outlineOf(state.doc);
+          drawn = hasOutline
+            ? DecorationSet.create(state.doc, found.map(({ pos, size }, index) => Decoration.node(pos, pos + size, { id: `${prefix}${index}` })))
+            : DecorationSet.empty;
+          drawnFor = state.doc;
+        }
+        return drawn;
       },
     } })];
   },

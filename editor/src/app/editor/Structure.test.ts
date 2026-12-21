@@ -2,7 +2,7 @@
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { describe, expect, it } from 'vitest';
-import { Column, Columns, resizeColumnWidths } from './Structure';
+import { Column, Columns, TableOfContents, resizeColumnWidths } from './Structure';
 
 function editor(content: string): Editor {
   return new Editor({ extensions: [StarterKit, Columns, Column], content });
@@ -67,5 +67,24 @@ describe('LAY-1 columns', () => {
     expect(resizeColumnWidths(1, 1, -500, 200)).toEqual([0.2, 1.8]);
     expect(resizeColumnWidths(1, 1, 500, 200)).toEqual([1.8, 0.19999999999999996]);
     expect(resizeColumnWidths(2, 1, 10, 0)).toEqual([2, 1]);
+  });
+});
+
+describe('the ids an outline links to', () => {
+  const instance = (content: string) => new Editor({ element: document.body.appendChild(document.createElement('div')), extensions: [StarterKit, TableOfContents], content });
+  const ids = (target: Editor) => [...target.view.dom.querySelectorAll('h1, h2')].map((heading) => heading.id);
+
+  it('are put on the headings only while the page holds an outline, and follow them as they change', () => {
+    const target = instance('<h1>One</h1><p>text</p><h2>Two</h2>');
+    expect(ids(target)).toEqual(['', '']);
+    target.commands.insertContentAt(0, '<nav data-toc></nav>');
+    const named = ids(target);
+    expect(named[0]).toMatch(/^heading-\d+-0$/);
+    expect(named[1]).toMatch(/^heading-\d+-1$/);
+    target.commands.insertContentAt(target.state.doc.content.size, '<h2>Three</h2>');
+    expect(ids(target)).toEqual([named[0], named[1], named[0]!.replace(/0$/, '2')]);
+    target.commands.deleteRange({ from: 0, to: 1 });
+    expect(ids(target)).toEqual(['', '', '']);
+    target.destroy();
   });
 });

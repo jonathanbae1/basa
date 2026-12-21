@@ -140,14 +140,18 @@ pub(crate) fn page_tree(index: &Loaded) -> Vec<FfiPageNode> {
 }
 
 /// The bridge mirror in tree order, with metadata and the current file revisions.
-pub(crate) fn mirror_json(vault: &Vault) -> String {
+pub(crate) fn mirror(vault: &Vault) -> Value {
     let index = vault.index();
     Value::Array(
         flatten_tree(&index.state.pages)
             .into_iter()
             .map(|(page, _)| {
+                // The revision the index was built from, so a page read by the scan costs no file read here; a file the
+                // scan lists without reading (not `.md`) is read now.
                 let revision = if index.folder_only.contains(&page.id) {
                     None
+                } else if let Some(revision) = vault.scanned_revision(&page.path) {
+                    Some(revision.clone())
                 } else {
                     match read_file(vault.root(), &page.path) {
                         Ok(bytes) => Some(revision_of(&bytes)),
@@ -181,7 +185,6 @@ pub(crate) fn mirror_json(vault: &Vault) -> String {
             })
             .collect(),
     )
-    .to_string()
 }
 
 // ---------------------------------------------------------------- read_page
