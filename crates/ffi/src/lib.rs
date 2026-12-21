@@ -174,6 +174,8 @@ pub struct FfiPageNode {
     pub depth: u32,
     /// False for a folder-only page that has no note yet.
     pub has_file: bool,
+    /// A folder-only entry or a note explicitly opened as a workspace folder.
+    pub is_folder: bool,
 }
 
 /// Why a page opens read-only. `code` is a stable `snake_case` string so a new reason does not change

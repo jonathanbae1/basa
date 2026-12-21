@@ -80,6 +80,8 @@ pub enum Command {
     },
     #[serde(rename = "page.reorder")]
     PageReorder { id: PageId, new_index: usize },
+    #[serde(rename = "page.setFolder")]
+    PageSetFolder { id: PageId, folder: bool, now: f64 },
     #[serde(rename = "page.setIcon")]
     PageSetIcon {
         id: PageId,
@@ -225,6 +227,7 @@ impl Command {
             | Self::PageSetFields { id, .. }
             | Self::DatabaseSet { id, .. }
             | Self::PageReorder { id, .. }
+            | Self::PageSetFolder { id, .. }
             | Self::PageSetIcon { id, .. }
             | Self::PageSetCover { id, .. }
             | Self::PageSetFavorite { id, .. }

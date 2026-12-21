@@ -132,6 +132,9 @@ pub(crate) fn page_tree(index: &Loaded) -> Vec<FfiPageNode> {
             kind: page_kind(page.kind),
             depth: count(depth),
             has_file: !index.folder_only.contains(&page.id),
+            is_folder: page.kind == PageKind::Page
+                && (index.folder_only.contains(&page.id)
+                    || page.extra.get("basaFolder") == Some(&Value::Bool(true))),
         })
         .collect()
 }
