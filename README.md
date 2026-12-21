@@ -85,12 +85,28 @@ answers automatically is the next stage and is not built yet.
 
 - **Pages and blocks**: a block editor over Markdown that rewrites only the block you changed, so files keep their
   formatting byte for byte.
+- **Workspace**: organize pages in folder notes without moving files. Right-click a note and choose **Turn into
+  folder**, or choose **Workspace → + → New Folder**. Click a folder name for its overview, **Open page** for the
+  original note, or **Focus** to limit the tree, search and linked tasks to that folder.
+- **Projects**: connect a repository, local directory or website to a folder. Connection names and ordinary web
+  links sync; local paths stay on each device, and **Locate…** picks the local copy elsewhere. Disconnecting a
+  synced project removes the connection on every device, not the files.
+- **Home and appearance**: change the workspace icon and color. **Customize** on Home shows, hides and reorders
+  sections. Hover over a folder picture to reveal **Change picture**, then fit, fill, zoom or reposition it; saving
+  leaves the original image file untouched.
 - **Databases**: table, board, list, gallery, calendar, chart and timeline views; formulas, relations, rollups,
   sub-items and templates. A row is a page; the schema lives in the database page's frontmatter. A table wider than
   the window scrolls with arrow buttons, Shift + wheel or the keyboard, and database pages fill wide windows.
+- **Starters**: the template gallery's **Starters** tab offers ten redesigned starters, including a daily journal,
+  project brief, budget, job tracker, reading list and recipe book. Preview one from Home or the gallery before
+  adding a copy; pages already in the vault stay as they are.
 - **Rich blocks**: status and source callouts, `stats`, `timeline`, `chart` (bar, line, area and donut) and
   `agent-run` report blocks render in the editor. They are written as plain Markdown, so other editors still show
   them as ordinary callouts and code, and nothing runs when a page opens. See [spec/FORMAT.md](spec/FORMAT.md).
+- **Editor**: insert charts and cards from the slash menu, and edit chart data, stats, comparisons and timelines in
+  a table. Database charts support a second grouping and calendar heatmaps. Paste a spreadsheet or CSV as a table
+  or database, paste a web address to make a bookmark, link unlinked mentions from backlinks, and copy a page link
+  from the editor.
 - **Tasks**: a to-do manager of its own. It opens on **Today**, with overdue tasks included, and also has Upcoming,
   No date, All and Completed, plus lists and saved views. A task can have a due date and time, a reminder, a repeat,
   a priority, tags, notes, subtasks and linked pages, and is stored as a file in `Basa Tasks/`, so it syncs like a
@@ -124,8 +140,8 @@ answers automatically is the next stage and is not built yet.
 
 ## Download Basa
 
-Basa 0.2.3 lets you organize pages in folders, connect a project without moving its files, customize Home
-and edit charts and cards directly on the page. [See what changed](CHANGELOG.md#023).
+Basa 0.2.3 lets you organize notes in workspace folders, connect a project without moving its files, customize Home,
+pick from a new starter gallery and edit charts and cards directly on the page. [See what changed](CHANGELOG.md#023).
 Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
 | Platform | Install |
@@ -138,16 +154,28 @@ Choose a download from the [latest release](https://github.com/jonathanbae1/basa
 `Get-FileHash .\Basa-Setup-0.2.3.exe` in PowerShell in the download folder. Only if the file came from the
 official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
+**Linux re-download:** After release, `Basa-Linux-0.2.3-x86_64.AppImage` and `Basa-Linux-0.2.3-x86_64.tar.gz` were
+replaced to fix a Workspace sidebar that could stay empty after a vault opened. The files keep the same names, and
+`SHA256SUMS` lists the hashes of the replacements. If you downloaded either file earlier, download it again and
+check the hash against the current `SHA256SUMS`. Quit Basa completely before updating: launch the newly downloaded
+AppImage, or extract the new archive and run `./install.sh` again, then reopen Basa. A running copy keeps using the
+old program until you quit it.
+
 On Linux, use a Wayland session with Vulkan, glibc 2.39+, GTK 4.18+, libadwaita 1.5+, WebKitGTK 6.0,
 libsecret and libsoup 3. Sync needs a Secret Service keyring.
 
 To update on a Mac, let Basa do it: **Settings → About** checks GitHub for a newer version once a day, downloads it,
 checks its signature and notarization, and installs it when you relaunch. On Windows and Linux, the same page links
-to the download; install it over the old version.
+to the download; install it over the old version. On Linux, quit Basa before reinstalling (see the note above for
+the replaced 0.2.3 files).
 
-The release also includes the `basa` CLI for macOS and Linux. The iPhone app is available from source only.
-On an Apple silicon Mac with Xcode 26 or later, run `scripts/build-ios.sh --help` for the prerequisites and
-`scripts/build-ios.sh prepare` to generate `apple/Basa.xcodeproj`. Select the `BasaiOS` scheme and an iPhone simulator.
+The release also includes the `basa` CLI for macOS and Linux. The iPhone app is available from source only, for
+iOS 26 or later: it has a local vault, optional hub sync, the shared editor and starters, and Share and Control
+Center extensions. There is no iPhone installer in this release. On an Apple silicon Mac with Xcode 26 or later,
+run `scripts/build-ios.sh --help` for the prerequisites (including XcodeGen, Node and Rust targets), then
+`scripts/build-ios.sh prepare` to generate `apple/Basa.xcodeproj`. Select the `BasaiOS` scheme and an iPhone
+simulator to run it. With your `DEVELOPMENT_TEAM` and signing identities installed,
+`scripts/build-ios.sh archive` creates a device archive; nothing is uploaded or distributed for you.
 
 Try the [example vault](examples/README.md) first, then a copy of your own notes.
 
@@ -245,12 +273,12 @@ In **Settings → Sync**, choose **No sync** to keep the vault on this device wi
 Choose **This device is the hub** to serve the open vault while Basa is running and this computer is awake. On Mac
 and Linux, Basa keeps running with its window closed unless you turn that off in **Settings → Sync → Background**.
 Setup takes three steps. **Start the hub** creates a Git repository in the vault if needed and adds missing page
-IDs; the hub listens only on `127.0.0.1:7420`. **Make it reachable** looks for Tailscale, or takes the HTTPS address
-of a reverse proxy or Tailscale Serve that you point at `127.0.0.1:7420`. **Add a device** shows the device's access
-key once, with a QR code for a phone. The same screen then lists connected devices and lets you revoke one. Pause
-stops the local service; other devices keep their files and can retry when it resumes. Changing modes never deletes
-the local vault. Workspace folders and connections need Basa 0.2.3 to appear in the sidebar. For a separate always-on
-host, use the steps below.
+IDs; the hub listens only on `127.0.0.1:7420`. **Make it reachable** checks whether Tailscale is installed but does
+not configure it: point Tailscale Serve or an HTTPS reverse proxy at `127.0.0.1:7420`, then enter its HTTPS address.
+**Add a device** shows the device's access key once, with a QR code for a phone. The same screen then lists
+connected devices and lets you revoke one. Pause stops the local service; other devices keep their files and can
+retry when it resumes. Changing modes never deletes the local vault. Workspace folders and connections need Basa
+0.2.3 to appear in the sidebar. For a separate always-on host, use the steps below.
 
 The hub is the sync server for one vault. Install `basa` and `git` on the server, create a vault directory, then
 initialize it and issue a separate token for each device:

@@ -108,6 +108,13 @@ Each result has `id`, `path`, `title`, `snippets`. Pass `id` or `path` as the `<
 `list` with no `--parent` shows the top of the vault; `subpage_count` says which pages have children.
 A page with `"path": null` is a folder that has no file yet. Use its id; the first write creates its file
 and needs `--base-revision null`.
+Writing a note there is different from adding a child. A note with children is not automatically a
+workspace folder. Preserve `basaFolder: true` in existing frontmatter; use **Turn into folder** in the
+desktop app to show a note as a folder without moving its children.
+
+For sharing outside the vault, `basa link "Projects/Plan.md" --vault ~/Notes` prints a `basa://page/…`
+URL. Add `--markdown` to wrap it in a link. Inside notes, prefer `[[Projects/Plan]]` so Basa can track
+backlinks and update the link on rename. `basa help all` lists the full command set.
 
 ## 3. Read a page
 

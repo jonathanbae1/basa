@@ -158,6 +158,8 @@ What an agent needs to call the API correctly is part of the API, not of a separ
   `command`) whose message lists what the group does take.
 - `basa link <page> --vault <dir>` prints a `basa://page/<id>` link to open the page in Basa. Supply a page
   id or vault-relative `.md` path. Add `--markdown` to print a Markdown link with the page title as its text.
+  These URLs are for opening Basa from another app. Use a wikilink such as `[[Projects/Plan]]` in the
+  vault for backlinks, graph edges and automatic retargeting on rename.
 - `basa guide` prints the agent primer, `docs/agent-guide.md`, compiled into the binary: the read, edit, check
   loop and where `base_revision` comes from, what to do after a conflict, block addresses and the shape of
   `ops`, the Markdown Basa understands (tasks `- [ ]`, due dates `📅 YYYY-MM-DD`, `#tags`, `[[Page Title]]`

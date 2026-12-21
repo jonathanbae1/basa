@@ -11,6 +11,19 @@ Names are sanitized; daily notes use their date as filename, duplicate names get
 **Workspace folders.** An ordinary note can opt into the folder overview with `basaFolder: true` in its frontmatter. Its body is the folder's own note. Removing that key restores the document view without moving the note or its children. A directory without a sibling note opens as a folder. A note with subpages is not automatically a folder.
 Connecting an external project to a directory-only folder for the first time gives it a sibling Markdown file with its `id`, any existing `order` key, and `basaFolder: true`. This gives the connection the same folder identity on every device. Opening or browsing a directory alone does not create that file.
 
+**Workspace settings and connections.** `Basa Workspace/` holds synced JSON records, not pages. The
+desktop writes the workspace name, icon, color and Home section layout separately (`name.json`,
+`icon.json`, `color.json`, `home.json`). A portable connection has its own `connection-<key>.json`,
+where `<key>` is the lowercase SHA-256 of the UTF-8 folder page ID, a zero byte and the connection ID.
+Version 1 connection records identify `folder`, `id`, `kind` and `name`; only web links carry `url`.
+Local checkout and directory paths are device settings, never part of a connection record. A missing
+local binding does not delete a connection. Existing device-only links and links with a query or fragment
+stay local. Conflict copies are not active settings.
+
+**Personal tasks.** `Basa Tasks/` contains one synced JSON file per personal task and `lists.json` for
+the lists. These are distinct from checkboxes stored in Markdown page bodies. Preserve both directories
+when moving or backing up a vault.
+
 **Trash.** A page in `.trash/` keeps its bytes, its `id:` and its subpage folder, and the folder and its conflict copies take the name the page got there (`A 2.md`, `A 2/`, `A 2 (conflict ...).md`). Only a page directly in `.trash/` is a trash entry; what is below it went with it. The index's `trashed_at` of an entry is its file's modification time, which a move keeps; the Trash view shows the journal's time of the move when the journal still has it. There is no registry of where a trashed page was: a restore reads the old path from the journal's `deleted` and `created` lines of the move and puts the page there if a page outside the trash still has that folder, else at the top level, with a numeric suffix on a name that is taken. Deleting a trash entry for good removes the file, the folder, the copies and the local history, never an attachment.
 
 **The vault's own folder.** `.basa/` at the vault root holds what Basa stores in a vault besides pages and attachments, such as the editor's property types (`property-types.json`). It is not synced: the sync walk and the hub leave hidden paths out, so each device keeps its own. Page ids and sibling order are not kept there; they live in the page files (see "Page ids and sibling order"). Vaults written before 2026-12 use an older folder instead; see "The older layout".
