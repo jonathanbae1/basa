@@ -4,14 +4,58 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use basa_core::commands::{self, Command, PageFile, PageFiles, Planned};
+use basa_core::frontmatter_patch::patch_frontmatter;
 use basa_core::load::IndexResolver;
 use basa_core::markdown::Resolver;
-use basa_core::ops::Outcome;
+use basa_core::ops::{Change, OnConflict, Outcome, Snapshot, WriteRequest};
 use basa_vault::duplicate::{CopyParent, CopyTarget};
 use basa_vault::session::PageRef;
 use serde_json::{Value, json};
 
+use crate::edit::folder_page_file;
 use crate::{FfiChangeOrigin, Shared, VaultError, lock, repeat, trash, tree_ops};
+
+/// `page.setFolder(true)` on a page that is only a directory: writes the marker file beside the
+/// directory with the page's id, its order key when it has one, and `basaFolder: true`, so that a
+/// vault on another device reads the same page as a folder. It is a creation write (`base: None`):
+/// the vault refuses it when a file is there already, however the index came to miss it.
+fn create_folder_marker(
+    vault: &mut basa_vault::session::Vault,
+    page_id: &str,
+) -> Result<(String, Option<String>, bool), String> {
+    let meta = vault
+        .index()
+        .state
+        .pages
+        .get(page_id)
+        .ok_or_else(|| "page not found".to_owned())?;
+    let path = folder_page_file(&meta.path);
+    let mut set = serde_json::Map::new();
+    set.insert("id".into(), json!(page_id));
+    if let Some(key) = &meta.order_key {
+        set.insert("order".into(), json!(key));
+    }
+    set.insert("basaFolder".into(), Value::Bool(true));
+    let outcome = vault.write(WriteRequest {
+        path,
+        base: None,
+        change: Change::Replace {
+            bytes: patch_frontmatter(b"", &set).bytes,
+        },
+        writer: "app".into(),
+        resolves: Vec::new(),
+        snapshot: Snapshot::IfDue,
+        on_conflict: OnConflict::default(),
+        tag: None,
+        conflict_name: None,
+    });
+    if !matches!(outcome.outcome, Outcome::Applied | Outcome::Merged) {
+        return Err(outcome
+            .message
+            .unwrap_or_else(|| format!("write {:?}", outcome.outcome)));
+    }
+    Ok((outcome.path, outcome.revision, outcome.noop))
+}
 
 pub(crate) fn execute(shared: &Arc<Shared>, request_json: String) -> String {
     let parsed: Result<Value, _> = serde_json::from_str(&request_json);
@@ -84,6 +128,18 @@ pub(crate) fn execute(shared: &Arc<Shared>, request_json: String) -> String {
                     revisions.extend(outcome.revisions);
                     if !matches!(outcome.outcome, Outcome::Applied | Outcome::Merged) {
                         return Err(outcome.message.unwrap_or_else(|| "reorder refused".into()));
+                    }
+                    return Ok(());
+                }
+                if matches!(command, Command::PageSetFolder { folder: true, .. })
+                    && vault.index().folder_only.contains(&page_id)
+                {
+                    let (path, revision, noop) = create_folder_marker(&mut vault, &page_id)?;
+                    if !noop {
+                        write_paths.push(path);
+                    }
+                    if let Some(revision) = revision {
+                        revisions.insert(page_id, revision);
                     }
                     return Ok(());
                 }

@@ -207,7 +207,7 @@ fn dir_of(path: &str) -> &str {
 }
 
 /// The file a folder-only page gets when it is first written: the folder's path and `.md`.
-fn folder_page_file(folder: &str) -> String {
+pub(crate) fn folder_page_file(folder: &str) -> String {
     format!("{folder}.md")
 }
 
