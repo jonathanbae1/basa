@@ -21,7 +21,7 @@ import { formatShortcut } from '../../host/actions';
 import { copyImageFile, downloadFile } from '../../host/attachments';
 import { copyText, openVaultLink } from '../../host/desktop';
 import { setPreferences } from '../../host/preferences';
-import { pageIdFromHref } from '../../core/links';
+import { pageOfHref } from './BasaLink';
 import { openDialog, toast } from '../../host/ui';
 import { currentPagePath } from '../../host/workspace';
 import { nativeFormatBar } from '../../touch/keyboardBar';
@@ -480,14 +480,14 @@ const externalAddress = /^(?:https?:|mailto:)/i;
 export function normalizeHref(raw: string): string | null {
   const href = raw.trim();
   if (!href) return null;
-  if (externalAddress.test(href) || localAddress.test(href) || pageIdFromHref(href)) return href;
+  if (externalAddress.test(href) || localAddress.test(href) || pageOfHref(href)) return href;
   if (/^[a-z][\w+.-]*:/i.test(href)) return null;
   return /^[\w.-]+@[\w.-]+\.\w+$/.test(href) ? `mailto:${href}` : `https://${href}`;
 }
 
 export function openHref(href: string): void {
-  const page = pageIdFromHref(href);
-  if (page) getHost().openPage(page, null, null);
+  const page = pageOfHref(href);
+  if (page) getHost().openPage(page.id, null, page.anchor);
   else if (localAddress.test(href)) {
     const notFound = () => toast(t('editor.fileNotFound', { path: href }), { tone: 'error' });
     void openVaultLink(href, currentPagePath()).then((opened) => { if (!opened) notFound(); }, notFound);
@@ -646,7 +646,7 @@ export function LinkMenu({ editor }: { editor: Editor }) {
     options={options} className="toolbar popover link-popover">
     {href && (editing ? <LinkForm editor={editor} initial={href} onClose={close} /> : linkMenu().map((entry) => {
       if (entry.id === 'preview') return <button key={entry.id} type="button" className="link-preview" title={href}
-        onMouseDown={keepEditorFocus} onClick={actions.open}>{pageIdFromHref(href) ? t('editor.basaPage') : href.replace(/^https?:\/\//i, '')}</button>;
+        onMouseDown={keepEditorFocus} onClick={actions.open}>{pageOfHref(href) ? t('editor.basaPage') : href.replace(/^https?:\/\//i, '')}</button>;
       return <Tool key={entry.id} label={labelText(entry.label)} icon={menuIcon(entry.icon)} run={actions[entry.id]} />;
     }))}
   </BubbleMenu>;

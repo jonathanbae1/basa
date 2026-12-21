@@ -376,9 +376,9 @@ fn the_help_describes_sync() {
         text.contains("basa sync --vault") && text.contains("--token-file"),
         "{text}"
     );
-    let overview =
-        String::from_utf8_lossy(&basa().arg("--help").output().unwrap().stdout).into_owned();
-    assert!(overview.contains("  sync --hub"), "{overview}");
+    let out = basa().args(["help", "all"]).output().unwrap();
+    let catalog = String::from_utf8_lossy(&out.stdout);
+    assert!(catalog.contains("  sync --hub"), "{catalog}");
 }
 
 #[test]

@@ -8,6 +8,7 @@ mod doctor;
 mod format;
 pub mod help;
 pub mod import;
+mod link;
 pub mod sync;
 pub mod vault_check;
 mod watch;
@@ -135,6 +136,7 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
             }
             return watch::run(Path::new(vault_of(&globals)?)).map(Executed::Exit);
         }
+        "link" => return link::run(&rest[1..], &globals).map(Executed::Text),
         "completions" => return completions::run(&rest[1..]).map(Executed::Text),
         "doctor" => {
             let reply = doctor::run(Path::new(vault_of(&globals)?), &rest[1..])?;
@@ -287,7 +289,8 @@ mod tests {
         assert!(text(&[]).contains("page edit"));
         assert!(text(&["--help"]).contains("basa guide"));
         assert!(text(&["page", "--help"]).contains("page read"));
-        assert!(text(&["help"]).contains("page history"));
+        assert_eq!(text(&["help"]), text(&[]));
+        assert!(text(&["help", "all"]).contains("page history"));
     }
 
     #[test]
@@ -321,7 +324,7 @@ mod tests {
     fn help_for_an_unknown_command_is_a_reply_that_says_where_to_look() {
         let r = reply(&["help", "page", "wat"]);
         assert_eq!(r["code"], "invalid");
-        assert!(r["message"].as_str().unwrap().contains("basa --help"));
+        assert!(r["message"].as_str().unwrap().contains("basa help all"));
     }
 
     #[test]

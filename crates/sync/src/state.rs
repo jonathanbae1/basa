@@ -140,10 +140,15 @@ impl State {
         Ok(state)
     }
 
-    /// Writes `state.json` atomically (temp file, `fsync`, rename, directory `fsync`).
+    /// Writes `state.json` atomically (temp file, `fsync`, rename, directory `fsync`). A file that
+    /// already holds these bytes was written by this same path, so it is durable and left alone.
     pub fn store(&self, state_dir: &Path) -> io::Result<()> {
         let bytes = serde_json::to_vec(self).map_err(io::Error::other)?;
-        write_atomic(&state_file(state_dir), &bytes)
+        let target = state_file(state_dir);
+        if fs::read(&target).is_ok_and(|current| current == bytes) {
+            return Ok(());
+        }
+        write_atomic(&target, &bytes)
     }
 }
 

@@ -147,7 +147,8 @@ that Basa writes is 8 characters of `[a-z0-9]` (BID-4); `^a1b2` is hand-written.
 
 What an agent needs to call the API correctly is part of the API, not of a separate manual:
 
-- `basa help` prints the overview, `basa help <group>` the commands of `page` or `db`, `basa help <group>
+- `basa`, `basa --help` and `basa help` print a quick start with examples. `basa help all` lists every
+  command with its usage. `basa help <group>` lists commands in a group such as `page` or `db`, `basa help <group>
   <command>` (and `<group> <command> --help`, `<command> -h`) one command: its usage line, what it does
   and what to do with the reply, each argument with its type, whether it is required and its default, one
   worked example as a shell command, and the exit codes. It is text on standard output with exit 0. The
@@ -155,6 +156,8 @@ What an agent needs to call the API correctly is part of the API, not of a separ
   examples are the same `arguments` object shown as a command (a test parses each back to that object), so
   the two doors explain themselves in one voice. An unknown command is a reply (`invalid`, `bad_argument`
   `command`) whose message lists what the group does take.
+- `basa link <page> --vault <dir>` prints a `basa://page/<id>` link to open the page in Basa. Supply a page
+  id or vault-relative `.md` path. Add `--markdown` to print a Markdown link with the page title as its text.
 - `basa guide` prints the agent primer, `docs/agent-guide.md`, compiled into the binary: the read, edit, check
   loop and where `base_revision` comes from, what to do after a conflict, block addresses and the shape of
   `ops`, the Markdown Basa understands (tasks `- [ ]`, due dates `📅 YYYY-MM-DD`, `#tags`, `[[Page Title]]`

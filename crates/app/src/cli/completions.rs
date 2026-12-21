@@ -13,6 +13,11 @@ pub(super) struct CliCommand {
 
 pub(super) const CLI_ONLY: &[CliCommand] = &[
     CliCommand {
+        paths: &["link"],
+        usage: "link <page> [--markdown]",
+        title: "Print a link that opens a page in Basa",
+    },
+    CliCommand {
         paths: &["import notion"],
         usage: "import notion <source> [--dry-run true|false] [--notion-meta <dir>]",
         title: "Import a Notion export into an empty vault",
@@ -74,9 +79,9 @@ pub(super) const CLI_ONLY: &[CliCommand] = &[
         title: "Print the agent primer",
     },
     CliCommand {
-        paths: &["help"],
-        usage: "help [<group> [<command>]]",
-        title: "This text, or the help of one command",
+        paths: &["help all"],
+        usage: "help [all | <group> [<command>]]",
+        title: "Show the overview, full reference or one help topic",
     },
 ];
 
