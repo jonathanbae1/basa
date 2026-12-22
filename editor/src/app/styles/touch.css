@@ -61,8 +61,7 @@
   .tiptap .tableWrapper table { font-size: 1em; }
   .tiptap .tableWrapper :is(td, th) { height: 44px; padding: var(--sp-8); }
   .tiptap .tableWrapper th:first-child:has(+ td) { position: relative; }
-  .tiptap h2 { padding-inline-start: 0.65em; }
-  .tiptap h2::before { margin-inline-start: -0.65em; margin-inline-end: calc(0.65em - 4px); }
+  .callout { column-gap: var(--sp-8); padding: var(--sp-12); }
 
   /* An empty database body is a real insertion point only when editing. */
   .page-database .tiptap[contenteditable="false"] > p:only-child:has(> br.ProseMirror-trailingBreak:only-child) { display: none; }

@@ -191,7 +191,7 @@ struct ShellDock: View {
             Button("New database", systemImage: "tablecells") { workspace.newDatabase() }
             Button("From a template…", systemImage: "square.on.square") { workspace.pageSheet = .newFromTemplate(parent: nil) }
             Divider()
-            Button("Record a meeting", systemImage: "waveform") { workspace.showMeeting = true }
+            Button("Record a meeting", systemImage: "waveform") { workspace.recordMeeting() }
             Button("Ask assistant", systemImage: "sparkles") { workspace.askAssistant(about: nil) }
             Divider()
             Button("Browse starters", systemImage: "rectangle.stack") { workspace.go(.templates) }

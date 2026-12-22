@@ -188,7 +188,7 @@ struct ShellHome: View {
                                 Feedback.selection()
                                 workspace.showSettings = true
                             } label: {
-                                action("Connect to a hub", subtitle: "Sync an existing vault", icon: "arrow.triangle.2.circlepath", color: .teal)
+                                action("Connect to a hub", subtitle: "Sync an existing vault", icon: "arrow.triangle.2.circlepath")
                             }.accessibilityIdentifier("home.connect")
                         }
                     }
@@ -210,7 +210,7 @@ struct ShellHome: View {
                             Button("Customize Home…", systemImage: "slider.horizontal.3") { workspace.pageSheet = .homeSections }
                             Button("Workspace name and icon…", systemImage: "paintpalette") { workspace.pageSheet = .appearance }
                             Divider()
-                            Button("Record a meeting", systemImage: "waveform") { workspace.showMeeting = true }
+                            Button("Record a meeting", systemImage: "waveform") { workspace.recordMeeting() }
                             Button("Ask assistant", systemImage: "sparkles") { workspace.askAssistant(about: nil) }
                         } label: { ShellSymbol("ellipsis").foregroundStyle(.secondary) }
                             .accessibilityLabel("Home actions").accessibilityIdentifier("home.menu")
@@ -374,7 +374,7 @@ struct ShellHome: View {
             Feedback.selection()
             workspace.go(.templates)
         } label: {
-            action("Browse starters", subtitle: "Try a journal, budget or planner", icon: "rectangle.stack", color: .indigo)
+            action("Browse starters", subtitle: "Try a journal, budget or planner", icon: "rectangle.stack")
         }.accessibilityIdentifier("home.templates")
     }
 
@@ -383,15 +383,15 @@ struct ShellHome: View {
             Feedback.selection()
             workspace.today()
         } label: {
-            action("Today’s note", subtitle: "Open your daily journal", icon: "calendar", color: .red)
+            action("Today’s note", subtitle: "Open your daily journal", icon: "calendar")
         }.accessibilityIdentifier("home.today")
     }
 
-    private func action(_ title: String, subtitle: String, icon: String, color: Color) -> some View {
+    private func action(_ title: String, subtitle: String, icon: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .fontWeight(.regular)
-                .foregroundStyle(color.opacity(0.9))
+                .foregroundStyle(.secondary)
                 .font(.title3)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
@@ -408,9 +408,9 @@ struct ShellHeading: View {
     let title: String
     init(_ title: String) { self.title = title }
     var body: some View {
-        Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+        Text(title).font(.headline)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, 24).padding(.bottom, 6)
+            .padding(.top, 28).padding(.bottom, 6)
     }
 }
 

@@ -1,9 +1,10 @@
-import { findChildren } from '@tiptap/core';
+import type { Node as ProseNode } from '@tiptap/pm/model';
 import { CodeBlock } from '@tiptap/extension-code-block';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { EditorView } from '@tiptap/pm/view';
 import { createLowlight } from 'lowlight';
+import { inlineEdit, remapDecorations, textblockAround } from './changedSpan';
 
 // Syntax highlighting of code blocks. The grammars are about 160 KB, so they load when the first code block is shown
 // (loadGrammars) and every open editor then redraws its highlighting; until then a block is plain text.
@@ -11,10 +12,12 @@ const lowlight = createLowlight();
 const GRAMMARS = 'basaGrammarsLoaded';
 const views = new Set<EditorView>();
 let loading: Promise<void> | undefined;
+let loaded = false;
 
 export function loadGrammars(): Promise<void> {
   loading ??= import('./grammars').then(({ common }) => {
     lowlight.register(common);
+    loaded = true;
     for (const view of views) view.dispatch(view.state.tr.setMeta(GRAMMARS, true));
   });
   return loading;
@@ -32,25 +35,36 @@ function runs(nodes: ReturnType<typeof lowlight.highlight>['children'], inherite
   });
 }
 
-function decorate(doc: Parameters<typeof DecorationSet.create>[0], name: string): DecorationSet {
-  if (lowlight.listLanguages().length === 0) return DecorationSet.empty;
+// Structural edits (for example Return in a list) can move a whole tree.
+// Node identity includes the language and text; never re-tokenize unchanged
+// code, or retain nodes once the document and undo history let them go.
+const tokens = new WeakMap<ProseNode, Run[]>();
+
+function highlights(doc: ProseNode, name: string, start: number, end: number): Decoration[] {
   const decorations: Decoration[] = [];
-  for (const block of findChildren(doc, (node) => node.type.name === name)) {
-    const text = block.node.textContent;
-    const language: string | null = block.node.attrs.language;
-    const result = language && lowlight.registered(language) ? lowlight.highlight(language, text) : lowlight.highlightAuto(text);
-    let from = block.pos + 1;
-    for (const run of runs(result.children)) {
+  doc.nodesBetween(start, end, (node, pos) => {
+    if (node.type.name !== name) return !node.isTextblock;
+    let highlighted = tokens.get(node);
+    if (!highlighted) {
+      const text = node.textContent;
+      const language: string | null = node.attrs.language;
+      const result = language && lowlight.registered(language) ? lowlight.highlight(language, text) : lowlight.highlightAuto(text);
+      highlighted = runs(result.children);
+      tokens.set(node, highlighted);
+    }
+    let from = pos + 1;
+    for (const run of highlighted) {
       const to = from + run.text.length;
       if (run.classes.length) decorations.push(Decoration.inline(from, to, { class: run.classes.join(' ') }));
       from = to;
     }
-  }
-  return DecorationSet.create(doc, decorations);
+    return false;
+  });
+  return decorations;
 }
 
-// A code block with highlighting that follows the document: the decorations are rebuilt when an edit touches a code
-// block or changes how many there are, and when the grammars arrive, and are otherwise only mapped through the edit.
+// Only a changed code block needs new tokens. Ordinary prose edits just
+// shift the positions of existing highlights, without walking the document.
 export const HighlightedCodeBlock = CodeBlock.extend({
   addProseMirrorPlugins() {
     const name = this.name;
@@ -58,19 +72,15 @@ export const HighlightedCodeBlock = CodeBlock.extend({
     return [...(this.parent?.() ?? []), new Plugin<DecorationSet>({
       key,
       state: {
-        init: (_, { doc }) => decorate(doc, name),
-        apply: (transaction, decorations, oldState, newState) => {
-          if (transaction.getMeta(GRAMMARS)) return decorate(newState.doc, name);
-          if (!transaction.docChanged) return decorations;
-          const oldNodes = findChildren(oldState.doc, (node) => node.type.name === name);
-          const newNodes = findChildren(newState.doc, (node) => node.type.name === name);
-          const inBlock = [oldState.selection.$head.parent.type.name, newState.selection.$head.parent.type.name].includes(name);
-          const covered = transaction.steps.some((step) => {
-            const { from, to } = step as unknown as { from?: number; to?: number };
-            return from !== undefined && to !== undefined && oldNodes.some((node) => node.pos >= from && node.pos + node.node.nodeSize <= to);
-          });
-          if (inBlock || newNodes.length !== oldNodes.length || covered) return decorate(transaction.doc, name);
-          return decorations.map(transaction.mapping, transaction.doc);
+        init: (_, { doc }) => loaded ? DecorationSet.create(doc, highlights(doc, name, 0, doc.content.size)) : DecorationSet.empty,
+        apply: (tr, decorations, oldState, { doc }) => {
+          if (!loaded) return decorations;
+          if (tr.getMeta(GRAMMARS)) return DecorationSet.create(doc, highlights(doc, name, 0, doc.content.size));
+          if (!tr.docChanged) return decorations;
+          const edit = inlineEdit(tr);
+          if (edit && doc.resolve(edit.from).parent.type.name !== name) return decorations.map(tr.mapping, doc);
+          return remapDecorations(decorations, tr, oldState.doc, doc, textblockAround,
+            (from, to) => highlights(doc, name, from, to));
         },
       },
       props: { decorations: (state) => key.getState(state) },

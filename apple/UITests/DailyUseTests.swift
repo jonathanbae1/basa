@@ -26,10 +26,27 @@ final class DailyUseTests: XCTestCase {
         button.tap()
     }
 
+    func testAssistantSettingsRequireAnAddressForMyOwnServer() {
+        app.launch()
+        tap("shell.menu")
+        tap("drawer.settings")
+        tap("settings.assistant")
+        screenshot("Services")
+        tap("assistant.service.ollama")
+        let endpoint = app.textFields["assistant.address"]
+        XCTAssertTrue(endpoint.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["assistant.check"].isEnabled)
+        XCTAssertFalse(app.buttons["assistant.save"].isEnabled)
+        screenshot("Connect a model")
+    }
+
     func testMeetingRequiresConsentAndAssistantStartsDisconnected() {
         app.launch()
         tap("shell.menu")
-        tap("drawer.meeting")
+        tap("drawer.meetings")
+        XCTAssertTrue(app.buttons["meetings.record"].waitForExistence(timeout: 8))
+        screenshot("Meeting history")
+        tap("meetings.record")
         let record = app.buttons["meeting.record"]
         XCTAssertTrue(record.waitForExistence(timeout: 8))
         XCTAssertFalse(record.isEnabled)

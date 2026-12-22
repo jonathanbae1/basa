@@ -79,7 +79,7 @@ select.text-input { cursor: default; }
 .repeat-bar .select-button { min-width: 150px; max-width: 280px; }
 
 /* Layers ----------------------------------------------------------------------------------------------------- */
-.popover { border: 1px solid var(--line); border-radius: var(--r-8); background: var(--surface-raised); box-shadow: var(--shadow-popover); color: var(--text); }
+.popover { border: 1px solid var(--line); border-radius: var(--r-10); background: var(--surface-raised); box-shadow: var(--shadow-popover); color: var(--text); }
 .floating-layer { position: fixed; z-index: var(--z-float); }
 .menu-layer, .select-layer, .combobox-layer, .popover-layer, .suggestion-layer { z-index: var(--z-float); }
 .panel-popover {
@@ -233,7 +233,8 @@ select.text-input { cursor: default; }
 .menu-item[data-highlighted]:not([data-disabled]) { background: var(--hover); }
 /* the ring stays inside the item: the menu clips what lies outside it */
 :is(.menu-item, .suggestion-item):focus-visible { outline-offset: -2px; }
-.menu-item.is-active { background: var(--hover); }
+.menu-item.is-active { background: var(--accent-wash); color: var(--accent-mix); }
+.menu-item.is-active .menu-icon { color: inherit; }
 .menu-item.is-danger { color: var(--danger); }
 .menu-icon { display: grid; place-items: center; width: 16px; height: 15px; color: var(--text-2); }
 .is-danger > .menu-icon { color: inherit; }
@@ -335,15 +336,16 @@ select.text-input { cursor: default; }
 .suggestion-empty { padding: var(--sp-10); color: var(--text-2); }
 
 /* Formatting toolbar and link popover ------------------------------------------------------------------------ */
-.toolbar { display: flex; align-items: center; gap: 1px; padding: 3px; font-size: var(--fs-ui-sm); line-height: 1.45; }
+.toolbar { display: flex; align-items: center; gap: 1px; padding: var(--sp-4); font-size: var(--fs-ui-sm); line-height: 1.45; }
 .tool-button {
   display: grid;
   place-items: center;
   width: 30px;
-  height: 28px;
-  border-radius: var(--r-5);
+  height: 30px;
+  border-radius: var(--r-6);
   color: var(--text-2);
   text-align: center;
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
 }
 .toolbar .tool-button:not(.is-active):is(:hover, :active) { background: var(--hover); color: var(--text); }
 .tool-button.is-active { background: var(--accent-wash); color: var(--accent-ink); }

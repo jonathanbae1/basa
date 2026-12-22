@@ -1,9 +1,10 @@
-//! Codex and Claude Code as the model behind the assistant.
+//! Agent programs on this computer as the model behind the assistant.
 //!
-//! The program is asked for text and nothing else. It starts in an empty temporary folder, without the person's own
-//! settings, hooks, plugins and MCP servers, and without tools: Claude Code gets an empty tool list, Codex a read-only
-//! sandbox with its tools switched off. It is never told where the vault is. Edits come back in its answer and go
-//! through the same checks and the same coordinated write as any other model's.
+//! A program is asked for text and nothing else. It starts in an empty temporary folder and is never told where the
+//! vault is. The ones Basa knows run without tools and without the person's hooks, plugins and MCP servers: Claude Code
+//! gets an empty tool list, Codex a read-only sandbox with its tools switched off, omp and pi their own switches for it.
+//! What a program the person entered can do is up to that program; Basa only grants it nothing. Edits come back in the
+//! answer and go through the same checks and the same coordinated write as any other model's.
 
 use std::ffi::OsString;
 use std::fs;
@@ -16,11 +17,15 @@ use std::time::{Duration, Instant};
 use basa_vault::assistant::{Config, Provider};
 use serde_json::Value;
 
-use super::FfiAssistantCheckState as State;
 use super::provider::{Failure, Message, Role, clip};
+use super::{
+    FfiAssistantAgent, FfiAssistantCheckState as State, FfiAssistantProvider, acp, command_name,
+};
 
-const ANSWER_LIMIT: Duration = Duration::from_mins(10);
-const CHECK_LIMIT: Duration = Duration::from_secs(20);
+pub(super) const ANSWER_LIMIT: Duration = Duration::from_mins(10);
+pub(super) const CHECK_LIMIT: Duration = Duration::from_secs(20);
+/// How much of a program's output is kept. No answer comes near it.
+pub(super) const OUTPUT_LIMIT: usize = 8 << 20;
 
 /// What Codex could act with or load on its own. Only those this version knows are switched off: it refuses a name it
 /// does not know.
@@ -47,11 +52,114 @@ const CODEX_FEATURES: [&str; 20] = [
     "view_image",
 ];
 
-fn name(provider: Provider) -> (&'static str, &'static str) {
-    match provider {
-        Provider::ClaudeCode => ("claude", "Claude Code"),
-        _ => ("codex", "Codex"),
-    }
+/// omp as a protocol server that can only talk: no tools, MCP servers, hooks, skills or project files, nothing saved.
+const OMP: [&str; 11] = [
+    "--mode=acp",
+    "--no-tools",
+    "--no-session",
+    "--no-extensions",
+    "--no-skills",
+    "--no-rules",
+    "--no-context-files",
+    "--no-lsp",
+    "--no-title",
+    "--offline",
+    "--system-prompt",
+];
+
+/// The same for pi, which answers one prompt and ends.
+const PI: [&str; 9] = [
+    "--no-tools",
+    "--no-session",
+    "--no-extensions",
+    "--no-skills",
+    "--no-prompt-templates",
+    "--no-context-files",
+    "--no-mcp",
+    "--no-approve",
+    "--offline",
+];
+
+/// Orca's command. GNOME's screen reader has the plain name on Linux.
+const ORCA: &str = if cfg!(target_os = "linux") {
+    "orca-ide"
+} else {
+    "orca"
+};
+
+const NO_ORCA: &str =
+    "Orca's command was not found. Install Orca and register its command in Orca under Settings.";
+
+/// A program Basa knows: its command, its name, and how to sign in. Orca calls these agents by the same commands.
+pub(super) struct Known {
+    pub command: &'static str,
+    pub label: &'static str,
+    login: &'static str,
+}
+
+pub(super) fn known(provider: Provider) -> Option<Known> {
+    let (command, label, login) = match provider {
+        Provider::Codex => ("codex", "Codex", "codex login"),
+        Provider::ClaudeCode => ("claude", "Claude Code", "claude auth login"),
+        Provider::Omp => ("omp", "omp", "omp login"),
+        Provider::Pi => ("pi", "pi", "pi auth login <provider>"),
+        Provider::OpenAiCompatible | Provider::CustomAcp | Provider::CustomCli => return None,
+    };
+    Some(Known {
+        command,
+        label,
+        login,
+    })
+}
+
+const CHOICES: [(Provider, FfiAssistantProvider); 4] = [
+    (Provider::Codex, FfiAssistantProvider::Codex),
+    (Provider::ClaudeCode, FfiAssistantProvider::ClaudeCode),
+    (Provider::Omp, FfiAssistantProvider::Omp),
+    (Provider::Pi, FfiAssistantProvider::Pi),
+];
+
+/// The agents Basa can put a question to that `wanted` takes by their command, and where they are. Starts none of them.
+pub(super) fn answering(wanted: impl Fn(&str) -> bool) -> Vec<FfiAssistantAgent> {
+    let folders = search_path();
+    CHOICES
+        .into_iter()
+        .filter_map(|(provider, choice)| {
+            let Known { command, label, .. } = known(provider)?;
+            if !wanted(command) {
+                return None;
+            }
+            let path = find(command, &folders);
+            Some(FfiAssistantAgent {
+                name: label.to_owned(),
+                provider: Some(choice),
+                message: if path.is_some() {
+                    "Installed. Check the connection to see whether it is signed in.".to_owned()
+                } else {
+                    format!("The command {command} was not found on this computer.")
+                },
+                path: path.map(|path| path.to_string_lossy().into_owned()),
+            })
+        })
+        .collect()
+}
+
+/// The programs Basa knows and where they are. Starts none of them.
+pub(super) fn agents() -> Vec<FfiAssistantAgent> {
+    let mut agents = answering(|_| true);
+    let orca = Program::orca();
+    agents.push(FfiAssistantAgent {
+        name: "Orca".to_owned(),
+        provider: None,
+        message: match &orca {
+            Ok(_) => "Installed. Check it to see which agents it offers.".to_owned(),
+            Err(_) => NO_ORCA.to_owned(),
+        },
+        path: orca
+            .ok()
+            .map(|orca| orca.path.to_string_lossy().into_owned()),
+    });
+    agents
 }
 
 /// The folders programs are in. An app started from the desktop does not get the shell's `PATH`, so the usual install
@@ -72,6 +180,10 @@ fn search_path() -> Vec<PathBuf> {
         ] {
             folders.push(home.join(folder));
         }
+        if cfg!(target_os = "macos") {
+            // where Tern keeps the omp it installs
+            folders.push(home.join("Library/Application Support/Tern/omp/bin"));
+        }
     }
     if cfg!(windows) {
         if let Some(data) = std::env::var_os("APPDATA") {
@@ -87,7 +199,15 @@ fn search_path() -> Vec<PathBuf> {
 
 fn find(program: &str, folders: &[PathBuf]) -> Option<PathBuf> {
     let names: Vec<String> = if cfg!(windows) {
-        vec![format!("{program}.exe"), format!("{program}.cmd")]
+        let extension = Path::new(program).extension();
+        let whole = extension.is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("exe") || extension.eq_ignore_ascii_case("cmd")
+        });
+        let typed = whole.then(|| program.to_owned());
+        typed
+            .into_iter()
+            .chain([format!("{program}.exe"), format!("{program}.cmd")])
+            .collect()
     } else {
         vec![program.to_owned()]
     };
@@ -112,48 +232,121 @@ fn is_program(path: &Path) -> bool {
     }
 }
 
-struct Finished {
+pub(super) struct Finished {
     success: bool,
-    out: String,
-    err: String,
+    pub out: String,
+    pub err: String,
+}
+
+/// What a pipe held, up to `OUTPUT_LIMIT`.
+pub(super) struct Collected {
+    pub text: String,
+    /// There was more.
+    cut: bool,
 }
 
 /// An installed program, and the folders it finds its own helpers in.
-struct Program {
+pub(super) struct Program {
     path: PathBuf,
     folders: OsString,
-    label: &'static str,
+    label: String,
+    /// The command that signs in, for a program Basa knows.
+    login: Option<&'static str>,
 }
 
 impl Program {
-    fn find(provider: Provider) -> Result<Program, Failure> {
-        let (program, label) = name(provider);
+    fn find(config: &Config) -> Result<Program, Failure> {
         let folders = search_path();
-        let path = find(program, &folders).ok_or_else(|| {
-            Failure::Failed(
-                State::NotInstalled,
-                format!("{label} is not installed on this computer."),
-            )
-        })?;
-        Ok(Program {
+        let (path, label, login) = if let Some(known) = known(config.provider) {
+            let path = find(known.command, &folders).ok_or_else(|| {
+                Failure::Failed(
+                    State::NotInstalled,
+                    format!("{} is not installed on this computer.", known.label),
+                )
+            })?;
+            (path, known.label.to_owned(), Some(known.login))
+        } else {
+            let command = config
+                .command
+                .as_ref()
+                .filter(|command| !command.program.trim().is_empty())
+                .ok_or_else(|| Failure::NotSetUp("Enter the program first.".to_owned()))?;
+            let program = Path::new(command.program.trim());
+            let path = if program.is_absolute() {
+                Some(program.to_owned()).filter(|path| is_program(path))
+            } else if program.components().count() == 1 {
+                find(command.program.trim(), &folders)
+            } else {
+                return Err(Failure::NotSetUp(
+                    "Enter the program's full path or only its name.".to_owned(),
+                ));
+            };
+            let path = path.ok_or_else(|| {
+                Failure::Failed(
+                    State::NotInstalled,
+                    format!("There is no program {}.", program.display()),
+                )
+            })?;
+            (path, command_name(command).to_owned(), None)
+        };
+        Ok(Program::at(path, folders, label, login))
+    }
+
+    pub(super) fn orca() -> Result<Program, Failure> {
+        let folders = search_path();
+        let path = find(ORCA, &folders)
+            .ok_or_else(|| Failure::Failed(State::NotInstalled, NO_ORCA.to_owned()))?;
+        Ok(Program::at(path, folders, "Orca".to_owned(), None))
+    }
+
+    fn at(
+        path: PathBuf,
+        mut folders: Vec<PathBuf>,
+        label: String,
+        login: Option<&'static str>,
+    ) -> Program {
+        // what a program needs, such as the Node it runs on, is often beside it
+        folders.extend(path.parent().map(Path::to_owned));
+        Program {
             path,
             folders: std::env::join_paths(&folders).unwrap_or_default(),
             label,
-        })
+            login,
+        }
     }
 
-    fn failed(&self, what: &str) -> Failure {
+    pub(super) fn failed(&self, what: &str) -> Failure {
         Failure::Failed(State::Rejected, format!("{} {what}", self.label))
     }
 
-    fn run(
-        &self,
-        args: &[OsString],
-        folder: &Path,
-        input: String,
-        limit: Duration,
-        stop: &dyn Fn() -> bool,
-    ) -> Result<Finished, Failure> {
+    /// `said` is the program's own words, shown when Basa does not know how it signs in.
+    pub(super) fn signed_out(&self, said: &str) -> Failure {
+        let message = match self.login {
+            Some(login) => format!(
+                "{} is not signed in. Run `{login}` in a terminal.",
+                self.label
+            ),
+            None => format!("{} needs you to sign in first: {}", self.label, clip(said)),
+        };
+        Failure::Failed(State::NotSignedIn, message)
+    }
+
+    /// The failure behind what the program said. omp and pi name a missing sign-in only in words.
+    pub(super) fn refused(&self, said: &str) -> Failure {
+        let signed_out = [
+            "No API key found",
+            "No model selected",
+            "No models available",
+        ];
+        if self.login.is_some() && signed_out.iter().any(|words| said.contains(words)) {
+            self.signed_out(said)
+        } else {
+            self.failed(&last_words(said))
+        }
+    }
+
+    /// Starts the program in `folder` with its three streams piped.
+    pub(super) fn start(&self, args: &[OsString], folder: &Path) -> Result<Child, Failure> {
         let mut command = Command::new(&self.path);
         command
             .args(args)
@@ -165,6 +358,13 @@ impl Program {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        // set when Basa was started from a terminal in Orca: an agent would report to that terminal, and Orca's command
+        // would speak for it or for another computer
+        for (name, _) in std::env::vars_os() {
+            if name.to_str().is_some_and(|name| name.starts_with("ORCA_")) {
+                command.env_remove(name);
+            }
+        }
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
@@ -177,9 +377,20 @@ impl Program {
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             command.creation_flags(CREATE_NO_WINDOW);
         }
-        let mut child = command
+        command
             .spawn()
-            .map_err(|error| self.failed(&format!("could not be started: {error}")))?;
+            .map_err(|error| self.failed(&format!("could not be started: {error}")))
+    }
+
+    pub(super) fn run(
+        &self,
+        args: &[OsString],
+        folder: &Path,
+        input: String,
+        limit: Duration,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Finished, Failure> {
+        let mut child = self.start(args, folder)?;
         if let Some(mut stdin) = child.stdin.take() {
             std::thread::spawn(move || {
                 // a program that ends without reading its input is judged by its exit
@@ -208,31 +419,41 @@ impl Program {
             }
         };
         // Something the program left running can hold the pipes open; what it wrote is here by then.
-        let text = |from: mpsc::Receiver<String>| {
-            from.recv_timeout(Duration::from_secs(5))
-                .unwrap_or_default()
-        };
+        let text = |from: mpsc::Receiver<Collected>| from.recv_timeout(Duration::from_secs(5)).ok();
+        let out = text(out);
+        if out.as_ref().is_some_and(|out| out.cut) {
+            return Err(self.failed("answered with too much text."));
+        }
         Ok(Finished {
             success: status.success(),
-            out: text(out),
-            err: text(err),
+            out: out.map_or_else(String::new, |out| out.text),
+            err: text(err).map_or_else(String::new, |err| err.text),
         })
     }
 }
 
-fn collect(pipe: Option<impl Read + Send + 'static>) -> mpsc::Receiver<String> {
+/// Reads `pipe` to its end, so that the program never waits for room in it.
+pub(super) fn collect(pipe: Option<impl Read + Send + 'static>) -> mpsc::Receiver<Collected> {
     let (send, receive) = mpsc::channel();
     std::thread::spawn(move || {
         let mut bytes = Vec::new();
+        let mut cut = false;
         if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
+            let _ = pipe
+                .by_ref()
+                .take(OUTPUT_LIMIT as u64)
+                .read_to_end(&mut bytes);
+            cut = std::io::copy(&mut pipe, &mut std::io::sink()).is_ok_and(|more| more > 0);
         }
-        let _ = send.send(String::from_utf8_lossy(&bytes).into_owned());
+        let _ = send.send(Collected {
+            text: String::from_utf8_lossy(&bytes).into_owned(),
+            cut,
+        });
     });
     receive
 }
 
-fn kill(child: &mut Child) {
+pub(super) fn kill(child: &mut Child) {
     #[cfg(unix)]
     {
         // SAFETY: a plain system call; the child is not reaped yet, so the group is still its own.
@@ -252,11 +473,11 @@ fn kill(child: &mut Child) {
     let _ = child.wait();
 }
 
-fn args(list: &[&str]) -> Vec<OsString> {
+pub(super) fn args(list: &[&str]) -> Vec<OsString> {
     list.iter().map(OsString::from).collect()
 }
 
-fn scratch() -> Result<tempfile::TempDir, Failure> {
+pub(super) fn scratch() -> Result<tempfile::TempDir, Failure> {
     tempfile::tempdir().map_err(|error| {
         Failure::Failed(
             State::Rejected,
@@ -265,24 +486,52 @@ fn scratch() -> Result<tempfile::TempDir, Failure> {
     })
 }
 
-pub(super) fn check(provider: Provider) -> Result<(), Failure> {
-    let program = Program::find(provider)?;
+/// The models the program offers, once it is there and signed in; empty for one that does not say. Asks nothing of a
+/// model.
+pub(super) fn check(config: &Config) -> Result<Vec<String>, Failure> {
+    let program = Program::find(config)?;
+    if config.provider == Provider::CustomCli {
+        return cli_args(config).map(|_| Vec::new());
+    }
     let folder = scratch()?;
-    let (asked, login) = match provider {
-        Provider::ClaudeCode => (args(&["auth", "status"]), "claude auth login"),
-        _ => (args(&["login", "status"]), "codex login"),
-    };
-    let done = program.run(&asked, folder.path(), String::new(), CHECK_LIMIT, &|| false)?;
-    if done.success {
-        Ok(())
-    } else {
-        Err(Failure::Failed(
-            State::NotSignedIn,
-            format!(
-                "{} is not signed in. Run `{login}` in a terminal.",
-                program.label
-            ),
-        ))
+    let folder = folder.path();
+    let run =
+        |asked: &[&str]| program.run(&args(asked), folder, String::new(), CHECK_LIMIT, &|| false);
+    match config.provider {
+        Provider::Omp => {
+            let models = acp::models(&program, &omp_args(&program, folder, "")?, folder)?;
+            // it starts without a sign-in and then has no model to offer
+            if models.is_empty() {
+                Err(program.signed_out(""))
+            } else {
+                Ok(models)
+            }
+        }
+        Provider::CustomAcp => acp::models(&program, &custom_args(config), folder),
+        Provider::Pi => {
+            let done = run(&["--list-models", "--no-extensions", "--offline"])?;
+            let models = pi_models(&done.out);
+            if done.success && !models.is_empty() {
+                Ok(models)
+            } else {
+                Err(program.refused(&format!("{}\n{}", done.out, done.err)))
+            }
+        }
+        provider => {
+            if provider == Provider::Codex {
+                codex_features(&program, folder, &|| false)?;
+            }
+            let done = run(if provider == Provider::ClaudeCode {
+                &["auth", "status"]
+            } else {
+                &["login", "status"]
+            })?;
+            if done.success {
+                Ok(Vec::new())
+            } else {
+                Err(program.signed_out(&done.err))
+            }
+        }
     }
 }
 
@@ -291,12 +540,24 @@ pub(super) fn complete(
     messages: &[Message],
     stop: &dyn Fn() -> bool,
 ) -> Result<String, Failure> {
-    let program = Program::find(config.provider)?;
+    let program = Program::find(config)?;
     let folder = scratch()?;
-    let answer = if config.provider == Provider::ClaudeCode {
-        claude(&program, folder.path(), config.model.trim(), messages, stop)
-    } else {
-        codex(&program, folder.path(), config.model.trim(), messages, stop)
+    let folder = folder.path();
+    let model = config.model.trim();
+    let answer = match config.provider {
+        Provider::ClaudeCode => claude(&program, folder, model, messages, stop),
+        Provider::Omp => {
+            let asked = omp_args(&program, folder, &rules(messages))?;
+            let prompt = transcript(messages, false);
+            acp::complete(&program, &asked, folder, model, &prompt, stop)
+        }
+        Provider::Pi => pi(&program, folder, model, messages, stop),
+        Provider::CustomAcp => {
+            let prompt = transcript(messages, true);
+            acp::complete(&program, &custom_args(config), folder, model, &prompt, stop)
+        }
+        Provider::CustomCli => cli(&program, folder, config, messages, stop),
+        _ => codex(&program, folder, model, messages, stop),
     }?;
     if answer.trim().is_empty() {
         return Err(program.failed("gave no answer."));
@@ -320,13 +581,66 @@ fn transcript(messages: &[Message], system: bool) -> String {
         .collect()
 }
 
-fn write_file(program: &Program, path: &Path, text: &str) -> Result<(), Failure> {
-    fs::write(path, text)
-        .map_err(|error| program.failed(&format!("could not be given its instructions: {error}")))
+/// What the model is told before the conversation.
+fn rules(messages: &[Message]) -> String {
+    messages
+        .iter()
+        .filter(|message| message.role == Role::System)
+        .map(|message| message.text.as_str())
+        .collect()
+}
+
+/// Writes the instructions to a file, as a command line has a length limit and other programs can read it.
+fn instructions(program: &Program, folder: &Path, text: &str) -> Result<PathBuf, Failure> {
+    let path = folder.join("instructions.md");
+    fs::write(&path, text).map_err(|error| {
+        program.failed(&format!("could not be given its instructions: {error}"))
+    })?;
+    Ok(path)
+}
+
+fn omp_args(program: &Program, folder: &Path, rules: &str) -> Result<Vec<OsString>, Failure> {
+    let mut asked = args(&OMP);
+    asked.push(instructions(program, folder, rules)?.into());
+    Ok(asked)
+}
+
+fn custom_args(config: &Config) -> Vec<OsString> {
+    let command = config.command.iter();
+    command
+        .flat_map(|command| command.args.iter().map(OsString::from))
+        .collect()
+}
+
+/// The person's arguments with the model filled in. A model the program would not get, or a gap without one, is refused
+/// instead of asking another model than the one shown.
+fn cli_args(config: &Config) -> Result<Vec<OsString>, Failure> {
+    const MODEL: &str = "{model}";
+    let model = config.model.trim();
+    let args = config
+        .command
+        .as_ref()
+        .map_or(&[][..], |command| &command.args);
+    let takes_model = args.iter().any(|arg| arg.contains(MODEL));
+    if takes_model && model.is_empty() {
+        return Err(Failure::NotSetUp(
+            "Enter the model that {model} in the arguments stands for.".to_owned(),
+        ));
+    }
+    if !takes_model && !model.is_empty() {
+        return Err(Failure::NotSetUp(
+            "Put {model} in the arguments where the model goes, or leave the model empty."
+                .to_owned(),
+        ));
+    }
+    Ok(args
+        .iter()
+        .map(|arg| arg.replace(MODEL, model).into())
+        .collect())
 }
 
 /// The last thing a failed program said.
-fn last_words(text: &str) -> String {
+pub(super) fn last_words(text: &str) -> String {
     let line = text.lines().rev().find(|line| !line.trim().is_empty());
     line.map_or_else(
         || "stopped without a reason.".to_owned(),
@@ -341,14 +655,7 @@ fn claude(
     messages: &[Message],
     stop: &dyn Fn() -> bool,
 ) -> Result<String, Failure> {
-    let system: String = messages
-        .iter()
-        .filter(|message| message.role == Role::System)
-        .map(|message| message.text.as_str())
-        .collect();
-    // a file, as a command line has a length limit and other programs can read it
-    let instructions = folder.join("instructions.md");
-    write_file(program, &instructions, &system)?;
+    let instructions = instructions(program, folder, &rules(messages))?;
     let mut asked = args(&[
         "-p",
         "--output-format",
@@ -390,6 +697,36 @@ fn claude(
     }
 }
 
+/// The features this Codex knows. Fails unless they are listed with the one that runs commands: without the list its
+/// tools would stay on, and the sandbox stops only writes. A broken `config.toml` is enough for that, as `exec` does not
+/// read it.
+fn codex_features(
+    program: &Program,
+    folder: &Path,
+    stop: &dyn Fn() -> bool,
+) -> Result<Vec<String>, Failure> {
+    let listed = program.run(
+        &args(&["features", "list"]),
+        folder,
+        String::new(),
+        CHECK_LIMIT,
+        stop,
+    )?;
+    let known: Vec<String> = listed
+        .out
+        .lines()
+        .filter_map(|line| line.split_whitespace().next().map(str::to_owned))
+        .collect();
+    if listed.success && known.iter().any(|name| name == "shell_tool") {
+        Ok(known)
+    } else {
+        Err(program.failed(&format!(
+            "was not used, as its tools could not be switched off. {}",
+            clip(&listed.err)
+        )))
+    }
+}
+
 fn codex(
     program: &Program,
     folder: &Path,
@@ -397,18 +734,7 @@ fn codex(
     messages: &[Message],
     stop: &dyn Fn() -> bool,
 ) -> Result<String, Failure> {
-    let known = program.run(
-        &args(&["features", "list"]),
-        folder,
-        String::new(),
-        CHECK_LIMIT,
-        stop,
-    )?;
-    let known: Vec<&str> = known
-        .out
-        .lines()
-        .filter_map(|line| line.split_whitespace().next())
-        .collect();
+    let known = codex_features(program, folder, stop)?;
     let answer = folder.join("answer.txt");
     let mut asked = args(&[
         "exec",
@@ -424,7 +750,10 @@ fn codex(
         "--config",
         "web_search=\"disabled\"",
     ]);
-    for feature in CODEX_FEATURES.iter().filter(|name| known.contains(name)) {
+    for feature in CODEX_FEATURES
+        .iter()
+        .filter(|name| known.iter().any(|known| known == *name))
+    {
         asked.extend(args(&["--disable", feature]));
     }
     if !model.is_empty() {
@@ -446,20 +775,76 @@ fn codex(
     fs::read_to_string(&answer).map_err(|error| program.failed(&format!("left no answer: {error}")))
 }
 
+/// The models in pi's table, as `provider/model`.
+fn pi_models(table: &str) -> Vec<String> {
+    table
+        .lines()
+        .map(|line| {
+            let mut cells = line.split_whitespace();
+            (cells.next().unwrap_or(""), cells.next().unwrap_or(""))
+        })
+        .skip_while(|row| *row != ("provider", "model"))
+        .skip(1)
+        .filter(|(_, model)| !model.is_empty())
+        .map(|(provider, model)| format!("{provider}/{model}"))
+        .collect()
+}
+
+fn pi(
+    program: &Program,
+    folder: &Path,
+    model: &str,
+    messages: &[Message],
+    stop: &dyn Fn() -> bool,
+) -> Result<String, Failure> {
+    let mut asked = args(&PI);
+    asked.extend(args(&["--print", "--system-prompt"]));
+    asked.push(instructions(program, folder, &rules(messages))?.into());
+    if !model.is_empty() {
+        asked.extend(args(&["--model", model]));
+    }
+    let input = transcript(messages, false);
+    let done = program.run(&asked, folder, input, ANSWER_LIMIT, stop)?;
+    if done.success {
+        Ok(done.out)
+    } else {
+        Err(program.refused(&done.err))
+    }
+}
+
+fn cli(
+    program: &Program,
+    folder: &Path,
+    config: &Config,
+    messages: &[Message],
+    stop: &dyn Fn() -> bool,
+) -> Result<String, Failure> {
+    let input = transcript(messages, true);
+    let done = program.run(&cli_args(config)?, folder, input, ANSWER_LIMIT, stop)?;
+    if done.success {
+        Ok(done.out)
+    } else if done.err.trim().is_empty() {
+        Err(program.failed(&last_words(&done.out)))
+    } else {
+        Err(program.failed(&last_words(&done.err)))
+    }
+}
+
 #[cfg(all(test, unix))]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
     /// A stand-in program that runs `script`.
-    fn program(folder: &Path, script: &str) -> Program {
+    pub fn program(folder: &Path, script: &str) -> Program {
         let path = folder.join("program");
         fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
         fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
         Program {
             path,
             folders: "/usr/bin:/bin".into(),
-            label: "Test",
+            label: "Test".into(),
+            login: None,
         }
     }
 
@@ -512,6 +897,47 @@ mod tests {
         let seen = fs::read_to_string(seen).unwrap();
         assert!(seen.contains("--ignore-user-config") && seen.contains("--sandbox read-only"));
         assert!(seen.contains("--disable shell_tool --model m"), "{seen}");
+    }
+
+    #[test]
+    fn codex_is_not_asked_while_its_tools_cannot_be_switched_off() {
+        for features in ["echo broken >&2; exit 1", "echo 'other stable true'"] {
+            let dir = tempfile::tempdir().unwrap();
+            let asked = dir.path().join("asked");
+            let script = format!(
+                "if [ \"$1\" = features ]; then {features}; exit; fi; touch '{}'",
+                asked.display()
+            );
+            let program = program(dir.path(), &script);
+            let answer = codex(&program, dir.path(), "", &messages(), &|| false);
+            assert!(matches!(answer, Err(Failure::Failed(State::Rejected, _))));
+            assert!(!asked.exists());
+        }
+    }
+
+    #[test]
+    fn a_custom_program_gets_its_own_arguments_and_never_a_model_it_was_not_given() {
+        let dir = tempfile::tempdir().unwrap();
+        let program = program(dir.path(), "echo \"[$1][$2]\"; cat");
+        let mut config = Config {
+            provider: Provider::CustomCli,
+            base_url: String::new(),
+            model: "m; touch x".into(),
+            via_orca: false,
+            command: Some(basa_vault::assistant::CustomProgram {
+                name: String::new(),
+                program: String::new(),
+                args: vec!["--model={model}".into(), "$(a) b".into()],
+            }),
+        };
+        let answer = cli(&program, dir.path(), &config, &messages(), &|| false);
+        let answer = answer.ok().unwrap();
+        assert!(
+            answer.starts_with("[--model=m; touch x][$(a) b]\n# Instructions\n\nrules"),
+            "{answer}"
+        );
+        config.model.clear();
+        assert!(matches!(cli_args(&config), Err(Failure::NotSetUp(_))));
     }
 
     #[test]

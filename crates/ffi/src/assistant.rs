@@ -6,6 +6,10 @@
 //! stored, and how an edit reaches a page, is in `basa_vault::assistant`.
 
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
+mod acp;
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+mod orca;
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
 mod program;
 mod provider;
 mod talk;
@@ -17,7 +21,7 @@ use basa_core::diff;
 use basa_core::model::PageId;
 use basa_core::vault_paths::is_in_trash;
 use basa_vault::assistant::{
-    AssistantError, Config, Edit, EditState, Origin, Provider, Scope, Source, Turn,
+    AssistantError, Config, CustomProgram, Edit, EditState, Origin, Provider, Scope, Source, Turn,
 };
 use basa_vault::session::Vault;
 use serde_json::json;
@@ -106,6 +110,26 @@ pub enum FfiAssistantProvider {
     Codex,
     /// The Claude Code program on this computer.
     ClaudeCode,
+    /// The omp program on this computer.
+    Omp,
+    /// The pi program on this computer.
+    Pi,
+    /// A program of the person's choice that speaks the Agent Client Protocol on its standard input and output.
+    CustomAcp,
+    /// A program of the person's choice that reads the prompt from standard input and writes its answer to standard
+    /// output.
+    CustomCli,
+}
+
+/// The program behind `CustomAcp` or `CustomCli`. It is started directly, never through a shell.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAssistantCommand {
+    /// What to call it; empty for the program's file name.
+    pub name: String,
+    /// The full path, or a bare name to look for in the usual install folders.
+    pub program: String,
+    /// One argument each. For `CustomCli`, `{model}` in an argument stands for the chosen model.
+    pub args: Vec<String>,
 }
 
 /// Which model answers. The key is not part of it: the shell keeps it and passes it with each call.
@@ -116,6 +140,23 @@ pub struct FfiAssistantConfig {
     pub base_url: String,
     /// Empty for a program's own default.
     pub model: String,
+    /// For `CustomAcp` and `CustomCli` only.
+    #[uniffi(default = None)]
+    pub command: Option<FfiAssistantCommand>,
+    /// The program was chosen from the ones Orca offers. It is then used only while Orca runs and still offers it.
+    #[uniffi(default = false)]
+    pub via_orca: bool,
+}
+
+/// A known agent program, and whether it is on this computer.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAssistantAgent {
+    pub name: String,
+    /// What to choose in `FfiAssistantConfig`; `None` for Orca, which offers other agents: `assistant_orca_agents`.
+    pub provider: Option<FfiAssistantProvider>,
+    /// Where the program is; `None` when it was not found.
+    pub path: Option<String>,
+    pub message: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
@@ -131,8 +172,28 @@ pub enum FfiAssistantCheckState {
 pub struct FfiAssistantCheck {
     pub state: FfiAssistantCheckState,
     pub message: String,
-    /// The models the server offers; empty for a program.
+    /// The models the server or the program offers; empty when it does not say.
     pub models: Vec<String>,
+}
+
+/// Whether Orca can be reached, and which of its agents Basa can use.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAssistantHostCheck {
+    /// `Unreachable` while Orca is not running.
+    pub state: FfiAssistantCheckState,
+    pub message: String,
+    /// Those Basa knows how to run without tools. One without a `path` is offered by Orca but was not found here.
+    pub agents: Vec<FfiAssistantAgent>,
+}
+
+/// `FfiAssistantCheck` with what a shell in Rust also shows. Not part of the Swift surface.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AssistantCheckDetail {
+    pub check: FfiAssistantCheck,
+    /// `Ready`, but nobody confirmed that the chosen model works; the message says so.
+    pub model_unverified: bool,
+    /// The failure is Orca's: it is missing, closed or does not offer the agent. The agent itself was not checked.
+    pub host_refused: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
@@ -252,9 +313,19 @@ fn config_in(config: FfiAssistantConfig) -> Config {
             FfiAssistantProvider::OpenAiCompatible => Provider::OpenAiCompatible,
             FfiAssistantProvider::Codex => Provider::Codex,
             FfiAssistantProvider::ClaudeCode => Provider::ClaudeCode,
+            FfiAssistantProvider::Omp => Provider::Omp,
+            FfiAssistantProvider::Pi => Provider::Pi,
+            FfiAssistantProvider::CustomAcp => Provider::CustomAcp,
+            FfiAssistantProvider::CustomCli => Provider::CustomCli,
         },
         base_url: config.base_url,
         model: config.model,
+        command: config.command.map(|command| CustomProgram {
+            name: command.name,
+            program: command.program,
+            args: command.args,
+        }),
+        via_orca: config.via_orca,
     }
 }
 
@@ -264,9 +335,32 @@ fn config_out(config: Config) -> FfiAssistantConfig {
             Provider::OpenAiCompatible => FfiAssistantProvider::OpenAiCompatible,
             Provider::Codex => FfiAssistantProvider::Codex,
             Provider::ClaudeCode => FfiAssistantProvider::ClaudeCode,
+            Provider::Omp => FfiAssistantProvider::Omp,
+            Provider::Pi => FfiAssistantProvider::Pi,
+            Provider::CustomAcp => FfiAssistantProvider::CustomAcp,
+            Provider::CustomCli => FfiAssistantProvider::CustomCli,
         },
         base_url: config.base_url,
         model: config.model,
+        command: config.command.map(|command| FfiAssistantCommand {
+            name: command.name,
+            program: command.program,
+            args: command.args,
+        }),
+        via_orca: config.via_orca,
+    }
+}
+
+/// What a custom program is called: the name the person gave it, or its file name.
+fn command_name(command: &CustomProgram) -> &str {
+    let (name, program) = (command.name.trim(), command.program.trim());
+    if name.is_empty() {
+        std::path::Path::new(program)
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .unwrap_or(program)
+    } else {
+        name
     }
 }
 
@@ -277,6 +371,11 @@ fn model_name(config: &Config) -> String {
         Provider::OpenAiCompatible => return model.to_owned(),
         Provider::Codex => "Codex",
         Provider::ClaudeCode => "Claude Code",
+        Provider::Omp => "omp",
+        Provider::Pi => "pi",
+        Provider::CustomAcp | Provider::CustomCli => {
+            config.command.as_ref().map_or("", command_name)
+        }
     };
     if model.is_empty() {
         program.to_owned()
@@ -799,6 +898,30 @@ fn propose(
     }
 }
 
+/// The agent programs Basa knows, and where they are on this computer. Only looks at files: nothing is started, so
+/// whether one is signed in is for `assistant_check` to say. Empty where Basa cannot start a program.
+#[uniffi::export]
+pub fn assistant_agents() -> Vec<FfiAssistantAgent> {
+    #[cfg(any(target_os = "macos", target_os = "linux", windows))]
+    return program::agents();
+    #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+    Vec::new()
+}
+
+/// Asks a running Orca which agents it offers. Blocks until Orca has answered. It neither opens Orca nor starts an
+/// agent, and sends nothing of the person's.
+#[uniffi::export]
+pub fn assistant_orca_agents() -> FfiAssistantHostCheck {
+    #[cfg(any(target_os = "macos", target_os = "linux", windows))]
+    return orca::check();
+    #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+    FfiAssistantHostCheck {
+        state: FfiAssistantCheckState::NotInstalled,
+        message: "Orca's agents can only be used in Basa on a computer.".to_owned(),
+        agents: Vec::new(),
+    }
+}
+
 #[uniffi::export]
 impl VaultHandle {
     /// The model the person chose for this vault on this device, or `None` while the assistant is off. Storage only:
@@ -822,12 +945,13 @@ impl VaultHandle {
     }
 
     /// Whether the model can be used: the program is installed and signed in, or the server answers and takes the key.
+    /// Starts the program but asks it nothing. A `CustomCli` program is only looked for, as starting it is asking it.
     pub fn assistant_check(
         &self,
         config: FfiAssistantConfig,
         api_key: Option<String>,
     ) -> FfiAssistantCheck {
-        provider::check(&config_in(config), api_key.as_deref())
+        self.assistant_check_detail(config, api_key).check
     }
 
     /// Asks the model and saves the edits it makes. The shell saves the open editor first, so that the model reads
@@ -1020,6 +1144,24 @@ impl VaultHandle {
         }
         report.waiting = left as u32;
         Ok(report)
+    }
+}
+
+/// For a shell in Rust only.
+impl VaultHandle {
+    /// `assistant_check`, with whose failure it is and whether the model is proven.
+    pub fn assistant_check_detail(
+        &self,
+        config: FfiAssistantConfig,
+        api_key: Option<String>,
+    ) -> AssistantCheckDetail {
+        provider::check(&config_in(config), api_key.as_deref())
+    }
+
+    /// How many changed pages `assistant_upkeep_run` has to look at, for a shell that has to load a model first. It
+    /// asks no model and writes nothing.
+    pub fn assistant_upkeep_due(&self) -> Result<u32> {
+        Ok(lock(&self.shared.vault).upkeep_due()?.len() as u32)
     }
 }
 

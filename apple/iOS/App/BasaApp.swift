@@ -73,7 +73,8 @@ private struct WorkspaceRoot: View {
                     .padding(.vertical, 4)
                     .glassEffect(in: .capsule)
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 84)
+                    // Above the dock, and above the bar of a running meeting.
+                    .padding(.bottom, workspace.meetings.isActive ? 140 : 84)
                     .task(id: saved.id) {
                         do { try await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 8 : 3)) }
                         catch { return }

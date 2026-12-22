@@ -3,17 +3,18 @@ import Observation
 import Speech
 import UIKit
 
-/// One visit to the meeting screen: record, turn into text, summarize, review, save.
-/// Every step is written to disk first, so closing the screen or losing the app never loses a recording.
+/// The one meeting being recorded, turned into text, summarized or reviewed. It outlives the screen, so the
+/// person can use the rest of Basa meanwhile. Every step is written to disk first: losing the app never loses
+/// a recording.
 @MainActor @Observable
 final class MeetingSession {
-    enum Phase: Equatable { case setup, recording, transcribing(Double), summarizing, review }
-    enum Model: Equatable { case checking, unsupported, missing, downloading(Double), ready }
+    /// `stuck` keeps the recording at hand with the reason it has no note yet.
+    enum Phase: Equatable { case setup, recording, transcribing(Double), summarizing, review, stuck(String) }
 
+    let models = MeetingModels()
+    let history = MeetingHistory()
     private(set) var phase: Phase = .setup
-    private(set) var locales: [Locale] = []
     private(set) var language: Locale?
-    private(set) var model: Model = .checking
     private(set) var pending: [MeetingRecording] = []
     /// The recording being made or reviewed.
     var current: MeetingRecording?
@@ -21,8 +22,12 @@ final class MeetingSession {
     private(set) var microphoneDenied = false
     private(set) var summaryProblem: String?
     private(set) var seconds = 0.0
-    private(set) var level = 0.0
     private(set) var paused = false
+    /// The system paused it, for example for a call.
+    private(set) var interrupted = false
+    private(set) var saving = false
+    /// The language chosen for transcribing again, while its model is missing.
+    private(set) var wanted: Locale?
     private(set) var captionsOn = false
     /// Everyone in the room agrees. Asked for each recording, and can be withdrawn during one.
     private(set) var agreed = false
@@ -30,79 +35,68 @@ final class MeetingSession {
     private(set) var alertsAllowed = false
     let captions = LiveCaptions()
 
-    @ObservationIgnored private let store = MeetingStore.standard
+    @ObservationIgnored private let store: MeetingStore
     @ObservationIgnored private var recorder: MeetingRecorder?
-    @ObservationIgnored private var meter: Task<Void, Never>?
+    @ObservationIgnored private var watcher: Task<Void, Never>?
     @ObservationIgnored private var work: Task<Void, Never>?
-    @ObservationIgnored private var download: Task<Void, Never>?
     @ObservationIgnored private var open = false
     @ObservationIgnored private let alert = MeetingAlert()
     private static let languageKey = "meeting.language"
 
+    init(store: MeetingStore = .standard) {
+        self.store = store
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) {
+            [weak self] _ in MainActor.assumeIsolated { self?.recorder?.resumeAfterInterruption() }
+        }
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) {
+            [weak self] _ in MainActor.assumeIsolated { if self?.phase == .review { self?.persist() } }
+        }
+    }
+
+    var isRecording: Bool { phase == .recording }
+    /// Something is going on that the person can return to.
+    var isActive: Bool { phase != .setup }
+    /// What the microphone hears, for drawing.
+    var meter: MeetingMeter? { phase == .recording ? recorder?.sink.meter : nil }
+    /// Recordings without a saved note, except the one at hand.
+    var waiting: [MeetingRecording] { isActive ? pending.filter { $0.id != current?.id } : pending }
+
     /// A recording is made only in a language this iPhone can turn into text.
     var canRecord: Bool {
-        guard phase == .setup, agreed, !starting, recorder == nil, language != nil else { return false }
-        return model != .checking && model != .unsupported
+        phase == .setup && agreed && !starting && recorder == nil && language != nil
     }
 
     // MARK: Setup
 
-    func load() async {
-        open = true
-        refreshPending()
-        guard locales.isEmpty else { return }
-        locales = await MeetingSpeech.locales().sorted { Self.name($0) < Self.name($1) }
+    /// The languages of this iPhone and the one to begin with.
+    func prepare() async {
+        await models.load()
+        guard language == nil else { return }
         let saved = UserDefaults.standard.string(forKey: Self.languageKey).map(Locale.init(identifier:))
-        await choose(MeetingSpeech.locale(matching: saved ?? .current)
-            ?? locales.first { $0.language.languageCode == .english } ?? locales.first)
+        let match = await MeetingSpeech.locale(matching: saved ?? .current)
+        language = match.flatMap { models.supported($0.identifier) }
+            ?? models.locales.first { $0.language.languageCode == .english } ?? models.locales.first
     }
 
-    func choose(_ locale: Locale?) async {
-        download?.cancel()
-        // The picker compares with its own list, where the same language may be spelled another way.
-        let locale = locale.flatMap { supported($0.identifier) }
+    func choose(_ locale: Locale?) {
+        guard let locale else { return }
         language = locale
-        guard let locale else {
-            model = .unsupported
-            return
-        }
         UserDefaults.standard.set(locale.identifier, forKey: Self.languageKey)
-        model = .checking
-        let status = await MeetingSpeech.status(locale)
-        guard language == locale else { return }
-        switch status {
-        case .installed: model = .ready
-        case .unsupported: model = .unsupported
-        default: model = .missing
-        }
     }
 
-    func downloadModel() {
-        guard let locale = language else { return }
-        model = .downloading(0)
-        download = Task {
-            do {
-                try await MeetingSpeech.install(locale) { fraction in
-                    guard self.language == locale, case .downloading = self.model else { return }
-                    self.model = .downloading(fraction)
-                }
-                if language == locale { model = .ready }
-            } catch {
-                guard language == locale, !Task.isCancelled else { return }
-                model = .missing
-                notice = "The speech model couldn’t be downloaded. Check the internet connection and try again. "
-                    + "You can still record now and make the note later."
-            }
-        }
+    func screenOpened() async {
+        open = true
+        if captionsOn { startCaptions() }
+        refreshPending()
+        await prepare()
     }
 
-    static func name(_ locale: Locale) -> String {
-        Locale.current.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
-    }
-
-    func supported(_ identifier: String) -> Locale? {
-        let wanted = Locale(identifier: identifier).identifier(.bcp47)
-        return locales.first { $0.identifier(.bcp47) == wanted }
+    /// Recording and writing the note continue. Agreement given for a recording that never began does not.
+    func screenClosed() {
+        open = false
+        captions.stop()
+        if phase == .setup { agreed = false }
     }
 
     /// Saved at once, so the next attempt uses it.
@@ -110,6 +104,7 @@ final class MeetingSession {
         var recording = recording
         recording.locale = locale.identifier
         do { try store.save(recording) } catch { notice = error.localizedDescription }
+        if current?.id == recording.id { current = recording }
         refreshPending()
     }
 
@@ -121,6 +116,7 @@ final class MeetingSession {
         guard !on, let recorder else { return }
         recorder.pauseByPerson()
         paused = true
+        interrupted = false
         alert.clear()
     }
 
@@ -146,6 +142,7 @@ final class MeetingSession {
             current = recording
             seconds = 0
             paused = false
+            interrupted = false
             captionsOn = false
             phase = .recording
             Feedback.success()
@@ -168,31 +165,35 @@ final class MeetingSession {
                 alert.clear()
             }
             paused = recorder.paused
+            interrupted = recorder.interrupted
         } catch { notice = MeetingError.microphone.localizedDescription }
     }
 
-    func returnedToForeground() { recorder?.resumeAfterInterruption() }
-
     func setCaptions(_ on: Bool) {
-        guard let recorder, let language else { return }
         captionsOn = on
-        if on { captions.start(language, from: recorder.sink) } else { captions.stop() }
+        if on { startCaptions() } else { captions.stop() }
     }
 
+    private func startCaptions() {
+        guard let recorder, let current else { return }
+        captions.start(Locale(identifier: current.locale), from: recorder.sink)
+    }
+
+    /// Changes only what the screen shows differently. The waveform reads the sound by itself.
     private func watch(_ recorder: MeetingRecorder) {
-        meter = Task { [weak self] in
+        watcher = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
                 let reading = recorder.sink.reading
-                seconds = reading.seconds
-                paused = recorder.paused
-                level = paused ? 0 : reading.level
+                let whole = reading.seconds.rounded(.down)
+                if whole != seconds { seconds = whole }
+                if paused != recorder.paused { paused = recorder.paused }
+                if interrupted != recorder.interrupted { interrupted = recorder.interrupted }
                 if let failure = reading.failure {
                     // Keep what was written; the person decides what to do with it.
                     finishRecording()
                     alert.stopped()
-                    phase = .setup
-                    notice = "The recording stopped. \(failure.localizedDescription) What was recorded is kept."
+                    phase = .stuck("The recording stopped. \(failure.localizedDescription) What was recorded is kept.")
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(100))
@@ -205,7 +206,7 @@ final class MeetingSession {
         guard let recorder, var recording = current else { return }
         captions.stop()
         captionsOn = false
-        meter?.cancel()
+        watcher?.cancel()
         recorder.stop()
         alert.clear()
         self.recorder = nil
@@ -230,10 +231,13 @@ final class MeetingSession {
 
     func stopAndKeep() {
         finishRecording()
+        current = nil
         phase = .setup
     }
 
-    func stopAndDelete() {
+    /// Stops whatever is being done with the meeting at hand and deletes it.
+    func deleteCurrent() {
+        work?.cancel()
         finishRecording()
         if let current { discard(current) }
         phase = .setup
@@ -243,7 +247,10 @@ final class MeetingSession {
 
     /// Continues from whatever is already done.
     func makeNote(_ recording: MeetingRecording) {
-        guard phase == .setup || phase == .recording else { return }
+        switch phase {
+        case .setup, .recording, .stuck: break
+        default: return
+        }
         current = recording
         summaryProblem = nil
         phase = recording.transcript == nil ? .transcribing(0) : .summarizing
@@ -253,18 +260,16 @@ final class MeetingSession {
             defer { UIApplication.shared.isIdleTimerDisabled = false }
             do {
                 if recording.transcript == nil {
-                    current?.transcript = try await transcribe(recording, in: Locale(identifier: recording.locale))
+                    let lines = try await transcribe(recording, in: Locale(identifier: recording.locale))
+                    try Task.checkCancellation()
+                    current?.transcript = lines
                     persist()
                 }
             } catch {
                 guard !Task.isCancelled else { return }
-                // Shows the download button when that language's model is what is missing.
-                if let locale = supported(recording.locale) { await choose(locale) }
-                current = nil
-                refreshPending()
-                phase = .setup
-                notice = "\(error.localizedDescription) The recording is kept on this iPhone. If the meeting was "
-                    + "in another language, change it under “Not saved yet” and try again."
+                await models.load()
+                guard !Task.isCancelled else { return }
+                phase = .stuck(error.localizedDescription)
                 return
             }
             if current?.digest == nil { await summarize() }
@@ -310,22 +315,24 @@ final class MeetingSession {
     func transcribeAgain(in locale: Locale) {
         guard phase == .review, let recording = current else { return }
         persist()
+        wanted = nil
         phase = .transcribing(0)
         work = Task {
             UIApplication.shared.isIdleTimerDisabled = true
             defer { UIApplication.shared.isIdleTimerDisabled = false }
             do {
                 let lines = try await transcribe(recording, in: locale)
+                try Task.checkCancellation()
                 current?.locale = locale.identifier
                 current?.transcript = lines
                 if recording.digest != nil { current?.digestIsOlder = true }
             } catch {
                 guard !Task.isCancelled else { return }
-                notice = "\(error.localizedDescription) Your note is unchanged."
                 if case MeetingSpeechError.notInstalled = error {
-                    await choose(locale)
-                    notice = "The speech model for \(Self.name(locale)) isn’t on this iPhone yet. Your note is "
-                        + "unchanged. Tap Save later to go back and download it."
+                    await models.load()
+                    wanted = locale
+                } else {
+                    notice = "\(error.localizedDescription) Your note is unchanged."
                 }
                 if !Task.isCancelled { phase = .review }
                 return
@@ -340,7 +347,9 @@ final class MeetingSession {
     // MARK: Saving
 
     func save(in workspace: Workspace) async -> String? {
-        guard let recording = current else { return nil }
+        guard phase == .review, !saving, let recording = current else { return nil }
+        saving = true
+        defer { saving = false }
         persist()
         do {
             try await workspace.perform { try $0.saveMeeting(recording) }
@@ -351,29 +360,21 @@ final class MeetingSession {
             return nil
         }
         discard(recording)
+        wanted = nil
+        phase = .setup
         workspace.refresh()
         Feedback.success()
         return recording.id
     }
 
-    /// The screen is closing.
-    func leave() {
-        open = false
-        settle()
-    }
-
-    /// Edits so far are kept with the recording.
-    private func settle() {
+    /// Stops working on the meeting at hand. It stays on this iPhone with everything done so far.
+    func putAside() {
+        guard !isRecording, !saving else { return }
         work?.cancel()
-        download?.cancel()
-        if phase == .recording { finishRecording() }
         if phase == .review { persist() }
-    }
-
-    func backToSetup() {
-        settle()
-        phase = .setup
         current = nil
+        wanted = nil
+        phase = .setup
         refreshPending()
     }
 
@@ -388,7 +389,7 @@ final class MeetingSession {
         do { try store.save(current) } catch { notice = error.localizedDescription }
     }
 
-    private func refreshPending() {
+    func refreshPending() {
         do { pending = try store.pending() } catch { notice = error.localizedDescription }
     }
 }

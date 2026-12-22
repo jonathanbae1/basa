@@ -5,11 +5,27 @@ import type { Step } from '@tiptap/pm/transform';
 import { DecorationSet } from '@tiptap/pm/view';
 import type { Decoration } from '@tiptap/pm/view';
 
+// The common typing path. An empty slice can also delete blocks, so check
+// that both ends of the replacement belong to the same text block.
+export function inlineEdit(tr: Transaction): ReplaceStep | null {
+  const step = tr.steps[0];
+  if (tr.steps.length !== 1 || !(step instanceof ReplaceStep) || !keepsBlocks(step)) return null;
+  const start = tr.before.resolve(step.from);
+  return start.parent.isTextblock && step.to <= start.end() ? step : null;
+}
+
+export function textblockAround(doc: ProseNode, pos: number): [number, number] | null {
+  const $pos = doc.resolve(pos);
+  return $pos.parent.isTextblock ? [$pos.start(), $pos.end()] : null;
+}
+
 // The span of the new document that a transaction changed, or null when it changed nothing. Two things are put together:
 // where the two documents differ (which sees a change of attributes, that leaves no range in the steps) and where the steps
 // wrote (which sees a block taken out and put back as it was, that leaves no difference between the documents). Outside
 // the span the nodes are the ones the old document had, at the same place or shifted by the size of the change.
 export function changedSpan(tr: Transaction, before: ProseNode, after: ProseNode): { from: number; to: number } | null {
+  const edit = inlineEdit(tr);
+  if (edit) return { from: edit.from, to: edit.from + edit.slice.size };
   let from = Infinity;
   let to = -Infinity;
   const start = before.content.findDiffStart(after.content);

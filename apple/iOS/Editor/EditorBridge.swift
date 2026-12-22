@@ -63,7 +63,8 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
                  initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                  decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void) {
         let allowed = trusted(frame) && origin.protocol == Hosting.scheme && origin.host == Hosting.editorHost
-        decisionHandler(allowed ? .prompt : .deny)
+        let microphoneBusy = type != .camera && (workspace.meetings.isRecording || workspace.meetings.starting)
+        decisionHandler(allowed && !microphoneBusy ? .prompt : .deny)
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,

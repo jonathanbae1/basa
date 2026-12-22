@@ -49,7 +49,7 @@ The tables describe the editor's styles and layout. [`editor-styles/hooks.json`]
 
 **How to read the tables.** `selector` is the element as the DOM carries it (tag, classes, state attributes). `size` is the box measured in the scene (fluid widths are the 1400 px values). Layout shorthand: `ai`/`jc` align-items/justify-content, `ov` overflow, `z` z-index, `minw`/`maxw`/`minh`/`maxh`, `grow`/`shrink`/`basis`, `tf` transform, `va` vertical-align, `tl` table-layout, `cols` grid columns, insets as `t: r: b: l:`. Box: `p` padding, `m` margin (top right bottom left), `b`/`bt`/`br`/`bb`/`bl` borders, `r` radius. Text: `weight size/line-height colour`, then family only where it differs from the inherited one (`Inter` is the default), `ls` letter-spacing, `td` text-decoration, `ta`, `ws` white-space, `to` text-overflow, `cur` cursor. Paint: `bg`, `bgi` background-image, `sh` box-shadow, `op` opacity, `ol` outline, `us` user-select, `pe` pointer-events; motion `tr property duration easing`. A colour written as a token name (`text`, `line`, `accent-wash`…) is the light value of that token; the **dark** column gives only what differs in the dark theme (`fg` is the text colour). Colours that came out of `color-mix` are written the way the browser resolved them, `color(srgb r g b / a)`, with channels 0–1. Rows that differ only in their position or width are merged.
 
-**Facts that overrule habits.** The UI base is 13.5 px, the page text 16 px (see 1.4); there is no `color-scheme` and the root background is transparent (the body paints the page); the page does the scrolling inside `.page-scroll`, not the window; there are 9 colour names, not 10 (`COLORS` of the core: gray brown orange yellow green blue purple pink red).
+**Current layout.** The tables of captured measurements below record the original design; sections 1 and 2 take precedence. The UI base is 14 px and sans page text is 17 px. The dark theme sets `color-scheme: dark`. The body paints the page; the page scrolls inside `.page-scroll`, not the window. There are nine colour names (`COLORS` of the core: gray brown orange yellow green blue purple pink red).
 
 ## 1. Tokens
 
@@ -59,16 +59,16 @@ Names are this contract's own. A stylesheet may spell them as custom properties 
 
 | token | light | dark | used for |
 |---|---|---|---|
-| `surface-page` | rgb(255, 255, 255) | rgb(25, 25, 25) | body, scroller, table header cells, table grips |
-| `surface-raised` | rgb(255, 255, 255) | rgb(40, 40, 40) | popovers, menus, TOC panel, pickers (dark is lifted 15 over the page) |
-| `surface-control` | rgb(255, 255, 255) | rgb(35, 35, 35) | `.button`, `.text-input` fields |
-| `surface-code` | rgb(246, 246, 245) | rgb(34, 34, 34) | inline code, code blocks |
+| `surface-page` | #fff | #191a1e | body, scroller, table grips |
+| `surface-raised` | #fff | #282a30 | popovers, menus, TOC panel, pickers |
+| `surface-control` | #fff | #22242a | `.button`, `.text-input` fields |
+| `surface-code` | #f5f6f8 | #22242a | code, table headers and starter choices |
 | `hover / press` | rgba(20, 20, 30, 0.05) / rgba(20, 20, 30, 0.086) | rgba(255, 255, 255, 0.055) / rgba(255, 255, 255, 0.09) | hover and selected-row fills of buttons, tabs, rows, menu items, progress tracks |
-| `text` | rgb(29, 29, 31) | rgb(236, 236, 236) | body text, headings that are not accent-coloured |
-| `text-2` | rgb(91, 91, 95) | rgb(177, 177, 177) | labels, icons, table headers, quote text |
-| `text-3` | rgb(140, 140, 145) | rgb(138, 138, 138) | placeholders, muted counts, hints |
-| `line` | rgb(236, 236, 235) | rgb(46, 46, 46) | hairlines: table cells, panels, separators, toolbar dividers |
-| `line-strong` | rgb(220, 220, 218) | rgb(60, 60, 60) | control borders, scrollbar thumb colour, frozen-column edge |
+| `text` | #202229 | #edeef2 | body text and headings |
+| `text-2` | #555a66 | #bec0cb | labels, icons, table headers, quote text |
+| `text-3` | #707580 | #999da9 | placeholders, muted counts, hints |
+| `line` | #e8e9ed | #31333b | table cells, panels, separators, toolbar dividers |
+| `line-strong` | #d4d7df | #454852 | control borders, scrollbar thumb colour, frozen-column edge |
 | `on-fill` | rgb(255, 255, 255) | rgb(255, 255, 255) | text on coloured chips (yellow chip uses rgb(43, 33, 0)) |
 | `danger` | rgb(179, 38, 30) | rgb(240, 122, 110) | destructive menu items, error text, today line of the timeline (light value in both themes) |
 | `tone-note / tip / warning / danger` | wash rgba(79, 122, 168, 0.08) / rgba(77, 138, 92, 0.08) / rgba(183, 121, 31, 0.09) / rgba(179, 38, 30, 0.07), border 0.22 alpha of the same rgb | unchanged (translucent) | callout fills and borders (see 3.7) |
@@ -118,7 +118,7 @@ Written by the core as `<span style="color:#hex">` and `<mark style="background:
 <!-- generated:end colour-names -->
 
 
-`span.chip` is `border-radius 4px`, `12.5px/19.4 500`, padding in the property tables. **Colorful off** (`html[data-colorful="false"]`): headings h1 and h3 and the `h2::before` bar lose their accent (text uses `text`, the bar disappears), page-kind icons (`icon-kind-*`) use `text`, tag chips become `accent-wash` with `accent-ink` text instead of their colour, the `hr` becomes a plain 1 px `line-strong` rule (the gradient `linear-gradient(90deg, accent-line, transparent)` is colorful only), blockquote bar goes neutral, bullets and ordered markers are neutral. Details: `variants.json` `colorful-off:light|dark`.
+Database chips use a 15% tint of their category colour over the page with dark or light text mixed from the same colour and the page ink. **Colorful off** (`html[data-colorful="false"]`): h1 and h3, page-kind icons, the quote bar and list markers go neutral. Tag chips use `accent-wash` and `accent-ink`. Headings align with the text; there is no extra marker before h2. A divider is a single `line-strong` rule.
 
 ### 1.4 Type
 
@@ -129,19 +129,17 @@ Use **Inter Variable** with **Pretendard** for Hangul in the UI and sans pages, 
 | ui base | 14 / 20.3 / 400 | body, view, buttons inherit |
 | ui small (buttons, table header) | 13 / 18.85–21 / 500 | `.button.small`, `th` |
 | ui tiny label | 12 / 17.4 / 400–550 | section labels, kbd, calc |
-| page text | 16 / 1.72 / 400 | `.tiptap` (sans). Serif 18 / 1.74; mono 14.5 / 1.79 |
-| h1 | 1.72em / 1.36 / 700 / 0 | accent-ink |
-| h2 | 1.36em / 1.36 / 700 / 0 | accent bar |
-| h3 | 1.13em / 1.36 / 700 / 0 | accent-mix |
-| h4 | 1em / 1.36 / 700 / 0 | text |
-| h5 | 0.92em / 1.36 / 700 / 0 | text |
-| h6 | 0.85em / 1.36 / 700 / 0 | text-2 |
-| page title | 32 / 1.25 / 600 / 0 | `textarea.page-title`; 28–32 px up to 640 px viewport width, serif weight 700 |
-| table text | 14.4 / 21.6 / 400, th 600 | editor table cells |
+| page text | 17 / 1.65 / 400 | `.tiptap` (sans). Serif 18 / 1.74; mono 14.5 / 1.79 |
+| h1 | 1.8em / 1.32 / 710 / −0.018em | text with 16% accent ink |
+| h2 | 1.42em / 1.32 / 660 / −0.018em | text |
+| h3 | 1.18em / 1.32 / 660 / −0.018em | text with 16% accent ink |
+| h4–6 | 1.04, 0.96, 0.9em / 1.32 / 660 / −0.018em | text; text-2 for h6 |
+| page title | 38 / 1.18 / 710 / −0.032em | database titles cap at 32; compact and touch sizes below |
+| table text | 0.9em / 1.5 / 400, th 600 | tabular figures; 1em on touch |
 | strong | 650 | page text |
 | code | inline 0.82em (minimum 13.5 px); block 13.5 / 1.6 | mono |
 
-Heading sizes scale with page text, including the corresponding toggle summaries. Keep tracking neutral for Latin, Hangul and mixed titles and headings: the interface language does not identify the writing system of a page. Titles, headings, paragraphs, list items and table cells use `word-break: keep-all` and `overflow-wrap: anywhere` so Korean words wrap at spaces unless a single word would overflow.
+Heading sizes scale with page text, including the corresponding toggle summaries. Serif and mono pages use neutral tracking. Titles, headings, paragraphs, list items and table cells use `word-break: keep-all` and `overflow-wrap: anywhere` so Korean words wrap at spaces unless a single word would overflow.
 
 ### 1.5 Space, radius, shadow, layers, motion
 

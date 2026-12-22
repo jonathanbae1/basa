@@ -1,59 +1,99 @@
 import SwiftUI
 
+/// The meeting at hand, over whatever the person was doing. Closing it leaves a recording or its note running;
+/// `MeetingMiniBar` leads back.
 struct MeetingView: View {
     @Environment(Workspace.self) private var workspace
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var session = MeetingSession()
-    @State private var closing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var deleting = false
+
+    private var session: MeetingSession { workspace.meetings }
+
+    /// A change of step moves the screen; progress within one does not.
+    private var step: Int {
+        switch session.phase {
+        case .setup: 0
+        case .recording: 1
+        case .transcribing, .summarizing: 2
+        case .review: 3
+        case .stuck: 4
+        }
+    }
 
     var body: some View {
         NavigationStack {
-            Group {
-                switch session.phase {
-                case .setup: MeetingSetup(session: session)
-                case .recording: MeetingRecordingView(session: session)
-                case let .transcribing(fraction):
-                    MeetingProgress(title: "Turning speech into text…", fraction: fraction)
-                case .summarizing: MeetingProgress(title: "Writing the summary…", fraction: nil)
-                case .review: MeetingReview(session: session)
-                }
+            ZStack {
+                screen.id(step).transition(reduceMotion ? .opacity : AnyTransition(.blurReplace))
             }
+            .animation(reduceMotion ? .easeOut(duration: 0.14) : .smooth(duration: 0.35), value: step)
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") {
-                        if session.phase == .recording { closing = true } else { close() }
-                    }
-                    .accessibilityIdentifier("meeting.close")
-                    .confirmationDialog("Stop recording?", isPresented: $closing, titleVisibility: .visible) {
-                        Button("Stop and keep") { session.stopAndKeep() }
-                        Button("Delete recording", role: .destructive) { session.stopAndDelete() }
-                        Button("Continue recording", role: .cancel) {}
-                    } message: {
-                        Text("A kept recording stays on this iPhone until you make its note or delete it.")
+            .toolbar { toolbar }
+        }
+        .interactiveDismissDisabled()
+        .task { await session.screenOpened() }
+        .onDisappear { session.screenClosed() }
+        .confirmationDialog("Delete this recording?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete recording", role: .destructive) {
+                session.deleteCurrent()
+                dismiss()
+            }
+        } message: { Text("It has no saved note and can’t be restored.") }
+        .meetingNotice(session, when: true)
+    }
+
+    @ViewBuilder private var screen: some View {
+        switch session.phase {
+        case .setup: MeetingSetup(session: session)
+        case .recording: MeetingRecordingView(session: session)
+        case .transcribing, .summarizing: MeetingProgress(session: session)
+        case .review: MeetingReview(session: session)
+        case let .stuck(reason): MeetingStuck(session: session, reason: reason)
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button(runs ? "Minimize" : "Close", systemImage: runs ? "chevron.down" : "xmark") {
+                if !runs { session.putAside() }
+                dismiss()
+            }
+            .disabled(session.saving).accessibilityIdentifier("meeting.close")
+        }
+        if session.phase == .review {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") {
+                    Task {
+                        guard let id = await session.save(in: workspace) else { return }
+                        workspace.open(id)
+                        dismiss()
                     }
                 }
-                if session.phase == .review {
-                    ToolbarItem(placement: .confirmationAction) {
-                        MeetingSaveButton(session: session) { id in
-                            workspace.open(id)
+                .disabled(session.saving).accessibilityIdentifier("meeting.save")
+            }
+        } else if session.isActive {
+            ToolbarItem(placement: .primaryAction) {
+                Menu("More", systemImage: "ellipsis") {
+                    if session.isRecording {
+                        Button("Stop without making a note", systemImage: "tray.and.arrow.down") {
+                            session.stopAndKeep()
+                            dismiss()
+                        }
+                    } else if runs {
+                        Button("Continue later", systemImage: "clock") {
+                            session.putAside()
                             dismiss()
                         }
                     }
+                    Button("Delete recording", systemImage: "trash", role: .destructive) { deleting = true }
                 }
+                .accessibilityIdentifier("meeting.more")
             }
         }
-        .interactiveDismissDisabled()
-        .task { await session.load() }
-        .onDisappear { session.leave() }
-        .onChange(of: scenePhase) { _, next in if next == .active { session.returnedToForeground() } }
-        .alert("Meeting", isPresented: Binding(
-            get: { session.notice != nil }, set: { if !$0 { session.notice = nil } }
-        )) {
-            Button("OK") {}
-        } message: { Text(session.notice ?? "") }
     }
+
+    /// Work that goes on without this screen.
+    private var runs: Bool { step == 1 || step == 2 }
 
     private var title: String {
         switch session.phase {
@@ -61,30 +101,20 @@ struct MeetingView: View {
         case .recording: session.paused ? "Paused" : "Recording"
         case .transcribing, .summarizing: "Making the note"
         case .review: "Review the note"
+        case .stuck: "No note yet"
         }
-    }
-
-    private func close() {
-        session.leave()
-        dismiss()
     }
 }
 
-private struct MeetingSaveButton: View {
-    @Environment(Workspace.self) private var workspace
-    let session: MeetingSession
-    let saved: (String) -> Void
-    @State private var saving = false
-
-    var body: some View {
-        Button("Save") {
-            saving = true
-            Task {
-                if let id = await session.save(in: workspace) { saved(id) }
-                saving = false
-            }
-        }
-        .disabled(saving).accessibilityIdentifier("meeting.save")
+extension View {
+    /// Whatever went wrong, on the one screen that is in front.
+    func meetingNotice(_ session: MeetingSession, when shown: Bool) -> some View {
+        alert("Meeting", isPresented: Binding(
+            get: { shown && session.notice != nil }, set: { if !$0 { session.notice = nil } }
+        )) { Button("OK") {} } message: { Text(session.notice ?? "") }
+        .alert("Speech model", isPresented: Binding(
+            get: { shown && session.models.problem != nil }, set: { if !$0 { session.models.problem = nil } }
+        )) { Button("OK") {} } message: { Text(session.models.problem ?? "") }
     }
 }
 
@@ -93,23 +123,34 @@ private struct MeetingSaveButton: View {
 private struct MeetingSetup: View {
     let session: MeetingSession
     @Environment(\.openURL) private var openURL
-    @State private var deleting: MeetingRecording?
 
     var body: some View {
         Form {
             Section {
-                if !session.locales.isEmpty {
+                if let language = session.language {
                     Picker("Spoken language", selection: Binding(
-                        get: { session.language }, set: { next in Task { await session.choose(next) } }
+                        get: { session.language }, set: { session.choose($0) }
                     )) {
-                        ForEach(session.locales, id: \.self) { Text(MeetingSession.name($0)).tag(Optional($0)) }
+                        ForEach(session.models.locales, id: \.self) {
+                            Text(MeetingModels.name($0)).tag(Optional($0))
+                        }
                     }
                     .pickerStyle(.navigationLink).accessibilityIdentifier("meeting.language")
+                    MeetingModelRow(models: session.models, locale: language)
+                    if session.models.state(language) == .available {
+                        Text("Needed once for each language. You can record before downloading it and make the note later.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                } else if session.models.loaded, session.models.locales.isEmpty {
+                    Text("This iPhone can’t turn speech into text on the device, so it can’t make meeting notes.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ProgressView().frame(maxWidth: .infinity, minHeight: 44)
                 }
-                speechModel
             } footer: {
-                Text("This iPhone transcribes and summarizes the meeting locally. Saving deletes the audio. "
-                    + "The note includes the transcript and syncs with your vault if sync is on.")
+                if session.language != nil {
+                    Text("Audio stays on this iPhone and is deleted when you save. The note includes the transcript and syncs if vault sync is on.")
+                }
             }
             Section {
                 MeetingConsent(session: session)
@@ -130,63 +171,6 @@ private struct MeetingSetup: View {
                     Text("\(problem.localizedDescription) The note will have the transcript only.")
                 }
             }
-            if !session.pending.isEmpty {
-                Section("Not saved yet") {
-                    ForEach(session.pending) { recording in
-                        Button { session.makeNote(recording) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(recording.title).foregroundStyle(.primary)
-                                Text("\(meetingClock(recording.seconds)) · "
-                                    + (recording.transcript == nil ? "Make the note" : "Continue"))
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .swipeActions { Button("Delete", role: .destructive) { deleting = recording } }
-                        .contextMenu { Button("Delete", systemImage: "trash", role: .destructive) { deleting = recording } }
-                        .accessibilityIdentifier("meeting.pending.\(recording.id)")
-                        if recording.transcript == nil, !session.locales.isEmpty {
-                            let spoken = session.supported(recording.locale)
-                            Picker("Language of this recording", selection: Binding(
-                                get: { spoken }, set: { if let next = $0 { session.setLanguage(next, of: recording) } }
-                            )) {
-                                if spoken == nil { Text("Choose").tag(Locale?.none) }
-                                ForEach(session.locales, id: \.self) {
-                                    Text(MeetingSession.name($0)).tag(Optional($0))
-                                }
-                            }
-                            .font(.subheadline)
-                            .accessibilityIdentifier("meeting.pending.language.\(recording.id)")
-                        }
-                    }
-                }
-            }
-        }
-        .confirmationDialog("Delete this recording?", isPresented: Binding(
-            get: { deleting != nil }, set: { if !$0 { deleting = nil } }
-        ), titleVisibility: .visible, presenting: deleting) { recording in
-            Button("Delete recording", role: .destructive) { session.discard(recording) }
-        } message: { _ in Text("It has no note yet and can’t be restored.") }
-    }
-
-    @ViewBuilder private var speechModel: some View {
-        switch session.model {
-        case .checking:
-            LabeledContent("Speech model") { ProgressView() }
-        case .ready:
-            LabeledContent("Speech model", value: "Ready, works offline")
-        case let .downloading(fraction):
-            ProgressView("Downloading speech model…", value: fraction)
-        case .missing:
-            Button("Download speech model", systemImage: "arrow.down.circle") { session.downloadModel() }
-                .frame(minHeight: 44).accessibilityIdentifier("meeting.download")
-            Text("Needed once for each language. You can record before downloading it and make the note later.")
-                .font(.subheadline).foregroundStyle(.secondary)
-        case .unsupported:
-            Text("This iPhone can’t turn speech into text on the device, so it can’t make meeting notes.")
-                .foregroundStyle(.secondary)
         }
     }
 }
@@ -204,34 +188,65 @@ private struct MeetingConsent: View {
 
 private struct MeetingRecordingView: View {
     let session: MeetingSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var status: String {
+        if session.interrupted { return "A call or another app took the microphone. Recording continues when it is free, or tap Resume." }
         if session.paused { return "Nothing is being recorded." }
-        return "Keeps recording when the screen is locked. A call can pause it: "
+        return "Keeps recording when the screen is locked or you use the rest of Basa. A call can pause it: "
             + (session.alertsAllowed ? "you get a notification if it stays paused."
                 : "notifications are off, so check here afterwards.")
     }
 
     var body: some View {
-        VStack(spacing: 20) {
-            Spacer(minLength: 0)
-            Text(meetingClock(session.seconds))
-                .font(.largeTitle.monospacedDigit().weight(.semibold))
-                .accessibilityLabel("Recorded time").accessibilityValue(meetingClock(session.seconds))
-            ProgressView(value: session.level).tint(session.paused ? .secondary : .red)
-                .frame(maxWidth: 240).accessibilityHidden(true)
-            Text(status)
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            if session.captionsOn { captions }
-            Spacer(minLength: 0)
-            MeetingConsent(session: session).frame(minHeight: 44)
-            if session.model == .ready {
-                Toggle("Live captions", isOn: Binding(get: { session.captionsOn }, set: session.setCaptions))
-                    .frame(minHeight: 44).accessibilityIdentifier("meeting.captions")
+        ScrollView {
+            VStack(spacing: 24) {
+                Text(meetingClock(session.seconds))
+                    .font(.system(size: 56, weight: .semibold, design: .rounded).monospacedDigit())
+                    .minimumScaleFactor(0.5).lineLimit(1)
+                    .foregroundStyle(session.paused ? .secondary : .primary)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: session.seconds)
+                    .accessibilityLabel("Recorded time").accessibilityValue(meetingClock(session.seconds))
+                MeetingWave(meter: session.meter, paused: session.paused)
+                    .frame(height: 168).padding(.horizontal, -20)
+                Text(status)
+                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if session.captionsOn { captions }
             }
+            .padding(.horizontal, 20).padding(.top, 36).padding(.bottom, 20)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .defaultScrollAnchor(session.captionsOn ? .bottom : .top)
+        .safeAreaInset(edge: .bottom) { controls }
+    }
+
+    private var captions: some View {
+        Text(session.captions.problem ?? (session.captions.text.isEmpty ? "Listening…" : session.captions.text))
+            .font(.title3)
+            .foregroundStyle(session.captions.text.isEmpty ? .secondary : .primary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("meeting.captions.text")
+    }
+
+    private var controls: some View {
+        VStack(spacing: 12) {
+            VStack(spacing: 0) {
+                MeetingConsent(session: session).frame(minHeight: 48)
+                if let current = session.current, session.models.isInstalled(Locale(identifier: current.locale)) {
+                    Divider()
+                    Toggle("Live captions", isOn: Binding(get: { session.captionsOn }, set: session.setCaptions))
+                        .frame(minHeight: 48).accessibilityIdentifier("meeting.captions")
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
             HStack(spacing: 12) {
                 Button { session.togglePause() } label: {
                     Label(session.paused ? "Resume" : "Pause", systemImage: session.paused ? "play.fill" : "pause.fill")
+                        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.glass).disabled(session.paused && !session.agreed)
@@ -243,33 +258,99 @@ private struct MeetingRecordingView: View {
                 .buttonStyle(.glassProminent).accessibilityIdentifier("meeting.stop")
             }
         }
-        .padding(20)
-    }
-
-    private var captions: some View {
-        ScrollView {
-            Text(session.captions.problem ?? (session.captions.text.isEmpty ? "Listening…" : session.captions.text))
-                .font(.title3)
-                .foregroundStyle(session.captions.text.isEmpty ? .secondary : .primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .defaultScrollAnchor(.bottom).frame(maxHeight: 260)
-        .accessibilityIdentifier("meeting.captions.text")
+        .padding(.horizontal, 20).padding(.vertical, 12)
+        .background(Color(uiColor: .systemBackground))
     }
 }
 
+// MARK: Making the note
+
 private struct MeetingProgress: View {
-    let title: String
-    let fraction: Double?
+    let session: MeetingSession
+
+    private var fraction: Double? {
+        if case let .transcribing(fraction) = session.phase { fraction } else { nil }
+    }
 
     var body: some View {
-        VStack(spacing: 16) {
-            if let fraction { ProgressView(value: fraction).frame(maxWidth: 240) } else { ProgressView() }
-            Text(title).font(.headline)
-            Text("Keep Basa open. If you close this, the recording is kept and you can continue later.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(session.current?.title ?? "").font(.title2.weight(.semibold))
+                Text(meetingClock(session.current?.seconds ?? 0))
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary).padding(.top, 4)
+                VStack(spacing: 0) {
+                    row("Recorded", done: true)
+                    Divider()
+                    row("Turning speech into text", done: fraction == nil, progress: fraction)
+                    Divider()
+                    row("Writing the summary", done: false, waiting: fraction != nil)
+                }
+                .padding(.horizontal, 16)
+                .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+                .padding(.vertical, 24)
+                Text("Keep Basa open. You can close this screen and use the rest of Basa meanwhile. "
+                    + "If Basa closes, the recording is kept and you can continue later.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            .padding(20).frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func row(_ title: String, done: Bool, waiting: Bool = false, progress: Double? = nil) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).foregroundStyle(waiting ? .secondary : .primary)
+                if let progress { ProgressView(value: min(1, max(0, progress))) }
+            }
+            Spacer(minLength: 0)
+            if done {
+                Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint).accessibilityLabel("Done")
+            } else if !waiting, progress == nil {
+                ProgressView()
+            }
+        }
+        .frame(minHeight: 52).padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: No note yet
+
+private struct MeetingStuck: View {
+    let session: MeetingSession
+    let reason: String
+
+    var body: some View {
+        Form {
+            if let recording = session.current {
+                let spoken = session.models.supported(recording.locale)
+                Section {
+                    LabeledContent(recording.title) { Text(meetingClock(recording.seconds)).monospacedDigit() }
+                } footer: { Text(reason) }
+                if recording.transcript == nil, session.models.loaded, !session.models.locales.isEmpty {
+                    Section {
+                        Picker("Spoken language", selection: Binding(
+                            get: { spoken }, set: { if let next = $0 { session.setLanguage(next, of: recording) } }
+                        )) {
+                            if spoken == nil { Text("Choose").tag(Locale?.none) }
+                            ForEach(session.models.locales, id: \.self) {
+                                Text(MeetingModels.name($0)).tag(Optional($0))
+                            }
+                        }
+                        .pickerStyle(.navigationLink)
+                        if let spoken { MeetingModelRow(models: session.models, locale: spoken) }
+                    } footer: { Text("If the meeting was in another language, choose it and try again.") }
+                }
+                Section {
+                    Button { session.makeNote(recording) } label: {
+                        Text("Make the note").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .disabled(recording.seconds == 0 || (recording.transcript == nil
+                        && spoken.map(session.models.isInstalled) != true))
+                    .accessibilityIdentifier("meeting.retry")
+                } footer: { Text("The recording stays on this iPhone until you save its note or delete it.") }
+            }
+        }
     }
 }
 
@@ -314,15 +395,23 @@ private struct MeetingReview: View {
                     }
                 }
                 Menu("Wrong language? Transcribe again") {
-                    ForEach(session.locales, id: \.self) { locale in
-                        Button(MeetingSession.name(locale)) { session.transcribeAgain(in: locale) }
+                    ForEach(session.models.locales, id: \.self) { locale in
+                        Button(MeetingModels.name(locale)) { session.transcribeAgain(in: locale) }
+                    }
+                }
+                if let wanted = session.wanted {
+                    let name = MeetingModels.name(wanted)
+                    if session.models.isInstalled(wanted) {
+                        Button("Transcribe again in \(name)") { session.transcribeAgain(in: wanted) }
+                    } else {
+                        Text("The speech model for \(name) isn’t on this iPhone yet. Your note is unchanged.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        MeetingModelRow(models: session.models, locale: wanted)
                     }
                 }
             } footer: {
-                Text("Saving adds a page with the summary and the transcript, then deletes the sound.")
-            }
-            Section {
-                Button("Save later") { session.backToSetup() }.accessibilityIdentifier("meeting.later")
+                Text("Saving adds a page with the summary and the transcript, then deletes the sound. "
+                    + "If you close this without saving, the note waits in Meetings.")
             }
         }
         .scrollDismissesKeyboard(.interactively)

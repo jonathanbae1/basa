@@ -16,8 +16,8 @@
 }
 .tiptap a { text-underline-offset: 3px; overflow-wrap: anywhere; }
 .tiptap a:not(.page-link) {
-  color: inherit;
-  text-decoration: underline 1.5px var(--accent-line);
+  color: var(--accent-ink);
+  text-decoration: underline 1px var(--accent-line);
   cursor: pointer;
 }
 .tiptap a:not(.page-link):hover { text-decoration-color: var(--accent); }
@@ -123,10 +123,8 @@ svg.page-link-icon { width: 1em; height: 1em; margin-right: 0.28em; vertical-ali
   color: var(--accent-quiet);
 }
 
-/* Colorful off: headings, rule, quote bar, markers, tag chips and page-kind icons lose their accent. */
+/* Colorful off: headings, quote bar, markers, tag chips and page-kind icons lose their accent. */
 :root[data-colorful="false"] .tiptap :is(h1, h3) { color: var(--text); }
-:root[data-colorful="false"] .tiptap h2::before { display: none; }
-:root[data-colorful="false"] .tiptap hr { height: 0; border: 0; border-top: 1px solid var(--line-strong); background: none; }
 :root[data-colorful="false"] .tiptap blockquote { border-left-color: var(--line-strong); }
 :root[data-colorful="false"] .tiptap li::marker { color: var(--text-2); }
 :root[data-colorful="false"] .tag-chip { background-color: var(--accent-wash); color: var(--accent-ink); }

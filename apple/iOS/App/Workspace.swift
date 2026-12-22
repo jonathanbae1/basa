@@ -7,7 +7,7 @@ struct SavedCapture: Identifiable {
 }
 
 enum Route: Hashable {
-    case home, tasks, inbox, search, templates, trash, files, tags, calendar
+    case home, tasks, inbox, search, templates, trash, files, tags, calendar, meetings
     /// The graph of the whole vault, or around one page.
     case graph(String?)
     case page(String), history(String), run(String), tag(String)
@@ -40,10 +40,12 @@ final class Workspace {
     var errorMessage: String?
     var showCapture = false
     var showSettings = false
+    /// The recorder covers the workspace. Closing it only minimizes: `meetings` owns the recording.
     var showMeeting = false
     var assistant: AssistantRequest?
     /// The conversation and its draft outlive the sheet.
     let assistantSession = AssistantSession()
+    let meetings = MeetingSession()
     var pageSheet: PageSheet?
     var pagePrompt: PagePrompt?
     /// One page command runs at a time, wherever it was started.

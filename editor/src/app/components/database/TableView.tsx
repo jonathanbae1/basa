@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Maximize2, Plus } from 'lucide-react';
+import { ArrowUp, ChevronDown, ChevronRight, Maximize2, Plus } from 'lucide-react';
 import { memo, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { aggregateFunctions, frozenCount, resultType, shownNodes, TITLE_PROP, withCalc, type ShownAnchor } from '../../../core/database';
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from '../../../core/migrations';
@@ -176,7 +176,7 @@ export function TableView({ dbId, database, view, rows, props, editable, switchi
             return <th key={prop.id} scope="col" data-prop-id={prop.id} aria-sort={sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : undefined} {...sticky(i + 1, drag?.id === prop.id ? 'is-dragging' : '')}>
               <button className="db-header" type="button" title={prop.description || prop.name} onClick={editable ? (e) => setPanel({ kind: 'property', id: prop.id, anchor: e.currentTarget }) : undefined}
                 onPointerDown={editable ? (e) => reorder(e, prop.id) : undefined}>{prop.name}
-                {sort && <span className="db-sort-mark" role="img" aria-label={t(sort === 'asc' ? 'database.sortedAscending' : 'database.sortedDescending')}>{sort === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />}</span>}
+                {sort && <span className="db-sort-mark" role="img" aria-label={t(sort === 'asc' ? 'database.sortedAscending' : 'database.sortedDescending')}><ArrowUp size={12} /></span>}
               </button>{handle(prop.id, i + 1)}
             </th>;
           })}
