@@ -42,6 +42,9 @@ A new look for the app: icon, colors and artwork now match basa.fyi.
 
 - What Basa called a vault is now a **workspace** in the apps, the command line and the docs.
 - Double-clicking a page's arrow or its menu in the sidebar no longer opens Rename or a page underneath.
+- **Linux:** Dragging to select text works after you move the window. Before, moving it by its title bar stopped selection
+  and block dragging in pages until you clicked elsewhere in Basa.
+- **Mac:** Tab and Shift+Tab move between the fields and buttons of the main window.
 - Multi-line fields show their hint text on Mac and Windows.
 - Text and buttons in the accent color are easier to read.
 
