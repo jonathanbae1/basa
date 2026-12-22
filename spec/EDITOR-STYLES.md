@@ -305,7 +305,8 @@ the backlinks already present in `section.linked-from`.
 A display block (`.rich-block`) shows a `.rich-card` or its source. The `.rich-actions` controls
 switch views or open an editor. Chart data, stats, comparisons and timelines use a `.rich-grid`
 inside `.rich-grid-scroll`; status and source cards use `.rich-form`. On touch screens the edit
-button stays clear of the first line of the card.
+button stays clear of the first line of the card. A widget (`.rich-card.rich-widget`) draws native controls
+(`.rich-control`, `.rich-check`, `.rich-slider`, `.rich-press`, `.rich-tab`) that stay in place while its data changes.
 
 The strip appears under the title of a fresh empty page; the banner under the title of a database template; the repeat bar on pages under Templates. The backlinks and unlinked mentions sections follow the editor body when present.
 

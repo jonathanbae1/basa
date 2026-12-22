@@ -6,11 +6,12 @@ use basa_core::model::PageMeta;
 use basa_core::ops::{Outcome, RejectCode};
 use basa_core::templates::{find_templates_page, list_templates};
 use basa_vault::duplicate::{CopyParent, CopyTarget};
+use basa_vault::session::RenameOutcome;
 use serde_json::{Map, Value, json};
 
 use super::Door;
 use super::args::{arg_int, arg_str, now_ms, random_id};
-use super::replies::{Failure, code_str, write_failure};
+use super::replies::{Failure, code_str, from_rejection, write_failure};
 
 fn template_key(page: &PageMeta) -> Option<&str> {
     find_key(&page.extra, "templateFor")
@@ -76,13 +77,7 @@ impl Door {
             title: arg_str(args, "title").map(str::to_owned),
             tz_offset_minutes: arg_int(args, "tz_offset_minutes").map(|minutes| minutes as i32),
         };
-        let steps = plan(state, &PageFiles::default(), &command).map_err(|error| {
-            Failure::new(
-                error.code,
-                error.reason().unwrap_or("invalid"),
-                &error.message,
-            )
-        })?;
+        let steps = plan(state, &PageFiles::default(), &command).map_err(from_rejection)?;
         let Some(Planned::CreateFromTemplate {
             template_id,
             new_id,
@@ -104,27 +99,111 @@ impl Door {
         let result = self
             .vault
             .copy_page(&template_id, &new_id, &target, &self.writer);
-        if !matches!(result.outcome, Outcome::Applied | Outcome::Merged) {
-            let code = result.code.unwrap_or(RejectCode::Internal);
-            let error = Failure::new(
-                code,
-                code_str(code),
-                result
-                    .message
-                    .unwrap_or_else(|| "template copy was refused".into()),
-            );
-            return Ok(write_failure(&error, &result.path, None, None));
-        }
-        let mut reply = json!({
-            "outcome": if result.outcome == Outcome::Merged { "merged" } else { "applied" },
-            "id": new_id,
-            "path": result.path,
-            "revision": result.revisions.get(&new_id),
-            "revisions": result.revisions,
-        });
-        if !result.warnings.is_empty() {
-            reply["warnings"] = json!(result.warnings);
-        }
-        Ok(reply)
+        Ok(copy_reply(&new_id, result))
     }
+
+    pub(super) fn save_template(&mut self, args: &Map<String, Value>) -> Value {
+        self.copy_to_templates(args)
+            .unwrap_or_else(|failure| write_failure(&failure, "", None, None))
+    }
+
+    fn copy_to_templates(&mut self, args: &Map<String, Value>) -> Result<Value, Failure> {
+        let page_id = self
+            .lookup(arg_str(args, "page").unwrap_or_default(), "page")?
+            .id
+            .clone();
+        let template_for = arg_str(args, "database")
+            .map(|database| Ok(self.lookup(database, "database")?.id.clone()))
+            .transpose()?;
+        let command = Command::PageSaveAsTemplate {
+            page_id,
+            id: self.vault.next_page_id(),
+            now: now_ms(),
+            template_for,
+        };
+        let steps = plan(&self.vault.index().state, &PageFiles::default(), &command)
+            .map_err(from_rejection)?;
+        let Some(Planned::SaveAsTemplate {
+            id,
+            new_id,
+            title,
+            template_for,
+        }) = steps.into_iter().next()
+        else {
+            return Err(Failure::internal(
+                "the template planner did not return a copy",
+            ));
+        };
+        let target = CopyTarget::Into {
+            parent: CopyParent::Templates,
+            title,
+            fill: None,
+            keys: Map::from_iter([(
+                "templateFor".to_owned(),
+                template_for.map_or(Value::Null, Value::String),
+            )]),
+        };
+        let result = self.vault.copy_page(&id, &new_id, &target, &self.writer);
+        Ok(copy_reply(&new_id, result))
+    }
+
+    pub(super) fn create_template(&mut self, args: &Map<String, Value>) -> Value {
+        self.blank_template(args)
+            .unwrap_or_else(|failure| write_failure(&failure, "", None, None))
+    }
+
+    fn blank_template(&mut self, args: &Map<String, Value>) -> Result<Value, Failure> {
+        let template_for = self
+            .lookup(arg_str(args, "database").unwrap_or_default(), "database")?
+            .id
+            .clone();
+        let command = Command::PageCreateTemplate {
+            id: self.vault.next_page_id(),
+            template_for,
+            now: now_ms(),
+            title: arg_str(args, "title").map(str::to_owned),
+        };
+        let steps = plan(&self.vault.index().state, &PageFiles::default(), &command)
+            .map_err(from_rejection)?;
+        let Some(Planned::CreateTemplate {
+            new_id,
+            title,
+            template_for,
+        }) = steps.into_iter().next()
+        else {
+            return Err(Failure::internal(
+                "the template planner did not return a page",
+            ));
+        };
+        let result = self
+            .vault
+            .create_template(&new_id, &title, &template_for, &self.writer);
+        Ok(copy_reply(&new_id, result))
+    }
+}
+
+/// The reply of a call that made the page `new_id`, alone or with subpages: the revision of every page written.
+pub(super) fn copy_reply(new_id: &str, result: RenameOutcome) -> Value {
+    if !matches!(result.outcome, Outcome::Applied | Outcome::Merged) {
+        let code = result.code.unwrap_or(RejectCode::Internal);
+        let error = Failure::new(
+            code,
+            code_str(code),
+            result
+                .message
+                .unwrap_or_else(|| "the copy was refused".into()),
+        );
+        return write_failure(&error, &result.path, None, None);
+    }
+    let mut reply = json!({
+        "outcome": if result.outcome == Outcome::Merged { "merged" } else { "applied" },
+        "id": new_id,
+        "path": result.path,
+        "revision": result.revisions.get(new_id),
+        "revisions": result.revisions,
+    });
+    if !result.warnings.is_empty() {
+        reply["warnings"] = json!(result.warnings);
+    }
+    reply
 }

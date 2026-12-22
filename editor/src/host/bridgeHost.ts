@@ -7,7 +7,7 @@ import { HostPrefs } from './hostPrefs';
 import type { FileMeta, PageId } from '../core/model';
 import { mirrorPath } from './mirror';
 import type { Preferences } from './preferences';
-import type { Command, Dialog, EditorHost, LinkPreview, Result, StoredFile, ToastOptions } from './EditorHost';
+import type { AgentContext, Command, Dialog, EditorHost, LinkPreview, Result, StoredFile, ToastOptions } from './EditorHost';
 
 import type { HostContext } from './hostContext';
 export type { Transport } from './hostContext';
@@ -99,6 +99,11 @@ export class BridgeHost implements EditorHost {
   openRunDiffs(agent: string, start: number, finish: number): void {
     const pageId = this.currentPage();
     if (pageId !== null) this.transport.post({ type: 'openRunDiffs', pageId, agent, start, finish });
+  }
+
+  askAgent(prompt: string, context: AgentContext): void {
+    const pageId = this.currentPage();
+    if (pageId !== null) this.transport.post({ type: 'askAgent', pageId, prompt, context });
   }
 
   openTag(tag: string): void {

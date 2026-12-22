@@ -960,8 +960,12 @@ impl Vault {
         crate::versions::revert_change(self, page, old, new, writer)
     }
 
-    /// Changes written by someone other than the app at or after `since_ms`, newest first.
-    pub fn agent_changes(&self, since_ms: u64) -> Vec<crate::versions::AgentChange> {
+    /// Changes written by someone other than the app at or after `since_ms`, newest first. A journal that cannot be
+    /// read is an error, never an empty list.
+    pub fn agent_changes(
+        &self,
+        since_ms: u64,
+    ) -> Result<Vec<crate::versions::AgentChange>, VaultError> {
         crate::versions::agent_changes(self, since_ms)
     }
 

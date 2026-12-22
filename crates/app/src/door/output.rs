@@ -663,22 +663,121 @@ pub(super) fn reschedule_personal_task() -> Value {
     alternatives(object([]), [success, rejected])
 }
 
+fn personal_task_write() -> Value {
+    object([
+        ("outcome", choice(&["applied"])),
+        ("id", text()),
+        ("title", text()),
+        ("done", boolean()),
+        ("due", type_or_null("string")),
+        ("time", type_or_null("string")),
+        ("revision", text()),
+        ("noop", boolean()),
+    ])
+}
+
+pub(super) fn create_personal_task() -> Value {
+    let rejected = required(refusal(), [("outcome", choice(&["rejected"]))]);
+    alternatives(object([]), [personal_task_write(), rejected])
+}
+
+pub(super) fn update_personal_task() -> Value {
+    let rejected = required(refusal(), [("outcome", choice(&["rejected"]))]);
+    alternatives(
+        object([]),
+        [
+            required(personal_task_write(), [("base", text())]),
+            rejected,
+        ],
+    )
+}
+
+pub(super) fn list_files() -> Value {
+    let file = object([
+        ("path", text()),
+        ("size", index()),
+        ("modified_ms", json!({ "type": "integer" })),
+        ("linked_from", array(object(page_ref()))),
+    ]);
+    object([("total", index()), ("files", array(file))])
+}
+
+pub(super) fn read_file() -> Value {
+    object([
+        ("path", text()),
+        ("name", text()),
+        ("size", index()),
+        ("revision", text()),
+        ("binary", boolean()),
+        ("content", type_or_null("string")),
+    ])
+}
+
+pub(super) fn list_agent_changes() -> Value {
+    let change = object([
+        ("page_id", text()),
+        ("path", text()),
+        ("title", type_or_null("string")),
+        ("t_ms", index()),
+        ("time", text()),
+        ("writer", text()),
+        ("kind", text()),
+        ("from", type_or_null("string")),
+        ("to", type_or_null("string")),
+    ]);
+    object([("total", index()), ("changes", array(change))])
+}
+
+pub(super) fn list_conflicts() -> Value {
+    let conflict = object([
+        ("path", text()),
+        ("of", type_or_null("string")),
+        ("page_id", type_or_null("string")),
+        ("title", type_or_null("string")),
+    ]);
+    object([("conflicts", array(conflict))])
+}
+
+pub(super) fn sync_status() -> Value {
+    object([
+        ("hold", nullable(hold_status())),
+        ("configured", boolean()),
+        ("device", type_or_null("string")),
+        ("synced", boolean()),
+        ("seq", index()),
+        ("pending", index()),
+    ])
+}
+
+fn not_written() -> Value {
+    object([
+        ("path", text()),
+        ("code", type_or_null("string")),
+        ("message", type_or_null("string")),
+    ])
+}
+
+pub(super) fn update_page_settings() -> Value {
+    write_outcome(optional(
+        object([]),
+        [
+            ("reordered", array(written_page())),
+            ("not_reordered", array(not_written())),
+        ],
+    ))
+}
+
 fn written_page() -> Value {
     object([("id", text()), ("path", text()), ("revision", text())])
 }
 
 /// The reply of `move_page` and `rename_page`: `previous` is `moved_from` or `renamed_from`.
 fn restructure(previous: &'static str) -> Value {
-    let not_retargeted = object([
-        ("path", text()),
-        ("code", type_or_null("string")),
-        ("message", type_or_null("string")),
-    ]);
     write_outcome(optional(
         object([(previous, text()), ("retargeted", array(written_page()))]),
         [
             ("reordered", array(written_page())),
-            ("not_retargeted", array(not_retargeted)),
+            ("not_retargeted", array(not_written())),
         ],
     ))
 }

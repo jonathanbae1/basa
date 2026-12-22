@@ -1,8 +1,9 @@
 //! `basa vault check --vault <dir>` (`spec/AGENT-API.md` section 5.2): open the vault, build the
 //! index and verify the page envelope (ENV-10). It changes nothing under the vault root.
 
-use crate::door::args::{conflict_of, is_page_id};
+use crate::door::args::is_page_id;
 use crate::door::pages::duplicate_block_ids;
+use crate::door::queries::conflict_copies;
 use crate::door::replies::{Failure, vault_failure};
 use basa_core::envelope::{GroupConstruct, Page, check_spans};
 use basa_core::report::Report;
@@ -13,9 +14,6 @@ use std::path::{Path, PathBuf};
 
 /// Groups ENV-7 allows: a list or a table (the proposed media paragraph is not yet allowed).
 const ALLOWED_GROUPS: &[GroupConstruct] = &[GroupConstruct::List, GroupConstruct::Table];
-/// LIM-5: the scan stops at this many entries and this depth.
-const WALK_LIMIT: usize = 200_000;
-const WALK_DEPTH: usize = 64;
 
 pub fn run(vault_dir: &str) -> Result<Value, Failure> {
     let root = Path::new(vault_dir);
@@ -94,7 +92,10 @@ fn check(vault: &Vault, shown: &Path) -> Value {
         "duplicate_block_ids": duplicate_blocks,
         "scan_truncated": scan_truncated(&index.reports),
         "ranges": {"checked": checked, "violations": violations},
-        "conflict_copies": conflict_copies(vault.root()),
+        "conflict_copies": conflict_copies(vault.root())
+            .into_iter()
+            .map(|(path, of)| json!({"path": path, "of": of}))
+            .collect::<Vec<_>>(),
         "legacy_registry": legacy_registry(vault.root()),
     })
 }
@@ -169,55 +170,6 @@ pub fn scan_truncated(reports: &[Report]) -> Value {
         }
     }
     Value::Null
-}
-
-/// Conflict copies on disk, with the page each one copies (SCAN-1).
-fn conflict_copies(root: &Path) -> Vec<Value> {
-    let mut found = Vec::new();
-    let mut seen = 0usize;
-    collect_copies(root, "", 0, &mut seen, &mut found);
-    found.sort();
-    found
-        .into_iter()
-        .map(|path| {
-            let of = conflict_of(&path);
-            json!({"path": path, "of": of})
-        })
-        .collect()
-}
-
-fn collect_copies(dir: &Path, prefix: &str, depth: usize, seen: &mut usize, out: &mut Vec<String>) {
-    if depth > WALK_DEPTH {
-        return;
-    }
-    let Ok(read) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in read.filter_map(Result::ok) {
-        *seen += 1;
-        if *seen > WALK_LIMIT {
-            return;
-        }
-        let Some(name) = entry.file_name().to_str().map(str::to_string) else {
-            continue;
-        };
-        if name.starts_with('.') {
-            continue;
-        }
-        let relative = if prefix.is_empty() {
-            name.clone()
-        } else {
-            format!("{prefix}/{name}")
-        };
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
-        if kind.is_dir() {
-            collect_copies(&entry.path(), &relative, depth + 1, seen, out);
-        } else if kind.is_file() && vault_paths::is_conflict_copy(&relative) {
-            out.push(relative);
-        }
-    }
 }
 
 /// An older vault's registry (`basa_core::legacy_layout`): in the own folder once the older folder was renamed to
@@ -378,9 +330,10 @@ mod tests {
         .unwrap();
         assert_eq!(
             conflict_copies(&dir),
-            [
-                json!({"path":"Projects/Plan (conflict cli 2026-11-12 093015).md","of":"Projects/Plan.md"})
-            ]
+            [(
+                "Projects/Plan (conflict cli 2026-11-12 093015).md".to_owned(),
+                Some("Projects/Plan.md".to_owned())
+            )]
         );
         std::fs::remove_dir_all(&dir).unwrap();
     }

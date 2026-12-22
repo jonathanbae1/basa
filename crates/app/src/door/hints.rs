@@ -44,7 +44,10 @@ op is contains, notContains, is, isNot, empty, notEmpty, gt, lt, checked or unch
         "sort" => "sort is a JSON array like [{\"property\":\"Date Found\",\"dir\":\"desc\"}].",
         "from" | "to" | "revision" => REVISION,
         "date" => "date is a real calendar date written YYYY-MM-DD, for example 2026-12-01.",
-        "vault" => "Pass --vault <dir>: the folder that holds the Markdown files.",
+        "vault" => {
+            "Pass --vault <dir>, the folder that holds the Markdown files, for example \
+`basa page list --vault ~/Notes`. If you do not know the folder, ask the person; Basa never guesses it."
+        }
         "command" => {
             "basa --help lists the commands; basa help <group> <command> shows the arguments and an \
 example of one."
@@ -166,6 +169,9 @@ change the existing property with update_property."
 overwrite it. Choose another name."
         }
         ("not_found", "page") => FIND_PAGE,
+        ("not_found", "file") => {
+            "list_files (basa file list) shows the paths of the vault's files."
+        }
         ("not_found", "revision") => {
             "That version is not stored (a revision is kept for 30 days after it was handed out). page_history lists \
 the versions you can read; read_page with no revision gives the current one."
@@ -200,6 +206,9 @@ choose another title."
             "More than one block matches. Add occurrence (see detail.candidates), or give the block an \
 id with assign_id and address it by block_id."
         }
+        ("over_limit", "file_too_large") => {
+            "Open the file on the device instead; list_files shows each file's size."
+        }
         ("over_limit", _) => {
             "Markdown is limited to 4,000,000 bytes per argument and per page file; split the content \
 over more pages or blocks."
@@ -207,6 +216,13 @@ over more pages or blocks."
         ("read_only", _) => {
             "Basa cannot safely edit this page (detail.reason says why). Tell the person; do not \
 work around it."
+        }
+        ("invalid" | "conflict", "revert_conflict") => {
+            "Nothing was written: a later edit is in the same place. Compare the versions with page_diff and make the \
+change you want with edit_page."
+        }
+        ("invalid", "revert_of_creation") => {
+            "The change created the page, so there is nothing to go back to. trash_page removes the page."
         }
         ("conflict", _) => {
             "Nothing was written and no conflict copy was made (on_conflict reject): the page changed since your \
@@ -222,7 +238,7 @@ can release it."
             "A sync cycle was running for the whole wait. Nothing was changed; take the hold again."
         }
         ("invalid", "not_supported") => {
-            "The hub has no sync hold. Take the hold with the basa process on the device where your job \
+            "The hub has no sync hold and no sync of its own. Use the basa process on the device where your job \
 writes."
         }
         ("lock_timeout", _) => {

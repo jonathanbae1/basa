@@ -570,6 +570,21 @@ listed in section 4.2; the whole mirror is replaced on every message and sibling
 reads that need the mutex queue behind that write. Swift calls writes off the main actor, and also calls potentially
 blocking reads off the main actor. Subscriber callbacks remain on the delivery thread and run with no core lock held.
 
+### Personal tasks and workspace settings
+
+`personal_tasks() -> FfiPersonalTasks` reads `Basa Tasks/` (FORMAT.md): the tasks in their order and the list names.
+`personal_save(before, after)` writes what differs between the two. Both may hold only the tasks concerned; a task
+in `before` alone is deleted. A task or the lists that no longer match `before` on disk refuse the whole save
+(`WriteRefused`). The free functions `personal_new(title)`, `personal_toggled(task)` and
+`personal_rescheduled(task, due, minutes)` return the changed task and write nothing. `quick_due(text, today)` reads a
+date at either end of a quick entry, in English or Korean, or returns `None`.
+
+`workspace_settings() -> FfiWorkspaceSettings` reads the shared name, icon, color and Home sections of
+`Basa Workspace/`; `None` is a setting nobody chose. `save_workspace_settings(before, after)` writes each setting that
+differs and refuses one another device changed since `before` was read. Keep the Home section ids you do not know.
+
+Neither set of files produces an `FfiChangeEvent` for a page: read them again after a save and after a sync cycle.
+
 ### Quick capture
 
 `capture(id, title, text, task, now, parent_id) -> bool` writes a new page with literal text as a note or
@@ -814,6 +829,33 @@ and delete `inbox-state.json` in each device's state directory: every change is 
 Limits: a reverted change syncs as plain `Read`, since the revert itself is a page change; a revision that one device
 never listed stays unread there after another device marked everything read; and a page written by an adopt that merged
 locally has a revision only that device has, so its key is that device's.
+
+### Assistant
+
+The in-app assistant (`crates/ffi/src/assistant.rs`, `basa_vault::assistant`). Records and enums are in that file; its
+calls throw `FfiAssistantError`: `NotSetUp`, `Cancelled`, `Provider`, `EditNotFound`, `Stale` or `Vault`, each message
+fit to show. The calls that ask a model (`assistant_check`, `assistant_ask`, `assistant_upkeep_run`) block until it has
+answered, so they are made off the main thread; the vault is never locked while a model is asked.
+
+A model is a server with the OpenAI chat API (Claude's own API at `api.anthropic.com`), or the Codex or Claude Code
+program on a computer. A key is passed with each call and never stored. Plain HTTP is accepted only for this computer,
+private and link-local addresses and `.local` names, and never together with a key; redirects are not followed. A program
+runs in an empty temporary folder without the person's settings, hooks, plugins and MCP servers: Claude Code without
+tools, Codex in its read-only sandbox with its tools switched off. No model writes a file: its edits are text to find and
+replace, checked against the text it read and written by the vault as `basa-agent`, so they show in the Inbox.
+
+| Method | Does |
+|---|---|
+| `assistant_config()`, `assistant_set_config(config?)` | The chosen model for this vault on this device; `None` turns the assistant off. Storage only, except that a change stops every running request. |
+| `assistant_check(config, api_key?)` | Whether the model can be used, and the models a server offers. |
+| `assistant_ask(config, request, api_key?)` | Answers `request.prompt`, reading the open page and whatever the model searches for. Its edits are saved, and merged with what was written meanwhile; an edit of text that changed meanwhile is left as a proposal. With `propose_only`, every edit is. When an edit links to the conversation, the conversation is saved too (`source_page_id`). The shell saves the open editor first. |
+| `assistant_progress(request_id)`, `assistant_cancel(request_id)` | One line on what a request is doing, and its end. A cancelled question writes nothing; `false` means it is already saving or not running, and one that has not started yet ends when it does, so every request needs its own id. A cancelled upkeep run stops before its next page and keeps what it has. |
+| `assistant_edits(page_id?)` | The edits, newest first, each with its diff and, in `problem`, why it cannot be accepted or undone now. They outlive the journal; one that is undone, or applied and seen, is forgotten after 30 days. |
+| `assistant_accept(edit_id)`, `assistant_undo(edit_id)` | Saves a proposal; takes a saved edit back and keeps later edits. `Stale` when the page changed in the same place: nothing is written. Undoing a new page moves it to the trash, only while it is unchanged and has no subpages. |
+| `assistant_dismiss(edit_id)`, `assistant_mark_seen(edit_ids)` | Turns a proposal down or drops a finished edit's record; records that the person saw the edits. The pages stay as they are. |
+| `assistant_save_conversation(conversation_id, local_date, model, turns)` | Saves the turns word for word in a page under Sources; a repeat adds only new turns. |
+| `assistant_upkeep_rules()`, `assistant_set_upkeep(scope, on?)`, `assistant_upkeep_on(page_id)` | Where the assistant may look after pages on its own: the vault, a page with everything under it, or one page. The nearest switch decides, and without any it is off. |
+| `assistant_upkeep_run(config, request_id, api_key?)` | Looks at up to ten pages that changed since the last run where upkeep is on, and leaves proposals. It never writes to a page, sends no page whose switch is off, also when it is turned off during the run, and asks no model when nothing changed. Stopped or failing after its first page, it returns what it has with the reason in `notices`; it throws only with nothing to show. |
 
 ### Hub sync
 

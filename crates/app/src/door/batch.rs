@@ -22,6 +22,8 @@ const NOT_BATCHABLE: &[&str] = &[
     "sync_release",
     "add_attachment",
     "reschedule_personal_task",
+    "create_personal_task",
+    "update_personal_task",
 ];
 
 /// Whether a batch may contain this tool: every tool that writes, except `NOT_BATCHABLE`.

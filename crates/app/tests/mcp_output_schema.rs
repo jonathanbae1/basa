@@ -16,6 +16,9 @@ const ROW: &str = "Opportunities/Fictional Company 01.md";
 const OLD_PLAN: &str = "Projects/Old plan.md";
 const SHIFT: &str = "Projects/Shift.md";
 const DRAFT: &str = "Projects/Draft.md";
+const ERRAND: &str = "Projects/Errand.md";
+const SETTINGS: &str = "Projects/Settings.md";
+const UNDO: &str = "Projects/Undo.md";
 const WRITER: &str = "output-schema-test";
 
 struct Case {
@@ -75,6 +78,22 @@ fn fixture_vault() -> TestVault {
         "Basa Tasks/task-call.json",
         &serde_json::to_vec(&task).unwrap(),
     );
+    let errand = basa_vault::personal::Todo {
+        id: "errand".into(),
+        title: "Errand".into(),
+        ..Default::default()
+    };
+    vault.write(
+        "Basa Tasks/task-errand.json",
+        &serde_json::to_vec(&errand).unwrap(),
+    );
+    vault.write(ERRAND, b"- [ ] Buy stamps\n");
+    vault.write(
+        "Projects/Errand (conflict other 2026-11-12 093015).md",
+        b"- [ ] Buy envelopes\n",
+    );
+    vault.write(SETTINGS, b"Settings body.\n");
+    vault.write(UNDO, b"Before.\n");
     vault.write(OLD_PLAN, b"An old plan.\n");
     vault.write("Projects.md", b"Project pages.\n");
     vault.write("Projects/Old plan/Detail.md", b"Details of the old plan.\n");
@@ -264,6 +283,13 @@ fn every_advertised_tool_validates_success_and_refusal_over_stdio() {
     let old_plan = call(&mut mcp, "read_page", json!({ "page": OLD_PLAN }), false);
     let shift = call(&mut mcp, "read_page", json!({ "page": SHIFT }), false);
     let draft = call(&mut mcp, "read_page", json!({ "page": DRAFT }), false);
+    let undo_from = vault.hash(UNDO);
+    let undo_to = call(
+        &mut mcp,
+        "edit_page",
+        json!({ "page": UNDO, "base_revision": undo_from, "content": "After.\n" }),
+        false,
+    );
     let response = mcp.request("tools/list", json!({}));
     let advertised = response["result"]["tools"]
         .as_array()
@@ -342,6 +368,27 @@ fn every_advertised_tool_validates_success_and_refusal_over_stdio() {
         Case::example("save_view", json!({ "database": SCHEMA_VIEW, "base_revision": view_revision, "view": "X", "group_by": "Notes" }))
             .with_args(json!({ "database": SCHEMA_VIEW, "base_revision": view_revision }))
             .rejects("invalid").populated("/view/id").populated("/created"),
+        Case::example("duplicate_page", json!({ "page": "Missing.md" }))
+            .rejects("not_found").populated("/revisions"),
+        Case::example("update_page_settings", json!({ "page": "Missing.md", "base_revision": R1_HASH, "favorite": true }))
+            .with_args(json!({ "page": SETTINGS, "base_revision": vault.hash(SETTINGS) })).rejects("not_found"),
+        Case::example("save_template", json!({ "page": "Missing.md" }))
+            .rejects("not_found").populated("/revisions"),
+        Case::example("create_template", json!({ "database": SETTINGS }))
+            .with_args(json!({ "database": DB })).rejects("invalid").populated("/revisions"),
+        Case::example("complete_task", json!({ "page": "Missing.md", "base_revision": R1_HASH, "index": 0 }))
+            .with_args(json!({ "page": ERRAND, "base_revision": vault.hash(ERRAND) })).rejects("not_found"),
+        Case::example("create_personal_task", json!({ "title": " " })).rejects("invalid").populated("/due"),
+        Case::example("update_personal_task", json!({ "id": "missing", "base_revision": R1_HASH, "done": true }))
+            .with_args(json!({ "id": "errand", "base_revision": vault.hash("Basa Tasks/task-errand.json") }))
+            .rejects("not_found").populated("/base"),
+        Case::example("list_files", json!({ "limit": 0 })).populated("/files/0"),
+        Case::example("read_file", json!({ "path": "Basa Tasks/task-call.json" })).populated("/content"),
+        Case::example("list_agent_changes", unknown_arg()).with_args(json!({ "writer": WRITER })).populated("/changes/0/to"),
+        Case::example("revert_change", json!({ "page": "Missing.md", "from": R1_HASH, "to": R2_HASH }))
+            .with_args(json!({ "page": UNDO, "from": undo_from, "to": undo_to["revision"] })).rejects("not_found"),
+        Case::example("list_conflicts", unknown_arg()).populated("/conflicts/0/page_id"),
+        Case::example("sync_status", unknown_arg()).populated("/configured"),
     ];
     let promised: BTreeSet<_> = cases.iter().map(|case| case.tool).collect();
     assert_eq!(cases.len(), promised.len(), "duplicate test case");

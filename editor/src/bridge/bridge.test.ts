@@ -82,6 +82,19 @@ describe('bridge v1', () => {
     ]);
   });
 
+  it('asks the agent about the page shown only, with the question and the values that go with it', () => {
+    const messages: Record<string, unknown>[] = [];
+    const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    bridge.host.askAgent('Before any page', {});
+    bridge.receive({ type: 'loadPage', pageId: 'p', revision: 'rev', doc: { type: 'doc', content: [] }, readOnly: true, generation: 1 });
+    bridge.host.askAgent('Plan a menu', { budget: 500, diet: ['vegan'], note: null });
+    bridge.receive({ type: 'unloadPage', pageId: 'p' });
+    bridge.host.askAgent('After it', {});
+    expect(messages.filter(message => message.type === 'askAgent')).toEqual([
+      { type: 'askAgent', pageId: 'p', prompt: 'Plan a menu', context: { budget: 500, diet: ['vegan'], note: null } },
+    ]);
+  });
+
   it('forwards navigation including local calendar dates', () => {
     const messages: Record<string, unknown>[] = [];
     const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));

@@ -368,6 +368,7 @@ export const en = {
   'editor.alignLeft': 'Align left',
   'editor.alignRight': 'Align right',
   'editor.apply': 'Apply',
+  'editor.askAgent': 'Ask agent',
   'editor.block': 'Block',
   'editor.blockCharacters': '{count} characters',
   'editor.blockCharactersOne': '{count} character',

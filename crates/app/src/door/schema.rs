@@ -7,7 +7,7 @@
 
 use super::Door;
 use super::args::{arg_bool, arg_str, now_ms, parse_resolves, reject_unknown_keys};
-use super::replies::{Extras, Failure, render_outcome, write_failure};
+use super::replies::{Extras, Failure, from_rejection, render_outcome, write_failure};
 use super::rows::{
     find_prop, group_property, parse_filters, parse_sorts, property_schema, unknown_property,
 };
@@ -15,7 +15,6 @@ use basa_core::commands::{self, Command, PageFile, PageFiles, Planned};
 use basa_core::database::{self, TITLE_PROP, convert_value, options_from_values};
 use basa_core::frontmatter::{BASA_KEYS, find_key};
 use basa_core::model::{COLORS, DatabaseDef, PropDef, PropType, PropValue, SelectOption, ViewDef};
-use basa_core::ops::Rejection;
 use basa_core::ops::{Change, OnConflict, Outcome, Snapshot, WriteRequest};
 use basa_core::page_file::{reserved_property_name, write_property};
 use basa_vault::session::PageRef;
@@ -77,19 +76,6 @@ struct Edit {
 }
 
 type Plan = fn(&Door, &Map<String, Value>, &str, &DatabaseDef) -> Result<Edit, Failure>;
-
-fn from_rejection(rejection: Rejection) -> Failure {
-    let reason = rejection.reason().unwrap_or("refused").to_string();
-    let mut failure = Failure::new(rejection.code, &reason, rejection.message);
-    if let Value::Object(detail) = rejection.detail {
-        for (key, value) in detail {
-            if key != "reason" {
-                failure.detail.insert(key, value);
-            }
-        }
-    }
-    failure
-}
 
 /// Lowercase ASCII letters and digits of `text` joined by `-`, at most 48 characters; `fallback` when none remain.
 fn slug(text: &str, fallback: &str) -> String {

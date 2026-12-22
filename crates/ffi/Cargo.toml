@@ -27,6 +27,7 @@ basa-vault.workspace = true
 basa-sync.workspace = true
 serde_json.workspace = true
 uniffi = "0.33"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [target.'cfg(any(target_vendor = "apple", target_os = "linux", windows))'.dependencies]
 tempfile = "3"

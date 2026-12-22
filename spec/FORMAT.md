@@ -12,7 +12,7 @@ Names are sanitized; daily notes use their date as filename, duplicate names get
 Connecting an external project to a directory-only folder for the first time gives it a sibling Markdown file with its `id`, any existing `order` key, and `basaFolder: true`. This gives the connection the same folder identity on every device. Opening or browsing a directory alone does not create that file.
 
 **Workspace settings and connections.** `Basa Workspace/` holds synced JSON records, not pages. The
-desktop writes the workspace name, icon, color and Home section layout separately (`name.json`,
+apps write the workspace name, icon, color and Home section layout separately (`name.json`,
 `icon.json`, `color.json`, `home.json`). A portable connection has its own `connection-<key>.json`,
 where `<key>` is the lowercase SHA-256 of the UTF-8 folder page ID, a zero byte and the connection ID.
 Version 1 connection records identify `folder`, `id`, `kind` and `name`; only web links carry `url`.
@@ -333,7 +333,8 @@ a construct belong to it up to the next block's start. Unchanged blocks retain t
 
 ### Display blocks
 
-Basa recognizes two callout kinds and five code fence languages. These are views, not commands.
+Basa recognizes two callout kinds and six code fence languages. These are views, not commands; only a `ui` widget
+takes input, and its buttons act only when a person presses them.
 Reading, rendering and following a chart source never run code or fetch a URL. Links and Inbox navigation require a
 user action. The document retains its ordinary `callout` or `codeBlock` node; other readers can display the Markdown
 as written. Source-preserving writes keep untouched bytes, including fence length, whitespace and line endings.
@@ -342,14 +343,14 @@ Every block that was valid before a field below was added is still valid and mea
 
 Use **`basa blocks --schema`** or the MCP resource `basa://blocks/schema` for the core descriptor. Fields are closed:
 a key that is not listed makes the block invalid. The payload limit is 16 KiB, counting UTF-8 bytes of the body, title
-and metadata. Fences hold one YAML mapping (no aliases or tags), optionally with a `title`. Supply numbers as numbers,
-not formatted strings. Quote strings that would otherwise parse as booleans or numbers. A date is a real
-`YYYY-MM-DD` day. A *wiki link* is `[[Page]]`, `[[Page|alias]]` or `[[Page#heading]]`, written as a quoted string in
-YAML.
+and metadata. Fences hold one YAML mapping (no aliases or tags), optionally with a `title`; a `ui` fence holds one JSON
+object. Supply numbers as numbers, not formatted strings. Quote strings that would otherwise parse as booleans or
+numbers. A date is a real `YYYY-MM-DD` day. A *wiki link* is `[[Page]]`, `[[Page|alias]]` or `[[Page#heading]]`,
+written as a quoted string in YAML.
 
-A fence named `basa-<name>` (`basa-stats`, `basa-chart`, `basa-timeline`, `basa-compare`, `basa-agent-run`) is the
-same block as the fence `<name>`, for pages where the short name already means something else. The file keeps the
-name it has. The callouts have no such name.
+A fence named `basa-<name>` (`basa-stats`, `basa-chart`, `basa-timeline`, `basa-compare`, `basa-agent-run`,
+`basa-ui`) is the same block as the fence `<name>`, for pages where the short name already means something else. The
+file keeps the name it has. The callouts have no such name.
 
 - **`status`**: `> [!status|state:on track] Title`. States: `on track`, `at risk`, `blocked`, `paused`, `done`.
   Optional header keys: `owner` (text), `due` and `updated` (dates). The body is Markdown. A `Label: value` line is a
@@ -400,6 +401,7 @@ name it has. The callouts have no such name.
   precede start), `summary` (text), `steps` (1–64 strings) and `changes` (1–64 wiki links to the pages the run
   changed). The Inbox link filters retained changes by writer and time, not by a new run ID. It cannot restore
   cleared or expired changes and does not imply that Basa executed the steps.
+- **`ui`**: a small interactive widget, described in [Widgets](#widgets).
 
 ```compare
 title: Chart library
@@ -439,6 +441,78 @@ spelled out as `{date, label}`. It reads back as the same block. A page is never
 load, import or agent write; only an explicit user action on a block does it. The editor does it when a person who
 edited the source of a fence block switches it back to Preview and the source is a valid block: the block's text is
 replaced by its canonical form in one edit, which Undo reverses.
+
+### Widgets
+
+A `ui` fence holds a form, a calculator, a quiz or another small widget as a snapshot: its components and the data
+they show, in one JSON object. The shape follows the components of A2UI 1.0 (flat list, JSON Pointer bindings) with a
+closed catalog of Basa's own. There is no version word after `ui`; the `catalog` field is the version.
+
+```ui
+{"title": "Split the dinner bill",
+ "summary": "Split the dinner bill: Each 46000 won · Total 184000 · People 4",
+ "catalog": "basa.basic@1",
+ "components": [
+  {"id": "root", "component": "Column", "children": ["total", "people", "each"]},
+  {"id": "total", "component": "TextField", "label": "Total", "value": {"@path": "/total"}, "variant": "number"},
+  {"id": "people", "component": "Slider", "label": "People", "min": 1, "max": 12, "value": {"@path": "/people"}},
+  {"id": "each", "component": "Stat", "label": "Each", "value": {"@call": "divide", "args": {"a": {"@path": "/total"}, "b": {"@path": "/people"}}}, "unit": "won"}],
+ "data": {"total": 184000, "people": 4}}
+```
+
+- **Top level**: `title` (text), `catalog` (`basa.basic@1`), `components` (1–64) and `data` (an object nested at most 8
+  deep, without names that start with `@`) are required. `summary` is one line of plain text for readers that do not
+  draw the widget. Basa derives it from the title and the present values each time it writes the block, so a writer
+  may leave it out; a summary that no longer fits the data is not an error. A repeated JSON key is an error.
+- **Components** are a flat list of `{id, component, …}`. An `id` is an ASCII letter followed by up to 63 letters,
+  digits, `_` or `-`. One component has the id `root`; every other one is named by exactly one parent, and they nest
+  at most 16 deep. `weight` (0–100) is the share of the space in a `Row` or `Column`.
+
+  | Component | Fields |
+  |---|---|
+  | `Column`, `Row` | `children` (ids), `justify?` (`start`, `center`, `end`, `spaceBetween`, `spaceAround`, `spaceEvenly`, `stretch`), `align?` (`start`, `center`, `end`, `stretch`) |
+  | `List` | `children`, `direction?` (`vertical`, `horizontal`), `align?` |
+  | `Card` | `child` (an id) |
+  | `Tabs` | `tabs`: 1–12 of `{title, child}`; the open tab is not saved |
+  | `Divider` | `axis?` (`horizontal`, `vertical`) |
+  | `Text` | `text` (shown as plain text), `variant?` (`caption`, `body`) |
+  | `Icon` | `name`, one of the names in the descriptor |
+  | `Stat` | `label`, `value`, `unit?`, `delta?`, `good?` (`up`, `down`), `note?` |
+  | `Chart` | the fields of the `chart` fence; a number in a `data` row may be a path or a call |
+  | `Link` | `page` (a wiki link), `text?` |
+  | `Button` | `child` (the id of a `Text` or an `Icon`), `actions` (1–8), `variant?` (`default`, `primary`, `borderless`) |
+  | `TextField` | `label`, `value`, `placeholder?`, `variant?` (`shortText`, `longText`, `number`); the data is text, or a number or `null` for `number`. Without a variant, a field over a number is a `number` field |
+  | `CheckBox` | `label`, `value`; the data is `true` or `false` |
+  | `ChoicePicker` | `options` (1–32 of `{label, value}` with unique values), `value`, `label?`, `variant?` (`mutuallyExclusive`, `multipleSelection`); the data is a list of option values, with at most one unless the variant is `multipleSelection` |
+  | `Slider` | `max`, `value`, `label?`, `min?` (0), `steps?` (the number of divisions; without it a slider between whole numbers moves by 1); the data is a number or `null` |
+  | `DateTimeInput` | `value`, `enableDate?`, `enableTime?` (at least one `true`), `label?`, `min?`, `max?`; the data is `YYYY-MM-DD`, `HH:MM` or, with both, `YYYY-MM-DDTHH:MM` without a zone; `""` or `null` is empty |
+
+  The catalog has no pictures, video, sound, dialogs or password fields: a widget fetches nothing and its data is
+  readable text.
+- **Bindings**: `{"@path": "/people"}` is a JSON Pointer (RFC 6901) to a value that `data` must have. The `value` of an
+  input is always a path, because what a person enters is saved there. The texts and numbers of the other fields may
+  be literals, paths or calls; `unit`, `prompt`, option labels, tab titles and page links are literals.
+- **Calls** are arithmetic: `{"@call": name, "args": {…}}` with `add`, `multiply`, `min` or `max` (`values`: 1–16
+  numbers), `subtract` or `divide` (`a`, `b`) and `round` (`value`, `digits?` 0–6, halves away from zero). Calls nest.
+  `true` counts as 1 and `false` as 0. A call on `null`, a division by zero or a result beyond ±(2^53 − 1) has no
+  value; the widget stays valid and shows a dash. Whole results are exact and others keep 15 significant digits. A
+  computed value is never written into the file, except into the `summary` or by a `setData` action.
+- **Actions** run in order when a person presses the button, and never on load. `{"do": "setData", "values": {"/path":
+  value}}` writes `data`. A button whose press would name a missing path, leave an invalid widget or exceed the 16 KiB
+  limit is shown as disabled, with a warning, and does nothing; the widget itself stays valid. `add`, `set`, `insert`
+  and `open` are those of the [button block](#button-block), with its rules (`set` applies only to a database row);
+  their `values` and `markdown` may hold paths and calls. If one of these fails, no `setData` of the same press is
+  saved. `{"do": "agent", "prompt": text, "context"?: {name: value}}` asks the assistant in the app, which proposes
+  its change for review; it must be the only action. Software without an assistant shows that button as disabled.
+
+A short path can name a large value many times. The components of a widget may take at most 128 KiB from its data (the
+UTF-8 bytes of the texts and 16 for each value); beyond that the widget is invalid. All its buttons together have the
+same allowance, and a button that goes beyond it is disabled.
+
+What a person enters or presses is an edit of the page by that person: `data` and `summary` change together in one
+write, in the canonical form of the block. That form is one component on a line with keys in the order of the schema.
+Reading, searching or showing a page never writes a widget. An unknown field, component, function, action or catalog
+version makes the block show as source, and its text stays as it is.
 
 ### Button block
 
@@ -820,8 +894,11 @@ Example. `pages` has `Alpha.md` (id `a1`, order 2), `Beta.md` (`b2`, order 0), `
   change, `l` its Lamport number, and `ms` the time of the change; an entry is dropped 30 days after `ms`, and the oldest go first past 20,000. A device
   merges the hub's map of the same shape into it (`<hub state>/sync/inbox.json`; `basa_sync::inbox`), so the state
   follows the person across devices; the file itself is never synced as a vault file. An entry carried over from an
-  older store has `l = 0`. Deleting it lists every change as unread again and changes no page. There is no lock file
-  (ST-5).
+  older store has `l = 0`. Deleting it lists every change as unread again and changes no page. `assistant/` holds what the
+  in-app assistant keeps on this device: `config.json` (the chosen model, never a key), `upkeep.json` (where upkeep is on,
+  and the revision of each page it last looked at) and `edits/<id>.json`, one per edit, with the page's text before and
+  after it. Deleting it turns the assistant and upkeep off, drops waiting proposals and changes no page. There is no lock
+  file (ST-5).
   Nothing in it is synced, watched or scanned.
 - ST-3 **Rebuild.** Deleting `index.json` never changes a page file. Ids and keys that live in files are read back
   unchanged; the registry import runs again (IMP-1); duplicate detection takes branch 2.2; ids in state `index` that

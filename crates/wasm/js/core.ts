@@ -640,7 +640,57 @@ export type CompareBlock = {
   kind: 'compare'; title?: string; pick: string; why?: string;
   options: { name: string; summary?: string; pros?: string[]; cons?: string[]; facts?: Record<string, string | number> }[];
 };
-export type RichBlock = ChartBlock | AgentRun | CompareBlock
+export type WidgetValue = string | number | boolean | null | string[];
+// A property of a widget component: a literal, a JSON Pointer into the block's `data`, or arithmetic over those. The
+// core resolves each one into `WidgetBlock.values`; nothing outside the core evaluates them.
+type WidgetDynamic = string | number | { '@path': string } | { '@call': string; args: Record<string, unknown> };
+type WidgetBinding = { '@path': string };
+export type WidgetIcon =
+  | 'accountCircle' | 'add' | 'arrowBack' | 'arrowForward' | 'attachFile' | 'calendarToday' | 'call' | 'camera' | 'check'
+  | 'close' | 'delete' | 'download' | 'edit' | 'error' | 'event' | 'favorite' | 'favoriteOff' | 'folder' | 'help' | 'home'
+  | 'info' | 'locationOn' | 'lock' | 'lockOpen' | 'mail' | 'menu' | 'moreHoriz' | 'moreVert' | 'notifications'
+  | 'notificationsOff' | 'payment' | 'person' | 'phone' | 'photo' | 'print' | 'refresh' | 'search' | 'send' | 'settings'
+  | 'share' | 'shoppingCart' | 'star' | 'starHalf' | 'starOff' | 'upload' | 'visibility' | 'visibilityOff' | 'warning';
+type WidgetAlign = 'start' | 'center' | 'end' | 'stretch';
+type WidgetJustify = WidgetAlign | 'spaceBetween' | 'spaceAround' | 'spaceEvenly';
+// An action as the core resolved it, with literals only. `setData` keys are JSON Pointers.
+export type WidgetAction =
+  | { do: 'setData'; values: Record<string, WidgetValue> }
+  | { do: 'agent'; prompt: string; context?: Record<string, WidgetValue> }
+  | { do: 'add'; into: string; template?: string; values?: Record<string, WidgetValue>; open?: boolean }
+  | { do: 'set'; values: Record<string, WidgetValue> }
+  | { do: 'insert'; markdown: string }
+  | { do: 'open'; page: string };
+export type WidgetComponent = { id: string; weight?: number } & (
+  | { component: 'Text'; text: WidgetDynamic; variant?: 'caption' | 'body' }
+  | { component: 'Icon'; name: WidgetIcon }
+  | { component: 'Divider'; axis?: 'horizontal' | 'vertical' }
+  | { component: 'Row' | 'Column'; children: string[]; justify?: WidgetJustify; align?: WidgetAlign }
+  | { component: 'List'; children: string[]; direction?: 'vertical' | 'horizontal'; align?: WidgetAlign }
+  | { component: 'Card'; child: string }
+  | { component: 'Tabs'; tabs: { title: string; child: string }[] }
+  | { component: 'Button'; child: string; variant?: 'default' | 'primary' | 'borderless'; actions: unknown[] }
+  | { component: 'Stat'; label: WidgetDynamic; value: WidgetDynamic; unit?: string; delta?: WidgetDynamic; good?: 'up' | 'down'; note?: WidgetDynamic }
+  | { component: 'Link'; page: string; text?: WidgetDynamic }
+  | { component: 'Chart' }
+  | { component: 'TextField'; label: WidgetDynamic; value: WidgetBinding; placeholder?: WidgetDynamic; variant?: 'shortText' | 'longText' | 'number' }
+  | { component: 'CheckBox'; label: WidgetDynamic; value: WidgetBinding }
+  | { component: 'ChoicePicker'; label?: WidgetDynamic; options: { label: string; value: string }[]; value: WidgetBinding; variant?: 'mutuallyExclusive' | 'multipleSelection' }
+  | { component: 'Slider'; label?: WidgetDynamic; min?: number; max: number; steps?: number; value: WidgetBinding }
+  | { component: 'DateTimeInput'; label?: WidgetDynamic; value: WidgetBinding; enableDate?: boolean; enableTime?: boolean; min?: string; max?: string }
+);
+// Every property of one component that can be bound, resolved against `data`. Null is an empty value, or a calculation
+// that has no result. `step` is a slider's increment and `chart` a complete chart, or null when it has nothing to draw.
+// `actions` is null for a button that cannot be pressed now, because what it writes would leave a block that is not
+// valid; `unavailable` is then the reason, in English.
+export type WidgetValues = {
+  [property in 'label' | 'text' | 'value' | 'delta' | 'note' | 'placeholder']?: WidgetValue;
+} & { step?: number; chart?: ChartBlock | null; actions?: WidgetAction[] | null; unavailable?: string };
+export type WidgetBlock = {
+  kind: 'ui'; title: string; summary?: string; catalog: string; components: WidgetComponent[];
+  data: Record<string, unknown>; values: Record<string, WidgetValues>;
+};
+export type RichBlock = ChartBlock | AgentRun | CompareBlock | WidgetBlock
   | {
     kind: 'status'; title: string; state: 'on track' | 'at risk' | 'blocked' | 'paused' | 'done';
     owner?: string; due?: string; updated?: string; fields: { label: string; value: string }[]; needs?: string[];
@@ -660,8 +710,9 @@ export function parseRich(kind: string, body: string, meta = '', title = ''): { 
   return call('parseRich', [kind, body, meta, title]) as { block: RichBlock } | { warning: string };
 }
 
-// The normal YAML text of a fence block `parseRich` returned (keys in schema order, short lists in flow style);
-// null for a callout block. Only an explicit user action may write it over the source.
+// The normal text of a fence block `parseRich` returned (keys in schema order; YAML, or JSON for a `ui` block, whose
+// `summary` is written again from its data and whose `values` are left out); null for a callout block and for data the
+// block does not allow. Only an explicit user action may write it over the source.
 export function canonicalRich(block: RichBlock): string | null {
   return call('canonicalRich', [block]) as string | null;
 }

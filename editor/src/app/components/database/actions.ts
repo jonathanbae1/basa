@@ -135,7 +135,7 @@ export async function runPropertyButton(dbId: PageId, prop: PropDef, rowId: Page
     resolve: (target) => resolveLinkTarget(getMirror(), target),
     execute: (commands) => getHost().executeAcknowledged(commands),
     propertiesOf: (id) => databaseOf(id)?.properties ?? null,
-    open: openPage,
+    open: (id, anchor) => openPage(id, null, anchor),
     insert: () => { throw new Error(t('database.buttonNoInsert')); },
     row: { id: rowId, databaseId: dbId, values: { ...row.properties } },
   });

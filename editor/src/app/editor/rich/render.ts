@@ -7,6 +7,7 @@ import { renderChart } from './chart';
 import { gridOf, mountDataTable } from './dataTable';
 import './view.css';
 import type { RichSession } from './view';
+import { mountWidget } from './widget';
 
 // The text of an inline node as the core reads it for a projection: links by their alias or label.
 function inlineText(node: PmNode): string {
@@ -158,13 +159,17 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
   }
 
   if ('warning' in result) {
+    session.widget.draft.clear();
+    session.widget.held.clear();
     warning(result.warning);
     return editing ? cardEdit() : undefined;
   }
   const { block } = result;
+  // the block and the text it was read from; a widget takes later ones without being drawn again
+  let current = { block, text: node.textContent };
   const target = document.createElement('div');
   preview.append(target);
-  const stopCard = block.kind === 'chart' ? undefined
+  const stopCard = block.kind === 'chart' || block.kind === 'ui' ? undefined
     : renderCard(target, block, ko, block.kind === 'status' ? statusBody(node, block, editor) : null);
   if (callout) {
     const stopForm = cardEdit();
@@ -191,17 +196,19 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
   };
   let syncGrid: (() => void) | undefined;
   let flushGrid: (() => 'none' | 'wrote' | 'invalid') | undefined;
+  let flushWidget: (() => void) | undefined;
   toggle.onclick = () => {
     // a cell typed in and not yet committed is written first, which draws this block again: the click is made again there
     const flushed = flushGrid?.();
     if (flushed === 'invalid') return;
     if (flushed === 'wrote') { preview.querySelector<HTMLButtonElement>('.rich-toggle')?.click(); return; }
+    flushWidget?.();
     const raw = !source.hidden;
     source.dataset.open = String(!raw);
     if (raw) {
       // Back to Preview after the person edited the source: the block takes its normal form, as one step to undo.
-      const text = session.edited ? canonicalRich(block) : null;
-      if (text !== null && text !== node.textContent) session.replace(text);
+      const text = session.edited ? canonicalRich(current.block) : null;
+      if (text !== null && text !== current.text) session.replace(text);
     }
     session.edited = false;
     sync();
@@ -212,6 +219,24 @@ export function previewBlock(node: PmNode, editor: Editor, preview: HTMLElement,
     stop = renderChart(target, block, editor, ko);
     observer = new MutationObserver(sync);
     observer.observe(target, { attributes: true, attributeFilter: ['data-warning'] });
+  }
+  if (block.kind === 'ui') {
+    const widget = mountWidget(target, block, {
+      editor, ko, state: session.widget,
+      host: { text: () => current.text, write: session.replace, end: session.end },
+    });
+    flushWidget = widget.flush;
+    session.refresh = next => {
+      const text = next.textContent;
+      const parsed = next.attrs.language === kind ? parseRich(kind, text) : null;
+      if (!parsed || 'warning' in parsed || parsed.block.kind !== 'ui') return false;
+      const before = current;
+      current = { block: parsed.block, text };
+      if (widget.update(parsed.block)) return true;
+      current = before;
+      return false;
+    };
+    stop = () => { session.refresh = undefined; widget.dispose(); };
   }
   let stopGrid: (() => void) | undefined;
   const table = gridOf(block, ko, session.grid.open ? session.grid.order : undefined);

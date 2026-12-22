@@ -23,29 +23,30 @@ reads an agent needs.
 
 | Group | Operations |
 |---|---|
-| Pages | list, read, create, edit (block operations or whole body), append, set tags, trash, untrash, move, rename, today's note, backlinks |
+| Pages | list, read, create, edit (block operations or whole body), append, set tags, set icon, cover and favorite, trash, untrash, move, rename, duplicate, today's note, backlinks |
 | Database | list rows, create, update or upsert a row, describe a database, add or change a property, save a view |
-| Templates | list, apply |
+| Templates | list, apply, save a page as one, create an empty one for a database |
+| Tasks | list, reschedule and complete page tasks; on a device list, create, change and reschedule My tasks |
 | Batches | apply 1 to 100 writes all or nothing, also across a crash; `idempotency_key` on every write (sections 3.8, 4.33) |
-| History | list the versions of a page, diff two versions, restore a version |
-| Index reads | search, tags, graph, tasks, changes since a cursor |
-| Files | add a text file under `attachments/` |
-| Sync | pause this device's sync for a job, release the pause |
+| History | list the versions of a page, diff two versions, restore a version; list the changes agents made and undo one |
+| Index reads | search, tags, graph, changes since a cursor, conflict copies |
+| Files | add a text file under `attachments/`; on a device list files and read a text file |
+| Sync | pause this device's sync for a job, release the pause, show this device's sync state |
 | CLI only | `blocks --schema`, `import notion`, `vault check`, `mcp` (starts the server), `serve`, `sync`, `watch`, `completions`, `doctor`, `help` and `guide` (print text) |
 
 Not in the API:
 
-- duplicate: the Mac app has `page.duplicate`; the door has no tool for it, so a person copies a page, and an agent
-  that wants a copy creates a page and writes its body. Rename and move are `rename_page` and `move_page` (sections
-  4.25, 4.26);
-- delete forever: the Mac app has it (`page.deleteForever`) and the door has not, so a person deletes a page for
-  good. Restoring a page an agent trashed is `untrash_page` (section 4.27). Favorites, archive, icon and cover are
-  not in the door either (a page's `tags:` is editable, section 4.10a);
+- delete forever: the app has it (`page.deleteForever`) and the door has not, so a person deletes a page for
+  good. Restoring a page an agent trashed is `untrash_page` (section 4.27);
+- calendar events: a connected calendar's events stay with its provider and the app on the device, and are not in the
+  vault. Dates in the vault are read with `list_tasks` (`due_after`, `due_before`) and `list_rows` (a date property);
+- the Inbox's read and cleared marks, which say what the person has seen. The changes themselves are
+  `list_agent_changes`, and Revert is `revert_change` (section 4.43, 4.44);
 - changing a database's schema or views, except for a writer that was granted it: `add_property`,
   `update_property` and `save_view` (sections 4.30 to 4.32). A schema write is one write of the database page's
   file; the rows a rename or a conversion moves are written after it, one write each, not one transaction;
-- canvas pages (`.canvas`), and attachments and media beyond adding a text file (section 4.18: no reading,
-  replacing, renaming or deleting of attachments).
+- canvas pages (`.canvas`), and replacing, renaming or deleting an attachment, or reading one that is not text
+  (sections 4.18, 4.41 and 4.42).
 
 ## 2. Conventions
 
@@ -67,7 +68,7 @@ basa <group> <command> [positional] [--flag value ...] --vault <dir>
   `hub` are Basa's own names (the app, the sync that adopts changes from the hub, and the hub's own writes) and are refused as
   `invalid` with `detail.reason: "bad_writer"`; `basa mcp --writer` and `basa serve token add` refuse them too.
 - By default, tool replies are exactly one JSON document followed by a newline. `--format table` and `md`
-  change only the presentation of supported list replies (section 5.4). Help, `guide` and `completions` print text,
+  change only the presentation of supported list replies, and `text` that of any successful reply (section 5.4). Help, `guide` and `completions` print text,
   and `watch` streams JSON lines. Standard error carries human-readable diagnostics that no caller parses.
 - A reply is the object each command shows below. It is the same object the matching MCP tool
   returns (section 6). The exit code classifies it (section 3.7); a caller can use either.
@@ -516,7 +517,7 @@ from `applied` replies and from reads that succeeded.
 
 ### 3.8 `idempotency_key`
 
-Every write tool and `apply_batch` takes `idempotency_key`: text of 1 to 200 characters without a
+Every write tool and `apply_batch`, except the personal task tools and the sync hold, takes `idempotency_key`: text of 1 to 200 characters without a
 control character. For filing a conversation it is `<app>:<conversation id>:<turn index>`, so filing the same
 conversation twice writes nothing the second time.
 
@@ -1535,7 +1536,8 @@ replaces whatever is current, so read `page_diff` first. The reply is the outcom
 a stored version of the page is `rejected` with `code: "not_found"`; a read-only page is `read_only`; a folder-only
 page is `invalid` (`folder_only_page`). The restore reads the current file and then writes under the vault lock: a
 write of another process in between merges as any write does, and one that overlaps is a `conflict` with a copy,
-or with `on_conflict: "reject"` a `rejected` with code `conflict` and no copy.
+or with `on_conflict: "reject"` a `rejected` with code `conflict` and no copy. A version whose properties or views differ
+from the database's current ones, or that would turn a page into a database or back, needs the grant of section 4.30.
 
 ```json
 {
@@ -2150,7 +2152,8 @@ configuration and never an argument of a call (the tools' input schemas are clos
 
 No writer has the grant until the person gives it. Without it each tool is `rejected`, code
 `invalid`, `detail.reason: "schema_not_granted"` (with `detail.writer`), before the database is read, and nothing is
-written. The grant is checked in the door's tool handlers, so every transport answers alike.
+written. The grant is checked in the door's tool handlers, so every transport answers alike. `restore_page` and
+`revert_change` need it too when the write would change a page's schema, and answer the same without it.
 
 | Tool argument | Meaning |
 |---|---|
@@ -2264,7 +2267,7 @@ Makes 1 to 100 writes as one: every file lands or none does, also when the proce
 
 | Tool argument | Meaning |
 |---|---|
-| `calls` | required: 1 to 100 objects `{ "tool": <name>, "arguments": { ... } }`, run in order. `tool` is a write tool; `add_attachment`, `sync_hold`, `sync_release` and `apply_batch` are not (`invalid`, `not_batchable`). `arguments` are the tool's own, `base_revision` included. A call carries no `idempotency_key` (the batch has one), and its `on_conflict` is `reject` (`copy` is `invalid`, `bad_argument`). A value may be `{"$ref": "<index>.<field>"}`: the `revision`, `id` or `path` of the reply of the call at `index` (from 0, an earlier one), so a page the batch creates can be edited by a later call (`invalid`, `bad_ref` otherwise) |
+| `calls` | required: 1 to 100 objects `{ "tool": <name>, "arguments": { ... } }`, run in order. `tool` is a write tool; `add_attachment`, the personal task tools, `sync_hold`, `sync_release` and `apply_batch` are not (`invalid`, `not_batchable`). `arguments` are the tool's own, `base_revision` included. A call carries no `idempotency_key` (the batch has one), and its `on_conflict` is `reject` (`copy` is `invalid`, `bad_argument`). A value may be `{"$ref": "<index>.<field>"}`: the `revision`, `id` or `path` of the reply of the call at `index` (from 0, an earlier one), so a page the batch creates can be edited by a later call (`invalid`, `bad_ref` otherwise) |
 | `idempotency_key` | section 3.8; the key is remembered in the batch's own record, so it holds across a crash |
 
 **Plan, without writing.** The vault lock is taken and held until the batch is done. The calls run in order on a scratch
@@ -2310,6 +2313,136 @@ The reply is `{"outcome": "applied", "batch": <id>, "noop": <bool>, "results": [
   { "tool": "append_to_page", "arguments": { "page": { "$ref": "0.path" }, "base_revision": { "$ref": "0.revision" }, "content": "- [ ] Send the notes" } }
 ], "idempotency_key": "claude:conv-42:7" }
 ```
+### 4.34 `duplicate_page`
+
+`basa page duplicate <page> [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+
+Copies the page and its subpages beside it through the app's `page.duplicate`. The copy is titled `<title> (copy)`, every
+copied page gets a new id, and links in the copies name what the originals named. Attachments are not copied. It takes
+no `base_revision`: the original is read under the vault lock and not changed. The reply is that of `apply_template`
+(section 4.29).
+
+### 4.35 `update_page_settings`
+
+`basa page settings <page> --base-revision <rev> [--icon <text>] [--cover <text>] [--favorite true|false] [--hide-tasks true|false] [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+
+| Argument | Frontmatter key | Meaning |
+|---|---|---|
+| `icon` | `icon` | an emoji, up to 16 characters; `""` removes it |
+| `cover` | `cover` | the vault-relative path of an image, or `gradient-1` to `gradient-12`; `""` removes it |
+| `favorite` | `favorite` | `true` adds the page after the other favorites, `false` takes it out |
+| `hide_tasks` | `hideTasks` | `true` leaves the page's tasks out of the Tasks view and `list_tasks` |
+
+At least one is required (`invalid`, `bad_argument`), and one that is left out is not changed. Together they are one
+`FrontmatterPatch` against `base_revision`, so the body and other keys are untouched and a change to another key merges.
+A value the app would refuse is `invalid` (`invalid_icon`, `invalid_cover`). When favorites without usable order
+keys have to be renumbered, `reordered` lists each with its new `revision`, and `not_reordered` (`path`, `code`,
+`message`) any that could not be written.
+
+### 4.36 `save_template`
+
+`basa template save <page> [--database <page>] [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+
+Copies the page and its subpages under the Templates page, which is made when the vault has none. The page is not
+changed. With `database`, or when the page is a row, the copy is a template for that database's rows. A page under
+Templates is `invalid` (`already_template`). The reply is that of `apply_template`; `revisions` includes a Templates page
+the call made.
+
+### 4.37 `create_template`
+
+`basa template create <database> [--title <title>] [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+
+Makes an empty template for a database's rows under the Templates page. The reply is that of `apply_template`; its
+`revision` is the base for `edit_page` and `update_page_tags` on the template.
+
+### 4.38 `complete_task`
+
+`basa task complete <page> --base-revision <revision> --index <index> [--done true|false] [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+
+Checks a task of a page, or opens it again with `done: false`. `base_revision` and `index` come from the same `list_tasks`
+entry, as for `reschedule_task`, and only the bytes inside the checkbox change. A page at another revision is `rejected`
+with code `conflict`, `stale_revision`. An index with no task is `invalid`, `invalid_index`. A task that is that way
+already is `applied` with `noop: true`. A new task is `append_to_page` with `- [ ] text`, and a new wording is `edit_page`.
+
+### 4.39 `create_personal_task`
+
+`basa personal-task create --title <title> [--due <YYYY-MM-DD>] [--time <HH:MM>] [--writer <w>] --vault <dir>`
+
+Adds a task at the end of My tasks. `time` needs `due`. No reminder is set. The reply has `outcome`, `id`, `title`, `done`,
+`due`, `time`, `revision` and `noop`. It takes no `idempotency_key` and is not a call of a batch, so list the tasks before
+a retry. The hub answers `invalid`, `local_only`.
+
+### 4.40 `update_personal_task`
+
+`basa personal-task update <id> --base-revision <revision> [--title <title>] [--done true|false] [--writer <w>] --vault <dir>`
+
+Renames, completes or reopens a task of My tasks against its own `revision` from `list_personal_tasks`; its other fields
+are kept. Completing a task that repeats moves it to its next date and leaves `done` false, as the app does. The reply is
+that of `create_personal_task` plus `base`. A changed task is `rejected`, `conflict` (`stale_revision`), an unknown id
+`not_found` (`missing_task`), and the hub answers `invalid`, `local_only`.
+
+### 4.41 `list_files`
+
+`basa file list [--limit <n>] [--offset <n>] --vault <dir>`
+
+Lists the files that are not pages, sorted by path, as the app's Files screen does: `total`, and `files` with `path`,
+`size`, `modified_ms` and `linked_from` (`id`, `path`, `title` of each page that links the file). Hidden files, the trash
+and the files of My tasks are left out.
+
+### 4.42 `read_file`
+
+`basa file read <path> --vault <dir>`
+
+Returns `path`, `name`, `size`, `revision`, `binary` and `content`: the text of a UTF-8 file, or `null` with `binary: true`.
+A file over 4,000,000 bytes is `over_limit` (`file_too_large`), a missing one `not_found` (`file`), and a path
+`list_files` would not show `invalid` (`bad_argument`).
+
+`list_files` and `read_file` answer on a device only. The hub answers `invalid`, `local_only`: an agent's token reaches
+pages, and the hub's file routes take device tokens.
+
+### 4.43 `list_agent_changes`
+
+`basa change list [--by-writer <name>] [--limit <n>] [--offset <n>] --vault <dir>`
+
+The page changes that writers other than Basa itself committed, newest first, from the retained journal: what the app's
+Inbox lists. The reply has `total` and `changes`, each with `page_id`, `path`, `title`, `t_ms`, `time`, `writer`, `kind`
+and the page's revisions around the change, `from` (`null` when the change created the page) and `to`. `page_diff` takes the two
+to show the change. What the person has read or cleared is not in the reply, and no tool changes it.
+A journal that cannot be read is `io`, never an empty list.
+`changes_since` is the feed to poll: it has a cursor and lists every coordinated write.
+
+### 4.44 `revert_change`
+
+`basa change revert <page> --from <rev> --to <rev> [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+
+Undoes the change `from` to `to` on the page as it is now, by a three-way merge, so edits made since stay; `restore_page`
+instead goes back to a whole version. A later edit in the same place refuses it (`revert_conflict`) and nothing is
+written. Undoing a change to a database's properties or views needs the grant of section 4.30. A change that created the page is undone with `trash_page`. The version it replaces stays in the history. To
+undo several changes together, put the calls in `apply_batch`.
+
+### 4.45 `list_conflicts`
+
+`basa vault conflicts --vault <dir>`
+
+`conflicts` lists every conflict copy outside hidden folders: `path`, `of` (the path of the page it copies), and that
+page's `page_id` and `title`, or `null` when it is gone. A copy is settled as in section 3: read both, write what should
+stay with `edit_page`, and name the copy in `resolves`.
+
+### 4.46 `sync_status`
+
+`basa sync status --vault <dir>`
+
+The state of this device's sync, from its own files; the hub is not asked.
+
+```json
+{ "hold": null, "configured": true, "device": "laptop", "synced": true, "seq": 412, "pending": 0 }
+```
+
+`hold` is the hold of section 4.16 or `null`. `configured` says whether a hub is set, `device` is the name used there,
+`synced` whether a cycle has run, `seq` the hub's sequence number last taken in, and `pending` the operations that are not
+settled. Edits no cycle has looked at are not counted. The hub's address is not in the reply. The hub's door answers
+`invalid`, `not_supported`.
+
 
 ## 5. CLI-only commands
 
@@ -2498,13 +2631,16 @@ unlisted name gets the same `-32602` error as an unknown tool. Restart the stdio
 list to change the selection. This is not access control: resources, prompts, operations inside `apply_batch`
 and the hub's `/mcp` endpoint are unaffected.
 
-### 5.4 `--format json|table|md`
+### 5.4 `--format json|table|md|text`
 
 `json` is the default and is identical to omitting the flag. `table` (aligned text) and `md` (Markdown)
 display selected columns from `list_pages`, `search_pages`, `list_rows`, `list_tags`, `list_tasks`,
-`changes_since`, `backlinks` and `page_history`. Use JSON for the complete reply, including cursors,
+`changes_since`, `backlinks`, `page_history`, `list_templates`, `list_files`, `list_agent_changes` and
+`list_conflicts`. Use JSON for the complete reply, including cursors,
 groups and aggregates. Errors and all other tool replies stay JSON, and the format does not change exit
-codes. `page read --format blocks|markdown|tree` still selects the read content and is independent of
+codes. `text` is for reading in a terminal: those lists as the same table, the text of a page or file as it is, a diff
+as signed lines, and any other successful reply as `name: value` lines without its empty fields. It also applies to
+`sync`, `import notion`, `vault check` and `doctor`. Its layout may change; a program reads JSON. `page read --format blocks|markdown|tree` still selects the read content and is independent of
 the global output format. The flag does not change the MCP or HTTP response.
 
 ### 5.5 `watch`
@@ -2604,9 +2740,12 @@ known block produces an entry in the landed write's `warnings` list, not a rejec
   errors.
 - **Annotations.** `readOnlyHint: true` on `list_pages`, `read_page`, `search_pages`, `list_tags`,
   `get_graph`, `list_rows`, `page_history`, `page_diff`, `describe_database`, `changes_since`, `backlinks`,
-  `list_tasks`, `list_templates`; `destructiveHint: false` on `create_page`,
-  `create_row`, `append_to_page`, `todays_note`, `sync_hold`, `sync_release`, `add_attachment`, `untrash_page`, `add_property`, `apply_template`; `destructiveHint: true` on `edit_page`, `trash_page`,
-  `update_row`, `upsert_row`, `update_page_tags`, `restore_page`, `move_page`, `rename_page`, `update_property`, `save_view`, `apply_batch`; `idempotentHint: false` on every write. Clients treat annotations
+  `list_tasks`, `list_personal_tasks`, `list_templates`, `list_files`, `read_file`, `list_agent_changes`,
+  `list_conflicts`, `sync_status`; `destructiveHint: false` on `create_page`,
+  `create_row`, `append_to_page`, `todays_note`, `sync_hold`, `sync_release`, `add_attachment`, `untrash_page`, `add_property`, `apply_template`, `duplicate_page`, `save_template`,
+  `create_template`, `create_personal_task`; `destructiveHint: true` on `edit_page`, `trash_page`,
+  `update_row`, `upsert_row`, `update_page_tags`, `restore_page`, `move_page`, `rename_page`, `update_property`, `save_view`, `apply_batch`,
+  `reschedule_task`, `reschedule_personal_task`, `update_page_settings`, `complete_task`, `update_personal_task`, `revert_change`; `idempotentHint: false` on every write. Clients treat annotations
   as untrusted hints.
 - **Many processes.** Any number of `basa` processes, MCP or CLI, may use one vault at once; they
   coordinate through the vault lock and the base store.
@@ -2696,8 +2835,21 @@ The tools in the order `tools/list` returns them.
 | `save_view` | `db save-view` | write | as `add_property` | |
 | `list_templates` | `template list` | read | | the vault's templates |
 | `apply_template` | `template apply` | write | `Replace`, `base: None` | creates a new page or row from a template |
-| `apply_batch` | `batch apply` | write | one record of file effects (`batches/<id>.pending.json`, section 4.33) whose fsync is the commit point; each effect then lands as a write of the vault with its journal lines tagged `batch:<id>` | planned on a scratch copy of the vault, so every write tool but `add_attachment` is a call of it |
-| none | `sync`, `sync status` | sync | | CLI only: one cycle with a hub, and the hold's state |
+| `apply_batch` | `batch apply` | write | one record of file effects (`batches/<id>.pending.json`, section 4.33) whose fsync is the commit point; each effect then lands as a write of the vault with its journal lines tagged `batch:<id>` | planned on a scratch copy of the vault, so every write tool but `add_attachment` and the personal task tools is a call of it |
+| `duplicate_page` | `page duplicate` | write | none: `Vault::duplicate_page` (the app's `page.duplicate`) | the page and its subpages, beside it |
+| `update_page_settings` | `page settings` | write | `FrontmatterPatch` | icon, cover, favorite and hidden tasks |
+| `save_template` | `template save` | write | none: `Vault::copy_page` (the app's `page.saveAsTemplate`) | a copy under Templates |
+| `create_template` | `template create` | write | none: `Vault::create_template` (the app's `page.createTemplate`) | an empty template for a database |
+| `complete_task` | `task complete` | write | page revision and checkbox index | check or uncheck a page task |
+| `create_personal_task` | `personal-task create` | write | none: the task's own file | the hub answers `local_only` |
+| `update_personal_task` | `personal-task update` | write | none: the task's own file, against its revision | the hub answers `local_only` |
+| `list_files` | `file list` | read | | files that are not pages; the hub answers `local_only` |
+| `read_file` | `file read` | read | | the text of one; the hub answers `local_only` |
+| `list_agent_changes` | `change list` | read | | what the app's Inbox lists |
+| `revert_change` | `change revert` | write | `Replace`, base: the current revision, `snapshot: Always` | undoes one change by a three-way merge |
+| `list_conflicts` | `vault conflicts` | read | | conflict copies and the pages they copy |
+| `sync_status` | `sync status` | read | | this device's sync files; the hub answers `not_supported` |
+| none | `sync` | sync | | CLI only: one cycle with a hub |
 | none | `serve` | server | | CLI only: the hub for sync and the HTTP door |
 | none | `import notion` | write | | CLI only (section 5.1) |
 | none | `vault check` | read | | CLI only (section 5.2) |

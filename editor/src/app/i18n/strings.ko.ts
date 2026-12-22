@@ -371,6 +371,7 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'editor.alignLeft': '왼쪽 정렬',
   'editor.alignRight': '오른쪽 정렬',
   'editor.apply': '적용',
+  'editor.askAgent': '에이전트에게 묻기',
   'editor.block': '블록',
   'editor.blockCharacters': '{count}자',
   'editor.blockCharactersOne': '{count}자',

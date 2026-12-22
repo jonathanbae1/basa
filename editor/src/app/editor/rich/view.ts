@@ -6,9 +6,10 @@ import { dateLocale } from '../../i18n';
 import { drawNearViewport } from '../nearViewport';
 import type { CardState } from './cardForm';
 import type { GridState } from './dataTable';
+import type { WidgetState } from './widget';
 import type { previewBlock } from './render';
 
-const fences = ['stats', 'timeline', 'chart', 'compare', 'agent-run'];
+const fences = ['stats', 'timeline', 'chart', 'compare', 'agent-run', 'ui'];
 export const richLanguages = [...fences, ...fences.map(name => `basa-${name}`)];
 export function isRich(node: PmNode): boolean {
   return node.type.name === 'callout' ? ['status', 'source'].includes(node.attrs.kind) : richLanguages.includes(node.attrs.language);
@@ -17,17 +18,22 @@ export function isRich(node: PmNode): boolean {
 // What the preview knows of the person's work in the source: `edited` is set when they typed in it while it was open,
 // and `replace` writes the normal form of the block over its text as one step that can be undone. `grid` is the state of
 // a block's data table and `card` of a callout's form, which are drawn again with every write and so cannot hold it;
-// `setAttrs` writes a callout's header as one step that can be undone.
+// `setAttrs` writes a callout's header as one step that can be undone. A widget sets `refresh` to take a changed block
+// into the controls it has drawn, so that none of them loses the focus or the pointer; false draws the block again.
+// `widget` holds its choices that are not in the page, and `end` is the position after the block.
 export type RichSession = {
   edited: boolean; grid: GridState; card: CardState;
   replace(text: string): void;
   setAttrs(attrs: { title: string | null; meta: string | null }): void;
+  end(): number | undefined;
+  widget: WidgetState;
+  refresh?: (node: PmNode) => boolean;
 };
 
 // ProseMirror retains the actual source as contentDOM. A preview never replaces a node or handles composition events
 // from the source. The transactions it makes are the `replace` of a session: when the person switches a block they
-// edited back to Preview, and when they change a cell of a chart's data table. Loading a page and writes by others leave
-// the source as it is.
+// edited back to Preview, when they change a cell of a chart's data table, and when they use a control of a widget.
+// Loading a page and writes by others leave the source as it is.
 export function richView(initial: PmNode, editor: Editor, getPos: () => number | undefined): NodeView {
   let node = initial;
   const callout = node.type.name === 'callout';
@@ -47,6 +53,11 @@ export function richView(initial: PmNode, editor: Editor, getPos: () => number |
     edited: false,
     grid: { open: false, cell: null },
     card: { open: false, field: null },
+    widget: { draft: new Map(), held: new Map(), touched: new Set(), running: null, tabs: new Map(), focus: null },
+    end() {
+      const pos = getPos();
+      return typeof pos === 'number' ? pos + node.nodeSize : undefined;
+    },
     replace(text) {
       const pos = getPos();
       if (typeof pos !== 'number' || !editor.isEditable) return;
@@ -72,6 +83,7 @@ export function richView(initial: PmNode, editor: Editor, getPos: () => number |
   editor.on('transaction', onTransaction);
   let render: typeof previewBlock | undefined;
   function draw() {
+    if (session.refresh?.(node)) return;
     dispose?.();
     preview.replaceChildren();
     source.hidden = false;

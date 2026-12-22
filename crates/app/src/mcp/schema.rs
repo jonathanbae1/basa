@@ -355,12 +355,28 @@ mod tests {
                 | "backlinks"
                 | "list_tasks"
                 | "list_personal_tasks"
-                | "list_templates" => {
+                | "list_templates"
+                | "list_files"
+                | "read_file"
+                | "list_agent_changes"
+                | "list_conflicts"
+                | "sync_status" => {
                     assert_eq!(a["readOnlyHint"], true, "{name}");
                 }
-                "create_page" | "create_row" | "append_to_page" | "todays_note" | "sync_hold"
-                | "sync_release" | "add_attachment" | "untrash_page" | "add_property"
-                | "apply_template" => {
+                "create_page"
+                | "create_row"
+                | "append_to_page"
+                | "todays_note"
+                | "sync_hold"
+                | "sync_release"
+                | "add_attachment"
+                | "untrash_page"
+                | "add_property"
+                | "apply_template"
+                | "duplicate_page"
+                | "save_template"
+                | "create_template"
+                | "create_personal_task" => {
                     assert_eq!(a["destructiveHint"], false, "{name}");
                     assert_eq!(a["idempotentHint"], false, "{name}");
                 }

@@ -2,7 +2,7 @@
 // what the caret is in (`formatState`) and runs what its buttons ask (`format`), spec/BRIDGE.md. The host turns this on
 // with `formatBar`; until then nothing is posted and the floating formatting toolbar is the editor's own.
 import type { Editor } from '@tiptap/core';
-import { currentKind, normalizeHref, turnInto } from '../app/editor/EditorMenus';
+import { askAboutSelection, currentKind, normalizeHref, turnInto } from '../app/editor/EditorMenus';
 import type { TurnTarget } from '../app/editor/turnInto';
 import { indentListItem, outdentListItem } from '../app/editor/turnInto';
 import { edgePadding } from '../app/components/safeArea';
@@ -195,6 +195,8 @@ export class FormatBar {
       case 'outdent':
         editor.commands.focus();
         return { ok: outdentListItem(editor) };
+      case 'askAgent':
+        return { ok: askAboutSelection(editor) };
       case 'link':
         return this.link(editor, message.href);
       case 'turnInto': {

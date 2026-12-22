@@ -5,6 +5,7 @@
 //! in `convert`, the subscriber registry and its delivery thread in `events`; editing methods
 //! delegate to `edit`, `commands` and `files`.
 
+mod assistant;
 mod capture;
 mod commands;
 mod convert;
@@ -16,11 +17,19 @@ mod inbox;
 mod lists;
 #[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 mod notion_import;
+mod personal;
 mod repeat;
 mod trash;
 mod tree_ops;
 mod versions;
+mod workspace;
 
+pub use assistant::{
+    FfiAssistantCheck, FfiAssistantCheckState, FfiAssistantConfig, FfiAssistantEdit,
+    FfiAssistantEditState, FfiAssistantError, FfiAssistantOrigin, FfiAssistantProvider,
+    FfiAssistantReply, FfiAssistantRequest, FfiAssistantRole, FfiAssistantTurn, FfiUpkeepReport,
+    FfiUpkeepRule, FfiUpkeepScope,
+};
 pub use edit::PageSession;
 pub use hub_sync::{
     FfiHubConfig, FfiSyncConflict, FfiSyncCounts, FfiSyncDeferred, FfiSyncExcluded, FfiSyncHold,
@@ -29,6 +38,8 @@ pub use hub_sync::{
 pub use inbox::{FfiInboxEntry, FfiInboxState};
 #[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 pub use notion_import::import_notion_vault;
+pub use personal::{FfiPersonalTasks, FfiQuickDue, FfiSubtask, FfiTodo};
+pub use workspace::FfiWorkspaceSettings;
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -557,6 +568,8 @@ struct Shared {
     last_sync: Mutex<Option<FfiSyncReport>>,
     /// The Inbox's read state in this vault's state directory (`inbox.rs`).
     inbox: basa_sync::inbox::Store,
+    /// The assistant's requests that are waiting for a model.
+    assistant: assistant::Runs,
 }
 
 impl Shared {
@@ -700,6 +713,7 @@ impl VaultHandle {
                 events,
                 last_sync: Mutex::new(None),
                 inbox,
+                assistant: assistant::Runs::default(),
             }),
         }))
     }
@@ -1034,8 +1048,9 @@ impl VaultHandle {
     }
 
     /// Changes of pages written by someone other than the app at or after `since_ms`, newest
-    /// first. The journal keeps 7 days, so nothing older is listed.
-    pub fn agent_changes(&self, since_ms: u64) -> Vec<FfiAgentChange> {
+    /// first. The journal keeps 7 days, so nothing older is listed. A journal that cannot be read is an error, so a
+    /// shell can say so instead of showing an empty Inbox.
+    pub fn agent_changes(&self, since_ms: u64) -> Result<Vec<FfiAgentChange>, VaultError> {
         versions::agent_changes(&self.shared, since_ms)
     }
 

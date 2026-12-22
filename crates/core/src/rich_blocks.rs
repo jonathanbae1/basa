@@ -1,6 +1,6 @@
 //! Projections of ordinary Markdown for display blocks. Loading, validating and writing a page never
 //! serializes a projection over source: the bytes a block has stay as they are. [`canonical`] returns
-//! the normal YAML text of a fence block, and only an explicit user action writes it.
+//! the normal text of a fence block, and only an explicit user action writes it.
 use crate::aggregate;
 use crate::daily::{Date, date_parts};
 use crate::frontmatter::emit::{Quote, number_text, string_text};
@@ -10,152 +10,64 @@ use saphyr_parser::{Event, Parser};
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
 
+mod ui;
+
 const LIMIT: usize = 16 * 1024;
 const MAX_NUMBER: i64 = 9_007_199_254_740_991;
 
-/// Types whose data rows are `{label, value}` or, with `series`, `{label, values}`.
-const SERIES_TYPES: [&str; 9] = [
-    "bar", "column", "line", "area", "pie", "donut", "radar", "polar", "cloud",
-];
-const CHART_TYPES: [&str; 13] = [
-    "bar", "column", "line", "area", "pie", "donut", "radar", "polar", "cloud", "scatter",
-    "bubble", "heatmap", "calendar",
-];
-
-fn object(required: &[&str], properties: &Value) -> Value {
-    json!({"type":"object","required":required,"additionalProperties":false,"properties":properties})
-}
-
-fn array(items: &Value, min: usize, max: usize) -> Value {
-    json!({"type":"array","items":items,"minItems":min,"maxItems":max})
-}
-
-fn one_of(options: &[&Value], expected: &str) -> Value {
-    json!({"oneOf":options,"expected":expected})
+/// Replaces every text `$name` in a rule by the rule of that name.
+fn expand(rule: &mut Value, names: &Map<String, Value>) {
+    match rule {
+        Value::String(text) => {
+            if let Some(name) = text.strip_prefix('$') {
+                *rule = names[name].clone();
+            }
+        }
+        Value::Array(rules) => rules.iter_mut().for_each(|rule| expand(rule, names)),
+        Value::Object(rules) => rules.values_mut().for_each(|rule| expand(rule, names)),
+        _ => {}
+    }
 }
 
 // The public descriptor and the parser share the same closed set of fields. Callout
 // schemas describe the projection of the pipe-separated metadata and plain body.
+// The rules are data, which takes far less of the editor's module than code that builds them. A rule
+// in `shared` may name the ones before it and those given here, whose values the code uses too.
 static BLOCKS: LazyLock<Value> = LazyLock::new(|| {
-    let text = json!({"type":"string","pattern":r"\S"});
-    let number = json!({"type":"number","minimum":-MAX_NUMBER,"maximum":MAX_NUMBER});
-    let size = json!({"type":"number","minimum":0,"maximum":MAX_NUMBER});
-    let boolean = json!({"type":"boolean"});
-    let time = json!({"type":"string","format":"date-time"});
-    let date = json!({"type":"string","format":"date"});
-    let link = json!({"type":"string","format":"wiki-link"});
-    let text_or_number = one_of(&[&text, &number], "expected text or a number");
-    let texts = |max| array(&text, 1, max);
-
-    let field = object(&["label", "value"], &json!({"label":text,"value":text}));
-    let mut stat = object(
-        &["label"],
-        &json!({"label":text,"value":text_or_number,"unit":text,"delta":number,
-            "good":{"enum":["up","down"]},"note":text,
-            "from":object(&["database","view","calc"], &json!({"database":text,"view":text,
-                "calc":{"enum":aggregate::FUNCTIONS},"property":text}))}),
-    );
-    stat["exactlyOne"] = json!(["value", "from"]);
-
-    let mut timeline = object(
-        &[],
-        &json!({"title":text,
-            "items":array(&object(&["date","label"], &json!({"date":{"type":"string","format":"event-date"},
-                "label":text,"detail":text,
-                "state":{"enum":["done","planned","at risk","blocked"]},"link":link})),1,128),
-            "from":object(&["database","view","date","label"],
-                &json!({"database":text,"view":text,"date":text,"label":text}))}),
-    );
-    timeline["exactlyOne"] = json!(["items", "from"]);
-
-    let option = object(
-        &["name"],
-        &json!({"name":text,"summary":text,"pros":texts(16),"cons":texts(16),
-            "facts":{"type":"map","values":text_or_number,"minProperties":1,"maxProperties":16}}),
-    );
-
-    let point = object(
-        &["label", "value"],
-        &json!({"label":text,"value":number,"link":link}),
-    );
-    let series_row = object(
-        &["label", "values"],
-        &json!({"label":text,"values":array(&number,1,4),"link":link}),
-    );
-    let scatter = object(
-        &["x", "y"],
-        &json!({"x":number,"y":number,"size":size,"label":text,"link":link}),
-    );
-    let bubble = object(
-        &["x", "y", "size"],
-        &json!({"x":number,"y":number,"size":size,"label":text,"link":link}),
-    );
-    let heat = object(
-        &["x", "y", "value"],
-        &json!({"x":text,"y":text,"value":number}),
-    );
-    let day_value = object(&["date", "value"], &json!({"date":date,"value":number}));
-    let table = object(
-        &["table", "label", "value"],
-        &json!({"table":{"type":"string","format":"block-id"},"label":text,
-            "value":one_of(&[&text, &texts(4)], "expected a name or a list of up to 4 names")}),
-    );
-    let database = object(
-        &["database", "view", "label", "value"],
-        &json!({"database":text,"view":text,"label":text,
-            "value":one_of(&[&text, &texts(4)], "expected a name or a list of up to 4 names")}),
-    );
-    let row = one_of(
-        &[&point, &series_row, &scatter, &heat, &day_value],
-        "expected {label, value}, {label, values}, {x, y}, {x, y, value} or {date, value}",
-    );
-    let mut chart = object(
-        &["type"],
-        &json!({"title":text,"type":{"enum":CHART_TYPES},
-            "series":texts(4),"stacked":boolean,"unit":text,
-            "scheme":{"enum":["green","blue","purple","orange","red"]},
-            "animate":object(&[], &json!({"duration":{"type":"number","minimum":0,"maximum":5000},"play":boolean})),
-            "from":one_of(&[&table, &database], "expected table or database/view with label and value"),
-            "data":array(&row,1,256)}),
-    );
-    chart["anyOf"] = json!([{"required":["from"]},{"required":["data"]}]);
-    let data_items = json!({
-        "point":{"types":SERIES_TYPES,"item":point},
-        "series":{"types":SERIES_TYPES,"item":series_row},
-        "scatter":{"types":["scatter"],"item":scatter},
-        "bubble":{"types":["bubble"],"item":bubble},
-        "heatmap":{"types":["heatmap"],"item":heat},
-        "calendar":{"types":["calendar"],"item":day_value}
-    });
-    json!({
-        "status": {"syntax":"callout","header":"[!status|state:...|owner:...|due:...|updated:...] Title",
-            "body":"Label: value per hard line or paragraph; - [ ] tasks become needs; other Markdown is allowed",
-            "schema":object(&["state","fields"], &json!({"title":text,"owner":text,"due":date,"updated":date,
-                "fields":array(&field,0,32),"needs":array(&text,1,32),
-                "state":{"enum":["on track","at risk","blocked","paused","done"]}}))},
-        "source": {"syntax":"callout","header":"[!source|url:...|kind:...|read:...|confidence:...] Title",
-            "body":"Optional plain quote; kind maps to sourceKind",
-            "schema":object(&["url","sourceKind"], &json!({"title":text,"quote":text,
-                "url":{"type":"string","format":"http-url"},"sourceKind":text,"read":date,
-                "confidence":{"enum":["low","medium","high"]}}))},
-        "stats": {"syntax":"fence","description":"Give each item either value or from",
-            "schema":object(&["items"], &json!({"title":text,"items":array(&stat,1,6)}))},
-        "timeline": {"syntax":"fence","description":"Give either items or from. An item may be written - YYYY-MM-DD: text. A date is YYYY-MM-DD, YYYY-MM or start..end",
-            "schema":timeline},
-        "chart": {"syntax":"fence","schema":chart,"dataItems":data_items,
-            "description":"Prefer from over data. Pie and donut values must be nonnegative with a positive total. Rows follow the type; with series each row has one value per series name; a bubble row needs size."},
-        "compare": {"syntax":"fence","description":"pick must equal the name of one option; names are unique",
-            "schema":object(&["options","pick"], &json!({"title":text,"options":array(&option,2,4),"pick":text,"why":text}))},
-        "agent-run": {"syntax":"fence","description":"finish cannot precede start when both are given",
-            "schema":object(&["agent","result"],
-                &json!({"title":text,"agent":text,"start":time,"finish":time,"result":text,
-                    "summary":text,"steps":texts(64),"changes":array(&link,1,64)}))}
-    })
+    let mut rules: Value = serde_json::from_str(include_str!("rich_blocks/blocks.json"))
+        .expect("the block rules are JSON");
+    let mut names = Map::new();
+    for (name, rule) in [
+        (
+            "number",
+            json!({"type":"number","minimum":-MAX_NUMBER,"maximum":MAX_NUMBER}),
+        ),
+        (
+            "size",
+            json!({"type":"number","minimum":0,"maximum":MAX_NUMBER}),
+        ),
+        ("calculations", json!(aggregate::FUNCTIONS)),
+        ("dataDepth", json!(ui::MAX_DATA_DEPTH)),
+    ] {
+        names.insert(name.into(), rule);
+    }
+    if let Value::Object(shared) = rules["shared"].take() {
+        for (name, mut rule) in shared {
+            expand(&mut rule, &names);
+            names.insert(name, rule);
+        }
+    }
+    let mut blocks = rules["blocks"].take();
+    expand(&mut blocks, &names);
+    ui::complete(&mut blocks);
+    blocks
 });
 
 pub fn schema() -> Value {
-    json!({"maxBytes":LIMIT,"fenceBody":"YAML mapping without aliases or tags","blocks":&*BLOCKS,
-        "aliases":"A fence named basa-<name> reads as the fence <name>"})
+    let mut schema = json!({"maxBytes":LIMIT,"fenceBody":"YAML mapping without aliases or tags, unless the block has its own body","blocks":&*BLOCKS,
+        "aliases":"A fence named basa-<name> reads as the fence <name>"});
+    ui::describe(&mut schema["blocks"]["ui"]);
+    schema
 }
 
 /// The block kind a fence language or callout kind names: the kind itself, or for a fence the same
@@ -262,6 +174,19 @@ fn valid_string(s: &str, format: Option<&str>) -> bool {
         Some("http-url") => http_url(s),
         Some("wiki-link") => wiki_link(s),
         Some("event-date") => event_date(s),
+        Some("component-id") => {
+            s.len() <= 64
+                && s.starts_with(|c: char| c.is_ascii_alphabetic())
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+        }
+        // RFC 6901, without the empty pointer to the whole document.
+        Some("pointer") => {
+            s.starts_with('/')
+                && s.split('~')
+                    .skip(1)
+                    .all(|rest| rest.starts_with(['0', '1']))
+        }
         Some("block-id") => {
             (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
         }
@@ -271,6 +196,21 @@ fn valid_string(s: &str, format: Option<&str>) -> bool {
 }
 
 fn validate(rule: &Value, v: &Value, path: &str) -> Result<(), String> {
+    if let Some(kind) = rule["dynamic"].as_str() {
+        return ui::check_dynamic(kind, v, path);
+    }
+    if let Some(tag) = rule["choose"].as_str() {
+        let options = rule["options"].as_object().unwrap();
+        let chosen = v[tag].as_str().and_then(|name| options.get(name));
+        let names = || options.keys().map(String::as_str).collect::<Vec<_>>();
+        return match chosen {
+            Some(option) => validate(option, v, path),
+            None => Err(format!(
+                "{path}: {tag} must be one of {}",
+                names().join(", ")
+            )),
+        };
+    }
     if let Some(options) = rule["enum"].as_array() {
         return options
             .contains(v)
@@ -337,6 +277,7 @@ fn validate(rule: &Value, v: &Value, path: &str) -> Result<(), String> {
             true
         }
         Some("boolean") => v.is_boolean(),
+        Some("data") => return ui::check_data(v, path),
         Some("map") if v.is_object() => {
             let map = v.as_object().unwrap();
             let min = rule["minProperties"].as_u64().unwrap();
@@ -345,8 +286,9 @@ fn validate(rule: &Value, v: &Value, path: &str) -> Result<(), String> {
                 return Err(format!("{path}: expected {min} to {max} entries"));
             }
             for (key, value) in map {
-                if key.trim().is_empty() {
-                    return Err(format!("{path}: expected nonempty names"));
+                if !valid_string(key, rule["keys"].as_str()) {
+                    let expected = rule["keys"].as_str().unwrap_or("nonempty");
+                    return Err(format!("{path}: expected {expected} names"));
                 }
                 validate(&rule["values"], value, &format!("{path}.{key}"))?;
             }
@@ -355,8 +297,9 @@ fn validate(rule: &Value, v: &Value, path: &str) -> Result<(), String> {
         Some("string") => v
             .as_str()
             .is_some_and(|s| valid_string(s, rule["format"].as_str())),
-        Some("number") => v.as_f64().is_some_and(|n| {
+        Some(kind @ ("number" | "integer")) => v.as_f64().is_some_and(|n| {
             (rule["minimum"].as_f64().unwrap()..=rule["maximum"].as_f64().unwrap()).contains(&n)
+                && (kind == "number" || n.fract() == 0.0)
         }),
         _ => false,
     };
@@ -519,6 +462,15 @@ fn check_compare(compare: &Value) -> Result<(), String> {
 }
 
 pub fn parse(kind: &str, body: &str, meta: &str, title: &str) -> Result<Value, String> {
+    let mut value = project(kind, body, meta, title)?;
+    if value["kind"] == "ui" {
+        ui::add_values(&mut value)?;
+    }
+    Ok(value)
+}
+
+/// [`parse`] without the `values` of a `ui` block, which a summary does not need.
+fn project(kind: &str, body: &str, meta: &str, title: &str) -> Result<Value, String> {
     let kind = resolve(kind).ok_or("unknown rich block")?;
     let spec = &BLOCKS[kind];
     if body.len() + meta.len() + title.len() > LIMIT {
@@ -526,6 +478,8 @@ pub fn parse(kind: &str, body: &str, meta: &str, title: &str) -> Result<Value, S
     }
     let mut value = if spec["syntax"] == "callout" {
         callout(kind, body, meta, title)?
+    } else if kind == "ui" {
+        ui::read(body)?
     } else {
         yaml(body)?
     };
@@ -545,6 +499,7 @@ pub fn parse(kind: &str, body: &str, meta: &str, title: &str) -> Result<Value, S
         }
         "chart" => check_chart(spec, &value)?,
         "compare" => check_compare(&value)?,
+        "ui" => ui::settle(&mut value)?,
         _ => {}
     }
     value["kind"] = json!(kind);
@@ -618,8 +573,8 @@ fn status_text(node: &DocNode, out: &mut String) -> Result<(), String> {
     Ok(())
 }
 
-/// The kind and the parsed projection of a node that is a display block: a callout or a fence of one of
-/// the kinds above. `None` for every other node.
+/// The kind and the projection of a node that is a display block: a callout or a fence of one of the
+/// kinds above. `None` for every other node.
 fn read(node: &DocNode) -> Option<(&'static str, Result<Value, String>)> {
     let attr = |key| node.attr(key).and_then(Value::as_str).unwrap_or_default();
     let (name, syntax) = match node.kind.as_str() {
@@ -636,17 +591,19 @@ fn read(node: &DocNode) -> Option<(&'static str, Result<Value, String>)> {
     };
     Some((
         kind,
-        read.and_then(|()| parse(kind, &body, attr("meta"), attr("title"))),
+        read.and_then(|()| project(kind, &body, attr("meta"), attr("title"))),
     ))
 }
 
 fn visit(node: &DocNode, warnings: &mut Vec<String>) {
-    if let Some((kind, Err(error))) = read(node) {
-        if error.starts_with(kind) {
-            warnings.push(error);
-        } else {
-            warnings.push(format!("{kind}: {error}"));
-        }
+    match read(node) {
+        Some((kind, Err(error))) if error.starts_with(kind) => warnings.push(error),
+        Some((kind, Err(error))) => warnings.push(format!("{kind}: {error}")),
+        Some(("ui", Ok(mut widget))) => match ui::add_values(&mut widget) {
+            Ok(()) => warnings.extend(ui::unavailable(&widget)),
+            Err(error) => warnings.push(error),
+        },
+        _ => {}
     }
     for child in node.children() {
         visit(child, warnings);
@@ -829,8 +786,14 @@ pub fn summary(value: &Value) -> String {
         Some("status") => status_summary(value),
         Some("source") => source_summary(value),
         Some("agent-run") => run_summary(value),
+        Some("ui") => ui::summary(value),
         _ => String::new(),
     };
+    shorten(line)
+}
+
+/// The line cut at [`SUMMARY_LIMIT`].
+fn shorten(line: String) -> String {
     // Keep one character fewer than the limit, for the ellipsis, when the line is longer.
     let mut starts = line.char_indices().map(|(at, _)| at);
     match starts.nth(SUMMARY_LIMIT - 1) {
@@ -989,13 +952,19 @@ fn block(value: &Value, rule: &Value, indent: usize, lines: &mut Vec<String>) {
     }
 }
 
-/// The normal YAML text of a fence block's projection (as [`parse`] returns it): keys in the order of the
-/// schema, short lists and mappings in flow style, one two-space indent. `parse(kind, canonical(v), "", "")`
-/// is `v` again. A callout block has no YAML body, so it gives `None`.
+/// The normal text of a fence block's projection (as [`parse`] returns it): YAML with keys in the order of
+/// the schema, short lists and mappings in flow style, one two-space indent. `parse(kind, canonical(v), "",
+/// "")` is `v` again. A callout block has no such body, so it gives `None`. A `ui` block is JSON: the caller
+/// may have changed its `data`, so it is checked, its `summary` is derived again and an invalid one gives
+/// `None`.
 pub fn canonical(value: &Value) -> Option<String> {
-    let spec = BLOCKS.get(value["kind"].as_str()?)?;
+    let kind = value["kind"].as_str()?;
+    let spec = BLOCKS.get(kind)?;
     if spec["syntax"] != "fence" {
         return None;
+    }
+    if kind == "ui" {
+        return ui::canonical(value);
     }
     let mut lines = Vec::new();
     let mut body = value.as_object()?.clone();

@@ -1,0 +1,184 @@
+{
+"shared": {
+"text": {"type":"string","pattern":"\\S"},
+"texts4": {"type":"array","items":"$text","minItems":1,"maxItems":4},
+"texts16": {"type":"array","items":"$text","minItems":1,"maxItems":16},
+"textOrNumber": {"oneOf":["$text","$number"],"expected":"expected text or a number"},
+"names": {"oneOf":["$text","$texts4"],"expected":"expected a name or a list of up to 4 names"},
+"boolean": {"type":"boolean"},
+"time": {"type":"string","format":"date-time"},
+"date": {"type":"string","format":"date"},
+"link": {"type":"string","format":"wiki-link"},
+"trend": {"enum":["up","down"]},
+"seriesTypes": ["bar","column","line","area","pie","donut","radar","polar","cloud"],
+"point": {"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":"$text","value":"$number","link":"$link"}},
+"series": {"type":"object","required":["label","values"],"additionalProperties":false,"properties":{"label":"$text","values":{"type":"array","items":"$number","minItems":1,"maxItems":4},"link":"$link"}},
+"scatter": {"type":"object","required":["x","y"],"additionalProperties":false,"properties":{"x":"$number","y":"$number","size":"$size","label":"$text","link":"$link"}},
+"heat": {"type":"object","required":["x","y","value"],"additionalProperties":false,"properties":{"x":"$text","y":"$text","value":"$number"}},
+"day": {"type":"object","required":["date","value"],"additionalProperties":false,"properties":{"date":"$date","value":"$number"}},
+"chart": {
+"title":"$text",
+"type":{"enum":["bar","column","line","area","pie","donut","radar","polar","cloud","scatter","bubble","heatmap","calendar"]},
+"series":"$texts4","stacked":"$boolean","unit":"$text",
+"scheme":{"enum":["green","blue","purple","orange","red"]},
+"animate":{"type":"object","required":[],"additionalProperties":false,"properties":{"duration":{"type":"number","minimum":0,"maximum":5000},"play":"$boolean"}},
+"from":{"oneOf":[
+{"type":"object","required":["table","label","value"],"additionalProperties":false,"properties":{"table":{"type":"string","format":"block-id"},"label":"$text","value":"$names"}},
+{"type":"object","required":["database","view","label","value"],"additionalProperties":false,"properties":{"database":"$text","view":"$text","label":"$text","value":"$names"}}
+],"expected":"expected table or database/view with label and value"},
+"data":{"type":"array","items":{"oneOf":["$point","$series","$scatter","$heat","$day"],"expected":"expected {label, value}, {label, values}, {x, y}, {x, y, value} or {date, value}"},"minItems":1,"maxItems":256}
+},
+"id": {"type":"string","format":"component-id"},
+"children": {"type":"array","items":"$id","minItems":1,"maxItems":64},
+"binding": {"dynamic":"binding"},
+"dynamicText": {"dynamic":"text"},
+"dynamicNumber": {"dynamic":"number"},
+"dynamicValue": {"dynamic":"value"},
+"align": {"enum":["start","center","end","stretch"]},
+"row": {"required":["children"],"properties":{"children":"$children","justify":{"enum":["start","center","end","spaceBetween","spaceAround","spaceEvenly","stretch"]},"align":"$align"}},
+"named": {"type":"map","values":"$dynamicValue","minProperties":0,"maxProperties":32},
+"numbers": {"type":"object","required":["values"],"additionalProperties":false,"properties":{"values":{"type":"array","items":"$dynamicNumber","minItems":1,"maxItems":16}}},
+"pair": {"type":"object","required":["a","b"],"additionalProperties":false,"properties":{"a":"$dynamicNumber","b":"$dynamicNumber"}}
+},
+"blocks": {
+"status": {
+"syntax":"callout",
+"header":"[!status|state:...|owner:...|due:...|updated:...] Title",
+"body":"Label: value per hard line or paragraph; - [ ] tasks become needs; other Markdown is allowed",
+"schema":{"type":"object","required":["state","fields"],"additionalProperties":false,"properties":{
+"title":"$text","owner":"$text","due":"$date","updated":"$date",
+"fields":{"type":"array","items":{"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":"$text","value":"$text"}},"minItems":0,"maxItems":32},
+"needs":{"type":"array","items":"$text","minItems":1,"maxItems":32},
+"state":{"enum":["on track","at risk","blocked","paused","done"]}
+}}
+},
+"source": {
+"syntax":"callout",
+"header":"[!source|url:...|kind:...|read:...|confidence:...] Title",
+"body":"Optional plain quote; kind maps to sourceKind",
+"schema":{"type":"object","required":["url","sourceKind"],"additionalProperties":false,"properties":{
+"title":"$text","quote":"$text","url":{"type":"string","format":"http-url"},"sourceKind":"$text","read":"$date",
+"confidence":{"enum":["low","medium","high"]}
+}}
+},
+"stats": {
+"syntax":"fence",
+"description":"Give each item either value or from",
+"schema":{"type":"object","required":["items"],"additionalProperties":false,"properties":{
+"title":"$text",
+"items":{"type":"array","items":{"type":"object","required":["label"],"additionalProperties":false,"properties":{
+"label":"$text","value":"$textOrNumber","unit":"$text","delta":"$number","good":"$trend","note":"$text",
+"from":{"type":"object","required":["database","view","calc"],"additionalProperties":false,"properties":{"database":"$text","view":"$text","calc":{"enum":"$calculations"},"property":"$text"}}
+},"exactlyOne":["value","from"]},"minItems":1,"maxItems":6}
+}}
+},
+"timeline": {
+"syntax":"fence",
+"description":"Give either items or from. An item may be written - YYYY-MM-DD: text. A date is YYYY-MM-DD, YYYY-MM or start..end",
+"schema":{"type":"object","required":[],"additionalProperties":false,"properties":{
+"title":"$text",
+"items":{"type":"array","items":{"type":"object","required":["date","label"],"additionalProperties":false,"properties":{
+"date":{"type":"string","format":"event-date"},"label":"$text","detail":"$text",
+"state":{"enum":["done","planned","at risk","blocked"]},"link":"$link"
+}},"minItems":1,"maxItems":128},
+"from":{"type":"object","required":["database","view","date","label"],"additionalProperties":false,"properties":{"database":"$text","view":"$text","date":"$text","label":"$text"}}
+},"exactlyOne":["items","from"]}
+},
+"chart": {
+"syntax":"fence",
+"schema":{"type":"object","required":["type"],"additionalProperties":false,"properties":"$chart","anyOf":[{"required":["from"]},{"required":["data"]}]},
+"dataItems":{
+"point":{"types":"$seriesTypes","item":"$point"},
+"series":{"types":"$seriesTypes","item":"$series"},
+"scatter":{"types":["scatter"],"item":"$scatter"},
+"bubble":{"types":["bubble"],"item":{"type":"object","required":["x","y","size"],"additionalProperties":false,"properties":{"x":"$number","y":"$number","size":"$size","label":"$text","link":"$link"}}},
+"heatmap":{"types":["heatmap"],"item":"$heat"},
+"calendar":{"types":["calendar"],"item":"$day"}
+},
+"description":"Prefer from over data. Pie and donut values must be nonnegative with a positive total. Rows follow the type; with series each row has one value per series name; a bubble row needs size."
+},
+"compare": {
+"syntax":"fence",
+"description":"pick must equal the name of one option; names are unique",
+"schema":{"type":"object","required":["options","pick"],"additionalProperties":false,"properties":{
+"title":"$text",
+"options":{"type":"array","items":{"type":"object","required":["name"],"additionalProperties":false,"properties":{
+"name":"$text","summary":"$text","pros":"$texts16","cons":"$texts16",
+"facts":{"type":"map","values":"$textOrNumber","minProperties":1,"maxProperties":16}
+}},"minItems":2,"maxItems":4},
+"pick":"$text","why":"$text"
+}}
+},
+"agent-run": {
+"syntax":"fence",
+"description":"finish cannot precede start when both are given",
+"schema":{"type":"object","required":["agent","result"],"additionalProperties":false,"properties":{
+"title":"$text","agent":"$text","start":"$time","finish":"$time","result":"$text","summary":"$text",
+"steps":{"type":"array","items":"$text","minItems":1,"maxItems":64},
+"changes":{"type":"array","items":"$link","minItems":1,"maxItems":64}
+}}
+},
+"ui": {
+"syntax":"fence",
+"body":"One JSON object",
+"schema":{"type":"object","required":["title","catalog","components","data"],"additionalProperties":false,"properties":{
+"title":"$text","summary":"$text","catalog":{"enum":["basa.basic@1"]},
+"components":{"type":"array","items":{"choose":"component","options":{
+"Text":{"required":["text"],"properties":{"text":"$dynamicText","variant":{"enum":["caption","body"]}}},
+"Icon":{"required":["name"],"properties":{"name":{"enum":[
+"accountCircle","add","arrowBack","arrowForward","attachFile","calendarToday","call","camera",
+"check","close","delete","download","edit","error","event","favorite","favoriteOff","folder",
+"help","home","info","locationOn","lock","lockOpen","mail","menu","moreHoriz","moreVert",
+"notifications","notificationsOff","payment","person","phone","photo","print","refresh","search",
+"send","settings","share","shoppingCart","star","starHalf","starOff","upload","visibility",
+"visibilityOff","warning"
+]}}},
+"Divider":{"required":[],"properties":{"axis":{"enum":["horizontal","vertical"]}}},
+"Row":"$row",
+"List":{"required":["children"],"properties":{"children":"$children","direction":{"enum":["vertical","horizontal"]},"align":"$align"}},
+"Card":{"required":["child"],"properties":{"child":"$id"}},
+"Tabs":{"required":["tabs"],"properties":{"tabs":{"type":"array","minItems":1,"maxItems":12,"items":{"type":"object","additionalProperties":false,"required":["title","child"],"properties":{"title":"$text","child":"$id"}}}}},
+"Button":{"required":["child","actions"],"properties":{"child":"$id","variant":{"enum":["default","primary","borderless"]},
+"actions":{"type":"array","items":{"choose":"do","options":{
+"setData":{"type":"object","required":["do","values"],"additionalProperties":false,"properties":{"do":{"enum":["setData"]},"values":{"type":"map","values":"$dynamicValue","minProperties":1,"maxProperties":32,"keys":"pointer"}}},
+"add":{"type":"object","required":["do","into"],"additionalProperties":false,"properties":{"do":{"enum":["add"]},"into":"$link","template":"$link","values":"$named","open":"$boolean"}},
+"set":{"type":"object","required":["do","values"],"additionalProperties":false,"properties":{"do":{"enum":["set"]},"values":{"type":"map","values":"$dynamicValue","minProperties":1,"maxProperties":32}}},
+"insert":{"type":"object","required":["do","markdown"],"additionalProperties":false,"properties":{"do":{"enum":["insert"]},"markdown":"$dynamicText"}},
+"open":{"type":"object","required":["do","page"],"additionalProperties":false,"properties":{"do":{"enum":["open"]},"page":"$link"}},
+"agent":{"type":"object","required":["do","prompt"],"additionalProperties":false,"properties":{"do":{"enum":["agent"]},"prompt":"$text","context":"$named"}}
+}},"minItems":1,"maxItems":8}}},
+"TextField":{"required":["label","value"],"properties":{"label":"$dynamicText","value":"$binding","placeholder":"$dynamicText","variant":{"enum":["shortText","longText","number"]}}},
+"CheckBox":{"required":["label","value"],"properties":{"label":"$dynamicText","value":"$binding"}},
+"ChoicePicker":{"required":["options","value"],"properties":{"label":"$dynamicText","variant":{"enum":["mutuallyExclusive","multipleSelection"]},
+"options":{"type":"array","minItems":1,"maxItems":32,"items":{"type":"object","additionalProperties":false,"required":["label","value"],"properties":{"label":"$text","value":"$text"}}},
+"value":"$binding"}},
+"Slider":{"required":["max","value"],"properties":{"label":"$dynamicText","min":"$number","max":"$number","steps":{"type":"integer","minimum":1,"maximum":1000},"value":"$binding"}},
+"DateTimeInput":{"required":["value"],"properties":{"label":"$dynamicText","value":"$binding","enableDate":"$boolean","enableTime":"$boolean","min":"$text","max":"$text"}},
+"Stat":{"required":["label","value"],"properties":{"label":"$dynamicText","value":{"dynamic":"display"},"unit":"$text","delta":"$dynamicNumber","good":"$trend","note":"$dynamicText"}},
+"Link":{"required":["page"],"properties":{"page":"$link","text":"$dynamicText"}},
+"Column":"$row",
+"Chart":{"required":["type"],"properties":"$chart"}
+}},"minItems":1,"maxItems":64},
+"data":{"type":"data","maxDepth":"$dataDepth"}
+}},
+"path":{"type":"object","required":["@path"],"additionalProperties":false,"properties":{"@path":{"type":"string","format":"pointer"}}},
+"functions":{"choose":"@call","options":{
+"add":{"type":"object","required":["@call","args"],"additionalProperties":false,"properties":{"@call":{"enum":["add"]},"args":"$numbers"}},
+"multiply":{"type":"object","required":["@call","args"],"additionalProperties":false,"properties":{"@call":{"enum":["multiply"]},"args":"$numbers"}},
+"min":{"type":"object","required":["@call","args"],"additionalProperties":false,"properties":{"@call":{"enum":["min"]},"args":"$numbers"}},
+"max":{"type":"object","required":["@call","args"],"additionalProperties":false,"properties":{"@call":{"enum":["max"]},"args":"$numbers"}},
+"subtract":{"type":"object","required":["@call","args"],"additionalProperties":false,"properties":{"@call":{"enum":["subtract"]},"args":"$pair"}},
+"divide":{"type":"object","required":["@call","args"],"additionalProperties":false,"properties":{"@call":{"enum":["divide"]},"args":"$pair"}},
+"round":{"type":"object","required":["@call","args"],"additionalProperties":false,"properties":{"@call":{"enum":["round"]},"args":{"type":"object","required":["value"],"additionalProperties":false,"properties":{"value":"$dynamicNumber","digits":{"type":"integer","minimum":0,"maximum":6}}}}}
+}},
+"dynamic":{
+"binding":"{\"@path\": \"/key\"}: a JSON Pointer to a value that data has",
+"text":"text, a path or a call",
+"number":"a number, a path or a call; true and false count as 1 and 0",
+"display":"text, a number, a path or a call",
+"value":"text, a number, true, false, null, a list of texts, a path or a call",
+"null":"an empty number is null; so is a call on null, a division by zero or a result that is too large"
+}
+}
+}
+}

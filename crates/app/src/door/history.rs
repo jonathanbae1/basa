@@ -3,15 +3,17 @@
 //! `restore_version` and the core's `diff_pages`; this file only builds the replies.
 
 use basa_core::diff::{DiffKind, PageDiff, diff_pages};
-use basa_core::model::PageId;
-use basa_core::ops::RejectCode;
+use basa_core::model::{PageId, PageMeta};
+use basa_core::ops::{OnConflict, RejectCode, WriteOutcome};
 use basa_vault::session::{PageRef, VaultError};
-use basa_vault::versions::{Version, VersionSource};
+use basa_vault::versions::{Rewrite, Version, VersionSource};
 use serde_json::{Map, Value, json};
 
 use super::Door;
-use super::args::{arg_str, on_conflict_of};
+use super::args::{arg_int, arg_str, on_conflict_of};
+use super::pages::Target;
 use super::replies::{Extras, Failure, render_outcome, vault_failure, write_failure};
+use super::table::{OFFSET_DEFAULT, PAGE_LIMIT_DEFAULT};
 
 impl Door {
     /// The bytes of a stored version of a page: the base store first (a revision this vault handed
@@ -94,11 +96,79 @@ impl Door {
             );
             return write_failure(&f, &target.path, None, Some(&target.info));
         }
-        let writer = self.writer.clone();
-        let out =
-            self.vault
-                .restore_version(&target.info.id, &revision, &writer, on_conflict_of(m));
+        let planned = self.vault.plan_restore(&target.info.id, &revision);
+        self.write_rewrite(&target, planned, on_conflict_of(m))
+    }
+
+    /// Writes a planned restore or revert, unless it would change a database's schema and the person has not granted
+    /// this writer that.
+    fn write_rewrite(
+        &mut self,
+        target: &Target,
+        planned: Result<Rewrite, Box<WriteOutcome>>,
+        on_conflict: OnConflict,
+    ) -> Value {
+        let out = match planned {
+            Ok(rewrite) => {
+                if rewrite.changes_schema()
+                    && let Err(f) = self.require_schema()
+                {
+                    return write_failure(&f, &target.path, None, Some(&target.info));
+                }
+                self.vault.write_rewrite(rewrite, &self.writer, on_conflict)
+            }
+            Err(refused) => *refused,
+        };
         render_outcome(&out, Some(&target.info), Extras::default())
+    }
+}
+
+/// The changes agents made, as the app's Inbox lists them, and undoing one. What the person has read or cleared there
+/// is theirs: no tool reads or sets it.
+impl Door {
+    pub(super) fn list_agent_changes(&self, m: &Map<String, Value>) -> Result<Value, Failure> {
+        let writer = arg_str(m, "writer");
+        let mut changes = self
+            .vault
+            .agent_changes(0)
+            .map_err(|e| vault_failure(&e, "changes", ""))?;
+        changes.retain(|change| writer.is_none_or(|w| change.writer == w));
+        let offset = arg_int(m, "offset").unwrap_or(OFFSET_DEFAULT) as usize;
+        let limit = arg_int(m, "limit").unwrap_or(PAGE_LIMIT_DEFAULT) as usize;
+        let pages = &self.vault.index().state.pages;
+        let listed: Vec<Value> = changes
+            .iter()
+            .skip(offset)
+            .take(limit)
+            .map(|change| {
+                json!({
+                    "page_id": change.page_id,
+                    "path": change.path,
+                    "title": pages.get(&change.page_id).map(PageMeta::display_title),
+                    "t_ms": change.t_ms,
+                    "time": utc_time(change.t_ms),
+                    "writer": change.writer,
+                    "kind": change.kind,
+                    "from": change.old,
+                    "to": change.new,
+                })
+            })
+            .collect();
+        Ok(json!({ "total": changes.len(), "changes": listed }))
+    }
+
+    pub(super) fn revert_change(&mut self, m: &Map<String, Value>) -> Value {
+        let text = arg_str(m, "page").unwrap_or_default();
+        let target = match self.write_target(text, "page") {
+            Ok(target) => target,
+            Err(f) => return write_failure(&f, text, None, None),
+        };
+        let planned = self.vault.plan_revert(
+            &target.info.id,
+            arg_str(m, "from"),
+            arg_str(m, "to").unwrap_or_default(),
+        );
+        self.write_rewrite(&target, planned, OnConflict::Copy)
     }
 }
 

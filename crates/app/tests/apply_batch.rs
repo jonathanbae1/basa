@@ -1015,6 +1015,12 @@ fn keyed_vault(label: &str) -> TestVault {
         ("Move.md", page("kmove")),
         ("Rename.md", page("krename")),
         ("Restore.md", page("krestore")),
+        ("Revert.md", page("krevert")),
+        ("Settings.md", page("ksettings")),
+        (
+            "Errand.md",
+            "---\nid: kerrand\n---\n- [ ] Buy stamps\n".into(),
+        ),
         (
             "Tasks.md",
             "---\nid: ktasks\n---\n- [ ] Visit the pier\n".into(),
@@ -1046,6 +1052,10 @@ fn keyed_vault(label: &str) -> TestVault {
 /// Every tool that takes an `idempotency_key`: its name and the arguments of one call (without the key).
 fn keyed_calls(v: &TestVault, row: &str, restore_to: &str) -> Vec<(&'static str, Value)> {
     let hash = |page: &str| v.hash(page);
+    let before_change = hash("Revert.md");
+    v.cli_as("claude")
+        .edit_content("Revert.md", &before_change, "a change to undo")
+        .expect("applied", None);
     vec![
         ("create_page", json!({ "title": "Keyed new page" })),
         (
@@ -1113,6 +1123,24 @@ fn keyed_calls(v: &TestVault, row: &str, restore_to: &str) -> Vec<(&'static str,
         (
             "apply_template",
             json!({ "template": "Templates/Meeting.md", "title": "Keyed meeting" }),
+        ),
+        ("duplicate_page", json!({ "page": "Parent.md" })),
+        (
+            "update_page_settings",
+            json!({ "page": "Settings.md", "base_revision": hash("Settings.md"), "icon": "📌" }),
+        ),
+        ("save_template", json!({ "page": "Settings.md" })),
+        (
+            "create_template",
+            json!({ "database": "Opps.md", "title": "Keyed template" }),
+        ),
+        (
+            "complete_task",
+            json!({ "page": "Errand.md", "base_revision": hash("Errand.md"), "index": 0 }),
+        ),
+        (
+            "revert_change",
+            json!({ "page": "Revert.md", "from": before_change, "to": hash("Revert.md") }),
         ),
         (
             "apply_batch",

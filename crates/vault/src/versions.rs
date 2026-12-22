@@ -10,11 +10,12 @@ use crate::session::{PageRef, Vault, VaultError};
 use basa_core::envelope::{self, Page, SpanKind};
 use basa_core::load::IndexResolver;
 use basa_core::merge::{self, MergeResult};
-use basa_core::model::PageId;
+use basa_core::model::{PageId, PageKind};
 use basa_core::ops::{
     BaseStore, Change, OnConflict, RejectCode, Revision, Snapshot, WriteOutcome, WriteRequest,
     revision_of,
 };
+use basa_core::page_file::read_page_text;
 use basa_core::vault_paths;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -334,20 +335,77 @@ fn refusal(path: &str, error: VaultError) -> WriteOutcome {
     rejected(path, code, error.to_string())
 }
 
-/// Replace the page with `bytes`, built on the revision of the file as it is now.
-fn replace_current(
-    vault: &mut Vault,
-    page: &PageId,
+/// A restore or a revert that is worked out and not written: the bytes the page would get, built on the file at `base`.
+/// A caller that may not make every change looks at it before `Vault::write_rewrite`. A write that lands in between is
+/// merged with, so a schema this rewrite leaves alone keeps what that write made of it.
+#[derive(Debug)]
+pub struct Rewrite {
+    path: String,
+    base: Revision,
     bytes: Vec<u8>,
-    writer: &str,
-    on_conflict: OnConflict,
-) -> WriteOutcome {
-    // `read_page` stores the current bytes, which the write loads as its base.
-    let read = match vault.read_page(&PageRef::Id(page.clone())) {
-        Ok(read) => read,
-        Err(error) => return refusal("", error),
-    };
-    replace_on(vault, read.path, read.revision, bytes, writer, on_conflict)
+    changes_schema: bool,
+}
+
+impl Rewrite {
+    /// Whether the page would stop or start being a database, or its properties or views would differ.
+    pub fn changes_schema(&self) -> bool {
+        self.changes_schema
+    }
+}
+
+/// The stored schema and views of a database page; `None` for any other page.
+fn schema_of(bytes: &[u8]) -> Option<serde_json::Value> {
+    let page = read_page_text(&String::from_utf8_lossy(bytes));
+    (page.kind == Some(PageKind::Database))
+        .then(|| page.data.get("database").cloned().unwrap_or_default())
+}
+
+impl Vault {
+    /// Works out `restore_version` without writing.
+    pub fn plan_restore(
+        &self,
+        page: &PageId,
+        revision: &str,
+    ) -> Result<Rewrite, Box<WriteOutcome>> {
+        let path = self.page_file_path(page).unwrap_or_default();
+        let fail = |error| Box::new(refusal(&path, error));
+        let bytes = version_bytes(self, page, revision).map_err(fail)?;
+        // `read_page` stores the current bytes, which the write loads as its base.
+        let current = self.read_page(&PageRef::Id(page.clone())).map_err(fail)?;
+        Ok(Rewrite {
+            changes_schema: schema_of(&current.bytes) != schema_of(&bytes),
+            path: current.path,
+            base: current.revision,
+            bytes,
+        })
+    }
+
+    /// Works out `revert_change` without writing.
+    pub fn plan_revert(
+        &self,
+        page: &PageId,
+        old: Option<&str>,
+        new: &str,
+    ) -> Result<Rewrite, Box<WriteOutcome>> {
+        plan_revert(self, page, old, new)
+    }
+
+    /// Writes a planned restore or revert as `writer`.
+    pub fn write_rewrite(
+        &mut self,
+        rewrite: Rewrite,
+        writer: &str,
+        on_conflict: OnConflict,
+    ) -> WriteOutcome {
+        replace_on(
+            self,
+            rewrite.path,
+            rewrite.base,
+            rewrite.bytes,
+            writer,
+            on_conflict,
+        )
+    }
 }
 
 /// Replace the file at `path` with `bytes`, which were built from the file at `base`. The write path compares under the
@@ -382,10 +440,9 @@ pub(crate) fn restore_version(
     writer: &str,
     on_conflict: OnConflict,
 ) -> WriteOutcome {
-    let path = vault.page_file_path(page).unwrap_or_default();
-    match version_bytes(vault, page, revision) {
-        Ok(bytes) => replace_current(vault, page, bytes, writer, on_conflict),
-        Err(error) => refusal(&path, error),
+    match vault.plan_restore(page, revision) {
+        Ok(rewrite) => vault.write_rewrite(rewrite, writer, on_conflict),
+        Err(refused) => *refused,
     }
 }
 
@@ -398,19 +455,18 @@ pub(crate) fn revert_change(
 ) -> WriteOutcome {
     match plan_revert(vault, page, old, new) {
         // the app's revert: a person is there to see a conflict copy
-        Ok((path, base, bytes)) => replace_on(vault, path, base, bytes, writer, OnConflict::Copy),
+        Ok(rewrite) => vault.write_rewrite(rewrite, writer, OnConflict::Copy),
         Err(refused) => *refused,
     }
 }
 
-/// The bytes that undo `old -> new` on the file as it is now, with the path and revision they were built on; or the
-/// refusal. Apart from `revert_change` so a test can let another process write between the two.
+/// The rewrite that undoes `old -> new` on the file as it is now, or the refusal.
 fn plan_revert(
     vault: &Vault,
     page: &PageId,
     old: Option<&str>,
     new: &str,
-) -> Result<(String, Revision, Vec<u8>), Box<WriteOutcome>> {
+) -> Result<Rewrite, Box<WriteOutcome>> {
     let path = vault.page_file_path(page).unwrap_or_default();
     let Some(old) = old else {
         let mut out = rejected(
@@ -462,7 +518,12 @@ fn plan_revert(
     );
     match merged {
         // built on `current`, so written on `current`: a write that landed since is merged with, not overwritten
-        MergeResult::Clean { bytes } => Ok((current.path.clone(), current.revision.clone(), bytes)),
+        MergeResult::Clean { bytes } => Ok(Rewrite {
+            changes_schema: schema_of(&current.bytes) != schema_of(&bytes),
+            path: current.path.clone(),
+            base: current.revision.clone(),
+            bytes,
+        }),
         MergeResult::Conflict { regions } => {
             let described: Vec<String> = regions
                 .iter()
@@ -524,12 +585,8 @@ fn region_text(unit: &str, range: (usize, usize), bytes: &[u8], page: &Page) -> 
     }
 }
 
-pub(crate) fn agent_changes(vault: &Vault, since_ms: u64) -> Vec<AgentChange> {
-    // An unreadable journal lists nothing: the inbox is a convenience, and every change it would
-    // show is still on the page (the journal has limited retention).
-    let Ok(commits) = vault.journal_commits(since_ms) else {
-        return Vec::new();
-    };
+pub(crate) fn agent_changes(vault: &Vault, since_ms: u64) -> Result<Vec<AgentChange>, VaultError> {
+    let commits = vault.journal_commits(since_ms)?;
     // A move is a `deleted` and a `created` of one revision; the `created` is not a new
     // page, so the inbox does not show it as the agent's creation.
     let deletions = deletions(&commits);
@@ -559,7 +616,7 @@ pub(crate) fn agent_changes(vault: &Vault, since_ms: u64) -> Vec<AgentChange> {
             new: commit.new.clone(),
         });
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -684,7 +741,7 @@ mod tests {
         let by_agent = write_as(&mut vault, "agent-x", "v1\n").revision.unwrap();
         write_as(&mut vault, "app", "v2\n");
 
-        let changes = vault.agent_changes(0);
+        let changes = vault.agent_changes(0).unwrap();
         assert_eq!(
             changes,
             [AgentChange {
@@ -698,8 +755,64 @@ mod tests {
             }]
         );
         assert!(
-            vault.agent_changes(u64::MAX).is_empty(),
+            vault.agent_changes(u64::MAX).unwrap().is_empty(),
             "since is a lower bound"
+        );
+    }
+
+    #[test]
+    fn an_unreadable_journal_is_an_error_and_not_an_empty_inbox() {
+        let (_outer, mut vault) = fixture("v0\n");
+        write_as(&mut vault, "agent-x", "v1\n");
+        // a directory where a day's segment should be cannot be read, whoever runs the test
+        std::fs::create_dir(vault.state_dir().join("journal/2999-01-01.jsonl")).unwrap();
+        assert!(matches!(vault.agent_changes(0), Err(VaultError::Io { .. })));
+    }
+
+    /// The plan leaves the schema alone, so a property another process adds before the write is merged with, not undone.
+    #[test]
+    fn a_schema_change_that_lands_while_a_restore_is_planned_is_kept() {
+        let database = |name: &str, body: &str| {
+            format!(
+                "---\nid: {ID}\nkind: database\ndatabase:\n  properties:\n    - id: a\n      name: {name}\n      type: text\n  views: []\n---\n{body}"
+            )
+        };
+        let outer = TempDir::new("versions-schema");
+        outer.write("vault/Notes.md", database("One", "old\n").as_bytes());
+        let mut vault = open(&outer);
+        let first = revision_now(&vault);
+        let replace = |vault: &mut Vault, writer: &str, text: String| {
+            let request = WriteRequest {
+                path: "Notes.md".into(),
+                base: Some(revision_now(vault)),
+                change: Change::Replace {
+                    bytes: text.into_bytes(),
+                },
+                writer: writer.into(),
+                resolves: Vec::new(),
+                snapshot: Snapshot::IfDue,
+                on_conflict: OnConflict::Reject,
+                tag: None,
+                conflict_name: None,
+            };
+            assert_eq!(vault.write(request).outcome, Outcome::Applied);
+        };
+        replace(&mut vault, "agent-x", database("One", "new\n"));
+        let plan = vault.plan_restore(&ID.to_owned(), &first).unwrap();
+        assert!(!plan.changes_schema());
+        replace(&mut open(&outer), "app", database("Two", "new\n"));
+        let out = vault.write_rewrite(plan, "agent-x", OnConflict::Reject);
+        assert_eq!(out.outcome, Outcome::Merged, "{out:?}");
+        let text = String::from_utf8(file(&outer)).unwrap();
+        assert!(
+            text.contains("name: Two") && text.ends_with("old\n"),
+            "{text}"
+        );
+        assert!(
+            vault
+                .plan_restore(&ID.to_owned(), &first)
+                .unwrap()
+                .changes_schema()
         );
     }
 
@@ -711,7 +824,7 @@ mod tests {
         write_as(&mut vault, "sync", "v1\n");
         write_as(&mut vault, "hub", "v2\n");
         let by_agent = write_as(&mut vault, "agent", "v3\n").revision.unwrap();
-        let changes = vault.agent_changes(0);
+        let changes = vault.agent_changes(0).unwrap();
         assert_eq!(
             changes
                 .iter()
@@ -806,13 +919,12 @@ mod tests {
             .unwrap();
 
         // the revert is merged on the file as it is now ...
-        let (path, base, bytes) =
-            plan_revert(&vault, &ID.to_owned(), Some(&first), &by_agent).unwrap();
+        let plan = plan_revert(&vault, &ID.to_owned(), Some(&first), &by_agent).unwrap();
         // ... and before it is written, another process (the CLI) edits another block
         let mut other = open(&outer);
         write_as(&mut other, "cli", "alpha\n\nBETA\n\ngamma two\n");
 
-        let out = replace_on(&mut vault, path, base, bytes, "app", OnConflict::Copy);
+        let out = vault.write_rewrite(plan, "app", OnConflict::Copy);
         assert!(
             matches!(out.outcome, Outcome::Merged),
             "the write moved on since the merge: {out:?}"
@@ -835,20 +947,13 @@ mod tests {
             .unwrap();
 
         // applied: nothing landed between the plan and the write
-        let (path, base, bytes) =
-            plan_revert(&vault, &ID.to_owned(), Some(&first), &by_agent).unwrap();
+        let plan = plan_revert(&vault, &ID.to_owned(), Some(&first), &by_agent).unwrap();
+        let base = plan.base.clone();
         assert_eq!(
             base, by_agent,
             "planned on the file as it is under the lock"
         );
-        let out = replace_on(
-            &mut vault,
-            path,
-            base.clone(),
-            bytes,
-            "app",
-            OnConflict::Copy,
-        );
+        let out = vault.write_rewrite(plan, "app", OnConflict::Copy);
         assert_eq!(out.outcome, Outcome::Applied, "{out:?}");
         assert_eq!(
             (out.against.as_deref(), out.base.as_deref()),
@@ -857,20 +962,14 @@ mod tests {
 
         // merged: another process writes after the plan
         let reverted = out.revision.unwrap();
-        let (path, base, bytes) = plan_revert(&vault, &ID.to_owned(), Some(&reverted), &by_agent)
+        let plan = plan_revert(&vault, &ID.to_owned(), Some(&reverted), &by_agent)
             .expect("putting the agent's change back is a clean merge");
+        let base = plan.base.clone();
         assert_eq!(base, reverted);
         let landed = write_as(&mut open(&outer), "cli", "alpha\n\nbeta\n\ngamma two\n")
             .revision
             .unwrap();
-        let out = replace_on(
-            &mut vault,
-            path,
-            base.clone(),
-            bytes,
-            "app",
-            OnConflict::Copy,
-        );
+        let out = vault.write_rewrite(plan, "app", OnConflict::Copy);
         assert_eq!(out.outcome, Outcome::Merged, "{out:?}");
         assert_eq!(
             out.base.as_deref(),

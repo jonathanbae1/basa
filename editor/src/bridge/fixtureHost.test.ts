@@ -117,6 +117,25 @@ describe('the fixture host', () => {
     expect(errors()).toEqual([]);
   });
 
+  it('asks the agent about the picked words when the bar asks, and about nothing when none are picked', () => {
+    const { bridge, posted, mount } = host();
+    bridge.receive(fixtureMirror);
+    bridge.receive(fixtureLoad());
+    const editor = mount();
+    bridge.receive({ type: 'formatBar', enabled: true });
+    const from = insideBlock(editor, 5, 2);
+    editor.commands.setTextSelection(from);
+    expect(bridge.receive({ type: 'format', action: 'askAgent' })).toEqual({ ok: false });
+    editor.commands.setTextSelection({ from, to: from + 'paragraph'.length });
+    const doc = editor.getJSON();
+    expect(bridge.receive({ type: 'format', action: 'askAgent' })).toEqual({ ok: true });
+    bridge.receive({ type: 'formatBar', enabled: false });
+    expect(posted.filter((m) => m.type === 'askAgent')).toEqual([
+      { type: 'askAgent', pageId: bridge.snapshot()!.pageId, prompt: '', context: { selection: 'paragraph' } },
+    ]);
+    expect(editor.getJSON()).toEqual(doc);
+  });
+
   it('a loadPage without the host generation is rejected and the page never loads', () => {
     const { bridge, posted } = host();
     const { generation: _generation, ...withoutGeneration } = fixtureLoad();
