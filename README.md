@@ -59,7 +59,7 @@ you own. If it suits you, it's a great choice. Basa is for you if you want somet
 | Where your notes live | Markdown files in a folder on your disk; the hub, if you run one, keeps a copy | Notion's servers |
 | Offline | Everything, always: the app reads and writes the files on your disk | Pages downloaded for offline use beforehand |
 | Large databases | Queried on your machine, with no round trip to a server (below) | Loaded from Notion's servers |
-| Footprint | About 20 MB for the Mac DMG, 22 MB for Windows setup and 24 MB for the Linux AppImage | A desktop app built on a web runtime |
+| Footprint | About 35 MB for the Mac DMG, 35 MB for Windows setup and 40 MB for the Linux AppImage | A desktop app built on a web runtime |
 | AI agents | Any agent, through the CLI or MCP; writes are checked against the version read, and each one can be reverted from the Inbox | Notion AI and integrations through Notion's API |
 | Sync | A server you run yourself, Apache-2.0 | Notion's hosted service |
 | Lock-in | None: the files are the format, readable in any editor | Export to Markdown or HTML |
