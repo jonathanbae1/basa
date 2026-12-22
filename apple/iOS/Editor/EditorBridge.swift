@@ -88,6 +88,13 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
                ["https", "http", "mailto", "tel"].contains(url.scheme?.lowercased()) {
                 UIApplication.shared.open(url) { [weak self] ok in if !ok { self?.showNotice("Couldn’t open this link.") } }
             }
+        case "askAgent":
+            // Page content wrote this, on a click: only the open page may ask, and the person still sends it.
+            if let id = body["pageId"] as? String, id == pageID, let prompt = body["prompt"] as? String {
+                workspace.askAssistant(from: id, prompt: prompt, context: body["context"] as? EditorMessage ?? [:])
+            }
+        case "browseTemplates":
+            if let id = body["pageId"] as? String, id == pageID { workspace.pageSheet = .fill(id) }
         case "embedFrame": positionPlayer(body)
         case "log":
             if body["level"] as? String == "error", let text = body["text"] as? String, text.hasPrefix("host message failed:") {
@@ -135,6 +142,15 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
                  "block": link.block, "from": link.from, "to": link.to, "text": link.text]
             }]
         case "conflictState": return try await refreshCopy(body)
+        case "applyStarter":
+            do {
+                guard let name = body["starter"] as? String else { throw CocoaError(.coderReadCorrupt) }
+                guard let starter = try Starter.catalog().first(where: { $0.id == name }) else {
+                    throw EditorError("This starter is not part of this version of Basa.")
+                }
+                try await fill(id, with: starter.fields())
+                return ["ok": true] as EditorMessage
+            } catch { return ["ok": false, "error": Workspace.message(for: error)] as EditorMessage }
         case "dialog": return await dialog(body)
         case "toast": return await displayToast(body)
         case "embedContent", "embedFolder": return ["ok": embeds.register(body, root: workspace.root)]
@@ -157,18 +173,11 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
     }
 
     private func preferences(_ body: EditorMessage) throws -> EditorMessage {
-        let vaultKey = workspace.vault.stateKey()
-        let key = "basa.preferences." + vaultKey
-        var values: EditorMessage = [:]
-        if let data = UserDefaults.standard.data(forKey: key) {
-            guard let saved = try JSONSerialization.jsonObject(with: data) as? EditorMessage else { throw CocoaError(.coderReadCorrupt) }
-            values = saved
-        }
+        var values = try workspace.editorPreferences()
         if let patch = body["patch"] as? EditorMessage, body["operation"] as? String == "set" {
-            values.merge(patch) { _, new in new }
-            UserDefaults.standard.set(try JSONSerialization.data(withJSONObject: values), forKey: key)
+            values = try workspace.setEditorPreferences(patch)
         }
-        values["vaultKey"] = vaultKey
+        values["vaultKey"] = workspace.vault.stateKey()
         values["reduceMotion"] = UIAccessibility.isReduceMotionEnabled
         values["locale"] = Locale.preferredLanguages.first?.hasPrefix("ko") == true ? "ko" : "en"
         values["canOpenPageInNewTab"] = false

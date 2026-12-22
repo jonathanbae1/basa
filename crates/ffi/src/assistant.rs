@@ -1,0 +1,1027 @@
+//! The in-app assistant: questions, the edits that come out of them, and upkeep.
+//!
+//! Every call that asks a model blocks until it has answered, so the shells make it off their main thread; the vault is
+//! locked only for the reads and writes around it, never across a request. Edits asked for in a conversation are saved
+//! first and reviewed afterwards. Upkeep, and a question whose words came from a page, only ever leave proposals. What is
+//! stored, and how an edit reaches a page, is in `basa_vault::assistant`.
+
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+mod program;
+mod provider;
+mod talk;
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::{Mutex, MutexGuard};
+
+use basa_core::diff;
+use basa_core::model::PageId;
+use basa_core::vault_paths::is_in_trash;
+use basa_vault::assistant::{
+    AssistantError, Config, Edit, EditState, Origin, Provider, Scope, Source, Turn,
+};
+use basa_vault::session::Vault;
+use serde_json::json;
+
+use crate::{
+    FfiChangeOrigin, FfiPageDiff, FfiPageRef, Shared, VaultHandle, convert, lists, lock, versions,
+};
+use provider::{Failure, Message, Role};
+use talk::{Answer, Citation, Planned, Talk};
+
+/// How many pages one upkeep run asks about.
+const UPKEEP_PAGES: usize = 10;
+const UPKEEP_RELATED: usize = 4;
+const UPKEEP_PAGE_LIMIT: usize = 8_000;
+
+const UPKEEP_RULES: &str = r#"Nobody is in this conversation: you are looking after the notes on your own. "page" is the page to look at and "related" are other pages for comparison. Suggest edits to "page" only, and only for one of these:
+- text that says the same thing twice on the page
+- text that a related page already holds in full: replace it with a link to that page
+- a statement that a related page contradicts: append a callout "> [!warning]" that names both pages and quotes both statements
+- a broken list, table or heading, or a clear typing error
+Do not restyle, shorten, translate or add knowledge. The person reviews each suggestion and dislikes being bothered, so most pages need none: answer {"reply": "", "edits": []} then. Never repeat a suggestion listed in "declined"."#;
+
+// ---------------------------------------------------------------- records
+
+#[derive(Debug, uniffi::Error)]
+pub enum FfiAssistantError {
+    /// The model, its address or its key is missing or not usable as entered.
+    NotSetUp {
+        message: String,
+    },
+    /// `assistant_cancel` ended the request; nothing was written.
+    Cancelled,
+    /// The model could not be reached or gave no usable answer.
+    Provider {
+        message: String,
+    },
+    EditNotFound {
+        edit_id: String,
+    },
+    /// The page changed in the same place. Nothing was written and the edit is as it was.
+    Stale {
+        message: String,
+    },
+    /// The vault refused or failed.
+    Vault {
+        message: String,
+    },
+}
+
+impl std::fmt::Display for FfiAssistantError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FfiAssistantError::Cancelled => f.write_str("Stopped."),
+            FfiAssistantError::EditNotFound { edit_id } => write!(f, "There is no edit {edit_id}."),
+            FfiAssistantError::NotSetUp { message }
+            | FfiAssistantError::Provider { message }
+            | FfiAssistantError::Stale { message }
+            | FfiAssistantError::Vault { message } => f.write_str(message),
+        }
+    }
+}
+
+impl std::error::Error for FfiAssistantError {}
+
+impl From<AssistantError> for FfiAssistantError {
+    fn from(error: AssistantError) -> Self {
+        match error {
+            AssistantError::EditNotFound(edit_id) => FfiAssistantError::EditNotFound { edit_id },
+            AssistantError::Stale(message) => FfiAssistantError::Stale { message },
+            AssistantError::Refused(message) => FfiAssistantError::Vault { message },
+            AssistantError::Vault(error) => FfiAssistantError::Vault {
+                message: error.to_string(),
+            },
+        }
+    }
+}
+
+type Result<T, E = FfiAssistantError> = std::result::Result<T, E>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiAssistantProvider {
+    /// A server with the `OpenAI` chat API: a local model, or a hosted one with a key. The address of Claude's API is
+    /// recognised and spoken to in its own way.
+    OpenAiCompatible,
+    /// The Codex program on this computer.
+    Codex,
+    /// The Claude Code program on this computer.
+    ClaudeCode,
+}
+
+/// Which model answers. The key is not part of it: the shell keeps it and passes it with each call.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAssistantConfig {
+    pub provider: FfiAssistantProvider,
+    /// For `OpenAiCompatible`, the address with its version part, such as `http://localhost:11434/v1`.
+    pub base_url: String,
+    /// Empty for a program's own default.
+    pub model: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiAssistantCheckState {
+    Ready,
+    NotInstalled,
+    NotSignedIn,
+    Unreachable,
+    Rejected,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAssistantCheck {
+    pub state: FfiAssistantCheckState,
+    pub message: String,
+    /// The models the server offers; empty for a program.
+    pub models: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiAssistantRole {
+    Person,
+    Assistant,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAssistantTurn {
+    pub role: FfiAssistantRole,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAssistantRequest {
+    /// Names the request for `assistant_progress` and `assistant_cancel`.
+    pub request_id: String,
+    /// Names the conversation, so that knowledge filed from it can link to it. `None`: it is never saved.
+    pub conversation_id: Option<String>,
+    /// The person's local day, `YYYY-MM-DD`.
+    pub local_date: String,
+    pub prompt: String,
+    /// The open page.
+    pub page_id: Option<String>,
+    /// The text selected on it.
+    pub selection: Option<String>,
+    /// The whole conversation before `prompt`.
+    pub history: Vec<FfiAssistantTurn>,
+    pub allow_edits: bool,
+    /// The prompt came from a page, not from the person: edits are left as proposals.
+    pub propose_only: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiAssistantReply {
+    pub text: String,
+    /// The pages the model was given, the open one first.
+    pub pages_read: Vec<FfiPageRef>,
+    pub edits: Vec<FfiAssistantEdit>,
+    /// What the person should know about edits that were left out or not saved.
+    pub notices: Vec<String>,
+    /// The page the conversation was saved in, when an edit cites it.
+    pub source_page_id: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiAssistantOrigin {
+    Conversation,
+    Upkeep,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiAssistantEditState {
+    Proposed,
+    Applied,
+    Undone,
+}
+
+/// One edit of one page, proposed or made.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiAssistantEdit {
+    pub id: String,
+    /// `None` while the page an edit would make does not exist.
+    pub page_id: Option<String>,
+    pub title: String,
+    pub summary: String,
+    pub model: String,
+    pub origin: FfiAssistantOrigin,
+    pub state: FfiAssistantEditState,
+    pub t_ms: u64,
+    pub seen: bool,
+    pub creates_page: bool,
+    pub old_revision: Option<String>,
+    pub new_revision: Option<String>,
+    /// What the edit did, or what accepting it would do to the page as it is now.
+    pub diff: FfiPageDiff,
+    /// Why it cannot be accepted, or undone, on the page as it is now.
+    pub problem: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiUpkeepScope {
+    Vault,
+    /// The page and everything under it.
+    Folder {
+        page_id: String,
+    },
+    Page {
+        page_id: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiUpkeepRule {
+    pub scope: FfiUpkeepScope,
+    /// The page's title; empty for the vault.
+    pub title: String,
+    pub on: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiUpkeepReport {
+    /// How many pages the model looked at.
+    pub checked: u32,
+    pub proposed: Vec<FfiAssistantEdit>,
+    /// How many changed pages are left for the next run.
+    pub waiting: u32,
+    pub notices: Vec<String>,
+}
+
+// ---------------------------------------------------------------- conversions
+
+fn config_in(config: FfiAssistantConfig) -> Config {
+    Config {
+        provider: match config.provider {
+            FfiAssistantProvider::OpenAiCompatible => Provider::OpenAiCompatible,
+            FfiAssistantProvider::Codex => Provider::Codex,
+            FfiAssistantProvider::ClaudeCode => Provider::ClaudeCode,
+        },
+        base_url: config.base_url,
+        model: config.model,
+    }
+}
+
+fn config_out(config: Config) -> FfiAssistantConfig {
+    FfiAssistantConfig {
+        provider: match config.provider {
+            Provider::OpenAiCompatible => FfiAssistantProvider::OpenAiCompatible,
+            Provider::Codex => FfiAssistantProvider::Codex,
+            Provider::ClaudeCode => FfiAssistantProvider::ClaudeCode,
+        },
+        base_url: config.base_url,
+        model: config.model,
+    }
+}
+
+/// The model as the edit's record names it.
+fn model_name(config: &Config) -> String {
+    let model = config.model.trim();
+    let program = match config.provider {
+        Provider::OpenAiCompatible => return model.to_owned(),
+        Provider::Codex => "Codex",
+        Provider::ClaudeCode => "Claude Code",
+    };
+    if model.is_empty() {
+        program.to_owned()
+    } else {
+        format!("{program} ({model})")
+    }
+}
+
+fn edit_out(vault: &Vault, edit: Edit) -> Result<FfiAssistantEdit> {
+    let review = vault.review_edit(&edit)?;
+    let creates_page = edit.creates.is_some();
+    let title = vault
+        .index()
+        .state
+        .pages
+        .get(&edit.page_id)
+        .map_or(edit.title, |page| page.display_title().to_owned());
+    Ok(FfiAssistantEdit {
+        id: edit.id,
+        page_id: (!creates_page || edit.state != EditState::Proposed).then_some(edit.page_id),
+        title,
+        summary: edit.summary,
+        model: edit.model,
+        origin: match edit.origin {
+            Origin::Conversation => FfiAssistantOrigin::Conversation,
+            Origin::Upkeep => FfiAssistantOrigin::Upkeep,
+        },
+        state: match edit.state {
+            EditState::Proposed => FfiAssistantEditState::Proposed,
+            EditState::Applied => FfiAssistantEditState::Applied,
+            EditState::Undone => FfiAssistantEditState::Undone,
+        },
+        t_ms: edit.t_ms,
+        seen: edit.seen,
+        creates_page,
+        old_revision: edit.old_revision,
+        new_revision: edit.new_revision,
+        diff: versions::page_diff_record(diff::diff_pages(
+            review.before.as_bytes(),
+            review.after.as_bytes(),
+        )),
+        problem: review.problem,
+    })
+}
+
+fn turns(history: &[FfiAssistantTurn]) -> Vec<Turn> {
+    history
+        .iter()
+        .map(|turn| Turn {
+            by_person: turn.role == FfiAssistantRole::Person,
+            text: turn.text.clone(),
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------- running requests
+
+#[derive(Default)]
+struct Run {
+    line: String,
+    cancelled: bool,
+    /// The answer is being saved: too late to cancel.
+    saving: bool,
+    upkeep: bool,
+}
+
+/// The requests that are waiting for a model, by the id the shell gave them.
+#[derive(Default)]
+pub(crate) struct Runs {
+    live: Mutex<HashMap<String, Run>>,
+    /// Requests cancelled before they started, which end as they start. Taken only while `live` is held.
+    early: Mutex<HashSet<String>>,
+}
+
+impl Runs {
+    fn all(&self) -> MutexGuard<'_, HashMap<String, Run>> {
+        lock(&self.live)
+    }
+
+    /// Whether the request will stop. An upkeep run also stops while it saves a page: before the next one.
+    fn cancel(&self, id: &str) -> bool {
+        let mut runs = self.all();
+        match runs.get_mut(id) {
+            Some(run) if run.upkeep || !run.saving => {
+                run.cancelled = true;
+                true
+            }
+            Some(_) => false,
+            None => {
+                lock(&self.early).insert(id.to_owned());
+                false
+            }
+        }
+    }
+
+    fn cancel_all(&self) {
+        for run in self.all().values_mut() {
+            run.cancelled |= run.upkeep || !run.saving;
+        }
+    }
+
+    /// `None` for an upkeep run while another one is going.
+    fn start(&self, id: &str, upkeep: bool) -> Result<Option<Running<'_>>> {
+        let mut runs = self.all();
+        if lock(&self.early).remove(id) {
+            return Err(FfiAssistantError::Cancelled);
+        }
+        if upkeep && runs.values().any(|run| run.upkeep) {
+            return Ok(None);
+        }
+        if runs.contains_key(id) {
+            return Err(FfiAssistantError::NotSetUp {
+                message: "This request is already running.".to_owned(),
+            });
+        }
+        runs.insert(
+            id.to_owned(),
+            Run {
+                upkeep,
+                ..Run::default()
+            },
+        );
+        Ok(Some(Running {
+            runs: self,
+            id: id.to_owned(),
+        }))
+    }
+}
+
+/// One request; it is over when this is dropped.
+struct Running<'a> {
+    runs: &'a Runs,
+    id: String,
+}
+
+impl Running<'_> {
+    fn cancelled(&self) -> bool {
+        self.runs
+            .all()
+            .get(&self.id)
+            .is_some_and(|run| run.cancelled)
+    }
+
+    fn progress(&self, line: String) {
+        if let Some(run) = self.runs.all().get_mut(&self.id) {
+            run.line = line;
+        }
+    }
+
+    /// From here on a cancel comes too late and says so; `Cancelled` when one came before.
+    fn save(&self) -> Result<()> {
+        match self.runs.all().get_mut(&self.id) {
+            Some(run) if !run.cancelled => {
+                run.saving = true;
+                "Saving".clone_into(&mut run.line);
+                Ok(())
+            }
+            _ => Err(FfiAssistantError::Cancelled),
+        }
+    }
+}
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        self.runs.all().remove(&self.id);
+    }
+}
+
+// ---------------------------------------------------------------- the calls
+
+impl Shared {
+    /// The vault, with what a killed process left half done finished first.
+    fn settled(&self) -> Result<MutexGuard<'_, Vault>> {
+        let mut vault = lock(&self.vault);
+        self.settle_batches(&mut vault)
+            .map_err(|error| FfiAssistantError::Vault {
+                message: error.to_string(),
+            })?;
+        Ok(vault)
+    }
+
+    fn tell(&self, vault: &MutexGuard<'_, Vault>, changed: Vec<PageId>) {
+        if !changed.is_empty() {
+            self.publish(
+                vault,
+                changed,
+                Vec::new(),
+                Vec::new(),
+                FfiChangeOrigin::Coordinated,
+            );
+        }
+    }
+
+    fn ask(
+        &self,
+        config: &Config,
+        request: &FfiAssistantRequest,
+        key: Option<&str>,
+        running: &Running,
+    ) -> Result<FfiAssistantReply> {
+        if request.prompt.trim().is_empty() {
+            return Err(FfiAssistantError::NotSetUp {
+                message: "Enter a question first.".to_owned(),
+            });
+        }
+        let first = request
+            .history
+            .first()
+            .map_or(&request.prompt, |turn| &turn.text);
+        let citation = request
+            .conversation_id
+            .as_ref()
+            .filter(|_| request.allow_edits && !request.propose_only)
+            .map(|conversation| Citation {
+                title: lock(&self.vault).conversation_title(
+                    conversation,
+                    &request.local_date,
+                    first,
+                ),
+                request_turn: request.history.len(),
+            });
+        let history: Vec<Message> = request
+            .history
+            .iter()
+            .map(|turn| Message {
+                role: match turn.role {
+                    FfiAssistantRole::Person => Role::Person,
+                    FfiAssistantRole::Assistant => Role::Assistant,
+                },
+                text: turn.text.clone(),
+            })
+            .collect();
+        let mut messages = vec![talk::system(
+            request.allow_edits,
+            true,
+            citation.as_ref(),
+            "",
+        )];
+        messages.extend_from_slice(talk::recent(&history));
+        let stop = || running.cancelled();
+        let progress = |line| running.progress(line);
+        let mut talk = Talk {
+            shared: self,
+            config,
+            key,
+            stop: &stop,
+            progress: &progress,
+            allow_edits: request.allow_edits,
+            allow_lookups: true,
+            citation,
+            messages,
+            pages: BTreeMap::new(),
+            order: Vec::new(),
+            upkeep_pages: Vec::new(),
+        };
+        let mut question = json!({"today": request.local_date, "request": request.prompt});
+        let mut notices = Vec::new();
+        if let Some(page) = &request.page_id {
+            let vault = self.settled()?;
+            match talk.give(&vault, page) {
+                Ok(()) => question["open_page"] = talk.pages[page].shown(page, usize::MAX),
+                Err(problem) => notices.push(format!("The open page was not read: {problem}")),
+            }
+        }
+        if let Some(selection) = &request.selection {
+            question["selected_text"] = json!(selection);
+        }
+        talk.messages.push(Message {
+            role: Role::Person,
+            text: question.to_string(),
+        });
+        let answer = talk.run()?;
+        running.save()?;
+        let order = std::mem::take(&mut talk.order);
+        self.finish(config, request, answer, &order, notices)
+    }
+
+    /// Saves what the answer asks for and describes it.
+    fn finish(
+        &self,
+        config: &Config,
+        request: &FfiAssistantRequest,
+        answer: Answer,
+        read: &[PageId],
+        mut notices: Vec<String>,
+    ) -> Result<FfiAssistantReply> {
+        let mut vault = self.settled()?;
+        let mut changed = Vec::new();
+        let mut source_page_id = None;
+        let text = if answer.reply.is_empty() && !answer.edits.is_empty() {
+            "Done.".to_owned()
+        } else {
+            answer.reply
+        };
+        if let (true, Some(conversation)) = (answer.cites, &request.conversation_id) {
+            let mut said = turns(&request.history);
+            for (by_person, text) in [(true, &request.prompt), (false, &text)] {
+                said.push(Turn {
+                    by_person,
+                    text: text.clone(),
+                });
+            }
+            match vault.save_conversation(
+                conversation,
+                &request.local_date,
+                &model_name(config),
+                &said,
+            ) {
+                Ok((page, wrote)) => {
+                    changed.extend(wrote);
+                    source_page_id = Some(page);
+                }
+                Err(error) => notices.push(format!("The conversation was not saved: {error}")),
+            }
+        }
+        notices.extend(answer.notices);
+        let mut edits = Vec::new();
+        for planned in answer.edits {
+            let edit = match propose(&mut vault, config, Origin::Conversation, planned) {
+                Ok(edit) => edit,
+                Err(error) => {
+                    notices.push(format!("An edit was left out: {error}"));
+                    continue;
+                }
+            };
+            if request.propose_only {
+                edits.push(edit);
+                continue;
+            }
+            match vault.apply_edit(&edit.id, false) {
+                Ok((edit, wrote)) => {
+                    changed.extend(wrote);
+                    edits.push(edit);
+                }
+                // The person changed the same text meanwhile: theirs stays, and the edit waits for them.
+                Err(AssistantError::Stale(problem)) => {
+                    notices.push(format!("{} was not changed: {problem}", edit.title));
+                    edits.push(edit);
+                }
+                Err(error) => {
+                    notices.push(format!("{} was not changed: {error}", edit.title));
+                    edits.push(edit);
+                }
+            }
+        }
+        self.tell(&vault, changed);
+        let edits = edits
+            .into_iter()
+            .map(|edit| edit_out(&vault, edit))
+            .collect::<Result<_>>()?;
+        let state = &vault.index().state;
+        Ok(FfiAssistantReply {
+            text,
+            pages_read: read
+                .iter()
+                .filter_map(|id| state.pages.get(id))
+                .map(|page| lists::page_ref(state, page))
+                .collect(),
+            edits,
+            notices,
+            source_page_id,
+        })
+    }
+
+    /// Asks about one page and saves its suggestions. `None` when a switch was turned off before the page, or one it is
+    /// compared with, was sent or its suggestions were saved.
+    fn upkeep_page(
+        &self,
+        config: &Config,
+        key: Option<&str>,
+        running: &Running,
+        page: &PageId,
+    ) -> Result<Option<(Vec<Edit>, Vec<String>)>> {
+        let stop = || running.cancelled();
+        let progress = |_| {};
+        let mut talk = Talk {
+            shared: self,
+            config,
+            key,
+            stop: &stop,
+            progress: &progress,
+            allow_edits: true,
+            allow_lookups: false,
+            citation: None,
+            messages: vec![talk::system(true, false, None, UPKEEP_RULES)],
+            pages: BTreeMap::new(),
+            order: Vec::new(),
+            upkeep_pages: vec![page.clone()],
+        };
+        {
+            let vault = self.settled()?;
+            if !vault.upkeep_on(page)? {
+                return Ok(None);
+            }
+            if let Err(problem) = talk.give(&vault, page) {
+                // Not something upkeep can read; it is asked about again once it changes.
+                let revision = vault
+                    .index()
+                    .state
+                    .pages
+                    .get(page)
+                    .and_then(|meta| vault.scanned_revision(&meta.path))
+                    .cloned();
+                drop(vault);
+                if let Some(revision) = revision {
+                    lock(&self.vault).mark_reviewed(page, revision)?;
+                }
+                return Ok(Some((Vec::new(), vec![problem])));
+            }
+            let title = talk.pages[page].title.clone();
+            running.progress(format!("Checking {title}"));
+            let related: Vec<_> = related(&vault, page, &title)?
+                .into_iter()
+                .filter_map(|id| {
+                    let (text, _) = vault.assistant_read(&id).ok()?;
+                    let title = vault.index().state.pages[&id].display_title().to_owned();
+                    let shown = talk::Page { title, text }.shown(&id, UPKEEP_PAGE_LIMIT);
+                    talk.upkeep_pages.push(id);
+                    Some(shown)
+                })
+                .collect();
+            let question = json!({
+                "request": "Look after this page.",
+                "page": talk.pages[page].shown(page, usize::MAX),
+                "related": related,
+                "declined": vault.upkeep_declined(page)?,
+            });
+            talk.messages.push(Message {
+                role: Role::Person,
+                text: question.to_string(),
+            });
+        }
+        let answer = match talk.run() {
+            Err(Failure::SwitchedOff) => return Ok(None),
+            answer => answer?,
+        };
+        running.save()?;
+        let mut vault = self.settled()?;
+        if !vault.upkeep_on(page)? {
+            return Ok(None);
+        }
+        let mut proposed = Vec::new();
+        let mut notices = answer.notices;
+        let read = talk.pages.remove(page).map(|page| page.text);
+        for planned in answer.edits {
+            // only the page it was asked about
+            let Planned::Change { page: target, .. } = &planned else {
+                continue;
+            };
+            if target != page {
+                continue;
+            }
+            match propose(&mut vault, config, Origin::Upkeep, planned) {
+                Ok(edit) => proposed.push(edit),
+                Err(error) => notices.push(format!("A suggestion was left out: {error}")),
+            }
+        }
+        if let Some(text) = read {
+            let revision = basa_core::ops::revision_of(text.as_bytes());
+            // the suggestions are saved, so this does not hide them
+            if let Err(error) = vault.mark_reviewed(page, revision) {
+                notices.push(error.to_string());
+            }
+        }
+        Ok(Some((proposed, notices)))
+    }
+}
+
+/// Pages upkeep compares `page` with: those that link to it, then those that mention its title. Only pages whose own
+/// switch is on are sent to the model.
+fn related(vault: &Vault, page: &PageId, title: &str) -> Result<Vec<PageId>> {
+    let state = &vault.index().state;
+    let linking = convert::backlinks(state, page)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|link| link.source_id);
+    let similar = convert::search(state, title, 10, convert::now_ms())
+        .into_iter()
+        .map(|hit| hit.page_id);
+    let mut found: Vec<PageId> = Vec::new();
+    for id in linking.chain(similar) {
+        if found.len() == UPKEEP_RELATED {
+            break;
+        }
+        if id != *page
+            && !found.contains(&id)
+            && !is_in_trash(&state.pages[&id].path)
+            && vault.upkeep_on(&id)?
+        {
+            found.push(id);
+        }
+    }
+    Ok(found)
+}
+
+fn propose(
+    vault: &mut Vault,
+    config: &Config,
+    origin: Origin,
+    planned: Planned,
+) -> std::result::Result<Edit, AssistantError> {
+    let source = |summary| Source {
+        origin,
+        model: model_name(config),
+        summary,
+    };
+    match planned {
+        Planned::Change {
+            page,
+            before,
+            after,
+            summary,
+        } => vault.propose_change(&page, before, after, source(summary)),
+        Planned::Create {
+            title,
+            place,
+            text,
+            summary,
+        } => vault.propose_page(&title, place, &text, source(summary)),
+    }
+}
+
+#[uniffi::export]
+impl VaultHandle {
+    /// The model the person chose for this vault on this device, or `None` while the assistant is off. Storage only:
+    /// `assistant_ask` and `assistant_upkeep_run` use the one they are given.
+    pub fn assistant_config(&self) -> Result<Option<FfiAssistantConfig>> {
+        Ok(lock(&self.shared.vault).assistant_config()?.map(config_out))
+    }
+
+    /// Stores the choice, or turns the assistant off with `None`. The key is never stored here. A change stops every
+    /// running request, which was started with the model before it.
+    pub fn assistant_set_config(&self, config: Option<FfiAssistantConfig>) -> Result<()> {
+        let config = config.map(config_in);
+        let mut vault = lock(&self.shared.vault);
+        // a stored choice that cannot be read is replaced like any other
+        let same = matches!(vault.assistant_config(), Ok(old) if old == config);
+        vault.set_assistant_config(config.as_ref())?;
+        if !same {
+            self.shared.assistant.cancel_all();
+        }
+        Ok(())
+    }
+
+    /// Whether the model can be used: the program is installed and signed in, or the server answers and takes the key.
+    pub fn assistant_check(
+        &self,
+        config: FfiAssistantConfig,
+        api_key: Option<String>,
+    ) -> FfiAssistantCheck {
+        provider::check(&config_in(config), api_key.as_deref())
+    }
+
+    /// Asks the model and saves the edits it makes. The shell saves the open editor first, so that the model reads
+    /// what the person sees; typing meanwhile is fine, since an edit is merged with it. An edit of text that changed
+    /// meanwhile is not saved and comes back as a proposal.
+    pub fn assistant_ask(
+        &self,
+        config: FfiAssistantConfig,
+        request: FfiAssistantRequest,
+        api_key: Option<String>,
+    ) -> Result<FfiAssistantReply> {
+        convert::validate_local_date(&request.local_date).map_err(|error| {
+            FfiAssistantError::Vault {
+                message: error.to_string(),
+            }
+        })?;
+        let Some(running) = self.shared.assistant.start(&request.request_id, false)? else {
+            return Err(FfiAssistantError::Cancelled);
+        };
+        self.shared
+            .ask(&config_in(config), &request, api_key.as_deref(), &running)
+    }
+
+    /// One line about what a running request is doing; `None` when it is not running.
+    pub fn assistant_progress(&self, request_id: String) -> Option<String> {
+        let runs = self.shared.assistant.all();
+        runs.get(&request_id).map(|run| run.line.clone())
+    }
+
+    /// Stops a request. False when a question is already saving its answer, or nothing with this id is running; a request
+    /// that has not started yet then ends as `Cancelled` when it does, so every request needs an id of its own. An
+    /// upkeep run keeps the suggestions of the pages it finished.
+    pub fn assistant_cancel(&self, request_id: String) -> bool {
+        self.shared.assistant.cancel(&request_id)
+    }
+
+    /// The edits of `page_id`, or of the whole vault, newest first.
+    pub fn assistant_edits(&self, page_id: Option<String>) -> Result<Vec<FfiAssistantEdit>> {
+        let vault = lock(&self.shared.vault);
+        vault
+            .assistant_edits(page_id.as_deref())?
+            .into_iter()
+            .map(|edit| edit_out(&vault, edit))
+            .collect()
+    }
+
+    /// Saves a proposed edit. `Stale` when the page changed in the same place.
+    pub fn assistant_accept(&self, edit_id: String) -> Result<FfiAssistantEdit> {
+        let mut vault = self.shared.settled()?;
+        let (edit, wrote) = vault.apply_edit(&edit_id, true)?;
+        self.shared.tell(&vault, wrote);
+        edit_out(&vault, edit)
+    }
+
+    /// Takes one saved edit back and keeps what was written after it. A page the edit made goes to the trash, unless
+    /// it changed since.
+    pub fn assistant_undo(&self, edit_id: String) -> Result<FfiAssistantEdit> {
+        let mut vault = self.shared.settled()?;
+        let edit = vault.undo_edit(&edit_id)?;
+        self.shared.tell(&vault, vec![edit.page_id.clone()]);
+        edit_out(&vault, edit)
+    }
+
+    /// Turns a proposal down, or removes the record of a finished edit. The page stays as it is.
+    pub fn assistant_dismiss(&self, edit_id: String) -> Result<()> {
+        Ok(lock(&self.shared.vault).dismiss_edit(&edit_id)?)
+    }
+
+    /// The person has looked at these edits on the page or in the chat.
+    pub fn assistant_mark_seen(&self, edit_ids: Vec<String>) -> Result<()> {
+        Ok(lock(&self.shared.vault).mark_edits_seen(&edit_ids)?)
+    }
+
+    /// Saves a conversation word for word in a page under Sources and returns the page. A repeat only adds the turns
+    /// that are not saved yet.
+    pub fn assistant_save_conversation(
+        &self,
+        conversation_id: String,
+        local_date: String,
+        model: String,
+        turns: Vec<FfiAssistantTurn>,
+    ) -> Result<String> {
+        convert::validate_local_date(&local_date).map_err(|error| FfiAssistantError::Vault {
+            message: error.to_string(),
+        })?;
+        let mut vault = self.shared.settled()?;
+        let (page, wrote) =
+            vault.save_conversation(&conversation_id, &local_date, &model, &self::turns(&turns))?;
+        self.shared.tell(&vault, wrote);
+        Ok(page)
+    }
+
+    /// The upkeep switches the person has set. Without any, upkeep is off everywhere.
+    pub fn assistant_upkeep_rules(&self) -> Result<Vec<FfiUpkeepRule>> {
+        let vault = lock(&self.shared.vault);
+        let pages = &vault.index().state.pages;
+        let title = |id: &str| {
+            pages
+                .get(id)
+                .map_or_else(String::new, |page| page.display_title().to_owned())
+        };
+        Ok(vault
+            .upkeep_rules()?
+            .into_iter()
+            .map(|(scope, on)| match scope {
+                Scope::Vault => FfiUpkeepRule {
+                    scope: FfiUpkeepScope::Vault,
+                    title: String::new(),
+                    on,
+                },
+                Scope::Folder(page_id) => FfiUpkeepRule {
+                    title: title(&page_id),
+                    scope: FfiUpkeepScope::Folder { page_id },
+                    on,
+                },
+                Scope::Page(page_id) => FfiUpkeepRule {
+                    title: title(&page_id),
+                    scope: FfiUpkeepScope::Page { page_id },
+                    on,
+                },
+            })
+            .collect())
+    }
+
+    /// Turns upkeep on or off for `scope`; `None` removes the switch, so that the nearest one above decides.
+    pub fn assistant_set_upkeep(&self, scope: FfiUpkeepScope, on: Option<bool>) -> Result<()> {
+        let scope = match scope {
+            FfiUpkeepScope::Vault => Scope::Vault,
+            FfiUpkeepScope::Folder { page_id } => Scope::Folder(page_id),
+            FfiUpkeepScope::Page { page_id } => Scope::Page(page_id),
+        };
+        Ok(lock(&self.shared.vault).set_upkeep(scope, on)?)
+    }
+
+    /// Whether upkeep may look at `page_id`.
+    pub fn assistant_upkeep_on(&self, page_id: String) -> Result<bool> {
+        Ok(lock(&self.shared.vault).upkeep_on(&page_id)?)
+    }
+
+    /// Looks at the pages that changed since the last run, where upkeep is on, and leaves proposals; it never writes to
+    /// a page. Asks no model when there is nothing to look at. A run that is stopped or fails after its first page
+    /// returns what it has, with the reason in `notices`; only one with nothing to show throws.
+    pub fn assistant_upkeep_run(
+        &self,
+        config: FfiAssistantConfig,
+        request_id: String,
+        api_key: Option<String>,
+    ) -> Result<FfiUpkeepReport> {
+        let shared = &self.shared;
+        let mut report = FfiUpkeepReport {
+            checked: 0,
+            proposed: Vec::new(),
+            waiting: 0,
+            notices: Vec::new(),
+        };
+        let Some(running) = shared.assistant.start(&request_id, true)? else {
+            report.notices.push("Upkeep is already running.".to_owned());
+            return Ok(report);
+        };
+        let config = config_in(config);
+        let due = shared.settled()?.upkeep_due()?;
+        let mut left = due.len();
+        for page in due.iter().take(UPKEEP_PAGES) {
+            let looked = if running.cancelled() {
+                Err(FfiAssistantError::Cancelled)
+            } else {
+                shared.upkeep_page(&config, api_key.as_deref(), &running, page)
+            };
+            match looked {
+                Ok(Some((edits, notices))) => {
+                    let vault = lock(&shared.vault);
+                    for edit in edits {
+                        match edit_out(&vault, edit) {
+                            Ok(edit) => report.proposed.push(edit),
+                            Err(error) => report.notices.push(error.to_string()),
+                        }
+                    }
+                    report.notices.extend(notices);
+                    report.checked += 1;
+                    left -= 1;
+                }
+                Ok(None) => left -= 1,
+                // What earlier pages gave is saved and worth showing.
+                Err(error) if report.checked > 0 => {
+                    report.notices.push(error.to_string());
+                    break;
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        report.waiting = left as u32;
+        Ok(report)
+    }
+}
+
+#[cfg(test)]
+mod tests;

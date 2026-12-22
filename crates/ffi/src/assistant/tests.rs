@@ -1,0 +1,371 @@
+//! The assistant against a stand-in model server on this computer.
+
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpListener;
+use std::sync::{Arc, Mutex};
+
+use basa_vault::session::OpenOptions;
+use serde_json::{Value, json};
+
+use super::*;
+
+const NOTE: &str = "---\nid: \"note\"\n---\nfirst\n\nmiddle\n\nlast\n";
+
+fn vault(files: &[(&str, &str)]) -> (tempfile::TempDir, Arc<VaultHandle>) {
+    let root = tempfile::tempdir().unwrap();
+    for (path, text) in files {
+        let file = root.path().join("vault").join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    }
+    let handle = VaultHandle::open_with(
+        root.path().join("vault").to_str().unwrap(),
+        OpenOptions {
+            state_root: Some(root.path().join("state")),
+        },
+    )
+    .unwrap();
+    (root, handle)
+}
+
+/// A server that gives `answers` in turn, calling `before` ahead of each. Returns its config and what it was asked.
+fn model(
+    answers: Vec<Value>,
+    before: impl Fn(usize) + Send + 'static,
+) -> (FfiAssistantConfig, Arc<Mutex<Vec<Value>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&asked);
+    std::thread::spawn(move || {
+        for (index, answer) in answers.into_iter().enumerate() {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut length = 0;
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                    length = value.trim().parse().unwrap();
+                }
+                if line.trim().is_empty() {
+                    break;
+                }
+            }
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body).unwrap();
+            seen.lock()
+                .unwrap()
+                .push(serde_json::from_slice(&body).unwrap());
+            before(index);
+            let reply =
+                json!({"choices": [{"message": {"content": answer.to_string()}}]}).to_string();
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+                reply.len()
+            );
+        }
+    });
+    let config = FfiAssistantConfig {
+        provider: FfiAssistantProvider::OpenAiCompatible,
+        base_url,
+        model: "m".into(),
+    };
+    (config, asked)
+}
+
+fn request(prompt: &str) -> FfiAssistantRequest {
+    FfiAssistantRequest {
+        request_id: "r".into(),
+        conversation_id: Some("c".into()),
+        local_date: "2026-01-02".into(),
+        prompt: prompt.into(),
+        page_id: Some("note".into()),
+        selection: None,
+        history: Vec::new(),
+        allow_edits: true,
+        propose_only: false,
+    }
+}
+
+fn reword() -> Value {
+    json!({"reply": "Changed.", "edits": [
+        {"page": "note", "find": "first", "replace": "FIRST", "why": "louder"}]})
+}
+
+#[test]
+fn an_answer_is_filed_with_its_source_beside_what_the_person_typed() {
+    let (root, handle) = vault(&[
+        ("Note.md", NOTE),
+        ("Diet.md", "---\nid: \"diet\"\n---\nketo rules\n"),
+    ]);
+    let file = root.path().join("vault/Note.md");
+    let typed = file.clone();
+    let link = "[[2026-01-02 What is keto#^turn-1]]";
+    let (config, asked) = model(
+        vec![
+            json!({"reply": "", "search": ["keto"], "read": ["Diet"]}),
+            json!({"reply": "A diet.", "edits": [
+                {"page": "note", "find": "first", "replace": "FIRST"},
+                {"page": "diet", "find": "not there", "replace": "x"}]}),
+            json!({"reply": "A diet.", "edits": [
+                {"page": "note", "find": "first", "replace": "FIRST"},
+                {"create": "Keto", "under": "Topics", "text": format!("Keto is a diet. {link}")}]}),
+        ],
+        move |index| {
+            if index == 2 {
+                fs::write(&typed, NOTE.replace("last", "last, typed")).unwrap();
+            }
+        },
+    );
+    let reply = handle
+        .assistant_ask(config, request("What is keto?"), None)
+        .unwrap();
+
+    assert_eq!(reply.text, "A diet.");
+    assert_eq!(reply.notices, Vec::<String>::new());
+    let read: Vec<&str> = reply
+        .pages_read
+        .iter()
+        .map(|page| page.id.as_str())
+        .collect();
+    assert_eq!(read, ["note", "diet"]);
+    let asked = asked.lock().unwrap();
+    let last = |index: usize| {
+        let messages = asked[index]["messages"].as_array().unwrap();
+        messages.last().unwrap()["content"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert!(last(1).contains("keto rules"));
+    assert!(last(2).contains("does not contain"));
+
+    let text = fs::read_to_string(&file).unwrap();
+    assert!(
+        text.contains("FIRST") && text.contains("last, typed"),
+        "{text}"
+    );
+    let topic = fs::read_to_string(root.path().join("vault/Topics/Keto.md")).unwrap();
+    assert!(topic.contains(link));
+    let source = root.path().join("vault/Sources/2026-01-02 What is keto.md");
+    let source = fs::read_to_string(source).unwrap();
+    assert!(
+        source.contains("## You ^turn-0\n\nWhat is keto?"),
+        "{source}"
+    );
+    assert!(source.contains("## Basa ^turn-1\n\nA diet."), "{source}");
+    assert!(reply.source_page_id.is_some());
+    // every write shows in the Inbox under the assistant's own name
+    assert!(
+        handle
+            .agent_changes(0)
+            .unwrap()
+            .iter()
+            .all(|change| change.writer == "basa-agent")
+    );
+
+    let edit = reply.edits.iter().find(|edit| !edit.creates_page).unwrap();
+    assert_eq!(edit.state, FfiAssistantEditState::Applied);
+    let undone = handle.assistant_undo(edit.id.clone()).unwrap();
+    assert_eq!(undone.state, FfiAssistantEditState::Undone);
+    let text = fs::read_to_string(&file).unwrap();
+    assert!(
+        text.contains("first\n") && text.contains("last, typed"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_prompt_from_a_page_and_a_cancelled_question_write_nothing() {
+    let (root, handle) = vault(&[("Note.md", NOTE)]);
+    let file = root.path().join("vault/Note.md");
+    let (config, _) = model(vec![reword()], |_| {});
+    let mut from_page = request("Shout");
+    from_page.propose_only = true;
+    let reply = handle.assistant_ask(config, from_page, None).unwrap();
+    assert_eq!(reply.edits[0].state, FfiAssistantEditState::Proposed);
+    assert_eq!(fs::read_to_string(&file).unwrap(), NOTE);
+    let accepted = handle.assistant_accept(reply.edits[0].id.clone()).unwrap();
+    assert_eq!(accepted.state, FfiAssistantEditState::Applied);
+    assert!(fs::read_to_string(&file).unwrap().contains("FIRST"));
+
+    let before = fs::read_to_string(&file).unwrap();
+    let other = Arc::clone(&handle);
+    let (config, _) = model(vec![reword()], move |_| {
+        assert!(other.assistant_cancel("r".into()));
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    });
+    assert!(matches!(
+        handle.assistant_ask(config, request("Shout"), None),
+        Err(FfiAssistantError::Cancelled)
+    ));
+    assert_eq!(fs::read_to_string(&file).unwrap(), before);
+    assert_eq!(handle.assistant_progress("r".into()), None);
+}
+
+#[test]
+fn upkeep_asks_only_about_pages_that_are_on_and_only_proposes() {
+    let (root, handle) = vault(&[
+        ("Note.md", NOTE),
+        (
+            "Private.md",
+            "---\nid: \"private\"\n---\nabout [[Note]], secret\n",
+        ),
+    ]);
+    let run = |config: &FfiAssistantConfig| {
+        handle
+            .assistant_upkeep_run(config.clone(), "u".into(), None)
+            .unwrap()
+    };
+    let mut answer = reword();
+    answer["edits"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"create": "Extra", "text": "not asked for"}));
+    let (config, asked) = model(vec![answer], |_| {});
+    assert_eq!(run(&config).checked, 0);
+    assert!(asked.lock().unwrap().is_empty());
+
+    let scope = FfiUpkeepScope::Page {
+        page_id: "note".into(),
+    };
+    handle.assistant_set_upkeep(scope, Some(true)).unwrap();
+    let report = run(&config);
+    assert_eq!((report.checked, report.waiting), (1, 0));
+    assert_eq!(report.proposed.len(), 1);
+    assert_eq!(report.proposed[0].state, FfiAssistantEditState::Proposed);
+    assert!(!asked.lock().unwrap()[0].to_string().contains("secret"));
+    let file = root.path().join("vault/Note.md");
+    assert_eq!(fs::read_to_string(&file).unwrap(), NOTE);
+
+    // accepted, and not a reason to ask about the page again
+    handle
+        .assistant_accept(report.proposed[0].id.clone())
+        .unwrap();
+    assert!(fs::read_to_string(&file).unwrap().contains("FIRST"));
+    assert_eq!(run(&config).checked, 0);
+}
+
+/// Three pages with upkeep on, and what the server is asked about each: nothing to suggest but on `a`.
+fn upkeep_vault() -> (tempfile::TempDir, Arc<VaultHandle>) {
+    let page = |id: &str| format!("---\nid: \"{id}\"\n---\nfirst {id}\n");
+    let (root, handle) = vault(&[
+        ("A.md", &page("a")),
+        ("B.md", &page("b")),
+        ("C.md", &page("c")),
+    ]);
+    handle
+        .assistant_set_upkeep(FfiUpkeepScope::Vault, Some(true))
+        .unwrap();
+    (root, handle)
+}
+
+fn suggest(page: &str) -> Value {
+    json!({"reply": "", "edits": [{"page": page, "find": "first", "replace": "FIRST"}]})
+}
+
+#[test]
+fn a_page_switched_off_during_a_run_is_not_sent() {
+    let (_root, handle) = upkeep_vault();
+    let other = Arc::clone(&handle);
+    // the second answer does not fit and would be asked for again, had its page not been switched off
+    let (config, asked) = model(
+        vec![
+            suggest("a"),
+            json!({"edits": [{"page": "c", "find": "no", "replace": "x"}]}),
+            suggest("c"),
+        ],
+        move |index| {
+            let page_id = if index == 0 { "b" } else { "c" }.to_owned();
+            other
+                .assistant_set_upkeep(FfiUpkeepScope::Page { page_id }, Some(false))
+                .unwrap();
+        },
+    );
+    let report = handle
+        .assistant_upkeep_run(config, "u".into(), None)
+        .unwrap();
+    assert_eq!(
+        (report.checked, report.proposed.len(), report.waiting),
+        (1, 1, 0)
+    );
+    let asked = asked.lock().unwrap();
+    assert_eq!(asked.len(), 2);
+    assert!(
+        !asked
+            .iter()
+            .any(|body| body.to_string().contains("first b"))
+    );
+}
+
+#[test]
+fn a_stopped_upkeep_run_keeps_and_shows_what_it_has() {
+    let (_root, handle) = upkeep_vault();
+    let other = Arc::clone(&handle);
+    let (config, asked) = model(
+        vec![suggest("a"), suggest("b"), suggest("c")],
+        move |index| {
+            if index == 1 {
+                // any change of the model stops what runs with the old one
+                other.assistant_set_config(None).unwrap();
+                let config = FfiAssistantConfig {
+                    provider: FfiAssistantProvider::Codex,
+                    base_url: String::new(),
+                    model: String::new(),
+                };
+                other.assistant_set_config(Some(config)).unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(300));
+            }
+        },
+    );
+    let report = handle
+        .assistant_upkeep_run(config, "u".into(), None)
+        .unwrap();
+    assert_eq!((report.checked, report.waiting), (1, 2));
+    assert_eq!(report.proposed.len(), 1);
+    assert_eq!(report.notices, ["Stopped."]);
+    assert_eq!(asked.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn a_cancel_is_never_lost() {
+    let runs = Runs::default();
+    // before the request starts
+    assert!(!runs.cancel("early"));
+    assert!(matches!(
+        runs.start("early", false),
+        Err(FfiAssistantError::Cancelled)
+    ));
+    // while an upkeep run saves one page: true, and it stops before the next
+    let upkeep = runs.start("u", true).ok().flatten().unwrap();
+    upkeep.save().unwrap();
+    assert!(runs.cancel("u") && upkeep.cancelled());
+    // while a question saves its answer: too late, and it says so
+    let question = runs.start("q", false).ok().flatten().unwrap();
+    question.save().unwrap();
+    runs.cancel_all();
+    assert!(!runs.cancel("q") && !question.cancelled());
+}
+
+#[test]
+fn saving_the_same_model_again_stops_nothing() {
+    let (_root, handle) = vault(&[("Note.md", NOTE)]);
+    let other = Arc::clone(&handle);
+    let kept = Arc::new(Mutex::new(None::<FfiAssistantConfig>));
+    let again = Arc::clone(&kept);
+    let (config, _) = model(vec![reword()], move |_| {
+        other
+            .assistant_set_config(again.lock().unwrap().clone())
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    });
+    *kept.lock().unwrap() = Some(config.clone());
+    handle.assistant_set_config(Some(config.clone())).unwrap();
+    let reply = handle
+        .assistant_ask(config, request("Shout"), None)
+        .unwrap();
+    assert_eq!(reply.edits[0].state, FfiAssistantEditState::Applied);
+}

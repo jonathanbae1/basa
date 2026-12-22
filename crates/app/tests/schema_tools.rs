@@ -34,6 +34,8 @@ impl Door {
                     "update_row" => (&["db", "update-row"], "row"),
                     "append_to_page" => (&["page", "append"], "page"),
                     "read_page" => (&["page", "read"], "page"),
+                    "restore_page" => (&["page", "restore"], "page"),
+                    "revert_change" => (&["change", "revert"], "page"),
                     other => panic!("no command for {other}"),
                 };
                 let mut words: Vec<String> = Vec::new();
@@ -772,6 +774,73 @@ fn a_stale_base_merges_when_the_schema_is_unchanged_and_conflicts_when_it_is_not
         // and no row was touched by the refused rename
         assert!(v.read_text(ROW).contains("\"Notes\": "), "{label}");
     }
+}
+
+/// Going back to an earlier version is a schema change when that version has another schema, whichever tool does it.
+#[test]
+fn restore_and_revert_need_the_grant_to_change_a_schema() {
+    let v = tracker("schema-versions");
+    v.grant_schema("owner");
+    let owner = v.cli_as("owner");
+    let first = v.hash(DB);
+    owner
+        .run_write(&[
+            "db",
+            "add-property",
+            DB,
+            "--base-revision",
+            &first,
+            "--name",
+            "Stage",
+            "--type",
+            "text",
+        ])
+        .expect("applied", None);
+    let with_stage = v.hash(DB);
+    owner
+        .append(DB, &with_stage, "A paragraph.")
+        .expect("applied", None);
+    let with_text = v.hash(DB);
+    let before = v.snapshot();
+    let restore = json!({ "page": DB, "revision": first });
+    let revert = json!({ "page": DB, "from": first, "to": with_stage });
+    for mut door in doors(&v, false) {
+        for (tool, args) in [("restore_page", &restore), ("revert_change", &revert)] {
+            let refused = door.call(tool, args.clone());
+            refused.expect("rejected", Some("invalid"));
+            assert_eq!(
+                refused.reason(),
+                Some("schema_not_granted"),
+                "{tool}: {}",
+                refused.describe()
+            );
+        }
+        // a change of the text alone needs no grant, and keeps the schema
+        door.call(
+            "revert_change",
+            json!({ "page": DB, "from": with_stage, "to": with_text }),
+        )
+        .expect("applied", None);
+        assert!(v.read_text(DB).contains("- id: stage\n"));
+        door.call("restore_page", json!({ "page": DB, "revision": with_text }))
+            .expect("applied", None);
+        assert_eq!(v.snapshot(), before);
+    }
+    let batch = v.mcp("schema-mcp").call(
+        "apply_batch",
+        json!({ "calls": [{ "tool": "revert_change", "arguments": revert }] }),
+    );
+    assert_eq!(
+        batch.get("/detail/call_reply/detail/reason"),
+        "schema_not_granted",
+        "{}",
+        batch.describe()
+    );
+    assert_eq!(v.snapshot(), before);
+    owner
+        .run_write(&["page", "restore", DB, "--revision", &first])
+        .expect("applied", None);
+    assert!(!v.read_text(DB).contains("- id: stage\n"));
 }
 
 fn add_token(v: &TestVault, name: &str, schema: bool) -> String {

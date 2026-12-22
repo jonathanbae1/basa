@@ -1,8 +1,33 @@
 import SwiftUI
 
+/// The person's own tasks, or the to-dos written in pages. The choice stays for the next visit.
 struct ShellTasks: View {
     @Environment(Workspace.self) private var workspace
+    @AppStorage("tasks.source") private var source = "pages"
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Tasks from", selection: $source) {
+                Text("In pages").tag("pages")
+                Text("My tasks").tag("mine")
+            }
+            .pickerStyle(.segmented)
+            .frame(minHeight: 44).padding(.horizontal, 20)
+            .accessibilityIdentifier("tasks.source")
+            if source == "mine" { PersonalTasks() } else { PageTasks() }
+        }
+        .onChange(of: source) { Feedback.selection() }
+        .onChange(of: workspace.revealPersonal, initial: true) {
+            if workspace.revealPersonal != nil { source = "mine" }
+        }
+    }
+}
+
+private struct PageTasks: View {
+    @Environment(Workspace.self) private var workspace
     @State private var tasks: [FfiTask]?
+    @State private var tag: String?
+    @State private var choosingPages = false
     @State private var completed = false
     @State private var editing: FfiTask?
     @State private var changing: String?
@@ -11,21 +36,25 @@ struct ShellTasks: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Group {
-                if typeSize.isAccessibilitySize {
-                    statusPicker.pickerStyle(.menu)
-                } else {
-                    statusPicker.pickerStyle(.segmented)
+            HStack(spacing: 8) {
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        statusPicker.pickerStyle(.menu)
+                    } else {
+                        statusPicker.pickerStyle(.segmented)
+                    }
                 }
-            }.frame(minHeight: 44).padding(.horizontal, 20).padding(.vertical, 4)
-            if let tasks {
+                filterMenu
+            }.frame(minHeight: 44).padding(.leading, 20).padding(.trailing, 12).padding(.vertical, 4)
+            if let tasks = shown {
                 if tasks.isEmpty {
                     ContentUnavailableView {
-                        Text("No tasks yet").font(.headline)
+                        Text(tag == nil ? "No tasks yet" : "No tasks with this tag").font(.headline)
                     } description: {
-                        Text("Add a to-do to a page or choose Task in Quick Capture.")
+                        if tag == nil { Text("Add a to-do to a page or choose Task in Quick Capture.") }
                     } actions: {
-                        Button("Open today’s note") { workspace.today() }.frame(minHeight: 44)
+                        if tag == nil { Button("Open today’s note") { workspace.today() }.frame(minHeight: 44) }
+                        else { Button("Show all tasks") { tag = nil }.frame(minHeight: 44) }
                     }
                 } else if !tasks.contains(where: { $0.checked == completed }) {
                     ContentUnavailableView {
@@ -80,6 +109,7 @@ struct ShellTasks: View {
         }
         .onChange(of: completed) { Feedback.selection() }
         .task(id: workspace.generation) { await load() }
+        .sheet(isPresented: $choosingPages) { TaskPages() }
         .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             if let editing {
                 TaskSchedule(task: editing) { due, time in
@@ -92,6 +122,28 @@ struct ShellTasks: View {
                 }
             }
         }
+    }
+
+    private var shown: [FfiTask]? {
+        guard let tag else { return tasks }
+        return tasks?.filter { $0.tags.contains(tag) }
+    }
+
+    private var filterMenu: some View {
+        let tags = Set((tasks ?? []).flatMap(\.tags)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        return Menu {
+            if !tags.isEmpty {
+                Picker("Filter by tag", selection: $tag) {
+                    Text("All tags").tag(String?.none)
+                    ForEach(tags, id: \.self) { Text("#\($0)").tag(Optional($0)) }
+                }.pickerStyle(.menu)
+            }
+            Button("Choose pages…", systemImage: "eye") { choosingPages = true }
+        } label: {
+            ShellSymbol(tag == nil ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+        }
+        .accessibilityLabel("Filter tasks").accessibilityValue(tag.map { "#\($0)" } ?? "")
+        .accessibilityIdentifier("tasks.filter")
     }
 
     private var statusPicker: some View {
@@ -164,8 +216,6 @@ struct ShellTasks: View {
         }.buttonStyle(.plain)
     }
 
-    private enum TaskFeedback { case snap, selection, success, warning }
-
     private func toggle(_ task: FfiTask) {
         change(
             task,
@@ -188,42 +238,76 @@ struct ShellTasks: View {
         } catch { workspace.report(error) }
     }
 
-    private func change(_ task: FfiTask, fields: [String: Any], feedback: TaskFeedback) {
+    private func change(_ task: FfiTask, fields: [String: Any], feedback: ChangeFeedback) {
         guard changing == nil else { return }
         changing = task.shellID
         Task {
             defer { changing = nil }
-            do {
-                try await workspace.perform { vault in
-                    // The bridge addresses checkboxes by position. A reordered list must not
-                    // silently turn the tapped row into a different task.
-                    let revision = try vault.readPage(pageId: task.pageId).revision
-                    guard vault.tasks().contains(task) else {
-                        throw VaultError.WriteRefused(message: "This task changed. Check the updated list and try again.")
-                    }
-                    var command = fields
-                    command["pageId"] = task.pageId
-                    command["index"] = task.index
-                    command["now"] = Date.now.timeIntervalSince1970 * 1000
-                    try vault.apply([command], bases: [task.pageId: revision])
-                }
-                switch feedback {
-                case .snap: Feedback.snap()
-                case .selection: Feedback.selection()
-                case .success: Feedback.success()
-                case .warning: Feedback.warning()
-                }
-                workspace.refresh()
-            } catch { workspace.report(error); await load() }
+            if await workspace.update(task, fields: fields) { feedback.play() } else { await load() }
         }
     }
 }
 
-private extension FfiTask {
+extension FfiTask {
     var shellID: String { "\(pageId).\(index)" }
 }
 
-private enum TaskDate {
+/// Which pages put their to-dos in Tasks. A page that is off keeps them, and takes its subpages along.
+private struct TaskPages: View {
+    @Environment(Workspace.self) private var workspace
+    @Environment(\.dismiss) private var dismiss
+    @State private var hidden: Set<String>?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let hidden {
+                    List(rows(hidden), id: \.page.id) { row in
+                        Toggle(isOn: Binding(get: { !row.off }, set: { set(row.page.id, hide: !$0) })) {
+                            HStack {
+                                PageMark(icon: row.page.icon, kind: row.page.kind, isFolder: row.page.isFolder)
+                                Text(row.page.title).lineLimit(2)
+                            }.padding(.leading, CGFloat(min(row.page.depth, 4)) * 12)
+                        }
+                        .disabled(row.inherited || workspace.working)
+                        .accessibilityHint(row.inherited ? "Turn on the page above it first" : "")
+                    }
+                    .overlay { if workspace.pages.isEmpty { Text("No pages yet").foregroundStyle(.secondary) } }
+                } else { ProgressView() }
+            }
+            .navigationTitle("Show tasks from").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .task(id: workspace.generation) {
+            struct Record: Decodable { let id: String; let hideTasks: Bool? }
+            do {
+                let ids = try await workspace.perform { vault in
+                    try JSONDecoder().decode([Record].self, from: Data(vault.mirrorJson().utf8)).filter { $0.hideTasks == true }.map(\.id)
+                }
+                hidden = Set(ids)
+            } catch { workspace.report(error) }
+        }
+    }
+
+    private func rows(_ hidden: Set<String>) -> [(page: FfiPageNode, off: Bool, inherited: Bool)] {
+        var covered: UInt32?
+        return workspace.pages.compactMap { page in
+            if let depth = covered, page.depth <= depth { covered = nil }
+            let inherited = covered != nil
+            if !inherited, hidden.contains(page.id) || page.kind == .templates { covered = page.depth }
+            guard page.kind != .templates else { return nil }
+            return (page, inherited || hidden.contains(page.id), inherited)
+        }
+    }
+
+    private func set(_ id: String, hide: Bool) {
+        if hide { hidden?.insert(id) } else { hidden?.remove(id) }
+        workspace.change([VaultHandle.command("page.setHideTasks", ["id": id, "hide": hide])], feedback: .selection)
+    }
+}
+
+/// Civil days (`YYYY-MM-DD`) and local times (`HH:MM`), as the vault stores them.
+enum TaskDate {
     private static func formatter(_ pattern: String) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -232,17 +316,37 @@ private enum TaskDate {
         formatter.dateFormat = pattern
         return formatter
     }
-    private static let date = formatter("yyyy-MM-dd")
+    private static let civil = formatter("yyyy-MM-dd")
     private static let clock = formatter("HH:mm")
-    static func day(_ value: Date) -> String { date.string(from: value) }
+    static func day(_ value: Date) -> String { civil.string(from: value) }
     static func time(_ value: Date) -> String { clock.string(from: value) }
-    static func parse(_ day: String?) -> Date { day.flatMap(date.date(from:)) ?? .now }
+    static func date(_ day: String) -> Date? { civil.date(from: day) }
+    static func day(_ day: String, plus days: Int) -> String {
+        date(day).flatMap { Calendar(identifier: .gregorian).date(byAdding: .day, value: days, to: $0) }.map(self.day) ?? day
+    }
+    /// The moment `time` on `day`; midnight without a time.
+    static func moment(day: String, time: String?) -> Date? {
+        guard let start = date(day) else { return nil }
+        guard let time else { return start }
+        let parts = time.split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2 else { return start }
+        return Calendar(identifier: .gregorian).date(bySettingHour: parts[0], minute: parts[1], second: 0, of: start)
+    }
+    static func relative(_ day: String, today: String = TaskDate.day(.now)) -> String {
+        switch day {
+        case today: String(localized: "Today")
+        case self.day(today, plus: 1): String(localized: "Tomorrow")
+        case self.day(today, plus: -1): String(localized: "Yesterday")
+        default: label(day: day, time: nil)
+        }
+    }
+    static func parse(_ day: String?) -> Date { day.flatMap(civil.date(from:)) ?? .now }
     static func parseTime(_ time: String?) -> Date { time.flatMap(clock.date(from:)) ?? .now }
     static func displayTime(_ time: String) -> String {
         clock.date(from: time)?.formatted(date: .omitted, time: .shortened) ?? time
     }
     static func label(day: String, time: String?) -> String {
-        let text = date.date(from: day)?.formatted(date: .abbreviated, time: .omitted) ?? day
+        let text = date(day)?.formatted(date: .abbreviated, time: .omitted) ?? day
         return time.map { "\(text) · \(displayTime($0))" } ?? text
     }
 }
@@ -314,6 +418,8 @@ private struct TaskSchedule: View {
                 }
             }
         }
+        .holdsArrival(when: TaskDate.day(date) != (task.due ?? TaskDate.day(.now))
+                      || (includeTime ? TaskDate.time(time) : nil) != task.remindAt)
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
         .presentationDetents(choosingDate || typeSize.isAccessibilitySize ? [.large] : [.height(formHeight), .large])
     }

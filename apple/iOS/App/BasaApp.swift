@@ -1,6 +1,7 @@
 import BackgroundTasks
 import SwiftUI
 import OSLog
+import UserNotifications
 
 @main
 struct BasaApp: App {
@@ -27,9 +28,7 @@ struct BasaApp: App {
             }
             .tint(Color("AccentColor"))
             .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
-            .onOpenURL { url in
-                if url.scheme == "basa", url.host == "capture" { session.requestCapture() }
-            }
+            .onOpenURL { session.open($0) }
             .onChange(of: phase, initial: true) { _, next in
                 switch next {
                 case .active: Task { await session.activate() }
@@ -50,6 +49,10 @@ private struct WorkspaceRoot: View {
     var body: some View {
         BasaShell()
             .environment(workspace)
+            // Any sync cycle, whoever started it, may have brought personal tasks or workspace settings.
+            .onChange(of: workspace.sync.syncing) {
+                if !workspace.sync.syncing { Task { await workspace.reloadShared() } }
+            }
             .overlay(alignment: .bottom) {
                 if let saved = workspace.savedCapture, !workspace.showCapture {
                     HStack(spacing: 12) {
@@ -102,6 +105,15 @@ private final class AppSession {
     private(set) var failure: String?
     private var opening: Task<Workspace, Error>?
     private var captureOnOpen = false
+    private var pageOnOpen: String?
+    private let responses = ReminderResponses()
+
+    init() {
+        // Set before launch ends, or a tap that starts the app is lost.
+        UNUserNotificationCenter.current().delegate = responses
+        TaskReminders.registerActions()
+        responses.respond = { [weak self] response in await self?.respond(to: response) }
+    }
 
     private func load() async -> Workspace? {
         if let workspace { return workspace }
@@ -118,6 +130,7 @@ private final class AppSession {
             let loaded = try await task.value
             workspace = loaded
             if captureOnOpen { requestCapture() }
+            if let pageOnOpen { openPage(pageOnOpen) }
             return loaded
         } catch {
             failure = error.localizedDescription
@@ -128,6 +141,30 @@ private final class AppSession {
     func requestCapture() {
         captureOnOpen = workspace == nil
         workspace?.showCapture = true
+    }
+
+    /// `basa://capture`, and `basa://page/<id>`, the link that Copy Link and `basa link` give.
+    func open(_ url: URL) {
+        guard url.scheme == "basa" else { return }
+        if url.host == "capture" { requestCapture() }
+        if url.host == "page" {
+            let id = url.lastPathComponent
+            guard !id.isEmpty, id.count <= 64, id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
+            else { return }
+            openPage(id)
+        }
+    }
+
+    private func openPage(_ id: String) {
+        guard let workspace else { pageOnOpen = id; return }
+        pageOnOpen = nil
+        workspace.arrive { workspace.open(id) }
+    }
+
+    /// A tap on a reminder, or its Complete button, which runs without opening the app.
+    private func respond(to response: ReminderResponse) async {
+        guard let workspace = await load() else { return }
+        await workspace.reminders.respond(to: response, in: workspace)
     }
 
     func activate() async {
@@ -143,6 +180,8 @@ private final class AppSession {
         Task {
             defer { if token != .invalid { app.endBackgroundTask(token) } }
             do { try await workspace.flushEditor?() } catch { workspace.report(error) }
+            // An edit made just before leaving may still wait for its reminder.
+            await workspace.reminders.settle(in: workspace)
         }
     }
 
@@ -150,6 +189,9 @@ private final class AppSession {
         guard let workspace = await load() else { return }
         scheduleRefresh(workspace)
         await workspace.sync.synchronize()
+        // Reminders follow what the cycle brought, also while the app stays in the background.
+        await workspace.reloadShared()
+        await workspace.reminders.settle(in: workspace)
     }
 
     private func scheduleRefresh(_ workspace: Workspace) {

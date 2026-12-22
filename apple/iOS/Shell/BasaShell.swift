@@ -118,6 +118,12 @@ struct BasaShell: View {
                 .presentationBackground(Color(uiColor: .systemGroupedBackground))
                 .presentationDragIndicator(.visible)
         }
+        .modifier(PageSheets())
+        .sheet(item: $workspace.assistant) { request in
+            AssistantSheet(request: request)
+        }
+        // A swipe must not end a recording: only its own Close leaves the meeting.
+        .fullScreenCover(isPresented: $workspace.showMeeting) { MeetingView().environment(workspace) }
         .onChange(of: workspace.showCapture) { if workspace.showCapture { closeDrawer() } }
         .sheet(isPresented: $workspace.showCapture) {
             if reduceMotion || !showsDock { CaptureView() }
@@ -193,7 +199,8 @@ struct BasaShell: View {
             let clearance = EdgeInsets(top: insets.top + headerHeight, leading: 0,
                                        bottom: keyboard.obscuresDock ? 0 : insets.bottom + dockHeight, trailing: 0)
             PageEditor(pageID: id)
-                .disabled(drawerOpen || workspace.showCapture || workspace.showSettings)
+                .disabled(drawerOpen || workspace.showCapture || workspace.showSettings || workspace.showMeeting
+                          || workspace.assistant != nil || workspace.pageSheet != nil)
                 .ignoresSafeArea(.container, edges: .vertical)
                 .onChange(of: clearance, initial: true) {
                     workspace.chrome.setInsets(top: clearance.top, bottom: clearance.bottom)
@@ -244,6 +251,8 @@ struct BasaShell: View {
         case .history(let id): HistoryView(pageID: id)
         case .run(let id): RunView(runID: id)
         case .files: FilesView()
+        case .calendar: CalendarView()
+        case .graph(let focus): ShellGraph(focus: focus)
         }
     }
 
@@ -258,6 +267,23 @@ struct BasaShell: View {
     private func closeDrawer() {
         guard drawerOpen else { return }
         withAnimation(settle) { drawerOpen = false }
+    }
+}
+
+private struct AssistantSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let request: AssistantRequest
+
+    var body: some View {
+        NavigationStack {
+            AssistantView(pageID: request.pageID, selection: request.selection, prompt: request.prompt)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") { dismiss() }.accessibilityIdentifier("assistant.close")
+                    }
+                }
+        }
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -283,6 +309,7 @@ extension Route {
     var isDetail: Bool {
         switch self {
         case .page, .history, .run, .tag: true
+        case let .graph(focus): focus != nil
         default: false
         }
     }
@@ -301,6 +328,8 @@ extension Route {
         case .history: "Page history"
         case let .run(id): AgentRun.scope(id) == nil ? "Page changes" : "Run"
         case .files: "Files"
+        case .calendar: "Calendar"
+        case .graph: "Graph"
         }
     }
 }

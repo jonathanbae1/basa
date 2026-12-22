@@ -8,13 +8,14 @@ mod hints;
 mod history;
 mod output;
 pub mod pages;
-mod queries;
+pub mod queries;
 pub mod replies;
 mod rows;
 mod schema;
 mod structure;
 pub mod sync;
 pub mod table;
+mod tasks;
 mod templates;
 
 use args::{on_conflict_of, valid_writer};

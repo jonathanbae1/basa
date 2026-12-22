@@ -14,6 +14,8 @@
  *   collection  the collection: name, description, schema
  *   views       every collection_view of the block, in the block's `view_ids` order
  *   rows        every row: { id, properties, created_time, last_edited_time, icon }
+ *   rowTotal    how many rows Notion listed with no filter: `rows`, `trashedRows` and `unreadableRows` add up to it
+ *   trashedRows, unreadableRows   the ids Notion listed that are not in `rows`: in its trash, or not returned to this tab
  *   counts      { <view id>: { name, count } }, the rows each view shows, counted by Notion
  *   templates   one per id of `collection.template_pages`: { id, block, blocks: { <id>: <block> } }, the template page
  *               and every block below it (read level by level through `content`, as `discover` reads a page)
@@ -300,9 +302,18 @@
       }
     }
     const rows = [];
+    const trashedRows = [];
+    const unreadableRows = [];
     for (const id of all.ids) {
       const row = unwrap(rowMap[id]);
-      if (!row || row.alive === false) continue;
+      if (!row) {
+        unreadableRows.push(id);
+        continue;
+      }
+      if (row.alive === false) {
+        trashedRows.push(id);
+        continue;
+      }
       const entry = { id, properties: row.properties || {}, created_time: row.created_time, last_edited_time: row.last_edited_time };
       if (row.icon) entry.icon = row.icon;
       rows.push(entry);
@@ -321,7 +332,7 @@
     for (const id of templateIds) templates.push(await captureTemplate(api, id, spaceId));
     const defaultTemplate = findDefaultTemplate(collection, block, views, templateIds);
 
-    log(blockId + ': ' + rows.length + ' rows, ' + views.length + ' views, ' + templates.length + ' template(s)' + (defaultTemplate ? ', default ' + defaultTemplate : ''));
+    log(blockId + ': ' + rows.length + ' rows' + (unreadableRows.length ? ' (' + unreadableRows.length + ' more not readable)' : '') + ', ' + views.length + ' views, ' + templates.length + ' template(s)' + (defaultTemplate ? ', default ' + defaultTemplate : ''));
     return {
       name: collectionId + '.json',
       data: {
@@ -332,6 +343,9 @@
         collection,
         views,
         rows,
+        rowTotal: all.ids.length,
+        trashedRows,
+        unreadableRows,
         counts,
         templates,
         ...(defaultTemplate ? { defaultTemplate } : {}),
@@ -452,8 +466,8 @@
   /**
    * The whole workspace, for an import that needs no export: every database (as `captureDatabase` gives it) and one
    * `pages.json` with every block of every page, database row and template below the roots, the roots in sidebar
-   * order, the ids of pages and blocks Notion would not return (`unreadable`, sidebar pages among them), and each stored
-   * file with a signed address to fetch it by (valid for a short time).
+   * order, the ids of pages, rows and blocks Notion would not return (`unreadable`, sidebar pages among them), and each
+   * stored file with a signed address to fetch it by (valid for a short time).
    */
   async function captureWorkspace(api, opts, timeZone, log) {
     const found = opts.roots && opts.roots.length ? { spaceId: opts.spaceId || null, spaceName: '', roots: opts.roots.map(uuid) } : await workspaceRoots(api, opts.spaceId);
@@ -473,6 +487,7 @@
         try {
           const file = await captureDatabase(api, id, timeZone, log);
           files.push(file);
+          unreadable.push(...file.data.unreadableRows);
           // a row is a page: its blocks, child pages and inline databases are walked like any other page's
           pending.push(...file.data.rows.map((row) => row.id));
           for (const template of file.data.templates) Object.assign(blocks, { [template.id]: template.block }, template.blocks);
@@ -548,6 +563,7 @@
       try {
         const file = await captureDatabase(api, id, timeZone, log);
         files.push(file);
+        unreadable.push(...file.data.unreadableRows);
         if (opts.download !== false) {
           save(file.name, JSON.stringify(file.data));
           await sleep(400); // a browser asks before it saves several files at once; give it a beat each
@@ -557,7 +573,7 @@
         log('FAILED ' + id + ': ' + failed[failed.length - 1].error);
       }
     }
-    log('done: ' + files.length + ' file(s), ' + failed.length + ' failed, ' + unreadable.length + ' block(s) not readable');
+    log('done: ' + files.length + ' file(s), ' + failed.length + ' failed, ' + unreadable.length + ' block(s) or row(s) not readable');
     return { files, failed, unreadable };
   }
 

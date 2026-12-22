@@ -1,7 +1,7 @@
 import type { DatabaseDef, DocNode, FileMeta, PageId, PropValue } from '../core/model';
 import type { Preferences } from '../host/preferences';
 import type { KeystrokeReport } from './metrics';
-import type { Command } from '../host/EditorHost';
+import type { AgentContext, Command } from '../host/EditorHost';
 import type { TurnTarget } from '../app/editor/turnInto';
 import type { FormatState } from '../touch/formatBar';
 export type { Command } from '../host/EditorHost';
@@ -57,7 +57,7 @@ export type HostMessage =
   | {type: 'chrome'; top: number; bottom: number} | {type: 'scrollToTop'; pageId: string};
 // a button of the iPhone's bar above the keyboard (touch/formatBar.ts); the reply is {ok: boolean}
 export type FormatMessage = {type: 'format'} & (
-  | {action: 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'highlight' | 'undo' | 'redo' | 'indent' | 'outdent' | 'insert' | 'pageLink' | 'blur'}
+  | {action: 'bold' | 'italic' | 'underline' | 'strike' | 'code' | 'highlight' | 'undo' | 'redo' | 'indent' | 'outdent' | 'insert' | 'pageLink' | 'blur' | 'askAgent'}
   | {action: 'link'; href: string}
   | {action: 'turnInto'; target: TurnTarget});
 export type EditorMessage = WriteMessage | ResyncMessage | FormatState
@@ -70,6 +70,7 @@ export type EditorMessage = WriteMessage | ResyncMessage | FormatState
   | {type: 'pageRendered'; pageId: string}
   | {type: 'scroll'; pageId: string; top: number}
   | {type: 'openRunDiffs'; pageId: string; agent: string; start: number; finish: number}
+  | {type: 'askAgent'; pageId: string; prompt: string; context: AgentContext}
   | {type: 'openPage'; pageId: string; find: string | null; anchor: string | null; newTab?: boolean} | {type: 'openTag'; tag: string} | {type: 'openToday'; date: string}
   | ConflictStateMessage
   | {type: 'execute'; commandId: string; commands: Command[]; bases: Record<PageId, Revision | null>}

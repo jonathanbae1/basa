@@ -30,7 +30,7 @@ fn version(version: Version) -> FfiVersion {
     }
 }
 
-fn page_diff_record(diff: PageDiff) -> FfiPageDiff {
+pub(crate) fn page_diff_record(diff: PageDiff) -> FfiPageDiff {
     FfiPageDiff {
         frontmatter: diff
             .frontmatter
@@ -184,11 +184,16 @@ fn require_page(vault: &basa_vault::session::Vault, page_id: &str) -> Result<(),
     }
 }
 
-pub(crate) fn agent_changes(shared: &Arc<Shared>, since_ms: u64) -> Vec<FfiAgentChange> {
+pub(crate) fn agent_changes(
+    shared: &Arc<Shared>,
+    since_ms: u64,
+) -> Result<Vec<FfiAgentChange>, VaultError> {
     let vault = lock(&shared.vault);
     let pages = &vault.index().state.pages;
-    vault
+    let changes = vault
         .agent_changes(since_ms)
+        .map_err(|error| convert::page_error(error, ""))?;
+    Ok(changes
         .into_iter()
         .map(|change: AgentChange| FfiAgentChange {
             title: pages
@@ -202,7 +207,7 @@ pub(crate) fn agent_changes(shared: &Arc<Shared>, since_ms: u64) -> Vec<FfiAgent
             old_revision: change.old,
             new_revision: change.new,
         })
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]
@@ -355,7 +360,7 @@ mod tests {
             out.revision.unwrap()
         };
 
-        let inbox = handle.agent_changes(0);
+        let inbox = handle.agent_changes(0).unwrap();
         assert_eq!(inbox.len(), 1);
         assert_eq!(
             (inbox[0].page_id.as_str(), inbox[0].kind.as_str()),
@@ -384,7 +389,7 @@ mod tests {
         let first = handle.read_page(ID.into()).unwrap().revision;
         let by_agent = write_as(&handle, "agent-x", "alpha\n\nBETA\n");
 
-        let inbox = handle.agent_changes(0);
+        let inbox = handle.agent_changes(0).unwrap();
         assert_eq!(inbox.len(), 1);
         assert_eq!(
             (inbox[0].title.as_str(), inbox[0].writer.as_str()),
@@ -416,7 +421,7 @@ mod tests {
         }
         assert!(published, "no coordinated event named the reverted page");
         assert_eq!(
-            handle.agent_changes(0).len(),
+            handle.agent_changes(0).unwrap().len(),
             1,
             "the app's own revert is not an agent change"
         );

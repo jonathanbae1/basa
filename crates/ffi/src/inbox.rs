@@ -89,7 +89,7 @@ pub(crate) fn mark(
     state: FfiInboxState,
 ) -> Result<(), VaultError> {
     let now = unix_ms();
-    let times: HashMap<String, u64> = versions::agent_changes(shared, 0)
+    let times: HashMap<String, u64> = versions::agent_changes(shared, 0)?
         .into_iter()
         .filter_map(|change| {
             Some((

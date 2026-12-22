@@ -4,6 +4,31 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
+## Unreleased
+
+- **Assistant.** Ask about the open page or selected text. Choose a model server or use Codex
+  or Claude Code on desktop. A hosted model receives the conversation and the notes it reads.
+  You can undo a direct edit. Upkeep is off by default and its suggestions need approval.
+  A page button can prepare a question, but only you can send it.
+- **Interactive notes.** A `ui` code block can hold a calculator, form or quiz. Inputs save to the
+  Markdown file. Older versions show the JSON source. Widgets cannot run scripts or fetch content.
+- **Meetings.** Start recording only with everyone's consent. Transcription and summaries run
+  locally after the models are installed. The saved note includes the transcript and follows the
+  vault's sync settings. Check names, numbers and decisions against the transcript.
+- **iPhone.** Browse the graph, manage workspace folders and Home, use personal tasks alongside
+  page tasks, and see dated notes and tasks in Calendar. Connecting Apple Calendar is optional.
+  The assistant uses a model server, not desktop command-line programs.
+- **Desktop.** Schedule reminders from page tasks, open Settings at its own size on Linux and
+  keep text aligned as the sidebar moves on macOS 26 and later.
+- **Editor.** Blank-page shortcuts use bundled starters. Screenshots can also be pasted when the
+  clipboard exposes the image only in its list of items.
+- **Agent tools.** Inspect changes, revert an edit, duplicate pages, change page settings, complete
+  tasks and create templates. Local clients can also read text attachments and manage personal
+  tasks. Use `--format text` for a readable reply. Restoring a revision that changes a database
+  schema requires the same permission as editing it.
+- **Notion.** The capture reports unreadable rows. Import keeps same-named files separate and
+  links captured cover and icon files from their pages.
+
 ## [0.2.3]
 
 Organize notes in workspace folders, connect a project without moving its files, choose what appears on Home

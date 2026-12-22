@@ -41,7 +41,7 @@ over MCP each tool carries the same descriptions and examples.
   so that every step is valid on its own. A writer with no person in the conversation passes
   `on_conflict: "reject"` on its writes and re-reads after a `rejected` reply with code `conflict`.
 - Use `basa template list` and `basa template apply` to make pages or rows from vault templates without overwriting a page.
-  For interactive use, `--format table` or `md` shows list results, `basa watch` streams changes,
+  For interactive use, `--format table` or `md` shows list results, `--format text` any reply, `basa watch` streams changes,
   `basa doctor` diagnoses the vault and sync credentials, and `basa completions zsh|bash|fish` generates shell completions.
 
 | Tool (MCP) | Command | Use |
@@ -75,6 +75,15 @@ over MCP each tool carries the same descriptions and examples.
 | `reschedule_personal_task` | `basa personal-task reschedule <id> --base-revision <revision> --due <YYYY-MM-DD or clear>` | reopens a personal task; use `--time HH:MM` to move its local time too. Clearing the day also clears repeat and reminder. |
 | `reschedule_task` | `basa task reschedule <page> --base-revision <revision> --index <index> --due <YYYY-MM-DD or clear>` | use the page-wide index and revision from `list_tasks`; omit `--remind-at` to keep the existing time, or supply `HH:MM` or `clear` |
 | `list_templates` / `apply_template` | `basa template list` / `basa template apply <template>` | list templates stored in the vault, or create a new page or row with the template's contents and subpages |
+| `save_template` / `create_template` | `basa template save <page>` / `basa template create <database>` | keep a copy of a page as a template, or make an empty template for a database's rows |
+| `duplicate_page` | `basa page duplicate <page>` | copy a page and its subpages beside it |
+| `update_page_settings` | `basa page settings <page> --base-revision <rev>` | set `--icon`, `--cover`, `--favorite` or `--hide-tasks`, when the person asked for it |
+| `complete_task` | `basa task complete <page> --base-revision <revision> --index <index>` | check a page task, or open it again with `--done false`; revision and index from `list_tasks` |
+| `create_personal_task` / `update_personal_task` | `basa personal-task create --title <t>` / `basa personal-task update <id> --base-revision <revision>` | add to My tasks; rename, complete or reopen an item (on a local vault only) |
+| `list_files` / `read_file` | `basa file list` / `basa file read <path>` | the files that are not pages, with the pages that link them, and the text of one (on a local vault only) |
+| `list_agent_changes` / `revert_change` | `basa change list` / `basa change revert <page> --from <rev> --to <rev>` | what agents changed, as the app's Inbox lists it; undo one change and keep later edits |
+| `list_conflicts` | `basa vault conflicts` | every conflict copy and the page it copies |
+| `sync_status` | `basa sync status` | whether this device syncs, what waits, and who holds sync |
 | `add_property` / `update_property` / `save_view` | `basa db add-property` / `db update-property` / `db save-view` | change a database's schema (a property, its options and colours, a saved view); only when the person granted this writer schema changes (its entry in `writers.json` in Basa's state directory, or the hub token's `--schema`): otherwise `schema_not_granted`; pass the database page's `revision` as `base_revision` |
 
 ## 1. Run it
@@ -86,7 +95,8 @@ basa --vault ~/Notes --writer claude page read "Projects/Plan.md" --format block
 - `--vault <dir>` is required on commands that use a vault. Basa never guesses the vault.
 - `--writer <name>` is optional (default `cli`; `mcp` for the server). Use a stable name per agent, like
   `claude` or `nightly-import`. `app`, `sync` and `hub` are refused (section 13).
-- Standard output is one line of JSON by default. `--format table` or `md` formats list results for people;
+- Standard output is one line of JSON by default. `--format table` or `md` formats list results for people and
+  `--format text` any successful reply;
   `watch` prints JSON lines; `--help`, `guide` and `completions` print text. Warnings go to standard error.
 - Exit codes: 0 success (a read, or `applied` / `merged`), 1 `lock_timeout` / `io` / `internal`, 2 `invalid`,
   3 `conflict`, 4 `read_only` / `over_limit` / `address` / `exists` / `not_found`. Over MCP the same
@@ -502,8 +512,10 @@ An error reply has `code`, `message`, `detail` (with a `reason`) and, where ther
 ## 12. Limits and what an agent cannot do
 
 - Markdown strings are limited to 4,000,000 bytes; a page larger than that is read-only.
-- Agents cannot duplicate pages, set favorites, icons or covers, or delete from the trash for good: ask the person. A
-  folder-only page (no file, `path` null) cannot be moved, renamed or trashed by an agent.
+- Agents cannot delete from the trash for good, rename, replace or delete an attachment, mark an Inbox change as read or
+  cleared, or see the events of a connected calendar: ask the person. Dates in the vault are available: `list_tasks`
+  takes `due_after` and `due_before`, and `list_rows` filters a date property.
+- A folder-only page (no file, `path` null) cannot be moved, renamed or trashed by an agent.
 - A database's schema or views change only through `add_property`, `update_property` and `save_view`, and only when
   the person granted this writer schema changes (section 9). Without the grant they are `invalid`
   (`schema_not_granted`) and nothing is written. Formula, relation, rollup, button, created and edited properties are

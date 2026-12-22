@@ -273,6 +273,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "uniffi",
+ "ureq",
  "windows-sys 0.101.0",
 ]
 

@@ -1,1 +1,1 @@
-export { parseRich, canonicalRich, type RichBlock, type ChartBlock, type ChartRow, type CompareBlock, type AgentRun } from './loader';
+export { parseRich, canonicalRich, type RichBlock, type ChartBlock, type ChartRow, type CompareBlock, type AgentRun, type WidgetAction, type WidgetBlock, type WidgetComponent, type WidgetIcon, type WidgetValue } from './loader';

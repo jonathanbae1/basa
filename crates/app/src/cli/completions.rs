@@ -44,14 +44,9 @@ pub(super) const CLI_ONLY: &[CliCommand] = &[
         title: "Run the hub for sync and the HTTP door, and manage its tokens",
     },
     CliCommand {
-        paths: &["sync status"],
+        paths: &["sync"],
         usage: "sync --hub <url> --token-file <file> [--device <name>] [--release true]",
         title: "Run one sync cycle of this vault with a hub",
-    },
-    CliCommand {
-        paths: &[],
-        usage: "sync status",
-        title: "Say whether this device's sync is held, by whom and why",
     },
     CliCommand {
         paths: &["watch"],
@@ -144,7 +139,7 @@ const POSIX_SCAN: &str = r#"  for word in "$@"; do
     esac
   done
   case "$option" in
-    --format) choices='json table md'; if [ "$key" = 'page read' ]; then choices="$choices markdown blocks tree"; fi ;;
+    --format) choices='json table md text'; if [ "$key" = 'page read' ]; then choices="$choices markdown blocks tree"; fi ;;
     --vault|--writer) return 1 ;;
     *)
       case "$key" in
@@ -211,7 +206,7 @@ fn fish(candidates: &Candidates) -> String {
         }
         out.push('\n');
     }
-    out.push_str("    end\nend\ncomplete -c basa -a '(__basa_candidates)'\ncomplete -c basa -l vault -r -a '(__fish_complete_directories)'\ncomplete -c basa -l writer -r\ncomplete -c basa -l format -x -a 'json table md'\n");
+    out.push_str("    end\nend\ncomplete -c basa -a '(__basa_candidates)'\ncomplete -c basa -l vault -r -a '(__fish_complete_directories)'\ncomplete -c basa -l writer -r\ncomplete -c basa -l format -x -a 'json table md text'\n");
     out
 }
 

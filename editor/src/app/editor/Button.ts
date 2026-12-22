@@ -1,11 +1,33 @@
-import { Node } from '@tiptap/core';
+import { Node, type Editor } from '@tiptap/core';
 import { markdownToDoc } from '../../core/markdown/parse';
 import { getHost } from '../../host/EditorHost';
 import { getState } from '../../host/workspace';
+import type { PageId } from '../../core/model';
+import type { Result } from '../../host/EditorHost';
 import { parseButton, runButton } from '../buttons/executor';
 import type { PageLinkOptions } from './PageLink';
 import { t } from '../i18n';
 import { buttonEditor } from './ButtonEditor';
+
+// Runs a button that sits in the page, for a person who pressed it. What it inserts goes after the block the button is
+// in, whose end is `end()`: undefined once the block is gone.
+export function runPageButton(button: unknown, editor: Editor, resolve: (target: string) => PageId | null, end: () => number | undefined): Promise<Result<void>> {
+  let inserted = 0;
+  return runButton(button, {
+    resolve,
+    execute: commands => getHost().executeAcknowledged(commands),
+    propertiesOf: id => getState().pages[id]?.database?.properties ?? null,
+    open: (id, anchor) => getHost().openPage(id, null, anchor),
+    insert: markdown => {
+      const pos = end();
+      if (pos === undefined) throw new Error('Button no longer exists');
+      const doc = markdownToDoc(markdown, { resolvePage: resolve });
+      const before = editor.state.doc.content.size;
+      if (!editor.commands.insertContentAt(pos + inserted, doc.content ?? [])) throw new Error('Could not insert Markdown');
+      inserted += editor.state.doc.content.size - before;
+    },
+  });
+}
 
 export const Button = Node.create<Pick<PageLinkOptions, 'resolveTarget' | 'findPages'>>({
   name: 'button', group: 'block', atom: true, selectable: true, draggable: true,
@@ -37,20 +59,9 @@ export const Button = Node.create<Pick<PageLinkOptions, 'resolveTarget' | 'findP
         run.type = 'button'; run.className = 'button button-block-run'; run.textContent = button.label;
         run.addEventListener('click', () => {
           if (!editor.isEditable) return;
-          let inserted = 0;
-          void runButton(button, {
-            resolve: options.resolveTarget,
-            execute: commands => getHost().executeAcknowledged(commands),
-            propertiesOf: id => getState().pages[id]?.database?.properties ?? null,
-            open: id => getHost().openPage(id, null, null),
-            insert: markdown => {
-              const pos = getPos();
-              if (pos === undefined) throw new Error('Button no longer exists');
-              const doc = markdownToDoc(markdown, { resolvePage: options.resolveTarget });
-              const before = editor.state.doc.content.size;
-              if (!editor.commands.insertContentAt(pos + current.nodeSize + inserted, doc.content ?? [])) throw new Error('Could not insert Markdown');
-              inserted += editor.state.doc.content.size - before;
-            },
+          void runPageButton(button, editor, options.resolveTarget, () => {
+            const pos = getPos();
+            return pos === undefined ? undefined : pos + current.nodeSize;
           }).then(result => { if (!result.ok) getHost().toast(result.error, { tone: 'error' }); });
         });
         const edit = document.createElement('button');

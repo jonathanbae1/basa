@@ -33,6 +33,16 @@ describe('button actions', () => {
     expect(events).toEqual(['page.create', 'insert', 'Page', 'page.setProperties']);
     expect(result).toEqual({ ok: false, error: 'Action 4 (set) failed: refused' });
   });
+  it('finds the page of a link with an alias or a heading, and opens the heading', async () => {
+    const execute = vi.fn(async (_commands: Command[]): Promise<Result<void>> => ({ ok: true, value: undefined }));
+    const open = vi.fn();
+    const result = await runButton({ label: 'Go', actions: [
+      { do: 'add', into: '[[DB|Tasks]]', template: '[[Plan#Steps]]' }, { do: 'open', page: '[[Page#Next steps|Next]]' },
+    ] }, { resolve: target => ['DB', 'Plan', 'Page'].includes(target) ? `${target}-id` : null, execute, open, insert: vi.fn(), propertiesOf: props });
+    expect(result.ok).toBe(true);
+    expect(execute.mock.calls[0]![0][0]).toMatchObject({ parentId: 'DB-id', templateId: 'Plan-id' });
+    expect(open).toHaveBeenCalledWith('Page-id', 'Next steps');
+  });
   it('rejects unknown actions before executing anything', async () => {
     const execute = vi.fn();
     expect((await runButton({ label: 'Bad', actions: [{ do: 'trash' }] }, { resolve: () => null, execute, open: vi.fn(), insert: vi.fn(), propertiesOf: props })).ok).toBe(false);

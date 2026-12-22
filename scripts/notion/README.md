@@ -23,6 +23,7 @@ template page with every block below it (the walk follows `content` level by lev
 | `collection` | name, description, schema |
 | `views` | every view, in the block's order |
 | `rows` | `[{ id, properties, created_time, last_edited_time, icon }]` |
+| `rowTotal`, `trashedRows`, `unreadableRows` | how many rows Notion listed with no filter, and the ids of those that are not in `rows`: in Notion's trash, or not returned to this tab. The unreadable ones are also in the call's `unreadable` |
 | `counts` | `{ <view id>: { name, count } }` |
 | `templates` | `[{ id, block, blocks: { <block id>: <block> } }]`, one per id of `collection.template_pages`: the template page and every block below it. A template page that cannot be read fails the database; a block below it that cannot be read is left out and the import reports it. |
 | `defaultTemplate` | the id of the database's default template, present only when the collection, the block or a view names one in a `default_template*` key of its `format`. No database captured so far names one, so the key's exact name has not been observed. |

@@ -32,8 +32,8 @@ Start here   Replace ~/Notes with the folder that holds your Markdown files.
 
 Explore      Run basa help <command> for options and examples.
   page, search, tags, graph, link      Find, edit and share pages
-  db, template, file, batch            Work with rows, templates and files
-  tasks, personal-tasks                Find tasks across your notes
+  db, template, file, batch, change    Work with rows, files and changes
+  tasks, task, personal-task(s)        Find and complete tasks
   vault, doctor, watch, import         Check, monitor or import a vault
   sync, serve                          Sync devices or run a hub
   guide, mcp, blocks, completions      Set up agents and shell tools
@@ -68,7 +68,8 @@ commands that write take --writer <name> (default cli): give each agent its own 
 it in the history and the app's Inbox. db add-property, db update-property and db save-view also need the
 person's grant for that writer in writers.json in Basa's state directory; without it they answer
 schema_not_granted.
-Replies are JSON by default. Use --format table or md for list results. Other replies stay JSON.
+Replies are JSON by default. --format table or md shows list results as a table and leaves other replies
+as JSON; --format text shows any successful reply for reading. Error replies are always JSON.
 ",
     );
     out.push_str(EXIT_CODES);
@@ -180,7 +181,10 @@ app's Inbox (default mcp); run one server per agent. Schema changes (add_propert
 save_view) need the person's grant for this writer in writers.json in Basa's state directory; without it
 those tools are refused with schema_not_granted. No flag or argument of a call grants it.
 
-Read basa://blocks/schema for the rich block schema, also available from `basa blocks --schema`.
+The server also offers prompts, which a client shows as ready-made requests: weekly_review (what changed
+and what is due, read only), triage_inbox (sort the notes under the vault's Inbox page) and
+file_conversation (save a conversation as a source page). Resources: basa://guide is the agent primer and
+basa://blocks/schema the rich block schema, also available from `basa blocks --schema`.
 
 Use --tools read_page,edit_page to list and call just those tools directly. Omit --tools for the full
 list. This reduces discovery traffic, not permissions: resources, prompts and batch operations are unchanged.
@@ -221,7 +225,7 @@ Example:
 
 const SYNC: &str = "\
 basa sync --vault <dir> --hub <url> --token-file <file> [--device <name>] [--release true]
-basa sync status --vault <dir>
+basa sync status|hold|release --vault <dir>
 
 Run one sync cycle of the vault with a hub: push what changed here since the last sync, take
 what changed there, and print the report as JSON. For a device without the app (a Linux box, a test); the app runs
@@ -240,8 +244,8 @@ A sync hold pauses this device's sync while an agent does a job of many writes: 
 and `basa sync release` take and release it (`basa help sync hold`). While it is held the cycle walks
 and sends nothing: the report has `held` (holder, reason, taken_ms, expires_ms, expired), `code` is
 `held` and the exit code is 1. An expired hold stays until the person releases it. --release true is
-the person's override: it releases any hold, then syncs. `basa sync status` prints `{\"hold\": ...}`,
-null when sync is not held.
+the person's override: it releases any hold, then syncs. `basa sync status` prints the hold (null when
+sync is not held), whether this device has a hub, and how many operations wait.
 
 Example:
   basa sync --vault ~/Notes --hub https://hub.example.com:8443 --token-file ~/.basa-token --device laptop

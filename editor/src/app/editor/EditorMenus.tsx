@@ -7,7 +7,7 @@ import {
   ArrowDown, ArrowDownToLine, ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, ArrowUp, ArrowUpToLine,
   Bold, CaseLower, CaseUpper, ChevronRight, Code, CodeXml, Copy, Download, ExternalLink, Eye, EyeOff, FaceSlightlySmiling,
   Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Highlighter, Image, Info, Italic, Link2, Link2Off,
-  List, ListChecks, ListOrdered, ListTodo, Palette, Pencil, Pilcrow, Quote, Repeat, Strikethrough, Trash, Type, Underline,
+  List, ListChecks, ListOrdered, ListTodo, Palette, Pencil, Pilcrow, Quote, Repeat, Sparkles, Strikethrough, Trash, Type, Underline,
   type LucideIcon,
 } from 'lucide-react';
 import { Fragment as ReactFragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
@@ -563,6 +563,16 @@ const formattingVisible: BubbleMenuProps['shouldShow'] = ({ editor, state, eleme
   editor.isEditable && !nativeFormatBar() && (view.hasFocus() || element.contains(document.activeElement))
   && state.selection instanceof TextSelection && !state.selection.empty && !state.selection.$from.parent.type.spec.code;
 
+// Opens the agent panel with the picked text beside the empty question; false when nothing is picked
+export function askAboutSelection(editor: Editor): boolean {
+  const { selection } = editor.state;
+  if (selection.empty) return false;
+  const text = editor.view.serializeForClipboard(selection.content()).text.trim();
+  if (!text) return false;
+  getHost().askAgent('', { selection: text });
+  return true;
+}
+
 export function FormattingMenu({ editor }: { editor: Editor }) {
   const [panel, setPanel] = useState<'colour' | 'link' | null>(null);
   const delay = useRef<{ isBlocked: () => boolean } | null>(null);
@@ -620,6 +630,10 @@ export function FormattingMenu({ editor }: { editor: Editor }) {
         } else if (pressed) active = editor.isActive(pressed.mark);
         return <Tool key={entry.id} label={label} title={title} icon={menuIcon(entry.icon)} pressed={active} run={run!} />;
       })}
+    {panel === null && <>
+      <span className="toolbar-divider" />
+      <Tool label={t('editor.askAgent')} icon={Sparkles} run={() => { askAboutSelection(editor); }} />
+    </>}
   </BubbleMenu>;
 }
 

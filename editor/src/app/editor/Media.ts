@@ -567,9 +567,24 @@ export const FileDrop = Extension.create({
         const clipboard = event.clipboardData;
         const files = clipboard?.files;
         const isHTML = !!clipboard?.getData('text/html');
-        if (files?.length && (!isHTML || !slice.content.textBetween(0, slice.content.size).trim())) {
-          acceptFiles(files);
-          return true;
+        if (clipboard && (!isHTML || !slice.content.textBetween(0, slice.content.size).trim())) {
+          if (files?.length) {
+            acceptFiles(files);
+            return true;
+          }
+          // Some web views expose a screenshot only through items, not files.
+          if (clipboard.items?.length) {
+            const images: File[] = [];
+            for (const item of clipboard.items) {
+              if (item.kind !== 'file' || !item.type.startsWith('image/')) continue;
+              const file = item.getAsFile();
+              if (file) images.push(file);
+            }
+            if (images.length) {
+              void insertFiles(this.editor, images);
+              return true;
+            }
+          }
         }
         if (!isHTML) return false;
         let image = false;

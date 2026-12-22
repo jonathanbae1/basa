@@ -1,202 +1,106 @@
 import SwiftUI
 
+/// Share and the page menu in the header of an open page.
 struct PageActions: View {
     @Environment(Workspace.self) private var workspace
     let pageID: String
-    @State private var rename = false
-    @State private var title = ""
-    @State private var confirmTrash = false
-    @State private var sheet: Presentation?
-    @State private var busy = false
-
-    private enum Presentation: Identifiable {
-        case move, properties, share(String)
-        var id: String {
-            switch self {
-            case .move: "move"
-            case .properties: "properties"
-            case .share: "share"
-            }
-        }
-    }
-
-    private var page: FfiPageNode? { workspace.pages.first { $0.id == pageID } }
 
     var body: some View {
         HStack(spacing: 0) {
-            Button(action: share) { ShellSymbol("square.and.arrow.up") }
+            Button {
+                Feedback.selection()
+                workspace.shareText(pageID)
+            } label: { ShellSymbol("square.and.arrow.up") }
                 .accessibilityLabel("Share page text").accessibilityIdentifier("page.share")
             Menu {
-                let favorite = workspace.favorites.contains(pageID)
-                Button(favorite ? "Remove from Favorites" : "Add to Favorites", systemImage: favorite ? "star.slash" : "star") {
-                    workspace.toggleFavorite(pageID)
-                }.accessibilityIdentifier("page.favorite")
-                Divider()
-                Button("Rename", systemImage: "pencil") {
-                    title = page?.title ?? ""
-                    rename = true
-                }.accessibilityIdentifier("page.rename")
-                Button("New subpage", systemImage: "doc.badge.plus") { workspace.newPage(parentID: pageID) }
-                    .accessibilityIdentifier("page.newChild")
-                Button("Duplicate", systemImage: "doc.on.doc") {
-                    let copy = newPageID()
-                    change("page.duplicate", fields: ["newId": copy], feedback: .success) { workspace.open(copy) }
-                }.accessibilityIdentifier("page.duplicate")
-                Button("Move to…", systemImage: "folder") { sheet = .move }.accessibilityIdentifier("page.move")
-                Divider()
-                Button("Properties", systemImage: "list.bullet.rectangle") {
-                    run { sheet = .properties }
-                }.accessibilityIdentifier("page.properties")
-                Button("History", systemImage: "clock.arrow.circlepath") { workspace.go(.history(pageID)) }
-                    .accessibilityIdentifier("page.history")
-                Divider()
-                Button("Move to Trash", systemImage: "trash", role: .destructive) { confirmTrash = true }
-                    .accessibilityIdentifier("page.trash")
+                PageMenu(pageID: pageID, isOpen: true)
             } label: {
-                if busy { ProgressView().frame(width: 44, height: 44) }
+                if workspace.working { ProgressView().frame(width: 44, height: 44) }
                 else { ShellSymbol("ellipsis") }
             }.accessibilityLabel("Page actions").accessibilityIdentifier("shell.pageMenu")
         }
         .glassEffect(.regular.interactive(), in: .capsule)
-        .disabled(busy)
-        .alert("Rename page", isPresented: $rename) {
-            TextField("Title", text: $title).submitLabel(.done).accessibilityIdentifier("rename.title")
-            Button("Cancel", role: .cancel) {}
-            Button("Save") {
-                change("page.rename", fields: ["title": title.trimmingCharacters(in: .whitespacesAndNewlines)], feedback: .success)
-            }.keyboardShortcut(.defaultAction)
-                .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityIdentifier("rename.save")
-        }
-        .confirmationDialog("Move “\(page?.title ?? "this page")” and its subpages to Trash?", isPresented: $confirmTrash, titleVisibility: .visible) {
-            Button("Move to Trash", role: .destructive) {
-                change("page.trash", feedback: .warning) { workspace.back() }
-            }.accessibilityIdentifier("trash.confirm")
-        } message: { Text("You can restore them from Trash.") }
-        .sheet(item: $sheet) { presentation in
-            switch presentation {
-            case .move:
-                MovePage(pageID: pageID) { parentID in
-                    sheet = nil
-                    change("page.move", fields: ["parentId": parentID as Any], feedback: .success)
-                }
-            case .properties: PageProperties(pageID: pageID)
-            case .share(let text): ActivitySheet(text: text)
-            }
-        }
-    }
-
-    private enum ActionFeedback { case success, warning }
-
-    private func share() {
-        Feedback.selection()
-        run {
-            let body = try await workspace.perform { try $0.pageMarkdown(pageId: pageID) }
-            guard workspace.route == .page(pageID) else { return }
-            let heading = page?.title ?? "Untitled"
-            sheet = .share(body.isEmpty ? heading : "\(heading)\n\n\(body)")
-        }
-    }
-
-    private func change(_ type: String, fields: [String: Any] = [:], feedback: ActionFeedback, after: @escaping () -> Void = {}) {
-        run {
-            try await workspace.perform { vault in
-                var command = fields
-                command["type"] = type
-                command["id"] = pageID
-                command["now"] = Date.now.timeIntervalSince1970 * 1000
-                try vault.apply([command])
-            }
-            switch feedback {
-            case .success: Feedback.success()
-            case .warning: Feedback.warning()
-            }
-            workspace.refresh()
-            if workspace.route == .page(pageID) { after() }
-        }
-    }
-
-    private func run(_ action: @escaping () async throws -> Void) {
-        guard !busy else { return }
-        busy = true
-        Task {
-            defer { busy = false }
-            do {
-                try await workspace.flushEditor?()
-                guard workspace.route == .page(pageID) else { return }
-                try await action()
-            } catch { workspace.report(error) }
-        }
+        .disabled(workspace.working)
     }
 }
 
-private struct ActivitySheet: UIViewControllerRepresentable {
-    let text: String
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [text], applicationActivities: nil)
-    }
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-private struct MovePage: View {
+/// Every action on one page, the same in the page's header, the drawer and the lists.
+struct PageMenu: View {
     @Environment(Workspace.self) private var workspace
-    @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
     let pageID: String
-    let move: (String?) -> Void
-
-    private var term: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    private var destinations: [FfiPageNode] {
-        var excludedDepth: UInt32?
-        let filter = term
-        return workspace.pages.filter { node in
-            if node.id == pageID { excludedDepth = node.depth; return false }
-            if let depth = excludedDepth, node.depth > depth { return false }
-            excludedDepth = nil
-            return filter.isEmpty || node.title.localizedStandardContains(filter)
-        }
-    }
+    /// The page is on screen: it can also be asked about and printed.
+    var isOpen = false
+    /// The menu is in the drawer, whose place it can move to.
+    var inDrawer = false
 
     var body: some View {
-        NavigationStack {
-            let parent = workspace.pages.first { $0.id == pageID }?.parentId
-            let choices = destinations
-            let searching = !term.isEmpty
-            List {
-                if !searching {
-                    Button { move(nil) } label: {
-                        HStack {
-                            Label("Top level", systemImage: "house")
-                            Spacer()
-                            if parent == nil { Image(systemName: "checkmark") }
-                        }.frame(minHeight: 44)
-                    }.disabled(parent == nil).accessibilityIdentifier("move.root")
-                }
-                ForEach(choices, id: \.id) { node in
-                    Button { move(node.id) } label: {
-                        HStack {
-                            PageMark(icon: node.icon, kind: node.kind, isFolder: node.isFolder)
-                            VStack(alignment: .leading) {
-                                Text(node.title).foregroundStyle(.primary)
-                                if searching, node.parentId != nil {
-                                    Text(node.path).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.head)
-                                }
-                            }
-                            Spacer()
-                            if parent == node.id { Image(systemName: "checkmark") }
-                        }.frame(minHeight: 44).padding(.leading, searching ? 0 : CGFloat(min(node.depth, 4)) * 12)
-                    }.disabled(parent == node.id).accessibilityIdentifier("move.page.\(node.id)")
+        if let page = workspace.page(pageID) {
+            let favorite = workspace.favorites.contains(pageID)
+            if isOpen {
+                Button("Ask assistant", systemImage: "sparkles") { workspace.askAssistant(about: pageID) }
+                    .accessibilityIdentifier("page.ask")
+            }
+            Button(favorite ? "Remove from Favorites" : "Add to Favorites", systemImage: favorite ? "star.slash" : "star") {
+                workspace.toggleFavorite(pageID)
+            }.accessibilityIdentifier("page.favorite")
+            Divider()
+            Button("Rename", systemImage: "pencil") { workspace.pagePrompt = .rename(pageID) }
+                .accessibilityIdentifier("page.rename")
+            Button("Change icon…", systemImage: "face.smiling") { workspace.pageSheet = .icon(pageID) }
+                .accessibilityIdentifier("page.icon")
+            Button("Duplicate", systemImage: "doc.on.doc") { workspace.duplicate(pageID) }
+                .accessibilityIdentifier("page.duplicate")
+            Button("Move to…", systemImage: "folder") { workspace.pageSheet = .move([pageID]) }
+                .accessibilityIdentifier("page.move")
+            if inDrawer {
+                Button("Move up", systemImage: "arrow.up") { workspace.shift(pageID, by: -1) }
+                Button("Move down", systemImage: "arrow.down") { workspace.shift(pageID, by: 1) }
+            }
+            Divider()
+            Button("New subpage", systemImage: "doc.badge.plus") { workspace.newPage(parentID: pageID) }
+                .accessibilityIdentifier("page.newChild")
+            Menu("Add inside", systemImage: "plus.square.on.square") {
+                Button("From a template…", systemImage: "square.on.square") { workspace.pageSheet = .newFromTemplate(parent: pageID) }
+                Button("Database", systemImage: "tablecells") { workspace.newDatabase(parentID: pageID) }
+                Button("Folder…", systemImage: "folder.badge.plus") { workspace.pagePrompt = .newFolder(parent: pageID) }
+            }
+            if page.isFolder || page.kind == .page {
+                Menu("Folder", systemImage: "folder.badge.gearshape") {
+                    if page.isFolder {
+                        Button("Show only this folder", systemImage: "scope") { workspace.focus(on: pageID) }
+                            .disabled(workspace.focusedFolder == pageID)
+                        Button("Turn into page", systemImage: "doc.text") { workspace.setFolder(pageID, false) }
+                    } else {
+                        Button("Turn into folder", systemImage: "folder") { workspace.setFolder(pageID, true) }
+                    }
                 }
             }
-            .overlay {
-                if choices.isEmpty && searching { Text("No matching pages").foregroundStyle(.secondary) }
+            Divider()
+            Button("Backlinks", systemImage: "link") { workspace.pageSheet = .backlinks(pageID) }
+                .accessibilityIdentifier("page.backlinks")
+            Button("Show in graph", systemImage: "point.3.connected.trianglepath.dotted") { workspace.go(.graph(pageID)) }
+                .accessibilityIdentifier("page.graph")
+            Button("Properties", systemImage: "list.bullet.rectangle") {
+                workspace.act { workspace.pageSheet = .properties(pageID) }
+            }.accessibilityIdentifier("page.properties")
+            if page.hasFile {
+                Button("History", systemImage: "clock.arrow.circlepath") { workspace.go(.history(pageID)) }
+                    .accessibilityIdentifier("page.history")
             }
-            .scrollDismissesKeyboard(.interactively)
-            .scrollEdgeEffectStyle(.soft, for: .all)
-            .navigationTitle("Move to").navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: "Find a parent page")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            Menu("Copy and export", systemImage: "square.and.arrow.up.on.square") {
+                Button("Copy link", systemImage: "link") { workspace.copyLink(pageID) }
+                Button("Copy as Markdown", systemImage: "doc.on.clipboard") { workspace.copyMarkdown(pageID) }
+                if page.hasFile {
+                    Button("Export Markdown…", systemImage: "doc.plaintext") { workspace.exportMarkdown(pageID) }
+                }
+                if isOpen { Button("Export PDF…", systemImage: "doc.richtext") { workspace.exportPDF(pageID) } }
+                if page.hasFile {
+                    Button("Save as template", systemImage: "square.on.square") { workspace.saveAsTemplate(pageID) }
+                }
+            }
+            Divider()
+            Button("Move to Trash", systemImage: "trash", role: .destructive) { workspace.pagePrompt = .trash([pageID]) }
+                .accessibilityIdentifier("page.trash")
         }
     }
 }

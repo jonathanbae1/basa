@@ -1,5 +1,5 @@
 // Dev only, not part of dist/. Plays the native host for the bundle: window.webkit.messageHandlers.basa
-// records every message in window.__sent, acknowledges writes, and after `load` sends the mirror and the
+// records every message in window.__fake.sent, acknowledges writes, and after editor startup sends the mirror and the
 // fixture page of bridge v1 (fixturePage(lines), ?lines=N, default 1200), as the shell does at didFinish.
 (() => {
   const params = new URLSearchParams(location.search);
@@ -66,8 +66,8 @@
     },
   };
 
-  window.addEventListener('load', () => {
-    if (params.get('autoload') === '0') return;
+  window.addEventListener('basa-started', () => {
+    if (!window.basa || params.get('autoload') === '0') return;
     window.basa.receive({
       type: 'mirror',
       pages: [

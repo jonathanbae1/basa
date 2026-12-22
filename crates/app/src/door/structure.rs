@@ -1,15 +1,21 @@
-//! `move_page`, `rename_page` and `untrash_page` (section 4.25 to 4.27): the page operations of the app's
-//! sidebar, through the vault entry points the app runs for `page.move`, `page.rename` and `page.restore`
-//! (`basa-ffi` `commands.rs`), so links are rewritten exactly as the app rewrites them.
+//! `move_page`, `rename_page`, `untrash_page`, `duplicate_page` and `update_page_settings` (sections 4.25 to 4.27,
+//! 4.34 and 4.35): the page operations of the app's sidebar, through the vault entry points the app runs for them
+//! (`basa-ffi` `commands.rs`), so links are rewritten and copies are named exactly as the app does it.
 
 use super::Door;
-use super::args::{arg_int, arg_str, on_conflict_of, parse_page_ref};
-use super::replies::{Extras, Failure, PageInfo, render_outcome, vault_failure, write_failure};
-use basa_core::commands::normalize_title;
+use super::args::{arg_bool, arg_int, arg_str, now_ms, on_conflict_of, parse_page_ref};
+use super::replies::{
+    Extras, Failure, PageInfo, from_rejection, render_outcome, vault_failure, write_failure,
+};
+use super::templates::copy_reply;
+use basa_core::commands::{Command, PageFile, PageFiles, Planned, normalize_title, plan};
+use basa_core::favorites::favorites;
 use basa_core::model::MAX_TITLE_LENGTH;
-use basa_core::ops::{ConflictInfo, OnConflict, Outcome, RejectCode, WriteOutcome};
+use basa_core::ops::{
+    Change, ConflictInfo, OnConflict, Outcome, RejectCode, WriteOutcome, WriteRequest,
+};
 use basa_core::tree;
-use basa_vault::session::{PageRef, RenameOutcome};
+use basa_vault::session::{PageRef, RenameOutcome, VaultError};
 use basa_vault::trash::TrashOutcome;
 use serde_json::{Map, Value, json};
 
@@ -19,6 +25,9 @@ enum Operation {
     Move,
     Rename,
 }
+
+/// The frontmatter keys to set on the page, and for each other favorite to renumber, its id and write.
+type SettingsPatch = (Map<String, Value>, Vec<(String, WriteRequest)>);
 
 impl Operation {
     fn stale(self) -> &'static str {
@@ -161,6 +170,179 @@ impl Door {
             outcome,
             Operation::Rename,
         )
+    }
+
+    /// `duplicate_page`: the app's `page.duplicate`, a copy beside the page.
+    pub(super) fn duplicate_page(&mut self, m: &Map<String, Value>) -> Value {
+        let text = arg_str(m, "page").unwrap_or_default();
+        let id = match self.lookup(text, "page") {
+            Ok(meta) => meta.id.clone(),
+            Err(f) => return write_failure(&f, text, None, None),
+        };
+        let new_id = self.vault.next_page_id();
+        let command = Command::PageDuplicate {
+            id: id.clone(),
+            new_id: new_id.clone(),
+            now: now_ms(),
+        };
+        if let Err(rejection) = plan(&self.vault.index().state, &PageFiles::default(), &command) {
+            return write_failure(&from_rejection(rejection), text, None, None);
+        }
+        let result = self.vault.duplicate_page(&id, &new_id, &self.writer);
+        copy_reply(&new_id, result)
+    }
+
+    /// `update_page_settings`: the app's `page.setIcon`, `page.setCover`, `page.setFavorite` and
+    /// `page.setHideTasks`, as one write of the page's frontmatter.
+    pub(super) fn update_page_settings(&mut self, m: &Map<String, Value>) -> Value {
+        let text = arg_str(m, "page").unwrap_or_default();
+        let base = arg_str(m, "base_revision").map(str::to_string);
+        let target = match self.write_target(text, "page") {
+            Ok(t) => t,
+            Err(f) => return write_failure(&f, text, base.as_deref(), None),
+        };
+        let fail =
+            |f: Failure| write_failure(&f, &target.path, base.as_deref(), Some(&target.info));
+        if target.folder_only {
+            return fail(
+                Failure::invalid(
+                    "folder_only_page",
+                    "this page is a folder with no file, so it has no frontmatter to change",
+                )
+                .with("argument", "page"),
+            );
+        }
+        let (set, siblings) = match self.settings_patch(m, &target.info.id, &target.path) {
+            Ok(planned) => planned,
+            Err(f) => return fail(f),
+        };
+        let request = self.request(
+            m,
+            &target.path,
+            base,
+            Change::FrontmatterPatch { set },
+            Vec::new(),
+        );
+        let out = self.vault.write(request);
+        let mut reply = render_outcome(&out, Some(&target.info), Extras::default());
+        if !matches!(out.outcome, Outcome::Applied | Outcome::Merged) {
+            return reply;
+        }
+        let (mut reordered, mut not_reordered) = (Vec::new(), Vec::new());
+        for (id, mut write) in siblings {
+            write.writer.clone_from(&self.writer);
+            write.on_conflict = OnConflict::Reject;
+            let out = self.vault.write(write);
+            if matches!(out.outcome, Outcome::Applied | Outcome::Merged) {
+                reordered.push(json!({ "id": id, "path": out.path, "revision": out.revision }));
+            } else {
+                not_reordered.push(json!({
+                    "path": out.path,
+                    "code": out.code.map(super::replies::code_str),
+                    "message": out.message,
+                }));
+            }
+        }
+        for (key, pages) in [("reordered", reordered), ("not_reordered", not_reordered)] {
+            if !pages.is_empty() {
+                reply[key] = Value::Array(pages);
+            }
+        }
+        reply
+    }
+
+    /// The frontmatter keys the given settings change, and the writes of the other favorites whose place a new
+    /// favorite moved.
+    fn settings_patch(
+        &self,
+        m: &Map<String, Value>,
+        id: &str,
+        path: &str,
+    ) -> Result<SettingsPatch, Failure> {
+        let now = now_ms();
+        let text = |name| arg_str(m, name).map(str::to_owned);
+        let mut commands = Vec::new();
+        if let Some(icon) = text("icon") {
+            commands.push(Command::PageSetIcon {
+                id: id.to_owned(),
+                icon: Some(icon),
+                now,
+            });
+        }
+        if let Some(cover) = text("cover") {
+            commands.push(Command::PageSetCover {
+                id: id.to_owned(),
+                cover: Some(cover),
+                now,
+            });
+        }
+        let favorite = arg_bool(m, "favorite");
+        if let Some(favorite) = favorite {
+            commands.push(Command::PageSetFavorite {
+                id: id.to_owned(),
+                favorite,
+                index: None,
+            });
+        }
+        if let Some(hide) = arg_bool(m, "hide_tasks") {
+            commands.push(Command::PageSetHideTasks {
+                id: id.to_owned(),
+                hide,
+                now,
+            });
+        }
+        if commands.is_empty() {
+            return Err(Failure::bad_argument(
+                "icon",
+                "give at least one of icon, cover, favorite and hide_tasks",
+            ));
+        }
+        let state = &self.vault.index().state;
+        let read = |id: &str| {
+            let read = self.vault.read_page(&PageRef::Id(id.to_owned()))?;
+            Ok(PageFile {
+                path: read.path,
+                revision: read.revision,
+                bytes: read.bytes,
+            })
+        };
+        let mut files = PageFiles::default();
+        let own = read(id).map_err(|e: VaultError| vault_failure(&e, "page", id))?;
+        files.files.insert(id.to_owned(), own);
+        if favorite == Some(true) {
+            for other in favorites(&state.pages) {
+                // A favorite that cannot be read matters only when its place has to be rewritten, and then the
+                // planner refuses, naming it.
+                if other.id != id
+                    && !self.is_folder_only(&other.id)
+                    && let Ok(file) = read(&other.id)
+                {
+                    files.files.insert(other.id.clone(), file);
+                }
+            }
+        }
+        let (mut set, mut siblings) = (Map::new(), Vec::new());
+        for command in &commands {
+            for step in plan(state, &files, command).map_err(from_rejection)? {
+                let Planned::Write(write) = step else {
+                    return Err(Failure::internal(
+                        "a page setting planned something other than a write",
+                    ));
+                };
+                if write.path != path {
+                    let id = files
+                        .files
+                        .iter()
+                        .find(|(_, file)| file.path == write.path)
+                        .map(|(id, _)| id.clone())
+                        .unwrap_or_default();
+                    siblings.push((id, write));
+                } else if let Change::FrontmatterPatch { set: keys } = write.change {
+                    set.extend(keys);
+                }
+            }
+        }
+        Ok((set, siblings))
     }
 
     pub(super) fn untrash_page(&mut self, m: &Map<String, Value>) -> Value {

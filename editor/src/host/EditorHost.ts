@@ -103,6 +103,9 @@ export interface StoredFile {
   data: ArrayBuffer;
 }
 
+// named values from the page that go with a question for the agent; `selection` is highlighted text
+export type AgentContext = Record<string, string | number | boolean | null | string[]>;
+
 export interface EditorHost {
   // view preferences. the shell owns where they are kept
   getPreferences(): Preferences;
@@ -116,6 +119,8 @@ export interface EditorHost {
   // navigation and system actions
   openPage(id: PageId, find: string | null, anchor: string | null, newTab?: boolean): void;
   openRunDiffs(agent: string, start: number, finish: number): void;
+  // opens the agent panel with the question filled in; the person sends it
+  askAgent(prompt: string, context: AgentContext): void;
   openTag(tag: string): void;
   openToday(date: Date): void;
   openExternal(url: string): void;

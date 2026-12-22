@@ -1730,6 +1730,7 @@ mod tests {
         }
         let changes: Vec<_> = vault
             .agent_changes(0)
+            .unwrap()
             .iter()
             .map(|c| (c.path.clone(), c.writer.clone()))
             .collect();

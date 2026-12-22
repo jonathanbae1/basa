@@ -1,3 +1,4 @@
+import { parseWikiLink } from '../../core/markdown/parse';
 import type { PropDef, PropValue } from '../../core/model';
 import type { Command, Result } from '../../host/EditorHost';
 import { newPageId } from '../../host/files';
@@ -31,7 +32,8 @@ export function parseButton(value: unknown): ButtonDef | null {
 export interface ButtonContext {
   resolve(target: string): string | null;
   execute(commands: Command[]): Promise<Result<void>>;
-  open(id: string): void;
+  // `anchor` is the heading or the block the link names in the page
+  open(id: string, anchor: string | null): void;
   insert(markdown: string): void;
   propertiesOf(databaseId: string): readonly PropDef[] | null;
   row?: { id: string; databaseId: string; values: Record<string, PropValue> };
@@ -41,10 +43,11 @@ export interface ButtonContext {
 export async function runButton(input: unknown, context: ButtonContext): Promise<Result<void>> {
   const button = parseButton(input);
   if (!button) return { ok: false, error: 'Invalid button definition' };
-  const resolve = (link: string) => {
-    const id = context.resolve(link.slice(2, -2));
-    if (!id) throw new Error(`Page not found: ${link}`);
-    return id;
+  const resolve = (text: string) => {
+    const { target, anchor } = parseWikiLink(text.slice(2, -2), false);
+    const id = context.resolve(target);
+    if (!id) throw new Error(`Page not found: ${text}`);
+    return { id, anchor };
   };
   const resolveValues = (databaseId: string, input: Record<string, PropValue>, date: Date, current: Record<string, PropValue> = {}): Record<string, PropValue> => {
     const properties = context.propertiesOf(databaseId) ?? [];
@@ -86,14 +89,14 @@ export async function runButton(input: unknown, context: ButtonContext): Promise
       };
       switch (a.do) {
         case 'add': {
-          const parentId = resolve(a.into);
+          const parentId = resolve(a.into).id;
           const values = a.values ? resolveValues(parentId, a.values, date) : undefined;
           const id = newPageId();
           if (a.template) {
-            await execute({ type: 'page.createFromTemplate', id, parentId, templateId: resolve(a.template), now: date.getTime(), tzOffsetMinutes: -date.getTimezoneOffset() });
+            await execute({ type: 'page.createFromTemplate', id, parentId, templateId: resolve(a.template).id, now: date.getTime(), tzOffsetMinutes: -date.getTimezoneOffset() });
             if (values) await execute({ type: 'page.setProperties', id, values, now: date.getTime() });
           } else await execute({ type: 'page.create', id, parentId, now: date.getTime(), properties: values });
-          if (a.open) context.open(id);
+          if (a.open) context.open(id, null);
           break;
         }
         case 'set': {
@@ -104,7 +107,11 @@ export async function runButton(input: unknown, context: ButtonContext): Promise
           break;
         }
         case 'insert': context.insert(a.markdown); break;
-        case 'open': context.open(resolve(a.page)); break;
+        case 'open': {
+          const { id, anchor } = resolve(a.page);
+          context.open(id, anchor);
+          break;
+        }
       }
     } catch (error) {
       return { ok: false, error: `Action ${i + 1} (${a.do}) failed: ${error instanceof Error ? error.message : String(error)}` };

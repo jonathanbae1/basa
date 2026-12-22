@@ -40,7 +40,7 @@ struct ReviewFeed {
         let filter = page?.first.flatMap { ReviewFilter(rawValue: String($0)) }
         let pageID = page?.last.map(String.init)
         var seen = Set<String>()
-        items = vault.agentChanges(sinceMs: 0).compactMap { change in
+        items = try vault.agentChanges(sinceMs: 0).compactMap { change in
             if let run {
                 guard change.writer == run.agent, Double(change.tMs) >= run.start, Double(change.tMs) <= run.finish else { return nil }
             } else if let pageID, change.pageId != pageID { return nil }

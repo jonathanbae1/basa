@@ -1,17 +1,17 @@
 import { dateKey } from '../../../core/daily';
-import type { ChartBlock, RichBlock } from '../../../core/richBlocks';
+import type { ChartBlock, RichBlock, WidgetBlock } from '../../../core/richBlocks';
 import { getHost } from '../../../host/EditorHost';
 import { getMirror, subscribeMirror } from '../../../host/mirror';
 import { openPage } from '../../../host/router';
 import { calcText, readWikiLink, timelineEvents } from './bound';
 import './cards.css';
 
-type Card = Exclude<RichBlock, ChartBlock>;
+type Card = Exclude<RichBlock, ChartBlock | WidgetBlock>;
 type Kind<K extends Card['kind']> = Extract<Card, { kind: K }>;
 
-const pick = (ko: boolean, en: string, kor: string) => ko ? kor : en;
+export const pick = (ko: boolean, en: string, kor: string) => ko ? kor : en;
 
-function add<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name: string, text?: string) {
+export function add<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name: string, text?: string) {
   const node = document.createElement(tag);
   node.className = `rich-${name}`;
   if (text !== undefined) node.textContent = text;
@@ -31,9 +31,9 @@ function action(parent: HTMLElement, label: string, run: () => void) {
 
 // A wiki link (`[[Page|alias]]`, `[[Page#heading]]`) as a link that opens the page it names; a name that matches no
 // page stays plain text.
-function pageLink(parent: HTMLElement, value: string, ko: boolean) {
+export function pageLink(parent: HTMLElement, value: string, ko: boolean, text = '') {
   const { link, id } = readWikiLink(value);
-  const label = link.alias || (id ? getMirror().pages[id]?.title : '') || link.target;
+  const label = text || link.alias || (id ? getMirror().pages[id]?.title : '') || link.target;
   if (!id) {
     const missing = add(parent, 'span', 'label', label);
     missing.title = pick(ko, 'No page has this name.', '이 이름의 페이지가 없습니다.');
@@ -42,6 +42,21 @@ function pageLink(parent: HTMLElement, value: string, ko: boolean) {
   const button = action(parent, label, () => openPage(id, null, link.anchor));
   button.setAttribute('role', 'link');
   return button;
+}
+
+type Metric = { label: string; unit?: string; delta?: number; good?: 'up' | 'down'; note?: string };
+
+// One number that matters, with its label above it and its change and note under it; the result is the number's element.
+export function metric(cell: HTMLElement, item: Metric, text: string, format: (value: number) => string = String) {
+  add(cell, 'div', 'label', item.label);
+  const number = add(cell, 'div', 'number', text);
+  if (item.unit) add(number, 'span', 'unit', item.unit);
+  if (item.delta != null) {
+    const delta = add(cell, 'div', 'delta', `${item.delta > 0 ? '+' : ''}${format(item.delta)}`);
+    delta.dataset.tone = !item.good || item.delta === 0 ? 'none' : (item.delta > 0) === (item.good === 'up') ? 'good' : 'bad';
+  }
+  if (item.note) add(cell, 'div', 'note', item.note);
+  return number;
 }
 
 function sourceUrl(value: string): URL | null {
@@ -200,17 +215,9 @@ export function renderCard(target: HTMLElement, block: Card, ko: boolean, body: 
       case 'stats': {
         const grid = add(card, 'div', 'stats');
         for (const item of block.items) {
-          const cell = add(grid, 'div', 'metric');
-          add(cell, 'div', 'label', item.label);
           const text = item.from ? calcText(item.from) : String(item.value);
-          const number = add(cell, 'div', 'number', text ?? '—');
+          const number = metric(add(grid, 'div', 'metric'), item, text ?? '—');
           if (text === null) number.title = pick(ko, 'The database view is not available.', '데이터베이스 보기를 찾을 수 없습니다.');
-          if (item.unit) add(number, 'span', 'unit', item.unit);
-          if (item.delta != null) {
-            const delta = add(cell, 'div', 'delta', `${item.delta > 0 ? '+' : ''}${item.delta}`);
-            delta.dataset.tone = !item.good || item.delta === 0 ? 'none' : (item.delta > 0) === (item.good === 'up') ? 'good' : 'bad';
-          }
-          if (item.note) add(cell, 'div', 'note', item.note);
         }
         break;
       }

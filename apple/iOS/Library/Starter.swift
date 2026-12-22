@@ -39,11 +39,14 @@ struct Starter: Identifiable {
         return result
     }
 
-    func create(in vault: VaultHandle) throws -> String {
+    /// What `page.applyTemplate` takes to fill an empty page with this starter.
+    func fields() throws -> [String: Any] { ["folderFiles": try files(in: folder)] }
+
+    func create(in vault: VaultHandle, parentID: String? = nil) throws -> String {
         let id = newPageID()
         let now = Date.now
         try vault.apply([[
-            "type": "page.createFromFolder", "id": id, "parentId": NSNull(), "files": try files(in: folder),
+            "type": "page.createFromFolder", "id": id, "parentId": parentID as Any, "files": try files(in: folder),
             "now": Int64(now.timeIntervalSince1970 * 1000), "tzOffsetMinutes": TimeZone.current.secondsFromGMT(for: now) / 60,
         ]])
         return id

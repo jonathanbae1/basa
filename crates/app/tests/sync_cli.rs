@@ -797,6 +797,7 @@ fn an_agent_s_hub_write_is_adopted_under_its_name_and_a_device_s_push_as_sync() 
     .unwrap();
     let inbox: Vec<(String, String, Option<String>)> = vault
         .agent_changes(0)
+        .unwrap()
         .into_iter()
         .map(|c| (c.path, c.writer, c.new))
         .collect();
@@ -884,6 +885,7 @@ fn the_inbox_read_state_follows_the_person_between_devices_through_the_hub() {
         .map(|vault| {
             let change = vault
                 .agent_changes(0)
+                .unwrap()
                 .into_iter()
                 .find(|c| c.writer == "agent")
                 .expect("the agent's change is in the Inbox");

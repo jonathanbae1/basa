@@ -40,7 +40,8 @@ final class FormatBarFeature {
         let bar = UIHostingController(rootView: FormatBarView(
             model: model,
             run: { [weak self] action, fields in self?.send(action, fields) },
-            editLink: { [weak self] in self?.editLink() }
+            editLink: { [weak self] in self?.editLink() },
+            ask: { [weak self] in self?.askAgent() }
         ))
         // UIKit already moves the accessory with the keyboard. Respect landscape side insets
         // without letting a second keyboard safe area compress this row.
@@ -67,6 +68,16 @@ final class FormatBarFeature {
                 host.workspace.report(error)
                 return false
             }
+        }
+    }
+
+    /// The editor answers with its `askAgent` for the picked words, and refuses when nothing is picked: then the
+    /// question is about the page.
+    private func askAgent() {
+        guard let page = host.pageID else { return }
+        Task {
+            guard await send("askAgent").value == false, host.pageID == page, !host.loading, host.failure == nil else { return }
+            host.workspace.askAssistant(about: page)
         }
     }
 
@@ -127,6 +138,7 @@ struct FormatBarView: View {
     /// Sends `format` with an action and its fields.
     let run: (_ action: String, _ fields: [String: Any]) -> Void
     let editLink: () -> Void
+    let ask: () -> Void
 
     var body: some View {
         // One glass container for the tool capsule and the hide button: they draw as one piece of glass, and the
@@ -141,6 +153,7 @@ struct FormatBarView: View {
                                 run("turnInto", ["target": ["kind": model.block == "taskList" ? "paragraph" : "taskList"]])
                             }
                             blockMenu
+                            button("Ask assistant", "sparkles", action: ask)
                             tool("Bold", "bold", action: "bold", active: model.marks.contains("bold"))
                             tool("Italic", "italic", action: "italic", active: model.marks.contains("italic"))
                             tool("Undo", "arrow.uturn.backward", action: "undo", enabled: model.canUndo)

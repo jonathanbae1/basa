@@ -16,7 +16,7 @@ mod watch;
 use crate::door::Door;
 use crate::door::args::validate_args;
 use crate::door::replies::{Failure, exit_code};
-use crate::door::table::{TOOLS, tool_for_command};
+use crate::door::table::{CliTable, TOOLS, tool_for_command};
 use args::{Globals, Input, RealInput};
 use basa_core::ops::RejectCode;
 use serde_json::Value;
@@ -141,14 +141,14 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
         "doctor" => {
             let reply = doctor::run(Path::new(vault_of(&globals)?), &rest[1..])?;
             let code = i32::from(reply["ok"] != true);
-            let text = (format == format::Format::Table)
+            let text = matches!(format, format::Format::Table | format::Format::Text)
                 .then(|| format.render(&reply, doctor::TABLE))
                 .flatten();
             return Ok(Executed::Formatted { reply, text, code });
         }
         "serve" => return crate::serve::run(&rest[1..], &globals),
         "sync" if tool_for_command(group, command).is_none() => {
-            return sync::run(&rest[1..], &globals).map(Executed::Reply);
+            return sync::run(&rest[1..], &globals).map(|reply| present(reply, format, None));
         }
         _ => {}
     }
@@ -156,7 +156,9 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
         "import" | "vault" if tool_for_command(group, command).is_none() => {
             let words = rest.get(2..).unwrap_or_default();
             match (group, command) {
-                ("import", "notion") => import::run(words, &globals, input).map(Executed::Reply),
+                ("import", "notion") => {
+                    import::run(words, &globals, input).map(|reply| present(reply, format, None))
+                }
                 ("vault", "check") => {
                     if let Some(extra) = words.first() {
                         return Err(Failure::bad_argument(
@@ -164,7 +166,7 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
                             format!("unexpected argument {extra}"),
                         ));
                     }
-                    vault_check::run(vault_of(&globals)?).map(Executed::Reply)
+                    vault_check::run(vault_of(&globals)?).map(|reply| present(reply, format, None))
                 }
                 _ => Err(unknown_command(&rest)),
             }
@@ -214,27 +216,50 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
             };
             let call = alternate.map_or(spec.call, |(_, choice)| choice.call);
             let reply = door.run(spec, call, arguments);
-            let text = spec
-                .cli_table
-                .and_then(|table| format.render(&reply, table));
-            Ok(match text {
-                Some(text) => Executed::Formatted {
-                    code: exit_code(&reply),
-                    reply,
-                    text: Some(text),
-                },
-                None => Executed::Reply(reply),
-            })
+            Ok(present(reply, format, spec.cli_table))
         }
+    }
+}
+
+/// A reply in the format asked for. An error reply is JSON in every format.
+fn present(reply: Value, format: format::Format, table: Option<CliTable>) -> Executed {
+    let code = exit_code(&reply);
+    let text = table
+        .and_then(|table| format.render(&reply, table))
+        .or_else(|| (format == format::Format::Text && code == 0).then(|| format::text(&reply)));
+    match text {
+        Some(text) => Executed::Formatted {
+            reply,
+            text: Some(text),
+            code,
+        },
+        None => Executed::Reply(reply),
     }
 }
 
 /// `--vault` is required on every command and is never taken from the environment (section 2.1).
 pub fn vault_of(globals: &Globals) -> Result<&str, Failure> {
-    globals
-        .vault
-        .as_deref()
-        .ok_or_else(|| Failure::bad_argument("vault", "--vault <dir> is required"))
+    globals.vault.as_deref().ok_or_else(|| {
+        let here = std::env::current_dir()
+            .ok()
+            .and_then(|dir| enclosing_vault(&dir).map(Path::to_path_buf));
+        Failure::bad_argument(
+            "vault",
+            match here {
+                Some(dir) => format!(
+                    "--vault <dir> is required; the current folder is in the vault {}",
+                    dir.display()
+                ),
+                None => "--vault <dir> is required".to_owned(),
+            },
+        )
+    })
+}
+
+/// The nearest folder at or above `dir` that Basa has opened as a vault: it holds the vault's own folder.
+fn enclosing_vault(dir: &Path) -> Option<&Path> {
+    dir.ancestors()
+        .find(|folder| folder.join(basa_core::vault_paths::OWN_DIR).is_dir())
 }
 
 /// An unknown command names what the group does take, so the next call can be right.

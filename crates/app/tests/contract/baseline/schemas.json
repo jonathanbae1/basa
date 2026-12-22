@@ -212,13 +212,20 @@
                     "restore_page",
                     "create_row",
                     "upsert_row",
+                    "reschedule_task",
                     "move_page",
                     "rename_page",
                     "untrash_page",
                     "add_property",
                     "update_property",
                     "save_view",
-                    "apply_template"
+                    "apply_template",
+                    "duplicate_page",
+                    "update_page_settings",
+                    "save_template",
+                    "create_template",
+                    "complete_task",
+                    "revert_change"
                   ],
                   "type": "string"
                 }
@@ -318,6 +325,42 @@
         "type": "object"
       }
     },
+    "complete_task": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "done": {
+            "default": true,
+            "type": "boolean"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision",
+          "index"
+        ],
+        "type": "object"
+      }
+    },
     "create_page": {
       "annotations": {
         "destructiveHint": false,
@@ -344,6 +387,31 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      }
+    },
+    "create_personal_task": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "due": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
           },
           "title": {
             "type": "string"
@@ -387,6 +455,31 @@
         "type": "object"
       }
     },
+    "create_template": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "type": "object"
+      }
+    },
     "describe_database": {
       "annotations": {
         "readOnlyHint": true
@@ -400,6 +493,28 @@
         },
         "required": [
           "database"
+        ],
+        "type": "object"
+      }
+    },
+    "duplicate_page": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotency_key": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page"
         ],
         "type": "object"
       }
@@ -419,6 +534,10 @@
               "string",
               "null"
             ]
+          },
+          "compact": {
+            "default": false,
+            "type": "boolean"
           },
           "content": {
             "type": "string"
@@ -535,6 +654,66 @@
         "type": "object"
       }
     },
+    "list_agent_changes": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 200,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "writer": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "list_conflicts": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
+    "list_files": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 200,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
     "list_pages": {
       "annotations": {
         "readOnlyHint": true
@@ -555,6 +734,29 @@
           },
           "parent": {
             "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    "list_personal_tasks": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 200,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [],
@@ -841,6 +1043,23 @@
         "type": "object"
       }
     },
+    "read_file": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      }
+    },
     "read_page": {
       "annotations": {
         "readOnlyHint": true
@@ -848,6 +1067,10 @@
       "input_schema": {
         "additionalProperties": false,
         "properties": {
+          "compact": {
+            "default": false,
+            "type": "boolean"
+          },
           "format": {
             "default": "markdown",
             "enum": [
@@ -909,6 +1132,76 @@
         "type": "object"
       }
     },
+    "reschedule_personal_task": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "due": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "base_revision",
+          "due"
+        ],
+        "type": "object"
+      }
+    },
+    "reschedule_task": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "due": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "page": {
+            "type": "string"
+          },
+          "remind_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision",
+          "index",
+          "due"
+        ],
+        "type": "object"
+      }
+    },
     "restore_page": {
       "annotations": {
         "destructiveHint": true,
@@ -940,6 +1233,63 @@
         "required": [
           "page",
           "revision"
+        ],
+        "type": "object"
+      }
+    },
+    "revert_change": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          },
+          "to": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "from",
+          "to"
+        ],
+        "type": "object"
+      }
+    },
+    "save_template": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page"
         ],
         "type": "object"
       }
@@ -1160,6 +1510,17 @@
         "type": "object"
       }
     },
+    "sync_status": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      }
+    },
     "todays_note": {
       "annotations": {
         "destructiveHint": false,
@@ -1237,6 +1598,53 @@
         "type": "object"
       }
     },
+    "update_page_settings": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "hide_tasks": {
+            "type": "boolean"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "idempotency_key": {
+            "type": "string"
+          },
+          "on_conflict": {
+            "default": "copy",
+            "enum": [
+              "copy",
+              "reject"
+            ],
+            "type": "string"
+          },
+          "page": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "page",
+          "base_revision"
+        ],
+        "type": "object"
+      }
+    },
     "update_page_tags": {
       "annotations": {
         "destructiveHint": true,
@@ -1289,6 +1697,36 @@
           "page",
           "base_revision",
           "mode"
+        ],
+        "type": "object"
+      }
+    },
+    "update_personal_task": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "readOnlyHint": false
+      },
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "base_revision": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "base_revision"
         ],
         "type": "object"
       }

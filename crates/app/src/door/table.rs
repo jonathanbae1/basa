@@ -485,7 +485,7 @@ next base_revision), conflict, or rejected.",
         command: ("page", "trash"),
         title: "Trash a page",
         description: "Move a page and its subpages to .trash/ if its file is still at base_revision (the \
-revision from read_page). A person restores it in the app; no tool undoes a trash.",
+revision from read_page). untrash_page puts it back; no tool deletes a page for good.",
         example: || json!({ "page": "Projects/Old plan.md", "base_revision": EXAMPLE_REVISION }),
         effect: Effect::Destructive,
         reply: output::trash_page,
@@ -705,8 +705,8 @@ current file. Use it to see what another writer did, or to check a version befor
         title: "Restore a version of a page",
         description: "Put an earlier version of a page back as its current content, as a normal write by your \
 writer; the version it replaces stays in the history. revision is from page_history. A restore discards \
-every change made after that version, so look at page_diff first. The reply is an outcome as for \
-edit_page.",
+every change made after that version, so look at page_diff first. A version of a database with other properties or \
+views needs the person's grant of schema changes (else schema_not_granted). The reply is an outcome as for edit_page.",
         example: || json!({ "page": "Projects/Plan.md", "revision": EXAMPLE_OLDER_REVISION }),
         effect: Effect::Destructive,
         reply: output::restore_page,
@@ -1223,7 +1223,7 @@ id, path, title and template_for (a database id or null). Built-in app starters 
         example: || json!({}),
         effect: Effect::Read,
         reply: output::list_templates,
-        cli_table: None,
+        cli_table: Some(CliTable::new("templates", &["title", "path", "template_for"])),
         call: |door, _| door.list_templates(),
     },
     ToolSpec {
@@ -1270,7 +1270,7 @@ results, one reply per call in order, and batch, the batch's id; either every fi
 process dies half way, the next process to open the vault finishes the batch before it reads anything. While a \
 batch cannot be finished, every call to the vault is refused with code io and reason batch_pending. With an \
 idempotency_key a repeat returns the first reply with replayed true and writes nothing. Not batchable: \
-add_attachment, sync_hold, sync_release and apply_batch itself.",
+add_attachment, the personal task tools, sync_hold, sync_release and apply_batch itself.",
         example: || json!({
             "calls": [
                 { "tool": "create_page", "arguments": { "title": "Meeting notes", "parent": "Projects/Plan.md" } },
@@ -1286,6 +1286,283 @@ add_attachment, sync_hold, sync_release and apply_batch itself.",
         reply: output::apply_batch,
         cli_table: None,
         call: Door::apply_batch,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "duplicate_page",
+            positional: Some("page"),
+            args: &[PAGE, IDEMPOTENCY_KEY],
+        },
+        command: ("page", "duplicate"),
+        title: "Duplicate a page",
+        description: "Copy a page and its subpages beside it, as the app's Duplicate does. The copy is titled \
+\"<title> (copy)\" and every copied page gets a new id; the original is not changed. The files the page links are \
+not copied. The reply has the copy's id, path and revision, and revisions: each page written with its revision. To \
+make a page from a template use apply_template.",
+        example: || json!({ "page": "Projects/Plan.md" }),
+        effect: Effect::Write,
+        reply: output::apply_template,
+        cli_table: None,
+        call: Door::duplicate_page,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "update_page_settings",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                BASE_REVISION,
+                arg("icon", Kind::Text, false, "An emoji, up to 16 characters. An empty string removes the icon."),
+                arg("cover", Kind::Text, false, "The cover: the vault-relative path of an image, or gradient-1 to gradient-12. Not a web address. An empty string removes the cover."),
+                arg("favorite", Kind::Bool, false, "true adds the page to the end of the person's Favorites, false takes it out."),
+                arg("hide_tasks", Kind::Bool, false, "true leaves the page's tasks out of the Tasks view and list_tasks, false shows them."),
+                ON_CONFLICT,
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("page", "settings"),
+        title: "Change a page's icon, cover or place in Favorites",
+        description: "Set a page's icon, its cover, whether it is a favorite and whether its tasks are shown, against \
+the revision you read. Give at least one; a setting you leave out is not changed. Only the frontmatter changes. Set \
+these when the person asked for it: they are how the person's own sidebar looks. The reply is an outcome as for \
+edit_page; reordered lists other favorites whose place was rewritten, with their new revisions.",
+        example: || json!({
+            "page": "Projects/Plan.md",
+            "base_revision": EXAMPLE_REVISION,
+            "icon": "🧭",
+            "favorite": true
+        }),
+        effect: Effect::Destructive,
+        reply: output::update_page_settings,
+        cli_table: None,
+        call: Door::update_page_settings,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "save_template",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                arg("database", Kind::Page, false, "Make it a template for rows of this database, by id or path ending in .md. A row's own database is used when this is left out."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("template", "save"),
+        title: "Save a page as a template",
+        description: "Copy a page and its subpages under the vault's Templates page, which is made when there is none. \
+The page itself is not changed. {{title}}, {{date}} and {{time}} in the copy are filled when apply_template uses it. \
+A page that is a template already is refused; edit it with edit_page. The reply is as for apply_template.",
+        example: || json!({ "page": "Projects/Plan.md" }),
+        effect: Effect::Write,
+        reply: output::apply_template,
+        cli_table: None,
+        call: Door::save_template,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "create_template",
+            positional: Some("database"),
+            args: &[
+                SCHEMA_DATABASE,
+                arg("title", Kind::Text, false, "The template's title. Untitled when left out."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("template", "create"),
+        title: "Create an empty template for a database",
+        description: "Make an empty template for rows of a database, under the vault's Templates page. Fill it with \
+edit_page and update_row, starting from the revision of the reply. For a template that is not for a database, \
+write a page and call save_template. The reply is as for apply_template.",
+        example: || json!({ "database": "Pipeline.md", "title": "New application" }),
+        effect: Effect::Write,
+        reply: output::apply_template,
+        cli_table: None,
+        call: Door::create_template,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "complete_task",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                ArgSpec { description: "The exact page revision returned by list_tasks.", ..BASE_REVISION },
+                arg("index", Kind::Int { min: 0, max: i32::MAX as i64 }, true, "The page-wide index from list_tasks, not item_index."),
+                arg("done", Kind::Bool, false, "true checks the task, false opens it again.").with_default(DefaultValue::Bool(true)),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("task", "complete"),
+        title: "Complete or reopen a task",
+        description: "Check or uncheck a checkbox task in a page. Use page_id, revision and index from the same \
+list_tasks entry, and refresh the list if the page changed. Only the checkbox changes. To add a task, append \
+\"- [ ] text\" with append_to_page; to reword one, replace its block with edit_page.",
+        example: || json!({ "page": "Projects/Plan.md", "base_revision": EXAMPLE_REVISION, "index": 0 }),
+        effect: Effect::Destructive,
+        reply: output::restore_page,
+        cli_table: None,
+        call: Door::complete_task,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "create_personal_task",
+            positional: None,
+            args: &[
+                arg("title", Kind::Text, true, "What to do, 1 to 500 characters."),
+                arg("due", Kind::Text, false, "YYYY-MM-DD."),
+                arg("time", Kind::Text, false, "Local HH:MM; only with due."),
+            ],
+        },
+        command: ("personal-task", "create"),
+        title: "Create a personal task",
+        description: "Add a task to the end of My tasks on this device. It sets no reminder. A repeated call adds \
+a second task, so check list_personal_tasks before you retry. This is not a page edit or an Inbox item.",
+        example: || json!({ "title": "Call the venue", "due": "2026-12-12", "time": "15:00" }),
+        effect: Effect::Write,
+        reply: output::create_personal_task,
+        cli_table: None,
+        call: Door::create_personal_task,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "update_personal_task",
+            positional: Some("id"),
+            args: &[
+                arg("id", Kind::Text, true, "Personal task id from list_personal_tasks."),
+                ArgSpec { description: "The revision of that personal task.", ..BASE_REVISION },
+                arg("title", Kind::Text, false, "The new title, 1 to 500 characters."),
+                arg("done", Kind::Bool, false, "true completes the task, false opens it again."),
+            ],
+        },
+        command: ("personal-task", "update"),
+        title: "Complete, reopen or rename a personal task",
+        description: "Change a My tasks item on this device: give title, done or both. Completing a task that repeats \
+moves it to its next date and leaves it open, as the app does; the reply shows done and due as they are now. Refresh \
+list_personal_tasks if the revision changed. This is not a page edit or an Inbox item.",
+        example: || json!({ "id": "call", "base_revision": EXAMPLE_REVISION, "done": true }),
+        effect: Effect::Destructive,
+        reply: output::update_personal_task,
+        cli_table: None,
+        call: Door::update_personal_task,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "list_files",
+            positional: None,
+            args: &[
+                arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Page size.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
+                OFFSET,
+            ],
+        },
+        command: ("file", "list"),
+        title: "List files that are not pages",
+        description: "List the vault's attachments and other files that are not pages, by path, with size, \
+modification time and the pages that link each one (linked_from; empty means no page links it). Hidden files, the \
+trash and the files of My tasks are left out. The hub answers local_only; use a device that has the vault.",
+        example: || json!({ "limit": 50 }),
+        effect: Effect::Read,
+        reply: output::list_files,
+        cli_table: Some(CliTable::new("files", &["path", "size"])),
+        call: |door, args| read_result(door.list_files(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "read_file",
+            positional: Some("path"),
+            args: &[
+                arg("path", Kind::Text, true, "The file's vault-relative path from list_files, for example attachments/report.csv."),
+            ],
+        },
+        command: ("file", "read"),
+        title: "Read a text file",
+        description: "Read a file that is not a page, such as a CSV, an SVG or an HTML dashboard. content is its text, \
+or null with binary true when the file is not UTF-8 text. A file over 4,000,000 bytes is refused. Read pages with \
+read_page. The hub answers local_only; use a device that has the vault.",
+        example: || json!({ "path": "attachments/dashboard-2026-11-30.html" }),
+        effect: Effect::Read,
+        reply: output::read_file,
+        cli_table: None,
+        call: |door, args| read_result(door.read_file(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "list_agent_changes",
+            positional: None,
+            args: &[
+                arg("writer", Kind::Text, false, "Only changes by this exact writer, for example nightly-import.").with_flag("by-writer"),
+                arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Most changes to return.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
+                OFFSET,
+            ],
+        },
+        command: ("change", "list"),
+        title: "List changes agents made",
+        description: "List the page changes agents made in the last days, newest first, as the app's Inbox does. from \
+and to are the page's revisions before and after the change: pass them to page_diff to see it or to revert_change to \
+undo it. from is null when the change created the page. Whether the person has read a change is not shown.",
+        example: || json!({ "writer": "nightly-import", "limit": 30 }),
+        effect: Effect::Read,
+        reply: output::list_agent_changes,
+        cli_table: Some(CliTable::new("changes", &["time", "writer", "kind", "path"])),
+        call: |door, args| read_result(door.list_agent_changes(args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "revert_change",
+            positional: Some("page"),
+            args: &[
+                PAGE,
+                arg("from", Kind::Revision, true, "The page's revision before the change: from of the list_agent_changes entry."),
+                arg("to", Kind::Revision, true, "The page's revision after the change: to of the same entry."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("change", "revert"),
+        title: "Undo one change to a page",
+        description: "Undo one change and keep the edits made since, as Revert in the app's Inbox does. It is refused, \
+with nothing written, when the same place was edited later (detail.reason revert_conflict). A change that created the \
+page has no earlier version; use trash_page. Undoing a change to a database's properties or views needs the person's \
+grant of schema changes. Undo your own changes, or others the person named. Several can be undone \
+together with apply_batch. The reply is an outcome as for edit_page.",
+        example: || json!({ "page": "Projects/Plan.md", "from": EXAMPLE_OLDER_REVISION, "to": EXAMPLE_REVISION }),
+        effect: Effect::Destructive,
+        reply: output::restore_page,
+        cli_table: None,
+        call: Door::revert_change,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "list_conflicts",
+            positional: None,
+            args: &[],
+        },
+        command: ("vault", "conflicts"),
+        title: "List conflict copies",
+        description: "List every conflict copy in the vault with the page it copies (of, page_id and title; page_id is \
+null when that page is gone). To settle one, read the copy and the page with read_page, write what should stay with \
+edit_page, and pass the copy's file name in resolves, which deletes the copy. Settle copies you made, or others the \
+person named.",
+        example: || json!({}),
+        effect: Effect::Read,
+        reply: output::list_conflicts,
+        cli_table: Some(CliTable::new("conflicts", &["path", "of"])),
+        call: |door, _| door.list_conflicts(),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "sync_status",
+            positional: None,
+            args: &[],
+        },
+        command: ("sync", "status"),
+        title: "Show this device's sync state",
+        description: "Say whether this device syncs with a hub (configured), its device name, whether it has synced \
+(synced), the hub's sequence number it has taken in (seq), how many operations wait to be settled (pending), and the \
+hold that pauses sync, or null. It reads this device's files and does not ask the hub, so edits not yet looked at by a \
+sync are not counted. The hub answers not_supported.",
+        example: || json!({}),
+        effect: Effect::Read,
+        reply: output::sync_status,
+        cli_table: None,
+        call: |door, _| read_result(door.sync_status()),
     },
 ];
 

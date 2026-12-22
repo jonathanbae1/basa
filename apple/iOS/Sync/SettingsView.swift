@@ -28,8 +28,11 @@ struct SettingsView: View {
                 if show.connection { connectionSection }
                 if show.release || show.disconnect { sensitiveSection(show) }
                 if show.pages || show.files || show.trash { vaultSection(show) }
+                if show.workspace { workspaceSection }
                 if show.appearance { appearanceSection }
+                if show.editor { EditorSettings() }
                 if show.reminders { TaskReminderSettings() }
+                if show.calendar || show.assistant { connectedSection(show) }
                 if show.version { versionSection }
             }
             .formStyle(.grouped)
@@ -82,10 +85,11 @@ struct SettingsView: View {
     private struct Visible {
         var sync = true, conflicts = true, details = true, connection = true, release = true, disconnect = true
         var pages = true, files = true, trash = true, appearance = true, reminders = true, version = true
+        var workspace = true, editor = true, calendar = true, assistant = true
 
         var any: Bool {
             sync || conflicts || details || connection || release || disconnect || pages || files || trash
-                || appearance || reminders || version
+                || appearance || reminders || version || workspace || editor || calendar || assistant
         }
     }
 
@@ -121,6 +125,10 @@ struct SettingsView: View {
         show.appearance = matches(String(localized: "Appearance"), String(localized: "System"), String(localized: "Light"),
                                   String(localized: "Dark"), "Theme", "Dark mode")
         show.reminders = matches(String(localized: "Task reminders"), "Notifications", "Reminders", "Tasks", "Due")
+        show.workspace = matches(String(localized: "Workspace"), String(localized: "Home"), "Name", "Icon", "Color", "Sections")
+        show.editor = matches(String(localized: "Editor"), "Font", "Accent", "Read-only", "Spelling", "Typography", "Colorful tags")
+        show.calendar = matches(String(localized: "Calendars"), "Events", "Calendar")
+        show.assistant = matches(String(localized: "Assistant"), "AI", "Model", "Agent")
         show.version = matches(String(localized: "Version"), versionText)
         return show
     }
@@ -289,6 +297,30 @@ struct SettingsView: View {
             }
         } header: {
             Text("Vault")
+        }
+    }
+
+    private var workspaceSection: some View {
+        Section {
+            Button { leave { workspace.pageSheet = .appearance } } label: {
+                vaultLinkLabel("Name, icon and color", systemImage: "paintpalette")
+            }.accessibilityIdentifier("settings.workspace.appearance")
+            Button { leave { workspace.pageSheet = .homeSections } } label: {
+                vaultLinkLabel("Home sections", systemImage: "house")
+            }.accessibilityIdentifier("settings.workspace.home")
+        } header: { Text("Workspace") } footer: { Text("Shared with every device that syncs this vault.") }
+    }
+
+    private func connectedSection(_ show: Visible) -> some View {
+        Section {
+            if show.calendar {
+                NavigationLink { CalendarSourceList() } label: { Label { Text("Calendars") } icon: { SettingsIcon("calendar") } }
+                    .accessibilityIdentifier("settings.calendars")
+            }
+            if show.assistant {
+                NavigationLink { AssistantSettings() } label: { Label { Text("Assistant") } icon: { SettingsIcon("sparkles") } }
+                    .accessibilityIdentifier("settings.assistant")
+            }
         }
     }
 
@@ -501,6 +533,41 @@ private struct AppearancePreview: View {
     }
 }
 
+/// How pages look and type on this iPhone. The defaults are the editor's own (`DEFAULT_PREFERENCES`).
+private struct EditorSettings: View {
+    @Environment(Workspace.self) private var workspace
+    @State private var values: [String: Any] = [:]
+
+    var body: some View {
+        Section {
+            Picker("Font", selection: value("font", "sans")) {
+                Text("Sans serif").tag("sans")
+                Text("Serif").tag("serif")
+                Text("Monospaced").tag("mono")
+            }
+            Picker("Accent color", selection: value("accent", WorkspaceAccent.violet.rawValue)) {
+                ForEach(WorkspaceAccent.allCases) { Text($0.rawValue.capitalized).tag($0.rawValue) }
+            }
+            Toggle("Colorful tags and options", isOn: value("colorful", true))
+            Toggle("Check spelling", isOn: value("spellcheck", true))
+            Toggle("Smart punctuation", isOn: value("typography", true))
+            Toggle("Open pages read-only", isOn: value("readingMode", false))
+        } header: { Text("Editor") } footer: { Text("For pages on this iPhone.") }
+        .onAppear {
+            do { values = try workspace.editorPreferences() } catch { workspace.report(error) }
+        }
+    }
+
+    private func value<Value: Hashable>(_ key: String, _ initial: Value) -> Binding<Value> {
+        Binding(get: { values[key] as? Value ?? initial }, set: { next in
+            do {
+                values = try workspace.setEditorPreferences([key: next])
+                workspace.preferencesChanged?()
+            } catch { workspace.report(error) }
+        })
+    }
+}
+
 private struct HubSetup: View {
     @Environment(\.dismiss) private var dismiss
     let sync: HubSync
@@ -571,6 +638,7 @@ private struct HubSetup: View {
             }
         }
         .interactiveDismissDisabled(connecting)
+        .holdsArrival(when: connecting || !token.isEmpty)
     }
 
     private func connect() {

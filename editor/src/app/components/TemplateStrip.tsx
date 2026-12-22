@@ -12,7 +12,7 @@ import { Emoji } from './Emoji';
 import { ownIcon } from './ownIcon';
 
 // the page starters the strip offers after the vault's own templates: the folder names of the starters of the app
-export const STRIP_STARTERS = ['Meeting notes', 'Weekly planner', 'Project brief', 'Class notes'] as const;
+export const STRIP_STARTERS = ['Meeting notes', 'Daily journal', 'Project brief', 'Reading list'] as const;
 // the vault's templates shown before "Browse templates…", which lists them all
 const MAX_VAULT_TEMPLATES = 4;
 

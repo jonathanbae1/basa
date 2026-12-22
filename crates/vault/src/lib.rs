@@ -1,6 +1,7 @@
 //! Filesystem side of a vault: scan, read, atomic write, watch, lock, base store, history.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+pub mod assistant;
 pub mod attach;
 pub mod base_store;
 pub mod batch;
@@ -30,4 +31,5 @@ pub mod sync_walk;
 pub mod trash;
 pub mod versions;
 pub mod watch;
+pub mod workspace;
 pub mod write;

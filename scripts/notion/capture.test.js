@@ -28,8 +28,9 @@ const views = {
   [V2]: { id: V2, type: 'board', name: 'Only A', query2: { filter: { operator: 'and', filters: [{ property: 'title', filter: { operator: 'string_is', value: { type: 'exact', value: 'A' } } }] } } },
 };
 const titles = ['A', 'B', 'C'];
+const TRASHED = '34343434-3434-4434-8434-343434343434';
 
-function server({ rateLimitFirst = false, pageSize = 2, templates = [TPL], collectionFormat } = {}) {
+function server({ rateLimitFirst = false, pageSize = 2, templates = [TPL], collectionFormat, extraRows = [] } = {}) {
   const calls = [];
   let limited = rateLimitFirst;
   const json = (status, body) => ({ status, json: async () => body });
@@ -83,6 +84,10 @@ function server({ rateLimitFirst = false, pageSize = 2, templates = [TPL], colle
       const limit = body.loader.reducers.collection_group_results.limit;
       const ids = ROW_IDS.filter((_, i) => filtered.includes(titles[i])).slice(0, limit);
       const block = {};
+      if (filtered === titles) {
+        ids.push(...extraRows);
+        if (extraRows.includes(TRASHED)) block[TRASHED] = wrap({ ...rowBlock(TRASHED, 'Gone'), alive: false });
+      }
       // the rows come back in the recordMap, except one that has to be fetched by id
       for (const id of ids.slice(0, 2)) block[id] = wrap(rowBlock(id, titles[ROW_IDS.indexOf(id)]));
       assert.equal(body.loader.userTimeZone, 'Asia/Seoul');
@@ -121,6 +126,8 @@ async function main() {
   assert.equal(data.collection.id, COLL);
   assert.deepEqual(data.views.map((v) => v.id), [V1, V2]);
   assert.deepEqual(data.rows.map((x) => x.properties.title[0][0]), ['A', 'B', 'C']);
+  assert.equal(data.rowTotal, 3);
+  assert.deepEqual([data.trashedRows, data.unreadableRows], [[], []]);
   assert.equal(data.rows[0].created_time, 1);
   assert.equal(data.rows[0].last_edited_time, 2);
   assert.deepEqual(data.counts, { [V1]: { name: 'All', count: 3 }, [V2]: { name: 'Only A', count: 1 } });
@@ -139,6 +146,18 @@ async function main() {
   r = await basaNotionCapture({ databases: [DB], download: false, fetch: s.fetch, timeZone: 'Asia/Seoul', save: () => quiet.push(1) });
   assert.equal(quiet.length, 0);
   assert.equal(r.files.length, 1);
+
+  // a row Notion lists and does not return, and one in its trash, are accounted for and never dropped in silence
+  for (const how of [{ databases: [DB] }, { workspace: true }]) {
+    s = server({ extraRows: [PRIVATE, TRASHED] });
+    r = await basaNotionCapture({ ...how, download: false, fetch: s.fetch, timeZone: 'Asia/Seoul' });
+    const partial = r.files[0].data;
+    assert.equal(partial.rowTotal, 5);
+    assert.equal(partial.rows.length, 3);
+    assert.deepEqual([partial.trashedRows, partial.unreadableRows], [[TRASHED], [PRIVATE]]);
+    assert.ok(r.unreadable.includes(PRIVATE));
+    if (how.workspace) assert.ok(r.files.find((f) => f.name === 'pages.json').data.unreadable.includes(PRIVATE));
+  }
 
   // by root page: the database below the child page is found, an unreadable block and a row page are not followed
   s = server();

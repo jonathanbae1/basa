@@ -99,6 +99,26 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertFalse(workspace.canGoForward)
     }
 
+    func testReopeningAssistantKeepsPendingPageRequest() async throws {
+        let (root, state) = try paths()
+        let workspace = try await Workspace.load(root: root, state: state)
+        let session = workspace.assistantSession
+        session.adopt(FfiAssistantConfig(provider: .openAiCompatible, baseUrl: "http://localhost", model: "local"), in: workspace)
+        workspace.flushEditor = { throw VaultError.WriteRefused(message: "Not saved") }
+        session.open(pageID: "one", selection: nil, prompt: "Review the agenda")
+        let first = session.current.id
+        session.ask(in: workspace)
+        XCTAssertTrue(session.chat.busy)
+        session.open(pageID: "one", selection: nil, prompt: nil)
+        XCTAssertEqual(session.current.id, first)
+        session.open(pageID: "two", selection: nil, prompt: "Make a list")
+        try await until { !session.chat.busy }
+        session.showPrevious()
+        XCTAssertEqual(session.current.id, first)
+        XCTAssertEqual(session.current.draft, "Review the agenda")
+        XCTAssertTrue(session.current.proposeOnly)
+    }
+
     func testChromeReversesOnlyOnDeliberateScroll() {
         let chrome = ScrollChrome()
         chrome.scrolled(to: 90)

@@ -1,10 +1,11 @@
-//! The device-local sync hold.
+//! The device-local sync hold and the state of this device's sync.
 
 use super::Door;
 use super::args::{arg_int, arg_str};
 use super::replies::{Failure, to_json};
 use basa_core::ops::RejectCode;
 use basa_sync::hold::{self, HoldError};
+use basa_sync::state::{HubConfig, State};
 use serde_json::{Map, Value, json};
 use std::path::Path;
 
@@ -48,6 +49,38 @@ job runs",
         let released = hold::release(state_dir, &self.writer, hold::now_ms(), hold::LOCK_WAIT)
             .map_err(hold_failure)?;
         Ok(json!({ "released": released.map(|h| to_json(&h)) }))
+    }
+}
+
+/// The state of this device's sync as its files say it: no cycle runs and the hub is not asked. The hub's address
+/// is left out; it is the person's to give.
+impl Door {
+    pub(super) fn sync_status(&self) -> Result<Value, Failure> {
+        if self.hub {
+            return Err(Failure::invalid(
+                "not_supported",
+                "the hub does not sync with another hub; ask on a device",
+            ));
+        }
+        let state_dir = self.vault.state_dir();
+        let unreadable = |file: &str, error: std::io::Error| {
+            Failure::new(
+                RejectCode::Io,
+                "io",
+                format!("sync/{file} cannot be read: {error}"),
+            )
+        };
+        let held = hold::load(state_dir).map_err(|e| unreadable("hold.json", e))?;
+        let config = HubConfig::load(state_dir).map_err(|e| unreadable("hub.json", e))?;
+        let state = State::load(state_dir).map_err(|e| unreadable("state.json", e))?;
+        Ok(json!({
+            "hold": held.map(|h| to_json(&h.status(hold::now_ms()))),
+            "configured": config.is_some(),
+            "device": config.map(|c| c.device),
+            "synced": state.epoch.is_some(),
+            "seq": state.seq,
+            "pending": state.pending.len(),
+        }))
     }
 }
 

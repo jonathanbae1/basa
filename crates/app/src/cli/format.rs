@@ -16,6 +16,8 @@ pub(super) enum Format {
     Json,
     Table,
     Markdown,
+    /// For reading in a terminal: a list as a table, anything else as `text` shows it.
+    Text,
 }
 
 /// Take the output format without taking `page read --format blocks|markdown|tree` or a flag's
@@ -33,11 +35,12 @@ pub(super) fn extract(words: Vec<String>) -> Result<(Format, Vec<String>), Failu
                 Some("json") => Some(Format::Json),
                 Some("table") => Some(Format::Table),
                 Some("md") => Some(Format::Markdown),
+                Some("text") => Some(Format::Text),
                 _ if tool_flag(&rest, "format").is_some() => None,
                 _ => {
                     return Err(Failure::bad_argument(
                         "format",
-                        "--format takes json, table or md",
+                        "--format takes json, table, md or text",
                     ));
                 }
             };
@@ -113,6 +116,82 @@ impl Format {
             line(&mut out, row.iter().map(Cow::as_ref), &widths, markdown);
         }
         Some(out)
+    }
+}
+
+/// A successful reply for a person: the text of a page or file as it is, a diff as signed lines, and any other reply
+/// as one `name: value` line per field. A field that is null or empty is left out.
+pub(super) fn text(reply: &Value) -> String {
+    let mut out = String::new();
+    if let Some(content) = reply.get("content").and_then(Value::as_str) {
+        out.push_str(content);
+        if !content.ends_with('\n') {
+            out.push('\n');
+        }
+        return out;
+    }
+    if let Some(hunks) = reply.get("hunks").and_then(Value::as_array) {
+        for change in reply["frontmatter"].as_array().into_iter().flatten() {
+            for (sign, side) in [('-', "old"), ('+', "new")] {
+                if !change[side].is_null() {
+                    let (key, value) = (
+                        cell(change.get("key"), false),
+                        cell(change.get(side), false),
+                    );
+                    out.push_str(&format!("{sign} {key}: {value}\n"));
+                }
+            }
+        }
+        for hunk in hunks {
+            out.push_str(&format!(
+                "@@ {} {} @@\n",
+                hunk["old_start"], hunk["new_start"]
+            ));
+            for line in hunk["lines"].as_array().into_iter().flatten() {
+                let sign = match line["kind"].as_str() {
+                    Some("added") => '+',
+                    Some("removed") => '-',
+                    _ => ' ',
+                };
+                out.push_str(&format!("{sign} {}\n", cell(line.get("text"), false)));
+            }
+        }
+        if out.is_empty() {
+            out.push_str("No differences.\n");
+        }
+        return out;
+    }
+    fields(&mut out, reply, 0);
+    out
+}
+
+fn fields(out: &mut String, object: &Value, indent: usize) {
+    for (key, value) in object.as_object().into_iter().flatten() {
+        let pad = " ".repeat(indent);
+        match value {
+            Value::Null => {}
+            Value::Object(map) if map.is_empty() => {}
+            Value::Array(items) if items.is_empty() => {}
+            Value::Object(_) => {
+                out.push_str(&format!("{pad}{key}:\n"));
+                fields(out, value, indent + 2);
+            }
+            Value::Array(items) if items.iter().any(Value::is_object) => {
+                out.push_str(&format!("{pad}{key}:\n"));
+                for item in items {
+                    let mut entry = String::new();
+                    fields(&mut entry, item, indent + 4);
+                    // the first field of an entry carries its dash
+                    entry.replace_range(..(indent + 4).min(entry.len()), &format!("{pad}  - "));
+                    out.push_str(&entry);
+                }
+            }
+            Value::Array(items) => {
+                let items: Vec<_> = items.iter().map(|item| cell(Some(item), false)).collect();
+                out.push_str(&format!("{pad}{key}: {}\n", items.join(", ")));
+            }
+            _ => out.push_str(&format!("{pad}{key}: {}\n", cell(Some(value), false))),
+        }
     }
 }
 

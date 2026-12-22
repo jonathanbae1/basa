@@ -1,7 +1,7 @@
 //! Failure replies, write outcomes, and their CLI and MCP classifications.
 
 use super::hints;
-use basa_core::ops::{ConflictInfo, Outcome, RejectCode, WriteOutcome, WriterClass};
+use basa_core::ops::{ConflictInfo, Outcome, RejectCode, Rejection, WriteOutcome, WriterClass};
 use basa_vault::session::VaultError;
 use serde_json::{Map, Value, json};
 
@@ -165,6 +165,20 @@ pub fn vault_failure(error: &VaultError, argument: &str, value: &str) -> Failure
         )
         .with("batch", id.as_str()),
     }
+}
+
+/// A refusal of the core's planner.
+pub(super) fn from_rejection(rejection: Rejection) -> Failure {
+    let reason = rejection.reason().unwrap_or("refused").to_string();
+    let mut failure = Failure::new(rejection.code, &reason, rejection.message);
+    if let Value::Object(detail) = rejection.detail {
+        for (key, value) in detail {
+            if key != "reason" {
+                failure.detail.insert(key, value);
+            }
+        }
+    }
+    failure
 }
 
 pub(super) fn read_result(result: Result<Value, Failure>) -> Value {

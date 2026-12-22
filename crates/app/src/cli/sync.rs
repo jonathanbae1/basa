@@ -1,7 +1,6 @@
 //! `basa sync --vault <dir> --hub <url> --token-file <file> [--device <name>] [--release true]`: one sync cycle of
 //! this vault with a hub, for a device without the app. Standard output carries
-//! the cycle's report. `basa sync status` reports the sync hold; `sync hold` and `sync release` are tools of
-//! the door.
+//! the cycle's report. `sync status`, `sync hold` and `sync release` are tools of the door.
 //!
 //! The hub URL and the device name are kept in `<state>/sync/hub.json`, so after the first run `--hub` may be left
 //! out. The token is never stored: it is read from the `0600` file named by `--token-file` on every run.
@@ -118,24 +117,7 @@ fn open_vault(globals: &Globals) -> Result<Vault, Failure> {
     Vault::open(Path::new(vault_dir), options).map_err(|e| vault_failure(&e, "vault", vault_dir))
 }
 
-/// `basa sync status`: the sync hold, `null` when sync is not held.
-fn status(words: &[String], globals: &Globals) -> Result<Value, Failure> {
-    if let Some(extra) = words.first() {
-        return Err(Failure::bad_argument(
-            "positional",
-            format!("unexpected argument {extra}: status takes none"),
-        ));
-    }
-    let vault = open_vault(globals)?;
-    let current = hold::load(vault.state_dir())
-        .map_err(|e| io_failure("sync/hold.json cannot be read", e))?;
-    Ok(json!({ "hold": current.map(|h| h.status(hold::now_ms())) }))
-}
-
 pub fn run(words: &[String], globals: &Globals) -> Result<Value, Failure> {
-    if words.first().map(String::as_str) == Some("status") {
-        return status(&words[1..], globals);
-    }
     let flags = parse(words)?;
     let token_file = flags.token_file.as_deref().ok_or_else(|| {
         Failure::bad_argument(

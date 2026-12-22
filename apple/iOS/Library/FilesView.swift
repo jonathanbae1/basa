@@ -32,6 +32,9 @@ struct FilesView: View {
     private struct Preview: Identifiable { let id: URL }
     @State private var preview: Preview?
     @State private var removal: LibraryFile?
+    @State private var adding = false
+    @State private var importing = false
+    @AppStorage("files.bySize") private var bySize = false
 
     private var files: [LibraryFile] {
         let large = workspace.sync.largeFiles
@@ -49,7 +52,7 @@ struct FilesView: View {
         }
         if !query.isEmpty { rows.removeAll { !$0.id.localizedCaseInsensitiveContains(query) } }
         return rows.sorted {
-            if largeOnly, $0.size != $1.size { return $0.size > $1.size }
+            if largeOnly || bySize, $0.size != $1.size { return $0.size > $1.size }
             return $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
     }
@@ -71,6 +74,17 @@ struct FilesView: View {
             .padding(.leading, 12)
             .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 13))
             .listRowSeparator(.hidden)
+            HStack {
+                Button { adding = true } label: {
+                    if importing { ProgressView() } else { Label("Add files…", systemImage: "plus") }
+                }.disabled(importing).accessibilityIdentifier("files.add")
+                Spacer()
+                Picker("Sort by", selection: $bySize) {
+                    Text("Name").tag(false)
+                    Text("Size").tag(true)
+                }.pickerStyle(.menu).labelsHidden()
+            }
+            .buttonStyle(.borderless).frame(minHeight: 44).listRowSeparator(.hidden)
             if !workspace.sync.largeFiles.isEmpty || largeOnly {
                 Picker("Show files", selection: $largeOnly) {
                     Text("All files").tag(false)
@@ -103,6 +117,9 @@ struct FilesView: View {
         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: largeOnly)
         .task(id: workspace.generation) { await reload() }
         .refreshable { await workspace.sync.synchronize(); await reload() }
+        .fileImporter(isPresented: $adding, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            do { add(try result.get()) } catch { workspace.report(error) }
+        }
         .sheet(item: $preview) { file in
             DocumentPreview(url: file.id)
                 .presentationDragIndicator(.visible)
@@ -139,8 +156,11 @@ struct FilesView: View {
                     }
                 }.frame(minHeight: 56).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityHint(file.local ? "Preview file" : "Download and preview file")
-            if file.removable || !file.links.isEmpty {
+            if file.local || !file.links.isEmpty {
                 Menu {
+                    if file.local, let url = BasaSchemeHandler.attachment(root: workspace.root, relative: file.id) {
+                        ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+                    }
                     if !file.links.isEmpty {
                         Section("Linked from") {
                             ForEach(file.links, id: \.id) { link in
@@ -166,6 +186,25 @@ struct FilesView: View {
             let items = try await workspace.perform { $0.listFiles() }
             if !Task.isCancelled { disk = items }
         } catch { if !Task.isCancelled { disk = nil; failure = error.localizedDescription } }
+    }
+
+    private func add(_ urls: [URL]) {
+        importing = true
+        Task {
+            defer { importing = false }
+            do {
+                try await workspace.perform { vault in
+                    for url in urls {
+                        let scoped = url.startAccessingSecurityScopedResource()
+                        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                        _ = try vault.storeFile(name: url.lastPathComponent, bytes: Data(contentsOf: url, options: .mappedIfSafe))
+                    }
+                }
+                Feedback.success()
+                workspace.scheduleSync()
+            } catch { workspace.report(error) }
+            await reload()
+        }
     }
 
     private func open(_ file: LibraryFile) {

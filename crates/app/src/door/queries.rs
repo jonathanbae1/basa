@@ -1,7 +1,7 @@
 //! Read-only queries of the vault journal and indexed documents.
 
 use super::Door;
-use super::args::{arg_bool, arg_int, arg_str, local_date, valid_date};
+use super::args::{arg_bool, arg_int, arg_str, conflict_of, local_date, valid_date};
 use super::pages::{BlockView, block_views};
 use super::replies::{Failure, vault_failure};
 use super::table::{OFFSET_DEFAULT, PAGE_LIMIT_DEFAULT};
@@ -18,8 +18,12 @@ use basa_vault::session::PageRef;
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
 use std::ops::ControlFlow;
+use std::path::Path;
 
 const DAY_MS: u64 = 86_400_000;
+/// LIM-5: the scan for conflict copies stops at this many entries and this depth.
+const WALK_LIMIT: usize = 200_000;
+const WALK_DEPTH: usize = 64;
 
 /// An exclusive position in a history segment. The ordinal counts every commit, even nonmatches.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -181,6 +185,26 @@ impl Door {
         Ok(json!({ "backlinks": backlinks }))
     }
 
+    /// Every conflict copy in the vault with the page it copies.
+    pub(super) fn list_conflicts(&self) -> Value {
+        let conflicts: Vec<Value> = conflict_copies(self.vault.root())
+            .into_iter()
+            .map(|(path, of)| {
+                let page = of
+                    .as_ref()
+                    .and_then(|of| self.vault.resolve(&PageRef::Path(of.clone())))
+                    .and_then(|id| self.vault.index().state.pages.get(&id));
+                json!({
+                    "path": path,
+                    "of": of,
+                    "page_id": page.map(|page| &page.id),
+                    "title": page.map(PageMeta::display_title),
+                })
+            })
+            .collect();
+        json!({ "conflicts": conflicts })
+    }
+
     pub(super) fn list_tasks(&self, m: &Map<String, Value>) -> Result<Value, Failure> {
         let status = arg_str(m, "status").unwrap_or("open");
         let before = date_arg(m, "due_before")?;
@@ -281,6 +305,54 @@ impl Door {
             }
         }
         Ok(json!({ "total": tasks.len(), "tasks": entries }))
+    }
+}
+
+/// The conflict copies on disk, sorted, each with the path of the page it copies (SCAN-1).
+pub fn conflict_copies(root: &Path) -> Vec<(String, Option<String>)> {
+    let mut found = Vec::new();
+    collect_copies(root, "", 0, &mut 0, &mut found);
+    found.sort();
+    found
+        .into_iter()
+        .map(|path| {
+            let of = conflict_of(&path);
+            (path, of)
+        })
+        .collect()
+}
+
+fn collect_copies(dir: &Path, prefix: &str, depth: usize, seen: &mut usize, out: &mut Vec<String>) {
+    if depth > WALK_DEPTH {
+        return;
+    }
+    let Ok(read) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in read.filter_map(Result::ok) {
+        *seen += 1;
+        if *seen > WALK_LIMIT {
+            return;
+        }
+        let Some(name) = entry.file_name().to_str().map(str::to_string) else {
+            continue;
+        };
+        if name.starts_with('.') {
+            continue;
+        }
+        let relative = if prefix.is_empty() {
+            name.clone()
+        } else {
+            format!("{prefix}/{name}")
+        };
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
+            collect_copies(&entry.path(), &relative, depth + 1, seen, out);
+        } else if kind.is_file() && vault_paths::is_conflict_copy(&relative) {
+            out.push(relative);
+        }
     }
 }
 
