@@ -17,7 +17,7 @@ use ureq::http::Uri;
 use crate::door::{args::valid_writer, replies::Failure, table::CliTable};
 
 pub(super) const TABLE: CliTable = CliTable::new("checks", &["check", "status", "message", "fix"]);
-const STATE_FIX: &str = "Restore read and write permissions on the Basa state directory, or point BASA_STATE_DIR to a writable directory outside the vault.";
+const STATE_FIX: &str = "Restore read and write permissions on the Basa state directory, or point BASA_STATE_DIR to a writable directory outside the workspace.";
 const TOKEN_FIX: &str = "Supply a current device bearer token with --token.";
 const HUB_FIX: &str =
     "Check the URL and network, and make sure the hub is running a Basa version with /v1/whoami.";
@@ -56,8 +56,8 @@ pub(super) fn run(root: &Path, words: &[String]) -> Result<Value, Failure> {
     add(
         &mut checks,
         "vault",
-        vault.as_ref().map(|_| "Vault opened."),
-        "Pass an existing vault directory with --vault and check that it can be read and its state directory can be created.",
+        vault.as_ref().map(|_| "Workspace opened."),
+        "Pass an existing workspace folder with --workspace and check that it can be read and its state directory can be created.",
     );
 
     let state = vault
@@ -76,8 +76,8 @@ pub(super) fn run(root: &Path, words: &[String]) -> Result<Value, Failure> {
     add(
         &mut checks,
         "lock",
-        LockGuard::acquire(root).map(|_| "Vault lock taken and released."),
-        "Wait for the current writer to finish and check that the vault directory is writable.",
+        LockGuard::acquire(root).map(|_| "Workspace lock taken and released."),
+        "Wait for the current writer to finish and check that the workspace folder is writable.",
     );
     add(
         &mut checks,

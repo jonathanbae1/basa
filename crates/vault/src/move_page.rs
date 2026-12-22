@@ -80,7 +80,7 @@ pub(crate) fn check_expected(
         Err(paths::Error::Io { source, .. }) if source.kind() == std::io::ErrorKind::NotFound => {
             return Err(Stale {
                 code: RejectCode::NotFound,
-                message: format!("{path} is gone from the vault"),
+                message: format!("{path} is gone from the workspace"),
                 current: None,
             });
         }
@@ -172,7 +172,7 @@ pub(crate) fn acquire(vault: &Vault) -> Result<LockGuard, (RejectCode, String)> 
     LockGuard::acquire(&vault.root).map_err(|error| match &error {
         LockError::Timeout { .. } => (
             RejectCode::LockTimeout,
-            "the vault lock stayed held by another writer for 10 seconds".to_owned(),
+            "the workspace lock stayed held by another writer for 10 seconds".to_owned(),
         ),
         LockError::AlreadyHeld => (RejectCode::Internal, error.to_string()),
         LockError::Io { .. } => (RejectCode::Io, error.to_string()),
@@ -309,7 +309,10 @@ fn locked(
             Err(paths::Error::Io { source, .. })
                 if source.kind() == std::io::ErrorKind::NotFound =>
             {
-                return refuse(RejectCode::NotFound, format!("{at} is gone from the vault"));
+                return refuse(
+                    RejectCode::NotFound,
+                    format!("{at} is gone from the workspace"),
+                );
             }
             Err(error) => return refuse(RejectCode::Io, error.to_string()),
         }

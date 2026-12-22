@@ -2,7 +2,7 @@
 //! (`queries.rs`).
 
 use super::Door;
-use super::args::{arg_bool, arg_int, arg_str, valid_date};
+use super::args::{arg_bool, arg_int, arg_list, arg_str, valid_date};
 use super::batch::rejected_reply;
 use super::replies::{
     Extras, Failure, from_rejection, render_outcome, vault_failure, write_failure,
@@ -15,6 +15,10 @@ use basa_core::tasks::{ToggleError, set_task_checked_in_bytes};
 use basa_vault::personal::{self, Data, ScheduleError, Todo};
 use basa_vault::session::PageRef;
 use serde_json::{Map, Value, json};
+
+const MAX_LIST_CHARS: usize = 200;
+const MAX_TAG_CHARS: usize = 100;
+const MAX_TAGS: usize = 50;
 
 impl Door {
     // ----- the checkboxes of a page -----
@@ -104,7 +108,11 @@ impl Door {
         let limit = arg_int(m, "limit").unwrap_or(PAGE_LIMIT_DEFAULT) as usize;
         let start = offset.min(rows.len());
         let end = (start + limit).min(rows.len());
-        json!({"total": rows.len(), "tasks": &rows[start..end]})
+        let lists = match personal::lists(self.vault.root()) {
+            Ok(lists) => lists,
+            Err(e) => return storage_failure(e).read_reply(),
+        };
+        json!({"total": rows.len(), "tasks": &rows[start..end], "lists": lists})
     }
 
     pub(super) fn reschedule_personal_task(&mut self, m: &Map<String, Value>) -> Value {
@@ -146,6 +154,9 @@ impl Door {
     fn add_personal_task(&self, m: &Map<String, Value>) -> Result<Value, Failure> {
         self.device_tasks()?;
         let mut task = Todo::new(task_title(m)?.unwrap_or_default());
+        let root = self.vault.root();
+        let lists = personal::lists(root).map_err(storage_failure)?;
+        let new_lists = apply_task_settings(&mut task, m, &lists)?;
         task.due = arg_str(m, "due").map(str::to_owned);
         if task.due.as_deref().is_some_and(|date| !valid_date(date)) {
             return Err(Failure::invalid("invalid_due", "Use YYYY-MM-DD."));
@@ -159,11 +170,10 @@ impl Door {
                 "Use a local HH:MM time, together with due.",
             ));
         }
-        let root = self.vault.root();
         let tasks = personal::load(root).map_err(storage_failure)?.tasks;
         task.order = tasks.last().map_or(0, |last| last.order.saturating_add(1));
-        let after = only(task);
-        personal::save(root, &Data::default(), &after).map_err(storage_failure)?;
+        let (before, after) = changed_data(None, task, lists, new_lists);
+        personal::save(root, &before, &after).map_err(storage_failure)?;
         personal_reply(&after.tasks[0], None)
     }
 
@@ -175,8 +185,16 @@ impl Door {
     fn change_personal_task(&self, m: &Map<String, Value>) -> Result<Value, Failure> {
         self.device_tasks()?;
         let (title, done) = (task_title(m)?, arg_bool(m, "done"));
-        if title.is_none() && done.is_none() {
-            return Err(Failure::bad_argument("title", "give title, done or both"));
+        if title.is_none()
+            && done.is_none()
+            && !["list", "priority", "tags", "remind", "repeat"]
+                .iter()
+                .any(|name| m.contains_key(*name))
+        {
+            return Err(Failure::bad_argument(
+                "title",
+                "give at least one of title, done, list, priority, tags, remind and repeat",
+            ));
         }
         let id = arg_str(m, "id").unwrap_or_default();
         let base = arg_str(m, "base_revision").unwrap_or_default();
@@ -196,17 +214,21 @@ impl Door {
         if let Some(title) = title {
             task.title = title;
         }
+        let lists = personal::lists(root).map_err(storage_failure)?;
+        let new_lists = apply_task_settings(&mut task, m, &lists)?;
         if done.is_some_and(|done| done != task.done) {
             task.toggle();
         }
         if task == before {
-            return Ok(json!({
+            let mut reply = json!({
                 "outcome": "applied", "id": id, "title": task.title, "done": task.done,
                 "due": task.due, "time": task.time, "base": base, "revision": base, "noop": true
-            }));
+            });
+            add_task_settings(&mut reply, &task);
+            return Ok(reply);
         }
-        let after = only(task);
-        if let Err(error) = personal::save(root, &only(before), &after) {
+        let (before, after) = changed_data(Some(before), task, lists, new_lists);
+        if let Err(error) = personal::save(root, &before, &after) {
             return Err(if self.personal_revision(id)?.as_deref() == Some(base) {
                 storage_failure(error)
             } else {
@@ -236,12 +258,116 @@ impl Door {
     }
 }
 
-/// The collection holding just this task: `save` writes what differs and leaves every other task alone.
-fn only(task: Todo) -> Data {
-    Data {
-        tasks: vec![task],
-        lists: Vec::new(),
+/// The list, priority, tags, reminder and repeat a call gives, set on `task`; what it does
+/// not give stays. Returns the list names to save when the task's list is one the person does not
+/// have yet.
+fn apply_task_settings(
+    task: &mut Todo,
+    m: &Map<String, Value>,
+    lists: &[String],
+) -> Result<Option<Vec<String>>, Failure> {
+    let mut new_lists = None;
+    if let Some(list) = arg_str(m, "list").map(str::trim) {
+        if list.chars().count() > MAX_LIST_CHARS {
+            return Err(Failure::invalid(
+                "bad_list",
+                format!("a list name has at most {MAX_LIST_CHARS} characters"),
+            )
+            .with("argument", "list"));
+        }
+        let existing = lists
+            .iter()
+            .find(|name| name.to_lowercase() == list.to_lowercase());
+        existing
+            .map_or(list, String::as_str)
+            .clone_into(&mut task.list);
+        if existing.is_none() && !list.is_empty() {
+            new_lists = Some(lists.iter().cloned().chain([list.to_owned()]).collect());
+        }
     }
+    if let Some(priority) = arg_str(m, "priority") {
+        task.priority = personal::PRIORITIES
+            .iter()
+            .position(|name| *name == priority)
+            .and_then(|level| u8::try_from(level).ok())
+            .ok_or_else(|| Failure::bad_argument("priority", "use none, low, medium or high"))?;
+    }
+    if m.contains_key("tags") {
+        task.tags = task_tags(arg_list(m, "tags"))?;
+    }
+    if let Some(remind) = arg_str(m, "remind").map(str::trim) {
+        task.reminder = if remind.is_empty() {
+            None
+        } else {
+            Some(personal::parse_local_time(remind).ok_or_else(|| {
+                Failure::invalid(
+                    "invalid_time",
+                    "Use a local YYYY-MM-DD HH:MM that the clock shows exactly once.",
+                )
+                .with("argument", "remind")
+            })?)
+        };
+    }
+    if let Some(repeat) = arg_str(m, "repeat") {
+        task.repeat = if repeat == "none" {
+            String::new()
+        } else {
+            repeat.to_owned()
+        };
+    }
+    Ok(new_lists)
+}
+
+/// The tags of a task, without `#` and each once. The apps keep them as one line that they split at
+/// spaces and commas, so a tag holding either would change the next time the person saves the task.
+fn task_tags(given: Vec<String>) -> Result<Vec<String>, Failure> {
+    let refuse = |message: String| Failure::invalid("bad_tag", message).with("argument", "tags");
+    let mut tags: Vec<String> = Vec::new();
+    for tag in given {
+        let tag = tag.trim().trim_start_matches('#').trim();
+        if tag.is_empty() || tags.iter().any(|have| have == tag) {
+            continue;
+        }
+        if tag.contains(|c: char| c == ',' || c.is_whitespace()) {
+            return Err(refuse(format!(
+                "{tag:?} is not one tag: a tag has no spaces or commas. Write it as one word, or give several tags"
+            )));
+        }
+        if tag.chars().count() > MAX_TAG_CHARS {
+            return Err(refuse(format!(
+                "a tag has at most {MAX_TAG_CHARS} characters"
+            )));
+        }
+        if tags.len() == MAX_TAGS {
+            return Err(refuse(format!("a task has at most {MAX_TAGS} tags")));
+        }
+        tags.push(tag.to_owned());
+    }
+    Ok(tags)
+}
+
+/// What `save` compares and writes: this task, and the list names only when one was added. `save`
+/// leaves every other task alone.
+fn changed_data(
+    before: Option<Todo>,
+    task: Todo,
+    lists: Vec<String>,
+    new_lists: Option<Vec<String>>,
+) -> (Data, Data) {
+    let (old_lists, new_lists) = match new_lists {
+        Some(new) => (lists, new),
+        None => (Vec::new(), Vec::new()),
+    };
+    (
+        Data {
+            tasks: before.into_iter().collect(),
+            lists: old_lists,
+        },
+        Data {
+            tasks: vec![task],
+            lists: new_lists,
+        },
+    )
 }
 
 /// The task as written, with the revision of its file. The revision is that of the bytes `save` writes, not of the
@@ -255,7 +381,30 @@ fn personal_reply(task: &Todo, base: Option<&str>) -> Result<Value, Failure> {
     if let Some(base) = base {
         reply["base"] = json!(base);
     }
+    add_task_settings(&mut reply, task);
     Ok(reply)
+}
+
+/// The settings a task has, as `list_personal_tasks` names them.
+fn add_task_settings(reply: &mut Value, task: &Todo) {
+    if !task.list.is_empty() {
+        reply["list"] = json!(task.list);
+    }
+    if let Some(priority) = personal::PRIORITIES
+        .get(usize::from(task.priority))
+        .filter(|_| task.priority != 0)
+    {
+        reply["priority"] = json!(priority);
+    }
+    if !task.tags.is_empty() {
+        reply["tags"] = json!(task.tags);
+    }
+    if let Some(remind) = task.reminder.and_then(personal::local_time) {
+        reply["remind"] = json!(remind);
+    }
+    if !task.repeat.is_empty() {
+        reply["repeat"] = json!(task.repeat);
+    }
 }
 
 fn task_title(m: &Map<String, Value>) -> Result<Option<String>, Failure> {

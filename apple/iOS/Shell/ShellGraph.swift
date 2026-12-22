@@ -219,7 +219,7 @@ private struct GraphScene: Sendable {
     let extent: CGSize
 
     init(_ graph: FfiGraph) {
-        let palette: [Color] = [.blue, .green, .orange, .purple, .pink, .teal, .indigo, .brown, .mint, .red]
+        let palette: [Color] = [.blue, .green, .orange, Color(.graphOlive), .pink, .teal, Color(.graphSlate), .brown, Color(.graphPine), .red]
         // Pages under one top-level page share a color, given in the order the groups appear.
         var groups: [String: Int] = [:]
         nodes = graph.nodes.filter { $0.x.isFinite && $0.y.isFinite }.map { node in

@@ -1,6 +1,6 @@
 import { Extension } from '@tiptap/core';
-import { Fragment, Slice, type Node as PmNode } from '@tiptap/pm/model';
-import { Plugin } from '@tiptap/pm/state';
+import { Fragment, Slice, type Node as PmNode, type Schema } from '@tiptap/pm/model';
+import { Plugin, Selection } from '@tiptap/pm/state';
 import { markdownToDoc, parseWikiLink } from '../../core/markdown/parse';
 import type { PageId } from '../../core/model';
 import { parseBasaPageLink } from './BasaLink';
@@ -8,6 +8,10 @@ import { toast } from '../../host/ui';
 
 const blockSyntax = /^(?:#{1,6}[ \t]+\S|[ \t]*(?:(?:[-+*]|\d+[.)])[ \t]+\S|>)|```|\|[^\n]*\|[ \t]*$)/m;
 const inlineSyntax = /\*\*[^*\r\n]+\*\*|\[[^\]\r\n]+\]\([^\s)]+\)/;
+
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> { markdownPaste: { insertMarkdown: (text: string) => ReturnType } }
+}
 
 const notionBlocks = /<(?:aside|callout)[\s>]/i;
 
@@ -65,9 +69,37 @@ function normalizeChecklists(fragment: Fragment): Fragment {
   return changed ? Fragment.fromArray(children) : fragment;
 }
 
-export const MarkdownPaste = Extension.create<{ resolvePage: (title: string) => PageId | null; titleOf: (id: PageId) => string | null }>({
+type ResolvePage = (title: string) => PageId | null;
+
+function markdownSlice(schema: Schema, text: string, resolvePage: ResolvePage): Slice {
+  const parsed = schema.nodeFromJSON(markdownToDoc(normalizeNotionCallouts(text), { resolvePage }));
+  return new Slice(parsed.content, 0, 0);
+}
+
+export const MarkdownPaste = Extension.create<{ resolvePage: ResolvePage; titleOf: (id: PageId) => string | null }>({
   name: 'markdownPaste',
   addOptions: () => ({ resolvePage: () => null, titleOf: () => null }),
+  addCommands() {
+    const { resolvePage } = this.options;
+    return {
+      // Text known to be Markdown, so nothing is guessed as it is for a paste. It goes after a selection, not over it.
+      insertMarkdown: (text) => ({ tr, dispatch }) => {
+        if (!dispatch) return true;
+        const { $to } = tr.selection;
+        if ($to.parent.type.spec.code) {
+          tr.insertText(text, $to.pos);
+          return true;
+        }
+        // An empty range, never a selection found nearby: that can be the image or attachment itself.
+        const steps = tr.steps.length;
+        tr.replaceRange($to.pos, $to.pos, markdownSlice(tr.doc.type.schema, text, resolvePage));
+        if (tr.steps.length === steps) return false;
+        const end = tr.mapping.slice(steps).map($to.pos);
+        tr.setSelection(Selection.near(tr.doc.resolve(end), -1)).scrollIntoView();
+        return true;
+      },
+    };
+  },
   addProseMirrorPlugins() {
     const { resolvePage, titleOf } = this.options;
     return [new Plugin({
@@ -106,8 +138,7 @@ export const MarkdownPaste = Extension.create<{ resolvePage: (title: string) => 
           }
           if (!looksLikeMarkdown(text)) return false;
           try {
-            const parsed = view.state.schema.nodeFromJSON(markdownToDoc(normalizeNotionCallouts(text), { resolvePage }));
-            view.dispatch(view.state.tr.replaceSelection(new Slice(parsed.content, 0, 0)).scrollIntoView());
+            view.dispatch(view.state.tr.replaceSelection(markdownSlice(view.state.schema, text, resolvePage)).scrollIntoView());
           } catch (error) {
             toast(error instanceof Error ? error.message : String(error), { tone: 'error' });
           }

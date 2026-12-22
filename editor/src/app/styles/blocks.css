@@ -423,11 +423,12 @@ figure[data-align] { margin: var(--gap-block) 40px 1em; }
 figure[data-align] > figcaption { display: block; }
 
 .media-block { margin: var(--sp-8) 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-6); background: var(--surface-control); user-select: none; }
-.media-block > :is(iframe, video, audio) { display: block; width: 100%; }
+.media-block > :is(iframe, video) { display: block; width: 100%; }
+/* the height of the controls, which load after the block is drawn (editor/audioControls.css) */
+.audio-player { min-height: 70px; }
 .media-block iframe { height: 240px; background: var(--surface-control); }
 .media-pdf > iframe { height: 560px; }
-.media-block audio { padding: var(--sp-10) var(--sp-12) 0; }
-.media-block.is-missing > :is(iframe, video, audio) { display: none; }
+.media-block.is-missing > :is(iframe, video, .audio-player) { display: none; }
 .media-block video { max-height: 480px; background: var(--media-backdrop); object-fit: contain; }
 .image-block.media-youtube { margin: 0.9em 0; }
 .youtube-card { display: flex; flex-direction: column; }

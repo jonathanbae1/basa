@@ -128,7 +128,7 @@ impl Hub {
         let mut door = Door::open(vault, "hub", false).map_err(|reply| {
             reply["message"]
                 .as_str()
-                .unwrap_or("cannot open the vault")
+                .unwrap_or("cannot open the workspace")
                 .to_string()
         })?;
         door.serve_as_hub();
@@ -142,7 +142,7 @@ impl Hub {
         let epoch = fs::read_to_string(dirs.epoch_file())
             .map_err(|e| {
                 format!(
-                    "this vault is not a hub ({}: {e}); run `basa serve init --vault {}`",
+                    "this workspace is not a hub ({}: {e}); run `basa serve init --workspace {}`",
                     dirs.epoch_file().display(),
                     vault.display()
                 )

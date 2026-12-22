@@ -321,14 +321,17 @@ pub(crate) fn checked_config(
     expected_url: Option<&str>,
 ) -> Result<FfiHubConfig, VaultError> {
     let Some(config) = config(shared)? else {
-        return Err(invalid("hub_url", "no hub is configured for this vault"));
+        return Err(invalid(
+            "hub_url",
+            "no hub is configured for this workspace",
+        ));
     };
     // Use this same snapshot below. Checking in the desktop before calling
     // sync_now would race another process replacing hub.json.
     if expected_url.is_some_and(|url| url != config.url) {
         return Err(invalid(
             "hub_url",
-            "The saved hub changed. Reopen this vault before syncing.",
+            "The saved hub changed. Reopen this workspace before syncing.",
         ));
     }
     if token.trim().is_empty() {

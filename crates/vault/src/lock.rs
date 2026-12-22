@@ -50,13 +50,13 @@ impl fmt::Display for LockError {
         match self {
             LockError::Timeout { root, waited } => write!(
                 f,
-                "vault lock on {} still held after {} ms",
+                "workspace lock on {} still held after {} ms",
                 root.display(),
                 waited.as_millis()
             ),
-            LockError::AlreadyHeld => write!(f, "this thread already holds a vault lock"),
+            LockError::AlreadyHeld => write!(f, "this thread already holds a workspace lock"),
             LockError::Io { root, source } => {
-                write!(f, "vault lock on {}: {source}", root.display())
+                write!(f, "workspace lock on {}: {source}", root.display())
             }
         }
     }

@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for the report. A security problem goes to the **Security** tab (private reporting), not here.
-        Never paste real notes, tokens or hub addresses: make a small example vault instead.
+        Never paste real notes, tokens or hub addresses: make a small example workspace instead.
   - type: textarea
     id: what
     attributes:
@@ -20,7 +20,7 @@ body:
       label: Steps to reproduce
       description: The smallest steps that show it. For the CLI or an agent, the exact command or tool call and its output.
       placeholder: |
-        1. basa page create --vault /tmp/vault --title "Test"
+        1. basa page create --workspace /tmp/workspace --title "Test"
         2. ...
     validations:
       required: true

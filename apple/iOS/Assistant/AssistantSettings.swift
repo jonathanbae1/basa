@@ -103,7 +103,7 @@ struct AssistantSettings: View {
     }
 
     var body: some View {
-        Form {
+        CanvasForm {
             if loaded {
                 if let service, !choosing {
                     connection(service)
@@ -329,7 +329,7 @@ struct AssistantSettings: View {
                       systemImage: "arrow.up.forward")
             }
             if secure {
-                Label("The API key stays in this iPhone’s Keychain. It isn’t saved in the vault or synced.", systemImage: "key")
+                Label("The API key stays in this iPhone’s Keychain. It isn’t saved in the workspace or synced.", systemImage: "key")
             } else if !endpoint.isEmpty {
                 Label("This connection isn’t encrypted. Use it only on a network you trust.", systemImage: "lock.open")
             }
@@ -404,7 +404,7 @@ private struct AssistantModelPicker: View {
 
     var body: some View {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        List {
+        CanvasList {
             ForEach(models.filter { term.isEmpty || $0.localizedCaseInsensitiveContains(term) }, id: \.self) { name in
                 Button { pick(name) } label: {
                     HStack {

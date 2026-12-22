@@ -650,8 +650,8 @@ fn same_content(a: &Path, b: &Path) -> io::Result<bool> {
 /// stored in `base` and synced, because the record names only their revision.
 fn diff(real: &Path, scratch: &Path, base: &FileBaseStore) -> Result<Vec<Effect>, BatchError> {
     let (mut before, mut after) = (Listing::default(), Listing::default());
-    list_tree(real, "", &mut before).map_err(io_error("scanning the vault"))?;
-    list_tree(scratch, "", &mut after).map_err(io_error("scanning the planned vault"))?;
+    list_tree(real, "", &mut before).map_err(io_error("scanning the workspace"))?;
+    list_tree(scratch, "", &mut after).map_err(io_error("scanning the planned workspace"))?;
     let mut effects = Vec::new();
     for dir in after.dirs.difference(&before.dirs) {
         effects.push(Effect::Mkdir { path: dir.clone() });

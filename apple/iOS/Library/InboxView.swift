@@ -92,7 +92,7 @@ private struct ReviewList: View {
         let pageRoute = route != nil && run == nil
         let scope = pageRoute ? route?.split(separator: ":", maxSplits: 1) : nil
         let activeFilter = scope?.first.flatMap { ReviewFilter(rawValue: String($0)) } ?? filter
-        List {
+        CanvasList(rows: .clear) {
             if route != nil {
                 if let run {
                     Text(run.agent).font(.title2.bold()).accessibilityAddTraits(.isHeader).listRowSeparator(.hidden)
@@ -124,7 +124,7 @@ private struct ReviewList: View {
             } else if feed == nil {
                 ProgressView("Loading changes…").frame(maxWidth: .infinity).padding().listRowSeparator(.hidden)
             } else if items.isEmpty {
-                ContentUnavailableView(activeFilter == .unread ? "All caught up" : activeFilter == .cleared ? "No cleared changes" : "No recent changes",
+                ArtworkUnavailableView(activeFilter == .unread ? "All caught up" : activeFilter == .cleared ? "No cleared changes" : "No recent changes",
                     systemImage: "tray", description: route == nil && filter == .all ? Text("Agent changes from the last seven days appear here.") : nil)
                     .listRowSeparator(.hidden)
             } else {
@@ -281,6 +281,7 @@ private struct ChangeReader: View {
                     }
                 }
             }
+            .canvasBackground()
             .navigationTitle("Review change").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() }.disabled(busy) }

@@ -237,7 +237,7 @@ fn cycle_lock(state_dir: &Path) -> io::Result<File> {
     match lock.try_lock() {
         Ok(()) => Ok(lock),
         Err(TryLockError::WouldBlock) => Err(io::Error::other(
-            "another sync cycle is running on this vault",
+            "another sync cycle is running on this workspace",
         )),
         Err(TryLockError::Error(error)) => Err(error),
     }
@@ -357,7 +357,7 @@ fn transfer(vault: &Mutex<Vault>, transport: Option<&dyn Transport>, path: &str)
         );
         if result.outcome != VaultOutcome::Applied {
             return Err(io::Error::other(
-                "The vault refused the download. Sync before trying again.",
+                "The workspace refused the download. Sync before trying again.",
             ));
         }
         state.base.insert(BaseEntry {
@@ -380,7 +380,7 @@ fn transfer(vault: &Mutex<Vault>, transport: Option<&dyn Transport>, path: &str)
         state.base.insert(base);
         state.store(&dir)?;
         return Err(io::Error::other(
-            "The vault kept this file. Sync local changes first.",
+            "The workspace kept this file. Sync local changes first.",
         ));
     }
     Ok(())
@@ -1265,7 +1265,7 @@ impl Engine<'_> {
                     Adoption::Deferred("the page was edited here and conflicts".into())
                 }
                 VaultOutcome::Rejected => Adoption::Deferred(format!(
-                    "the vault refused the write: {}",
+                    "the workspace refused the write: {}",
                     outcome
                         .message
                         .unwrap_or_else(|| format!("{:?}", outcome.code))
@@ -1289,7 +1289,7 @@ impl Engine<'_> {
                 Adoption::Deferred("the file was changed here".into())
             }
             VaultOutcome::Rejected => Adoption::Deferred(format!(
-                "the vault refused the write: {}",
+                "the workspace refused the write: {}",
                 outcome
                     .message
                     .unwrap_or_else(|| format!("{:?}", outcome.code))
@@ -1306,7 +1306,7 @@ impl Engine<'_> {
                 Adoption::Deferred("the file was edited here; the edit wins".into())
             }
             VaultOutcome::Rejected => Adoption::Deferred(format!(
-                "the vault refused the delete: {}",
+                "the workspace refused the delete: {}",
                 outcome
                     .message
                     .unwrap_or_else(|| format!("{:?}", outcome.code))

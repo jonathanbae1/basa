@@ -9,6 +9,7 @@ import type { ColorName } from '../../core/model';
 import { currentPagePath } from '../../host/workspace';
 import { getPreferences, resolvedTheme, setPreferences } from '../../host/preferences';
 import { openDialog } from '../../host/ui';
+import { audioPlayer, type AudioPlayer } from './AudioPlayer';
 import { emojiElement } from '../components/Emoji';
 import { t, type TranslationKey } from '../i18n';
 import { HighlightedCodeBlock, loadGrammars } from './codeHighlight';
@@ -98,16 +99,17 @@ export const RawBlock = Node.create({
       const dom = document.createElement('div');
       dom.contentEditable = 'false';
       let literal: HTMLPreElement | undefined;
+      let sound: AudioPlayer | undefined;
       function draw() {
         const source = audioSource(node.attrs.text);
         const url = source !== null ? audioUrl(source) : null;
+        sound?.destroy();
+        sound = undefined;
         if (url !== null) {
           dom.className = 'media-block media-audio';
-          const audio = document.createElement('audio');
-          audio.controls = true;
-          audio.preload = 'metadata';
-          audio.src = url;
-          dom.replaceChildren(audio);
+          sound = audioPlayer();
+          sound.audio.src = url;
+          dom.replaceChildren(sound.dom);
           literal = undefined;
         } else {
           if (!literal) {
@@ -122,8 +124,9 @@ export const RawBlock = Node.create({
       }
       draw();
       let dead = false;
-      dom.addEventListener('dblclick', () => {
-        if (!editor.isEditable) return;
+      dom.addEventListener('dblclick', (event) => {
+        // two quick presses of play, or two seeks, are not a request to edit the source
+        if (!editor.isEditable || (event.target as Element).closest('button, [role="slider"]')) return;
         openDialog({ kind: 'source', title: t('editor.editAsWritten'), value: node.attrs.text, language: 'markdown', onSave(text) {
           if (dead || editor.isDestroyed || !editor.isEditable) return;
           const pos = getPos();
@@ -140,8 +143,8 @@ export const RawBlock = Node.create({
           return true;
         },
         ignoreMutation: () => true,
-        stopEvent: (event) => event.target instanceof Element && !!event.target.closest('audio'),
-        destroy() { dead = true; },
+        stopEvent: (event) => event.target instanceof Element && !!event.target.closest('.audio-player'),
+        destroy() { dead = true; sound?.destroy(); },
       };
     };
   },

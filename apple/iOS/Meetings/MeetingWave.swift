@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Three ribbons that are the microphone's low, middle and high sounds, newest at the trailing edge.
-/// Silence is a flat line: nothing moves that was not heard.
+/// The microphone's sound as the brand's pixels, newest at the trailing edge: solid cells as far as half its loudness,
+/// then characters up to its peak. Silence is a row of dots: nothing moves that was not heard.
 struct MeetingWave: View {
     let meter: MeetingMeter?
     let paused: Bool
     var compact = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) private var colorScheme
     @State private var trace = WaveTrace()
 
     var body: some View {
@@ -15,13 +15,14 @@ struct MeetingWave: View {
             if reduceMotion { still } else { moving }
         }
         .saturation(paused ? 0 : 1)
-        .opacity(paused ? 0.45 : 1)
+        // Gray on the dark canvas needs more of itself to be seen.
+        .opacity(paused ? (colorScheme == .dark ? 0.75 : 0.45) : 1)
         .animation(.easeOut(duration: 0.25), value: paused)
         .accessibilityHidden(true)
     }
 
     private var moving: some View {
-        TimelineView(.animation(minimumInterval: compact ? 1.0 / 30 : nil, paused: paused || meter == nil)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused || meter == nil)) { timeline in
             Canvas { context, size in
                 trace.advance(to: timeline.date, meter: meter)
                 draw(in: context, size: size)
@@ -29,7 +30,7 @@ struct MeetingWave: View {
         }
     }
 
-    /// With Reduce Motion, a level that changes four times a second instead of moving curves.
+    /// With Reduce Motion, a level that changes four times a second instead of moving cells.
     private var still: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { timeline in
             Canvas { context, size in
@@ -40,66 +41,56 @@ struct MeetingWave: View {
                 let level = paused ? 0 : CGFloat(trace.latest)
                 if level > 0.02 {
                     let lit = CGRect(x: bar.minX, y: bar.minY, width: max(height, bar.width * level), height: height)
-                    context.fill(Capsule().path(in: lit), with: .color(.indigo))
+                    context.fill(Capsule().path(in: lit), with: .color(Color("AccentColor")))
                 }
             }
         }
     }
 
-    private struct Ribbon {
-        let band: Int, turn: Double, offset: Double, colors: [Color]
-    }
-
-    private static let ribbons = [
-        Ribbon(band: 0, turn: 2 * .pi / 62, offset: 0, colors: [.indigo, .blue]),
-        Ribbon(band: 1, turn: 2 * .pi / 44, offset: 1.9, colors: [.blue, .cyan]),
-        Ribbon(band: 2, turn: 2 * .pi / 30, offset: 3.7, colors: [.teal, .mint]),
-    ]
-
     private func draw(in context: GraphicsContext, size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
-        var context = context
-        context.blendMode = scheme == .dark ? .plusLighter : .normal
-        let span = compact ? 44.0 : 170.0
-        let columns = max(2, Int(size.width / (compact ? 1.5 : 3)))
-        let middle = size.height / 2
-        let line = compact ? 0.6 : 0.9
-        let shading = { (colors: [Color], opacity: Double) in
-            GraphicsContext.Shading.linearGradient(
-                Gradient(colors: colors.map { $0.opacity(opacity) }),
-                startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
-        }
-        var upper = [CGPoint](repeating: .zero, count: columns + 1)
-        var lower = upper
-        for ribbon in Self.ribbons {
-            var center = Path()
-            for column in 0...columns {
-                let along = Double(column) / Double(columns)
-                let moment = trace.playhead - span * (1 - along)
-                // Both ends run into the resting line.
-                let taper = Self.ease(along / 0.3) * Self.ease((1 - along) / 0.14)
-                let level = Double(trace.level(at: moment, band: ribbon.band)) * taper
-                let angle = moment * ribbon.turn + ribbon.offset
-                let x = size.width * along
-                let y = middle + middle * 0.62 * level * sin(angle)
-                let half = line + middle * 0.34 * level * (0.62 + 0.38 * cos(angle * 0.7))
-                upper[column] = CGPoint(x: x, y: y - half)
-                lower[columns - column] = CGPoint(x: x, y: y + half)
-                let point = CGPoint(x: x, y: y)
-                if column == 0 { center.move(to: point) } else { center.addLine(to: point) }
+        // Characters cannot be read at the compact size, so it has solid pixels only.
+        let cell: CGFloat = compact ? 3 : 6
+        let columns = Int(size.width / cell)
+        let rows = Int((size.height / cell - 1) / 2)
+        guard columns > 0, rows > 0 else { return }
+        // The column that sounds now is a whole one, so cells keep their shape as they move.
+        let points = 3
+        let newest = Int(trace.playhead) / points
+        let middle = ((size.height - cell) / 2).rounded()
+        for back in 0..<columns {
+            let moment = Double((newest - back) * points)
+            let bands = (0..<3).map { Double(trace.level(at: moment, band: $0)) }
+            let reach = Double(rows + 1)
+            // The level falls without ever reaching zero: what is left next to the floor is silence.
+            let heard = bands.max()! > 0.02
+            let peak = heard ? bands.max()! * reach : 0, loud = heard ? bands.reduce(0, +) / 3 * reach : 0
+            // Half the loudness is solid, which leaves room for the characters in steady speech.
+            let core = loud / 2
+            var lit = Path(), rest = Path()
+            for row in -rows...rows {
+                let distance = Double(abs(row))
+                let level: Int
+                if distance < core || (compact && distance < peak) {
+                    level = PixelCell.solid
+                } else if distance < peak {
+                    level = 1 + Int(min(5, (peak - distance) / max(1, peak - core) * 5))
+                } else if row == 0 {
+                    level = compact ? PixelCell.solid : 1
+                } else {
+                    continue
+                }
+                let place = CGPoint(x: size.width - CGFloat(back + 1) * cell, y: middle + CGFloat(row) * cell)
+                if distance < peak {
+                    PixelCell.add(level, to: &lit, at: place, side: cell)
+                } else {
+                    PixelCell.add(level, to: &rest, at: place, side: cell)
+                }
             }
-            var body = Path()
-            body.addLines(upper)
-            for point in lower { body.addLine(to: point) }
-            body.closeSubpath()
-            context.fill(body, with: shading(ribbon.colors, scheme == .dark ? 0.5 : 0.42))
-            if !compact { context.stroke(center, with: shading(ribbon.colors, 0.9), lineWidth: 1) }
+            // History fades out towards the leading edge.
+            let fade = 0.2 + 0.8 * min(1, (1 - Double(back) / Double(columns)) / 0.45)
+            context.fill(lit, with: .color(Color("AccentColor").opacity(fade)))
+            context.fill(rest, with: .color(.secondary.opacity(fade)))
         }
-    }
-
-    private static func ease(_ value: Double) -> Double {
-        let t = min(1, max(0, value))
-        return t * t * (3 - 2 * t)
     }
 }
 

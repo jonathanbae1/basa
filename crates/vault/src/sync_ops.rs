@@ -76,7 +76,7 @@ fn acquire(vault: &Vault) -> Result<LockGuard, Refusal> {
             return Err(Refusal::new(
                 RejectCode::LockTimeout,
                 "lock_timeout",
-                "the vault lock stayed held by another writer for 10 seconds",
+                "the workspace lock stayed held by another writer for 10 seconds",
             ));
         }
         Err(error @ LockError::Io { .. }) => return Err(Refusal::io("lock", error)),

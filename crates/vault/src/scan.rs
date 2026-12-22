@@ -207,7 +207,9 @@ impl Walk {
         self.stopped = true;
         self.skip(
             folder,
-            format!("more than {MAX_SCAN_ENTRIES} entries: the rest of the vault is not scanned"),
+            format!(
+                "more than {MAX_SCAN_ENTRIES} entries: the rest of the workspace is not scanned"
+            ),
         );
         false
     }
@@ -1008,7 +1010,7 @@ mod tests {
             found.files.last().map(|f| f.path.as_str()),
             Some("d099/f1800.md")
         );
-        let cause = "more than 200000 entries: the rest of the vault is not scanned";
+        let cause = "more than 200000 entries: the rest of the workspace is not scanned";
         assert_eq!(skipped(&found), [("d099", cause)]);
     }
 

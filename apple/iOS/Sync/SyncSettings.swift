@@ -26,7 +26,7 @@ struct SyncSettings: View {
     private var busy: Bool { sync.syncing || changing }
 
     var body: some View {
-        Form {
+        CanvasForm {
             Section {
                 if let config = sync.configuration {
                     LabeledContent("Hub") { Text(verbatim: config.url).privacySensitive() }
@@ -36,7 +36,7 @@ struct SyncSettings: View {
                     .disabled(busy)
                     .accessibilityIdentifier("settings.connection.manage")
             } footer: {
-                Text("The device token is kept in Keychain, not in the vault.")
+                Text("The device token is kept in Keychain, not in the workspace.")
             }
             if let report = sync.report { details(report) }
             if sync.errorMessage == nil, let hold = sync.report?.held {
@@ -79,7 +79,7 @@ struct SyncSettings: View {
         if !pending.isEmpty || !report.warnings.isEmpty {
             Section("Last sync") {
                 ForEach(pending.indices, id: \.self) { index in
-                    Label(pending[index].isEmpty ? "Vault folder" : pending[index], systemImage: "clock")
+                    Label(pending[index].isEmpty ? "Workspace folder" : pending[index], systemImage: "clock")
                 }
                 if !report.warnings.isEmpty {
                     Text("Some files need attention. Check storage and file permissions before syncing again.")
@@ -123,7 +123,7 @@ struct HubSetup: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CanvasForm {
                 Section {
                     TextField("Hub address", text: $address)
                         .accessibilityIdentifier("hub.address")
@@ -139,7 +139,7 @@ struct HubSetup: View {
                         .privacySensitive().focused($focused, equals: .token)
                         .submitLabel(.done).onSubmit { focused = nil }
                 } footer: {
-                    Text("Use a separate device token for this iPhone. Basa stores it in Keychain, not in the vault.")
+                    Text("Use a separate device token for this iPhone. Basa stores it in Keychain, not in the workspace.")
                 }
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -151,7 +151,7 @@ struct HubSetup: View {
                         Button("Connect and sync", action: connect).disabled(!canConnect)
                     }
                 } footer: {
-                    Text("Connecting shares this vault with the hub and brings the hub’s pages to this iPhone.")
+                    Text("Connecting shares this workspace with the hub and brings the hub’s pages to this iPhone.")
                 }
             }
             .disabled(connecting)

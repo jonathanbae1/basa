@@ -635,7 +635,7 @@ private struct TaskPages: View {
         NavigationStack {
             Group {
                 if let hidden {
-                    List(rows(hidden), id: \.page.id) { row in
+                    CanvasList { ForEach(rows(hidden), id: \.page.id) { row in
                         Toggle(isOn: Binding(get: { !row.off }, set: { set(row.page.id, hide: !$0) })) {
                             HStack {
                                 PageMark(icon: row.page.icon, kind: row.page.kind, isFolder: row.page.isFolder)
@@ -644,7 +644,7 @@ private struct TaskPages: View {
                         }
                         .disabled(row.inherited || workspace.working)
                         .accessibilityHint(row.inherited ? "Turn on the page above it first" : "")
-                    }
+                    } }
                     .overlay { if workspace.pages.isEmpty { Text("No pages yet").foregroundStyle(.secondary) } }
                 } else { ProgressView() }
             }
@@ -747,7 +747,7 @@ private struct TaskSchedule: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CanvasForm {
                 Section {
                     Button {
                         Feedback.selection()
@@ -775,8 +775,6 @@ private struct TaskSchedule: View {
                         .accessibilityIdentifier("schedule.remove")
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Color(uiColor: .systemGroupedBackground))
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 ceil(geometry.contentSize.height + geometry.contentInsets.top)
             } action: { _, height in
@@ -793,7 +791,7 @@ private struct TaskSchedule: View {
         }
         .holdsArrival(when: TaskDate.day(date) != (task.due ?? TaskDate.day(.now))
                       || (includeTime ? TaskDate.time(time) : nil) != task.remindAt)
-        .presentationBackground(Color(uiColor: .systemGroupedBackground))
+        .presentationBackground(Color(.canvas))
         .presentationDetents(choosingDate || typeSize.isAccessibilitySize ? [.large] : [.height(formHeight), .large])
     }
 }

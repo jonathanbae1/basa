@@ -5,13 +5,13 @@ tags, code and callouts, and of the window around it (background, sidebar, text,
 separators). It sits beside the choices Settings > Appearance already had: Appearance (System, Light, Dark) and Accent color.
 **Default** is no theme; it keeps those choices exactly as they were.
 
-A theme is an app setting. It is chosen once for the Mac, not per vault, and nothing of it is written to a vault, a page or a
+A theme is an app setting. It is chosen once for the Mac, not per workspace, and nothing of it is written to a workspace, a page or a
 database. A theme sets the appearance it was made for (`light` or `dark`): while one is chosen, Settings shows Appearance and Accent
 color as set by the theme.
 
 ## How a theme reaches the editor
 
-The editor's preferences are kept per vault (`basa.preferences.<vault>`), but the theme is one for every vault. The shell therefore
+The editor's preferences are kept per workspace (`basa.preferences.<vault>`), but the theme is one for every workspace. The shell therefore
 does not put it in that object. It adds `colorTheme` to the *host status* of the editor's preferences, beside `notificationsAllowed`
 and `deviceId`: the reply to `preferences` `get`, and every `preferencesChanged` (spec/BRIDGE.md). Choosing a theme sends every open
 page a `preferencesChanged`, so the editors switch at once and no page reloads. The editor sets the theme's `appearance` as
@@ -117,7 +117,7 @@ light one), keeping its hue and saturation, in steps of 0.25%, until it passes. 
 5. Open a pull request with a screenshot of a page and of Home in the theme.
 
 To use a theme of your own without a pull request, import it in Settings > Appearance > Import a theme. It is kept in the app's
-settings on that Mac and never in a vault.
+settings on that Mac and never in a workspace.
 
 ## What ships
 

@@ -547,7 +547,7 @@ fn restore_locked(vault: &mut Vault, guard: &LockGuard, id: &PageId, writer: &st
                 return TrashOutcome::rejected(
                     RejectCode::NotFound,
                     "not_found",
-                    format!("{file} is gone from the vault"),
+                    format!("{file} is gone from the workspace"),
                 );
             }
             Err(error) => return io_refusal("read", error),

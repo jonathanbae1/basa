@@ -31,7 +31,7 @@ struct StarterPreview: View {
                         .overlay {
                             if renderedID != selected {
                                 ZStack {
-                                    Color(uiColor: .systemBackground)
+                                    Color(.canvas)
                                     ProgressView("Opening preview…")
                                 }
                             }
@@ -39,6 +39,7 @@ struct StarterPreview: View {
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: renderedID)
                 } else { ProgressView("Preparing \(starter.id)…") }
             }
+            .canvasBackground()
             .navigationTitle(starter.id).navigationBarTitleDisplayMode(.inline)
             .navigationSubtitle(snapshot.map { "Preview · \($0.pages.count) \($0.pages.count == 1 ? "page" : "pages")" } ?? "Preview")
             .toolbarTitleMenu {
@@ -127,7 +128,7 @@ private struct StarterCanvas: UIViewRepresentable {
         view.accessibilityIdentifier = "starter.preview"
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.isOpaque = false
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = UIColor(resource: .canvas)
         view.load(URLRequest(url: Hosting.editorIndexURL))
         return view
     }

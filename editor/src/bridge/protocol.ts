@@ -48,6 +48,7 @@ export type HostMessage =
   | {type: 'openIconPicker'; pageId: string}
   | {type: 'revealTask'; pageId: string; index: number}
   | {type: 'dropFiles'; pageId: string; x: number; y: number; files?: FileMeta[]}
+  | {type: 'insertMarkdown'; pageId: string; markdown: string}
   | AckMessage | {type: 'mirror'; pages: MirrorPage[]}
   | PatchMessage
   | {type: 'pageHtmlChanged'; pageIds: string[]} | {type: 'filesChanged'; paths: string[]} | FlushMessage | {type: 'preferencesChanged'; values: Preferences}

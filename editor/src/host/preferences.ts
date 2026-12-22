@@ -8,7 +8,7 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export type WritingFont = 'serif' | 'sans' | 'mono';
 
 // the accent colours of the interface. Their values are in color.css and in the settings of each shell
-export const ACCENTS = ['ember', 'ocean', 'aqua', 'violet', 'forest', 'rose', 'amber', 'graphite'] as const;
+export const ACCENTS = ['sage', 'ember', 'ocean', 'aqua', 'violet', 'forest', 'rose', 'amber', 'graphite'] as const;
 export type Accent = (typeof ACCENTS)[number];
 
 // a colour theme the shell chose for the whole app (docs/themes.md): the appearance it was made for and the value of
@@ -64,7 +64,7 @@ export interface Preferences {
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  theme: 'system', font: 'sans', width: 'comfortable', accent: 'violet', colorful: true,
+  theme: 'system', font: 'sans', width: 'comfortable', accent: 'sage', colorful: true,
   readingMode: false, codeLanguage: '', spellcheck: true, typography: true, reminders: [], lastColor: null,
 };
 

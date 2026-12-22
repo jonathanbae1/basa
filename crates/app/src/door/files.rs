@@ -27,7 +27,7 @@ impl Door {
         if self.hub {
             return Err(Failure::invalid(
                 "local_only",
-                "list and read attachments on a device that has the vault",
+                "list and read attachments on a device that has the workspace",
             ));
         }
         Ok(())
@@ -149,14 +149,17 @@ impl Door {
 fn attachment_failure(error: &VaultError, name: &str) -> Failure {
     match error {
         VaultError::Io { source, .. } if source.kind() == std::io::ErrorKind::InvalidInput => {
-            Failure::bad_argument("name", format!("the vault cannot store {name:?}: {source}"))
+            Failure::bad_argument(
+                "name",
+                format!("the workspace cannot store {name:?}: {source}"),
+            )
         }
         VaultError::Io { source, .. } if source.kind() == std::io::ErrorKind::TimedOut => {
             Failure::new(
                 RejectCode::LockTimeout,
                 "vault_lock",
                 format!(
-                    "another writer held the vault's lock; nothing was stored, try again ({source})"
+                    "another writer held the workspace's lock; nothing was stored, try again ({source})"
                 ),
             )
         }

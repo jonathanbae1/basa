@@ -23,10 +23,10 @@ English | [한국어](README.ko.md)
 
 Basa is a note-taking and knowledge app in the spirit of Notion, with two differences:
 
-- **Your notes are files.** A vault is a folder of ordinary `.md` files on your own disk. Pages, databases, views
+- **Your notes are files.** A workspace (older versions called it a vault) is a folder of ordinary `.md` files on your own disk. Pages, databases, views
   and templates are stored as Markdown and frontmatter, so you can open them in any editor, keep them in git
   and use them offline. An optional self-hosted hub keeps a copy for sync.
-- **Agents are first-class writers.** A command-line tool and an MCP server let AI agents read and edit the vault
+- **Agents are first-class writers.** A command-line tool and an MCP server let AI agents read and edit your workspace
   with the same rules the app uses. Every write names the version it was based on, so an agent never overwrites
   your typing, and every agent change shows up in the app's Inbox with a diff and a Revert button.
 
@@ -66,7 +66,7 @@ you own. If it suits you, it's a great choice. Basa is for you if you want somet
 
 The core that the apps and the CLI share is written in Rust. On an Apple M4 Pro, its benchmarks filter and sort a
 10,000-row database in about 4 ms and group it by status in under 0.3 ms, search 5,000 pages in about 5 ms, and
-open a 5,000-page vault in about 130 ms. These are measurements of the engine, not of the screen.
+open a 5,000-page workspace in about 130 ms. These are measurements of the engine, not of the screen.
 
 Notion does things Basa does not: real-time editing with other people, comments, sharing and permissions, a web
 app, and an Android app. The hub keeps your own devices in step; it is not a shared workspace.
@@ -99,7 +99,7 @@ answers automatically is the next stage and is not built yet.
   the window scrolls with arrow buttons, Shift + wheel or the keyboard, and database pages fill wide windows.
 - **Starters**: the template gallery's **Starters** tab offers ten redesigned starters, including a daily journal,
   project brief, budget, job tracker, reading list and recipe book. Preview one from Home or the gallery before
-  adding a copy; pages already in the vault stay as they are.
+  adding a copy; pages already in the workspace stay as they are.
 - **Rich blocks**: status and source callouts, `stats`, `timeline`, `chart` (bar, line, area and donut) and
   `agent-run` report blocks render in the editor. They are written as plain Markdown, so other editors still show
   them as ordinary callouts and code, and nothing runs when a page opens. See [spec/FORMAT.md](spec/FORMAT.md).
@@ -117,7 +117,7 @@ answers automatically is the next stage and is not built yet.
   Tasks and dated pages appear next to your calendar events, and each source can be shown or hidden. Drag to
   reschedule, click an empty slot to create a task or page there, and use **Go to date** to jump. Week start and
   time zone are in **Settings → Calendar**.
-- **Files**: every attachment of the vault on one screen, with previews and the pages that link to it. Drop a file
+- **Files**: every attachment of the workspace on one screen, with previews and the pages that link to it. Drop a file
   anywhere on a page to attach it.
 - **Markdown in**: drop `.md` files on the sidebar to make them pages, or open them with Basa from Finder.
 - **Search, backlinks and a graph** of how pages link.
@@ -140,18 +140,17 @@ answers automatically is the next stage and is not built yet.
 
 ## Download Basa
 
-Basa 0.3.0 brings page and personal tasks together, adds interactive notes and lets you
-review assistant edits and transcribe meetings locally. [See what changed](CHANGELOG.md#030).
+Basa 0.3.1 has a new app icon and brand colors, and draws the recording waveform in pixels and characters. [See what changed](CHANGELOG.md#031).
 Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
 | Platform | Install |
 |---|---|
-| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.0.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
-| Windows 11 · x64 | Run `Basa-Setup-0.3.0.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
-| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.0-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.0-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
+| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.1.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
+| Windows 11 · x64 | Run `Basa-Setup-0.3.1.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
+| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.1-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.1-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
 
 **Windows SmartScreen:** The installer is unsigned. If Windows shows **Windows protected your PC**, run
-`Get-FileHash .\Basa-Setup-0.3.0.exe` in PowerShell in the download folder. Only if the file came from the
+`Get-FileHash .\Basa-Setup-0.3.1.exe` in PowerShell in the download folder. Only if the file came from the
 official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
 
@@ -163,14 +162,14 @@ checks its signature and notarization, and installs it when you relaunch. On Win
 to the download; install it over the old version. On Linux, quit Basa before reinstalling.
 
 The release also includes the `basa` CLI for macOS and Linux. The iPhone app is available from source only, for
-iOS 26 or later: it has a local vault, optional hub sync, the shared editor and starters, and Share and Control
+iOS 26 or later: it has a local workspace, optional hub sync, the shared editor and starters, and Share and Control
 Center extensions. There is no iPhone installer in this release. On an Apple silicon Mac with Xcode 26 or later,
 run `scripts/build-ios.sh --help` for the prerequisites (including XcodeGen, Node and Rust targets), then
 `scripts/build-ios.sh prepare` to generate `apple/Basa.xcodeproj`. Select the `BasaiOS` scheme and an iPhone
 simulator to run it. With your `DEVELOPMENT_TEAM` and signing identities installed,
 `scripts/build-ios.sh archive` creates a device archive; nothing is uploaded or distributed for you.
 
-Try the [example vault](examples/README.md) first, then a copy of your own notes.
+Try the [example workspace](examples/README.md) first, then a copy of your own notes.
 
 ## Building from source
 
@@ -179,14 +178,14 @@ Node 22 and run `rustup target add wasm32-unknown-unknown` from this repository.
 
 ```sh
 # the command line: commands print one line of JSON by default
-cargo run -p basa -- page list --vault examples/demo-vault
-cargo run -p basa -- search "marketing" --vault examples/demo-vault
+cargo run -p basa -- page list --workspace examples/demo-vault
+cargo run -p basa -- search "marketing" --workspace examples/demo-vault
 
-# import a Notion "Markdown & CSV" export into a new vault
-cargo run -p basa -- import notion ~/Downloads/Export.zip --vault ~/notes-from-notion
+# import a Notion "Markdown & CSV" export into a new workspace
+cargo run -p basa -- import notion ~/Downloads/Export.zip --workspace ~/notes-from-notion
 
-# serve a vault to an MCP client such as Claude Desktop
-cargo run -p basa -- mcp --vault ~/notes --writer claude
+# serve a workspace to an MCP client such as Claude Desktop
+cargo run -p basa -- mcp --workspace ~/notes --writer claude
 ```
 
 The GPUI desktop shell lives in the separate `basa-linux` repository. If you have access, check it out
@@ -206,24 +205,24 @@ macOS Apple silicon and Intel, and Linux x86-64 are provided. Extract it and put
 From a source checkout, install with `cargo install --path crates/app` or build with `cargo build --release -p basa`
 and use `target/release/basa`.
 
-These examples use a copy of the [example vault](examples/README.md). Replace the revision with the one returned
+These examples use a copy of the [example workspace](examples/README.md). Replace the revision with the one returned
 by the preceding read:
 
 ```sh
 cp -R examples/demo-vault /tmp/basa-demo
-basa page list --vault /tmp/basa-demo
-basa search "marketing" --vault /tmp/basa-demo
-basa page create --title "First note" --content "Hello" --vault /tmp/basa-demo
-basa page read "First note.md" --vault /tmp/basa-demo
-basa page edit "First note.md" --base-revision "$REVISION" --content "Updated" --vault /tmp/basa-demo
-basa tasks --vault /tmp/basa-demo
-basa db rows "Job Search" --vault /tmp/basa-demo
-basa import notion ~/Downloads/Export.zip --vault ~/notes-from-notion
+basa page list --workspace /tmp/basa-demo
+basa search "marketing" --workspace /tmp/basa-demo
+basa page create --title "First note" --content "Hello" --workspace /tmp/basa-demo
+basa page read "First note.md" --workspace /tmp/basa-demo
+basa page edit "First note.md" --base-revision "$REVISION" --content "Updated" --workspace /tmp/basa-demo
+basa tasks --workspace /tmp/basa-demo
+basa db rows "Job Search" --workspace /tmp/basa-demo
+basa import notion ~/Downloads/Export.zip --workspace ~/notes-from-notion
 basa guide
 ```
 
 Set `REVISION` to the `revision` from the read before running the edit. Import requires a Notion Markdown & CSV
-export and an empty or absent target vault. Commands normally print one JSON document per line; `watch` streams
+export and an empty or absent target workspace. Commands normally print one JSON document per line; `watch` streams
 JSON lines, while help and `guide` print text. Read a page before changing it and pass its returned revision as
 `--base-revision`. Basa merges non-overlapping changes; an overlapping edit leaves the page unchanged and normally
 saves a conflict copy. Check the outcome and read again before resolving a conflict. See the
@@ -240,7 +239,7 @@ Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json`) us
   "mcpServers": {
     "basa": {
       "command": "/usr/local/bin/basa",
-      "args": ["mcp", "--vault", "/path/to/vault", "--writer", "claude"]
+      "args": ["mcp", "--workspace", "/path/to/workspace", "--writer", "claude"]
     }
   }
 }
@@ -249,7 +248,7 @@ Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json`) us
 Claude Code:
 
 ```sh
-claude mcp add basa -- /usr/local/bin/basa mcp --vault /path/to/vault --writer claude
+claude mcp add basa -- /usr/local/bin/basa mcp --workspace /path/to/workspace --writer claude
 ```
 
 Codex (`~/.codex/config.toml`):
@@ -257,38 +256,38 @@ Codex (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.basa]
 command = "/usr/local/bin/basa"
-args = ["mcp", "--vault", "/path/to/vault", "--writer", "codex"]
+args = ["mcp", "--workspace", "/path/to/workspace", "--writer", "codex"]
 ```
 
 ## Self-hosting the hub
 
-In **Settings → Sync**, choose **No sync** to keep the vault on this device without a listener.
-Choose **This device is the hub** to serve the open vault while Basa is running and this computer is awake. On Mac
+In **Settings → Sync**, choose **No sync** to keep the workspace on this device without a listener.
+Choose **This device is the hub** to serve the open workspace while Basa is running and this computer is awake. On Mac
 and Linux, Basa keeps running with its window closed unless you turn that off in **Settings → Sync → Background**.
-Setup takes three steps. **Start the hub** creates a Git repository in the vault if needed and adds missing page
+Setup takes three steps. **Start the hub** creates a Git repository in the workspace if needed and adds missing page
 IDs; the hub listens only on `127.0.0.1:7420`. **Make it reachable** checks whether Tailscale is installed but does
 not configure it: point Tailscale Serve or an HTTPS reverse proxy at `127.0.0.1:7420`, then enter its HTTPS address.
 **Add a device** shows the device's access key once, with a QR code for a phone. The same screen then lists
 connected devices and lets you revoke one. Pause stops the local service; other devices keep their files and can
-retry when it resumes. Changing modes never deletes the local vault. Workspace folders and connections need Basa
-0.2.3 to appear in the sidebar. For a separate always-on host, use the steps below.
+retry when it resumes. Changing modes never deletes what is stored on this computer. Folders in the sidebar and their
+connections need Basa 0.2.3 to appear there. For a separate always-on host, use the steps below.
 
-The hub is the sync server for one vault. Install `basa` and `git` on the server, create a vault directory, then
+The hub is the sync server for one workspace. Install `basa` and `git` on the server, create a workspace directory, then
 initialize it and issue a separate token for each device:
 
 ```sh
 mkdir -p /srv/basa/vault /srv/basa/state
 export BASA_STATE_DIR=/srv/basa/state
-basa serve init --vault /srv/basa/vault
-basa serve token add laptop --vault /srv/basa/vault
-basa serve token list --vault /srv/basa/vault
-basa serve token revoke laptop --vault /srv/basa/vault
-basa serve --vault /srv/basa/vault --listen 127.0.0.1:7420
+basa serve init --workspace /srv/basa/vault
+basa serve token add laptop --workspace /srv/basa/vault
+basa serve token list --workspace /srv/basa/vault
+basa serve token revoke laptop --workspace /srv/basa/vault
+basa serve --workspace /srv/basa/vault --listen 127.0.0.1:7420
 ```
 
 `token add` prints the token once; the hub keeps only its hash, so store it where the device can read it. The token's
 name is recorded as the writer of every change made with it. `token revoke` takes effect on the next request.
-`init` runs `git init` in the vault, and the hub commits each settled change there (after 5 s; change it with
+`init` runs `git init` in the workspace, and the hub commits each settled change there (after 5 s; change it with
 `--git-debounce-ms`); its own state (epoch, sequence, token hashes) goes in the state directory. `BASA_STATE_DIR`
 selects that directory: use the same value for `init`, the token commands and the server. The server binds loopback
 only (`127.0.0.1:7420` by default) and speaks plain HTTP.
@@ -303,7 +302,7 @@ After=network.target
 [Service]
 User=basa
 Environment=BASA_STATE_DIR=/srv/basa/state
-ExecStart=/usr/local/bin/basa serve --vault /srv/basa/vault --listen 127.0.0.1:7420
+ExecStart=/usr/local/bin/basa serve --workspace /srv/basa/vault --listen 127.0.0.1:7420
 Restart=on-failure
 
 [Install]
@@ -320,20 +319,20 @@ run a sync cycle:
 
 ```sh
 chmod 600 /path/to/token
-basa sync --vault /path/to/local-vault --hub https://basa.example.com --token-file /path/to/token --device laptop
+basa sync --workspace /path/to/local-workspace --hub https://basa.example.com --token-file /path/to/token --device laptop
 ```
 
 The first cycle saves the hub URL and device name; the token file is read on every run. To back up, stop the hub and
-copy the vault (with its `.git`) and the state directory. Protect the copies as you would your notes and passwords.
+copy the workspace (with its `.git`) and the state directory. Protect the copies as you would your notes and passwords.
 
 ### Agents through the hub
 
 The hub also serves MCP over HTTP at `/mcp` and every tool at `POST /v1/call/<tool>`, so an agent on another machine
-can work in the vault without a local copy. Give it a token of its own, made with `--agent` (such a token cannot use
+can work in the workspace without a local copy. Give it a token of its own, made with `--agent` (such a token cannot use
 the sync routes), and have the client send it as `Authorization: Bearer <token>`:
 
 ```sh
-basa serve token add assistant --agent --vault /srv/basa/vault
+basa serve token add assistant --agent --workspace /srv/basa/vault
 claude mcp add --transport http basa https://basa.example.com/mcp --header "Authorization: Bearer <token>"
 ```
 
@@ -346,15 +345,15 @@ was made with `--schema`. Requests that carry an `Origin` header are refused unl
 | Part | What it does |
 |---|---|
 | `crates/core` | Markdown ↔ blocks, frontmatter, links, search, database queries, three-way merge. No I/O; also builds for WebAssembly. |
-| `crates/vault` | Reading and writing a vault on disk: atomic writes, the lock, history, the file watcher. |
+| `crates/vault` | Reading and writing a workspace on disk: atomic writes, the lock, history, the file watcher. |
 | `crates/app` | The `basa` binary: the CLI, the MCP server and `basa serve`. |
 | `crates/sync` | The sync protocol and client. |
-| `crates/ffi`, `crates/wasm` | The vault library the desktop and iPhone apps call, its UniFFI Swift bindings and the WebAssembly core. |
+| `crates/ffi`, `crates/wasm` | The workspace library the desktop and iPhone apps call, its UniFFI Swift bindings and the WebAssembly core. |
 | `apple/` | The iPhone app (iOS 26 or later), Share extension and Control Center control. |
 | `editor/` | The page editor and database views (TypeScript, Tiptap), backed by the WebAssembly core. |
 | `resources/` | Starter templates and colour themes shared by the apps. |
-| `spec/` | The vault format, agent API and bridge contracts, and the conformance fixtures. |
-| `examples/` | An example vault to try Basa without your own notes. |
+| `spec/` | The workspace format, agent API and bridge contracts, and the conformance fixtures. |
+| `examples/` | An example workspace to try Basa without your own notes. |
 
 [spec/FORMAT.md](spec/FORMAT.md) describes exactly how pages and databases are stored.
 

@@ -315,6 +315,26 @@ describe('editor interactions', () => {
     expect(editor.view.dom.querySelector('a.page-link')).toBeNull();
   });
 
+  it('reads inserted Markdown as Markdown while a paste of the same sentence stays text', () => {
+    const resolvePage = (title: string) => title === 'Garden' ? 'garden' : null;
+    const editor = mount([PageLink.configure({ getTitle: () => 'Garden' }), MarkdownPaste.configure({ resolvePage })], '<p>keep this</p>');
+    const before = editor.getJSON();
+    editor.commands.setTextSelection({ from: 1, to: 10 });
+    expect(editor.commands.insertMarkdown('Water it, see [[Garden]].')).toBe(true);
+    expect(editor.getText()).toContain('keep this');
+    expect(editor.view.dom.querySelector('a.page-link')?.textContent).toContain('Garden');
+    editor.commands.undo();
+    expect(editor.getJSON()).toEqual(before);
+    editor.commands.clearContent();
+    paste(editor, 'Water it, see [[Garden]].');
+    expect(editor.getText()).toBe('Water it, see [[Garden]].');
+    expect(editor.view.dom.querySelector('a.page-link')).toBeNull();
+    editor.commands.setContent('<pre><code></code></pre>');
+    editor.commands.setTextSelection(1);
+    editor.commands.insertMarkdown('if [[ -f a ]]');
+    expect(editor.getText()).toBe('if [[ -f a ]]');
+  });
+
   it('prefers rich HTML and converts only all-checkbox HTML bullet lists', () => {
     const editor = mount([TaskList, TaskItem, MarkdownPaste]);
     paste(editor, '# Heading', '<p><em>HTML</em></p>');

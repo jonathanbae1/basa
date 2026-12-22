@@ -172,7 +172,7 @@ impl Pending {
             }
             Err(error) => self.reports.push(Report::Other {
                 code: "watch_error".into(),
-                message: format!("the vault watcher failed: {error}"),
+                message: format!("the workspace watcher failed: {error}"),
             }),
         }
         let noted = self.root_event || !self.paths.is_empty() || !self.reports.is_empty();
@@ -238,7 +238,7 @@ fn cut(root: &Path, pending: Pending, gone: &mut bool) -> Option<ChangeBatch> {
         *gone = true;
         reports.push(Report::Other {
             code: "watch_root_missing".into(),
-            message: format!("the vault folder {} no longer exists", display(root)),
+            message: format!("the workspace folder {} no longer exists", display(root)),
         });
     }
     let empty = changed.is_empty() && removed.is_empty() && reports.is_empty();
@@ -806,7 +806,7 @@ mod tests {
         let batches = w.batches(900);
         let reports: Vec<&Report> = batches.iter().flat_map(|b| &b.reports).collect();
         let text = format!(
-            "the vault folder {} no longer exists",
+            "the workspace folder {} no longer exists",
             display(w.dir.path())
         );
         assert!(

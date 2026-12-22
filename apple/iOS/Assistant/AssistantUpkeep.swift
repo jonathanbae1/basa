@@ -18,13 +18,13 @@ struct AssistantUpkeep: View {
     private var busy: Bool { loading || activity.busy }
 
     var body: some View {
-        List {
+        CanvasList {
             Section {
-                Toggle("Whole vault", isOn: Binding(
+                Toggle("Whole workspace", isOn: Binding(
                     get: { value(.vault) == true }, set: { save(.vault, on: $0) }
                 ))
             } footer: {
-                Text("On iPhone, upkeep runs only when you tap Check enabled pages. It looks at changed pages and suggests edits. Nothing changes until you accept. A page rule overrides its folder, and the nearest folder rule overrides the vault.")
+                Text("On iPhone, upkeep runs only when you tap Check enabled pages. It looks at changed pages and suggests edits. Nothing changes until you accept. A page rule overrides its folder, and the nearest folder rule overrides the workspace.")
             }.disabled(busy || !ready)
             Section {
                 NavigationLink {

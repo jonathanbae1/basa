@@ -135,13 +135,13 @@ pub fn vault_failure(error: &VaultError, argument: &str, value: &str) -> Failure
         VaultError::NotADirectory(path) => Failure::new(
             RejectCode::NotFound,
             "vault",
-            format!("the vault {} is not a directory", path.display()),
+            format!("the workspace {} is not a directory", path.display()),
         )
         .with("path", path.display().to_string()),
         VaultError::StateInsideVault(path) => Failure::invalid(
             "state_inside_vault",
             format!(
-                "the local state directory {} would be inside the vault",
+                "the local state directory {} would be inside the workspace",
                 path.display()
             ),
         )
@@ -160,7 +160,7 @@ pub fn vault_failure(error: &VaultError, argument: &str, value: &str) -> Failure
             RejectCode::Io,
             "batch_pending",
             format!(
-                "batch {id} was committed and cannot be finished: {cause}; no door serves this vault until it is settled, so fix the cause (a full disk, a read-only state directory) and call again"
+                "batch {id} was committed and cannot be finished: {cause}; no door serves this workspace until it is settled, so fix the cause (a full disk, a read-only state directory) and call again"
             ),
         )
         .with("batch", id.as_str()),

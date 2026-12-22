@@ -22,13 +22,13 @@ struct Prompt {
 const PROMPTS: &[Prompt] = &[
     Prompt {
         name: "weekly_review",
-        description: "Review recent vault changes and outstanding tasks.",
+        description: "Review recent workspace changes and outstanding tasks.",
         arguments: &[Argument {
             name: "since",
             description: "Start date (YYYY-MM-DD, inclusive); defaults to the retained week.",
             required: false,
         }],
-        instructions: r#"Review this vault without writing to it.
+        instructions: r#"Review this workspace without writing to it.
 
 1. Call changes_since with {"limit":100}. Continue with the returned next_cursor as cursor and the same limit until a page has fewer than 100 changes. If a since date is supplied below, keep entries whose time_ms timestamp is on or after midnight UTC on that date. A date is not a cursor. If no since date is supplied, review the whole retained week. This journal only covers coordinated writes, not direct edits; say so in the summary.
 2. Call list_tasks with {"status":"open","limit":100,"offset":0}. Advance offset until the reply's total is covered. Keep overdue and upcoming tasks distinct from tasks with no due date.
@@ -37,9 +37,9 @@ const PROMPTS: &[Prompt] = &[
     },
     Prompt {
         name: "triage_inbox",
-        description: "File captured notes from the vault's Inbox page.",
+        description: "File captured notes from the workspace's Inbox page.",
         arguments: &[],
-        instructions: r#"Triage the vault's top-level Inbox page of captured notes, not the app's Inbox for reviewing agent changes.
+        instructions: r#"Triage the workspace's top-level Inbox page of captured notes, not the app's Inbox for reviewing agent changes.
 
 1. Call search_pages with {"query":"\"Inbox\""}. Confirm the top-level page titled Inbox; if there is no unambiguous match, report that and stop. Call read_page with {"page":"<Inbox id>","format":"blocks"} to get its items, addresses and revision.
 2. For each captured item, use search_pages with {"query":"<item topic>"} to find its destination. If there is a suitable page, read its current revision and file the item with edit_page (an append op, or a targeted edit addressed against that revision). Otherwise call create_page with the destination title and the item's Markdown as content. Keep the item in Inbox if filing fails or the destination is unclear.

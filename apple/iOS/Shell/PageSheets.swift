@@ -88,17 +88,19 @@ struct PagePicker: View {
     var body: some View {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let pages = workspace.pages.filter { !excluded.contains($0.id) && (term.isEmpty || $0.title.localizedStandardContains(term)) }
-        List(pages, id: \.id) { node in
-            Button { choose(node.id) } label: {
-                HStack {
-                    PageMark(icon: node.icon, kind: node.kind, isFolder: node.isFolder)
-                    VStack(alignment: .leading) {
-                        Text(node.title).foregroundStyle(.primary)
-                        if !term.isEmpty, node.parentId != nil {
-                            Text(node.path).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.head)
+        CanvasList {
+            ForEach(pages, id: \.id) { node in
+                Button { choose(node.id) } label: {
+                    HStack {
+                        PageMark(icon: node.icon, kind: node.kind, isFolder: node.isFolder)
+                        VStack(alignment: .leading) {
+                            Text(node.title).foregroundStyle(.primary)
+                            if !term.isEmpty, node.parentId != nil {
+                                Text(node.path).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.head)
+                            }
                         }
-                    }
-                }.frame(minHeight: 44).padding(.leading, term.isEmpty ? CGFloat(min(node.depth, 4)) * 12 : 0)
+                    }.frame(minHeight: 44).padding(.leading, term.isEmpty ? CGFloat(min(node.depth, 4)) * 12 : 0)
+                }
             }
         }
         .overlay { if pages.isEmpty { Text("No matching pages").foregroundStyle(.secondary) } }
@@ -108,11 +110,29 @@ struct PagePicker: View {
     }
 }
 
-private struct MovePages: View {
+extension FfiPageNode {
+    /// A canvas takes no subpages, and a page does not move into a database: it would become a row of its schema,
+    /// which it could not leave again.
+    var takesMovedPages: Bool { kind != .canvas && kind != .database }
+}
+
+/// Picks where pages go. The recorder also picks where notes will go, with no page to move yet.
+struct MovePages: View {
     @Environment(Workspace.self) private var workspace
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
-    let ids: [String]
+    private let ids: [String]
+    private let title: String?
+    private let current: String??
+    private let choose: ((String?) -> Void)?
+
+    /// Moves `ids`, or hands the place to `choose`. `current` marks a place when there is no page to read it from.
+    init(ids: [String], title: String? = nil, current: String?? = nil, choose: ((String?) -> Void)? = nil) {
+        self.ids = ids
+        self.title = title
+        self.current = current
+        self.choose = choose
+    }
 
     private var term: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -125,7 +145,8 @@ private struct MovePages: View {
             if let depth = excludedDepth, node.depth > depth { return false }
             excludedDepth = nil
             if moving.contains(node.id) { excludedDepth = node.depth; return false }
-            return (!foldersOnly || node.isFolder) && (filter.isEmpty || node.title.localizedStandardContains(filter))
+            return node.takesMovedPages && (!foldersOnly || node.isFolder)
+                && (filter.isEmpty || node.title.localizedStandardContains(filter))
         }
     }
 
@@ -133,10 +154,10 @@ private struct MovePages: View {
         NavigationStack {
             // Pages from one place share a parent, which is then no destination.
             let parents = Set(ids.map { workspace.page($0)?.parentId })
-            let parent = parents.count == 1 ? parents.first : nil
+            let parent = current ?? (parents.count == 1 ? parents.first : nil)
             let choices = destinations
             let searching = !term.isEmpty
-            List {
+            CanvasList {
                 if !searching {
                     Button { move(nil) } label: {
                         HStack {
@@ -168,7 +189,8 @@ private struct MovePages: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollEdgeEffectStyle(.soft, for: .all)
-            .navigationTitle(ids.count > 1 ? "Move \(ids.count) pages to" : "Move to").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(title ?? (ids.count > 1 ? "Move \(ids.count) pages to" : "Move to"))
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Find a parent page")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
@@ -176,7 +198,7 @@ private struct MovePages: View {
 
     private func move(_ parent: String?) {
         dismiss()
-        workspace.move(ids, to: parent)
+        if let choose { choose(parent) } else { workspace.move(ids, to: parent) }
     }
 }
 
@@ -276,7 +298,7 @@ private struct Backlinks: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            CanvasList {
                 if let links {
                     Section("Linked from") {
                         if links.isEmpty { Text("No backlinks").foregroundStyle(.secondary) }
@@ -341,7 +363,7 @@ private struct TemplatePicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            CanvasList {
                 if !templates.isEmpty {
                     Section("Your templates") {
                         ForEach(templates) { template in
@@ -459,7 +481,7 @@ struct WorkspaceAppearance: View {
     var body: some View {
         let changed = base.map { edited($0) != $0 } ?? false
         NavigationStack {
-            Form {
+            CanvasForm {
                 Section("Name") {
                     TextField("Basa", text: $name).accessibilityIdentifier("workspace.name")
                 }

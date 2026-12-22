@@ -59,31 +59,32 @@ Names are this contract's own. A stylesheet may spell them as custom properties 
 
 | token | light | dark | used for |
 |---|---|---|---|
-| `surface-page` | #fff | #191a1e | body, scroller, table grips |
-| `surface-raised` | #fff | #282a30 | popovers, menus, TOC panel, pickers |
-| `surface-control` | #fff | #22242a | `.button`, `.text-input` fields |
-| `surface-code` | #f5f6f8 | #22242a | code, table headers and starter choices |
-| `hover / press` | rgba(20, 20, 30, 0.05) / rgba(20, 20, 30, 0.086) | rgba(255, 255, 255, 0.055) / rgba(255, 255, 255, 0.09) | hover and selected-row fills of buttons, tabs, rows, menu items, progress tracks |
-| `text` | #202229 | #edeef2 | body text and headings |
-| `text-2` | #555a66 | #bec0cb | labels, icons, table headers, quote text |
-| `text-3` | #707580 | #999da9 | placeholders, muted counts, hints |
-| `line` | #e8e9ed | #31333b | table cells, panels, separators, toolbar dividers |
-| `line-strong` | #d4d7df | #454852 | control borders, scrollbar thumb colour, frozen-column edge |
-| `on-fill` | rgb(255, 255, 255) | rgb(255, 255, 255) | text on coloured chips (yellow chip uses rgb(43, 33, 0)) |
-| `danger` | rgb(179, 38, 30) | rgb(240, 122, 110) | destructive menu items, error text, today line of the timeline (light value in both themes) |
+| `surface-page` | #f4f2ec | #121517 | body, scroller, table grips |
+| `surface-raised` | #fff | #202529 | popovers, menus, TOC panel, pickers |
+| `surface-control` | #fff | #191d20 | `.button`, `.text-input` fields |
+| `surface-code` | #ebe8e0 | #191d20 | code, table headers and starter choices |
+| `hover / press` | rgba(21, 24, 26, 0.05) / rgba(21, 24, 26, 0.086) | rgba(243, 241, 235, 0.055) / rgba(243, 241, 235, 0.09) | hover and selected-row fills of buttons, tabs, rows, menu items, progress tracks |
+| `text` | #15181a | #f3f1eb | body text and headings |
+| `text-2` | #555c63 | #9ca4ac | labels, icons, table headers, quote text |
+| `text-3` | #60676e | #858d95 | placeholders, muted counts, hints |
+| `line` | #e0ded9 | #282b2c | table cells, panels, separators, toolbar dividers |
+| `line-strong` | #cccbc6 | #3f4141 | control borders, scrollbar thumb colour, frozen-column edge |
+| `on-fill` | #fff | #121517 | text and ticks on an accent fill; coloured chips have their own `c-<name>-chip-text` |
+| `danger` | #b04420 | #e6734e | destructive menu items, error text, today line of the timeline (light value in both themes) |
 | `tone-note / tip / warning / danger` | wash rgba(79, 122, 168, 0.08) / rgba(77, 138, 92, 0.08) / rgba(183, 121, 31, 0.09) / rgba(179, 38, 30, 0.07), border 0.22 alpha of the same rgb | unchanged (translucent) | callout fills and borders (see 3.7) |
-| `focus ring (fields)` | border accent, `0 0 0 3px` accent-wash | border accent (dark), ring rgba(157, 144, 255, 0.15) | text inputs, selects; buttons use `ol` rules in the tables |
-| `selection` | rgba(107, 92, 240, 0.18) | rgba(157, 144, 255, 0.28) | `::selection` on every element, text colour kept |
+| `focus ring (fields)` | border accent, `0 0 0 3px` accent-wash | border accent (dark), ring rgba(79, 154, 117, 0.15) | text inputs, selects; buttons use `ol` rules in the tables |
+| `selection` | rgba(58, 126, 93, 0.18) | rgba(79, 154, 117, 0.28) | `::selection` on every element, text colour kept |
 
 Success and warning have no UI colour of their own: the callout tones above and the yellow/green chips carry them. Facts: `tokens.json`, `elements-*.json`.
 
-### 1.2 The eight accents
+### 1.2 The nine accents
 
-`html[data-accent]` takes `ember ocean aqua violet forest rose amber graphite` (default `violet`). The first two columns are **copied into the desktop shell** and measured here as `--accent`; they must keep exactly these values. Every accent-coloured value in the editor is one of the derived roles below (all measured, light then dark).
+`html[data-accent]` takes `sage ember ocean aqua violet forest rose amber graphite` (default `sage`). The element tables in section 3, and the mix and quiet columns of every accent but `sage`, were measured with the earlier neutrals and the default `violet`: read their colours through the tokens in 1.1. The first two columns are **copied into the desktop shell** and measured here as `--accent`; they must keep exactly these values. Every accent-coloured value in the editor is one of the derived roles below (all measured, light then dark).
 
 <!-- generated:begin accents -->
 | accent | `--accent` light | dark | `--accent-ink` (links, h1) light | dark | `--accent-mix` (h3) light | dark | `--accent-quiet` (page-kind icon) light | dark |
 |---|---|---|---|---|---|---|---|---|
+| sage | #3a7e5d | #4f9a75 | rgb(49, 107, 78) | rgb(94, 175, 134) | color(srgb 0.159 0.322 0.245) | color(srgb 0.544 0.764 0.644) | color(srgb 0.295 0.454 0.395) | color(srgb 0.405 0.581 0.515) |
 | ember | #c0582f | #e27d50 | rgb(163, 69, 31) | rgb(239, 150, 112) | color(srgb 0.481 0.223 0.121) | color(srgb 0.933 0.689 0.585) | color(srgb 0.661 0.436 0.357) | color(srgb 0.730 0.513 0.416) |
 | ocean | #1e88d8 | #4aa8f0 | rgb(23, 105, 173) | rgb(124, 192, 245) | color(srgb 0.097 0.322 0.511) | color(srgb 0.618 0.804 0.950) | color(srgb 0.311 0.540 0.721) | color(srgb 0.403 0.605 0.761) |
 | aqua | #0a9bc4 | #2ec4e8 | rgb(8, 125, 158) | rgb(109, 214, 239) | color(srgb 0.056 0.377 0.470) | color(srgb 0.576 0.865 0.933) | color(srgb 0.268 0.581 0.678) | color(srgb 0.342 0.666 0.743) |

@@ -51,7 +51,7 @@ pub(crate) fn open_error(error: CoreError, path: &str) -> VaultError {
         },
         CoreError::StateInsideVault(state) => VaultError::Io {
             path: state.display().to_string(),
-            message: "the local state directory is inside the vault".into(),
+            message: "the local state directory is inside the workspace".into(),
         },
         CoreError::NotFound(what) => VaultError::Io {
             path: path.to_owned(),
@@ -76,7 +76,7 @@ pub(crate) fn page_error(error: CoreError, page_id: &str) -> VaultError {
         },
         CoreError::StateInsideVault(state) => VaultError::Io {
             path: state.display().to_string(),
-            message: "the local state directory is inside the vault".into(),
+            message: "the local state directory is inside the workspace".into(),
         },
         CoreError::Io { path, source } => VaultError::Io {
             path: path.display().to_string(),

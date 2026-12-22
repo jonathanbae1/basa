@@ -582,7 +582,10 @@ fn locked(
         match read::read_file(&root, &at) {
             Ok(bytes) => Some(bytes),
             Err(paths::Error::Io { source, .. }) if source.kind() == io::ErrorKind::NotFound => {
-                return refuse(RejectCode::NotFound, format!("{at} is gone from the vault"));
+                return refuse(
+                    RejectCode::NotFound,
+                    format!("{at} is gone from the workspace"),
+                );
             }
             Err(error) => return refuse(RejectCode::Io, error.to_string()),
         }
@@ -1259,7 +1262,7 @@ mod tests {
         let out = vault.rename_page(&alpha, "Beta", "tester");
         assert_eq!(
             rejection(&out),
-            (RejectCode::NotFound, "Alpha.md is gone from the vault")
+            (RejectCode::NotFound, "Alpha.md is gone from the workspace")
         );
         assert_eq!(out.path, "Alpha.md");
     }
@@ -1285,7 +1288,7 @@ mod tests {
             rejection(&out),
             (
                 RejectCode::LockTimeout,
-                "the vault lock stayed held by another writer for 10 seconds"
+                "the workspace lock stayed held by another writer for 10 seconds"
             )
         );
         assert_eq!(out.path, "");

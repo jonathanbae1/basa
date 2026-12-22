@@ -197,7 +197,7 @@ pub fn parse_page_ref(text: &str, argument: &str) -> Result<PageRef, Failure> {
         if bad_segment || text.contains('\\') || text.contains('\0') {
             return Err(Failure::bad_argument(
                 argument,
-                format!("{argument} is not a vault-relative path: {text}"),
+                format!("{argument} is not a workspace-relative path: {text}"),
             ));
         }
         Ok(PageRef::Path(text.to_string()))

@@ -85,6 +85,7 @@ fn request(prompt: &str) -> FfiAssistantRequest {
         local_date: "2026-01-02".into(),
         prompt: prompt.into(),
         page_id: Some("note".into()),
+        added_page_ids: Vec::new(),
         selection: None,
         history: Vec::new(),
         allow_edits: true,
@@ -220,6 +221,54 @@ fn an_answer_is_filed_with_its_source_beside_what_the_person_typed() {
         text.contains("first\n") && text.contains("last, typed"),
         "{text}"
     );
+}
+
+#[test]
+fn pages_attached_by_hand_are_given_once_and_a_missing_one_is_said() {
+    let (_root, handle) = vault(&[
+        ("Note.md", NOTE),
+        ("Other.md", "---\nid: \"other\"\n---\nbeside the note\n"),
+    ]);
+    let (config, asked) = model(vec![json!({"reply": "ok"})], |_| {});
+    let mut question = request("Compare them");
+    question.added_page_ids = ["other", "note", "other", "gone"].map(String::from).into();
+    let reply = handle.assistant_ask(config, question, None).unwrap();
+
+    assert_eq!(reply.pages_read.len(), 2);
+    assert_eq!(reply.notices.len(), 1, "{:?}", reply.notices);
+    let asked = asked.lock().unwrap();
+    let said: Value = serde_json::from_str(
+        asked[0]["messages"].as_array().unwrap().last().unwrap()["content"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(said["added_pages"].as_array().unwrap().len(), 1, "{said}");
+    assert_eq!(said["added_pages"][0]["text"], "beside the note\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn an_applied_edit_that_cannot_be_read_back_is_said_and_does_not_fail_the_reply() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let (root, handle) = vault(&[("Note.md", NOTE)]);
+    let file = root.path().join("vault/Note.md");
+    let (config, _) = model(vec![reword()], |_| {});
+    let reply = handle
+        .assistant_ask(config, request("Shout"), None)
+        .unwrap();
+    assert_eq!(reply.edits[0].state, FfiAssistantEditState::Applied);
+
+    let vault = lock(&handle.shared.vault);
+    let edit = vault.assistant_edit(&reply.edits[0].id).unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
+    let mut notices = Vec::new();
+    let shown = edits_out(&vault, vec![edit], &mut notices);
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).unwrap();
+
+    assert!(shown.is_empty());
+    assert!(notices[0].contains("was changed"), "{notices:?}");
 }
 
 #[test]

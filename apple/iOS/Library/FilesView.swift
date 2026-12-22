@@ -59,7 +59,7 @@ struct FilesView: View {
 
     var body: some View {
         let results = files
-        List {
+        CanvasList(rows: .clear) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search files", text: $query).autocorrectionDisabled()
@@ -72,7 +72,7 @@ struct FilesView: View {
                 }
             }
             .padding(.leading, 12)
-            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 13))
+            .background(Color(.card), in: RoundedRectangle(cornerRadius: 13))
             .listRowSeparator(.hidden)
             HStack {
                 Button { adding = true } label: {
@@ -103,7 +103,7 @@ struct FilesView: View {
             } else if results.isEmpty {
                 if query.isEmpty {
                     ContentUnavailableView(largeOnly ? "No large files" : "No files yet", systemImage: "folder",
-                        description: Text("Attachments and other files in this vault appear here.")).listRowSeparator(.hidden)
+                        description: Text("Attachments and other files in this workspace appear here.")).listRowSeparator(.hidden)
                 } else { ContentUnavailableView.search(text: query).listRowSeparator(.hidden) }
             } else {
                 ForEach(results) { file in

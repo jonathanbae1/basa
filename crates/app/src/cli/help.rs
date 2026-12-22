@@ -24,19 +24,19 @@ pub fn overview() -> String {
  | |_) / ___ \ ___) / ___ \
  |____/_/   \_\____/_/   \_\
 
-Start here   Replace ~/Notes with the folder that holds your Markdown files.
-  basa page list --vault ~/Notes --format table
-  basa search meeting --vault ~/Notes --format table
-  basa page read Meeting.md --vault ~/Notes
-  basa link Meeting.md --vault ~/Notes
+Start here   Replace ~/Notes with your workspace folder of Markdown files.
+  basa page list --workspace ~/Notes --format table
+  basa search meeting --workspace ~/Notes --format table
+  basa page read Meeting.md --workspace ~/Notes
+  basa link Meeting.md --workspace ~/Notes
 
 Explore      Run basa help <command> for options and examples.
   page, search, tags, graph, link      Find, edit and share pages
   db, template, file, batch, change    Work with rows, files and changes
   tasks, task, personal-task(s)        Find and complete tasks
-  vault, doctor, watch, import         Check, monitor or import a vault
+  workspace, doctor, watch, import     Check, monitor or import a workspace
   sync, serve                          Sync devices or run a hub
-  guide, mcp, blocks, completions      Set up agents and shell tools
+  guide, mcp, skill, blocks            Set up agents and shell tools
 
   basa help page           Browse page commands
   basa page edit --help    See how to edit a page safely
@@ -48,7 +48,7 @@ Explore      Run basa help <command> for options and examples.
 
 fn catalog() -> String {
     let mut out = String::from(
-        "Usage: basa <command> [options] --vault <dir>
+        "Usage: basa <command> [options] --workspace <dir>
 Run `basa help <group> <command>` for an example or `basa guide` for the agent guide.
 
 Commands:
@@ -62,8 +62,9 @@ Commands:
     }
     out.push_str(
         "
-A page is a page id or a vault-relative path ending in .md (never a title; find one with `basa search`).
-A JSON value is literal text, @path (a file) or - (standard input). Vault commands take --vault <dir>;
+A page is a page id or a workspace-relative path ending in .md (never a title; find one with `basa search`).
+A JSON value is literal text, @path (a file) or - (standard input). Workspace commands take
+--workspace <dir>, the workspace folder (--vault, its older name, still works);
 commands that write take --writer <name> (default cli): give each agent its own name, the person sees
 it in the history and the app's Inbox. db add-property, db update-property and db save-view also need the
 person's grant for that writer in writers.json in Basa's state directory; without it they answer
@@ -79,7 +80,7 @@ as JSON; --format text shows any successful reply for reading. Error replies are
 
 /// The help for the words after `help` (or before `--help`). An empty list is the overview.
 pub fn topic(words: &[String]) -> Result<String, Failure> {
-    let group = words.first().map(String::as_str).unwrap_or_default();
+    let group = super::group_name(words.first().map(String::as_str).unwrap_or_default());
     let command = words.get(1).map(String::as_str).unwrap_or_default();
     if group.is_empty() {
         return Ok(overview());
@@ -91,16 +92,17 @@ pub fn topic(words: &[String]) -> Result<String, Failure> {
         ("all", "") => Ok(catalog()),
         ("link", "") => Ok(LINK.to_string()),
         ("import", "notion" | "") => Ok(IMPORT.to_string()),
-        ("vault", "check") => Ok(VAULT_CHECK.to_string()),
-        ("vault", "") => Ok(format!("{}\n{VAULT_CHECK}", group_help(group))),
+        ("workspace", "check") => Ok(VAULT_CHECK.to_string()),
+        ("workspace", "") => Ok(format!("{}\n{VAULT_CHECK}", group_help(group))),
+        ("skill", _) => Ok(SKILL.to_string()),
         ("mcp", _) => Ok(MCP.to_string()),
         ("serve", _) => Ok(SERVE.to_string()),
         ("sync", _) => Ok(SYNC.to_string()),
         ("blocks", _) => Ok("basa blocks --schema\n\nPrint the JSON schema for rich Markdown callouts and fences without opening a vault. MCP clients can read the same JSON at basa://blocks/schema.\n".into()),
         ("guide", _) => Ok(GUIDE.to_string()),
-        ("watch", _) => Ok("basa watch --vault <dir>\n\nPrint one line of JSON per vault change batch until interrupted, with the changed and removed paths, their class and any known writer.\n".into()),
+        ("watch", _) => Ok("basa watch --workspace <dir>\n\nPrint one line of JSON per workspace change batch until interrupted, with the changed and removed paths, their class and any known writer.\n".into()),
         ("completions", _) => Ok("basa completions zsh|bash|fish\n\nGenerate shell completion definitions. Save zsh output as _basa on fpath before compinit. Source the Bash or fish output in that shell.\n".into()),
-        ("doctor", _) => Ok("basa doctor --vault <dir> [--hub <url>] [--token <token>] [--format table]\n\nCheck vault state and, when configured, the hub and its device bearer token. The hub URL defaults to the one stored by basa sync; the token is not stored. Print each check and how to fix any failure. Exit 1 if any check fails.\n".into()),
+        ("doctor", _) => Ok("basa doctor --workspace <dir> [--hub <url>] [--token <token>] [--format table]\n\nCheck workspace state and, when configured, the hub and its device bearer token. The hub URL defaults to the one stored by basa sync; the token is not stored. Print each check and how to fix any failure. Exit 1 if any check fails.\n".into()),
         ("help", _) => Ok(overview()),
         (_, "") if TOOLS.iter().any(|spec| spec.command.0 == group) => Ok(group_help(group)),
         _ => Err(Failure::bad_argument(
@@ -125,24 +127,39 @@ fn group_help(group: &str) -> String {
     out
 }
 
+const SKILL: &str = "\
+basa skill print
+basa skill install [--to claude|codex|agents|<dir>] [--force]
+
+The Basa skill is a SKILL.md that teaches a coding agent how to work in a workspace with these
+commands and tools. print writes it to standard output. install writes it where the agent looks for
+skills: claude (the default) is ~/.claude/skills, or $CLAUDE_CONFIG_DIR/skills; codex and agents are
+~/.agents/skills, which omp and pi read too; any other value is a skills folder, and the file becomes
+<dir>/basa/SKILL.md. A copy you have edited is left alone unless you pass --force. Neither needs a
+workspace.
+
+Example:
+  basa skill install --to claude
+";
+
 const LINK: &str = "\
-basa link <page> --vault <dir> [--markdown]
+basa link <page> --workspace <dir> [--markdown]
 
 Print a basa://page/<id> link that opens the page in Basa.
-Use a page id or a path relative to the vault, including .md.
+Use a page id or a path relative to the workspace, including .md.
 Add --markdown to use the page title as the link text.
 
 Example:
-  basa link Meeting.md --vault ~/Notes
-  basa link 'Work/Team notes.md' --vault ~/Notes --markdown
+  basa link Meeting.md --workspace ~/Notes
+  basa link 'Work/Team notes.md' --workspace ~/Notes --markdown
 ";
 
 const IMPORT: &str = "\
-basa import notion <source> --vault <target> [--dry-run true|false] [--notion-meta <dir>]
+basa import notion <source> --workspace <target> [--dry-run true|false] [--notion-meta <dir>]
 
-Import a Notion \"Markdown & CSV\" export (the .zip Notion delivers, or the unpacked folder) into an
-empty or absent target vault. --vault names the target, which must be empty or absent; an import never
-writes into an existing vault. --dry-run true plans and counts without writing.
+Import a Notion \"Markdown & CSV\" export (the .zip Notion delivers, or the unpacked folder) into a
+new workspace. --workspace names the target folder, which must be empty or absent; an import never
+writes into an existing workspace. --dry-run true plans and counts without writing.
 
 --notion-meta <dir> describes the export's databases with the files scripts/notion/capture.js
 downloaded from notion.so (one <collection id>.json each; see scripts/notion/README.md). A database
@@ -155,24 +172,24 @@ body; an inline database becomes a child page with a live embed where its page l
 --notion-meta the import is unchanged.
 
 Example:
-  basa import notion ~/Downloads/export.zip --vault ~/Notes --dry-run true
-  basa import notion ~/Downloads/export --vault ~/Notes --notion-meta ~/Downloads/notion-capture
+  basa import notion ~/Downloads/export.zip --workspace ~/Notes --dry-run true
+  basa import notion ~/Downloads/export --workspace ~/Notes --notion-meta ~/Downloads/notion-capture
 
 Reply: pages, databases, rows, attachments and findings (what was skipped or kept as text).
 ";
 
 const VAULT_CHECK: &str = "\
-basa vault check --vault <dir>
+basa workspace check --workspace <dir>
 
-Open the vault read-only and report: pages that cannot be edited (read_only), duplicate or invalid ids,
-duplicate block ids, conflict copies. Changes nothing.
+Open the workspace read-only and report: pages that cannot be edited (read_only), duplicate or invalid
+ids, duplicate block ids, conflict copies. Changes nothing. basa vault check is the same command.
 
 Example:
-  basa vault check --vault ~/Notes
+  basa workspace check --workspace ~/Notes
 ";
 
 const MCP: &str = "\
-basa mcp --vault <dir> [--writer <name>] [--tools <name,...>]
+basa mcp --workspace <dir> [--writer <name>] [--tools <name,...>]
 
 Start the MCP server (protocol 2025-11-25) on standard input and output. The tools are the same as the
 commands: search_pages, read_page, edit_page, ... Each tool's description carries a worked example, and
@@ -182,7 +199,7 @@ save_view) need the person's grant for this writer in writers.json in Basa's sta
 those tools are refused with schema_not_granted. No flag or argument of a call grants it.
 
 The server also offers prompts, which a client shows as ready-made requests: weekly_review (what changed
-and what is due, read only), triage_inbox (sort the notes under the vault's Inbox page) and
+and what is due, read only), triage_inbox (sort the notes under the workspace's Inbox page) and
 file_conversation (save a conversation as a source page). Resources: basa://guide is the agent primer and
 basa://blocks/schema the rich block schema, also available from `basa blocks --schema`.
 
@@ -190,19 +207,19 @@ Use --tools read_page,edit_page to list and call just those tools directly. Omit
 list. This reduces discovery traffic, not permissions: resources, prompts and batch operations are unchanged.
 
 Example (a client's MCP configuration):
-  command: basa    args: [\"mcp\", \"--vault\", \"/path/to/Notes\", \"--writer\", \"claude\"]
+  command: basa    args: [\"mcp\", \"--workspace\", \"/path/to/Notes\", \"--writer\", \"claude\"]
 ";
 
 const SERVE: &str = "\
-basa serve init --vault <dir>
-basa serve --vault <dir> [--listen 127.0.0.1:7420] [--allow-origin <origin>]...
-basa serve token add <name> [--agent] [--schema] --vault <dir>
-basa serve token revoke <name> --vault <dir>
-basa serve token list --vault <dir>
-basa serve device remove <name|device id> --vault <dir>
+basa serve init --workspace <dir>
+basa serve --workspace <dir> [--listen 127.0.0.1:7420] [--allow-origin <origin>]...
+basa serve token add <name> [--agent] [--schema] --workspace <dir>
+basa serve token revoke <name> --workspace <dir>
+basa serve token list --workspace <dir>
+basa serve device remove <name|device id> --workspace <dir>
 
-The hub of sync. `init` makes the vault a hub: an epoch, a sequence counter and an empty
-token file in the state directory, and `git init` in the vault. The server binds loopback only and speaks
+The hub of sync. `init` makes the workspace a hub: an epoch, a sequence counter and an empty
+token file in the state directory, and `git init` in the workspace. The server binds loopback only and speaks
 plain HTTP; `tailscale serve --https=8443 http://127.0.0.1:7420` gives it TLS. Every route needs
 `Authorization: Bearer <token>`:
   GET /v1/manifest, GET|PUT /v1/blobs/<rev>, POST /v1/push   sync routes (device tokens)
@@ -220,17 +237,17 @@ hub commits to git after a change settles (5 s); files over 15 MB stay out of gi
 their path and hash.
 
 Example:
-  basa serve init --vault ~/Notes && basa serve token add mac --vault ~/Notes && basa serve --vault ~/Notes
+  basa serve init --workspace ~/Notes && basa serve token add mac --workspace ~/Notes && basa serve --workspace ~/Notes
 ";
 
 const SYNC: &str = "\
-basa sync --vault <dir> --hub <url> --token-file <file> [--device <name>] [--release true]
-basa sync status|hold|release --vault <dir>
+basa sync --workspace <dir> --hub <url> --token-file <file> [--device <name>] [--release true]
+basa sync status|hold|release --workspace <dir>
 
-Run one sync cycle of the vault with a hub: push what changed here since the last sync, take
+Run one sync cycle of the workspace with a hub: push what changed here since the last sync, take
 what changed there, and print the report as JSON. For a device without the app (a Linux box, a test); the app runs
 the same cycle itself. The hub URL must be https:// (a token is never sent over plain HTTP), except
-http://127.0.0.1:<port> for a hub on the same machine. It and --device are kept in the vault's state
+http://127.0.0.1:<port> for a hub on the same machine. It and --device are kept in the workspace's state
 directory, so after the first run only --token-file is needed. The token file holds the hub's token
 (`basa serve token add <name>`) and must be readable by its owner only (chmod 600).
 
@@ -248,7 +265,7 @@ the person's override: it releases any hold, then syncs. `basa sync status` prin
 sync is not held), whether this device has a hub, and how many operations wait.
 
 Example:
-  basa sync --vault ~/Notes --hub https://hub.example.com:8443 --token-file ~/.basa-token --device laptop
+  basa sync --workspace ~/Notes --hub https://hub.example.com:8443 --token-file ~/.basa-token --device laptop
 ";
 
 const GUIDE: &str = "\
@@ -345,7 +362,9 @@ fn command_help(spec: &ToolSpec) -> String {
             ));
         }
     }
-    out.push_str("  --vault <dir>\n      (required) The folder that holds the Markdown files.\n");
+    out.push_str(
+        "  --workspace <dir>\n      (required) The workspace: the folder that holds the Markdown files.\n",
+    );
     if spec.effect != Effect::Read {
         out.push_str("  --writer <name>\n");
         out.push_str(&wrap(
@@ -427,7 +446,7 @@ fn text_of(value: &Value) -> String {
     }
 }
 
-/// A shell-ready command for an example: `basa --writer claude page edit <page> ... --vault ~/Notes`.
+/// A shell-ready command for an example: `basa --writer claude page edit <page> ... --workspace ~/Notes`.
 fn example_command(spec: &ToolSpec) -> String {
     let mut parts = vec!["basa".to_string()];
     if spec.effect != Effect::Read {
@@ -443,7 +462,7 @@ fn example_command(spec: &ToolSpec) -> String {
             .iter()
             .map(|w| shell_quote(w)),
     );
-    parts.push("--vault ~/Notes".to_string());
+    parts.push("--workspace ~/Notes".to_string());
     parts.join(" ")
 }
 
@@ -647,7 +666,7 @@ mod tests {
             "Example:",
             "basa --writer claude page edit Projects/Plan.md --base-revision 722d8895",
             "Exit codes:",
-            "--vault <dir>",
+            "--workspace <dir>",
             "--writer <name>",
         ] {
             assert!(text.contains(needle), "{needle:?} missing from:\n{text}");

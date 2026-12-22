@@ -192,8 +192,8 @@ impl Door {
         copy_reply(&new_id, result)
     }
 
-    /// `update_page_settings`: the app's `page.setIcon`, `page.setCover`, `page.setFavorite` and
-    /// `page.setHideTasks`, as one write of the page's frontmatter.
+    /// `update_page_settings`: the app's `page.setIcon`, `page.setCover`, `page.setFavorite`,
+    /// `page.setHideTasks` and `page.setFolder`, as one write of the page's frontmatter.
     pub(super) fn update_page_settings(&mut self, m: &Map<String, Value>) -> Value {
         let text = arg_str(m, "page").unwrap_or_default();
         let base = arg_str(m, "base_revision").map(str::to_string);
@@ -291,10 +291,17 @@ impl Door {
                 now,
             });
         }
+        if let Some(folder) = arg_bool(m, "folder") {
+            commands.push(Command::PageSetFolder {
+                id: id.to_owned(),
+                folder,
+                now,
+            });
+        }
         if commands.is_empty() {
             return Err(Failure::bad_argument(
                 "icon",
-                "give at least one of icon, cover, favorite and hide_tasks",
+                "give at least one of icon, cover, favorite, hide_tasks and folder",
             ));
         }
         let state = &self.vault.index().state;

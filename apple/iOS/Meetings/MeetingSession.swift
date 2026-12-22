@@ -6,6 +6,12 @@ import UIKit
 /// The one meeting being recorded, turned into text, summarized or reviewed. It outlives the screen, so the
 /// person can use the rest of Basa meanwhile. Every step is written to disk first: losing the app never loses
 /// a recording.
+struct SavedNote: Equatable {
+    let id: String
+    var parent: String?
+    var chosenGone: Bool
+}
+
 @MainActor @Observable
 final class MeetingSession {
     /// `stuck` keeps the recording at hand with the reason it has no note yet.
@@ -26,6 +32,8 @@ final class MeetingSession {
     /// The system paused it, for example for a call.
     private(set) var interrupted = false
     private(set) var saving = false
+    /// The note just saved, until its screen closes: where it went, and whether the chosen place was gone.
+    var saved: SavedNote?
     /// The language chosen for transcribing again, while its model is missing.
     private(set) var wanted: Locale?
     private(set) var captionsOn = false
@@ -346,25 +354,27 @@ final class MeetingSession {
 
     // MARK: Saving
 
-    func save(in workspace: Workspace) async -> String? {
-        guard phase == .review, !saving, let recording = current else { return nil }
+    func save(in workspace: Workspace) async {
+        guard phase == .review, !saving, let recording = current else { return }
         saving = true
         defer { saving = false }
         persist()
+        let chosen = workspace.meetingNotesParent
+        let parent: String?
         do {
-            try await workspace.perform { try $0.saveMeeting(recording) }
+            parent = try await workspace.perform { try $0.saveMeeting(recording, under: chosen) }
         } catch {
             workspace.report(error)
             notice = workspace.errorMessage
             workspace.errorMessage = nil
-            return nil
+            return
         }
         discard(recording)
         wanted = nil
+        saved = SavedNote(id: recording.id, parent: parent, chosenGone: chosen != nil && parent == nil)
         phase = .setup
         workspace.refresh()
         Feedback.success()
-        return recording.id
     }
 
     /// Stops working on the meeting at hand. It stays on this iPhone with everything done so far.

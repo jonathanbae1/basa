@@ -9,7 +9,7 @@ create `apple/Basa.xcodeproj`. Generated files are outputs, not sources to edit.
 
 1. **Proc-macros only.** UniFFI uses `uniffi::setup_scaffolding!()`; there is no UDL file.
    The build is `scripts/build-xcframework.sh`, which writes `apple/Generated/basa_ffi.swift`.
-2. **One object, plain records.** Access to an open vault goes through one `uniffi::Object`, `VaultHandle`.
+2. **One object, plain records.** Access to an open workspace goes through one `uniffi::Object`, `VaultHandle`.
    Results are flat `uniffi::Record`s (no recursive types, no maps). The two payloads that follow the
    core's own churn cross as **JSON strings**: the block tree (`doc_json`) and the index mirror
    (`mirror_json`). Their JSON is defined by the core and the bridge, not by this file.
@@ -28,11 +28,11 @@ create `apple/Basa.xcodeproj`. Generated files are outputs, not sources to edit.
    `vault_own_file_to_write(root, name)` returns the path Basa writes it to, always in `.basa/`. `legacy_temp_marker()` returns the older layout's temporary-file
    marker. `legacy_folder_name()` returns the older layout's folder name.
    On Apple targets, `import_notion_vault(source, target, active_vault)` converts a Notion Markdown & CSV
-   ZIP or unpacked folder into a strictly new vault using the same importer as the CLI. It refuses
-   destinations inside the active vault if provided, even through a symbolic link. Unreadable or
-   skipped content and destination filename collisions abort the import. The finished vault is
+   ZIP or unpacked folder into a strictly new workspace using the same importer as the CLI. It refuses
+   destinations inside the active workspace if provided, even through a symbolic link. Unreadable or
+   skipped content and destination filename collisions abort the import. The finished workspace is
    published by an exclusive rename; an occupied name is not replaced. The returned strings describe
-   non-fatal conversion findings. This function does not open the vault.
+   non-fatal conversion findings. This function does not open the workspace.
 
 ## 2. Rust signatures
 The following signatures describe the read surface. Editing and other methods are described below.
@@ -396,7 +396,7 @@ them to `Int` where the views want it.
 
 ### 4.1 `open`
 
-Scans the vault, builds the index (ids, order and duplicate detection) and returns. A path that is a
+Scans the workspace, builds the index (ids, order and duplicate detection) and returns. A path that is a
 file returns `NotADirectory`; an unreadable directory returns `Io`. The object lives until Swift releases
 the last reference; its `deinit` stops the watcher and drops the subscribers.
 
@@ -464,7 +464,7 @@ of an image, the name of a file, the source of a formula or raw block, one line 
   (`spec/BRIDGE.md`: "local calendar date in `YYYY-MM-DD` form"). The core never reads the clock or the
   time zone, so the result does not depend on the machine it runs on.
 - A string that is not a calendar date returns `InvalidArgument { name: "local_date", … }`.
-- The creation goes through the vault's coordinated write path. A refusal returns `WriteRefused`.
+- The creation goes through the workspace's coordinated write path. A refusal returns `WriteRefused`.
 
 ### 4.7 `subscribe`
 
@@ -533,19 +533,19 @@ failure in their specified return channel, not as a thrown `VaultError`.
 | Method | Arguments and return |
 |---|---|
 | `open_page` | `page_id` is the indexed page id. Returns a session bound to that page or `VaultError`; subsequent session methods operate on that page. |
-| `execute` | `request_json` is the bridge `execute` object: `{"type":"execute","commandId":string,"commands":Command[],"bases":{[pageId]:string|null}}`. Returns a JSON `commandResult` object `{"type":"commandResult","commandId":string,"ok":boolean,"failedIndex"?:number,"error"?:string,"revisions":{[pageId]:string},"writePaths":string[]}`. `writePaths` contains landed vault-relative paths, including writes before a refusal. Commands run in order and stop at the first refusal; prior commands remain applied. Failure is in `commandResult`, not a thrown error. |
+| `execute` | `request_json` is the bridge `execute` object: `{"type":"execute","commandId":string,"commands":Command[],"bases":{[pageId]:string|null}}`. Returns a JSON `commandResult` object `{"type":"commandResult","commandId":string,"ok":boolean,"failedIndex"?:number,"error"?:string,"revisions":{[pageId]:string},"writePaths":string[]}`. `writePaths` contains landed workspace-relative paths, including writes before a refusal. Commands run in order and stop at the first refusal; prior commands remain applied. Failure is in `commandResult`, not a thrown error. |
 | `store_file` | `name` is the attachment name and `bytes` are raw bytes, not base64 or JSON. Returns a JSON `FileMeta` object `{"id":string,"name":string,"type":string,"size":number,"createdAt":number}` (the `FileMeta` type of [core.ts](../crates/wasm/js/core.ts)), or `VaultError`. |
 | `embed_html` | `page_id` and nullable `anchor` select a page and optional anchor. Returns the raw HTML string, not JSON; `None` means no HTML is available. The bridge wraps it as the `pageHtml` reply `{"html":string|null}`. Raw HTML in the document is escaped by the core renderer. |
-| `vault_root` | No arguments. Returns the vault-root path as a raw string, not JSON. |
+| `vault_root` | No arguments. Returns the workspace-root path as a raw string, not JSON. |
 | `watching` | No arguments. Returns a boolean, not JSON: true when the filesystem watcher is running. `subscribe` still returns its token if watcher startup fails; `watching()` reports false so the shell can show that live refresh is off. Before subscription it is false. Coordinated local events may still be delivered. The watcher failure is logged, not returned. |
-| `reorder` | `page_id` identifies the moved page; `new_index` is the zero-based index among its siblings. Returns a JSON object `{"revisions":{[pageId]:string}}` for pages changed by the reorder, or `VaultError`. The operation follows FORMAT KEY-10 under the vault lock. |
+| `reorder` | `page_id` identifies the moved page; `new_index` is the zero-based index among its siblings. Returns a JSON object `{"revisions":{[pageId]:string}}` for pages changed by the reorder, or `VaultError`. The operation follows FORMAT KEY-10 under the workspace lock. |
 | `load` | No arguments. Returns bridge `loadPage` JSON: `{"type":"loadPage","pageId":string,"revision":string,"doc":DocNode,"readOnly":boolean,"readOnlyReason"?:string,"conflictCopies"?:string[],"generation":number}`, or `VaultError`. The revision identifies file bytes, not the serialized tree. |
 | `write` | `write_json` is bridge `write` JSON: `{"type":"write","requestId":string,"pageId":string,"baseRevision":string,"blocks":[{"id":string,"node":DocNode}],"order"?:string[],"docAttrs"?:object}`. Returns an array of JSON strings: first an `ack` with `requestId`, `ok`, `outcome` (`applied`, `merged`, `conflict`, or `rejected`), and applicable `revision`, `error`, `code`, and `conflict: {"file":string|null}`; a merged result is followed by a `patch` or a `reload` instruction (below) if no patch can be built. Errors and refusals are reported by the false ack. Only one write is in flight per page. |
 | `external_change` | No arguments. Returns a bridge `patch` JSON string `{"type":"patch","pageId":string,"fromRevision":string,"toRevision":string,"ops":PatchOp[],"docAttrs"?:object}`, a `reload` instruction if a patch cannot express the change, a `conflictCopies` update `{"type":"conflictCopies","copies":string[]}` when only the copies changed, or `None` when there is no message. `PatchOp` is `{"op":"replace","id":string,"node":DocNode}`, `{"op":"insert","id":string,"after":string|null,"node":DocNode}`, or `{"op":"delete","id":string}`. |
 | `patch_result` | `to_revision` is the revision of the offered patch and `applied` is the editor's boolean `patch` reply. Returns unit, not JSON. Advance the session baseline only when the editor applied the matching patch. |
 | `refresh_conflict_copy` | `copy` is the conflict-copy path from the conflict ack; `doc_json` is the whole current `DocNode` JSON from bridge `conflictState.doc`, including edits made after submission. Returns unit or `VaultError`; the host replies to `conflictState` with `{"ok":boolean,"file":string|null}`. |
 | `kept_aside` | When the newest document kept aside for this page was written, in milliseconds since the epoch, or `None` when there is none (EDIT-PROTOCOL 3.2, `keptAside`). |
-| `restore_kept_aside` | Writes the newest kept-aside document as the page on the revision it was built on, so the vault merges it with what the file got since or keeps it as a conflict copy; removes the document once the vault holds it, and returns a fresh bridge `loadPage` JSON. A `write_back` refusal or a vault rejection is a `VaultError`, and the document stays. |
+| `restore_kept_aside` | Writes the newest kept-aside document as the page on the revision it was built on, so the workspace merges it with what the file got since or keeps it as a conflict copy; removes the document once the workspace holds it, and returns a fresh bridge `loadPage` JSON. A `write_back` refusal or a workspace rejection is a `VaultError`, and the document stays. |
 | `discard_kept_aside` | Deletes the newest kept-aside document of this page. |
 | `keep_mine` | `copy` is the conflict-copy path. Writes that copy as the page through the coordinated write path and returns a fresh bridge `loadPage` JSON for the resulting page, or `VaultError`; the host delivers that load. |
 
@@ -558,7 +558,7 @@ revision of zero bytes. Its first `write` creates `<folder>.md` beside the folde
 `.md`) through the coordinated write path with no base revision: the file holds the typed content, the
 page's `id:` and the `order:` key the page already had (FORMAT ID-4, ID-5). The index then lists one file
 page with the same id, `has_file == true`, and the subpages stay its children; later writes are ordinary.
-If the file cannot be created, the write is refused with the vault's own outcome (`exists` when `<folder>.md`
+If the file cannot be created, the write is refused with the workspace's own outcome (`exists` when `<folder>.md`
 appeared meanwhile, `io` when the folder is read-only) and the session stays as it was.
 
 ### Session state, mirror and threading
@@ -571,7 +571,7 @@ file's revision. A false ack never advances the editor baseline. A conflict make
 `read_page` returns the core block tree unchanged. The mirror returned by `mirror_json` carries the metadata keys
 listed in section 4.2; the whole mirror is replaced on every message and sibling order follows entry order.
 
-`Shared.vault` is one `Mutex<Vault>`. It is held across a write that may wait up to 10 seconds for the vault lock;
+`Shared.vault` is one `Mutex<Vault>`. It is held across a write that may wait up to 10 seconds for the workspace lock;
 reads that need the mutex queue behind that write. Swift calls writes off the main actor, and also calls potentially
 blocking reads off the main actor. Subscriber callbacks remain on the delivery thread and run with no core lock held.
 
@@ -604,13 +604,13 @@ that ID already exists. Redelivery must not overwrite a later edit. Empty or NUL
 `export_markdown(page_id: String, destination_dir: String) -> Result<String, VaultError>`
 returns the path of a newly created Markdown file, or a folder containing the Markdown and an
 `attachments/` directory when the page references attachments. Existing destination names are
-never overwritten; numeric suffixes distinguish exports. The destination must be outside the vault.
+never overwritten; numeric suffixes distinguish exports. The destination must be outside the workspace.
 The page file is copied unchanged when it has no attachments. For attachment exports, only attachment
 destinations in the copied Markdown are rewritten.
 
 `page_markdown(page_id: String) -> Result<String, VaultError>` returns the stored Markdown body
 without its frontmatter block. Both methods refuse unknown, trashed and folder-only pages with
-`PageNotFound`; filesystem errors return `Io`. They do not write to the vault.
+`PageNotFound`; filesystem errors return `Io`. They do not write to the workspace.
 
 ### Tags, tasks and favorites
 
@@ -650,7 +650,7 @@ pub struct FfiTask {
 | `favorites()` / `favorites() -> [FfiPageRef]` | The starred pages (`favorite:` holds a valid key, FORMAT FAV-1) that are not in the trash nor inside a trashed page, in favorite order: key in byte order, equal keys by `id` (FAV-2). |
 
 `FfiPageRef.path` is the titles of the ancestors, the top-level page first, the page itself excluded, as
-`FfiSearchHit.path` (and not the vault-relative file path of `FfiPageNode.path`). `updated_at` is milliseconds since
+`FfiSearchHit.path` (and not the workspace-relative file path of `FfiPageNode.path`). `updated_at` is milliseconds since
 the epoch, the unit of `PageMeta::updated_at`. Swift names: `FfiTag { name: String, count: UInt32 }`,
 `FfiPageRef { id, title: String, icon: String?, path: [String], updatedAt: Double }`,
 `FfiTask { pageId, pageTitle: String, pageIcon: String?, index: UInt32, text: String, due: String?,
@@ -686,7 +686,7 @@ pages that are gone (`page.deleteForever`, `trash.empty`) in `removed`.
 
 ### Files
 
-One read on `VaultHandle`, no `Result`: the files of the vault that are not pages, for the Files screen.
+One read on `VaultHandle`, no `Result`: the files of the workspace that are not pages, for the Files screen.
 
 ```rust
 impl VaultHandle {
@@ -698,28 +698,28 @@ pub struct FfiVaultFile {
 }
 ```
 
-`list_files()` / `listFiles() -> [FfiVaultFile]` walks the vault folder, reading metadata only (it opens no file and
-holds the vault lock only to read the index), and lists every file that is not a page (`.md`, `.canvas`), not hidden
+`list_files()` / `listFiles() -> [FfiVaultFile]` walks the workspace folder, reading metadata only (it opens no file and
+holds the workspace lock only to read the index), and lists every file that is not a page (`.md`, `.canvas`), not hidden
 (a name starting with a dot, at any depth), not in `.trash/` and not a temp file; a symbolic link is not followed.
 These are the paths the change events name in `files`. The list is sorted by path; a root that cannot be read gives an
-empty list. `path` is vault-relative and `/`-separated, the `fileId` of an image or attachment block, `modifiedAt` is
+empty list. `path` is workspace-relative and `/`-separated, the `fileId` of an image or attachment block, `modifiedAt` is
 milliseconds since the epoch. `linkedFrom` holds the pages outside the trash whose image or attachment blocks name the
 file, by title ignoring case, then by id. The store of a new file is `store_file`, not this read.
 
 ### Move and copy
 
 No new method: `page.move` and `page.duplicate` run through `VaultHandle.execute` ([BRIDGE.md](BRIDGE.md), the command
-table), one `Vault` call under the vault lock each, in order with the other commands of the batch. The sidebar's
+table), one `Vault` call under the workspace lock each, in order with the other commands of the batch. The sidebar's
 Move To… sends `{"type":"page.move","id":…,"parentId":…|null}` (an optional `index`) and Duplicate sends
 `{"type":"page.duplicate","id":…,"newId":…,"now":…}` with an id the host generated as for `page.create`, both with
 `"bases": {}`. A later command of the same batch may name the copy (`newId`) or the moved page.
 
-`commandResult.writePaths` has the vault-relative path of every page the command wrote: the moved page's new path and
+`commandResult.writePaths` has the workspace-relative path of every page the command wrote: the moved page's new path and
 the pages whose links were rewritten, or the path of every copy (the pages of a copy are created, and the pages that
 now resolve to a copy are rewritten). `revisions` has the revision of each of those pages; for a copy it is where the
-ids the vault drew for the subpages appear. A refusal is `ok: false` with `failedIndex` and the message in `error`;
+ids the workspace drew for the subpages appear. A refusal is `ok: false` with `failedIndex` and the message in `error`;
 nothing of that command has happened. The change event's `changed` names the page, everything below it (their paths
-changed, or they are new) and the pages written. Both calls scan the vault again under the lock, as `rename` and
+changed, or they are new) and the pages written. Both calls scan the workspace again under the lock, as `rename` and
 `reorder` do.
 
 ### Repeating templates
@@ -727,7 +727,7 @@ changed, or they are new) and the pages written. Both calls scan the vault again
 No new method: `templates.runDue` runs through `VaultHandle.execute` ([BRIDGE.md](BRIDGE.md), the command table) with
 `"bases": {}`. The shell sends `{"type":"execute","commandId":…,"commands":[{"type":"templates.runDue",
 "today":"YYYY-MM-DD","now":…,"tzOffsetMinutes":…}],"bases":{}}` with the local day of the device. The command names no
-page, so no entry of `bases` is read for it. The vault draws the ids of the pages it makes (`Vault::next_page_id`,
+page, so no entry of `bases` is read for it. The workspace draws the ids of the pages it makes (`Vault::next_page_id`,
 public for this) and takes the lock for each copy, as `page.createFromTemplate` does; a copy writes its subpages before
 the page that carries the marker (`CopyTarget::Into`).
 
@@ -740,7 +740,7 @@ made pages.
 
 ### Version history and the agent inbox
 
-Five methods on `VaultHandle`. The reads take the vault lock and write nothing; the two writes are coordinated writes
+Five methods on `VaultHandle`. The reads take the workspace lock and write nothing; the two writes are coordinated writes
 with writer `app`, and each publishes a `Coordinated` change event whose `changed` is the page.
 
 ```rust
@@ -785,7 +785,7 @@ pub struct FfiAgentChange {
 | `page_versions` / `pageVersions(pageId:)` | The versions of the page whose bytes can be read, the file now first (`source: Current`), then the others newest first by `t_ms`. Sources: the journal's committed changes of the page's path (and of the paths it had before a move the journal records) whose new revision the base store still holds (`Change`, 30 days of base store inside the journal's 7 days); the page's history snapshots (`Snapshot`). One entry per revision: the file now, else the newest journal line, else the snapshot. `writer` is the journal's, empty for a snapshot or a file written directly; `kind` is `applied`, `merged`, `created`, `snapshot`, or `direct` (the file now, unknown to the journal). A snapshot's `t_ms` is when it was replaced. `PageNotFound` for an unknown page or a folder-only page. |
 | `page_diff` / `pageDiff(pageId:from:to:)` | The difference from `from_revision` to `to_revision`. `from_revision == None` is an empty file (a page an agent created: every line is added); `to_revision == None` is the file now. Either revision is any version `page_versions` lists, or a revision the base store holds. `frontmatter` is the keys whose value text differs (`old == nil`: added, `new == nil`: removed), in the old file's key order and then the added keys; a frontmatter whose keys cannot be split is one entry with key `frontmatter`. `hunks` is the body as a line diff with three lines of context, line numbers 1-based within the body; a modified line pair carries `changed` ranges in UTF-16 offsets of its `text`, a wholly added or removed line none. Line endings and a byte-order mark are not compared, so a difference only in them is `identical`. A revision that is stored nowhere is `PageNotFound { page_id }`. |
 | `restore_version` / `restoreVersion(pageId:revision:)` | Writes the bytes of `revision` as the page's whole file, built on the file's current revision, snapshotting what it replaces. Returns the new revision. A revision whose bytes are gone, a read-only page, or a failed write is `WriteRefused { message }`; an unknown page is `PageNotFound`. The restore is itself a version. |
-| `revert_change` / `revertChange(pageId:old:new:)` | Undoes the change `old_revision` → `new_revision` on the file as it is now, with a three-way merge whose base is `new_revision`, ours the file now and theirs `old_revision`: edits made after the change stay. Returns an `FfiRevertOutcome`: `revision` is the file's revision after the revert, and `against` is the revision of the file the revert was built on, read under the vault lock (when another process wrote before the revert landed, the file it found then); undoing the revert is `revert_change(against, revision)`. `old_revision == None` (the change created the page) is refused with a message that says to trash the page; an edit since in the same place is refused with a message that quotes the conflicting text, and no conflict copy is written. Every refusal is `WriteRefused { message }` and changes nothing. |
+| `revert_change` / `revertChange(pageId:old:new:)` | Undoes the change `old_revision` → `new_revision` on the file as it is now, with a three-way merge whose base is `new_revision`, ours the file now and theirs `old_revision`: edits made after the change stay. Returns an `FfiRevertOutcome`: `revision` is the file's revision after the revert, and `against` is the revision of the file the revert was built on, read under the workspace lock (when another process wrote before the revert landed, the file it found then); undoing the revert is `revert_change(against, revision)`. `old_revision == None` (the change created the page) is refused with a message that says to trash the page; an edit since in the same place is refused with a message that quotes the conflicting text, and no conflict copy is written. Every refusal is `WriteRefused { message }` and changes nothing. |
 | `agent_changes` / `agentChanges(since:)` | Journal commits at or after `since_ms` whose writer is not `app`, of kind `applied`, `merged` or `created` (not a conflict copy, a deletion, or the `created` half of a move), for a path that is a page in the index now, newest first. A creation has `old_revision == nil`. The journal keeps 7 days, so nothing older appears. `title` is the page's display title now; a page that has since moved is not listed. |
 
 Swift: `FfiRevertOutcome { revision, against: String }`.
@@ -843,15 +843,15 @@ locally has a revision only that device has, so its key is that device's.
 The in-app assistant (`crates/ffi/src/assistant.rs`, `basa_vault::assistant`). Records and enums are in that file; its
 calls throw `FfiAssistantError`: `NotSetUp`, `Cancelled`, `Provider`, `EditNotFound`, `Stale` or `Vault`, each message
 fit to show. The calls that ask a model (`assistant_check`, `assistant_ask`, `assistant_upkeep_run`) block until it has
-answered, so they are made off the main thread; the vault is never locked while a model is asked.
+answered, so they are made off the main thread; the workspace is never locked while a model is asked.
 
 A model is a server with the OpenAI chat API (Claude's own API at `api.anthropic.com`), or a program on a computer:
 Codex, Claude Code, omp, pi, or one the person enters. A key is passed with each call and never stored. Plain HTTP is
 accepted only for this computer, private and link-local addresses and `.local` names, and never together with a key;
-redirects are not followed. A program runs in an empty temporary folder and is not told where the vault is. The known ones
+redirects are not followed. A program runs in an empty temporary folder and is not told where the workspace is. The known ones
 run without hooks, plugins and MCP servers: Claude Code, omp and pi without tools, Codex in its read-only sandbox with its
 tools switched off. No model writes a file: its edits are text to find and replace, checked against the text it read and
-written by the vault as `basa-agent`, so they show in the Inbox.
+written by the workspace as `basa-agent`, so they show in the Inbox.
 
 A program the person enters (`command`) is started directly, never through a shell, by its full path or by a bare name
 found in the usual install folders. It has the person's own rights on the computer; Basa grants it nothing beyond them.
@@ -880,9 +880,9 @@ not proven yet: show the message. A shell in Rust gets this and whether Orca was
 
 | Method | Does |
 |---|---|
-| `assistant_config()`, `assistant_set_config(config?)` | The chosen model for this vault on this device; `None` turns the assistant off. Storage only, except that a change stops every running request. |
-| `assistant_agents()` | A function of its own, not of the vault: the agent programs Basa knows and where each is. Starts none of them. Orca has no `provider`, as it only offers other agents. Empty on a phone. |
-| `assistant_orca_agents()` | Also not of the vault: whether Orca runs, and which of its agents Basa can use. Blocks until Orca has answered. |
+| `assistant_config()`, `assistant_set_config(config?)` | The chosen model for this workspace on this device; `None` turns the assistant off. Storage only, except that a change stops every running request. |
+| `assistant_agents()` | A function of its own, not of the workspace: the agent programs Basa knows and where each is. Starts none of them. Orca has no `provider`, as it only offers other agents. Empty on a phone. |
+| `assistant_orca_agents()` | Also not of the workspace: whether Orca runs, and which of its agents Basa can use. Blocks until Orca has answered. |
 | `assistant_check(config, api_key?)` | Whether the model can be used, and the models the server or program offers. Starts a program without asking it anything; a `CustomCli` program is only looked for. |
 | `assistant_ask(config, request, api_key?)` | Answers `request.prompt`, reading the open page and whatever the model searches for. Its edits are saved, and merged with what was written meanwhile; an edit of text that changed meanwhile is left as a proposal. With `propose_only`, every edit is. When an edit links to the conversation, the conversation is saved too (`source_page_id`). The shell saves the open editor first. |
 | `assistant_progress(request_id)`, `assistant_cancel(request_id)` | One line on what a request is doing, and its end. A cancelled question writes nothing; `false` means it is already saving or not running, and one that has not started yet ends when it does, so every request needs its own id. A cancelled upkeep run stops before its next page and keeps what it has. |
@@ -890,7 +890,7 @@ not proven yet: show the message. A shell in Rust gets this and whether Orca was
 | `assistant_accept(edit_id)`, `assistant_undo(edit_id)` | Saves a proposal; takes a saved edit back and keeps later edits. `Stale` when the page changed in the same place: nothing is written. Undoing a new page moves it to the trash, only while it is unchanged and has no subpages. |
 | `assistant_dismiss(edit_id)`, `assistant_mark_seen(edit_ids)` | Turns a proposal down or drops a finished edit's record; records that the person saw the edits. The pages stay as they are. |
 | `assistant_save_conversation(conversation_id, local_date, model, turns)` | Saves the turns word for word in a page under Sources; a repeat adds only new turns. |
-| `assistant_upkeep_rules()`, `assistant_set_upkeep(scope, on?)`, `assistant_upkeep_on(page_id)` | Where the assistant may look after pages on its own: the vault, a page with everything under it, or one page. The nearest switch decides, and without any it is off. |
+| `assistant_upkeep_rules()`, `assistant_set_upkeep(scope, on?)`, `assistant_upkeep_on(page_id)` | Where the assistant may look after pages on its own: the workspace, a page with everything under it, or one page. The nearest switch decides, and without any it is off. |
 | `assistant_upkeep_run(config, request_id, api_key?)` | Looks at up to ten pages that changed since the last run where upkeep is on, and leaves proposals. It never writes to a page, sends no page whose switch is off, also when it is turned off during the run, and asks no model when nothing changed. Stopped or failing after its first page, it returns what it has with the reason in `notices`; it throws only with nothing to show. |
 
 ### Hub sync
@@ -901,7 +901,7 @@ not proven yet: show the message. A shell in Rust gets this and whether Orca was
 |---|---|
 | `sync_configure(hub_url, device_name)` | Writes `<state>/sync/hub.json`. The URL must be HTTPS, or `http://127.0.0.1[:port]`, and the device name must not be empty; a refused URL or name writes nothing and is `InvalidArgument`. The token is not stored here. |
 | `sync_config() -> FfiHubConfig?` | The stored hub `url` and `device` name, or `None` before `sync_configure`, so the app keeps them in one place. Throws `Io` when the file cannot be read. |
-| `sync_now(token) -> FfiSyncReport` | Runs one `basa_sync::cycle` on this handle's vault with `token`. Blocking: call it off the main thread. The vault mutex is held only to copy the index and for each adopt write, never across network I/O. |
+| `sync_now(token) -> FfiSyncReport` | Runs one `basa_sync::cycle` on this handle's workspace with `token`. Blocking: call it off the main thread. The workspace mutex is held only to copy the index and for each adopt write, never across network I/O. |
 | `sync_status() -> FfiSyncReport?` | The last report of this handle, from memory; `None` before the first cycle. |
 | `sync_check_device(url, token)` | Verify the device credential without exchanging files or changing configuration. |
 | `sync_mobile(url, token) -> FfiSyncReport` | Sync with the configured hub, leaving non-page files over 15 MiB on demand. The URL must match the stored address. |
@@ -913,7 +913,7 @@ not proven yet: show the message. A shell in Rust gets this and whether Orca was
 
 `FfiSyncReport` has `finished_ms`, `device`, `complete` (every item of the hub's manifest was processed), `pushed` and
 `adopted` (each an `FfiSyncCounts { puts, moves, deletes }`), `conflicts` (`FfiSyncConflict { path, conflict_file? }`,
-the copy as a vault-relative path), `rejected` (`FfiSyncRejected { path, code?, message? }`), `deferred`
+the copy as a workspace-relative path), `rejected` (`FfiSyncRejected { path, code?, message? }`), `deferred`
 (`FfiSyncDeferred { path, reason }`: items left for the next cycle), `excluded` (`FfiSyncExcluded { item, reason }`:
 key collisions, incomplete folders), `incomplete_local` and `incomplete_hub` (folders that could not be read
 completely on each side), `warnings`, `errors`, and `held`: the `FfiSyncHold { holder, reason, taken_ms, expires_ms,
@@ -930,6 +930,6 @@ adopted in one cycle and a file it links in a later one; the later event is then
 watcher's batches publish `files` as well: a batch that holds only such files is an event with empty `changed` and
 `removed`.
 
-`VaultHandle::open_in(path, state_root)` (Swift `VaultHandle.openIn(path:stateRoot:)`) is `open` with the vault's
+`VaultHandle::open_in(path, state_root)` (Swift `VaultHandle.openIn(path:stateRoot:)`) is `open` with the workspace's
 index state under `state_root` instead of the usual state directory; the template picker uses it to preview a starter
 without touching the user's state.

@@ -179,7 +179,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     let (mut vault, mut writer, mut tools) = (None, None, None);
     while let Some(flag) = args.next() {
         let slot = match flag {
-            "--vault" => &mut vault,
+            "--workspace" | "--vault" => &mut vault,
             "--writer" => &mut writer,
             "--tools" => &mut tools,
             other => return Err(format!("unknown argument {other}")),
@@ -189,7 +189,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             return Err(format!("{flag} given twice"));
         }
     }
-    let vault = vault.ok_or("--vault <dir> is required")?;
+    let vault = vault.ok_or("--workspace <dir> is required")?;
     let writer = writer.unwrap_or_else(|| "mcp".into());
     if !valid_writer(&writer) {
         return Err(format!(
@@ -209,7 +209,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
 }
 
 /// Runs the server until standard input closes. Returns the process exit code: 2 for a command
-/// line that does not parse, 1 when the vault cannot be opened.
+/// line that does not parse, 1 when the workspace cannot be opened.
 pub fn run(args: Vec<String>) -> i32 {
     let options = match parse_args(&args) {
         Ok(options) => options,
@@ -229,7 +229,9 @@ pub fn run(args: Vec<String>) -> i32 {
     let mut host = match Host::open(&options.vault, &options.writer, schema, options.tools) {
         Ok(host) => host,
         Err(reply) => {
-            let message = reply["message"].as_str().unwrap_or("cannot open the vault");
+            let message = reply["message"]
+                .as_str()
+                .unwrap_or("cannot open the workspace");
             eprintln!("basa mcp: {message}");
             return 1;
         }

@@ -102,7 +102,6 @@ svg.page-link-icon { width: 1em; height: 1em; margin-right: 0.28em; vertical-ali
   line-height: normal;
 }
 .raw-block pre { margin: 0; border: 0; background: none; color: var(--text-2); }
-.raw-block audio { display: block; width: 100%; }
 .button-block { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6); margin: var(--sp-4) 0; user-select: none; }
 .button-block .button-block-run {
   max-width: 100%;

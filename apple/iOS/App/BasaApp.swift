@@ -16,14 +16,14 @@ struct BasaApp: App {
                     WorkspaceRoot(workspace: workspace)
                 } else if let failure = session.failure {
                     ContentUnavailableView {
-                        Label("Couldn’t open the vault", systemImage: "folder.badge.questionmark")
+                        Label("Couldn’t open the workspace", systemImage: "folder.badge.questionmark")
                     } description: {
                         Text(failure)
                     } actions: {
                         Button("Try again") { Task { await session.activate() } }
                     }
                 } else {
-                    ProgressView("Opening vault…")
+                    ProgressView("Opening workspace…")
                 }
             }
             .tint(Color("AccentColor"))

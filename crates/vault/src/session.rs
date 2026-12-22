@@ -49,7 +49,7 @@ impl std::fmt::Display for VaultError {
         match self {
             VaultError::NotADirectory(p) => write!(f, "not a directory: {}", p.display()),
             VaultError::StateInsideVault(p) => {
-                write!(f, "state directory inside the vault: {}", p.display())
+                write!(f, "state directory inside the workspace: {}", p.display())
             }
             VaultError::NotFound(what) => write!(f, "not found: {what}"),
             VaultError::Io { path, source } => write!(f, "{}: {source}", path.display()),
@@ -658,7 +658,7 @@ impl Vault {
             Err(error) => {
                 self.index.reports.push(Report::Other {
                     code: "refresh_failed".into(),
-                    message: format!("the vault could not be scanned again: {error}"),
+                    message: format!("the workspace could not be scanned again: {error}"),
                 });
                 return (Vec::new(), Vec::new());
             }

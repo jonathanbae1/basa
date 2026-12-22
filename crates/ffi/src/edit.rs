@@ -743,7 +743,7 @@ impl PageSession {
                     return vec![rejected(
                         &request_id,
                         "internal",
-                        "the vault applied the write without a revision",
+                        "the workspace applied the write without a revision",
                     )];
                 };
                 let stored = match after {
@@ -815,7 +815,7 @@ impl PageSession {
                     outcome
                         .message
                         .clone()
-                        .unwrap_or_else(|| "the vault refused the write".into()),
+                        .unwrap_or_else(|| "the workspace refused the write".into()),
                 );
                 self.refuse_kept_aside(session, &new_doc, &mut ack);
                 vec![ack]

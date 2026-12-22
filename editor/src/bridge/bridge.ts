@@ -136,6 +136,11 @@ export class EditorBridge {
       const hit = editor.view.dom.contains(target) ? editor.view.posAtCoords({ left: x, top: y }) : null;
       return editor.commands.insertContentAt(hit?.pos ?? editor.state.doc.content.size, mediaNodes(files));
     });
+    this.dispatch.register('insertMarkdown', ({ pageId, markdown }) => {
+      const editor = this.editor;
+      return !!editor?.isEditable && !editor.isDestroyed && !this.page?.readOnly && this.filledPageId === pageId &&
+        typeof markdown === 'string' && !!markdown.trim() && editor.commands.insertMarkdown(markdown);
+    });
     this.dispatch.register('patch', (m) => this.patch(m as unknown as PatchMessage));
     this.dispatch.register('flush', (m) => this.flush(m.pageId));
     this.dispatch.register('filesChanged', (m) => {

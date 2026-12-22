@@ -236,7 +236,7 @@ mod tests {
             k.sort();
             k
         };
-        assert_eq!(keys("list_pages"), ["limit", "offset", "parent"]);
+        assert_eq!(keys("list_pages"), ["limit", "offset", "parent", "show"]);
         assert_eq!(keys("read_page"), ["compact", "format", "page", "revision"]);
         assert_eq!(
             keys("edit_page"),

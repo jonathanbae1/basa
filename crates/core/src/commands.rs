@@ -709,7 +709,7 @@ fn reorder(
     plan_reorder(&siblings, id, new_index).map_err(reorder_error)
 }
 
-fn database_value(page: &PageMeta, database: &DatabaseDef) -> Value {
+pub fn database_value(page: &PageMeta, database: &DatabaseDef) -> Value {
     let mut entry = PageMeta::new(page.id.clone(), None, String::new());
     entry.kind = PageKind::Database;
     entry.database = Some(database.clone());

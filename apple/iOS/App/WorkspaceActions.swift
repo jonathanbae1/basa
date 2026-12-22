@@ -119,8 +119,9 @@ extension Workspace {
         change([VaultHandle.command("page.duplicate", ["id": id, "newId": copy])]) { self.open(copy) }
     }
 
-    func move(_ ids: [String], to parent: String?) {
-        change(outermost(ids).map { VaultHandle.command("page.move", ["id": $0, "parentId": parent as Any]) })
+    /// `after` runs only when the move was made.
+    func move(_ ids: [String], to parent: String?, after: @escaping () -> Void = {}) {
+        change(outermost(ids).map { VaultHandle.command("page.move", ["id": $0, "parentId": parent as Any]) }, after: after)
     }
 
     /// Puts a page before or after its neighbour under the same parent.
@@ -425,11 +426,12 @@ extension View {
 
 /// The accents of `editor/src/host/preferences.ts`, with their light and dark values from `color.css`.
 enum WorkspaceAccent: String, CaseIterable, Identifiable {
-    case ember, ocean, aqua, violet, forest, rose, amber, graphite
+    case sage, ember, ocean, aqua, violet, forest, rose, amber, graphite
     var id: String { rawValue }
 
     private var values: (light: UInt32, dark: UInt32) {
         switch self {
+        case .sage: (0x3a7e5d, 0x4f9a75)
         case .ember: (0xc0582f, 0xe27d50)
         case .ocean: (0x1e88d8, 0x4aa8f0)
         case .aqua: (0x0a9bc4, 0x2ec4e8)

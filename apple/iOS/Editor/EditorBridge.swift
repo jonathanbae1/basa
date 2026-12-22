@@ -24,7 +24,7 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.scrollView.keyboardDismissMode = .interactive
         view.isOpaque = false
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = UIColor(resource: .canvas)
         view.load(URLRequest(url: Hosting.editorIndexURL))
         return view
     }

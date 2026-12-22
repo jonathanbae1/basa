@@ -81,7 +81,7 @@ struct AssistantEditList: View {
     @Environment(Workspace.self) private var workspace
 
     var body: some View {
-        List {
+        CanvasList {
             if let failure = edits.failure {
                 Text(failure).foregroundStyle(.red)
                 Button("Reload changes") { Task { await edits.load(in: workspace, pageID: pageID) } }

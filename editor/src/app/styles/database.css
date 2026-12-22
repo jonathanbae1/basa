@@ -519,7 +519,7 @@ label.field-inline { cursor: default; }
 .switch { position: relative; flex-shrink: 0; width: 36px; height: 20px; border-radius: var(--r-pill); background: var(--line-strong); transition: background var(--dur-3) var(--ease); }
 .switch.is-on { background: var(--accent); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.switch-thumb { position: absolute; top: var(--sp-2); left: var(--sp-2); width: 16px; height: 16px; border-radius: 50%; background: var(--on-fill); box-shadow: var(--shadow-thumb); transition: transform var(--dur-3) var(--ease); }
+.switch-thumb { position: absolute; top: var(--sp-2); left: var(--sp-2); width: 16px; height: 16px; border-radius: 50%; background: var(--thumb); box-shadow: var(--shadow-thumb); transition: transform var(--dur-3) var(--ease); }
 .switch.is-on .switch-thumb { transform: translateX(16px); }
 
 .text-input.db-formula { height: auto; color: var(--text-2); font-family: var(--font-mono); overflow-wrap: break-word; white-space: pre-wrap; resize: vertical; }

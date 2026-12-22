@@ -41,7 +41,7 @@ impl fmt::Display for StateInsideVault {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "state_inside_vault: {} is inside the vault {}",
+            "state_inside_vault: {} is inside the workspace {}",
             self.state_dir.display(),
             self.vault_root.display()
         )

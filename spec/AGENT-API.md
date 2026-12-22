@@ -1,7 +1,7 @@
 # Agent API: CLI and MCP
 
-This file is the reference for the agent contract: the two coordinated doors to a vault, the command line
-(`basa page|db|search|graph|tags|import|vault`) and the MCP server (`basa mcp`). Both doors call the same core
+This file is the reference for the agent contract: the two coordinated doors to a workspace, the command line
+(`basa page|db|search|graph|tags|import|workspace`) and the MCP server (`basa mcp`). Both doors call the same core
 operations and return the same JSON. The hub's HTTP door (`basa serve`) serves the same tools; this file describes
 it only where it differs (section 6).
 
@@ -12,8 +12,8 @@ its `instructions` (section 2.4).
 
 The full reply of a write is the core's `WriteOutcome` (`crates/core/src/ops.rs`) in JSON, with its field names, outcome
 values and rejection codes unchanged; this file only adds what the core types leave to the doors (section 3.3). The
-rules the core applies (merge, conflict copies, the vault lock, the write journal, history and the base store) are
-described where a caller sees their effect, not restated in full. The rules of the vault format are in
+rules the core applies (merge, conflict copies, the workspace lock, the write journal, history and the base store) are
+described where a caller sees their effect, not restated in full. The rules of the workspace format are in
 [FORMAT.md](FORMAT.md); this file cites them by rule id (ID, KEY, LIM, ENV, UTF, BID, DAY, ST, SCAN).
 
 ## 1. Scope
@@ -32,14 +32,14 @@ reads an agent needs.
 | Index reads | search, tags, graph, changes since a cursor, conflict copies |
 | Files | add a text file under `attachments/`; on a device list files and read a text file |
 | Sync | pause this device's sync for a job, release the pause, show this device's sync state |
-| CLI only | `blocks --schema`, `import notion`, `vault check`, `mcp` (starts the server), `serve`, `sync`, `watch`, `completions`, `doctor`, `help` and `guide` (print text) |
+| CLI only | `blocks --schema`, `import notion`, `workspace check`, `skill`, `mcp` (starts the server), `serve`, `sync`, `watch`, `completions`, `doctor`, `help` and `guide` (print text) |
 
 Not in the API:
 
 - delete forever: the app has it (`page.deleteForever`) and the door has not, so a person deletes a page for
   good. Restoring a page an agent trashed is `untrash_page` (section 4.27);
 - calendar events: a connected calendar's events stay with its provider and the app on the device, and are not in the
-  vault. Dates in the vault are read with `list_tasks` (`due_after`, `due_before`) and `list_rows` (a date property);
+  workspace. Dates in the workspace are read with `list_tasks` (`due_after`, `due_before`) and `list_rows` (a date property);
 - the Inbox's read and cleared marks, which say what the person has seen. The changes themselves are
   `list_agent_changes`, and Revert is `revert_change` (section 4.43, 4.44);
 - changing a database's schema or views, except for a writer that was granted it: `add_property`,
@@ -53,14 +53,18 @@ Not in the API:
 ### 2.1 Invocation
 
 ```
-basa <group> <command> [positional] [--flag value ...] --vault <dir>
+basa <group> <command> [positional] [--flag value ...] --workspace <dir>
 ```
 
-- `--vault <dir>` is required on commands that use a vault. The vault is never taken from an environment variable
+- A **workspace** is the folder of Markdown files Basa keeps a person's notes in; it was called a vault. The older
+  spelling `--vault <dir>` means the same as `--workspace <dir>`, and `basa vault <command>` the same as
+  `basa workspace <command>`; both keep working, and no command takes the two spellings at once. Error codes and
+  reply keys keep the older word (`detail.argument` and `detail.reason` `vault`, the `vault` key of `workspace check`).
+- `--workspace <dir>` is required on commands that use a workspace. The workspace is never taken from an environment variable
   or by searching the working directory (that would be a second source for one fact, and a command could
-  act on a vault the caller did not name). For `import` it names the target vault, which must be empty or
+  act on a workspace the caller did not name). For `import` it names the target workspace folder, which must be empty or
   absent. The one environment variable the binary reads is `BASA_STATE_DIR` (ST-1), which moves
-  the local state directory (base store, journal, history, lock, index) and never the vault.
+  the local state directory (base store, journal, history, lock, index) and never the workspace.
 - `--writer <name>` is accepted on every command that writes and on `mcp`. It sets the `writer` of
   the write request, which matches `[A-Za-z0-9_-]{1,32}`; the default is `cli` for a command and `mcp` for the
   server. It is never an MCP tool argument: the door sets it. It appears in the name of a
@@ -101,7 +105,7 @@ section). Everything else in a reply is
 
 ### 2.3 Running example
 
-Every example uses one small vault. Each revision is the SHA-256 of the exact bytes (checked with
+Every example uses one small workspace. Each revision is the SHA-256 of the exact bytes (checked with
 `shasum -a 256` when this file was written).
 
 `Projects/Plan.md`, revision **R1**
@@ -157,10 +161,10 @@ What an agent needs to call the API correctly is part of the API, not of a separ
   examples are the same `arguments` object shown as a command (a test parses each back to that object), so
   the two doors explain themselves in one voice. An unknown command is a reply (`invalid`, `bad_argument`
   `command`) whose message lists what the group does take.
-- `basa link <page> --vault <dir>` prints a `basa://page/<id>` link to open the page in Basa. Supply a page
-  id or vault-relative `.md` path. Add `--markdown` to print a Markdown link with the page title as its text.
+- `basa link <page> --workspace <dir>` prints a `basa://page/<id>` link to open the page in Basa. Supply a page
+  id or workspace-relative `.md` path. Add `--markdown` to print a Markdown link with the page title as its text.
   These URLs are for opening Basa from another app. Use a wikilink such as `[[Projects/Plan]]` in the
-  vault for backlinks, graph edges and automatic retargeting on rename.
+  workspace for backlinks, graph edges and automatic retargeting on rename.
 - `basa guide` prints the agent primer, `docs/agent-guide.md`, compiled into the binary: the read, edit, check
   loop and where `base_revision` comes from, what to do after a conflict, block addresses and the shape of
   `ops`, the Markdown Basa understands (tasks `- [ ]`, due dates `📅 YYYY-MM-DD`, `#tags`, `[[Page Title]]`
@@ -168,7 +172,9 @@ What an agent needs to call the API correctly is part of the API, not of a separ
 - A reply that is an error, a `merged` write or a `conflict` may carry `hint`, one sentence that names the
   next step (section 3.7). It is advice for the caller; `code`, `detail.reason` and `outcome` stay the
   machine-readable answer.
-- The MCP `initialize` result carries `instructions` (section 6): the "Essentials" section of the primer.
+- The MCP `initialize` result carries `instructions` (section 6): the "Essentials" and "Basa in brief" sections of the
+  primer.
+- `basa skill` (section 5.6a) installs a short skill that points a coding agent at the primer.
 
 ## 3. Shared contract
 
@@ -177,9 +183,9 @@ What an agent needs to call the API correctly is part of the API, not of a separ
 A page is named by one string, `page` (or `row`, `database`, `parent`, `focus`, where the argument is a
 page of that role):
 
-- a string that ends in `.md`, compared without regard to ASCII case, is a **vault-relative path**:
+- a string that ends in `.md`, compared without regard to ASCII case, is a **workspace-relative path**:
   `/` separators, no leading `/`, no `..`. It is matched exactly against the indexed path. A path in a
-  hidden folder (`.trash/`, the vault's own folder) names no page. The one exception is `read_page`,
+  hidden folder (`.trash/`, the workspace's own folder) names no page. The one exception is `read_page`,
   which also accepts the path of a conflict copy (SCAN-1; section 4.2).
 - any other string is a **page id**, of the shape `^[A-Za-z0-9_-]{1,64}$` (ID-1),
   case-sensitive. A path always contains a `.`,
@@ -195,7 +201,7 @@ Full replies that describe a page carry these fields (flat in read and write rep
 |---|---|
 | `id` | the page id |
 | `id_persisted` | `true` when the id is in the file's frontmatter; `false` when it lives only in the local index (ID-1: a page that existed without an `id:` or with an invalid one, a duplicate's copy given a new id, an id carried over from the older layout by an import; IMP-2). Prefer the path when `false`. A page this API creates (`create_page`, `todays_note`, a journal) is always `true`: creating a page is its first write and writes the `id:` |
-| `path` | vault-relative path; `null` for a folder-only page (no file) |
+| `path` | workspace-relative path; `null` for a folder-only page (no file) |
 | `title` | display title |
 | `kind` | `page`, `journal`, `templates` or `database` (FORMAT.md) |
 
@@ -225,7 +231,7 @@ means "create": the core creates its frontmatter-only file.
   and no provenance check is made. Only a revision that is not stored is `base_missing`.
 - A read reflects the file's bytes at the time of the call (reads take no lock and see a whole old or
   new file).
-- `read_page` with `revision` returns a stored version instead of the current one (section 4.2): a revision this vault handed out, or a version of that page that `page_history` lists (section 4.13).
+- `read_page` with `revision` returns a stored version instead of the current one (section 4.2): a revision this workspace handed out, or a version of that page that `page_history` lists (section 4.13).
 - `class` is a field of a full read reply for the current file (it is omitted when `revision` selects a stored
   version). It reports only what the answering process has observed about the revision it returns:
 
@@ -304,8 +310,8 @@ does not state.
   `stale_trash`. A write that merges cleanly is still `merged`; only an overlap is refused.
 
 **Commit point and the rejection invariant.** The commit point of a write is the rename of the page
-file into place. Before it, any failure is `rejected` and no vault file has changed. **A `rejected` reply
-never leaves a changed vault file**: it may leave new entries in the local base store and journal (the core
+file into place. Before it, any failure is `rejected` and no workspace file has changed. **A `rejected` reply
+never leaves a changed workspace file**: it may leave new entries in the local base store and journal (the core
 stores the current bytes before it checks the size of a result, and a read stores what it hands out), and
 nothing else. After the rename the outcome is `applied` or `merged` with the new `revision`, never
 `rejected`: a failure of the directory fsync, of deleting a resolved conflict copy, of the journal record or of
@@ -437,7 +443,7 @@ All limits are in bytes of UTF-8 and come from FORMAT.md (LIM-1 to LIM-6). The o
 |---|---|---|
 | LIM-2 | `MAX_INPUT_BYTES` 4,000,000 | the largest Markdown string the mapping reads; a larger one is `Report::InputTooLarge { limit, actual }`, never cut |
 | LIM-1 | `MAX_PAGE_BYTES` 4,000,000 | the largest page file, byte-order mark, frontmatter and body together, that is editable |
-| LIM-3 | `MAX_SCAN_BYTES` 32 MiB | the largest page file the vault layer reads at all |
+| LIM-3 | `MAX_SCAN_BYTES` 32 MiB | the largest page file the workspace layer reads at all |
 | LIM-4 | depth 64, 200,000 nodes | limits of the block tree |
 
 The core rejects over-limit input before it takes the lock or touches any file, and
@@ -458,7 +464,7 @@ checks the **whole result** before it commits, as below:
   and the copy holds the incoming version.
 - Reply: `outcome: "rejected"`, `code: "over_limit"`, `detail: { "reason", "limit_bytes", "actual_bytes",
   "argument" }` where `reason` is `input_too_large` (LIM-2; `argument` names the argument) or
-  `file_too_large` (LIM-1; no `argument`). No vault file changes and no conflict copy is written; the base
+  `file_too_large` (LIM-1; no `argument`). No workspace file changes and no conflict copy is written; the base
   store and the journal may gain entries (the rejection invariant of section 3.3). A read of the page after a
   rejected edit returns the revision it had before.
 - Supplied Markdown whose tree exceeds LIM-4 is `over_limit` with `detail.reason` `depth_limit` or
@@ -479,14 +485,14 @@ the outcome of section 3.3. Both use the core's codes, with `detail.reason` for 
 
 | `code` | `detail.reason` values and other fields | Used by |
 |---|---|---|
-| `invalid` | `bad_argument` (unknown, missing or mistyped argument; `argument`), `bad_revision`, `bad_json`, `bad_utf8` (a `--content-file` that is not UTF-8), `content_and_ops`, `empty_markdown`, `bad_title`, `bad_date` (DAY-1: not a real Gregorian date, `0001` to `9999`), `bad_writer`, `overlapping_ops`, `block_boundary`, `duplicate_block_id` (a write that would give two blocks one `^id`), `block_id_mismatch` (a `replace` whose supplied `^id` differs from the replaced block's), `folder_only_page` (`trash_page` on a page with no file), `managed_key` (setting `id` or `order`, ID-6), `not_a_database`, `not_a_row`, `unknown_property` (`name`), `unknown_option` (`name`, `options`), `bad_value` (`name`, `type`, `value`), `computed_property` (`name`, `type`; for a reverse relation also `forward_property` and `forward_database`; section 4.10), `sub_item_cycle` (`name`, `value`; section 4.10), `not_an_export`, `not_supported` (`sync_hold` and `sync_release` on the hub's door), `refused` (`move_page`, `rename_page`: the vault's rule, which `message` states), `not_in_trash` and `trashed_with_parent` (`untrash_page`), `schema_not_granted` (`writer`; the three schema tools without the schema grant, section 4.30), `property_exists`, `bad_name`, `bad_color`, `option_exists`, `setting_not_for_type`, `unsupported_type`, `convert_value_required`, `row_key_exists` (`rows`), `ambiguous_view` (`candidates`), `view_exists`, `columns_conflict`, `not_a_date_property` (`add_property`, `update_property`, `save_view`; sections 4.30 to 4.32), `not_template` (`apply_template`: the page is not a template of the vault's Templates page), `template_database` (`apply_template`: a template bound to a database makes only rows of that database) | all |
+| `invalid` | `bad_argument` (unknown, missing or mistyped argument; `argument`), `bad_revision`, `bad_json`, `bad_utf8` (a `--content-file` that is not UTF-8), `content_and_ops`, `empty_markdown`, `bad_title`, `bad_date` (DAY-1: not a real Gregorian date, `0001` to `9999`), `bad_writer`, `overlapping_ops`, `block_boundary`, `duplicate_block_id` (a write that would give two blocks one `^id`), `block_id_mismatch` (a `replace` whose supplied `^id` differs from the replaced block's), `folder_only_page` (`trash_page` on a page with no file), `managed_key` (setting `id` or `order`, ID-6), `not_a_database`, `not_a_row`, `unknown_property` (`name`), `unknown_option` (`name`, `options`), `bad_value` (`name`, `type`, `value`), `computed_property` (`name`, `type`; for a reverse relation also `forward_property` and `forward_database`; section 4.10), `sub_item_cycle` (`name`, `value`; section 4.10), `not_an_export`, `not_supported` (`sync_hold` and `sync_release` on the hub's door), `refused` (`move_page`, `rename_page`: the workspace's rule, which `message` states), `not_in_trash` and `trashed_with_parent` (`untrash_page`), `schema_not_granted` (`writer`; the three schema tools without the schema grant, section 4.30), `property_exists`, `bad_name`, `bad_color`, `option_exists`, `setting_not_for_type`, `unsupported_type`, `convert_value_required`, `row_key_exists` (`rows`), `ambiguous_view` (`candidates`), `view_exists`, `columns_conflict`, `not_a_date_property` (`add_property`, `update_property`, `save_view`; sections 4.30 to 4.32), `not_template` (`apply_template`: the page is not a template of the workspace's Templates page), `template_database` (`apply_template`: a template bound to a database makes only rows of that database) | all |
 | `not_found` | `page` (`argument`, `value`; also a page in `.trash/`), `vault` (`path`), `revision` (`read_page.revision` is not stored), `base` (the file is absent and the base is not stored) | all |
 | `exists` | `file` (create over an existing file), `target_not_empty` (`import`), `name_taken` (`rename_page`: the folder has that name) | `create_page`, `todays_note`, `edit_page` with `base_revision: null`, `import`, `rename_page` |
 | `conflict` | `conflict` (`why`, and `regions` when `why` is `regions`; section 3.3) | the writes that take `on_conflict`, only with `on_conflict: "reject"` |
 | `address` | `block_not_found` (`op`, `address`), `ambiguous` (`op`, `candidates`) | `edit_page` |
 | `over_limit` | `input_too_large`, `file_too_large`, `depth_limit`, `node_limit` (section 3.6) | `create_page`, `edit_page`, `append_to_page` |
 | `read_only` | the reasons of LIM-6: `over_limit`, `invalid_utf8`, `frontmatter_error`, `depth_limit`, `node_limit`, `unknown_type` | all writes |
-| `lock_timeout` | none for the vault lock (the message includes the lock holder's description); `held` (`hold`: another writer's or an expired sync hold), `cycle_running` (a sync cycle kept the cycle lock) for `sync_hold` and `sync_release` | all writes, `sync_hold`, `sync_release` |
+| `lock_timeout` | none for the workspace lock (the message includes the lock holder's description); `held` (`hold`: another writer's or an expired sync hold), `cycle_running` (a sync cycle kept the cycle lock) for `sync_hold` and `sync_release` | all writes, `sync_hold`, `sync_release` |
 | `io` | `path`, `os_error`; includes a snapshot that could not be saved; `page_changed` (`path`; `backlinks` and `list_tasks`: the page changed since it was indexed, query again); `batch_pending` (`batch`) and `batch_io` (`apply_batch`, section 4.33); `writers_config` (the grant file cannot be read, section 4.30) | all |
 | `internal` | a defect in the door itself; never produced by `Vault::write`. The call changed nothing it can name. `detail.reason` is `panic` when the MCP server caught a failure inside a tool and kept running | all |
 
@@ -534,7 +540,7 @@ conversation twice writes nothing the second time.
   with a new `base_revision` or corrected arguments, under the same key.
 - Entries are kept 7 days, at most 10,000, and pruned with the journal's daily maintenance. A key belongs to one
   writer.
-- A write that carries a key runs as a batch of one: the key is looked up under the vault lock, and the batch record
+- A write that carries a key runs as a batch of one: the key is looked up under the workspace lock, and the batch record
   (written and fsynced before any file changes, and holding the key, the hash and the reply) is the commit point. The
   receipt therefore exists exactly when the effect does: two callers with one key write once, and a process that dies
   after the commit point is finished by the next one, which stores the receipt. The reply is the tool's own. What the
@@ -547,17 +553,18 @@ example. Replies are shown pretty-printed; real output is one line.
 
 ### 4.1 `list_pages`
 
-`basa page list [--parent <page>] [--limit N] [--offset N] --vault <dir>`
+`basa page list [--parent <page>] [--show children|meetings|trash|favorites] [--limit N] [--offset N] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
-| `parent` | page reference | vault root | list the children of this page |
+| `parent` | page reference | workspace root | list the children of this page; with `show: meetings`, only meetings under it; refused (`bad_argument`) with `trash` and `favorites` |
+| `show` | `children`, `meetings`, `trash` or `favorites` | `children` | which pages are listed (below) |
 | `limit` | integer 1 to 1000 | 200 | |
 | `offset` | integer ≥ 0 | 0 | |
 
 Children are in sibling order (KEY-8): keyed pages by `order:` key, then unkeyed pages by title in KEY-8's order (journal notes newest first). Each entry has the page fields of section 3.1 plus `tags`,
 `subpage_count`, `daily_date` (null unless a daily note), `read_only` (null or the reason), and `modified_at`
-(the file's modification time in Unix milliseconds as of the vault index snapshot; for a folder-only page,
+(the file's modification time in Unix milliseconds as of the workspace index snapshot; for a folder-only page,
 the folder's modification time). This is not the time Basa indexed the page. It reflects direct edits by other
 programs once they have been indexed. There is no `revision` (section 3.2). Conflict copies and temporary files
 are not listed (SCAN-1).
@@ -580,20 +587,30 @@ are not listed (SCAN-1).
 
 (`Notes` exists once section 4.4 has run; neither page has an `order:` key, so title order puts it before `Plan`.)
 
+An entry also has `folder: true` when the page is a workspace folder and `favorite: true` when it is a favorite.
+
+- `show: meetings` lists every page with a top-level toggle titled `Transcript`, outside the trash, wherever it is
+  and whatever it is called, latest recording first. Each has `started` (local `YYYY-MM-DD HH:MM`, from
+  `meetingStartedMs`, else the time in the title, else the page's creation), `length` (the clock of the transcript's
+  last stretch, or `null`), `actions` and `open_actions` (the tasks of the note). A meeting's note and transcript are
+  its body: read it with `read_page`, move it with `move_page`, delete it with `trash_page`.
+- `show: trash` lists what `untrash_page` can put back, newest first, each with `trashed_at` (Unix milliseconds).
+- `show: favorites` lists the favorites in the person's order.
+
 ### 4.2 `read_page`
 
-`basa page read <page> [--format markdown|blocks|tree] [--revision <rev>] [--compact] --vault <dir>`
+`basa page read <page> [--format markdown|blocks|tree] [--revision <rev>] [--compact] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
 | `page` | page reference, or the path of a conflict copy | required | |
 | `format` | `markdown` or `blocks` | `markdown` | `markdown` returns `content`; `blocks` returns `blocks` |
-| `revision` | 64 hex | current | read that stored version of the page (a revision this vault handed out, or a version `page_history` lists) instead of the current file |
+| `revision` | 64 hex | current | read that stored version of the page (a revision this workspace handed out, or a version `page_history` lists) instead of the current file |
 | `compact` | boolean | false | return just `content` and `revision` for an editable current Markdown page with no pending conflict copies |
 
 The CLI-only `tree` format returns `{revision, doc}` with the core's parsed document tree.
 
-**Compact read.** `basa page read k3f9a2 --compact --vault <dir>` or `{ "page": "k3f9a2", "compact": true }`
+**Compact read.** `basa page read k3f9a2 --compact --workspace <dir>` or `{ "page": "k3f9a2", "compact": true }`
 returns exactly `{ "content": <body>, "revision": <rev> }` when the condition above holds. Use `revision`
 as the next write's `base_revision`. Asking for `blocks`, `tree` or a specific `revision` keeps the usual
 reply, even if that revision matches the current file. So do reads of conflict copies, read-only pages
@@ -705,7 +722,7 @@ for example the `basa mcp` server with its watcher running (two fields shown):
 
 ### 4.3 `search_pages`
 
-`basa search <query> [--tag <tag>] [--parent <page>] [--database <page>] [--modified-after YYYY-MM-DD] [--modified-before YYYY-MM-DD] [--limit N] --vault <dir>`
+`basa search <query> [--tag <tag>] [--parent <page>] [--database <page>] [--modified-after YYYY-MM-DD] [--modified-before YYYY-MM-DD] [--meetings true] [--limit N] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -716,10 +733,11 @@ for example the `basa mcp` server with its watcher running (two fields shown):
 | `modified_after` | DAY-1 date | none | on or after midnight UTC on the day **after** the given date |
 | `modified_before` | DAY-1 date | none | strictly before midnight UTC on the given date |
 | `limit` | integer 1 to 50 | 20 | maximum hits after all filters |
+| `meetings` | boolean | `false` | meetings only (section 4.1); their notes and transcripts are searched like any body |
 
 Results are in the core's search order. `snippets` are structured objects (`before`, `match`, `after`). Conflict copies are not searched.
 
-All supplied filters must match. Page references are IDs or vault-relative Markdown paths, not titles
+All supplied filters must match. Page references are IDs or workspace-relative Markdown paths, not titles
 (section 3.1). The date filters use the same `modified_at` as `list_pages` (section 4.1), also returned
 on each hit. Unlike `todays_note`, both bounds use UTC rather than the machine's local date.
 For example, `modified_after: "2026-11-11"` and `modified_before: "2026-11-13"` include a page modified
@@ -782,15 +800,16 @@ as `edit_page.ops[].target` (sections 3.4–3.5).
 
 ### 4.4 `create_page`
 
-`basa page create --title <t> [--content <md> | --content-file <path|->] [--parent <page>] [--tag <t>]... [--properties <json>] [--writer <w>] --vault <dir>`
+`basa page create --title <t> [--content <md> | --content-file <path|->] [--parent <page>] [--tag <t>]... [--properties <json>] [--kind page|database] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
 | `title` | string, non-empty after trimming, at most 500 characters | required | the file name comes from it; a name already taken gets a numeric suffix. The page's title stays the one given: when the file name differs from it (a suffix, or characters a file name drops), the file gets a `title:` key (FORMAT: a `title:` key, else the file base), so a second database row for one company is still titled by the company |
 | `content` | Markdown string | empty | the body, written as supplied |
-| `parent` | page reference | vault root | the page's folder; a folder-only parent needs no file |
+| `parent` | page reference | workspace root | the page's folder; a folder-only parent needs no file |
 | `tags` | array of strings | none | written to the frontmatter |
 | `properties` | object | none | only when `parent` is a database; values by property name, as in `update_row` (a computed property is `invalid`, `computed_property`) |
+| `kind` | `page` or `database` | `page` | `database` makes a database with no properties and one table view. It needs the writer's schema grant (`schema_not_granted`, section 4.30), and cannot be a row of a database (`invalid`, `database_row`) |
 
 No `base_revision`: the write has `base: None` and never replaces a file. A name taken by a concurrent
 create is retried with the next numeric suffix by the door; the reply's `path` is where the page landed.
@@ -855,7 +874,7 @@ CLI exit 4. No file `Big.md` exists afterwards.
 
 ### 4.5 `edit_page`
 
-`basa page edit <page> --base-revision <rev> (--ops <json> | --content <md> | --content-file <path|->) [--compact] [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page edit <page> --base-revision <rev> (--ops <json> | --content <md> | --content-file <path|->) [--compact] [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Meaning |
 |---|---|---|
@@ -1037,7 +1056,7 @@ Every other rejection has this shape; `code` and `detail` are in section 3.7.
 
 ### 4.6 `append_to_page`
 
-`basa page append <page> --base-revision <rev> (--content <md> | --content-file <path|->) [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page append <page> --base-revision <rev> (--content <md> | --content-file <path|->) [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 Arguments: `page`, `base_revision`, `content` (non-empty Markdown), `resolves`, `on_conflict` (as in `edit_page`). It is `edit_page` with
 `ops: [{ "op": "append", "markdown": <content> }]` and returns the same reply. A base behind the file
@@ -1068,7 +1087,7 @@ merges, so two appenders both succeed.
 
 ### 4.7 `trash_page`
 
-`basa page trash <page> --base-revision <rev> [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page trash <page> --base-revision <rev> [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 Arguments: `page`, `base_revision`, `on_conflict` (with `reject`, a stale trash is `rejected` with code `conflict` and
 `detail.why: "stale_trash"` instead of a `conflict` without a file). The door sends `Change::Trash`. Under the lock the core requires
@@ -1089,7 +1108,7 @@ Outcomes, all from the core contract:
 | the page is a folder-only page (`path: null`, no file, hence no revision to name) | `rejected`, `invalid` (`detail.reason: "folder_only_page"`); trash its subpages one at a time. The app's `page.trash` does move a folder page, as a folder; the door does not |
 | the page is read-only | `rejected`, `read_only`: the move is refused so that a page the core cannot read in full is never relocated by an agent |
 
-Trash is a file move under the vault lock, journaled as `deleted` at the old path and
+Trash is a file move under the workspace lock, journaled as `deleted` at the old path and
 `created` at the new one. It moves the file to a place the core chooses (`move_page` and `rename_page`, sections
 4.25 and 4.26, move a page where the caller says). A failure after the move, such as the
 directory fsync, is `applied` with `warnings` like any write (section 3.3).
@@ -1117,7 +1136,7 @@ not addressable (section 3.1).
 
 ### 4.8 `todays_note`
 
-`basa page today [--date YYYY-MM-DD] [--writer <w>] --vault <dir>`
+`basa page today [--date YYYY-MM-DD] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1169,7 +1188,7 @@ false` and the same revision.
 
 ### 4.9 `list_rows`
 
-`basa db rows <database> [--view <v>] [--filter <json>] [--sort <json>] [--group-by <property>] [--aggregate <json>] [--limit N] [--offset N] --vault <dir>`
+`basa db rows <database> [--view <v>] [--filter <json>] [--sort <json>] [--group-by <property>] [--aggregate <json>] [--limit N] [--offset N] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1292,7 +1311,7 @@ Applied: 2026-10-30
 
 ### 4.10 `update_row`
 
-`basa db update-row <row> --base-revision <rev> --properties <json> [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa db update-row <row> --base-revision <rev> --properties <json> [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Meaning |
 |---|---|---|
@@ -1363,7 +1382,7 @@ Rules:
 
 ### 4.10a `update_page_tags`
 
-`basa page tags <page> --base-revision <rev> --mode add|remove|set [--tag <tag>]... [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page tags <page> --base-revision <rev> --mode add|remove|set [--tag <tag>]... [--resolves <name>]... [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Meaning |
 |---|---|---|
@@ -1404,8 +1423,8 @@ and `merged`.
 
 ### 4.11 `list_tags`
 
-`basa tags --vault <dir>`. No arguments. Tags come from frontmatter and inline `#tags`, counted over pages that are not
-trashed or archived, in tag order. The reply gives `count` only, because a vault with a common tag would otherwise
+`basa tags --workspace <dir>`. No arguments. Tags come from frontmatter and inline `#tags`, counted over pages that are not
+trashed or archived, in tag order. The reply gives `count` only, because a workspace with a common tag would otherwise
 return thousands of page ids. The pages of a tag are `search_pages` with `#tag` (a page tagged `a/b` also matches
 `a`).
 
@@ -1415,7 +1434,7 @@ return thousands of page ids. The pages of a tag are `search_pages` with `#tag` 
 
 ### 4.12 `get_graph`
 
-`basa graph [--tags bool] [--hierarchy bool] [--orphans bool] [--focus <page>] [--depth N] --vault <dir>`
+`basa graph [--tags bool] [--hierarchy bool] [--orphans bool] [--focus <page>] [--depth N] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1446,7 +1465,7 @@ nodes have `id` equal to the page id and `page_id` set; tag nodes have `id` `#<l
 
 ### 4.13 `page_history`
 
-`basa page history <page> --vault <dir>`
+`basa page history <page> --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1479,7 +1498,7 @@ old version can be gone; only readable versions are listed.
 
 ### 4.14 `page_diff`
 
-`basa page diff <page> --from <rev> [--to <rev>] --vault <dir>`
+`basa page diff <page> --from <rev> [--to <rev>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1520,7 +1539,7 @@ with no counterpart). A revision that is not a version of the page is `not_found
 
 ### 4.15 `restore_page`
 
-`basa page restore <page> --revision <rev> [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page restore <page> --revision <rev> [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1534,7 +1553,7 @@ and the restore can itself be undone. There is no `base_revision`: the call name
 replaces whatever is current, so read `page_diff` first. The reply is the outcome of section 3.3 without
 `results`; restoring the bytes the file already has is `applied` with `noop: true`. A revision that is not
 a stored version of the page is `rejected` with `code: "not_found"`; a read-only page is `read_only`; a folder-only
-page is `invalid` (`folder_only_page`). The restore reads the current file and then writes under the vault lock: a
+page is `invalid` (`folder_only_page`). The restore reads the current file and then writes under the workspace lock: a
 write of another process in between merges as any write does, and one that overlaps is a `conflict` with a copy,
 or with `on_conflict: "reject"` a `rejected` with code `conflict` and no copy. A version whose properties or views differ
 from the database's current ones, or that would turn a page into a database or back, needs the grant of section 4.30.
@@ -1550,7 +1569,7 @@ from the database's current ones, or that would turn a page into a database or b
 
 ### 4.16 `sync_hold`
 
-`basa sync hold --reason <text> [--minutes <n>] [--writer <w>] --vault <dir>`
+`basa sync hold --reason <text> [--minutes <n>] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1576,14 +1595,14 @@ lock for 10 s is `lock_timeout` with `detail.reason: "cycle_running"`. The hub's
 
 ### 4.17 `sync_release`
 
-`basa sync release [--writer <w>] --vault <dir>`
+`basa sync release [--writer <w>] --workspace <dir>`
 
 No arguments. Releases the writer's own hold before it expires and returns it as `released`, or
 `{ "released": null }` when nothing was held. Another writer's hold and an expired hold are refused as in 4.16.
 
 ### 4.18 `add_attachment`
 
-`basa file add <name> (--content <text> | --content-file <path|->) [--writer <w>] --vault <dir>`
+`basa file add <name> (--content <text> | --content-file <path|->) [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1591,7 +1610,7 @@ No arguments. Releases the writer's own hold before it expires and returns it as
 | `content` | text | required | the file's UTF-8 text, 1 to 4,000,000 bytes (the `over_limit` of section 3.6) |
 
 Stores the text as a new file under `attachments/` (for example an agent's HTML dashboard) through
-`Vault::store_attachment`, the app's own attachment write: under the vault lock, atomically, journaled under the
+`Vault::store_attachment`, the app's own attachment write: under the workspace lock, atomically, journaled under the
 writer. It never replaces a file: a taken name gets a number before the extension (`dashboard 2.html`), as the
 app's attachments do. On the hub the writer is the token's name, so the manifest's `by` and the git commit name it.
 
@@ -1606,19 +1625,19 @@ pages only (`agent_changes`), so that page edit, not the file, is what the perso
 revert removes the link and leaves the file.
 
 Errors: `invalid` with `bad_argument` (`argument: name`) for an empty name, a folder (`/` or `\`), a leading dot,
-or a name the vault would store as a page: `.md` or `.canvas`, judged on the stored name after its extension is
+or a name the workspace would store as a page: `.md` or `.canvas`, judged on the stored name after its extension is
 cleaned (`x.m-d` would be stored as `x.md`); this holds for every caller of `Vault::store_attachment`, the app
 included. Also (`argument: content`) for empty content; `over_limit` for content over
-4,000,000 bytes; `lock_timeout` with `detail.reason: "vault_lock"` when the vault's lock was not taken. Nothing is
+4,000,000 bytes; `lock_timeout` with `detail.reason: "vault_lock"` when the workspace's lock was not taken. Nothing is
 stored on any error.
 
 ### 4.19 `describe_database`
 
-`basa db describe <database> --vault <dir>`
+`basa db describe <database> --workspace <dir>`
 
 | Argument | Type | Meaning |
 |---|---|---|
-| `database` | database reference, required | a database page's id, vault-relative `.md` path, or unique exact title |
+| `database` | database reference, required | a database page's id, workspace-relative `.md` path, or unique exact title |
 
 Id and path references take precedence over titles; inputs ending in `.md` are always paths.
 A title shared by multiple databases is `invalid` (`ambiguous_database`); use the id or path.
@@ -1650,7 +1669,7 @@ For example, `{"database":"Projects.md"}` could return:
 
 ### 4.20 `create_row`
 
-`basa db create-row <database> --properties <json> [--title <t>] [--content <md> | --content-file <path|->] [--writer <w>] --vault <dir>`
+`basa db create-row <database> --properties <json> [--title <t>] [--content <md> | --content-file <path|->] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1723,7 +1742,7 @@ A refusal, with no file written:
 
 ### 4.21 `upsert_row`
 
-`basa db upsert-row <database> --match <json> --properties <json> [--title <t>] [--content <md> | --content-file <path|->] [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa db upsert-row <database> --match <json> --properties <json> [--title <t>] [--content <md> | --content-file <path|->] [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1763,7 +1782,7 @@ different key between that read and the write), never stale; `on_conflict` decid
 reply is `update_row`'s (`properties` included) and `created: false`.
 
 When no value differs, nothing is written: the reply is `applied`, `noop: true`, `base` and `revision` both the
-row's current revision, `properties` the row's values, `created: false`. The vault's files and the write journal are
+row's current revision, `properties` the row's values, `created: false`. The workspace's files and the write journal are
 as before, so a replayed call, or a job that runs twice, leaves no trace.
 
 **Two or more rows match: refuse.** `rejected`, `code` `invalid`, `detail.reason` `ambiguous_match`,
@@ -1779,7 +1798,7 @@ each time. A value the match still finds is allowed: a string equal to `match.va
 filter ignores case), so a call may correct the case, or the same number. Anything else is refused, an array or
 `null` included, even where the `is` filter on a multiSelect would still find the row. CLI exit 2.
 
-The match is decided on the vault's index and the update on the row's file read in the same call. A row another
+The match is decided on the workspace's index and the update on the row's file read in the same call. A row another
 process created a moment earlier may not be seen by a long-running `basa mcp` until its watcher reports it, as
 for `list_rows`.
 
@@ -1846,13 +1865,13 @@ Two rows with `Company` Acme:
 
 ### 4.22 `changes_since`
 
-`basa vault changes [--cursor <token>] [--by-writer <name>] [--folder <path>] [--limit <n>] --vault <dir>`
+`basa workspace changes [--cursor <token>] [--by-writer <name>] [--folder <path>] [--limit <n>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
-| `cursor` | text | oldest retained change | opaque `next_cursor` from an earlier call on the same vault and state directory; resume strictly after it |
+| `cursor` | text | oldest retained change | opaque `next_cursor` from an earlier call on the same workspace and state directory; resume strictly after it |
 | `writer` | text | all writers | exact writer name, including Basa's own writers; `--by-writer` on the CLI, not the global `--writer` |
-| `folder` | text | whole vault | vault-relative folder, including its subfolders, matched case-sensitively at a `/` boundary; a trailing slash is optional |
+| `folder` | text | whole workspace | workspace-relative folder, including its subfolders, matched case-sensitively at a `/` boundary; a trailing slash is optional |
 | `limit` | integer, 1–1000 | 200 | most matching changes to return |
 
 Lists only the journal's `commit` records, in journal append order (oldest first, including when times are equal).
@@ -1882,9 +1901,9 @@ older segments does not move it. When the cursor's segment falls outside the jou
 
 ### 4.23 `backlinks`
 
-`basa page backlinks <page> --vault <dir>`
+`basa page backlinks <page> --workspace <dir>`
 
-`page` is required (a page id or vault-relative `.md` path, section 3.1). Returns `backlinks`, one entry per
+`page` is required (a page id or workspace-relative `.md` path, section 3.1). Returns `backlinks`, one entry per
 linking passage as counted by the app's Backlinks view. The target page itself is excluded. Entries follow
 the app's source-page order, then document order. Each names the linking page and the top-level block that
 contains the link, even when the passage is nested in a list, callout or other block. `address` is the
@@ -1902,7 +1921,7 @@ same object as in `read_page` with `format: "blocks"`; `block_id` is included on
 
 ### 4.24 `list_tasks`
 
-`basa tasks [--status open|done|all] [--due-before <date>] [--due-after <date>] [--overdue true|false] [--date <date>] [--tag <tag>] [--parent <page>] [--limit <n>] [--offset <n>] --vault <dir>`
+`basa tasks [--status open|done|all] [--due-before <date>] [--due-after <date>] [--overdue true|false] [--date <date>] [--tag <tag>] [--parent <page>] [--limit <n>] [--offset <n>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1911,11 +1930,11 @@ same object as in `read_page` with `format: "blocks"`; `block_id` is included on
 | `overdue` | boolean | `false` | when true, restrict to unchecked tasks due strictly before `date` |
 | `date` | DAY-1 date | local calendar date | comparison date for `overdue`; has no effect otherwise |
 | `tag` | text | all tags | match a task or page frontmatter tag, ignoring case and an optional leading `#` |
-| `parent` | page | whole vault | include the named page and all its descendants |
+| `parent` | page | whole workspace | include the named page and all its descendants |
 | `limit`, `offset` | integers | 200, 0 | limit 1–1000; offset 0–2147483647, applied after filtering |
 
 Filters combine. Invalid dates are `invalid` with `detail.reason: "bad_date"` and the argument name.
-`total` counts filtered tasks before pagination; results follow vault path, then task order in the page.
+`total` counts filtered tasks before pagination; results follow workspace path, then task order in the page.
 This indexes **Page tasks**, not the separate My tasks collection. Templates and pages that hide their tasks are excluded.
 `address` and optional `block_id` name the containing top-level block as in `read_page` with `format: "blocks"`.
 `item_index` is the zero-based position in the checkbox's own list; `item_path` gives the zero-based child
@@ -1939,7 +1958,7 @@ not listed; `item_index` and `item_path` still count them. `tags` follows FORMAT
 
 #### `reschedule_task`
 
-`basa task reschedule <page> --base-revision <revision> --index <index> --due <YYYY-MM-DD|clear> [--remind-at <HH:MM|clear>] --vault <dir>`
+`basa task reschedule <page> --base-revision <revision> --index <index> --due <YYYY-MM-DD|clear> [--remind-at <HH:MM|clear>] --workspace <dir>`
 
 Use the page `revision` and the task's page-wide `index` returned by `list_tasks`, not `item_index`.
 The tool takes `page`, `base_revision`, `index`, `due` and optional `remind_at`. A new day keeps the
@@ -1947,10 +1966,12 @@ existing local reminder time unless `remind_at` changes or clears it. Clearing t
 the time. The write edits the selected checkbox line under the normal revision guard. After a concurrent
 change, read the tasks again before choosing the index. Checklist items are not scheduling targets.
 
-#### Personal tasks (local vault only)
+#### Personal tasks (local workspace only)
 
-`list_personal_tasks` (`basa personal-tasks`) returns `total` and `tasks` including completed items, in manual order.
-It accepts `limit` and `offset`. Each record supplies `id`, `title`, `done`, `due`, `time` and a file `revision`.
+`list_personal_tasks` (`basa personal-tasks`) returns `total`, `tasks` including completed items, in manual order, and
+`lists`, the names of the person's lists. It accepts `limit` and `offset`. Each record supplies `id`, `title`, `done`,
+`due`, `time` and a file `revision`, and `list`, `priority`, `tags`, `remind` and `repeat` when the task has them
+(section 4.39).
 `reschedule_personal_task` (`basa personal-task reschedule <id> --base-revision <revision> --due <YYYY-MM-DD|clear> [--time HH:MM]`)
 takes `id`, `base_revision`, `due` and optional `time`. It reopens the task, moving a reminder by the local calendar
 difference. Omitting `time` preserves it. `clear` removes the date, time, reminder and repeat. Stale revisions return
@@ -1958,7 +1979,7 @@ difference. Omitting `time` preserves it. `clear` removes the date, time, remind
 
 ### 4.25 `move_page`
 
-`basa page move <page> --base-revision <rev> --parent <page|null> [--position <n>] [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page move <page> --base-revision <rev> --parent <page|null> [--position <n>] [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1968,16 +1989,16 @@ difference. Omitting `time` preserves it. `clear` removes the date, time, remind
 | `position` | integer, 0 or more | last | the zero-based place among the new siblings |
 | `on_conflict` | `copy` or `reject` | `copy` | for a stale `base_revision`, as in `trash_page` (section 4.7): `copy` replies `conflict` without a copy, `reject` replies `rejected` with code `conflict` |
 
-The door runs the vault entry point the app runs for `page.move` (`Vault::move_page`; spec/BRIDGE.md), with its
+The door runs the workspace entry point the app runs for `page.move` (`Vault::move_page`; spec/BRIDGE.md), with its
 writer, so a move does here what it does in the sidebar: the page, its subpages and its conflict copies move under
-`parent` as one operation under the vault lock; the page keeps its `id` and its title (a name the new folder has gets
+`parent` as one operation under the workspace lock; the page keeps its `id` and its title (a name the new folder has gets
 a numeric suffix); the `order:` keys are written only when the new set is keyed or `position` is given (FORMAT KEY-10,
 KEY-11); and the links that no longer resolve as they did are rewritten, in the page, its subpages and every page that
 linked to them (FORMAT LINK-1, LINK-2). The page's own parent without a `position` changes nothing and is `applied` with
 `noop: true`; with a `position` it is a reorder.
 
-**Stale base.** Before it calls the vault, the door reads the page file and compares its revision with
-`base_revision`, and the vault compares it again under the vault lock (`Vault::move_page_expecting`), so a write that
+**Stale base.** Before it calls the workspace, the door reads the page file and compares its revision with
+`base_revision`, and the workspace compares it again under the workspace lock (`Vault::move_page_expecting`), so a write that
 lands between the two is a stale base too. There is nothing to merge, so a stale base is decided as
 `trash_page` decides it, and nothing moves:
 
@@ -1987,7 +2008,7 @@ lands between the two is a stale base too. There is nothing to merge, so a stale
 | the file is at another revision | `conflict` with `conflict: { "file": null, "base_missing": false, "regions": [] }`, `against`, `against_class` and `detail.reason: "stale_move"`; no copy. With `on_conflict: "reject"`: `rejected`, code `conflict`, `detail.why: "stale_move"`; `revision` is the file's in both |
 | the page is absent or in the trash, or `parent` names no page | `rejected`, `not_found` (`detail.reason: "page"`; `detail.argument` says which) |
 | the page is a folder-only page (`path: null`, no revision to name) | `rejected`, `invalid` (`detail.reason: "folder_only_page"`), as `trash_page` |
-| the vault refuses | `rejected`, `detail.reason` by `code`: `invalid` is `refused` (`message` says why: a daily note, the journal, a database row out of its database, a page into a database, into the page itself or its own subpages, a `position` outside the new siblings), `read_only` (the page or the new parent), `lock_timeout`, `io`, `internal`. Nothing changed, and `revision` is the file's |
+| the workspace refuses | `rejected`, `detail.reason` by `code`: `invalid` is `refused` (`message` says why: a daily note, the journal, a database row out of its database, a page into a database, into the page itself or its own subpages, a `position` outside the new siblings), `read_only` (the page or the new parent), `lock_timeout`, `io`, `internal`. Nothing changed, and `revision` is the file's |
 
 The reply is the outcome of section 3.3 (without `results`) and adds:
 
@@ -2021,7 +2042,7 @@ and `retarget`.
 
 ### 4.26 `rename_page`
 
-`basa page rename <page> --base-revision <rev> --title <title> [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page rename <page> --base-revision <rev> --title <title> [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -2030,7 +2051,7 @@ and `retarget`.
 | `title` | text | required | the new title, 1 to 500 characters after trimming (`invalid`, `bad_title` otherwise, as `create_page`) |
 | `on_conflict` | `copy` or `reject` | `copy` | as in `move_page` |
 
-The door runs the vault entry point of the app's `page.rename` (`Vault::rename_page`), with
+The door runs the workspace entry point of the app's `page.rename` (`Vault::rename_page`), with
 its writer: the page file and the folder of its subpages move to the name the title gives (the page stores `title:`
 only when the title is not the file name), and the links that stop resolving are rewritten in the pages that had them,
 as the app rewrites them (FORMAT LINK-1, LINK-2): a `[[Old Title]]` or a path link in another page then names the
@@ -2059,13 +2080,13 @@ changes whitespace, is `applied` with `noop: true`. A name another page or folde
 
 ### 4.27 `untrash_page`
 
-`basa page untrash <page> [--writer <w>] --vault <dir>`
+`basa page untrash <page> [--writer <w>] --workspace <dir>`
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
 | `page` | page reference | required | a page at the top of the trash: its id (the `id` of `trash_page`'s reply), or its path in `.trash/` |
 
-The door runs the vault entry point of the app's `page.restore` (`Vault::restore_page`), with its writer: the page
+The door runs the workspace entry point of the app's `page.restore` (`Vault::restore_page`), with its writer: the page
 comes back with its subpages and conflict copies, from the journal's record of where it was, under the folder it came
 from when a page outside the trash still has that folder, else at the top level; a name that is taken gets a numeric
 suffix; the bytes and the `id` are unchanged; among keyed siblings the page is put last (its `order:` key is written).
@@ -2079,7 +2100,7 @@ by its path in `.trash/`.
 | the page is not in the trash | `rejected`, `invalid` (`detail.reason: "not_in_trash"`) |
 | the page went to the trash with its parent page | `rejected`, `invalid` (`detail.reason: "trashed_with_parent"`); untrash the parent |
 | no page has the id or path | `rejected`, `not_found` (`detail.reason: "page"`) |
-| the vault cannot do it | `rejected`, `detail.reason` as the vault says (`io`, `lock_timeout`, `restore`, ...); a restore that failed before its commit point is undone |
+| the workspace cannot do it | `rejected`, `detail.reason` as the workspace says (`io`, `lock_timeout`, `restore`, ...); a restore that failed before its commit point is undone |
 
 `id_persisted` says whether the page file has its `id:`. `warnings` are those of section 3.3 and `index`, `order`.
 
@@ -2102,9 +2123,9 @@ by its path in `.trash/`.
 
 ### 4.28 `list_templates`
 
-`basa template list --vault <dir>` takes no arguments. It lists the direct children of the
-vault's top-level `kind: templates` page, in page order. Built-in app starters are not stored
-in the vault and are not listed. A vault with no Templates page returns `{"templates":[]}`.
+`basa template list --workspace <dir>` takes no arguments. It lists the direct children of the
+workspace's top-level `kind: templates` page, in page order. Built-in app starters are not stored
+in the workspace and are not listed. A workspace with no Templates page returns `{"templates":[]}`.
 
 ```json
 {"templates":[{"id":"meeting","id_persisted":true,"path":"Templates/Meeting.md","title":"Meeting","kind":"page","template_for":null}]}
@@ -2114,13 +2135,13 @@ in the vault and are not listed. A vault with no Templates page returns `{"templ
 
 ### 4.29 `apply_template`
 
-`basa template apply <template> [--title <title>] [--parent <page>] [--tz-offset-minutes <n>] --vault <dir>`
+`basa template apply <template> [--title <title>] [--parent <page>] [--tz-offset-minutes <n>] --workspace <dir>`
 
 | Tool argument | Meaning |
 |---|---|
-| `template` | Required id or vault-relative Markdown path from `list_templates`. |
+| `template` | Required id or workspace-relative Markdown path from `list_templates`. |
 | `title` | Title of the new page; otherwise uses the template's title, expanding its date and time placeholders. |
-| `parent` | Parent id or vault-relative Markdown path. Omit for a top-level page, or to use the bound database of a database template. A bound template cannot make rows in another database. |
+| `parent` | Parent id or workspace-relative Markdown path. Omit for a top-level page, or to use the bound database of a database template. A bound template cannot make rows in another database. |
 | `tz_offset_minutes` | Minutes east of UTC for the date and time placeholders, from -1439 to 1439. Default: 0 (UTC). |
 
 Creates a **new** page or database row using the app's template copy operation. The copy inherits the template's
@@ -2139,7 +2160,7 @@ pages to their revisions. For example:
 
 ### 4.30 `add_property`
 
-`basa db add-property <database> --base-revision <rev> --name <name> --type <type> [--options <json>] [--number-format <f>] [--currency <code>] [--decimals <n>] [--date-format <pattern>] [--description <text>] [--on-conflict copy|reject] [--resolves <copy>]... [--writer <w>] --vault <dir>`
+`basa db add-property <database> --base-revision <rev> --name <name> --type <type> [--options <json>] [--number-format <f>] [--currency <code>] [--decimals <n>] [--date-format <pattern>] [--description <text>] [--on-conflict copy|reject] [--resolves <copy>]... [--writer <w>] --workspace <dir>`
 
 **The grant.** The three schema tools, `add_property`, `update_property` and `save_view`, change what every other
 writer may put in a database, so a writer has them only when the person granted them. The grant is the person's
@@ -2147,7 +2168,7 @@ configuration and never an argument of a call (the tools' input schemas are clos
 
 | Door | The grant is made by |
 |---|---|
-| the command line and `basa mcp` | the writer's entry in `<state root>/writers.json` on this device (the state root of ST-1, beside `vaults/`; `BASA_STATE_DIR` moves it): `{"writers": {"builder": {"schema": true}}}`. The person edits the file; no command writes it and neither command line has a grant flag, so a writer cannot opt itself in by the way it calls Basa. A missing file grants nothing; a file that cannot be read or parsed (unknown keys included) is an error naming it: the command line answers `rejected`, code `io`, reason `writers_config`; `basa mcp` exits 1 at start with the message. An agent with a shell can edit any file the person can, the vault included, so the grant bounds what the doors let a writer do, not what a shell can |
+| the command line and `basa mcp` | the writer's entry in `<state root>/writers.json` on this device (the state root of ST-1, beside `vaults/`; `BASA_STATE_DIR` moves it): `{"writers": {"builder": {"schema": true}}}`. The person edits the file; no command writes it and neither command line has a grant flag, so a writer cannot opt itself in by the way it calls Basa. A missing file grants nothing; a file that cannot be read or parsed (unknown keys included) is an error naming it: the command line answers `rejected`, code `io`, reason `writers_config`; `basa mcp` exits 1 at start with the message. An agent with a shell can edit any file the person can, the workspace included, so the grant bounds what the doors let a writer do, not what a shell can |
 | the hub's door (`/v1/call`, `/mcp`) | the `schema` flag of the token, set with `basa serve token add <name> --agent --schema`; `token list` shows it. A `tokens.json` written before the flag has no `schema` key and grants nothing; adding another token does not write the key into the others' entries |
 
 No writer has the grant until the person gives it. Without it each tool is `rejected`, code
@@ -2191,7 +2212,7 @@ Without the grant:
 
 ### 4.31 `update_property`
 
-`basa db update-property <database> --base-revision <rev> --property <name|id> [--name <new name>] [--type <type> --convert-value true|false] [--options <json>] [--number-format <f>] [--currency <code>] [--decimals <n>] [--date-format <pattern>] [--description <text>] [--on-conflict copy|reject] [--resolves <copy>]... [--writer <w>] --vault <dir>`
+`basa db update-property <database> --base-revision <rev> --property <name|id> [--name <new name>] [--type <type> --convert-value true|false] [--options <json>] [--number-format <f>] [--currency <code>] [--decimals <n>] [--date-format <pattern>] [--description <text>] [--on-conflict copy|reject] [--resolves <copy>]... [--writer <w>] --workspace <dir>`
 
 The grant, `database`, `base_revision`, the settings, `on_conflict` and `resolves` are as in section 4.30. `property` names the
 property by its name (letter case ignored) or its id (`invalid`, `unknown_property`, with `name` and `properties`). The rest:
@@ -2228,7 +2249,7 @@ property by its old name is not rewritten. A call that changes nothing is `appli
 
 ### 4.32 `save_view`
 
-`basa db save-view <database> --base-revision <rev> --view <name|id> [--name <name>] [--type <type>] [--filter <json>] [--sort <json>] [--group-by <property>] [--date-property <property>] [--filter-mode and|or] [--visible <property>]... [--hidden <property>]... [--on-conflict copy|reject] [--resolves <copy>]... [--writer <w>] --vault <dir>`
+`basa db save-view <database> --base-revision <rev> --view <name|id> [--name <name>] [--type <type>] [--filter <json>] [--sort <json>] [--group-by <property>] [--date-property <property>] [--filter-mode and|or] [--visible <property>]... [--hidden <property>]... [--on-conflict copy|reject] [--resolves <copy>]... [--writer <w>] --workspace <dir>`
 
 The grant, `database`, `base_revision`, `on_conflict` and `resolves` are as in section 4.30.
 
@@ -2261,7 +2282,7 @@ shows it, and `created`.
 
 ### 4.33 `apply_batch`
 
-`basa batch apply --calls <json|@file|-> [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+`basa batch apply --calls <json|@file|-> [--idempotency-key <key>] [--writer <w>] --workspace <dir>`
 
 Makes 1 to 100 writes as one: every file lands or none does, also when the process dies half way.
 
@@ -2270,12 +2291,12 @@ Makes 1 to 100 writes as one: every file lands or none does, also when the proce
 | `calls` | required: 1 to 100 objects `{ "tool": <name>, "arguments": { ... } }`, run in order. `tool` is a write tool; `add_attachment`, the personal task tools, `sync_hold`, `sync_release` and `apply_batch` are not (`invalid`, `not_batchable`). `arguments` are the tool's own, `base_revision` included. A call carries no `idempotency_key` (the batch has one), and its `on_conflict` is `reject` (`copy` is `invalid`, `bad_argument`). A value may be `{"$ref": "<index>.<field>"}`: the `revision`, `id` or `path` of the reply of the call at `index` (from 0, an earlier one), so a page the batch creates can be edited by a later call (`invalid`, `bad_ref` otherwise) |
 | `idempotency_key` | section 3.8; the key is remembered in the batch's own record, so it holds across a crash |
 
-**Plan, without writing.** The vault lock is taken and held until the batch is done. The calls run in order on a scratch
-copy of the vault (hard links of its files, in the state directory), each against the pages as the earlier calls
+**Plan, without writing.** The workspace lock is taken and held until the batch is done. The calls run in order on a scratch
+copy of the workspace (hard links of its files, in the state directory), each against the pages as the earlier calls
 left them, through the same steps as a single write. A call that does not
 land, whatever the reason (a refusal, a conflict, a stale base), rejects the whole batch: the reply is `rejected`
 with the `code` of that call (`conflict` for a conflict), `detail.reason` `call_failed`, `detail.failed_call` (its index)
-and `detail.call_reply` (its own reply), and no vault file and no journal line has changed. A malformed batch is
+and `detail.call_reply` (its own reply), and no workspace file and no journal line has changed. A malformed batch is
 `invalid` with `detail.failed_call`. A batch whose calls change nothing writes nothing and is `applied` with `noop: true`.
 
 **Commit and apply.** The files the scratch copy differs in are the batch's effects: pages created, replaced or removed,
@@ -2287,16 +2308,16 @@ and nothing has changed; after it the batch will be completed. Each effect is th
 rename) with its journal `intent` and `commit` lines tagged `batch:<id>`, the key's entry is stored, and the record
 is renamed to `<id>.done.json`; a failure from here on is `io`, `batch_pending`, never a half answer.
 
-**Recovery, before anything reads the vault.** A record that is still `.pending.json` while the vault lock is free has
-lost its owner. `Vault::open` finishes it **before it scans the vault**, in the command line, `basa mcp`, `basa serve`
-and the apps through `basa-ffi`; a process that already has the vault open finishes it before each call, sync cycle,
+**Recovery, before anything reads the workspace.** A record that is still `.pending.json` while the workspace lock is free has
+lost its owner. `Vault::open` finishes it **before it scans the workspace**, in the command line, `basa mcp`, `basa serve`
+and the apps through `basa-ffi`; a process that already has the workspace open finishes it before each call, sync cycle,
 hub manifest rebuild and editor page load, and before it handles a change batch of its watcher (the check is a listing of
 `batches/`; the lock is taken only when a record is pending). Each effect is checked against the disk: the file already
 has the revision after, or the journal holds the effect's `commit` line: it landed; the file still has the revision
 before: it is applied again from the base store; anything else means a program outside Basa wrote the file after the
 crash: the effect is kept as a conflict copy beside it, the direct write survives, and the reply of the batch, as a
 repeat with its key returns it, has `settled_with_conflict`: `[{"path", "copy"}]`. If settling fails (a full disk, a
-state directory that cannot be written) every door refuses the vault with `io`, `detail.reason` `batch_pending` and
+state directory that cannot be written) every door refuses the workspace with `io`, `detail.reason` `batch_pending` and
 `detail.batch`, until a retry settles it.
 
 **Sync.** On a device the batch waits for a running sync cycle to end (up to 10 s: `lock_timeout`, `cycle_running`) and
@@ -2305,7 +2326,7 @@ a killed batch leaves no sync hold behind. The hub rebuilds its manifest once af
 device pull sees all of it or none of it.
 
 The reply is `{"outcome": "applied", "batch": <id>, "noop": <bool>, "results": [<the reply of each call>], ...}`, with
-`replayed: true` for a repeat of the key and `settled_with_conflict` as above. Its cost is a hard link per file of the vault.
+`replayed: true` for a repeat of the key and `settled_with_conflict` as above. Its cost is a hard link per file of the workspace.
 
 ```json
 { "calls": [
@@ -2315,23 +2336,24 @@ The reply is `{"outcome": "applied", "batch": <id>, "noop": <bool>, "results": [
 ```
 ### 4.34 `duplicate_page`
 
-`basa page duplicate <page> [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+`basa page duplicate <page> [--idempotency-key <key>] [--writer <w>] --workspace <dir>`
 
 Copies the page and its subpages beside it through the app's `page.duplicate`. The copy is titled `<title> (copy)`, every
 copied page gets a new id, and links in the copies name what the originals named. Attachments are not copied. It takes
-no `base_revision`: the original is read under the vault lock and not changed. The reply is that of `apply_template`
+no `base_revision`: the original is read under the workspace lock and not changed. The reply is that of `apply_template`
 (section 4.29).
 
 ### 4.35 `update_page_settings`
 
-`basa page settings <page> --base-revision <rev> [--icon <text>] [--cover <text>] [--favorite true|false] [--hide-tasks true|false] [--on-conflict copy|reject] [--writer <w>] --vault <dir>`
+`basa page settings <page> --base-revision <rev> [--icon <text>] [--cover <text>] [--favorite true|false] [--hide-tasks true|false] [--folder true|false] [--on-conflict copy|reject] [--writer <w>] --workspace <dir>`
 
 | Argument | Frontmatter key | Meaning |
 |---|---|---|
 | `icon` | `icon` | an emoji, up to 16 characters; `""` removes it |
-| `cover` | `cover` | the vault-relative path of an image, or `gradient-1` to `gradient-12`; `""` removes it |
+| `cover` | `cover` | the workspace-relative path of an image, or `gradient-1` to `gradient-12`; `""` removes it |
 | `favorite` | `favorite` | `true` adds the page after the other favorites, `false` takes it out |
 | `hide_tasks` | `hideTasks` | `true` leaves the page's tasks out of the Tasks view and `list_tasks` |
+| `folder` | `basaFolder` | `true` makes the page a workspace folder (its body stays), `false` an ordinary page |
 
 At least one is required (`invalid`, `bad_argument`), and one that is left out is not changed. Together they are one
 `FrontmatterPatch` against `base_revision`, so the body and other keys are untouched and a change to another key merges.
@@ -2341,23 +2363,23 @@ keys have to be renumbered, `reordered` lists each with its new `revision`, and 
 
 ### 4.36 `save_template`
 
-`basa template save <page> [--database <page>] [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+`basa template save <page> [--database <page>] [--idempotency-key <key>] [--writer <w>] --workspace <dir>`
 
-Copies the page and its subpages under the Templates page, which is made when the vault has none. The page is not
+Copies the page and its subpages under the Templates page, which is made when the workspace has none. The page is not
 changed. With `database`, or when the page is a row, the copy is a template for that database's rows. A page under
 Templates is `invalid` (`already_template`). The reply is that of `apply_template`; `revisions` includes a Templates page
 the call made.
 
 ### 4.37 `create_template`
 
-`basa template create <database> [--title <title>] [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+`basa template create <database> [--title <title>] [--idempotency-key <key>] [--writer <w>] --workspace <dir>`
 
 Makes an empty template for a database's rows under the Templates page. The reply is that of `apply_template`; its
 `revision` is the base for `edit_page` and `update_page_tags` on the template.
 
 ### 4.38 `complete_task`
 
-`basa task complete <page> --base-revision <revision> --index <index> [--done true|false] [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+`basa task complete <page> --base-revision <revision> --index <index> [--done true|false] [--idempotency-key <key>] [--writer <w>] --workspace <dir>`
 
 Checks a task of a page, or opens it again with `done: false`. `base_revision` and `index` come from the same `list_tasks`
 entry, as for `reschedule_task`, and only the bytes inside the checkbox change. A page at another revision is `rejected`
@@ -2366,24 +2388,37 @@ already is `applied` with `noop: true`. A new task is `append_to_page` with `- [
 
 ### 4.39 `create_personal_task`
 
-`basa personal-task create --title <title> [--due <YYYY-MM-DD>] [--time <HH:MM>] [--writer <w>] --vault <dir>`
+`basa personal-task create --title <title> [--due <YYYY-MM-DD>] [--time <HH:MM>] [--list <name>] [--priority none|low|medium|high] [--tag <tag>]... [--remind "<YYYY-MM-DD HH:MM>"] [--repeat none|daily|weekly|monthly|yearly] [--writer <w>] --workspace <dir>`
 
-Adds a task at the end of My tasks. `time` needs `due`. No reminder is set. The reply has `outcome`, `id`, `title`, `done`,
-`due`, `time`, `revision` and `noop`. It takes no `idempotency_key` and is not a call of a batch, so list the tasks before
-a retry. The hub answers `invalid`, `local_only`.
+Adds a task at the end of My tasks. `time` needs `due`. The settings are those of the app:
+
+| Argument | Meaning |
+|---|---|
+| `list` | a list by name, letter case ignored; a name that is not yet a list is added to the lists; `""` is no list. At most 200 characters (`invalid`, `bad_list`) |
+| `priority` | `none`, `low`, `medium` or `high` |
+| `tags` | the task's tags, without `#`; they replace the ones it has. At most 50, each at most 100 characters with no space or comma, which the apps would split (`invalid`, `bad_tag`) |
+| `remind` | when the reminder fires, local `YYYY-MM-DD HH:MM`; a time the clock skips or repeats is `invalid`, `invalid_time`; `""` is no reminder |
+| `repeat` | `none`, `daily`, `weekly`, `monthly` or `yearly` |
+
+A write that would make a task or list file too large to be read back (32 MiB) is refused and writes nothing.
+A reminder is set only when `remind` is given. A task's notes, subtasks and linked pages are the person's: no tool
+reads or writes them, and no tool deletes a personal task. The reply has `outcome`, `id`, `title`, `done`, `due`,
+`time`, `revision` and `noop`, and `list`, `priority`, `tags`, `remind` and `repeat` when set. It takes no
+`idempotency_key` and is not a call of a batch, so list the tasks before a retry. The hub answers `invalid`,
+`local_only`.
 
 ### 4.40 `update_personal_task`
 
-`basa personal-task update <id> --base-revision <revision> [--title <title>] [--done true|false] [--writer <w>] --vault <dir>`
+`basa personal-task update <id> --base-revision <revision> [--title <title>] [--done true|false] [--list <name>] [--priority none|low|medium|high] [--tag <tag>]... [--remind "<YYYY-MM-DD HH:MM>"] [--repeat none|daily|weekly|monthly|yearly] [--writer <w>] --workspace <dir>`
 
-Renames, completes or reopens a task of My tasks against its own `revision` from `list_personal_tasks`; its other fields
-are kept. Completing a task that repeats moves it to its next date and leaves `done` false, as the app does. The reply is
-that of `create_personal_task` plus `base`. A changed task is `rejected`, `conflict` (`stale_revision`), an unknown id
+Changes a task of My tasks against its own `revision` from `list_personal_tasks`: at least one of `title`, `done` and
+the settings of section 4.39 (`invalid`, `bad_argument`). What is left out is kept. Completing a task that repeats moves
+it to its next date and leaves `done` false, as the app does. The reply is that of `create_personal_task` plus `base`. A changed task is `rejected`, `conflict` (`stale_revision`), an unknown id
 `not_found` (`missing_task`), and the hub answers `invalid`, `local_only`.
 
 ### 4.41 `list_files`
 
-`basa file list [--limit <n>] [--offset <n>] --vault <dir>`
+`basa file list [--limit <n>] [--offset <n>] --workspace <dir>`
 
 Lists the files that are not pages, sorted by path, as the app's Files screen does: `total`, and `files` with `path`,
 `size`, `modified_ms` and `linked_from` (`id`, `path`, `title` of each page that links the file). Hidden files, the trash
@@ -2391,7 +2426,7 @@ and the files of My tasks are left out.
 
 ### 4.42 `read_file`
 
-`basa file read <path> --vault <dir>`
+`basa file read <path> --workspace <dir>`
 
 Returns `path`, `name`, `size`, `revision`, `binary` and `content`: the text of a UTF-8 file, or `null` with `binary: true`.
 A file over 4,000,000 bytes is `over_limit` (`file_too_large`), a missing one `not_found` (`file`), and a path
@@ -2402,7 +2437,7 @@ pages, and the hub's file routes take device tokens.
 
 ### 4.43 `list_agent_changes`
 
-`basa change list [--by-writer <name>] [--limit <n>] [--offset <n>] --vault <dir>`
+`basa change list [--by-writer <name>] [--limit <n>] [--offset <n>] --workspace <dir>`
 
 The page changes that writers other than Basa itself committed, newest first, from the retained journal: what the app's
 Inbox lists. The reply has `total` and `changes`, each with `page_id`, `path`, `title`, `t_ms`, `time`, `writer`, `kind`
@@ -2413,7 +2448,7 @@ A journal that cannot be read is `io`, never an empty list.
 
 ### 4.44 `revert_change`
 
-`basa change revert <page> --from <rev> --to <rev> [--idempotency-key <key>] [--writer <w>] --vault <dir>`
+`basa change revert <page> --from <rev> --to <rev> [--idempotency-key <key>] [--writer <w>] --workspace <dir>`
 
 Undoes the change `from` to `to` on the page as it is now, by a three-way merge, so edits made since stay; `restore_page`
 instead goes back to a whole version. A later edit in the same place refuses it (`revert_conflict`) and nothing is
@@ -2422,7 +2457,7 @@ undo several changes together, put the calls in `apply_batch`.
 
 ### 4.45 `list_conflicts`
 
-`basa vault conflicts --vault <dir>`
+`basa workspace conflicts --workspace <dir>`
 
 `conflicts` lists every conflict copy outside hidden folders: `path`, `of` (the path of the page it copies), and that
 page's `page_id` and `title`, or `null` when it is gone. A copy is settled as in section 3: read both, write what should
@@ -2430,7 +2465,7 @@ stay with `edit_page`, and name the copy in `resolves`.
 
 ### 4.46 `sync_status`
 
-`basa sync status --vault <dir>`
+`basa sync status --workspace <dir>`
 
 The state of this device's sync, from its own files; the hub is not asked.
 
@@ -2448,11 +2483,11 @@ settled. Edits no cycle has looked at are not counted. The hub's address is not 
 
 ### 5.1 `import notion`
 
-`basa import notion <source> --vault <target> [--dry-run true|false] [--notion-meta <dir>] [--writer <w>]`
+`basa import notion <source> --workspace <target> [--dry-run true|false] [--notion-meta <dir>] [--writer <w>]`
 
 Imports a Notion "Markdown & CSV" export, as the `.zip` file Notion delivers or as the unpacked folder, into an empty or
-absent target vault, through the importer's plan and apply steps. `dry_run` (default `false`) runs
-the plan only and writes nothing. An import never writes into an existing vault. Reply:
+absent target folder, through the importer's plan and apply steps. `dry_run` (default `false`) runs
+the plan only and writes nothing. An import never writes into an existing workspace. Reply:
 
 | Field | Meaning |
 |---|---|
@@ -2470,7 +2505,7 @@ are illustrative.
 {
   "dry_run": false,
   "source": "/path/to/export",
-  "target": "/path/to/vault-import",
+  "target": "/path/to/workspace-import",
   "pages": 412, "databases": 3, "rows": 1650, "attachments": 88,
   "findings": [
     { "kind": "large_table", "path": "Job Tracker.csv", "rows": 1001, "imported": true },
@@ -2548,7 +2583,7 @@ is the 32 hexadecimal characters in the CSV's name (or its folder's). For such a
 - **Inline databases:** a `collection_view` block becomes the database's child page and the link to its CSV in
   the page that held it becomes a live embed (`![[Title]]`); a full-page database (`collection_view_page`) keeps the link.
 - **Templates:** each template page of a database in the capture (`templates`, written by `capture.js`) becomes
-  a page under the vault's Templates page (`kind: templates`, made once, or the vault's own when it has one, and
+  a page under the workspace's Templates page (`kind: templates`, made once, or the workspace's own when it has one, and
   always at the top level, never under the import's parent), with `templateFor` set to the imported database's page
   id. Its title is the template's title (`Untitled` when it has none). Its property values are frontmatter keys
   named like the properties, mapped as a row's are (a select as the option's name, a multi-select as names, a
@@ -2581,14 +2616,14 @@ time of day: the days are kept), `template_imported` (a template page was made; 
 plain text they have is kept; one finding per template and type, with the count), `template_not_captured` (Notion
 lists a template the capture does not hold, usually a capture made before templates were captured: not imported).
 
-### 5.2 `vault check`
+### 5.2 `workspace check`
 
-`basa vault check --vault <dir>`
+`basa workspace check --workspace <dir>`
 
-Opens the vault read-only, builds the index and verifies the page envelope (ENV-10). It creates and
-changes nothing under the vault root: the local state directory is outside it (ST-1, ST-4), so no entry is
+Opens the workspace read-only, builds the index and verifies the page envelope (ENV-10). It creates and
+changes nothing under the workspace root: the local state directory is outside it (ST-1, ST-4), so no entry is
 excluded from that check. Output is
-always JSON, and the directory is `--vault`, as for every command.
+always JSON, and the directory is `--workspace`, as for every command.
 
 | Field | Meaning |
 |---|---|
@@ -2600,7 +2635,7 @@ always JSON, and the directory is `--vault`, as for every command.
 | `scan_truncated` | `null`, or `{ "limit", "path" }` when the walk stopped at 200,000 entries or depth 64 (LIM-5) |
 | `ranges` | `{ "checked": N, "violations": [{ "path", "kind": "gap" or "overlap" or "group_not_allowed" }] }`: spans must partition each file and only allowlisted groups share a span (ENV-5, ENV-7) |
 | `conflict_copies` | `[{ "path", "of" }]`: conflict copies found (SCAN-1), kept out of the other counts |
-| `legacy_registry` | `{ "state": "absent" }` or `{ "state": "carried_over", "ids": N }`: whether the vault holds the registry that the older layout kept in its own folder (page ids and sibling order for pages whose files have no `id:`), and how many pages it lists |
+| `legacy_registry` | `{ "state": "absent" }` or `{ "state": "carried_over", "ids": N }`: whether the workspace holds the registry that the older layout kept in its own folder (page ids and sibling order for pages whose files have no `id:`), and how many pages it lists |
 
 Exit 0 whatever the findings.
 
@@ -2619,9 +2654,9 @@ Exit 0 whatever the findings.
 
 ### 5.3 `mcp`
 
-`basa mcp --vault <dir> [--writer <name>] [--tools <name,...>]` starts the MCP server (section 6). Whether its writer may change a schema
+`basa mcp --workspace <dir> [--writer <name>] [--tools <name,...>]` starts the MCP server (section 6). Whether its writer may change a schema
 is set by the entry for that writer in `writers.json` (section 4.30). It prints nothing to
-standard output except MCP messages. A start-up failure (vault not found) writes a message to standard
+standard output except MCP messages. A start-up failure (workspace not found) writes a message to standard
 error and exits 1.
 
 For a smaller discovery response, pass `--tools read_page,edit_page` or another comma-separated set of
@@ -2640,14 +2675,14 @@ display selected columns from `list_pages`, `search_pages`, `list_rows`, `list_t
 groups and aggregates. Errors and all other tool replies stay JSON, and the format does not change exit
 codes. `text` is for reading in a terminal: those lists as the same table, the text of a page or file as it is, a diff
 as signed lines, and any other successful reply as `name: value` lines without its empty fields. It also applies to
-`sync`, `import notion`, `vault check` and `doctor`. Its layout may change; a program reads JSON. `page read --format blocks|markdown|tree` still selects the read content and is independent of
+`sync`, `import notion`, `workspace check` and `doctor`. Its layout may change; a program reads JSON. `page read --format blocks|markdown|tree` still selects the read content and is independent of
 the global output format. The flag does not change the MCP or HTTP response.
 
 ### 5.5 `watch`
 
-`basa watch --vault <dir>` uses the vault watcher that also runs in `basa mcp`. It prints and flushes one
+`basa watch --workspace <dir>` uses the workspace watcher that also runs in `basa mcp`. It prints and flushes one
 JSON line per change batch until interrupted. `changed` and `removed` are sorted lists of entries by
-vault-relative path. `class` is `coordinated` when the journal can attribute the change, `direct` when
+workspace-relative path. `class` is `coordinated` when the journal can attribute the change, `direct` when
 the watcher saw a change with no matching commit, or `unknown` when classification could not be made.
 Only a matched commit has `writer`. Watcher diagnostics go to standard error.
 
@@ -2657,15 +2692,24 @@ Only a matched commit has `writer`. Watcher diagnostics go to standard error.
 
 ### 5.6 `completions`
 
-`basa completions zsh|bash|fish` prints the named shell's command completions without opening a vault.
+`basa completions zsh|bash|fish` prints the named shell's command completions without opening a workspace.
 Store the Zsh output as `_basa` in a directory in `fpath` before `compinit`. Source the Bash or fish
 output in the corresponding shell, or save it in that shell's completions directory.
 
+### 5.6a `skill`
+
+`basa skill print` writes the Basa skill (a `SKILL.md` for coding agents) to standard output.
+`basa skill install [--to claude|codex|agents|<dir>] [--force]` writes it as `basa/SKILL.md` in a skills folder:
+`claude` (the default) is `~/.claude/skills`, or `$CLAUDE_CONFIG_DIR/skills`; `codex` and `agents` are
+`~/.agents/skills`; any other value is the folder itself. The reply is `path` and `result`: `installed`, `updated`,
+`unchanged`, or `kept` for a copy the person edited, which only `--force` replaces. Neither opens a workspace, and
+there is no MCP tool for it.
+
 ### 5.7 `doctor` and hub token identity
 
-`basa doctor --vault <dir> [--hub <url>] [--token <token>] [--format table]`
+`basa doctor --workspace <dir> [--hub <url>] [--token <token>] [--format table]`
 
-Checks that the vault opens, its state directory is writable, the vault lock can be taken and released,
+Checks that the workspace opens, its state directory is writable, the workspace lock can be taken and released,
 and the journal and base store are readable. If `--hub` is omitted it uses the URL in the sync config
 (`<state>/sync/hub.json`), if present. With a hub URL it checks reachability, verifies the supplied token,
 and verifies that it is a **device** token suitable for sync. The token is not stored by Basa. It is sent
@@ -2681,7 +2725,7 @@ unknown or revoked token gets HTTP 401. The route reads only the authenticated i
 
 ### 5.8 `blocks --schema`
 
-Print the display-block descriptor as JSON without opening a vault. It contains `maxBytes`, `fenceBody` and a `blocks`
+Print the display-block descriptor as JSON without opening a workspace. It contains `maxBytes`, `fenceBody` and a `blocks`
 map. Each entry declares its syntax and the schema for its YAML mapping or normalized callout fields. A malformed
 known block produces an entry in the landed write's `warnings` list, not a rejected write. See [FORMAT](FORMAT.md#display-blocks).
 
@@ -2747,8 +2791,8 @@ known block produces an entry in the landed write's `warnings` list, not a rejec
   `update_row`, `upsert_row`, `update_page_tags`, `restore_page`, `move_page`, `rename_page`, `update_property`, `save_view`, `apply_batch`,
   `reschedule_task`, `reschedule_personal_task`, `update_page_settings`, `complete_task`, `update_personal_task`, `revert_change`; `idempotentHint: false` on every write. Clients treat annotations
   as untrusted hints.
-- **Many processes.** Any number of `basa` processes, MCP or CLI, may use one vault at once; they
-  coordinate through the vault lock and the base store.
+- **Many processes.** Any number of `basa` processes, MCP or CLI, may use one workspace at once; they
+  coordinate through the workspace lock and the base store.
 
 ### Resources
 
@@ -2763,7 +2807,7 @@ and `text` object. An unknown URI or a missing or trashed resource returns JSON-
 with the requested URI in `error.data.uri`.
 
 On stdio, `resources/subscribe` and `resources/unsubscribe` take the same URI argument and return
-`{}` on success. Subscriptions are scoped to the connection. The live watcher refreshes the vault
+`{}` on success. Subscriptions are scoped to the connection. The live watcher refreshes the workspace
 and sends `notifications/resources/updated` with `params.uri` once per batch for each subscribed
 page file that changed; a schema URI tracks its database page file, not its rows. A removal or rename
 also notifies subscribers. Neither the embedded guide nor the block descriptor changes during a connection.
@@ -2773,7 +2817,7 @@ also notifies subscribers. Neither the embedded guide nor the block descriptor c
 The [2025-11-25 prompts binding](https://modelcontextprotocol.io/specification/2025-11-25/server/prompts)
 lists names, descriptions and argument requirements in `prompts/list`. `prompts/get` accepts `name`
 and an optional `arguments` object of strings. It returns user-role text messages to guide the client,
-not tool results: retrieving a prompt does not edit the vault.
+not tool results: retrieving a prompt does not edit the workspace.
 
 | Prompt | Arguments | Workflow |
 |---|---|---|
@@ -2801,7 +2845,7 @@ The tools in the order `tools/list` returns them.
 
 | MCP tool | CLI command | Kind | Core `change` | Notes |
 |---|---|---|---|---|
-| `list_pages` | `page list` | read | | the children of a page, paged; a page is named by id or path, never by title |
+| `list_pages` | `page list` | read | | the children of a page, the meetings, the trash or the favorites, paged; a page is named by id or path, never by title |
 | `read_page` | `page read` | read | | `revision`, `class` (`coordinated`, `direct`, `unknown`), blocks, `conflict_copies`; a stored `revision` can be read; `content` is the body only |
 | `search_pages` | `search` | read | | structured snippets and `best_block` |
 | `create_page` | `page create` | write | `Replace`, `base: None` | `properties` for database parents; no `base_revision`; over-limit content is rejected |
@@ -2823,9 +2867,9 @@ The tools in the order `tools/list` returns them.
 | `describe_database` | `db describe` | read | | properties and saved views without their rows |
 | `create_row` | `db create-row` | write | `Replace`, `base: None` (through `create_page`) | values checked against the schema |
 | `upsert_row` | `db upsert-row` | write, or none | `FrontmatterPatch` against the row's current revision, or `Replace`, `base: None`; no write when nothing differs | creates, updates or refuses by `match` |
-| `changes_since` | `vault changes` | read | | coordinated journal commits after a cursor |
+| `changes_since` | `workspace changes` | read | | coordinated journal commits after a cursor |
 | `backlinks` | `page backlinks` | read | | passages that link to a page, with block addresses |
-| `list_tasks` | `tasks` | read | | tasks across the vault, filtered |
+| `list_tasks` | `tasks` | read | | tasks across the workspace, filtered |
 | `reschedule_task` | `task reschedule` | write | page revision and checkbox index | set or clear a page task's due date and optional reminder |
 | `move_page` | `page move` | write | none: `Vault::move_page` (the app's `page.move`) after a check of the file's revision | rewrites links that stop resolving |
 | `rename_page` | `page rename` | write | none: `Vault::rename_page` (the app's `page.rename`) after a check of the file's revision | rewrites links that stop resolving |
@@ -2833,9 +2877,9 @@ The tools in the order `tools/list` returns them.
 | `add_property` | `db add-property` | write | `FrontmatterPatch` of `database`, planned by the core's `database.set`; only for a writer holding the schema grant | |
 | `update_property` | `db update-property` | write | as `add_property`, then one `FrontmatterPatch` per row that a rename, a conversion or an option edit moves | |
 | `save_view` | `db save-view` | write | as `add_property` | |
-| `list_templates` | `template list` | read | | the vault's templates |
+| `list_templates` | `template list` | read | | the workspace's templates |
 | `apply_template` | `template apply` | write | `Replace`, `base: None` | creates a new page or row from a template |
-| `apply_batch` | `batch apply` | write | one record of file effects (`batches/<id>.pending.json`, section 4.33) whose fsync is the commit point; each effect then lands as a write of the vault with its journal lines tagged `batch:<id>` | planned on a scratch copy of the vault, so every write tool but `add_attachment` and the personal task tools is a call of it |
+| `apply_batch` | `batch apply` | write | one record of file effects (`batches/<id>.pending.json`, section 4.33) whose fsync is the commit point; each effect then lands as a write of the workspace with its journal lines tagged `batch:<id>` | planned on a scratch copy of the workspace, so every write tool but `add_attachment` and the personal task tools is a call of it |
 | `duplicate_page` | `page duplicate` | write | none: `Vault::duplicate_page` (the app's `page.duplicate`) | the page and its subpages, beside it |
 | `update_page_settings` | `page settings` | write | `FrontmatterPatch` | icon, cover, favorite and hidden tasks |
 | `save_template` | `template save` | write | none: `Vault::copy_page` (the app's `page.saveAsTemplate`) | a copy under Templates |
@@ -2847,17 +2891,17 @@ The tools in the order `tools/list` returns them.
 | `read_file` | `file read` | read | | the text of one; the hub answers `local_only` |
 | `list_agent_changes` | `change list` | read | | what the app's Inbox lists |
 | `revert_change` | `change revert` | write | `Replace`, base: the current revision, `snapshot: Always` | undoes one change by a three-way merge |
-| `list_conflicts` | `vault conflicts` | read | | conflict copies and the pages they copy |
+| `list_conflicts` | `workspace conflicts` | read | | conflict copies and the pages they copy |
 | `sync_status` | `sync status` | read | | this device's sync files; the hub answers `not_supported` |
 | none | `sync` | sync | | CLI only: one cycle with a hub |
 | none | `serve` | server | | CLI only: the hub for sync and the HTTP door |
 | none | `import notion` | write | | CLI only (section 5.1) |
-| none | `vault check` | read | | CLI only (section 5.2) |
+| none | `workspace check` | read | | CLI only (section 5.2) |
 | none | `mcp` | server | | the MCP server itself |
 | none | `help`, `guide` | text | | CLI only: per-command help and the agent primer (section 2.4) |
 | none | `watch` | stream | | CLI only: JSON lines for watcher batches (section 5.5) |
 | none | `completions` | text | | CLI only: shell command completions (section 5.6) |
-| none | `doctor` | diagnostic | | CLI only: vault and sync health (section 5.7) |
+| none | `doctor` | diagnostic | | CLI only: workspace and sync health (section 5.7) |
 
 ## 8. Checks that exercise the contract
 
@@ -2875,5 +2919,5 @@ replies show.
 | An agent changes one database row through the CLI and through MCP | `db rows`, `page read <row>`, `db update-row`; `list_rows`, `read_page`, `update_row` | `applied` with a new revision; the row's file hash before and after differ |
 
 Further checks: `page edit` on an oversize page returns `read_only`, exit 4; `page edit` on the copy of a duplicate id
-writes the new `id:`; `vault check` reports the duplicate; `page today` twice returns `created: false` and the same
+writes the new `id:`; `workspace check` reports the duplicate; `page today` twice returns `created: false` and the same
 revision the second time.

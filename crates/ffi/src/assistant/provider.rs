@@ -517,6 +517,15 @@ pub(super) fn clip(text: &str) -> String {
     text.chars().take(300).chain(['…']).collect()
 }
 
+/// A server on this computer or the local network: usually a small model with a short context.
+pub(super) fn local_model(config: &Config) -> bool {
+    config.provider == Provider::OpenAiCompatible
+        && config.base_url.trim().parse::<Uri>().is_ok_and(|uri| {
+            uri.host()
+                .is_some_and(|h| is_local(&h.to_ascii_lowercase()))
+        })
+}
+
 /// This computer or the local network: the only places plain HTTP may go.
 fn is_local(host: &str) -> bool {
     if host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local") {

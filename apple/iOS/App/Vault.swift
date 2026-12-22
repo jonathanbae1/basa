@@ -11,10 +11,10 @@ extension VaultHandle {
         let reply = execute(requestJson: String(decoding: request, as: UTF8.self))
         guard let result = try JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any],
               let success = result["ok"] as? Bool else {
-            throw VaultError.Internal(message: "Unexpected response from the vault.")
+            throw VaultError.Internal(message: "Unexpected response from the workspace.")
         }
         guard success else {
-            throw VaultError.WriteRefused(message: result["error"] as? String ?? "The vault refused the change.")
+            throw VaultError.WriteRefused(message: result["error"] as? String ?? "The workspace refused the change.")
         }
         return result
     }

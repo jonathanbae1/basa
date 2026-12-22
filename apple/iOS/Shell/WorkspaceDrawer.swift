@@ -60,13 +60,13 @@ struct PageMark: View {
             } else {
                 switch kind {
                 case .database:
-                    Image(systemName: "tablecells").fontWeight(.regular).foregroundStyle(.indigo.opacity(0.88))
+                    Image(systemName: "tablecells").fontWeight(.regular).foregroundStyle(Color("AccentColor").opacity(0.88))
                 case .canvas:
                     Image(systemName: "scribble.variable").fontWeight(.regular).foregroundStyle(.orange.opacity(0.88))
                 case .journal:
                     Image(systemName: "book.closed").fontWeight(.regular).foregroundStyle(.teal.opacity(0.88))
                 case .templates:
-                    Image(systemName: "square.on.square").fontWeight(.regular).foregroundStyle(.purple.opacity(0.88))
+                    Image(systemName: "square.on.square").fontWeight(.regular).foregroundStyle(.secondary.opacity(0.88))
                 case .page:
                     Image(systemName: isFolder ? "folder" : "doc.text").fontWeight(.regular).foregroundStyle(.secondary)
                 }
@@ -90,12 +90,6 @@ struct WorkspaceDrawer: View {
 
     private static let disclosureSlot: CGFloat = 44
     private static let indentStep: CGFloat = 16
-    static let surfaceColor = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.106, green: 0.106, blue: 0.114, alpha: 1)
-            : UIColor(red: 0.961, green: 0.957, blue: 0.945, alpha: 1)
-    })
-
     private struct Branch: Identifiable {
         let page: FfiPageNode
         let hasChildren: Bool
@@ -261,7 +255,7 @@ struct WorkspaceDrawer: View {
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Self.surfaceColor.ignoresSafeArea())
+        .background(Color(.sidebar).ignoresSafeArea())
         .buttonStyle(.plain)
         .accessibilityAction(.escape, close)
     }
@@ -378,7 +372,7 @@ struct WorkspaceDrawer: View {
                  ? "Create a page with the + button, or connect a hub in Settings."
                  : "Create a page with the + button.")
                 .font(.footnote)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 14)
