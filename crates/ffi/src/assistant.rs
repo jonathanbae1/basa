@@ -1158,6 +1158,39 @@ impl VaultHandle {
         provider::check(&config_in(config), api_key.as_deref())
     }
 
+    /// Has the model write from `text` alone, after `rules`: it is told nothing about the vault or a conversation, and
+    /// nothing is saved. `config` is what the person agreed to: once another one is stored for this vault, nothing more
+    /// is sent and this ends as `Cancelled`, as it does when `stop` says so.
+    pub fn assistant_write(
+        &self,
+        config: FfiAssistantConfig,
+        api_key: Option<&str>,
+        request_id: &str,
+        rules: &str,
+        text: &str,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<String> {
+        let Some(running) = self.shared.assistant.start(request_id, false)? else {
+            return Err(FfiAssistantError::Cancelled);
+        };
+        let config = config_in(config);
+        // The request is registered first: a choice stored after this look cancels it.
+        if lock(&self.shared.vault).assistant_config()?.as_ref() != Some(&config) {
+            return Err(FfiAssistantError::Cancelled);
+        }
+        let stop = || stop() || running.cancelled();
+        provider::admit(&config, &stop)?;
+        let messages = [(Role::System, rules), (Role::Person, text)].map(|(role, text)| Message {
+            role,
+            text: text.to_owned(),
+        });
+        let answer = provider::complete(&config, api_key, &messages, &stop)?;
+        if stop() {
+            return Err(FfiAssistantError::Cancelled);
+        }
+        Ok(answer)
+    }
+
     /// How many changed pages `assistant_upkeep_run` has to look at, for a shell that has to load a model first. It
     /// asks no model and writes nothing.
     pub fn assistant_upkeep_due(&self) -> Result<u32> {

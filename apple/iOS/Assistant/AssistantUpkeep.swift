@@ -51,7 +51,7 @@ struct AssistantUpkeep: View {
                 }.disabled(busy || !ready)
             }
             Section {
-                if loading { ProgressView() }
+                if loading { ActivityMark(.checking) }
                 if activity.busy { AssistantProgress(activity: activity) }
                 else if let config = session.provider {
                     Button("Check enabled pages", systemImage: "doc.text.magnifyingglass") { confirm = true }

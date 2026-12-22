@@ -119,7 +119,7 @@ struct SettingsView: View {
         return Section {
             HStack(spacing: 12) {
                 if busy {
-                    ProgressView().controlSize(.small).frame(width: 28, height: 28)
+                    ActivityMark(.transfer).frame(width: 28, height: 28)
                 } else {
                     SettingsIcon(state.symbol, tint: state.color)
                 }

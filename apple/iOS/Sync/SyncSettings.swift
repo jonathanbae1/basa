@@ -145,7 +145,8 @@ struct HubSetup: View {
                 .autocorrectionDisabled()
                 Section {
                     if connecting {
-                        ProgressView("Connecting…").frame(maxWidth: .infinity, minHeight: 44)
+                        HStack { ActivityMark(.checking); Text("Connecting…") }
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     } else {
                         Button("Connect and sync", action: connect).disabled(!canConnect)
                     }

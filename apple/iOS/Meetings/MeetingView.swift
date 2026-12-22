@@ -145,7 +145,8 @@ private struct MeetingSetup: View {
                     Text("This iPhone can’t turn speech into text on the device, so it can’t make meeting notes.")
                         .foregroundStyle(.secondary)
                 } else {
-                    ProgressView().frame(maxWidth: .infinity, minHeight: 44)
+                    HStack { ActivityMark(.checking); Text("Checking languages…") }
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
             } footer: {
                 if session.language != nil {
@@ -305,8 +306,8 @@ private struct MeetingProgress: View {
             Spacer(minLength: 0)
             if done {
                 Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint).accessibilityLabel("Done")
-            } else if !waiting, progress == nil {
-                ProgressView()
+            } else if !waiting {
+                ActivityMark(progress == nil ? .writing : .listening)
             }
         }
         .frame(minHeight: 52).padding(.vertical, 2)

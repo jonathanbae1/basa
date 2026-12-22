@@ -130,7 +130,7 @@ struct AssistantSettings: View {
         .navigationTitle(choosing ? "Choose a service" : "Assistant settings").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                if busy { ProgressView() }
+                if busy { HStack(spacing: 4) { ActivityMark(.checking); Text("Checking…").font(.footnote) } }
                 else if !choosing {
                     Button("Save") {
                         if session.unsaved && config != session.config { confirmSwitch = true } else { submit(.save) }

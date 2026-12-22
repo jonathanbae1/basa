@@ -33,7 +33,10 @@ struct AssistantView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
-                    if loading { ProgressView("Loading assistant…").frame(maxWidth: .infinity).padding(.top, 40) }
+                    if loading {
+                        HStack { ActivityMark(.waiting); Text("Loading assistant…") }
+                            .font(.callout).frame(maxWidth: .infinity).padding(.top, 40)
+                    }
                     else if session.provider != nil {
                         let pending = edits.items.count(where: \.needsReview)
                         if pending > 0 {
@@ -55,7 +58,7 @@ struct AssistantView: View {
                         if let selection = conversation.selection, !selection.isEmpty, conversation.includePage { attached(selection) }
                     } else { setup }
                     if let failure = activity.failure { problem(failure).id("failure") }
-                    if session.saving { ProgressView("Saving conversation…") }
+                    if session.saving { HStack { ActivityMark(.writing); Text("Saving conversation…") } }
                     if let failure = edits.failure { problem(failure) }
                 }
                 .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 24)
