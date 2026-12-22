@@ -6,6 +6,9 @@ agents keep working.
 
 ## Unreleased
 
+- **Home tasks.** Desktop task links open the full list of open page checkboxes, not the personal
+  Today view. On iPhone, expanding an undated or overdue section keeps both personal and page tasks.
+
 - **Assistant.** Choose a model in Settings. On desktop you can download local models, use a model
   server, or connect Codex, Claude Code, omp, pi, an agent offered by Orca, or a custom ACP or
   command-line program. A hosted model receives the conversation and the notes it reads.

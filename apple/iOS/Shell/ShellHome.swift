@@ -154,6 +154,8 @@ struct ShellHome: View {
     @State private var agenda = CalendarAgenda()
     @State private var events: [CalendarEvent] = []
     @State private var undated: [FfiTask] = []
+    @State private var showAllUndated = false
+    @State private var showAllOverdue = false
     @State private var changes: [FfiAgentChange] = []
     @State private var sheet: CalendarSheet?
 
@@ -299,8 +301,7 @@ struct ShellHome: View {
                 if late.isEmpty && items.isEmpty { Text("Nothing planned").foregroundStyle(.secondary).padding(.vertical, 8) }
                 if !late.isEmpty {
                     Text("Overdue").font(.caption.weight(.semibold)).foregroundStyle(.red).padding(.top, 4)
-                    ForEach(late.prefix(5)) { DayItemRow(item: $0, sheet: $sheet) }
-                    more(late.count - 5)
+                    taskPreview(late, expanded: $showAllOverdue)
                 }
                 ForEach(items) { DayItemRow(item: $0, sheet: $sheet) }
             }
@@ -316,9 +317,14 @@ struct ShellHome: View {
         case .tasks:
             let items = workspace.personal.tasks.filter { !$0.done && $0.due == nil }.map(DayItem.personal) + undated.map(DayItem.todo)
             if !items.isEmpty {
-                heading(section.title, action: "All tasks") { workspace.go(.tasks) }
-                ForEach(items.prefix(5)) { DayItemRow(item: $0, sheet: $sheet) }
-                more(items.count - 5)
+                if items.count > 5 {
+                    heading(section.title, action: showAllUndated ? "Show less" : "Show all") {
+                        showAllUndated.toggle()
+                    }
+                } else {
+                    ShellHeading(section.title)
+                }
+                taskPreview(items, expanded: $showAllUndated)
             }
         case .activity:
             if !changes.isEmpty {
@@ -349,9 +355,20 @@ struct ShellHome: View {
             + agenda.tasks.filter { ($0.due ?? today) < today }.map(DayItem.todo)
     }
 
-    @ViewBuilder private func more(_ count: Int) -> some View {
-        if count > 0 {
-            Button("\(count) more") { workspace.go(.tasks) }.font(.subheadline.weight(.medium)).foregroundStyle(.tint).frame(minHeight: 44)
+    // A Home section can mix page checkboxes with personal tasks. Expanding
+    // its own rows preserves both sources, independent of the Tasks tab's filter.
+    @ViewBuilder private func taskPreview(_ items: [DayItem], expanded: Binding<Bool>) -> some View {
+        ForEach(items.prefix(expanded.wrappedValue ? items.count : 5)) { DayItemRow(item: $0, sheet: $sheet) }
+        if items.count > 5 {
+            Button {
+                expanded.wrappedValue.toggle()
+            } label: {
+                Group {
+                    if expanded.wrappedValue { Text("Show less") }
+                    else { Text("\(items.count - 5) more") }
+                }
+                .font(.subheadline.weight(.medium)).foregroundStyle(.tint).frame(minHeight: 44)
+            }
         }
     }
 
