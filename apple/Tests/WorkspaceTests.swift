@@ -99,6 +99,104 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertFalse(workspace.canGoForward)
     }
 
+    private func pageTask(_ text: String, due: String?, in workspace: Workspace) async throws -> FfiTask {
+        let id = newPageID()
+        _ = try workspace.vault.capture(id: id, title: text, text: text, task: true, now: 123, parentId: nil)
+        let task = try XCTUnwrap(workspace.vault.tasks().first { $0.pageId == id })
+        guard let due else { return task }
+        let saved = await workspace.update(task, fields: ["type": "task.setDue", "due": due])
+        XCTAssertTrue(saved)
+        return try XCTUnwrap(workspace.vault.tasks().first { $0.pageId == id })
+    }
+
+    func testEveryDateScopeHoldsPageAndOwnTasks() async throws {
+        let (root, state) = try paths()
+        let workspace = try await Workspace.load(root: root, state: state)
+        let today = TaskDate.day(.now)
+        let days: [String: String?] = ["late": TaskDate.day(today, plus: -1), "now": today, "next": TaskDate.day(today, plus: 1), "someday": nil]
+        for (name, due) in days {
+            _ = try await pageTask("page \(name)", due: due, in: workspace)
+            var own = personalNew(title: "own \(name)")
+            own.due = due
+            let saved = await workspace.savePersonal(nil, as: own)
+            XCTAssertTrue(saved)
+        }
+        func names(_ scope: TaskFilter.Scope) -> Set<String> {
+            let items = workspace.vault.tasks().map(TaskItem.page) + workspace.personal.tasks.map(TaskItem.own)
+            return Set(items.filter { TaskFilter(scope: scope).includes($0, today: today) }.map(\.name))
+        }
+        func both(_ names: String...) -> Set<String> { Set(names.flatMap { ["page \($0)", "own \($0)"] }) }
+        XCTAssertEqual(names(.open), both("late", "now", "next", "someday"))
+        XCTAssertEqual(names(.today), both("late", "now"))
+        XCTAssertEqual(names(.overdue), both("late"))
+        XCTAssertEqual(names(.upcoming), both("next"))
+        XCTAssertEqual(names(.undated), both("someday"))
+        XCTAssertEqual(names(.completed), [])
+
+        workspace.taskFilter = TaskFilter(scope: .completed, tag: "work", query: "own")
+        workspace.showOpenTasks()
+        XCTAssertEqual(workspace.route, .tasks)
+        XCTAssertEqual(workspace.taskFilter, TaskFilter())
+    }
+
+    func testUndoRestoresAPageTaskAndEveryDetailOfARepeatingTask() async throws {
+        let (root, state) = try paths()
+        let workspace = try await Workspace.load(root: root, state: state)
+        let today = TaskDate.day(.now)
+
+        let written = try await pageTask("Call the bank", due: today, in: workspace)
+        await workspace.toggle(.page(written))
+        XCTAssertEqual(workspace.vault.tasks().map(\.checked), [true])
+        await workspace.undoCompletion()
+        XCTAssertEqual(workspace.vault.tasks(), [written])
+        XCTAssertNil(workspace.completedTask)
+
+        var own = personalNew(title: "Water plants")
+        own.due = today
+        own.time = "09:30"
+        own.reminder = Int64(try XCTUnwrap(TaskDate.moment(day: today, time: "09:00")).timeIntervalSince1970 * 1_000)
+        own.repeat = "weekly"
+        own.subtasks = [FfiSubtask(title: "Balcony", done: true), FfiSubtask(title: "Kitchen", done: false)]
+        let saved = await workspace.savePersonal(nil, as: own)
+        XCTAssertTrue(saved)
+        await workspace.toggle(.own(own))
+        let next = try XCTUnwrap(workspace.personal.tasks.first)
+        XCTAssertFalse(next.done)
+        XCTAssertEqual(next.due, TaskDate.day(today, plus: 7))
+        XCTAssertEqual(next.subtasks.map(\.done), [false, false])
+        await workspace.undoCompletion()
+        XCTAssertEqual(workspace.personal.tasks, [own])
+        XCTAssertNil(workspace.errorMessage)
+    }
+
+    func testUndoDoesNotOverwriteATaskChangedSinceItsTick() async throws {
+        let (root, state) = try paths()
+        let workspace = try await Workspace.load(root: root, state: state)
+
+        let own = personalNew(title: "Send invoice")
+        let saved = await workspace.savePersonal(nil, as: own)
+        XCTAssertTrue(saved)
+        await workspace.toggle(.own(own))
+        let done = try XCTUnwrap(workspace.personal.tasks.first)
+        var renamed = done
+        renamed.title = "Send the invoice"
+        try workspace.vault.personalSave(before: FfiPersonalTasks(tasks: [done], lists: []),
+                                         after: FfiPersonalTasks(tasks: [renamed], lists: []))
+        await workspace.undoCompletion()
+        XCTAssertNotNil(workspace.errorMessage)
+        XCTAssertEqual(workspace.personal.tasks, [renamed])
+
+        workspace.errorMessage = nil
+        let written = try await pageTask("Book a room", due: nil, in: workspace)
+        await workspace.toggle(.page(written))
+        let ticked = try XCTUnwrap(workspace.vault.tasks().first)
+        let rescheduled = await workspace.update(ticked, fields: ["type": "task.setDue", "due": "2030-01-02"])
+        XCTAssertTrue(rescheduled)
+        await workspace.undoCompletion()
+        XCTAssertNotNil(workspace.errorMessage)
+        XCTAssertEqual(workspace.vault.tasks().map(\.checked), [true])
+    }
+
     func testReopeningAssistantKeepsPendingPageRequest() async throws {
         let (root, state) = try paths()
         let workspace = try await Workspace.load(root: root, state: state)

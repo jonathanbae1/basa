@@ -53,7 +53,8 @@ struct MeetingMiniBar: View {
     @ViewBuilder private var mark: some View {
         switch session.phase {
         case .recording: MeetingWave(meter: session.meter, paused: session.paused, compact: true)
-        case .transcribing, .summarizing: ProgressView()
+        case .transcribing: ActivityMark(.listening)
+        case .summarizing: ActivityMark(.writing)
         case .stuck: Image(systemName: "exclamationmark.circle").foregroundStyle(.orange)
         case .review, .setup: Image(systemName: "checkmark.circle").foregroundStyle(.tint)
         }

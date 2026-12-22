@@ -622,6 +622,9 @@ impl VaultHandle {
     pub fn tags(&self) -> Vec<FfiTag>;
     pub fn pages_with_tag(&self, tag: String) -> Vec<FfiPageRef>;
     pub fn tasks(&self) -> Vec<FfiTask>;
+
+    /// Returns no revision if the checkbox has moved or changed.
+    pub fn task_revision(&self, task: FfiTask) -> Option<String>;
     pub fn favorites(&self) -> Vec<FfiPageRef>;
 }
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]

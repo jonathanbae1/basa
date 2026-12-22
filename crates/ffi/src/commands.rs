@@ -174,8 +174,10 @@ pub(crate) fn execute(shared: &Arc<Shared>, request_json: String) -> String {
                     let read = vault
                         .read_page(&PageRef::Id(page_id.clone()))
                         .map_err(|e| e.to_string())?;
-                    if matches!(command, Command::TaskSetDue { .. })
-                        && base.as_ref() != Some(&read.revision)
+                    if matches!(
+                        command,
+                        Command::TaskSetDue { .. } | Command::TaskSetChecked { .. }
+                    ) && base.as_ref() != Some(&read.revision)
                     {
                         return Err("stale task revision; refresh the page".into());
                     }
@@ -264,7 +266,10 @@ pub(crate) fn execute(shared: &Arc<Shared>, request_json: String) -> String {
                             if own {
                                 write.base.clone_from(&base);
                             }
-                            if matches!(command, Command::TaskSetDue { .. }) {
+                            if matches!(
+                                command,
+                                Command::TaskSetDue { .. } | Command::TaskSetChecked { .. }
+                            ) {
                                 write.on_conflict = basa_core::ops::OnConflict::Reject;
                             }
                             if matches!(write.change, basa_core::ops::Change::Trash) {

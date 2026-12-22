@@ -141,7 +141,7 @@ private struct AssistantEditDetail: View {
             .safeAreaBar(edge: .bottom) {
                 VStack {
                     if let problem = edit.problem { Text(problem).font(.callout).foregroundStyle(.secondary) }
-                    if busy { ProgressView() }
+                    if busy { ActivityMark(.writing) }
                     else {
                         ViewThatFits {
                             HStack { actions }

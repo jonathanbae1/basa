@@ -153,7 +153,9 @@ struct ShellHome: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var agenda = CalendarAgenda()
     @State private var events: [CalendarEvent] = []
-    @State private var undated: [FfiTask] = []
+    @State private var undated: [TaskItem] = []
+    @State private var showAllUndated = false
+    @State private var showAllOverdue = false
     @State private var changes: [FfiAgentChange] = []
     @State private var sheet: CalendarSheet?
 
@@ -263,7 +265,7 @@ struct ShellHome: View {
         do {
             let (next, open, recent) = try await workspace.perform { vault in
                 let since = UInt64(max(0, Date.now.addingTimeInterval(-7 * 86_400).timeIntervalSince1970 * 1_000))
-                return (try CalendarAgenda(vault), vault.tasks().filter { !$0.checked && $0.due == nil }, try vault.agentChanges(sinceMs: since))
+                return (try CalendarAgenda(vault), vault.tasks().filter { !$0.checked && $0.due == nil }.map(TaskItem.page), try vault.agentChanges(sinceMs: since))
             }
             guard !Task.isCancelled else { return }
             agenda = next
@@ -299,8 +301,7 @@ struct ShellHome: View {
                 if late.isEmpty && items.isEmpty { Text("Nothing planned").foregroundStyle(.secondary).padding(.vertical, 8) }
                 if !late.isEmpty {
                     Text("Overdue").font(.caption.weight(.semibold)).foregroundStyle(.red).padding(.top, 4)
-                    ForEach(late.prefix(5)) { DayItemRow(item: $0, sheet: $sheet) }
-                    more(late.count - 5)
+                    taskPreview(late, expanded: $showAllOverdue)
                 }
                 ForEach(items) { DayItemRow(item: $0, sheet: $sheet) }
             }
@@ -314,11 +315,10 @@ struct ShellHome: View {
                 }
             }
         case .tasks:
-            let items = workspace.personal.tasks.filter { !$0.done && $0.due == nil }.map(DayItem.personal) + undated.map(DayItem.todo)
+            let items = workspace.personal.tasks.filter { !$0.done && $0.due == nil }.map(TaskItem.own) + undated
             if !items.isEmpty {
-                heading(section.title, action: "All tasks") { workspace.go(.tasks) }
-                ForEach(items.prefix(5)) { DayItemRow(item: $0, sheet: $sheet) }
-                more(items.count - 5)
+                heading(section.title, action: "All tasks") { workspace.showOpenTasks() }
+                taskPreview(items, expanded: $showAllUndated)
             }
         case .activity:
             if !changes.isEmpty {
@@ -344,14 +344,23 @@ struct ShellHome: View {
         }
     }
 
-    private func overdue(before today: String) -> [DayItem] {
-        workspace.personal.tasks.filter { !$0.done && ($0.due ?? today) < today }.map(DayItem.personal)
-            + agenda.tasks.filter { ($0.due ?? today) < today }.map(DayItem.todo)
+    private func overdue(before today: String) -> [TaskItem] {
+        workspace.personal.tasks.filter { !$0.done && ($0.due ?? today) < today }.map(TaskItem.own)
+            + agenda.tasks.filter { ($0.due ?? today) < today }.map(TaskItem.page)
     }
 
-    @ViewBuilder private func more(_ count: Int) -> some View {
-        if count > 0 {
-            Button("\(count) more") { workspace.go(.tasks) }.font(.subheadline.weight(.medium)).foregroundStyle(.tint).frame(minHeight: 44)
+    @ViewBuilder private func taskPreview(_ items: [TaskItem], expanded: Binding<Bool>) -> some View {
+        ForEach(items.prefix(expanded.wrappedValue ? items.count : 5)) { DayItemRow(item: .task($0), sheet: $sheet) }
+        if items.count > 5 {
+            Button {
+                expanded.wrappedValue.toggle()
+            } label: {
+                Group {
+                    if expanded.wrappedValue { Text("Show less") }
+                    else { Text("\(items.count - 5) more") }
+                }
+                .font(.subheadline.weight(.medium)).foregroundStyle(.tint).frame(minHeight: 44)
+            }
         }
     }
 

@@ -671,6 +671,29 @@ impl VaultHandle {
         convert::mirror(&lock(&self.shared.vault))
     }
 
+    /// Task indices are positions, not identities. Bind each native checkbox
+    /// write to the same indexed snapshot used to match the visible rows.
+    pub fn task_bases(&self, expected: &[FfiTask]) -> Option<serde_json::Value> {
+        let vault = lock(&self.shared.vault);
+        let state = &vault.index().state;
+        let current = lists::tasks(state);
+        let mut bases = serde_json::Map::new();
+        for task in expected {
+            if !current.contains(task) {
+                return None;
+            }
+            if !bases.contains_key(&task.page_id) {
+                let page = state.pages.get(&task.page_id)?;
+                let revision = vault.scanned_revision(&page.path)?;
+                bases.insert(
+                    task.page_id.clone(),
+                    serde_json::Value::String(revision.clone()),
+                );
+            }
+        }
+        Some(serde_json::Value::Object(bases))
+    }
+
     /// Read just the indexed cover, without constructing the full editor mirror.
     pub fn page_cover(&self, page_id: &str) -> Option<String> {
         lock(&self.shared.vault)
@@ -1052,6 +1075,15 @@ impl VaultHandle {
     /// in document order within a page.
     pub fn tasks(&self) -> Vec<FfiTask> {
         lists::tasks(&lock(&self.shared.vault).index().state)
+    }
+
+    /// The indexed revision for a checkbox still matching its visible task.
+    /// Pair this with the task's page ID in the command's bases.
+    pub fn task_revision(&self, task: FfiTask) -> Option<String> {
+        self.task_bases(std::slice::from_ref(&task))?
+            .get(&task.page_id)?
+            .as_str()
+            .map(str::to_owned)
     }
 
     /// Unchecked tasks with a reminder time, including those hidden from Tasks (FORMAT TASK-8).

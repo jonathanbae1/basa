@@ -6,6 +6,10 @@ agents keep working.
 
 ## Unreleased
 
+- **Tasks.** Home and Tasks show page checkboxes and tasks added directly together. Today, Upcoming,
+  No date, Completed and search cover both. Check a task and choose **Undo** to put it back, including
+  the previous date and reminder for a repeating task. On desktop, you can also use Cmd+Z or Ctrl+Z.
+
 - **Assistant.** Choose a model in Settings. On desktop you can download local models, use a model
   server, or connect Codex, Claude Code, omp, pi, an agent offered by Orca, or a custom ACP or
   command-line program. A hosted model receives the conversation and the notes it reads.
@@ -15,9 +19,10 @@ agents keep working.
   Markdown file. Older versions show the JSON source. Widgets cannot run scripts or fetch content.
 - **Meetings.** Open Meetings below Calendar to search saved notes and transcripts. A live waveform
   shows incoming sound. Pause and resume, or return through the timer while working on another page.
-  Start recording only with everyone's consent. Transcription and summaries run
-  locally after the models are installed. The saved note includes the transcript and follows the
-  vault's sync settings. Check names, numbers and decisions against the transcript.
+  Start recording only with everyone's consent. Transcription stays on the device. On desktop, choose
+  a local note model or **Use Assistant** under **Settings → Assistant → Meeting AI Models**.
+  Basa asks before sending the transcript to an external model or agent. Audio is never sent.
+  The saved note includes the transcript and follows the vault's sync settings.
 - **iPhone.** Browse the graph, manage workspace folders and Home, use personal tasks alongside
   page tasks, and see dated notes and tasks in Calendar. Connecting Apple Calendar is optional.
   The assistant uses a model server, not desktop command-line programs.
