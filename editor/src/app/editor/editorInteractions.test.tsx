@@ -18,6 +18,7 @@ import { getPreferences } from '../../host/preferences';
 import type { Dialog } from '../../host/ui';
 import { loadEmoji, readRecent } from '../components/EmojiPicker';
 import { BlockSelect, selectBlockRange } from './BlockSelect';
+import { loadGrammars } from './codeHighlight';
 import { Callout, FindReplace } from './Blocks';
 import { EmojiSuggest, matchEmoji } from './EmojiSuggest';
 import { audioSource, audioUrl, CodeBlock, editMathNear, Highlight, loadKatex, mathExtensions, MathViewTracker, RawBlock, Tags, TextColor } from './Extras';
@@ -238,6 +239,25 @@ describe('editor interactions', () => {
     expect(dialog).toMatchObject({ kind: 'math', block: false, value: 'x' });
     if (dialog?.kind === 'math') dialog.onSave('  z  ');
     expect(editor.getJSON().content?.[0]?.content?.[0]).toMatchObject({ type: 'inlineMath', attrs: { latex: '  z  ' } });
+  });
+
+  it('updates syntax for an edit outside the selection and keeps the next block highlighted', async () => {
+    const editor = mount([CodeBlock], '<p>Notes</p><pre><code class="language-javascript">const a = 1</code></pre><pre><code class="language-javascript">let b = 2</code></pre>', false);
+    await loadGrammars();
+    const keywords = () => [...editor.view.dom.querySelectorAll('.hljs-keyword')].map(span => span.textContent);
+    expect(keywords()).toEqual(['const', 'let']);
+    editor.commands.setTextSelection(2);
+    editor.commands.insertContent('ew');
+    const start = editor.state.doc.firstChild!.nodeSize + 1;
+    editor.view.dispatch(editor.state.tr.insertText('return', start, start + 5));
+    expect(keywords()).toEqual(['return', 'let']);
+    editor.view.dispatch(editor.state.tr.delete(start, start + 6));
+    expect(keywords()).toEqual(['let']);
+    editor.commands.splitBlock();
+    expect(keywords()).toEqual(['let']);
+    const code = editor.state.doc.child(0).nodeSize + editor.state.doc.child(1).nodeSize;
+    editor.view.dispatch(editor.state.tr.delete(code + 1, code + editor.state.doc.child(2).nodeSize + 5));
+    expect(keywords()).toEqual([]);
   });
 
   it('uses the observed code-language options and keeps unknown languages', () => {

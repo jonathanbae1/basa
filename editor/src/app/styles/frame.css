@@ -50,14 +50,14 @@
 .page-title {
   display: block;
   width: 100%;
-  margin: min(var(--title-above), var(--sp-20)) 0 min(var(--title-below), var(--sp-16));
+  margin: var(--title-above) 0 var(--title-below);
   padding: 0;
   border: 0;
   outline: none;
   background: none;
   color: var(--text);
   font-size: var(--fs-title);
-  font-weight: 600;
+  font-weight: 710;
   line-height: var(--lh-title);
   letter-spacing: var(--tracking-title);
   word-break: keep-all;
@@ -68,6 +68,7 @@
   cursor: text;
 }
 .page-title:focus-visible { border-radius: var(--r-4); outline: 2px solid var(--focus-ring); outline-offset: var(--sp-4); }
+.page-database .page-title { font-size: min(32px, var(--fs-title)); }
 .page-title::placeholder { color: var(--text-2); opacity: 1; }
 .font-serif .page-title { font-weight: var(--weight-heading); }
 
@@ -104,21 +105,23 @@
 
 /* Template strip, template banner, repeat bar */
 .template-strip { margin: var(--sp-4) 0 var(--sp-12); }
-.template-strip-label { margin-bottom: var(--sp-4); color: var(--text-3); font-size: var(--fs-ui-sm); }
-.template-strip-choices { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.template-strip-label { margin-bottom: var(--sp-8); color: var(--text-2); font-size: var(--fs-ui-sm); font-weight: 550; }
+.template-strip-choices { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
 .template-strip-choice {
   display: flex;
   align-items: center;
   gap: var(--sp-6);
-  padding: 3px var(--sp-8);
-  border-radius: var(--r-4);
-  color: var(--text-2);
+  padding: var(--sp-6) var(--sp-10);
+  border-radius: var(--r-7);
+  background: var(--surface-code);
+  color: var(--text);
   font-size: var(--fs-ui-sm);
   text-align: center;
 }
 .template-strip-choice .emoji-text { font-size: 13px; line-height: 14px; }
 .template-strip-choice:hover, .template-strip-choice:active { background: var(--hover); color: var(--text); }
-.template-strip-browse { color: var(--text-3); }
+.template-strip-choice svg, .template-strip-browse { color: var(--accent-ink); }
+.template-strip-browse { background: transparent; }
 .banner {
   display: flex;
   align-items: flex-start;

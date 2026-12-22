@@ -25,10 +25,11 @@ mod versions;
 mod workspace;
 
 pub use assistant::{
-    FfiAssistantCheck, FfiAssistantCheckState, FfiAssistantConfig, FfiAssistantEdit,
-    FfiAssistantEditState, FfiAssistantError, FfiAssistantOrigin, FfiAssistantProvider,
+    AssistantCheckDetail, FfiAssistantAgent, FfiAssistantCheck, FfiAssistantCheckState,
+    FfiAssistantCommand, FfiAssistantConfig, FfiAssistantEdit, FfiAssistantEditState,
+    FfiAssistantError, FfiAssistantHostCheck, FfiAssistantOrigin, FfiAssistantProvider,
     FfiAssistantReply, FfiAssistantRequest, FfiAssistantRole, FfiAssistantTurn, FfiUpkeepReport,
-    FfiUpkeepRule, FfiUpkeepScope,
+    FfiUpkeepRule, FfiUpkeepScope, assistant_agents, assistant_orca_agents,
 };
 pub use edit::PageSession;
 pub use hub_sync::{
@@ -164,6 +165,16 @@ pub enum FfiPageKind {
     Templates,
     Database,
     Canvas,
+}
+
+/// A possible meeting, without copying any page body across the bridge.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct FfiMeetingPage {
+    pub id: String,
+    pub title: String,
+    pub revision: Option<String>,
+    pub started_ms: Option<i64>,
+    pub created_ms: i64,
 }
 
 /// One row of the sidebar tree. `page_tree` returns them in pre-order: a parent precedes its
@@ -757,6 +768,48 @@ impl VaultHandle {
     /// The sidebar tree, flat, in pre-order (see `FfiPageNode`).
     pub fn page_tree(&self) -> Vec<FfiPageNode> {
         convert::page_tree(lock(&self.shared.vault).index())
+    }
+
+    /// Select from the in-memory tree. No disk reads or fuzzy search ranking.
+    pub fn meeting_pages(&self) -> Vec<FfiMeetingPage> {
+        let vault = lock(&self.shared.vault);
+        let state = &vault.index().state;
+        state
+            .docs
+            .iter()
+            .filter_map(|(id, doc)| {
+                if !doc.content.as_ref()?.iter().any(|node| {
+                    node.kind == "details"
+                        && node.content.iter().flatten().next().is_some_and(|summary| {
+                            summary
+                                .content
+                                .iter()
+                                .flatten()
+                                .filter_map(|part| part.text.as_deref())
+                                .flat_map(str::chars)
+                                .eq("Transcript".chars())
+                        })
+                }) {
+                    return None;
+                }
+                let page = state.pages.get(id)?;
+                if page.trashed_at.is_some() || page.kind != basa_core::model::PageKind::Page {
+                    return None;
+                }
+                Some(FfiMeetingPage {
+                    id: id.clone(),
+                    title: page.display_title().to_owned(),
+                    revision: vault.scanned_revision(&page.path).cloned(),
+                    started_ms: page
+                        .extra
+                        .get("meetingStartedMs")
+                        .and_then(serde_json::Value::as_f64)
+                        .filter(|ms| (0.0..253_402_300_800_000.).contains(ms))
+                        .map(|ms| ms as i64),
+                    created_ms: page.created_at as i64,
+                })
+            })
+            .collect()
     }
 
     /// Reads one page. Stores the exact bytes in the base store before returning.

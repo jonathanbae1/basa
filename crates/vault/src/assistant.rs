@@ -87,6 +87,18 @@ pub enum Provider {
     OpenAiCompatible,
     Codex,
     ClaudeCode,
+    Omp,
+    Pi,
+    CustomAcp,
+    CustomCli,
+}
+
+/// A program the person entered. Its arguments are separate and never go through a shell.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CustomProgram {
+    pub name: String,
+    pub program: String,
+    pub args: Vec<String>,
 }
 
 /// The model the person chose. A key is never part of it.
@@ -95,6 +107,12 @@ pub struct Config {
     pub provider: Provider,
     pub base_url: String,
     pub model: String,
+    /// For `CustomAcp` and `CustomCli`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<CustomProgram>,
+    /// The program is used only while Orca offers it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub via_orca: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

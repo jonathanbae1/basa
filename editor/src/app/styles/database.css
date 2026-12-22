@@ -3,16 +3,16 @@
    .link-button, .text-input, .select-button, .muted, .small) and the popover base (.popover, .panel-popover) are in
    overlays.css; the page frame's row-prop rows are in frame.css. */
 
-/* The nine colour names set three local properties, read by chips, board columns, dots, swatches and chart marks. */
-.color-gray { --chip-bg: var(--c-gray-chip); --chip-fg: var(--c-gray-chip-text); --col-bg: var(--c-gray-column); }
-.color-brown { --chip-bg: var(--c-brown-chip); --chip-fg: var(--c-brown-chip-text); --col-bg: var(--c-brown-column); }
-.color-orange { --chip-bg: var(--c-orange-chip); --chip-fg: var(--c-orange-chip-text); --col-bg: var(--c-orange-column); }
-.color-yellow { --chip-bg: var(--c-yellow-chip); --chip-fg: var(--c-yellow-chip-text); --col-bg: var(--c-yellow-column); }
-.color-green { --chip-bg: var(--c-green-chip); --chip-fg: var(--c-green-chip-text); --col-bg: var(--c-green-column); }
-.color-blue { --chip-bg: var(--c-blue-chip); --chip-fg: var(--c-blue-chip-text); --col-bg: var(--c-blue-column); }
-.color-purple { --chip-bg: var(--c-purple-chip); --chip-fg: var(--c-purple-chip-text); --col-bg: var(--c-purple-column); }
-.color-pink { --chip-bg: var(--c-pink-chip); --chip-fg: var(--c-pink-chip-text); --col-bg: var(--c-pink-column); }
-.color-red { --chip-bg: var(--c-red-chip); --chip-fg: var(--c-red-chip-text); --col-bg: var(--c-red-column); }
+/* Shared by chips, board columns, dots, swatches and chart marks. */
+.color-gray { --chip-bg: var(--c-gray-chip); --col-bg: var(--c-gray-column); }
+.color-brown { --chip-bg: var(--c-brown-chip); --col-bg: var(--c-brown-column); }
+.color-orange { --chip-bg: var(--c-orange-chip); --col-bg: var(--c-orange-column); }
+.color-yellow { --chip-bg: var(--c-yellow-chip); --col-bg: var(--c-yellow-column); }
+.color-green { --chip-bg: var(--c-green-chip); --col-bg: var(--c-green-column); }
+.color-blue { --chip-bg: var(--c-blue-chip); --col-bg: var(--c-blue-column); }
+.color-purple { --chip-bg: var(--c-purple-chip); --col-bg: var(--c-purple-column); }
+.color-pink { --chip-bg: var(--c-pink-chip); --col-bg: var(--c-pink-column); }
+.color-red { --chip-bg: var(--c-red-chip); --col-bg: var(--c-red-column); }
 
 .chip {
   display: flex;
@@ -21,10 +21,10 @@
   padding: 1px var(--sp-8);
   overflow: hidden;
   border-radius: var(--r-5);
-  background: var(--chip-bg);
-  color: var(--chip-fg);
+  background: color-mix(in srgb, var(--chip-bg) 15%, var(--surface-page));
+  color: color-mix(in srgb, var(--chip-bg) 32%, var(--text));
   font-size: var(--fs-ui-sm);
-  font-weight: 500;
+  font-weight: 550;
   line-height: var(--lh-ui);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -152,9 +152,9 @@
 }
 button.db-tab { cursor: pointer; }
 button.db-tab:not(.is-active):hover { background: var(--hover); color: var(--text); }
-.db-tab.is-active { color: var(--text); font-weight: 500; }
+.db-tab.is-active { color: var(--accent-mix); font-weight: 600; }
 .db-tabs-root { display: contents; }
-.db-tab-indicator { position: absolute; z-index: 0; top: var(--active-tab-top); left: var(--active-tab-left); width: var(--active-tab-width); height: var(--active-tab-height); border-radius: var(--r-5); background: var(--press); transition: left 160ms ease, width 160ms ease; pointer-events: none; }
+.db-tab-indicator { position: absolute; z-index: 0; top: var(--active-tab-top); left: var(--active-tab-left); width: var(--active-tab-width); height: var(--active-tab-height); border-radius: var(--r-7); background: var(--accent-wash); transition: left var(--dur-3) var(--ease), width var(--dur-3) var(--ease); pointer-events: none; }
 .db-tabs > .db-tab, .db-tabs > .icon-button { position: relative; z-index: 1; }
 .db-tab-label { overflow: hidden; text-overflow: ellipsis; }
 /* every tab laid out off screen, so the strip can measure the ones it does not show */
@@ -238,18 +238,18 @@ button.db-tab:not(.is-active):hover { background: var(--hover); color: var(--tex
 /* ---- 3.17 Table ---- */
 
 .db-table-wrap { position: relative; overflow: auto; }
-.db-table { table-layout: fixed; border-collapse: collapse; }
+.db-table { table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .db-table.is-filled { min-width: 100%; }
 .db-table th, .db-table td { padding: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); vertical-align: middle; text-align: left; text-overflow: ellipsis; }
-.db-table th { position: relative; height: 32px; padding: 0 var(--sp-8); color: var(--text-2); font-size: var(--fs-ui-sm); font-weight: 500; overflow-wrap: anywhere; }
+.db-table th { position: relative; height: 32px; padding: 0 var(--sp-8); color: var(--text-2); background-color: var(--surface-code); font-size: var(--fs-ui-sm); font-weight: 550; overflow-wrap: anywhere; }
 .db-table td { height: 34px; overflow: hidden; }
 .tiptap .inline-database .db-table { table-layout: fixed; font-size: inherit; line-height: inherit; }
 .inline-database .db-table :is(th, td) { border-block-start: 0; border-inline-start: 0; }
 .inline-database .db-table th { line-height: 21px; }
-.inline-database .db-table th:not(.is-frozen) { background: transparent; }
 .db-table :is(th, td):last-child { border-right: 0; }
 .db-table .db-col-add { min-width: 36px; }
 .db-table .is-frozen { position: sticky; z-index: var(--z-sticky); background: var(--surface-page); }
+.db-table th.is-frozen { background: var(--surface-code); }
 .db-table .is-frozen-last::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 1px; background: var(--line-strong); pointer-events: none; }
 /* a table that wraps its cells lets them grow */
 .db-table.is-wrap td { overflow: visible; vertical-align: top; }
@@ -289,10 +289,12 @@ button.db-tab:not(.is-active):hover { background: var(--hover); color: var(--tex
 .db-header:hover:not(:disabled) { color: var(--text); }
 .db-header:focus-visible { border-radius: var(--r-4); }
 .db-header:disabled { opacity: 0.45; cursor: default; }
-.db-sort-mark { display: inline-flex; margin-left: var(--sp-4); vertical-align: middle; }
+.db-sort-mark { display: inline-flex; margin-left: var(--sp-4); vertical-align: middle; color: var(--accent-ink); }
+.db-sort-mark svg { transition: transform var(--dur-3) var(--ease); }
+.db-table th[aria-sort="descending"] .db-sort-mark svg { transform: rotate(180deg); }
 .db-resize { position: absolute; top: 0; right: -3px; bottom: 0; z-index: var(--z-raised); width: 7px; cursor: col-resize; touch-action: none; }
 .db-resize::after { content: ""; display: block; position: absolute; top: var(--sp-6); right: 3px; bottom: var(--sp-6); left: 3px; }
-.db-resize:hover::after { right: 2px; background: var(--accent); }
+.db-resize:is(:hover, :active)::after { right: 2px; background: var(--accent); border-radius: var(--r-2); }
 .db-col-drop { position: absolute; top: 0; z-index: var(--z-sticky); width: 2px; margin-left: -1px; border-radius: var(--r-2); background: var(--accent); pointer-events: none; }
 
 .db-title { display: flex; align-items: center; gap: var(--sp-6); padding: 0 var(--sp-6) 0 var(--sp-8); }

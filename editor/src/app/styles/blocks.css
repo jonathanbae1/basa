@@ -9,7 +9,7 @@
 .tiptap :where(p, ul, ol) { margin: 0; }
 /* Page language can differ from UI language. Keep Korean words together unless one exceeds its container. */
 .tiptap :is(p, li, summary, h1, h2, h3, h4, h5, h6, td, th) { word-break: keep-all; overflow-wrap: anywhere; }
-.tiptap :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 0.5em; }
+.tiptap :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 0.42em; }
 .tiptap :is(h1, h2, h3, h4, h5, h6), .toggle summary[data-level] {
   font-weight: var(--weight-heading);
   line-height: var(--lh-heading);
@@ -22,19 +22,10 @@
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > p + p,
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > * + :is(.callout, .toggle, .code-block, .tiptap-mathematics-render[data-type="block-math"], .file-block:not(.is-compact), blockquote),
 :is(.tiptap, .column, .callout-body, [data-type="detailsContent"]) > :not(ul, ol) + :is(ul, ol) { margin-top: var(--gap-block); }
-.tiptap h1 { color: var(--accent-ink); font-size: var(--fs-h1); }
+.tiptap h1 { font-size: var(--fs-h1); font-weight: 710; }
 .tiptap h2 { font-size: var(--fs-h2); }
-.tiptap h2::before {
-  content: "";
-  display: inline-block;
-  width: 4px;
-  height: 0.9em;
-  margin-right: 0.45em;
-  border-radius: var(--r-2);
-  background: var(--accent);
-  vertical-align: -0.05em;
-}
-.tiptap h3 { color: var(--accent-mix); font-size: var(--fs-h3); }
+.tiptap h3 { font-size: var(--fs-h3); }
+.tiptap :is(h1, h3) { color: color-mix(in srgb, var(--accent-ink) 16%, var(--text)); }
 .tiptap h4 { font-size: var(--fs-h4); }
 .tiptap h5 { font-size: var(--fs-h5); }
 .tiptap h6 { color: var(--text-2); font-size: var(--fs-h6); }
@@ -43,23 +34,23 @@
 .tiptap :is(ul, ol) { padding: 0 0 0 1.45em; }
 .tiptap li + li { margin-top: var(--gap-item); }
 .tiptap li > :is(ul, ol) { margin-top: var(--gap-item); }
-.tiptap li::marker { color: var(--accent); }
+.tiptap li::marker { color: var(--accent-mix); font-weight: 550; font-variant-numeric: tabular-nums; }
 
 /* Tasks: a box, then the text; a done task is muted and struck through by a line that draws itself. */
-.tiptap ul[data-type="taskList"] { padding-left: 1.6px; list-style: none; }
+.tiptap ul[data-type="taskList"] { padding-left: 0; list-style: none; }
 .tiptap ul[data-type="taskList"] > li { display: flex; align-items: flex-start; gap: 0.6em; }
 .tiptap ul[data-type="taskList"] > li > label { display: flex; flex-shrink: 0; align-items: center; height: calc(var(--lh-page) * 1em); cursor: default; user-select: none; }
 .tiptap ul[data-type="taskList"] > li > div { flex: 1 1 0%; min-width: 0; }
 .tiptap ul[data-type="taskList"] input[type="checkbox"] {
   appearance: none;
   display: grid;
-  grid-template: 16px / 16px;
+  grid-template: 1fr / 1fr;
   place-items: center;
   width: 18px;
   height: 18px;
   margin: 0;
-  border: 1px solid var(--text-3);
-  border-radius: var(--r-4);
+  border: 1.5px solid var(--text-3);
+  border-radius: var(--r-6);
   background: var(--surface-control);
   cursor: pointer;
   transition: background var(--dur-fill) var(--ease), border-color var(--dur-fill) var(--ease), transform var(--dur-pop) var(--ease-pop);
@@ -135,17 +126,19 @@
 /* Quote and rule */
 .tiptap blockquote {
   margin: 0 0 1em;
-  padding: 0 0 0 16px;
-  border-left: 3px solid var(--accent-line);
+  padding: 0.12em 0 0.12em 1em;
+  border-left: 2px solid var(--accent-line);
   color: var(--text-2);
   font-style: italic;
+  font-size: calc(var(--fs-page) * 1.08);
+  line-height: 1.55;
 }
 .tiptap blockquote > p + p { margin-top: 0.4em; }
 .tiptap hr {
-  height: 2px;
-  margin: 1.6em 0;
+  height: 1px;
+  margin: 1.9em 0;
   border: 0;
-  background: linear-gradient(90deg, var(--accent-line), transparent);
+  background: var(--line-strong);
   overflow: hidden;
 }
 
@@ -153,8 +146,8 @@
 .callout {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
-  column-gap: var(--sp-10);
-  padding: 14px var(--sp-16) 14px 14px;
+  column-gap: var(--sp-12);
+  padding: var(--sp-16);
   border: 1px solid var(--tone-border);
   border-radius: var(--r-10);
   background: var(--tone-fill);
@@ -164,12 +157,13 @@
 .callout[data-tone="tip"] { --tone: var(--tone-tip); --tone-fill: color-mix(in srgb, var(--tone-tip) 8%, transparent); }
 .callout[data-tone="warning"] { --tone: var(--tone-warning); --tone-fill: color-mix(in srgb, var(--tone-warning) 9%, transparent); }
 .callout[data-tone="danger"] { --tone: var(--tone-danger); --tone-fill: color-mix(in srgb, var(--tone-danger) 7%, transparent); }
-.callout { --tone-border: color-mix(in srgb, var(--tone) 22%, transparent); }
+.callout { --tone-border: color-mix(in srgb, var(--tone) 14%, transparent); }
+.callout-body { color: color-mix(in srgb, var(--text) 80%, var(--text-2)); }
 .callout-icon { display: grid; place-items: center; width: 26px; height: calc(var(--lh-page) * 1em); margin-left: -2px; border-radius: var(--r-4); text-align: center; }
 .callout-icon:hover { background: var(--hover); }
 .callout-main { min-width: 0; }
 .callout-header { display: flex; align-items: center; gap: var(--sp-6); margin-bottom: var(--sp-2); }
-.callout-title { flex: 1 1 0%; min-width: 0; padding: 0; border: 0; outline: none; background: none; font-weight: 600; cursor: text; }
+.callout-title { flex: 1 1 0%; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: color-mix(in srgb, var(--tone) 52%, var(--text)); font-weight: 650; cursor: text; }
 .callout.is-folded .callout-body { display: none; }
 
 /* The fold arrow of a callout and the arrow of a toggle are one chevron: it points right shut, down open. */
@@ -266,10 +260,10 @@ nav.toc .toc-empty { margin: 0; color: var(--text-3); }
 .code-block { position: relative; }
 .tiptap pre {
   margin: 1em 0;
-  padding: 14px var(--sp-16);
+  padding: var(--sp-16) var(--sp-20);
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: var(--r-6);
+  border-radius: var(--r-10);
   background: var(--surface-code);
   font-family: var(--font-mono);
   font-size: var(--fs-ui);
@@ -334,17 +328,20 @@ nav.toc .toc-empty { margin: 0; color: var(--text-3); }
 .block-math-inner { display: block; }
 
 /* Tables ----------------------------------------------------------------------------------------------------- */
-.tableWrapper { margin: 1em 0; overflow: auto; }
-.tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9em; line-height: 1.5; }
+.tableWrapper { margin: 1.15em 0; overflow: auto; }
+.tableWrapper > table { outline: 1px solid var(--line-strong); outline-offset: -1px; }
+.tiptap table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9em; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .tiptap :is(th, td) {
   position: relative;
   min-width: 80px;
-  padding: var(--sp-6) var(--sp-10);
-  border: 1px solid var(--line-strong);
+  padding: var(--sp-8) var(--sp-12);
+  border: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
 }
-.tiptap th { background-color: var(--hover); font-weight: 600; }
+.tiptap th { background-color: var(--surface-code); font-weight: 600; }
+.tableWrapper th { color: var(--text-2); }
+@media (hover: hover) { .tableWrapper tr:hover > td { background-color: var(--hover); } }
 .tiptap th:first-child:has(+ td) { position: sticky; left: 0; z-index: var(--z-raised); background: linear-gradient(var(--hover), var(--hover)) var(--surface-page); }
 .tiptap :is(th, td) > p { margin: 0; }
 .tiptap :is(th, td) > * + * { margin-top: 0.4em; }

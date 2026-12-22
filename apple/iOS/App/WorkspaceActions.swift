@@ -82,6 +82,7 @@ extension Workspace {
     private func closeSheets() {
         showCapture = false
         showSettings = false
+        showMeeting = false
         assistant = nil
         pageSheet = nil
         pagePrompt = nil
@@ -217,6 +218,14 @@ extension Workspace {
         if FileManager.default.fileExists(atPath: exports.path) { try FileManager.default.removeItem(at: exports) }
         try FileManager.default.createDirectory(at: exports, withIntermediateDirectories: true)
         return exports
+    }
+
+    /// Opens the recorder over Meetings, where the recording and its note are once it closes.
+    func recordMeeting() {
+        act { [self] in
+            go(.meetings)
+            showMeeting = true
+        }
     }
 
     /// From the open page when `pageID` is given. The selection is read before the save, which ends editing.

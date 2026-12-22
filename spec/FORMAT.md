@@ -895,9 +895,9 @@ Example. `pages` has `Alpha.md` (id `a1`, order 2), `Beta.md` (`b2`, order 0), `
   merges the hub's map of the same shape into it (`<hub state>/sync/inbox.json`; `basa_sync::inbox`), so the state
   follows the person across devices; the file itself is never synced as a vault file. An entry carried over from an
   older store has `l = 0`. Deleting it lists every change as unread again and changes no page. `assistant/` holds what the
-  in-app assistant keeps on this device: `config.json` (the chosen model, never a key), `upkeep.json` (where upkeep is on,
-  and the revision of each page it last looked at) and `edits/<id>.json`, one per edit, with the page's text before and
-  after it. Deleting it turns the assistant and upkeep off, drops waiting proposals and changes no page. There is no lock
+  in-app assistant keeps on this device: `config.json` (the chosen model or program with its arguments, never a key, and
+  never synced), `upkeep.json` (where upkeep is on, and the revision of each page it last looked at) and
+  `edits/<id>.json`, one per edit, with the page's text before and after it. Deleting it turns the assistant and upkeep off, drops waiting proposals and changes no page. There is no lock
   file (ST-5).
   Nothing in it is synced, watched or scanned.
 - ST-3 **Rebuild.** Deleting `index.json` never changes a page file. Ids and keys that live in files are read back

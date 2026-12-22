@@ -14,7 +14,7 @@
   overflow-wrap: anywhere;
   cursor: default;
 }
-.rich-card .rich-title { font-weight: 600; }
+.rich-card .rich-title { font-weight: 650; font-size: var(--fs-page); line-height: var(--lh-heading); }
 .rich-card .rich-label, .rich-card .rich-unit, .rich-card .rich-delta {
   color: var(--text-2);
   font-size: var(--fs-ui-sm);
@@ -29,7 +29,8 @@
 .rich-card .rich-number {
   margin-top: var(--sp-4);
   font-size: var(--fs-h1);
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: var(--tracking-heading);
   line-height: var(--lh-heading);
 }
 .rich-card .rich-unit { margin-inline-start: var(--sp-4); }

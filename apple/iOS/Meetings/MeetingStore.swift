@@ -123,7 +123,8 @@ extension MeetingRecording {
             blocks += transcript.map { "**\(meetingClock($0.start))** \(Self.escape($0.text))" }
             blocks.append("</details>")
         }
-        return "---\nicon: \"📝\"\n---\n" + blocks.joined(separator: "\n\n") + "\n"
+        let time = Int64(started.timeIntervalSince1970 * 1000)
+        return "---\nicon: \"📝\"\nmeetingStartedMs: \(time)\n---\n" + blocks.joined(separator: "\n\n") + "\n"
     }
 
     private static func lines(_ text: String) -> [String] {

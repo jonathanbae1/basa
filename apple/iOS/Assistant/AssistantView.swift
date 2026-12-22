@@ -31,45 +31,43 @@ struct AssistantView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List {
-                if loading { ProgressView("Loading assistant…") }
-                else if let provider = session.provider {
-                    context(provider)
-                    if conversation.exchanges.isEmpty {
-                        Text("Ask a question or describe a change. To keep an answer, ask the assistant to file it on a page.")
-                            .foregroundStyle(.secondary).listRowSeparator(.hidden)
-                    }
-                    ForEach(conversation.exchanges) { exchange in
-                        Section { response(exchange) } header: {
-                            Text(verbatim: exchange.prompt).font(.headline).foregroundStyle(.primary).textCase(nil).textSelection(.enabled)
-                        }.id(exchange.id)
-                    }
-                    if let savedPage = conversation.savedPage {
-                        Button("Open saved conversation", systemImage: "doc.text") { open(savedPage) }
-                    }
-                } else {
-                    Section {
-                        Button("Choose a model", systemImage: "network") { settings = true }
-                    } footer: {
-                        Text("Connect to a model on your network or an OpenAI-compatible service. Desktop command-line providers don’t run on iPhone.")
-                    }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 20) {
+                    if loading { ProgressView("Loading assistant…").frame(maxWidth: .infinity).padding(.top, 40) }
+                    else if session.provider != nil {
+                        let pending = edits.items.count(where: \.needsReview)
+                        if pending > 0 {
+                            AssistantPanel {
+                                Button { changes = true } label: {
+                                    AssistantPanelRow("Needs review", symbol: "doc.text.magnifyingglass", value: "\(pending)")
+                                }.disabled(busy).accessibilityIdentifier("assistant.review")
+                            }
+                        }
+                        if conversation.exchanges.isEmpty { introduction }
+                        ForEach(conversation.exchanges) { response($0).id($0.id) }
+                        if let savedPage = conversation.savedPage {
+                            AssistantPanel {
+                                Button { open(savedPage) } label: {
+                                    AssistantPanelRow("Open saved conversation", symbol: "doc.text")
+                                }
+                            }
+                        }
+                        if let selection = conversation.selection, !selection.isEmpty, conversation.includePage { attached(selection) }
+                    } else { setup }
+                    if let failure = activity.failure { problem(failure).id("failure") }
+                    if session.saving { ProgressView("Saving conversation…") }
+                    if let failure = edits.failure { problem(failure) }
                 }
-                if let failure = activity.failure {
-                    Text(failure).foregroundStyle(.red).textSelection(.enabled).id("failure")
-                }
-                if session.saving { ProgressView("Saving conversation…") }
-                if let failure = edits.failure { Text(failure).foregroundStyle(.red) }
-                let pending = edits.items.count(where: \.needsReview)
-                if pending > 0 {
-                    Button("Needs review (\(pending))", systemImage: "doc.text.magnifyingglass") { changes = true }.disabled(busy)
-                }
+                .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .listStyle(.plain)
+            .buttonStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: conversation.exchanges.last?.id) { _, id in if let id { proxy.scrollTo(id, anchor: .top) } }
             .onChange(of: activity.failure) { _, message in if message != nil { proxy.scrollTo("failure") } }
         }
         .navigationTitle("Assistant").navigationBarTitleDisplayMode(.inline)
+        .navigationSubtitle(Text(verbatim: session.provider?.model ?? ""))
         .task(id: activity.requestID) { await activity.observe(in: workspace) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -89,8 +87,9 @@ struct AssistantView: View {
                     Divider()
                     Button("Assistant changes", systemImage: "doc.text.magnifyingglass") { changes = true }
                     Button("Upkeep", systemImage: "checklist") { upkeep = true }
-                    Button("Assistant settings", systemImage: "gear") { settings = true }
-                }.disabled(busy)
+                    Button("Assistant settings", systemImage: "gearshape") { settings = true }
+                        .accessibilityIdentifier("assistant.settings")
+                }.disabled(busy).accessibilityIdentifier("assistant.options")
             }
         }
         .navigationDestination(isPresented: $settings) { AssistantSettings() }
@@ -100,7 +99,7 @@ struct AssistantView: View {
             Button("Start new conversation", role: .destructive) { session.startNew() }
         } message: { Text("Unsaved messages and unsent text will be lost. Changes already made to pages will stay.") }
         .safeAreaBar(edge: .bottom) {
-            if let provider = session.provider, !loading { composer(provider) }
+            if let provider = session.provider, !loading { composer(provider).padding(.horizontal, 12).padding(.bottom, 8) }
         }
         .onAppear {
             guard !opened else { return }
@@ -116,69 +115,151 @@ struct AssistantView: View {
         .task(id: workspace.generation) { await edits.load(in: workspace) }
     }
 
-    private func context(_ provider: FfiAssistantConfig) -> some View {
-        @Bindable var session = session
-        let proposeOnly = conversation.proposeOnly
-        let allowEdits = conversation.allowEdits
-        return Section {
+    // MARK: Before the first message
+
+    private var setup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Connect a model").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("Use a hosted service with your own key, or a model running on your computer. Your pages stay on this iPhone until you send a message.")
+                .foregroundStyle(.secondary)
             Button { settings = true } label: {
-                Label(provider.model, systemImage: "network").font(.headline)
+                Text("Choose a model").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
             }
-            if let page {
-                Toggle(isOn: $session.current.includePage) {
-                    Label(page.title, systemImage: "doc.text").lineLimit(2)
+            .buttonStyle(.glassProminent).padding(.top, 8)
+        }.padding(.top, 24)
+    }
+
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(conversation.proposeOnly ? "Review this request" : "Ask about your notes").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Group {
+                if conversation.proposeOnly {
+                    Text("This conversation started from a page. Review the message before sending it. Changes need your approval.")
+                } else if conversation.allowEdits {
+                    Text("Ask a question or describe a change. Edits are saved immediately. Review and undo them here or on the page.")
+                } else {
+                    Text("Read only. The assistant can still look up pages in this vault.")
                 }
+            }.foregroundStyle(.secondary)
+            if !conversation.proposeOnly && conversation.draft.isEmpty {
+                AssistantPanel {
+                    ForEach(suggestions, id: \.self) { suggestion in
+                        Button {
+                            Feedback.selection()
+                            session.current.draft = suggestion
+                            composing = true
+                        } label: { AssistantPanelRow(suggestion, symbol: "text.bubble", chevron: false) }
+                            .accessibilityHint("Fills in the message without sending it")
+                    }
+                }.disabled(busy).padding(.top, 4)
             }
-            if let selection = conversation.selection, !selection.isEmpty, conversation.includePage {
-                Toggle(proposeOnly ? "Include attached context" : "Include selected text", isOn: $session.current.includeSelection)
-                DisclosureGroup {
-                    Text(verbatim: selection).font(.callout).textSelection(.enabled)
-                } label: {
-                    Text(verbatim: selection).font(.callout).lineLimit(2).foregroundStyle(.secondary)
-                }
-            }
-            Toggle(proposeOnly ? "Allow suggestions" : "Allow page edits", isOn: $session.current.allowEdits)
-        } footer: {
-            if proposeOnly {
-                Text("This conversation started from a page. Review the message before sending it. Changes need your approval.")
-            } else {
-                Text(allowEdits ? "Edits are saved immediately. Review and undo them here or on the page." : "Read only. The assistant can still look up pages in this vault.")
+        }.padding(.top, 8)
+    }
+
+    private var suggestions: [String] {
+        page != nil && conversation.includePage
+            ? ["Summarize this page", "List what is still open on this page", "Correct spelling and grammar on this page"]
+            : ["What did I write about this week?", "Which questions are still open in my notes?", "Which pages should link to each other?"]
+    }
+
+    // MARK: Conversation
+
+    /// All of it can be read before it is sent: a page may have attached it.
+    private func attached(_ selection: String) -> some View {
+        @Bindable var session = session
+        return AssistantPanel {
+            Toggle(conversation.proposeOnly ? "Include attached context" : "Include selected text", isOn: $session.current.includeSelection)
+                .frame(minHeight: 44)
+            DisclosureGroup {
+                Text(verbatim: selection).font(.callout).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+            } label: {
+                Text(verbatim: selection).font(.callout).lineLimit(2).foregroundStyle(.secondary)
+                    .frame(minHeight: 44)
             }
         }.disabled(busy)
     }
 
-    @ViewBuilder private func response(_ exchange: AssistantConversation.Exchange) -> some View {
-        Text(verbatim: exchange.answer).textSelection(.enabled)
-        ForEach(exchange.notices.enumerated(), id: \.offset) { _, notice in
-            Text(notice).font(.callout).foregroundStyle(.secondary)
-        }
-        if !exchange.pages.isEmpty {
-            DisclosureGroup("Pages read (\(exchange.pages.count))") {
-                ForEach(exchange.pages, id: \.id) { page in
-                    Button(page.title, systemImage: "doc.text") { open(page.id) }
-                }
+    private func response(_ exchange: AssistantConversation.Exchange) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(verbatim: exchange.prompt).textSelection(.enabled)
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(.primary.opacity(0.07), in: .rect(cornerRadius: 18, style: .continuous))
+                .padding(.leading, 44).frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityAddTraits(.isHeader)
+            Text(exchange.styled).lineSpacing(3).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(exchange.notices.enumerated(), id: \.offset) { _, notice in
+                Text(notice).font(.callout).foregroundStyle(.secondary)
             }
-        }
-        ForEach(exchange.editIDs, id: \.self) { id in
-            if let edit = edits.items.first(where: { $0.id == id }) {
-                AssistantEditLink(edit: edit, edits: edits).disabled(busy)
+            let changed = exchange.editIDs.compactMap { id in edits.items.first { $0.id == id } }
+            if !changed.isEmpty || !exchange.pages.isEmpty {
+                AssistantPanel {
+                    ForEach(changed, id: \.id) { edit in
+                        HStack(spacing: 8) {
+                            AssistantEditLink(edit: edit, edits: edits).frame(maxWidth: .infinity, alignment: .leading)
+                            Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }.disabled(busy)
+                    }
+                    if !exchange.pages.isEmpty {
+                        DisclosureGroup {
+                            ForEach(exchange.pages, id: \.id) { page in
+                                Button { open(page.id) } label: { AssistantPanelRow(page.title, symbol: "doc.text") }
+                            }
+                        } label: {
+                            Text("Pages read (\(exchange.pages.count))").font(.callout).foregroundStyle(.secondary).frame(minHeight: 44)
+                        }
+                    }
+                }
             }
         }
     }
 
+    private func problem(_ message: String) -> some View {
+        Label { Text(message).textSelection(.enabled) } icon: { Image(systemName: "exclamationmark.triangle") }
+            .font(.callout).foregroundStyle(.red)
+    }
+
+    // MARK: Composer
+
     private func composer(_ provider: FfiAssistantConfig) -> some View {
         @Bindable var session = session
         let allowEdits = conversation.allowEdits
-        return VStack(alignment: .leading) {
+        return VStack(alignment: .leading, spacing: 8) {
             if activity.busy { AssistantProgress(activity: activity) }
-            HStack(alignment: .bottom) {
-                TextField("Ask the assistant", text: $session.current.draft, axis: .vertical)
-                    .lineLimit(1...5).textFieldStyle(.roundedBorder).focused($composing).disabled(busy)
-                    .onAppear {
-                        if focusRequest { composing = true; focusRequest = false }
+            TextField("Ask the assistant", text: $session.current.draft, axis: .vertical)
+                .lineLimit(1...5).focused($composing).disabled(busy)
+                .padding(.horizontal, 4).frame(minHeight: 32)
+                .accessibilityIdentifier("assistant.message")
+                .onAppear {
+                    if focusRequest { composing = true; focusRequest = false }
+                }
+            HStack(spacing: 8) {
+                if let page {
+                    Toggle(isOn: $session.current.includePage) { Label(page.title, systemImage: "doc.text").lineLimit(1) }
+                        .toggleStyle(.button).buttonBorderShape(.capsule).tint(.primary)
+                        .accessibilityLabel("Include \(page.title)").accessibilityIdentifier("assistant.includePage")
+                        .disabled(busy)
+                }
+                Menu {
+                    Picker("Page access", selection: $session.current.allowEdits) {
+                        Label(conversation.proposeOnly ? "Allow suggestions" : "Allow page edits", systemImage: "pencil").tag(true)
+                        Label("Read only", systemImage: "eye").tag(false)
                     }
+                } label: {
+                    Label(!allowEdits ? "Read only" : conversation.proposeOnly ? "Suggests" : "Can edit",
+                          systemImage: allowEdits ? "pencil" : "eye")
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .foregroundStyle(.secondary).fixedSize()
+                .accessibilityLabel("Page access").accessibilityValue(allowEdits ? "Allowed" : "Read only")
+                .accessibilityIdentifier("assistant.access").disabled(busy)
+                Spacer(minLength: 0)
                 Button("Send", systemImage: "arrow.up") { composing = false; confirmSend = true }
-                    .labelStyle(.iconOnly).buttonStyle(.glassProminent).controlSize(.large)
+                    .labelStyle(.iconOnly).buttonStyle(.borderedProminent).buttonBorderShape(.circle).controlSize(.large)
+                    .accessibilityIdentifier("assistant.send")
                     .disabled(busy || conversation.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .confirmationDialog("Send to this model?", isPresented: $confirmSend, titleVisibility: .visible) {
                         Button(!allowEdits ? "Send read-only request" : conversation.proposeOnly ? "Send for suggestions" : "Send and allow edits") {
@@ -188,7 +269,10 @@ struct AssistantView: View {
                         Text("Your message, this conversation, included context and vault pages the assistant reads can leave this iPhone.\n\(provider.transmissionNotice)")
                     }
             }
-        }.padding(.horizontal).padding(.vertical, 8)
+            .font(.subheadline)
+        }
+        .padding(.leading, 14).padding(.trailing, 10).padding(.top, 12).padding(.bottom, 8)
+        .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
     }
 
     private func save() {
@@ -204,5 +288,50 @@ struct AssistantView: View {
     private func open(_ id: String) {
         workspace.assistant = nil
         workspace.open(id)
+    }
+}
+
+/// Rows on one soft surface with a hairline between them.
+private struct AssistantPanel<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Group(subviews: content) { rows in
+                ForEach(rows) { row in
+                    if row.id != rows.first?.id { Divider() }
+                    row
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .background(.primary.opacity(0.045), in: .rect(cornerRadius: 16, style: .continuous))
+    }
+}
+
+private struct AssistantPanelRow: View {
+    let title: String
+    let symbol: String
+    let value: String?
+    let chevron: Bool
+
+    init(_ title: String, symbol: String, value: String? = nil, chevron: Bool = true) {
+        self.title = title
+        self.symbol = symbol
+        self.value = value
+        self.chevron = chevron
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 24).accessibilityHidden(true)
+            Text(title).multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            if let value { Text(value).monospacedDigit().foregroundStyle(.secondary) }
+            if chevron {
+                Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading).contentShape(Rectangle())
     }
 }

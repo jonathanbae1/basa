@@ -72,6 +72,8 @@ fn model(
         provider: FfiAssistantProvider::OpenAiCompatible,
         base_url,
         model: "m".into(),
+        command: None,
+        via_orca: false,
     };
     (config, asked)
 }
@@ -232,9 +234,12 @@ fn upkeep_asks_only_about_pages_that_are_on_and_only_proposes() {
     let scope = FfiUpkeepScope::Page {
         page_id: "note".into(),
     };
+    assert_eq!(handle.assistant_upkeep_due().unwrap(), 0);
     handle.assistant_set_upkeep(scope, Some(true)).unwrap();
+    assert_eq!(handle.assistant_upkeep_due().unwrap(), 1);
     let report = run(&config);
     assert_eq!((report.checked, report.waiting), (1, 0));
+    assert_eq!(handle.assistant_upkeep_due().unwrap(), 0);
     assert_eq!(report.proposed.len(), 1);
     assert_eq!(report.proposed[0].state, FfiAssistantEditState::Proposed);
     assert!(!asked.lock().unwrap()[0].to_string().contains("secret"));
@@ -315,6 +320,8 @@ fn a_stopped_upkeep_run_keeps_and_shows_what_it_has() {
                     provider: FfiAssistantProvider::Codex,
                     base_url: String::new(),
                     model: String::new(),
+                    command: None,
+                    via_orca: false,
                 };
                 other.assistant_set_config(Some(config)).unwrap();
                 std::thread::sleep(std::time::Duration::from_millis(300));

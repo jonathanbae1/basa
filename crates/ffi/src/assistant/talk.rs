@@ -285,6 +285,8 @@ impl Talk<'_> {
     pub fn run(&mut self) -> Result<Answer, Failure> {
         let mut repaired = false;
         let mut gave_catalog = false;
+        (self.progress)("Thinking".to_owned());
+        provider::admit(self.config, self.stop)?;
         for round in 1..=ROUNDS {
             (self.progress)("Thinking".to_owned());
             self.check_switches()?;

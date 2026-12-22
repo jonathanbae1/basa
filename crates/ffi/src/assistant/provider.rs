@@ -11,7 +11,9 @@ use basa_vault::assistant::{Config, Provider};
 use serde_json::{Value, json};
 use ureq::http::Uri;
 
-use super::{FfiAssistantCheck, FfiAssistantCheckState as State, FfiAssistantError};
+use super::{
+    AssistantCheckDetail, FfiAssistantCheck, FfiAssistantCheckState as State, FfiAssistantError,
+};
 
 /// A local model on a slow machine can take minutes to answer.
 const ANSWER_LIMIT: Duration = Duration::from_mins(10);
@@ -51,6 +53,20 @@ impl From<Failure> for FfiAssistantError {
     }
 }
 
+/// Fails when the program was chosen through Orca and Orca does not offer it now.
+pub(super) fn admit(config: &Config, stop: &dyn Fn() -> bool) -> Result<(), Failure> {
+    if !config.via_orca {
+        return Ok(());
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux", windows))]
+    return super::orca::admit(config, stop);
+    #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+    {
+        let _ = stop;
+        Err(not_on_this_device())
+    }
+}
+
 /// The model's answer to `messages`. `stop` is asked several times a second.
 pub(super) fn complete(
     config: &Config,
@@ -67,9 +83,9 @@ pub(super) fn complete(
             server.complete(config.model.trim(), messages, stop)
         }
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
-        Provider::Codex | Provider::ClaudeCode => super::program::complete(config, messages, stop),
+        _ => super::program::complete(config, messages, stop),
         #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
-        Provider::Codex | Provider::ClaudeCode => {
+        _ => {
             let _ = messages;
             Err(not_on_this_device())
         }
@@ -80,53 +96,147 @@ pub(super) fn complete(
 fn not_on_this_device() -> Failure {
     Failure::Failed(
         State::NotInstalled,
-        "Codex and Claude Code run only in Basa on a computer.".to_owned(),
+        "This assistant is a program, which only Basa on a computer can start.".to_owned(),
     )
 }
 
-pub(super) fn check(config: &Config, key: Option<&str>) -> FfiAssistantCheck {
+const READY: &str = "Ready.";
+const UNVERIFIED: &str = "Signed in. The first question shows whether this model works.";
+
+pub(super) fn check(config: &Config, key: Option<&str>) -> AssistantCheckDetail {
+    if let Err(failure) = admit(config, &|| false) {
+        return AssistantCheckDetail {
+            check: failed(failure),
+            model_unverified: false,
+            host_refused: true,
+        };
+    }
     let checked = match config.provider {
         Provider::OpenAiCompatible => {
             Server::new(&config.base_url, key).and_then(|server| server.models())
         }
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
-        Provider::Codex | Provider::ClaudeCode => {
-            super::program::check(config.provider).map(|()| Vec::new())
-        }
+        _ => super::program::check(config),
         #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
-        Provider::Codex | Provider::ClaudeCode => Err(not_on_this_device()),
+        _ => Err(not_on_this_device()),
     };
-    let reply = |state, message: String, models| FfiAssistantCheck {
+    let (check, model_unverified) = match checked {
+        Ok(models) => judge(config, models),
+        Err(failure) => (failed(failure), false),
+    };
+    AssistantCheckDetail {
+        check,
+        model_unverified,
+        host_refused: false,
+    }
+}
+
+fn failed(failure: Failure) -> FfiAssistantCheck {
+    let (state, message) = match failure {
+        Failure::NotSetUp(message) => (State::Rejected, message),
+        Failure::Failed(state, message) => (state, message),
+        Failure::Cancelled | Failure::SwitchedOff => (State::Unreachable, "Stopped.".to_owned()),
+    };
+    FfiAssistantCheck {
+        state,
+        message,
+        models: Vec::new(),
+    }
+}
+
+/// What the check says about a model that answers from `models`, and whether the chosen one is still unproven.
+fn judge(config: &Config, models: Vec<String>) -> (FfiAssistantCheck, bool) {
+    let model = config.model.trim();
+    match config.provider {
+        Provider::CustomCli => {
+            let message = "The program is there. The first question shows whether it answers.";
+            return ready(message.to_owned(), models, true);
+        }
+        Provider::Codex | Provider::ClaudeCode => return unlisted(model, orca_models(config)),
+        _ => {}
+    }
+    let server = config.provider == Provider::OpenAiCompatible;
+    // pi takes how long to think after the model, as in `openai/gpt-5.2:high`
+    let offered = |name: &String| {
+        name == model
+            || config.provider == Provider::Pi
+                && model
+                    .strip_prefix(name.as_str())
+                    .is_some_and(|rest| rest.starts_with(':'))
+    };
+    // omp lists the Mac's own model without a sign-in, but answers with it only when it is chosen
+    let signed_out = config.provider == Provider::Omp
+        && model.is_empty()
+        && models.iter().all(|name| name.starts_with("apple/"));
+    let (state, message) = if signed_out {
+        (
+            State::NotSignedIn,
+            "omp is not signed in. Run `omp login` in a terminal, or choose the model on this Mac."
+                .to_owned(),
+        )
+    } else if server && models.is_empty() {
+        (
+            State::Rejected,
+            "The server answers but has no models yet.".to_owned(),
+        )
+    } else if model.is_empty() || models.iter().any(offered) {
+        (State::Ready, READY.to_owned())
+    } else if models.is_empty() {
+        (
+            State::Rejected,
+            "The program offers no choice of models. Leave the model empty.".to_owned(),
+        )
+    } else {
+        let who = if server { "server" } else { "program" };
+        (
+            State::Rejected,
+            format!("The {who} has no model named {model}."),
+        )
+    };
+    let check = FfiAssistantCheck {
         state,
         message,
         models,
     };
-    match checked {
-        Ok(models) => {
-            let model = config.model.trim();
-            let served = config.provider != Provider::OpenAiCompatible;
-            if !served && models.is_empty() {
-                reply(
-                    State::Rejected,
-                    "The server answers but has no models yet.".to_owned(),
-                    models,
-                )
-            } else if !served && !model.is_empty() && !models.iter().any(|name| name == model) {
-                reply(
-                    State::Rejected,
-                    format!("The server has no model named {model}."),
-                    models,
-                )
-            } else {
-                reply(State::Ready, "Ready.".to_owned(), models)
-            }
-        }
-        Err(Failure::NotSetUp(message)) => reply(State::Rejected, message, Vec::new()),
-        Err(Failure::Failed(state, message)) => reply(state, message, Vec::new()),
-        Err(Failure::Cancelled | Failure::SwitchedOff) => {
-            reply(State::Unreachable, "Stopped.".to_owned(), Vec::new())
-        }
+    (check, false)
+}
+
+fn ready(message: String, models: Vec<String>, unverified: bool) -> (FfiAssistantCheck, bool) {
+    let check = FfiAssistantCheck {
+        state: State::Ready,
+        message,
+        models,
+    };
+    (check, unverified)
+}
+
+/// Codex and Claude Code do not say which models they have, but Orca may. `None`: Orca is not used.
+fn orca_models(config: &Config) -> Option<Result<Vec<String>, String>> {
+    if !config.via_orca {
+        return None;
     }
+    #[cfg(any(target_os = "macos", target_os = "linux", windows))]
+    let listed = super::orca::models(config);
+    #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+    let listed = Err(not_on_this_device());
+    Some(listed.map_err(|problem| FfiAssistantError::from(problem).to_string()))
+}
+
+/// The verdict on a signed-in program that does not list its models. Without a name it uses its own default.
+fn unlisted(model: &str, listed: Option<Result<Vec<String>, String>>) -> (FfiAssistantCheck, bool) {
+    let (models, problem) = match listed {
+        None => (Vec::new(), None),
+        Some(Ok(models)) => (models, None),
+        Some(Err(problem)) => (Vec::new(), Some(problem)),
+    };
+    let unverified = !model.is_empty() && !models.iter().any(|name| name == model);
+    let message = match (unverified, problem) {
+        (false, None) => READY.to_owned(),
+        (false, Some(problem)) => format!("Ready, but without a list of models. {problem}"),
+        (true, None) => UNVERIFIED.to_owned(),
+        (true, Some(problem)) => format!("{UNVERIFIED} {problem}"),
+    };
+    ready(message, models, unverified)
 }
 
 /// Runs `job` on its own thread and waits for it, or for `stop`. A stopped job ends by its own time limit; its result
@@ -160,6 +270,8 @@ struct Server {
     /// Claude's own API: other routes and headers than the OpenAI-compatible ones.
     claude: bool,
     plain: bool,
+    /// The address without its path, for messages: a server on this computer can keep a secret in the path.
+    origin: String,
 }
 
 impl Server {
@@ -197,11 +309,17 @@ impl Server {
             Some("http") => true,
             _ => return Err(invalid()),
         };
+        let origin = format!(
+            "{}://{}",
+            uri.scheme_str().unwrap_or_default(),
+            uri.authority().map_or("", |authority| authority.as_str())
+        );
         Ok(Server {
             base: base.to_owned(),
             key: key.map(str::to_owned),
             claude: host == "api.anthropic.com",
             plain,
+            origin,
         })
     }
 
@@ -259,7 +377,7 @@ impl Server {
                 | ureq::Error::HostNotFound
                 | ureq::Error::ConnectionFailed => format!(
                     "Nothing answers at {}. Check the address and that the model is running.",
-                    self.base
+                    self.origin
                 ),
                 ureq::Error::Timeout(_) => "The model took too long to answer.".to_owned(),
                 error => format!("The model's server could not be reached: {error}"),
@@ -419,6 +537,39 @@ mod tests {
 
     fn refused(url: &str, key: Option<&str>) -> bool {
         matches!(Server::new(url, key), Err(Failure::NotSetUp(_)))
+    }
+
+    #[test]
+    fn only_a_model_somebody_listed_is_called_ready() {
+        let listed = || Some(Ok(vec!["known".to_owned()]));
+        let verdict = |model, listed| {
+            let (check, unverified) = unlisted(model, listed);
+            assert_eq!(check.state, State::Ready);
+            (check.message, unverified)
+        };
+        assert_eq!(verdict("known", listed()), (READY.to_owned(), false));
+        assert_eq!(verdict("typed", listed()), (UNVERIFIED.to_owned(), true));
+        assert_eq!(verdict("typed", None), (UNVERIFIED.to_owned(), true));
+        assert_eq!(verdict("", None), (READY.to_owned(), false));
+        let (message, unverified) = verdict("", Some(Err("Why.".to_owned())));
+        assert!(message.ends_with("Why.") && !unverified);
+    }
+
+    #[test]
+    fn an_unreachable_server_is_named_without_its_path() {
+        let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = gone.local_addr().unwrap();
+        drop(gone);
+        let server = Server::new(&format!("http://{address}/hidden/v1"), None);
+        let Err(Failure::Failed(State::Unreachable, message)) =
+            server.and_then(|server| server.models())
+        else {
+            panic!("answered");
+        };
+        assert!(
+            message.contains(&address.to_string()) && !message.contains("hidden"),
+            "{message}"
+        );
     }
 
     #[test]

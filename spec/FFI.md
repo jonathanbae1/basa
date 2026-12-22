@@ -298,6 +298,10 @@ impl VaultHandle {
     /// The sidebar tree, flat, in pre-order (see `FfiPageNode`).
     pub fn page_tree(&self) -> Vec<FfiPageNode>;
 
+    /// Indexed notes with a Transcript toggle. The optional meetingStartedMs
+    /// frontmatter field records the recording time independent of the title.
+    pub fn meeting_pages(&self) -> Vec<FfiMeetingPage>;
+
     /// Reads one page. Stores the exact bytes in the base store before returning.
     pub fn read_page(&self, page_id: String) -> Result<FfiPageRead, VaultError>;
 
@@ -347,6 +351,7 @@ constructor that is not named `new` becomes a `static func` and the class has no
 | `index_generation()` | `func indexGeneration() -> UInt64` |
 | `state_key()` | `func stateKey() -> String` |
 | `page_tree()` | `func pageTree() -> [FfiPageNode]` |
+| `meeting_pages()` | `func meetingPages() -> [FfiMeetingPage]` (id, title, revision?, startedMs?, createdMs). Times are Unix milliseconds. |
 | `read_page(page_id)` | `func readPage(pageId: String) throws -> FfiPageRead` |
 | `mirror_json()` | `func mirrorJson() -> String` |
 | `search(query, limit)` | `func search(query: String, limit: UInt32) -> [FfiSearchHit]` |
@@ -837,17 +842,45 @@ calls throw `FfiAssistantError`: `NotSetUp`, `Cancelled`, `Provider`, `EditNotFo
 fit to show. The calls that ask a model (`assistant_check`, `assistant_ask`, `assistant_upkeep_run`) block until it has
 answered, so they are made off the main thread; the vault is never locked while a model is asked.
 
-A model is a server with the OpenAI chat API (Claude's own API at `api.anthropic.com`), or the Codex or Claude Code
-program on a computer. A key is passed with each call and never stored. Plain HTTP is accepted only for this computer,
-private and link-local addresses and `.local` names, and never together with a key; redirects are not followed. A program
-runs in an empty temporary folder without the person's settings, hooks, plugins and MCP servers: Claude Code without
-tools, Codex in its read-only sandbox with its tools switched off. No model writes a file: its edits are text to find and
-replace, checked against the text it read and written by the vault as `basa-agent`, so they show in the Inbox.
+A model is a server with the OpenAI chat API (Claude's own API at `api.anthropic.com`), or a program on a computer:
+Codex, Claude Code, omp, pi, or one the person enters. A key is passed with each call and never stored. Plain HTTP is
+accepted only for this computer, private and link-local addresses and `.local` names, and never together with a key;
+redirects are not followed. A program runs in an empty temporary folder and is not told where the vault is. The known ones
+run without hooks, plugins and MCP servers: Claude Code, omp and pi without tools, Codex in its read-only sandbox with its
+tools switched off. No model writes a file: its edits are text to find and replace, checked against the text it read and
+written by the vault as `basa-agent`, so they show in the Inbox.
+
+A program the person enters (`command`) is started directly, never through a shell, by its full path or by a bare name
+found in the usual install folders. It has the person's own rights on the computer; Basa grants it nothing beyond them.
+
+- `CustomAcp` speaks the [Agent Client Protocol](https://agentclientprotocol.com), version 1, over standard input and
+  output. Basa offers it no files, terminals or MCP servers and turns down each permission it asks for. Every question is
+  a session of its own, which the program may keep in its own history. Its models are the session's `model` option. omp is
+  used the same way.
+- `CustomCli` gets the whole prompt on standard input and answers on standard output; an exit status other than 0 is an
+  error. `{model}` in an argument stands for the model. A model without that place for it, or the place without a model, is
+  refused.
+
+[Orca](https://orca.dev/docs/cli/reference) is a place to choose a program from, not one that answers: it runs agents in
+its own app, with their tools. Basa asks a running Orca which agents it offers (`orca status`, `orca agent installed`;
+`orca-ide` on Linux), and starts the chosen one itself in the way above, without tools. Of Orca's answer it uses only the
+ids it knows and names of models, never a path or an argument. With `via_orca`, the check and every question first ask
+Orca again, and fail when it is closed or no longer offers the agent. Basa never opens Orca or sends it a prompt. The
+check of Codex or Claude Code also runs `orca agent models`, for which Orca may start the agent to list its models.
+
+A choice that cannot be used is an error; Basa never answers with another model or program instead.
+Codex is not asked at all when its list of features cannot be read, as its tools could then not be switched off.
+
+`Ready` with a message other than `Ready.` is a program that is there and signed in, but whose chosen model or answer is
+not proven yet: show the message. A shell in Rust gets this and whether Orca was the one to refuse as flags from
+`assistant_check_detail`, and asks `assistant_upkeep_due` before it loads a model for upkeep. Neither is exported.
 
 | Method | Does |
 |---|---|
 | `assistant_config()`, `assistant_set_config(config?)` | The chosen model for this vault on this device; `None` turns the assistant off. Storage only, except that a change stops every running request. |
-| `assistant_check(config, api_key?)` | Whether the model can be used, and the models a server offers. |
+| `assistant_agents()` | A function of its own, not of the vault: the agent programs Basa knows and where each is. Starts none of them. Orca has no `provider`, as it only offers other agents. Empty on a phone. |
+| `assistant_orca_agents()` | Also not of the vault: whether Orca runs, and which of its agents Basa can use. Blocks until Orca has answered. |
+| `assistant_check(config, api_key?)` | Whether the model can be used, and the models the server or program offers. Starts a program without asking it anything; a `CustomCli` program is only looked for. |
 | `assistant_ask(config, request, api_key?)` | Answers `request.prompt`, reading the open page and whatever the model searches for. Its edits are saved, and merged with what was written meanwhile; an edit of text that changed meanwhile is left as a proposal. With `propose_only`, every edit is. When an edit links to the conversation, the conversation is saved too (`source_page_id`). The shell saves the open editor first. |
 | `assistant_progress(request_id)`, `assistant_cancel(request_id)` | One line on what a request is doing, and its end. A cancelled question writes nothing; `false` means it is already saving or not running, and one that has not started yet ends when it does, so every request needs its own id. A cancelled upkeep run stops before its next page and keeps what it has. |
 | `assistant_edits(page_id?)` | The edits, newest first, each with its diff and, in `problem`, why it cannot be accepted or undone now. They outlive the journal; one that is undone, or applied and seen, is forgotten after 30 days. |

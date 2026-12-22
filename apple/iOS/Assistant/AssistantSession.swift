@@ -5,6 +5,8 @@ struct AssistantConversation {
         let id = UUID()
         let prompt: String
         let answer: String
+        /// `answer` as it is shown, made once.
+        let styled: AttributedString
         let pages: [FfiPageRef]
         let editIDs: [String]
         let notices: [String]
@@ -42,7 +44,7 @@ struct AssistantConversation {
     }
 
     mutating func answered(_ prompt: String, with reply: FfiAssistantReply) {
-        exchanges.append(Exchange(prompt: prompt, answer: reply.text, pages: reply.pagesRead,
+        exchanges.append(Exchange(prompt: prompt, answer: reply.text, styled: assistantText(reply.text), pages: reply.pagesRead,
                                   editIDs: reply.edits.map(\.id), notices: reply.notices))
         if let source = reply.sourcePageId { savedPage = source }
         draft = ""

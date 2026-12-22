@@ -6,13 +6,16 @@ agents keep working.
 
 ## Unreleased
 
-- **Assistant.** Ask about the open page or selected text. Choose a model server or use Codex
-  or Claude Code on desktop. A hosted model receives the conversation and the notes it reads.
+- **Assistant.** Choose a model in Settings. On desktop you can download local models, use a model
+  server, or connect Codex, Claude Code, omp, pi, an agent offered by Orca, or a custom ACP or
+  command-line program. A hosted model receives the conversation and the notes it reads.
   You can undo a direct edit. Upkeep is off by default and its suggestions need approval.
   A page button can prepare a question, but only you can send it.
 - **Interactive notes.** A `ui` code block can hold a calculator, form or quiz. Inputs save to the
   Markdown file. Older versions show the JSON source. Widgets cannot run scripts or fetch content.
-- **Meetings.** Start recording only with everyone's consent. Transcription and summaries run
+- **Meetings.** Open Meetings below Calendar to search saved notes and transcripts. A live waveform
+  shows incoming sound. Pause and resume, or return through the timer while working on another page.
+  Start recording only with everyone's consent. Transcription and summaries run
   locally after the models are installed. The saved note includes the transcript and follows the
   vault's sync settings. Check names, numbers and decisions against the transcript.
 - **iPhone.** Browse the graph, manage workspace folders and Home, use personal tasks alongside
@@ -20,7 +23,9 @@ agents keep working.
   The assistant uses a model server, not desktop command-line programs.
 - **Desktop.** Schedule reminders from page tasks, open Settings at its own size on Linux and
   keep text aligned as the sidebar moves on macOS 26 and later.
-- **Editor.** Blank-page shortcuts use bundled starters. Screenshots can also be pasted when the
+- **Editor.** Pages have clearer heading levels and more legible tables, callouts and tags. Typing
+  in a paragraph no longer requires finding all the code blocks and column handles on the page.
+  Blank-page shortcuts use bundled starters. Screenshots can also be pasted when the
   clipboard exposes the image only in its list of items.
 - **Agent tools.** Inspect changes, revert an edit, duplicate pages, change page settings, complete
   tasks and create templates. Local clients can also read text attachments and manage personal

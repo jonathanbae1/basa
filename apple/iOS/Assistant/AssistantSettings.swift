@@ -63,10 +63,16 @@ private enum SettingsError: String, LocalizedError {
 }
 
 struct AssistantSettings: View {
-    @State private var original: FfiAssistantConfig?
     @Environment(Workspace.self) private var workspace
     @Environment(\.dismiss) private var dismiss
-    @State private var address = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var loaded = false
+    @State private var original: FfiAssistantConfig?
+    @State private var service: AssistantService?
+    /// Showing the services, to choose the first one or another.
+    @State private var choosing = true
+    /// What the person typed for a server of their own.
+    @State private var entry = ""
     @State private var model = ""
     @State private var key = ""
     @State private var keepKey = false
@@ -76,79 +82,61 @@ struct AssistantSettings: View {
     @State private var failure: String?
     @State private var confirmOff = false
     @State private var confirmSwitch = false
+    @State private var confirmForget = false
     @State private var keyUnavailable = false
 
-    private var endpoint: String { address.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var endpoint: String { service?.endpoint(for: entry) ?? "" }
+    private var host: String { URL(string: endpoint)?.host() ?? endpoint }
     private var session: AssistantSession { workspace.assistantSession }
     private var secure: Bool { URL(string: endpoint)?.scheme?.lowercased() == "https" }
+    /// The key in Keychain belongs to one address, and is offered only for it.
+    private var savedKey: Bool { hasKey && endpoint == original?.baseUrl }
+    /// A hosted service answers nothing without a key.
+    private var missingKey: Bool {
+        service?.address != nil && !(savedKey && keepKey) && key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
     private var config: FfiAssistantConfig {
         .init(provider: .openAiCompatible, baseUrl: endpoint, model: model.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+    private var changed: Bool {
+        loaded && service != nil && (endpoint != (original?.baseUrl ?? "") || model != (original?.model ?? ""))
     }
 
     var body: some View {
         Form {
-            Section {
-                Menu("Use a provider address", systemImage: "server.rack") {
-                    preset("OpenAI", "https://api.openai.com/v1")
-                    preset("Claude", "https://api.anthropic.com/v1")
-                    preset("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai")
-                    preset("OpenRouter", "https://openrouter.ai/api/v1")
+            if loaded {
+                if let service, !choosing {
+                    connection(service)
+                    modelSection(service)
+                    privacy
+                    if original != nil { offSection }
+                } else {
+                    services("Hosted", AssistantService.hosted, footer: "Your messages go to the company you choose, under its terms and prices.")
+                    services("Your own server", AssistantService.own,
+                             footer: "Codex, Claude Code and other command-line agents run only in Basa on a computer.")
                 }
-                TextField("Server address", text: $address).keyboardType(.URL)
-                    .onChange(of: address) {
-                        key = ""
-                        check = nil
-                        keepKey = hasKey && endpoint == original?.baseUrl
-                    }
-                if secure {
-                    if hasKey && endpoint == original?.baseUrl {
-                        Toggle("Use saved key", isOn: $keepKey).onChange(of: keepKey) { check = nil; key = "" }
-                    }
-                    if !keepKey {
-                        SecureField("API key, if required", text: $key).onChange(of: key) { check = nil }
-                    }
-                }
-            } header: { Text("Model server") } footer: {
-                Text("For Ollama, enter your computer’s address, such as http://computer.local:11434/v1. For LM Studio, use port 1234. HTTP is only for trusted local networks. It sends unencrypted text and cannot use a key.")
             }
-            Section {
-                Button("Check connection and list models", systemImage: "network") { submit(.check) }
-                    .disabled(endpoint.isEmpty)
-                if let check {
-                    Text(check.message).font(.callout).foregroundStyle(.secondary)
-                    if !check.models.isEmpty {
-                        Menu("Choose model") {
-                            ForEach(check.models, id: \.self) { name in Button(name) { model = name } }
-                        }
-                    }
-                }
-                TextField("Model name", text: $model)
-            } footer: {
-                Text("Checking contacts the server without sending pages. Saving replaces the previous key in this iPhone’s Keychain. Another server or model starts a new conversation and stops a running request.")
-            }
-            if let failure { Text(failure).foregroundStyle(.red) }
-            if original != nil {
-                Button("Turn off assistant and forget key", role: .destructive) { confirmOff = true }
-                    .confirmationDialog("Turn off the assistant?", isPresented: $confirmOff, titleVisibility: .visible) {
-                        if session.unsaved { Button("Save conversation and turn off") { submit(.disable, keeping: true) } }
-                        Button("Turn off and forget key", role: .destructive) { submit(.disable) }
-                    } message: {
-                        Text(session.unsaved ? "Messages that aren’t saved will be lost." : "Changes already made to pages will stay.")
-                    }
-            }
+            if let failure { Text(failure).foregroundStyle(.red).accessibilityIdentifier("assistant.failure") }
         }
         .textInputAutocapitalization(.never).autocorrectionDisabled()
+        .scrollDismissesKeyboard(.interactively)
         .disabled(busy || session.saving)
-        .holdsArrival(when: busy || !key.isEmpty || endpoint != (original?.baseUrl ?? "") || model != (original?.model ?? ""))
-        .navigationTitle("Assistant settings").navigationBarTitleDisplayMode(.inline)
+        .holdsArrival(when: busy || !key.isEmpty || changed)
+        .onChange(of: endpoint) {
+            key = ""
+            check = nil
+            keepKey = savedKey
+        }
+        .navigationTitle(choosing ? "Choose a service" : "Assistant settings").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if busy { ProgressView() }
-                else {
+                else if !choosing {
                     Button("Save") {
                         if session.unsaved && config != session.config { confirmSwitch = true } else { submit(.save) }
                     }
-                    .disabled(keyUnavailable || endpoint.isEmpty || config.model.isEmpty)
+                    .disabled(keyUnavailable || endpoint.isEmpty || config.model.isEmpty || missingKey)
+                    .accessibilityIdentifier("assistant.save")
                     .confirmationDialog("Start a new conversation?", isPresented: $confirmSwitch, titleVisibility: .visible) {
                         Button("Save conversation and switch") { submit(.save, keeping: true) }
                         Button("Switch without saving", role: .destructive) { submit(.save) }
@@ -157,23 +145,208 @@ struct AssistantSettings: View {
             }
         }
         .task {
+            // Coming back from the list of models must not undo what was entered.
+            guard !loaded else { return }
             busy = true
-            defer { busy = false }
+            defer { busy = false; loaded = true }
             do {
                 original = try await workspace.perform { try $0.assistantConfig() }
                 guard let original, original.provider == .openAiCompatible else { return }
-                address = original.baseUrl
-                model = original.model
                 let store = AssistantKeychain(root: workspace.root)
+                restore(original)
+                choosing = false
                 hasKey = try await workspace.perform { _ in try store.read(for: original.baseUrl) != nil }
                 keepKey = hasKey
             } catch { keyUnavailable = true; failure = assistantMessage(error) }
         }
     }
 
-    private func preset(_ name: String, _ url: String) -> some View {
-        Button(name) {
-            if endpoint != url { model = ""; address = url }
+    // MARK: Service
+
+    private func services(_ title: LocalizedStringKey, _ items: [AssistantService], footer: LocalizedStringKey) -> some View {
+        Section {
+            ForEach(items) { item in
+                Button { choose(item) } label: {
+                    HStack(spacing: 12) {
+                        SettingsIcon(item.symbol)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title).foregroundStyle(.primary)
+                            Text(item.detail).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 4)
+                        if item == service {
+                            Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint).accessibilityHidden(true)
+                        }
+                    }.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item == service ? .isSelected : [])
+                .accessibilityIdentifier("assistant.service.\(item.rawValue)")
+            }
+        } header: { Text(title) } footer: { Text(footer) }
+    }
+
+    private func choose(_ next: AssistantService) {
+        Feedback.selection()
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) {
+            if next != service {
+                failure = nil
+                if let original, original.provider == .openAiCompatible, AssistantService.matching(original.baseUrl).service == next {
+                    restore(original)
+                } else {
+                    service = next
+                    entry = ""
+                    model = ""
+                }
+            }
+            choosing = false
+        }
+    }
+
+    private func restore(_ config: FfiAssistantConfig) {
+        (service, entry) = AssistantService.matching(config.baseUrl)
+        model = config.model
+    }
+
+    private func connection(_ service: AssistantService) -> some View {
+        Section {
+            HStack(spacing: 12) {
+                SettingsIcon(service.symbol)
+                Text(service.title).font(.headline)
+                Spacer(minLength: 8)
+                Button("Change") {
+                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.24)) { choosing = true }
+                }
+                .buttonStyle(.borderless).accessibilityLabel("Change service")
+                .accessibilityIdentifier("assistant.service.change")
+            }
+            if service.address == nil {
+                TextField(service == .other ? "Server address" : "Computer name or address", text: $entry,
+                          prompt: Text(verbatim: service == .other ? "https://example.com/v1" : "my-computer.local"))
+                    .keyboardType(.URL).textContentType(.URL).submitLabel(.done)
+                    .accessibilityIdentifier("assistant.address")
+            }
+            if secure { keyRows(service) }
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                if service.address == nil, !endpoint.isEmpty, endpoint != entry { Text("Basa connects to \(Text(verbatim: endpoint)).") }
+                switch service {
+                case .ollama: Text("On the computer, turn on “Expose Ollama to the network” in Ollama’s settings.")
+                case .lmStudio: Text("On the computer, start the server in LM Studio and turn on “Serve on Local Network”.")
+                case .other: Text("Include the version part, such as /v1. An API key needs HTTPS.")
+                default: EmptyView()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func keyRows(_ service: AssistantService) -> some View {
+        if savedKey && keepKey {
+            LabeledContent("API key", value: "Saved in Keychain")
+            Button("Replace key") { keepKey = false; check = nil }
+                .accessibilityIdentifier("assistant.key.replace")
+            Button("Remove saved key", role: .destructive) { confirmForget = true }
+                .accessibilityIdentifier("assistant.key.remove")
+                .confirmationDialog("Remove the saved key?", isPresented: $confirmForget, titleVisibility: .visible) {
+                    Button("Remove key", role: .destructive, action: forgetKey)
+                } message: {
+                    Text("The model stays chosen, but requests that need the key fail until you add another one.")
+                }
+        } else {
+            SecureField(service.address == nil ? "API key, if required" : "API key", text: $key)
+                .submitLabel(.go).onSubmit { if !endpoint.isEmpty && !missingKey { submit(.check) } }
+                .onChange(of: key) { check = nil }
+                .accessibilityIdentifier("assistant.key")
+            if savedKey { Button("Use saved key") { key = ""; keepKey = true; check = nil } }
+            if let page = service.keyPage { Link("Get an API key", destination: page) }
+        }
+    }
+
+    private func forgetKey() {
+        let store = AssistantKeychain(root: workspace.root)
+        let endpoint = endpoint
+        busy = true
+        failure = nil
+        Task {
+            defer { busy = false }
+            do {
+                try await workspace.perform { _ in try store.store(nil, for: endpoint) }
+                hasKey = false
+                keepKey = false
+                check = nil
+            } catch { failure = assistantMessage(error) }
+        }
+    }
+
+    // MARK: Model
+
+    private func modelSection(_ service: AssistantService) -> some View {
+        Section {
+            Button("Check connection", systemImage: "network") { submit(.check) }
+                .disabled(endpoint.isEmpty || missingKey)
+                .accessibilityIdentifier("assistant.check")
+            if let check { result(check) }
+            if let models = check?.models, !models.isEmpty {
+                NavigationLink { AssistantModelPicker(models: models, model: $model) } label: {
+                    LabeledContent("Model") { Text(verbatim: model.isEmpty ? "Choose" : model).lineLimit(1) }
+                }
+                .accessibilityIdentifier("assistant.models")
+            } else {
+                TextField("Model name", text: $model).accessibilityIdentifier("assistant.model")
+            }
+        } header: { Text("Model") } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Check connection asks \(service.title) for available models. No pages are sent.")
+                if original != nil && changed {
+                    Text("Another service or model starts a new conversation and stops a running request.")
+                }
+            }
+        }
+    }
+
+    private func result(_ check: FfiAssistantCheck) -> some View {
+        // The answer is about the model that was entered then; another one may have been chosen from the list since.
+        let model = config.model
+        let (ready, message) = if check.models.isEmpty { (check.state == .ready, check.message) }
+            else if model.isEmpty { (true, "Connected. Choose one of \(check.models.count) models.") }
+            else if check.models.contains(model) { (true, "Connected. This model is available.") }
+            else { (false, "The server has no model named \(model).") }
+        return Label {
+            Text(verbatim: message)
+        } icon: {
+            Image(systemName: ready ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(ready ? .green : .orange)
+        }
+        .font(.callout).accessibilityIdentifier("assistant.check.result")
+    }
+
+    // MARK: Privacy
+
+    private var privacy: some View {
+        Section("Privacy") {
+            if !host.isEmpty {
+                Label("When you send a message, \(host) receives it with this conversation, the context you include and the pages the assistant reads.",
+                      systemImage: "arrow.up.forward")
+            }
+            if secure {
+                Label("The API key stays in this iPhone’s Keychain. It isn’t saved in the vault or synced.", systemImage: "key")
+            } else if !endpoint.isEmpty {
+                Label("This connection isn’t encrypted. Use it only on a network you trust.", systemImage: "lock.open")
+            }
+        }
+        .font(.footnote).foregroundStyle(.secondary)
+    }
+
+    private var offSection: some View {
+        Section {
+            Button("Turn off assistant and forget key", role: .destructive) { confirmOff = true }
+                .accessibilityIdentifier("assistant.off")
+                .confirmationDialog("Turn off the assistant?", isPresented: $confirmOff, titleVisibility: .visible) {
+                    if session.unsaved { Button("Save conversation and turn off") { submit(.disable, keeping: true) } }
+                    Button("Turn off and forget key", role: .destructive) { submit(.disable) }
+                } message: {
+                    Text(session.unsaved ? "Messages that aren’t saved will be lost." : "Changes already made to pages will stay.")
+                }
         }
     }
 
@@ -191,7 +364,7 @@ struct AssistantSettings: View {
         let store = AssistantKeychain(root: workspace.root)
         let previous = original
         let entered = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        let reuse = keepKey && secure && endpoint == original?.baseUrl
+        let reuse = keepKey && secure && savedKey
         busy = true
         failure = nil
         Task {
@@ -219,5 +392,41 @@ struct AssistantSettings: View {
                 }
             } catch { failure = assistantMessage(error) }
         }
+    }
+}
+
+/// The models a server listed. Some list hundreds, so the search narrows them, and takes a name that isn't listed.
+private struct AssistantModelPicker: View {
+    let models: [String]
+    @Binding var model: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    var body: some View {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        List {
+            ForEach(models.filter { term.isEmpty || $0.localizedCaseInsensitiveContains(term) }, id: \.self) { name in
+                Button { pick(name) } label: {
+                    HStack {
+                        Text(verbatim: name).foregroundStyle(.primary)
+                        Spacer(minLength: 8)
+                        if name == model { Image(systemName: "checkmark").fontWeight(.semibold).accessibilityHidden(true) }
+                    }.contentShape(Rectangle())
+                }
+                .accessibilityAddTraits(name == model ? .isSelected : [])
+            }
+            if !term.isEmpty, !models.contains(term) {
+                Button("Use “\(term)”", systemImage: "character.cursor.ibeam") { pick(term) }
+            }
+        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Find a model"))
+        .textInputAutocapitalization(.never).autocorrectionDisabled()
+        .navigationTitle("Model").navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func pick(_ name: String) {
+        Feedback.selection()
+        model = name
+        dismiss()
     }
 }

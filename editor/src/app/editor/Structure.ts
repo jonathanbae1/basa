@@ -8,6 +8,7 @@ import { whenSuggestions } from '../../core/daily';
 import { dateLocale, t } from '../i18n';
 import { renderSuggestion } from './SuggestionMenu';
 import type { MenuItem } from './SuggestionMenu';
+import { inlineEdit } from './changedSpan';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -164,7 +165,11 @@ export const Columns = Node.create({
       key: resizeKey,
       state: {
         init: (_, state) => resizeDecorations(state.doc),
-        apply: (tr, previous) => tr.docChanged ? resizeDecorations(tr.doc) : previous,
+        apply: (tr, previous) => {
+          if (!tr.docChanged) return previous;
+          // Typing only shifts existing column boundaries.
+          return inlineEdit(tr) ? previous.map(tr.mapping, tr.doc) : resizeDecorations(tr.doc);
+        },
       },
       props: { decorations: (state) => resizeKey.getState(state) },
       view: columnResize,

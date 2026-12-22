@@ -122,7 +122,6 @@ struct BasaShell: View {
         .sheet(item: $workspace.assistant) { request in
             AssistantSheet(request: request)
         }
-        // A swipe must not end a recording: only its own Close leaves the meeting.
         .fullScreenCover(isPresented: $workspace.showMeeting) { MeetingView().environment(workspace) }
         .onChange(of: workspace.showCapture) { if workspace.showCapture { closeDrawer() } }
         .sheet(isPresented: $workspace.showCapture) {
@@ -174,21 +173,25 @@ struct BasaShell: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if showsDock && !keyboard.obscuresDock {
+            if !keyboard.obscuresDock {
                 Color.clear.frame(height: dockHeight).allowsHitTesting(false)
             }
         }
         .overlay(alignment: .bottom) {
-            if showsDock {
-                ShellDock(captureSource: captureSource, position: tabPosition, tabFrame: $tabFrame)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockHeight = $0 }
-                    .opacity(keyboard.obscuresDock ? 0 : 1)
-                    .allowsHitTesting(!keyboard.obscuresDock)
-                    .accessibilityHidden(keyboard.obscuresDock)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: keyboard.obscuresDock)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .ignoresSafeArea(.keyboard, edges: .bottom)
+            // A running meeting stays in reach on every route, also where there is no dock.
+            VStack(spacing: 0) {
+                MeetingMiniBar()
+                if showsDock {
+                    ShellDock(captureSource: captureSource, position: tabPosition, tabFrame: $tabFrame)
+                }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockHeight = $0 }
+            .opacity(keyboard.obscuresDock ? 0 : 1)
+            .allowsHitTesting(!keyboard.obscuresDock)
+            .accessibilityHidden(keyboard.obscuresDock)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: keyboard.obscuresDock)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea(.keyboard, edges: .bottom)
         }
     }
 
@@ -252,6 +255,7 @@ struct BasaShell: View {
         case .run(let id): RunView(runID: id)
         case .files: FilesView()
         case .calendar: CalendarView()
+        case .meetings: MeetingsView()
         case .graph(let focus): ShellGraph(focus: focus)
         }
     }
@@ -329,6 +333,7 @@ extension Route {
         case let .run(id): AgentRun.scope(id) == nil ? "Page changes" : "Run"
         case .files: "Files"
         case .calendar: "Calendar"
+        case .meetings: "Meetings"
         case .graph: "Graph"
         }
     }

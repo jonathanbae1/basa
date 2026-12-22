@@ -152,37 +152,12 @@ struct WorkspaceDrawer: View {
                     }.frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .accessibilityHint("Changes the name, icon and color").accessibilityIdentifier("drawer.workspace")
-                Spacer()
-                Button {
-                    close()
-                    Feedback.selection()
-                    workspace.showSettings = true
-                } label: {
-                    ShellSymbol("gearshape")
-                        .foregroundStyle(.secondary)
-                        .overlay(alignment: .topTrailing) {
-                            if workspace.sync.errorMessage != nil {
-                                Circle()
-                                    .fill(.red)
-                                    .frame(width: 8, height: 8)
-                                    .padding(9)
-                            }
-                        }
-                }
-                .accessibilityLabel("Settings").accessibilityIdentifier("drawer.settings")
-                .accessibilityValue(workspace.sync.errorMessage == nil ? "" : "Sync needs attention")
-                .opacity(revealStep(start: 0.56, span: 0.34))
+                Spacer(minLength: 0)
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 2)
+            .padding(.horizontal, 14)
             .padding(.top, 8)
-            .padding(.bottom, 10)
+            .padding(.bottom, 6)
             .modifier(DrawerRowReveal(reveal: reveal, order: 0, reduceMotion: reduceMotion, direction: direction))
-
-            Rectangle()
-                .fill(Color.primary.opacity(colorScheme == .dark ? 0.09 : 0.06))
-                .frame(height: 0.5)
-                .padding(.horizontal, 12)
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -191,19 +166,26 @@ struct WorkspaceDrawer: View {
                         Feedback.selection()
                         workspace.today()
                     } label: {
-                        row("Today", "calendar", .red.opacity(0.88), selected: false)
+                        row("Today", "sun.max", selected: false)
                     }
                     .accessibilityIdentifier("drawer.today")
                     .modifier(DrawerRowReveal(reveal: reveal, order: 1, reduceMotion: reduceMotion, direction: direction))
 
-                    link(.calendar, "calendar", "calendar.day.timeline.left", .pink.opacity(0.88))
+                    link(.calendar, "calendar", "calendar")
                         .modifier(DrawerRowReveal(reveal: reveal, order: 1, reduceMotion: reduceMotion, direction: direction))
-                    launch("Ask assistant", "assistant", "sparkles", .purple.opacity(0.88)) { workspace.askAssistant(about: nil) }
+                    link(.meetings, "meetings", "waveform")
                         .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
-                    launch("Record a meeting", "meeting", "waveform", .teal.opacity(0.88)) { workspace.showMeeting = true }
-                        .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
+                    Button {
+                        close()
+                        Feedback.selection()
+                        workspace.askAssistant(about: nil)
+                    } label: {
+                        row("Ask assistant", "sparkles", selected: false)
+                    }
+                    .accessibilityIdentifier("drawer.assistant")
+                    .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
 
-                    link(.templates, "templates", "rectangle.stack", .orange.opacity(0.88))
+                    link(.templates, "templates", "rectangle.stack")
                         .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
 
                     if !favorites.isEmpty {
@@ -243,13 +225,13 @@ struct WorkspaceDrawer: View {
 
                     heading("Library")
                         .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase, reduceMotion: reduceMotion, direction: direction))
-                    link(.tags, "tags", "number", .teal.opacity(0.88))
+                    link(.tags, "tags", "number")
                         .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 1, reduceMotion: reduceMotion, direction: direction))
-                    link(.graph(nil), "graph", "point.3.connected.trianglepath.dotted", .indigo.opacity(0.88))
+                    link(.graph(nil), "graph", "point.3.connected.trianglepath.dotted")
                         .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 1, reduceMotion: reduceMotion, direction: direction))
-                    link(.files, "files", "folder", .blue.opacity(0.88))
+                    link(.files, "files", "folder")
                         .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 2, reduceMotion: reduceMotion, direction: direction))
-                    link(.trash, "trash", "trash", .secondary)
+                    link(.trash, "trash", "trash")
                         .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 3, reduceMotion: reduceMotion, direction: direction))
                 }
                 .scrollTargetLayout()
@@ -268,7 +250,14 @@ struct WorkspaceDrawer: View {
             }
             .scrollIndicators(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .all)
-            if let chosen { selectionBar(chosen) }
+            Rectangle()
+                .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08))
+                .frame(height: 0.5)
+                .padding(.horizontal, 12)
+            Group {
+                if let chosen { selectionBar(chosen) } else { settingsRow }
+            }
+            .modifier(DrawerRowReveal(reveal: reveal, order: 3, reduceMotion: reduceMotion, direction: direction))
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -277,9 +266,24 @@ struct WorkspaceDrawer: View {
         .accessibilityAction(.escape, close)
     }
 
-    private func revealStep(start: CGFloat, span: CGFloat) -> CGFloat {
-        if reduceMotion { return reveal > 0.01 ? min(1, reveal * 1.4) : 0 }
-        return min(1, max(0, (reveal - start) / span))
+    /// Settings within reach of the thumb, with where this vault stands with its hub.
+    private var settingsRow: some View {
+        let status = workspace.sync.status
+        return Button {
+            close()
+            Feedback.selection()
+            workspace.showSettings = true
+        } label: {
+            HStack(spacing: 8) {
+                row("Settings", "gearshape", selected: false)
+                Text(status.title).font(.footnote).lineLimit(1)
+                    .foregroundStyle(workspace.sync.errorMessage == nil ? Color.secondary : .red)
+                    .padding(.trailing, 12)
+            }.contentShape(Rectangle())
+        }
+        .padding(.vertical, 4)
+        .accessibilityLabel("Settings").accessibilityValue(Text(status.title))
+        .accessibilityIdentifier("drawer.settings")
     }
 
     private func heading(_ title: String) -> some View {
@@ -293,15 +297,6 @@ struct WorkspaceDrawer: View {
     }
 
     private var accent: Color { workspace.settings.color.flatMap(WorkspaceAccent.init)?.color ?? .secondary }
-
-    private func launch(_ title: String, _ key: String, _ icon: String, _ color: Color, action: @escaping () -> Void) -> some View {
-        Button {
-            close()
-            Feedback.selection()
-            action()
-        } label: { row(title, icon, color, selected: false) }
-            .accessibilityIdentifier("drawer.\(key)")
-    }
 
     private func selectionBar(_ chosen: Set<String>) -> some View {
         // Commands take the pages in the order the drawer shows them.
@@ -461,24 +456,23 @@ struct WorkspaceDrawer: View {
             .fill(.primary.opacity(active ? fillOpacity : 0))
     }
 
-    private func row(_ title: String, _ icon: String, _ color: Color, selected: Bool) -> some View {
+    private func row(_ title: String, _ icon: String, selected: Bool) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon)
-                .fontWeight(.regular)
-                .foregroundStyle(color)
+                .foregroundStyle(selected ? .primary : .secondary)
                 .frame(width: 24)
             Text(title)
-                .fontWeight(selected ? .medium : .regular)
+                .fontWeight(selected ? .semibold : .medium)
         }
-        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .padding(.horizontal, 12)
         .contentShape(Rectangle())
     }
 
-    private func link(_ route: Route, _ key: String, _ icon: String, _ color: Color) -> some View {
+    private func link(_ route: Route, _ key: String, _ icon: String) -> some View {
         let selected = workspace.route == route
         return Button { navigate(route) } label: {
-            row(route.shellTitle, icon, color, selected: selected)
+            row(route.shellTitle, icon, selected: selected)
         }
         .background(selection(route))
         .accessibilityIdentifier("drawer.\(key)")

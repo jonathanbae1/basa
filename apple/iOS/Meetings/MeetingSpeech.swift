@@ -21,6 +21,11 @@ enum MeetingSpeech {
         return await SpeechTranscriber.supportedLocales
     }
 
+    static func installed() async -> [Locale] {
+        guard SpeechTranscriber.isAvailable else { return [] }
+        return await SpeechTranscriber.installedLocales
+    }
+
     static func locale(matching locale: Locale) async -> Locale? {
         await SpeechTranscriber.supportedLocale(equivalentTo: locale)
     }
@@ -47,7 +52,16 @@ enum MeetingSpeech {
             }
         }
         defer { watcher.cancel() }
-        try await request.downloadAndInstall()
+        let download = request.progress
+        try await withTaskCancellationHandler { try await request.downloadAndInstall() } onCancel: { download.cancel() }
+    }
+
+    /// Lets iOS delete the model once nothing else uses it.
+    static func release(_ locale: Locale) async {
+        guard let held = await AssetInventory.reservedLocales.first(where: {
+            $0.identifier(.bcp47) == locale.identifier(.bcp47)
+        }) else { return }
+        _ = await AssetInventory.release(reservedLocale: held)
     }
 
     /// The system lets an app hold a few languages at a time; give up another one when the limit is reached.

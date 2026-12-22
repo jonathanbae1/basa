@@ -11,14 +11,14 @@
   --surface-page: #fff;
   --surface-raised: #fff;
   --surface-control: #fff;
-  --surface-code: #f6f6f5;
+  --surface-code: #f5f6f8;
   --hover: rgba(20, 20, 30, 0.05);
   --press: rgba(20, 20, 30, 0.086);
-  --text: #1d1d1f;
-  --text-2: #5b5b5f;
-  --text-3: #8c8c91;
-  --line: #ececeb;
-  --line-strong: #dcdcda;
+  --text: #202229;
+  --text-2: #555a66;
+  --text-3: #707580;
+  --line: #e8e9ed;
+  --line-strong: #d4d7df;
   --on-fill: #fff;
   --danger: #b3261e;
 
@@ -71,28 +71,28 @@
   --font-sans: "Inter Variable", "Basa Sans KR", "Basa Jamo", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: Libron, "RIDI Batang", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Iowan Old Style", AppleMyungjo, Georgia, serif;
   --font-mono: "JetBrains Mono Variable", "Basa Mono KR", "Basa Jamo", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, "Cascadia Code", Consolas, monospace;
-  --fs-title: 32px; --lh-title: 1.25;
+  --fs-title: 38px; --lh-title: 1.18;
   --fs-pane-title: 24px;
   --fs-pane: 20px;
   --fs-emphasis: 17px;
   --lh-ui: 1.45;
-  --fs-h1: 1.72em; --fs-h2: 1.36em; --fs-h3: 1.13em;
-  --fs-h4: 1em; --fs-h5: 0.92em; --fs-h6: 0.85em;
-  --weight-heading: 700; --lh-heading: 1.36;
-  --tracking-title: 0em; --tracking-heading: 0em;
+  --fs-h1: 1.8em; --fs-h2: 1.42em; --fs-h3: 1.18em;
+  --fs-h4: 1.04em; --fs-h5: 0.96em; --fs-h6: 0.9em;
+  --weight-heading: 660; --lh-heading: 1.32;
+  --tracking-title: -0.032em; --tracking-heading: -0.018em;
   --fs-ui: 14px;
   --fs-ui-sm: 13px;
   --fs-ui-xs: 12px;
-  --fs-page: 16px;
-  --lh-page: 1.72;
+  --fs-page: 17px;
+  --lh-page: 1.65;
   /* Spacing of the page: the space above the title and below it, above the first block, between blocks, between the items of a list
      and above a heading. The em ones follow the page's font size. */
-  --page-top: 56px;
-  --title-above: 32px;
-  --title-below: 22px;
-  --gap-block: 0.8em;
-  --gap-item: 0.35em;
-  --gap-heading: 1.4em;
+  --page-top: 40px;
+  --title-above: 16px;
+  --title-below: 20px;
+  --gap-block: 0.85em;
+  --gap-item: 0.28em;
+  --gap-heading: 1.5em;
 
   /* space, radius */
   --sp-2: 2px; --sp-4: 4px; --sp-6: 6px; --sp-8: 8px; --sp-10: 10px; --sp-12: 12px;
@@ -122,17 +122,17 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-page: #191919;
-  --surface-raised: #282828;
-  --surface-control: #232323;
-  --surface-code: #222;
+  --surface-page: #191a1e;
+  --surface-raised: #282a30;
+  --surface-control: #22242a;
+  --surface-code: #22242a;
   --hover: rgba(255, 255, 255, 0.055);
   --press: rgba(255, 255, 255, 0.09);
-  --text: #ececec;
-  --text-2: #b1b1b1;
-  --text-3: #8a8a8a;
-  --line: #2e2e2e;
-  --line-strong: #3c3c3c;
+  --text: #edeef2;
+  --text-2: #bec0cb;
+  --text-3: #999da9;
+  --line: #31333b;
+  --line-strong: #454852;
   --danger: #f07a6e;
 
   --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
@@ -210,6 +210,7 @@ button:disabled { cursor: default; }
 .page:is(.width-full, .page-database) { max-width: none; margin: 0 32px; }
 .page.font-serif { --fs-page: 18px; --lh-page: 1.74; font-family: var(--font-serif); }
 .page.font-mono { --fs-page: 14.5px; --lh-page: 1.79; font-family: var(--font-mono); }
+.page:is(.font-mono, .font-serif) { --tracking-title: 0em; --tracking-heading: 0em; }
 
 /* The editor root: caret in the accent, no focus outline, the placeholder of the empty current block. */
 .tiptap {

@@ -2,7 +2,7 @@ import { Extension } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type Selection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { remapDecorations } from './changedSpan';
+import { remapDecorations, textblockAround } from './changedSpan';
 
 // Long addresses in the text of a page (a Sentry DSN, a tracking link) run over several lines. They are drawn shortened in
 // the middle, "https://0123456789abcdef0123456789ab…io/4500000000000001", and the whole address is the hover title of what is
@@ -87,12 +87,6 @@ function ellipsis(): HTMLElement {
   dots.textContent = '\u2060…\u2060';
   dots.setAttribute('aria-hidden', 'true');
   return dots;
-}
-
-// the text a position is in: the addresses of it are drawn again when any of it changes
-function textblockAround(doc: ProseNode, pos: number): [number, number] | null {
-  const $pos = doc.resolve(pos);
-  return $pos.parent.isTextblock ? [$pos.start(), $pos.end()] : null;
 }
 
 // what is drawn for each address: the whole of it (the one the selection is looked up by), the middle that is hidden, and
