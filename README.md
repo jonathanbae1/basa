@@ -140,34 +140,27 @@ answers automatically is the next stage and is not built yet.
 
 ## Download Basa
 
-Basa 0.2.3 lets you organize notes in workspace folders, connect a project without moving its files, customize Home,
-pick from a new starter gallery and edit charts and cards directly on the page. [See what changed](CHANGELOG.md#023).
+Basa 0.3.0 brings page and personal tasks together, adds interactive notes and lets you
+review assistant edits and transcribe meetings locally. [See what changed](CHANGELOG.md#030).
 Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
 | Platform | Install |
 |---|---|
-| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.2.3.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
-| Windows 11 · x64 | Run `Basa-Setup-0.2.3.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
-| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.2.3-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.2.3-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
+| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.0.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
+| Windows 11 · x64 | Run `Basa-Setup-0.3.0.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
+| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.0-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.0-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
 
 **Windows SmartScreen:** The installer is unsigned. If Windows shows **Windows protected your PC**, run
-`Get-FileHash .\Basa-Setup-0.2.3.exe` in PowerShell in the download folder. Only if the file came from the
+`Get-FileHash .\Basa-Setup-0.3.0.exe` in PowerShell in the download folder. Only if the file came from the
 official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
-**Linux re-download:** After release, `Basa-Linux-0.2.3-x86_64.AppImage` and `Basa-Linux-0.2.3-x86_64.tar.gz` were
-replaced to fix a Workspace sidebar that could stay empty after a vault opened. The files keep the same names, and
-`SHA256SUMS` lists the hashes of the replacements. If you downloaded either file earlier, download it again and
-check the hash against the current `SHA256SUMS`. Quit Basa completely before updating: launch the newly downloaded
-AppImage, or extract the new archive and run `./install.sh` again, then reopen Basa. A running copy keeps using the
-old program until you quit it.
 
 On Linux, use a Wayland session with Vulkan, glibc 2.39+, GTK 4.18+, libadwaita 1.5+, WebKitGTK 6.0,
 libsecret and libsoup 3. Sync needs a Secret Service keyring.
 
 To update on a Mac, let Basa do it: **Settings → About** checks GitHub for a newer version once a day, downloads it,
 checks its signature and notarization, and installs it when you relaunch. On Windows and Linux, the same page links
-to the download; install it over the old version. On Linux, quit Basa before reinstalling (see the note above for
-the replaced 0.2.3 files).
+to the download; install it over the old version. On Linux, quit Basa before reinstalling.
 
 The release also includes the `basa` CLI for macOS and Linux. The iPhone app is available from source only, for
 iOS 26 or later: it has a local vault, optional hub sync, the shared editor and starters, and Share and Control
