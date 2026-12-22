@@ -22,7 +22,18 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # Incomplete release notes stop the release before anything is built.
+  notes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Release notes
+        run: scripts/release-notes.sh "${GITHUB_REF_NAME#v}"
+
   build:
+    needs: notes
     strategy:
       matrix:
         include:
@@ -83,14 +94,13 @@ jobs:
         working-directory: dist
         run: sha256sum basa-*.tar.gz | tee SHA256SUMS
 
-      # The notes are the tag's section of CHANGELOG.md: from `## [<version>]` to the next `## `.
+      # The notes are the tag's section of CHANGELOG.md.
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          awk -v head="## [$version]" 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md >notes.md
-          if [ ! -s notes.md ]; then echo "::error::CHANGELOG.md has no section ## [$version]"; exit 1; fi
+          scripts/release-notes.sh "$version" >notes.md
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
           else
