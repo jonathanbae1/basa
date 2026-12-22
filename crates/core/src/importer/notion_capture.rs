@@ -1,10 +1,14 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 
 use serde_json::{Map, Value};
 
 use crate::{
     report::Report,
-    vault_paths::{basename, join_path, safe_file_name, strip_extension},
+    vault_paths::{
+        basename, dirname, encode_path_for_url, join_path, relative_path, safe_file_name,
+        strip_extension,
+    },
 };
 
 use super::{
@@ -113,6 +117,9 @@ impl Outline<'_> {
     }
 
     fn owner(&self, child: &str) -> Option<&str> {
+        if let Some((path, _)) = self.pages.get(child) {
+            return Some(path);
+        }
         let mut active = BTreeSet::new();
         let mut block = self.blocks.get(child)?;
         loop {
@@ -159,6 +166,18 @@ pub fn entries_from_capture(
             format!("{missing} database(s) of the workspace have no capture file: not imported"),
         ));
     }
+    // Template pages (including nested pages in columns) are imported separately
+    // by create_templates. Do not let them mask a normal page during traversal.
+    for (key, db) in &outline.db {
+        if outline.pages.contains_key(key) {
+            for template in &db.templates {
+                outline.visited.insert(template.hex.clone());
+                outline
+                    .visited
+                    .extend(template.blocks.keys().filter_map(|key| hex_id(key)));
+            }
+        }
+    }
     let unreached = pages
         .blocks
         .iter()
@@ -174,14 +193,32 @@ pub fn entries_from_capture(
     }
     let mut entries = Vec::new();
     let mut attachments = BTreeMap::new();
+    let mut artwork: BTreeMap<&str, String> = BTreeMap::new();
     let mut missing_files = 0;
-    for captured in &pages.files {
+    for (index, captured) in pages.files.iter().enumerate() {
         if let Some(path) = &captured.path
             && let Some(owner) = outline.owner(&captured.block)
             && let Some(data) = file(path)
         {
-            let dest = join_path(&[strip_extension(owner), basename(path)]);
-            attachments.insert(captured.block.clone(), dest.clone());
+            // Different blocks often point at different files named Untitled.png.
+            // Keep source paths distinct until the planner allocates vault names.
+            let dest = join_path(&[strip_extension(owner), &index.to_string(), basename(path)]);
+            if outline.pages.contains_key(&captured.block) {
+                let format = &pages.blocks[&captured.block]["format"];
+                let label = if format["page_cover"] == captured.url {
+                    "Cover"
+                } else {
+                    "Icon"
+                };
+                let href = encode_path_for_url(&relative_path(dirname(owner), &dest));
+                write!(
+                    artwork.entry(&captured.block).or_default(),
+                    "\n\n[{label}]({href})"
+                )
+                .unwrap();
+            } else {
+                attachments.insert(captured.block.clone(), dest.clone());
+            }
             entries.push(Entry { path: dest, data });
         } else {
             missing_files += 1;
@@ -198,7 +235,10 @@ pub fn entries_from_capture(
         } else {
             let block = &pages.blocks[key];
             let mut draft = Draft::new(&pages.blocks, &outline.pages, &attachments, path);
-            let body = draft.body(block);
+            let mut body = draft.body(block);
+            if let Some(links) = artwork.get(key.as_str()) {
+                body.push_str(links);
+            }
             for (kind, count) in draft.unsupported {
                 *unsupported.entry(kind).or_insert(0) += count;
             }
@@ -233,6 +273,34 @@ pub fn entries_from_capture(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn same_named_files_and_a_root_cover_keep_distinct_links() {
+        let root = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let first = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let second = "cccccccccccccccccccccccccccccccc";
+        let capture = json!({"format":"basa-notion-pages/1","roots":[root],"blocks":{
+            (root):{"type":"page","properties":{"title":[["Home"]]},"content":[first,second],
+                    "format":{"page_cover":"attachment:cover"}},
+            (first):{"type":"image","parent_table":"block","parent_id":root,"properties":{"source":[["attachment:first"]]}},
+            (second):{"type":"image","parent_table":"block","parent_id":root,"properties":{"source":[["attachment:second"]]}}
+        },"files":[
+            {"block":root,"path":"cover/p.png","url":"attachment:cover"},
+            {"block":first,"path":"a/p.png","url":"attachment:first"},
+            {"block":second,"path":"b/p.png","url":"attachment:second"}
+        ]});
+        let pages = read_pages(capture.to_string().as_bytes()).unwrap();
+        let (entries, reports) = entries_from_capture(&pages, &NotionMeta::default(), &|path| {
+            Some(path.as_bytes().to_vec())
+        });
+        assert!(reports.is_empty());
+        let body = String::from_utf8_lossy(&entries.last().unwrap().data);
+        let mut linked = BTreeSet::new();
+        for entry in &entries[..3] {
+            assert!(linked.insert(&entry.path));
+            assert!(body.contains(&encode_path_for_url(&entry.path)));
+        }
+    }
 
     #[test]
     fn captured_asset_is_owned_by_ancestry_and_rewritten_relative_to_page() {
