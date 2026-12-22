@@ -6,38 +6,67 @@ agents keep working.
 
 ## [0.3.0]
 
-- **Tasks.** Home and Tasks show page checkboxes and tasks added directly together. Today, Upcoming,
-  No date, Completed and search cover both. Check a task and choose **Undo** to put it back, including
-  the previous date and reminder for a repeating task. On desktop, you can also use Cmd+Z or Ctrl+Z.
+See personal tasks alongside checkboxes from your notes, turn a code block into a working form or calculator,
+and search meeting transcripts without leaving Basa.
 
-- **Assistant.** Choose a model in Settings. On desktop you can download local models, use a model
-  server, or connect Codex, Claude Code, omp, pi, an agent offered by Orca, or a custom ACP or
-  command-line program. A hosted model receives the conversation and the notes it reads.
-  You can undo a direct edit. Upkeep is off by default and its suggestions need approval.
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.3.0.dmg` and drag **Basa**
+  to **Applications**. If you already use Basa, check **Settings → About** for the update.
+- **Windows 11 (x64):** Run `Basa-Setup-0.3.0.exe`. It upgrades your installation in place and downloads
+  Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen warns you, check that the file
+  came from this release and its SHA-256 matches `SHA256SUMS` before choosing **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Quit Basa before updating. Run `chmod +x Basa-Linux-0.3.0-x86_64.AppImage`
+  and launch the AppImage. For an application menu entry, extract `Basa-Linux-0.3.0-x86_64.tar.gz` and run
+  `./install.sh` inside the extracted folder.
+- **Command line:** The three `basa-v0.3.0-*.tar.gz` archives contain the CLI for Apple silicon, Intel Mac
+  and x86_64 Linux. `SHA256SUMS` covers all seven downloads.
+
+### New
+
+- **Tasks.** Home and Tasks now show personal tasks and page checkboxes together. Find both in Today,
+  Upcoming, No date, Completed and search. On desktop, you can also set reminders on page tasks.
+- **Assistant.** Choose a model in **Settings → Assistant**. On desktop, download a local model, use a model
+  server or connect Codex, Claude Code, omp, pi, an agent offered by Orca, or a custom ACP or command-line
+  program. You can undo a direct edit. Upkeep is off by default and its suggestions need your approval.
   A page button can prepare a question, but only you can send it.
-- **Interactive notes.** A `ui` code block can hold a calculator, form or quiz. Inputs save to the
-  Markdown file. Older versions show the JSON source. Widgets cannot run scripts or fetch content.
-- **Meetings.** Open Meetings below Calendar to search saved notes and transcripts. A live waveform
-  shows incoming sound. Pause and resume, or return through the timer while working on another page.
-  Start recording only with everyone's consent. Transcription stays on the device. On desktop, choose
-  a local note model or **Use Assistant** under **Settings → Assistant → Meeting AI Models**.
-  Basa asks before sending the transcript to an external model or agent. Audio is never sent.
-  The saved note includes the transcript and follows the vault's sync settings.
-- **iPhone.** Browse the graph, manage workspace folders and Home, use personal tasks alongside
-  page tasks, and see dated notes and tasks in Calendar. Connecting Apple Calendar is optional.
-  The assistant uses a model server, not desktop command-line programs.
-- **Desktop.** Schedule reminders from page tasks, open Settings at its own size on Linux and
-  keep text aligned as the sidebar moves on macOS 26 and later.
-- **Editor.** Pages have clearer heading levels and more legible tables, callouts and tags. Typing
-  in a paragraph no longer requires finding all the code blocks and column handles on the page.
-  Blank-page shortcuts use bundled starters. Screenshots can also be pasted when the
-  clipboard exposes the image only in its list of items.
-- **Agent tools.** Inspect changes, revert an edit, duplicate pages, change page settings, complete
-  tasks and create templates. Local clients can also read text attachments and manage personal
-  tasks. Use `--format text` for a readable reply. Restoring a revision that changes a database
-  schema requires the same permission as editing it.
-- **Notion.** The capture reports unreadable rows. Import keeps same-named files separate and
-  links captured cover and icon files from their pages.
+- **Interactive notes.** Add a `ui` code block to put a calculator, form or quiz on a page. Basa saves your
+  answers in the Markdown file.
+- **Meetings.** Open **Meetings** below Calendar to search saved notes and transcripts. A live waveform shows
+  incoming sound. Pause and resume recording, or use the timer to return from another page. On desktop,
+  choose a local note model or **Use Assistant** in **Settings → Assistant → Meeting AI Models**.
+- **iPhone.** Browse the graph, manage workspace folders, customize Home and see dated notes and tasks in
+  Calendar. You can use personal tasks alongside page tasks without connecting Apple Calendar.
+
+### Better and fixed
+
+- If you check off a task by mistake, choose **Undo**. For a repeating task, this also restores the previous
+  date and reminder. On desktop, you can use Cmd+Z or Ctrl+Z.
+- Heading levels are easier to tell apart, and tables, callouts and tags are easier to read. Typing in a
+  paragraph no longer scans the whole page for code blocks and column handles.
+- Blank-page shortcuts use the bundled starters. Pasting a screenshot works even when the clipboard lists
+  the image only among its items.
+- On Linux, Settings opens at its own size. On macOS 26 and later, text stays aligned as the sidebar moves.
+- Notion capture reports unreadable rows. Import keeps files with the same name separate and links captured
+  covers and icons to their pages.
+
+### Format and compatibility
+
+- Older versions show the JSON source of a `ui` block. Widgets cannot run scripts or fetch content.
+- A hosted assistant receives the conversation and the notes it reads. The iPhone assistant uses a model
+  server rather than desktop command-line programs.
+- Record meetings only with everyone's consent. Transcription stays on the device. Basa asks before sending
+  the transcript to an external model or agent and never sends the audio. The transcript is part of the
+  saved note and follows the vault's sync settings.
+- The iPhone app is available **from source only** for iOS 26 or later. There is no iPhone installer in
+  this release.
+
+### For agents
+
+- Inspect changes, revert an edit, duplicate pages, change page settings, complete tasks and create templates.
+  Local clients can also read text attachments and manage personal tasks. Use `--format text` for a readable
+  reply.
+- Restoring a revision that changes a database schema requires the same permission as editing it.
 
 ## [0.2.3]
 
