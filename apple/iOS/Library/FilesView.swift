@@ -76,7 +76,8 @@ struct FilesView: View {
             .listRowSeparator(.hidden)
             HStack {
                 Button { adding = true } label: {
-                    if importing { ProgressView() } else { Label("Add files…", systemImage: "plus") }
+                    if importing { HStack { ActivityMark(.transfer); Text("Adding files…") } }
+                    else { Label("Add files…", systemImage: "plus") }
                 }.disabled(importing).accessibilityIdentifier("files.add")
                 Spacer()
                 Picker("Sort by", selection: $bySize) {

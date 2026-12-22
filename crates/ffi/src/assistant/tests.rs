@@ -92,6 +92,48 @@ fn request(prompt: &str) -> FfiAssistantRequest {
     }
 }
 
+#[test]
+fn a_text_goes_alone_and_only_to_the_model_that_is_stored() {
+    let (_root, handle) = vault(&[("Note.md", NOTE)]);
+    let (config, asked) = model(vec![json!({"summary": []})], |_| {});
+    let write = |stop: bool| {
+        handle.assistant_write(config.clone(), None, "w", "Rules.", "Words.", &|| stop)
+    };
+
+    // Nothing is stored, then another model is.
+    assert!(matches!(write(false), Err(FfiAssistantError::Cancelled)));
+    let other = FfiAssistantConfig {
+        model: "other".into(),
+        ..config.clone()
+    };
+    handle.assistant_set_config(Some(other)).unwrap();
+    assert!(matches!(write(false), Err(FfiAssistantError::Cancelled)));
+    handle.assistant_set_config(Some(config.clone())).unwrap();
+    assert!(asked.lock().unwrap().is_empty());
+
+    assert_eq!(write(false).unwrap(), r#"{"summary":[]}"#);
+    assert_eq!(
+        asked.lock().unwrap()[0]["messages"],
+        json!([
+            {"role": "system", "content": "Rules."},
+            {"role": "user", "content": "Words."},
+        ])
+    );
+    assert!(handle.assistant_edits(None).unwrap().is_empty());
+}
+
+#[test]
+fn choosing_another_model_ends_a_text_that_is_being_written() {
+    let (_root, handle) = vault(&[("Note.md", NOTE)]);
+    let changed = Arc::clone(&handle);
+    let (config, _) = model(vec![json!({"summary": []})], move |_| {
+        changed.assistant_set_config(None).unwrap();
+    });
+    handle.assistant_set_config(Some(config.clone())).unwrap();
+    let answer = handle.assistant_write(config, None, "w", "Rules.", "Words.", &|| false);
+    assert!(matches!(answer, Err(FfiAssistantError::Cancelled)));
+}
+
 fn reword() -> Value {
     json!({"reply": "Changed.", "edits": [
         {"page": "note", "find": "first", "replace": "FIRST", "why": "louder"}]})
