@@ -645,6 +645,24 @@ fn task_dates_are_separate_and_checking_preserves_the_marker() {
 }
 
 #[test]
+fn checkbox_undo_never_reopens_the_wrong_row_after_an_external_insert() {
+    let folder = Folder::new(&[("A.md", &page("pa", "", "- [x] First\n"))]);
+    let handle = folder.open();
+    let checked = handle.tasks();
+    let bases = handle.task_bases(&checked).unwrap();
+    let edited = page("pa", "", "- [x] Inserted\n- [x] First\n");
+    fs::write(folder.vault().join("A.md"), &edited).unwrap();
+    let reply = run_with(
+        &handle,
+        json!([{"type":"task.setChecked","pageId":"pa","index":0,"checked":false,"now":1}]),
+        bases,
+    );
+    assert_eq!(reply["ok"], false, "{reply}");
+    assert_eq!(folder.read("A.md"), edited);
+    assert!(folder.open().task_bases(&checked).is_none());
+}
+
+#[test]
 fn tasks_come_page_by_page_in_document_order_with_the_page_title_and_icon() {
     let folder = Folder::new(&[
         (

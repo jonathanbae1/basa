@@ -54,33 +54,32 @@ private struct WorkspaceRoot: View {
                 if !workspace.sync.syncing { Task { await workspace.reloadShared() } }
             }
             .overlay(alignment: .bottom) {
-                if let saved = workspace.savedCapture, !workspace.showCapture {
-                    HStack(spacing: 12) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                            .accessibilityHidden(true)
-                        Text("Saved in \(saved.destination)")
-                            .lineLimit(2)
-                        Button("Open") {
+                VStack(spacing: 8) {
+                    if let saved = workspace.savedCapture, !workspace.showCapture {
+                        notice("Saved in \(saved.destination)", action: "Open", id: "capture.open") {
                             workspace.savedCapture = nil
                             workspace.open(saved.id)
                         }
-                        .fontWeight(.semibold)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .accessibilityIdentifier("capture.open")
+                        .task(id: saved.id) {
+                            do { try await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 8 : 3)) }
+                            catch { return }
+                            if workspace.savedCapture?.id == saved.id { workspace.savedCapture = nil }
+                        }
                     }
-                    .font(.subheadline)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 4)
-                    .glassEffect(in: .capsule)
-                    .padding(.horizontal, 20)
-                    // Above the dock, and above the bar of a running meeting.
-                    .padding(.bottom, workspace.meetings.isActive ? 140 : 84)
-                    .task(id: saved.id) {
-                        do { try await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 8 : 3)) }
-                        catch { return }
-                        if workspace.savedCapture?.id == saved.id { workspace.savedCapture = nil }
+                    if let completed = workspace.completedTask {
+                        notice(completed.message, action: "Undo", id: "tasks.undo") {
+                            Task { await workspace.undoCompletion() }
+                        }
+                        .task(id: completed) {
+                            do { try await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 20 : 8)) }
+                            catch { return }
+                            if workspace.completedTask == completed { workspace.completedTask = nil }
+                        }
                     }
                 }
+                .padding(.horizontal, 20)
+                // Above the dock, and above the bar of a running meeting.
+                .padding(.bottom, workspace.meetings.isActive ? 140 : 84)
             }
             .onReceive(NotificationCenter.default.publisher(for: .basaCaptureQueued)) { _ in
                 Task {
@@ -95,6 +94,23 @@ private struct WorkspaceRoot: View {
             } message: {
                 Text(workspace.errorMessage ?? "")
             }
+    }
+
+    private func notice(_ text: String, action: LocalizedStringKey, id: String, perform: @escaping () -> Void) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                .accessibilityHidden(true)
+            Text(text)
+                .lineLimit(2)
+            Button(action, action: perform)
+                .fontWeight(.semibold)
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier(id)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .glassEffect(in: .capsule)
     }
 }
 

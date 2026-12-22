@@ -65,14 +65,13 @@ final class DailyUseTests: XCTestCase {
     func testPersonalTaskSurvivesRelaunchAndOpensFromCalendar() {
         app.launch()
         tap("tab.tasks")
-        tap("My tasks")
         let quick = app.textFields["todos.quick"]
         XCTAssertTrue(quick.waitForExistence(timeout: 6))
         let title = "Check draft \(UUID().uuidString.prefix(6))"
         quick.tap()
         quick.typeText("\(title) today\n")
         let task = app.buttons.matching(NSPredicate(
-            format: "identifier BEGINSWITH 'todos.open.' AND label CONTAINS %@", title
+            format: "identifier BEGINSWITH 'tasks.open.' AND label CONTAINS %@", title
         )).firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 6))
         screenshot("Personal task")
@@ -83,6 +82,10 @@ final class DailyUseTests: XCTestCase {
         let dated = app.buttons[title].firstMatch
         XCTAssertTrue(dated.waitForExistence(timeout: 8))
         screenshot("Calendar with personal task")
+        tap("Complete \(title)")
+        XCTAssertTrue(dated.waitForNonExistence(timeout: 6))
+        tap("tasks.undo")
+        XCTAssertTrue(dated.waitForExistence(timeout: 6))
         dated.tap()
         let field = app.descendants(matching: .any)["todo.title"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 6))
@@ -134,7 +137,7 @@ final class DailyUseTests: XCTestCase {
         XCTAssertTrue(app.buttons["home.today"].exists)
     }
 
-    func testRescheduledTaskCanBeCompletedFromItsNewSection() {
+    func testRescheduledTaskCanBeCompletedAndUndoneFromItsNewSection() {
         app.launch()
         tap("shell.capture")
         tap("Task")
@@ -144,7 +147,11 @@ final class DailyUseTests: XCTestCase {
         field.typeText(name)
         tap("capture.save")
         tap("tab.tasks")
-        tap("In pages")
+        // Other tasks can put the new, undated row far outside the visible list.
+        tap("Search tasks")
+        let query = app.textFields["tasks.query"]
+        query.tap()
+        query.typeText(name + "\n")
         let schedule = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'tasks.schedule.' AND label CONTAINS %@", name
         )).firstMatch
@@ -164,6 +171,12 @@ final class DailyUseTests: XCTestCase {
         XCTAssertTrue(app.buttons["schedule.save"].waitForNonExistence(timeout: 6))
         tap(toggleID)
         XCTAssertTrue(app.buttons[toggleID].waitForNonExistence(timeout: 6))
+        tap("tasks.undo")
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        XCTAssertEqual(row.label, "Complete \(name)")
+        tap(toggleID)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 6))
+        tap("tasks.show")
         tap("Completed")
         let completed = app.buttons[toggleID]
         XCTAssertTrue(completed.waitForExistence(timeout: 6))

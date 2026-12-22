@@ -259,8 +259,7 @@ extension Workspace {
             try await perform { vault in
                 // The bridge addresses checkboxes by position. A reordered list must not
                 // silently turn the tapped row into a different task.
-                let revision = try vault.readPage(pageId: task.pageId).revision
-                guard vault.tasks().contains(task) else {
+                guard let revision = vault.taskRevision(task: task) else {
                     throw VaultError.WriteRefused(message: "This task changed. Check the updated list and try again.")
                 }
                 var command = fields
@@ -272,17 +271,61 @@ extension Workspace {
             refresh()
             return true
         } catch {
+            refresh()
             report(error)
             return false
         }
     }
 
-    func toggle(_ task: FfiTask) async {
-        if await update(task, fields: ["type": "task.setChecked", "checked": !task.checked]) { Feedback.snap() }
+    /// Completes or reopens a task where it is stored. `undoCompletion` takes a completion back.
+    func toggle(_ item: TaskItem) async {
+        guard changingTask == nil else { return }
+        changingTask = item.id
+        defer { changingTask = nil }
+        let saved: Bool
+        let completed: CompletedTask
+        switch item {
+        case var .page(task):
+            saved = await update(task, fields: ["type": "task.setChecked", "checked": !task.checked])
+            task.checked.toggle()
+            completed = .page(task)
+        case let .own(task):
+            let next = personalToggled(task: task)
+            saved = await savePersonal(task, as: next)
+            completed = .own(next, before: task)
+        }
+        guard saved else { return }
+        completedTask = item.done ? nil : completed
+        item.done ? Feedback.selection() : Feedback.snap()
     }
 
-    func toggle(_ task: FfiTodo) async {
-        if await savePersonal(task, as: personalToggled(task: task)) { Feedback.snap() }
+    /// Both stores refuse the undo when the task is no longer as the tick left it.
+    func undoCompletion() async {
+        guard changingTask == nil, let completed = completedTask else { return }
+        completedTask = nil
+        let saved: Bool
+        switch completed {
+        case let .page(task):
+            changingTask = TaskItem.page(task).id
+            saved = await update(task, fields: ["type": "task.setChecked", "checked": false])
+        case let .own(task, before):
+            changingTask = TaskItem.own(task).id
+            saved = await savePersonal(task, as: before)
+        }
+        changingTask = nil
+        if saved { Feedback.selection() }
+    }
+
+    /// Opens the page of a to-do at the to-do.
+    func open(_ task: FfiTask) {
+        revealTask = (pageID: task.pageId, index: Int(task.index))
+        open(task.pageId)
+    }
+
+    /// Tasks with every open task, whatever it was narrowed to before.
+    func showOpenTasks() {
+        taskFilter = TaskFilter()
+        go(.tasks)
     }
 
     /// Pages chosen together may hold one another: a command on the outer page takes the inner one along.

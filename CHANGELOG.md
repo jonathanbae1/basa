@@ -6,8 +6,9 @@ agents keep working.
 
 ## Unreleased
 
-- **Home tasks.** Desktop task links open the full list of open page checkboxes, not the personal
-  Today view. On iPhone, expanding an undated or overdue section keeps both personal and page tasks.
+- **Tasks.** Home and Tasks show page checkboxes and tasks added directly together. Today, Upcoming,
+  No date, Completed and search cover both. Check a task and choose **Undo** to put it back, including
+  the previous date and reminder for a repeating task. On desktop, you can also use Cmd+Z or Ctrl+Z.
 
 - **Assistant.** Choose a model in Settings. On desktop you can download local models, use a model
   server, or connect Codex, Claude Code, omp, pi, an agent offered by Orca, or a custom ACP or

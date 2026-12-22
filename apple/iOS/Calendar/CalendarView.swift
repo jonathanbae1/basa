@@ -238,15 +238,13 @@ enum CalendarSheet: Identifiable {
 enum DayItem: Identifiable {
     case event(CalendarEvent)
     case page(DatedPage)
-    case todo(FfiTask)
-    case personal(FfiTodo)
+    case task(TaskItem)
 
     var id: String {
         switch self {
         case let .event(event): "event.\(event.id)"
         case let .page(page): "page.\(page.id)"
-        case let .todo(task): "todo.\(task.shellID)"
-        case let .personal(task): "personal.\(task.id)"
+        case let .task(task): "task.\(task.id)"
         }
     }
 
@@ -254,7 +252,7 @@ enum DayItem: Identifiable {
         switch self {
         case let .event(event): events.color(of: event.calendarID)
         case .page: .indigo
-        case .todo, .personal: .secondary
+        case .task: .secondary
         }
     }
 }
@@ -273,10 +271,10 @@ struct DayContents {
         }
         for page in agenda.pages(on: day) { timed.append((.distantPast, .page(page))) }
         for task in agenda.tasks where task.due == day {
-            timed.append((task.remindAt.flatMap { TaskDate.moment(day: day, time: $0) } ?? .distantFuture, .todo(task)))
+            timed.append((task.remindAt.flatMap { TaskDate.moment(day: day, time: $0) } ?? .distantFuture, .task(.page(task))))
         }
         for task in personal where !task.done && task.due == day {
-            timed.append((task.time.flatMap { TaskDate.moment(day: day, time: $0) } ?? .distantFuture, .personal(task)))
+            timed.append((task.time.flatMap { TaskDate.moment(day: day, time: $0) } ?? .distantFuture, .task(.own(task))))
         }
         // The order of equal times is the order they were read in.
         return timed.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element.item)
@@ -332,31 +330,21 @@ struct DayItemRow: View {
             .contextMenu {
                 Button("Change date…", systemImage: "calendar") { sheet = .date(page) }
             }
-        case let .todo(task):
-            taskRow(title: task.text, detail: task.pageTitle, time: task.remindAt, toggle: { await workspace.toggle(task) }) {
-                workspace.revealTask = (pageID: task.pageId, index: Int(task.index))
-                workspace.open(task.pageId)
-            }
-        case let .personal(task):
-            taskRow(title: task.title, detail: task.list.isEmpty ? nil : task.list, time: task.time, toggle: { await workspace.toggle(task) }) {
-                sheet = .task(task, isNew: false)
+        case let .task(item):
+            HStack(spacing: 0) {
+                TaskCheck(item: item)
+                Button {
+                    switch item {
+                    case let .page(task): workspace.open(task)
+                    case let .own(task): sheet = .task(task, isNew: false)
+                    }
+                } label: { line(item.name, detail: item.place, time: item.time.map(TaskDate.displayTime)) { EmptyView() } }
             }
         }
     }
 
     private func time(_ event: CalendarEvent) -> String {
         event.allDay ? String(localized: "All day") : event.start.formatted(date: .omitted, time: .shortened)
-    }
-
-    private func taskRow(title: String, detail: String?, time: String?, toggle: @escaping () async -> Void,
-                         open: @escaping () -> Void) -> some View {
-        let name = title.isEmpty ? "Untitled task" : title
-        return HStack(spacing: 0) {
-            Button { Task { await toggle() } } label: {
-                Image(systemName: "circle").font(.title3).foregroundStyle(.tertiary).frame(width: 44, height: 44).contentShape(Rectangle())
-            }.accessibilityLabel("Complete \(name)")
-            Button(action: open) { line(name, detail: detail, time: time.map(TaskDate.displayTime)) { EmptyView() } }
-        }
     }
 
     private func line<Mark: View>(_ title: String, detail: String?, time: String?, @ViewBuilder mark: () -> Mark) -> some View {

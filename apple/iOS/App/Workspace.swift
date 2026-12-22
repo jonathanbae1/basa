@@ -64,6 +64,12 @@ final class Workspace {
     var revealTask: (pageID: String, index: Int)?
     /// A personal task to show in Tasks.
     var revealPersonal: String?
+    /// What Tasks shows. The screen itself goes away while a page is open.
+    var taskFilter = TaskFilter()
+    /// The task being ticked or reopened. One at a time: two changes of one page would refuse each other.
+    var changingTask: TaskItem.ID?
+    /// The last tick, while it can be undone.
+    var completedTask: CompletedTask?
     /// The open forms with unsaved text, and where to go once they are closed (`arrive`).
     @ObservationIgnored var drafts: Set<UUID> = []
     @ObservationIgnored var arrival: (() -> Void)?

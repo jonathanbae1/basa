@@ -153,7 +153,7 @@ struct ShellHome: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var agenda = CalendarAgenda()
     @State private var events: [CalendarEvent] = []
-    @State private var undated: [FfiTask] = []
+    @State private var undated: [TaskItem] = []
     @State private var showAllUndated = false
     @State private var showAllOverdue = false
     @State private var changes: [FfiAgentChange] = []
@@ -265,7 +265,7 @@ struct ShellHome: View {
         do {
             let (next, open, recent) = try await workspace.perform { vault in
                 let since = UInt64(max(0, Date.now.addingTimeInterval(-7 * 86_400).timeIntervalSince1970 * 1_000))
-                return (try CalendarAgenda(vault), vault.tasks().filter { !$0.checked && $0.due == nil }, try vault.agentChanges(sinceMs: since))
+                return (try CalendarAgenda(vault), vault.tasks().filter { !$0.checked && $0.due == nil }.map(TaskItem.page), try vault.agentChanges(sinceMs: since))
             }
             guard !Task.isCancelled else { return }
             agenda = next
@@ -315,15 +315,9 @@ struct ShellHome: View {
                 }
             }
         case .tasks:
-            let items = workspace.personal.tasks.filter { !$0.done && $0.due == nil }.map(DayItem.personal) + undated.map(DayItem.todo)
+            let items = workspace.personal.tasks.filter { !$0.done && $0.due == nil }.map(TaskItem.own) + undated
             if !items.isEmpty {
-                if items.count > 5 {
-                    heading(section.title, action: showAllUndated ? "Show less" : "Show all") {
-                        showAllUndated.toggle()
-                    }
-                } else {
-                    ShellHeading(section.title)
-                }
+                heading(section.title, action: "All tasks") { workspace.showOpenTasks() }
                 taskPreview(items, expanded: $showAllUndated)
             }
         case .activity:
@@ -350,15 +344,13 @@ struct ShellHome: View {
         }
     }
 
-    private func overdue(before today: String) -> [DayItem] {
-        workspace.personal.tasks.filter { !$0.done && ($0.due ?? today) < today }.map(DayItem.personal)
-            + agenda.tasks.filter { ($0.due ?? today) < today }.map(DayItem.todo)
+    private func overdue(before today: String) -> [TaskItem] {
+        workspace.personal.tasks.filter { !$0.done && ($0.due ?? today) < today }.map(TaskItem.own)
+            + agenda.tasks.filter { ($0.due ?? today) < today }.map(TaskItem.page)
     }
 
-    // A Home section can mix page checkboxes with personal tasks. Expanding
-    // its own rows preserves both sources, independent of the Tasks tab's filter.
-    @ViewBuilder private func taskPreview(_ items: [DayItem], expanded: Binding<Bool>) -> some View {
-        ForEach(items.prefix(expanded.wrappedValue ? items.count : 5)) { DayItemRow(item: $0, sheet: $sheet) }
+    @ViewBuilder private func taskPreview(_ items: [TaskItem], expanded: Binding<Bool>) -> some View {
+        ForEach(items.prefix(expanded.wrappedValue ? items.count : 5)) { DayItemRow(item: .task($0), sheet: $sheet) }
         if items.count > 5 {
             Button {
                 expanded.wrappedValue.toggle()
