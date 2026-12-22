@@ -81,13 +81,16 @@ final class AssistantSession {
 
     /// Continues the conversation. A request a page wrote starts its own, so it can't inherit direct edits.
     func open(pageID: String?, selection: String?, prompt: String?) {
+        // An unchanged prompt can still have an answer in flight. Its ID must
+        // remain reachable by the completion handler after the sheet reopens.
+        let retain = current.worthKeeping || chat.busy
         if let prompt {
-            if current.worthKeeping { earlier.append(current) }
+            if retain { earlier.append(current) }
             current = AssistantConversation(pageID: pageID, selection: selection, pagePrompt: prompt)
             return
         }
         // An unsent request belongs to the page that wrote it. Return to what it interrupted.
-        if current.proposeOnly && !current.worthKeeping { current = earlier.popLast() ?? AssistantConversation() }
+        if current.proposeOnly && !retain { current = earlier.popLast() ?? AssistantConversation() }
         if selection != nil || current.pageID != pageID {
             current.selection = selection
             current.includeSelection = true
