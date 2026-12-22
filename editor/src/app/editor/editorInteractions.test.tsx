@@ -507,7 +507,7 @@ describe('editor interactions', () => {
     expect(mediaNodes([{ id: 'x', type: 'image/foo', size: 3, name: 'bird.one.png', createdAt: 0 }])[0]?.attrs?.alt).toBe('bird.one');
   });
 
-  describe('files dropped on the page', () => {
+  describe('files pasted or dropped on the page', () => {
     const stored = (file: File): FileMeta => ({ id: `attachments/${file.name}`, name: file.name, type: file.type, size: file.size, createdAt: 0 });
     type Store = (files: File[]) => Promise<Result<FileMeta[]>>;
     const hostStoring = (store = vi.fn<Store>(async (files) => ({ ok: true, value: files.map(stored) }))) => {
@@ -523,6 +523,20 @@ describe('editor interactions', () => {
     const kinds = (editor: Editor) => editor.getJSON().content?.map((node) => node.type);
     const pdf = new File(['%PDF'], 'report.pdf', { type: 'application/pdf' });
     const zip = new File(['PK'], 'archive.zip', { type: 'application/zip' });
+
+    it('stores a clipboard screenshot once when only the items list exposes it', async () => {
+      const store = hostStoring();
+      const editor = mount([Image, FileAttachment, FileDrop], '<p></p>');
+      const file = new File(['pixels'], 'Screenshot.png', { type: 'image/png' });
+      const items = [{ kind: 'file', type: file.type, getAsFile: () => file }];
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: { files: [], items, getData: () => '' } });
+      editor.view.dom.dispatchEvent(event);
+      await vi.waitFor(() => expect(editor.getJSON().content?.find(node => node.type === 'image')?.attrs?.fileId)
+        .toBe('attachments/Screenshot.png'));
+      expect(store).toHaveBeenCalledOnce();
+      expect(store).toHaveBeenCalledWith([file]);
+    });
 
     it('attaches every dropped file, whatever its type, where the text was dropped on', async () => {
       const store = hostStoring();

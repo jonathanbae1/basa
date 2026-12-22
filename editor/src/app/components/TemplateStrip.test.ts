@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -49,7 +51,9 @@ describe('the template strip', () => {
     const names = [...container.querySelectorAll('.template-strip-choice')].map((choice) => choice.querySelector('span:last-child')?.textContent);
     // the template of the database makes a row and is not offered to a page
     expect(names).toEqual(['Meeting', 'Plain', ...STRIP_STARTERS, 'Browse templates…']);
-    expect(STRIP_STARTERS).toEqual(['Meeting notes', 'Weekly planner', 'Project brief', 'Class notes']);
+    const bundled = readdirSync(path.join(import.meta.dirname, '../../../../resources/Starters'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+    expect(bundled).toEqual(expect.arrayContaining([...STRIP_STARTERS]));
     expect(vaultPageTemplates(getMirror().pages).map((page) => page.id)).toEqual(['meeting', 'plain']);
   });
 
@@ -74,12 +78,12 @@ describe('the template strip', () => {
     expect(getMirror().pages['draft']!.icon).toBe('📝');
   });
 
-  it('asks the host for a starter by its name, and shows a refusal', async () => {
+  it.each(STRIP_STARTERS)('asks the host to fill this page with %s', async (starter) => {
     const { execute } = vault();
     const { container, onDismiss } = await mount();
     request.mockResolvedValueOnce({ ok: true });
-    await click(byText('button', 'Weekly planner', container));
-    expect(request).toHaveBeenCalledWith({ type: 'applyStarter', pageId: 'draft', starter: 'Weekly planner' });
+    await click(byText('button', starter, container));
+    expect(request).toHaveBeenCalledWith({ type: 'applyStarter', pageId: 'draft', starter });
     expect(execute).not.toHaveBeenCalled();
     expect(onDismiss).toHaveBeenCalledWith('draft');
   });
