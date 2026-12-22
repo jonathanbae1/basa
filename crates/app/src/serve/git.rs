@@ -295,7 +295,7 @@ impl GitState {
     /// last commit, in order, at least one.
     pub fn commit(&mut self, writers: &[&str]) -> Result<Commit, String> {
         if !self.root.join(".git").exists() {
-            return Err("the vault is not a git work tree (run `basa serve init`)".into());
+            return Err("the workspace is not a git work tree (run `basa serve init`)".into());
         }
         let large = self
             .large_files()

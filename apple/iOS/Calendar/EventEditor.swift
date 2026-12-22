@@ -44,7 +44,7 @@ struct EventEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CanvasForm {
                 Section {
                     TextField("Title", text: $draft.title).accessibilityIdentifier("event.title")
                     TextField("Location", text: $draft.location)
@@ -139,7 +139,7 @@ struct MoveDatedPage: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CanvasForm {
                 DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
             }
             .holdsArrival(when: TaskDate.day(date) != page.first)

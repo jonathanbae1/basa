@@ -1,14 +1,55 @@
 # Changelog
 
 What changes in each release of Basa. Versions follow [Semantic Versioning](https://semver.org); while the version
-is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
+is below 1.0, a minor version may change the agent tools or the workspace format, and its notes say how older workspaces and
 agents keep working.
 
-## Unreleased
+## [0.3.1]
+
+A new look for the app: icon, colors and artwork now match basa.fyi.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.3.1.dmg` and drag **Basa**
+  to **Applications**. If you already use Basa, check **Settings → About** for the update.
+- **Windows 11 (x64):** Run `Basa-Setup-0.3.1.exe`. It upgrades your installation in place and downloads
+  Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen warns you, check that the file
+  came from this release and its SHA-256 matches `SHA256SUMS` before choosing **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Quit Basa before updating. Run `chmod +x Basa-Linux-0.3.1-x86_64.AppImage`
+  and launch the AppImage. For an application menu entry, extract `Basa-Linux-0.3.1-x86_64.tar.gz` and run
+  `./install.sh` inside the extracted folder.
+- **Command line:** The three `basa-v0.3.1-*.tar.gz` archives contain the CLI for Apple silicon, Intel Mac
+  and x86_64 Linux. `SHA256SUMS` covers all seven downloads.
 
 ### New
 
-- Basa has a new app icon on Mac, Windows, Linux and iPhone, matching the new logo on basa.fyi.
+- **A new look.** The app matches basa.fyi: a new icon, warm bone and basalt backgrounds, and a sage green accent. An
+  accent color or theme you chose stays, and the previous violet is still in **Settings → Appearance → Accent color**.
+- **Pixel waveforms.** Meeting recordings on desktop and iPhone are drawn in pixels and characters. Audio files in a page
+  show their waveform too, up to 10 minutes and 50 MB: click or drag on it to move through the sound. Longer files play the
+  same way beside a plain row of dots. Empty screens have matching artwork.
+- **Meeting notes where you want them.** From Meetings, open, move, rename or delete a saved meeting. When a note is
+  finished, choose where it goes. Basa saves the next one there too.
+- **A more useful assistant.** On desktop, go back to earlier conversations, add pages to a question, see which pages the
+  assistant read, ask again, edit your last question and insert an answer into the page. Conversations stay on this
+  computer. The assistant also knows Basa's features and can tell you where to find them.
+- **More for command-line and MCP agents.** Agents can list and search meetings, list the Trash and favorites, set up
+  folders, and create a database when allowed. Personal tasks take a list, priority, tags, reminder and repeat.
+- **A Basa skill for agent programs.** `basa skill install` teaches Claude Code how to use the `basa` command. Use
+  `basa skill install --to agents` for Codex and other programs that read `~/.agents/skills`.
+
+### Better and fixed
+
+- What Basa called a vault is now a **workspace** in the apps, the command line and the docs.
+- Double-clicking a page's arrow or its menu in the sidebar no longer opens Rename or a page underneath.
+- Multi-line fields show their hint text on Mac and Windows.
+- Text and buttons in the accent color are easier to read.
+
+### Format and compatibility
+
+- The files in a workspace and sync are unchanged. Devices on 0.3.0 and this version work together.
+- `--vault` and `basa vault` still work beside `--workspace` and `basa workspace`. Replies to agents keep their `vault` fields.
+- Meetings no longer lists a meeting whose parent page is in the Trash. Restore the parent and it is back.
 
 ## [0.3.0]
 

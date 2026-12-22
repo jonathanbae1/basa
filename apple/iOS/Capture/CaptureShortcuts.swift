@@ -3,7 +3,7 @@ import Foundation
 
 struct SaveCaptureIntent: AppIntent {
     static let title: LocalizedStringResource = "Save to Basa"
-    static let description = IntentDescription("Queue text as a note or task. Basa adds it to your vault when the app opens.")
+    static let description = IntentDescription("Queue text as a note or task. Basa adds it to your workspace when the app opens.")
 
     @Parameter(title: "Text", requestValueDialog: "What would you like to save?")
     var text: String

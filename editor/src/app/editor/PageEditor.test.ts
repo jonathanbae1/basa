@@ -370,6 +370,65 @@ it('prefers copied filenames to duplicate titles and leaves a missing qualified 
     .toEqual(['field', 'second', 'first', 'named']);
 });
 
+describe('inserting an answer', () => {
+  const image = { type: 'image', attrs: { src: 'https://example.org/cat.png', alt: 'Cat' } };
+  const attachment = { type: 'fileAttachment', attrs: { fileId: 'plan.pdf', name: 'plan.pdf', size: 9 } };
+  const item = (text: string) => ({ type: 'listItem', content: [paragraph(text)] });
+  const cell = (text: string) => ({ type: 'tableCell', content: [paragraph(text)] });
+  const row = (...texts: string[]) => ({ type: 'tableRow', content: texts.map(cell) });
+  const node = (type: string) => (editor: Editor) => {
+    let at = -1;
+    editor.state.doc.descendants((child, pos) => { if (child.type.name === type) at = pos; });
+    return NodeSelection.create(editor.state.doc, at);
+  };
+  const caret = (text: string, offset: number) => (editor: Editor) => {
+    let at = -1;
+    editor.state.doc.descendants((child, pos) => { if (child.text === text) at = pos + offset; });
+    return TextSelection.create(editor.state.doc, at);
+  };
+  const cases: Array<[string, DocNode[], (editor: Editor) => NodeSelection | TextSelection | AllSelection, string[]]> = [
+    ['an image is selected', [paragraph('above'), image, paragraph('below')], node('image'), ['image']],
+    ['the selected image ends the page', [paragraph('above'), image], node('image'), ['image']],
+    ['two images stand together', [image, image], node('image'), ['image', 'image']],
+    ['an attachment is selected', [paragraph('above'), attachment, paragraph('below')], node('fileAttachment'), ['fileAttachment']],
+    ['the selected attachment is the whole page', [attachment], node('fileAttachment'), ['fileAttachment']],
+    ['the caret ends the page', [paragraph('above'), paragraph('below')], caret('below', 5), []],
+    ['everything is selected', [paragraph('above'), image], editor => new AllSelection(editor.state.doc), ['image']],
+    ['the caret is in a table cell', [{ type: 'table', content: [row('one', 'two'), row('three', 'four')] }, paragraph('below')], caret('three', 5), ['table', 'tableRow', 'tableRow']],
+    ['the caret is inside a list item', [{ type: 'bulletList', content: [item('first'), item('second')] }], caret('first', 5), ['listItem', 'listItem']],
+  ];
+  it.each(cases)('keeps the page whole and undoes in one step when %s', async (_name, content, select, kept) => {
+    const page = await mountBody();
+    page.bridge.receive({ type: 'mirror', pages: [
+      { id: 'q', path: 'Q.md', title: 'Q', icon: null, parent: null },
+      { id: 'garden', path: 'Garden.md', title: 'Garden', icon: null, parent: null },
+    ] });
+    page.load('q', 13, 'r1', { type: 'doc', content });
+    await page.render();
+    const editor = page.fills.at(-1)!;
+    const tally = () => {
+      const texts: string[] = [];
+      const types: string[] = [];
+      editor.state.doc.descendants(child => { if (child.isText) texts.push(child.text!); else types.push(child.type.name); });
+      return { texts, types };
+    };
+    act(() => editor.view.dispatch(editor.state.tr.setSelection(select(editor))));
+    const before = editor.getJSON();
+    const { texts } = tally();
+    let inserted: unknown;
+    act(() => { inserted = page.bridge.receive({ type: 'insertMarkdown', pageId: 'q', markdown: 'Water it, see [[Garden]].\n\n- twice' }); });
+    expect(inserted).toBe(true);
+    const after = tally();
+    expect(after.texts).toEqual(expect.arrayContaining([...texts, 'Water it, see ', 'twice']));
+    for (const type of new Set(kept)) {
+      expect(after.types.filter(name => name === type).length, type).toBeGreaterThanOrEqual(kept.filter(name => name === type).length);
+    }
+    expect(editor.view.dom.querySelector('a.page-link')?.getAttribute('data-page-id')).toBe('garden');
+    act(() => { editor.commands.undo(); });
+    expect(editor.getJSON()).toEqual(before);
+  });
+});
+
 it('copies an image reference alongside the selected body text as Markdown', async () => {
   const page = await mountBody();
   page.editor.commands.insertContentAt(page.editor.state.doc.content.size, {

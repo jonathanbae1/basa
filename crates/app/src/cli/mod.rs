@@ -1,4 +1,4 @@
-//! The command line (`spec/AGENT-API.md` section 2): `basa <group> <command> ... --vault <dir>`.
+//! The command line (`spec/AGENT-API.md` section 2): `basa <group> <command> ... --workspace <dir>`.
 //! JSON is the default for tool replies. Human output and CLI-only commands live here; MCP and
 //! the hub call the same tool handlers through [`crate::door`].
 
@@ -9,6 +9,7 @@ mod format;
 pub mod help;
 pub mod import;
 mod link;
+mod skill;
 pub mod sync;
 pub mod vault_check;
 mod watch;
@@ -16,10 +17,10 @@ mod watch;
 use crate::door::Door;
 use crate::door::args::validate_args;
 use crate::door::replies::{Failure, exit_code};
-use crate::door::table::{CliTable, TOOLS, tool_for_command};
+use crate::door::table::{CliTable, TOOLS, ToolSpec, tool_for_command};
 use args::{Globals, Input, RealInput};
 use basa_core::ops::RejectCode;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::io::Write;
 use std::path::Path;
 
@@ -95,7 +96,7 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
     if globals.help {
         return help::topic(&rest).map(Executed::Text);
     }
-    let group = rest[0].as_str();
+    let group = group_name(&rest[0]);
     let command = rest.get(1).map_or("", String::as_str);
     match group {
         "help" => return help::topic(&rest[1..]).map(Executed::Text),
@@ -120,7 +121,7 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
         "mcp" => {
             let mut words = rest[1..].to_vec();
             if let Some(vault) = globals.vault {
-                words.extend(["--vault".into(), vault]);
+                words.extend(["--workspace".into(), vault]);
             }
             if let Some(writer) = globals.writer {
                 words.extend(["--writer".into(), writer]);
@@ -153,13 +154,14 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
         _ => {}
     }
     match group {
-        "import" | "vault" if tool_for_command(group, command).is_none() => {
+        "skill" => skill::run(&rest[1..]),
+        "import" | "workspace" if tool_for_command(group, command).is_none() => {
             let words = rest.get(2..).unwrap_or_default();
             match (group, command) {
                 ("import", "notion") => {
                     import::run(words, &globals, input).map(|reply| present(reply, format, None))
                 }
-                ("vault", "check") => {
+                ("workspace", "check") => {
                     if let Some(extra) = words.first() {
                         return Err(Failure::bad_argument(
                             "positional",
@@ -215,13 +217,25 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
                 Err(reply) => return Ok(Executed::Reply(reply)),
             };
             let call = alternate.map_or(spec.call, |(_, choice)| choice.call);
+            let table = table_of(spec, &arguments);
             let reply = door.run(spec, call, arguments);
-            Ok(present(reply, format, spec.cli_table))
+            Ok(present(reply, format, table))
         }
     }
 }
 
 /// A reply in the format asked for. An error reply is JSON in every format.
+/// The columns of a command's human-readable table. `page list --show` asks for other things than
+/// child pages, which have other fields to show.
+fn table_of(spec: &ToolSpec, arguments: &Map<String, Value>) -> Option<CliTable> {
+    let columns: &'static [&'static str] = match arguments.get("show").and_then(Value::as_str) {
+        Some("meetings") => &["title", "started", "length", "open_actions", "path"],
+        Some("trash") => &["title", "trashed_at", "id"],
+        _ => return spec.cli_table,
+    };
+    Some(CliTable::new("pages", columns))
+}
+
 fn present(reply: Value, format: format::Format, table: Option<CliTable>) -> Executed {
     let code = exit_code(&reply);
     let text = table
@@ -237,7 +251,12 @@ fn present(reply: Value, format: format::Format, table: Option<CliTable>) -> Exe
     }
 }
 
-/// `--vault` is required on every command and is never taken from the environment (section 2.1).
+/// The name of a command group. `vault` is the older name of `workspace` and keeps working.
+pub fn group_name(word: &str) -> &str {
+    if word == "vault" { "workspace" } else { word }
+}
+
+/// `--workspace` is required on every command and is never taken from the environment (section 2.1).
 pub fn vault_of(globals: &Globals) -> Result<&str, Failure> {
     globals.vault.as_deref().ok_or_else(|| {
         let here = std::env::current_dir()
@@ -247,16 +266,16 @@ pub fn vault_of(globals: &Globals) -> Result<&str, Failure> {
             "vault",
             match here {
                 Some(dir) => format!(
-                    "--vault <dir> is required; the current folder is in the vault {}",
+                    "--workspace <dir> is required; the current folder is in the workspace {}",
                     dir.display()
                 ),
-                None => "--vault <dir> is required".to_owned(),
+                None => "--workspace <dir> is required".to_owned(),
             },
         )
     })
 }
 
-/// The nearest folder at or above `dir` that Basa has opened as a vault: it holds the vault's own folder.
+/// The nearest folder at or above `dir` that Basa has opened as a workspace: it holds Basa's own folder.
 fn enclosing_vault(dir: &Path) -> Option<&Path> {
     dir.ancestors()
         .find(|folder| folder.join(basa_core::vault_paths::OWN_DIR).is_dir())

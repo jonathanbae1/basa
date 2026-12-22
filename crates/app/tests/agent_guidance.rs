@@ -53,7 +53,7 @@ fn every_command_prints_its_own_help_with_an_example() {
             "{command:?}: --help differs"
         );
         assert!(help.contains("Example:"), "{command:?}\n{help}");
-        assert!(help.contains("--vault"), "{command:?}");
+        assert!(help.contains("--workspace"), "{command:?}");
     }
     let (_, edit) = run_text(&["help", "page", "edit"]);
     for needle in [

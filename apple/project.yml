@@ -72,7 +72,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
             CFBundleURLSchemes: [basa]
-        UILaunchScreen: {}
+        UILaunchScreen: { UIColorName: Canvas }
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:

@@ -243,6 +243,19 @@ pub(super) fn list_pages() -> Value {
             ("read_only", type_or_null("string")),
         ],
     );
+    // Only what an entry has: folder and favorite when true, and what `show` adds.
+    let entry = optional(
+        entry,
+        [
+            ("folder", boolean()),
+            ("favorite", boolean()),
+            ("trashed_at", type_or_null("number")),
+            ("started", text()),
+            ("length", type_or_null("string")),
+            ("actions", index()),
+            ("open_actions", index()),
+        ],
+    );
     object([("total", index()), ("pages", array(entry))])
 }
 
@@ -648,7 +661,25 @@ pub(super) fn list_personal_tasks() -> Value {
         ("time", type_or_null("string")),
         ("revision", text()),
     ]);
-    object([("total", index()), ("tasks", array(task))])
+    object([
+        ("total", index()),
+        ("tasks", array(task_settings(task))),
+        ("lists", texts()),
+    ])
+}
+
+/// What a personal task carries only when it is set.
+fn task_settings(task: Value) -> Value {
+    optional(
+        task,
+        [
+            ("list", text()),
+            ("priority", choice(&["low", "medium", "high"])),
+            tag_list(),
+            ("remind", text()),
+            ("repeat", choice(&["daily", "weekly", "monthly", "yearly"])),
+        ],
+    )
 }
 
 pub(super) fn reschedule_personal_task() -> Value {
@@ -664,7 +695,7 @@ pub(super) fn reschedule_personal_task() -> Value {
 }
 
 fn personal_task_write() -> Value {
-    object([
+    task_settings(object([
         ("outcome", choice(&["applied"])),
         ("id", text()),
         ("title", text()),
@@ -673,7 +704,7 @@ fn personal_task_write() -> Value {
         ("time", type_or_null("string")),
         ("revision", text()),
         ("noop", boolean()),
-    ])
+    ]))
 }
 
 pub(super) fn create_personal_task() -> Value {

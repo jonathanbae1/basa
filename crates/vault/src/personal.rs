@@ -4,6 +4,7 @@ use crate::{
     ops::{self, VaultOp},
     paths, read,
 };
+use basa_core::envelope::MAX_SCAN_BYTES;
 use jiff::{
     SignedDuration, Span, Timestamp, ZonedDateTime,
     civil::{Date, Time},
@@ -264,6 +265,30 @@ fn decode(rel: &str, bytes: &[u8]) -> Result<Todo, String> {
     Ok(task)
 }
 
+/// The names of the priorities, at the index `Todo::priority` holds.
+pub const PRIORITIES: [&str; 4] = ["none", "low", "medium", "high"];
+
+const LOCAL_TIME: &str = "%Y-%m-%d %H:%M";
+
+/// The instant `ms` as this device's clock shows it, `YYYY-MM-DD HH:MM`.
+pub fn local_time(ms: i64) -> Option<String> {
+    let zoned = TimeZone::system().to_datetime(Timestamp::from_millisecond(ms).ok()?);
+    Some(zoned.strftime(LOCAL_TIME).to_string())
+}
+
+/// The instant of a local `YYYY-MM-DD HH:MM`, or `None` when it is not one, or when the clock
+/// skips or repeats that minute.
+pub fn parse_local_time(text: &str) -> Option<i64> {
+    let at = jiff::civil::DateTime::strptime(LOCAL_TIME, text).ok()?;
+    if at.strftime(LOCAL_TIME).to_string() != text {
+        return None;
+    }
+    let instant = TimeZone::system().to_ambiguous_timestamp(at);
+    Some(instant.unambiguous().ok()?.as_millisecond())
+}
+
+/// A task as a list of tasks shows it: what the person can sort and filter by. What a task does
+/// not have is left out, and its notes, subtasks and linked pages stay with the person.
 #[derive(Serialize)]
 pub struct Summary {
     id: String,
@@ -272,6 +297,16 @@ pub struct Summary {
     due: Option<String>,
     time: Option<String>,
     revision: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    list: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    priority: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    tags: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remind: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    repeat: String,
     #[serde(skip)]
     order: i64,
 }
@@ -288,10 +323,26 @@ pub fn list(root: &Path) -> Result<Vec<Summary>, String> {
         due: task.due,
         time: task.time,
         revision: read::sha256_hex(bytes),
+        list: task.list,
+        priority: (task.priority != 0)
+            .then(|| PRIORITIES.get(usize::from(task.priority)).copied())
+            .flatten(),
+        tags: task.tags,
+        remind: task.reminder.and_then(local_time),
+        repeat: task.repeat,
         order: task.order,
     })?;
     rows.sort_unstable_by(|a, b| a.order.cmp(&b.order).then_with(|| a.id.cmp(&b.id)));
     Ok(rows)
+}
+
+/// The names of the lists, in the person's order. A task whose `list` is empty is on none.
+pub fn lists(root: &Path) -> Result<Vec<String>, String> {
+    let root = paths::canonical_root(root).map_err(|e| e.to_string())?;
+    if !exists(&root, DIR)? {
+        return Ok(Vec::new());
+    }
+    Ok(get(&root, LISTS)?.unwrap_or_default())
 }
 
 #[derive(Debug)]
@@ -342,8 +393,17 @@ pub fn reschedule(
     Ok(revision)
 }
 
+/// The file of a task or of the list names. One that `load` could not read back is refused before
+/// anything is written, or no task would load again.
 fn bytes(value: &impl Serialize) -> Result<Vec<u8>, String> {
-    serde_json::to_vec_pretty(value).map_err(|e| e.to_string())
+    let bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
+    if bytes.len() > MAX_SCAN_BYTES {
+        return Err(format!(
+            "A task or list file of {} bytes is over the {MAX_SCAN_BYTES} byte limit; nothing was written",
+            bytes.len()
+        ));
+    }
+    Ok(bytes)
 }
 
 pub fn save(root: &Path, before: &Data, after: &Data) -> Result<(), String> {
@@ -485,6 +545,31 @@ mod tests {
         assert_eq!(load(&root).unwrap(), remote);
         save(&root, &remote, &Data::default()).unwrap();
         assert_eq!(load(&root).unwrap(), Data::default());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_file_too_large_to_read_back_is_never_written() {
+        let root = vault();
+        let mut small = Todo::new("Small".into());
+        small.order = 1;
+        let kept = Data {
+            tasks: vec![small],
+            lists: vec!["Work".into()],
+        };
+        save(&root, &Data::default(), &kept).unwrap();
+
+        let huge = "x".repeat(MAX_SCAN_BYTES);
+        let mut with_task = kept.clone();
+        with_task.lists.push("Home".into());
+        with_task.tasks[0].notes.clone_from(&huge);
+        assert!(save(&root, &kept, &with_task).is_err());
+        let mut with_list = kept.clone();
+        with_list.lists.push(huge);
+        with_list.tasks[0].title = "Renamed".into();
+        assert!(save(&root, &kept, &with_list).is_err());
+        // Neither file of a refused save changed, and everything still loads.
+        assert_eq!(load(&root).unwrap(), kept);
         fs::remove_dir_all(root).unwrap();
     }
 

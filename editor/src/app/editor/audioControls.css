@@ -1,0 +1,12 @@
+.audio-player { display: flex; align-items: center; gap: var(--sp-10); padding: var(--sp-8) var(--sp-12); }
+.audio-toggle { display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-6); background: transparent; color: var(--text-2); cursor: pointer; }
+.audio-toggle > svg { width: 14px; height: 14px; fill: currentColor; }
+.audio-toggle:hover:enabled { background: var(--hover); color: var(--text); }
+.audio-toggle:disabled { opacity: 0.45; cursor: default; }
+/* the canvas is laid over the bar, so its own width never holds the bar open while the page narrows */
+.audio-seek { position: relative; flex: 1; min-width: 0; height: 54px; border-radius: var(--r-4); cursor: pointer; touch-action: pan-y; }
+.audio-seek > canvas { position: absolute; top: 0; left: 0; }
+.audio-seek[aria-disabled="true"] { cursor: default; }
+.audio-toggle:focus-visible, .audio-seek:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.audio-time { flex: none; color: var(--text-2); font-size: var(--fs-ui-sm); font-variant-numeric: tabular-nums; line-height: normal; }
+@media (pointer: coarse) { .audio-toggle { width: 44px; height: 44px; } }

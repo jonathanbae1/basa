@@ -43,19 +43,28 @@ struct MeetingsView: View {
     var body: some View {
         let waiting = waiting
         let periods = periods
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+        // A list, for its swipe actions.
+        List {
+            Group {
                 if !session.isActive { record }
                 if !session.waiting.isEmpty || !history.notes.isEmpty { search }
                 if !waiting.isEmpty { unsaved(waiting) }
                 ForEach(periods) { period in
                     ShellHeading(period.id)
                     ForEach(period.notes) { note in
-                        MeetingRow(note: note, snippet: term.isEmpty ? nil : hits?[note.id] ?? nil) {
-                            Feedback.selection()
-                            opened = note
+                        VStack(spacing: 0) {
+                            MeetingRow(note: note, snippet: term.isEmpty ? nil : hits?[note.id] ?? nil) {
+                                Feedback.selection()
+                                opened = note
+                            }
+                            if note.id != period.notes.last?.id { Divider() }
                         }
-                        if note.id != period.notes.last?.id { Divider() }
+                        .swipeActions(allowsFullSwipe: false) {
+                            // Not the destructive role: the row stays until the move to the Trash is confirmed.
+                            Button("Move to Trash", systemImage: "trash") { workspace.pagePrompt = .trash([note.id]) }
+                                .tint(.red)
+                            Button("Move to…", systemImage: "folder") { workspace.pageSheet = .move([note.id]) }
+                        }
                     }
                 }
                 if waiting.isEmpty, periods.isEmpty { empty }
@@ -65,8 +74,15 @@ struct MeetingsView: View {
                         .font(.footnote).foregroundStyle(.secondary).padding(.top, 20)
                 }
             }
-            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 28)
+            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
         }
+        .listStyle(.plain)
+        .canvasBackground()
+        .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .contentMargins(.bottom, 28, for: .scrollContent)
         .scrollDismissesKeyboard(.interactively)
         .task {
             session.refreshPending()
@@ -101,7 +117,7 @@ struct MeetingsView: View {
         Button { workspace.showMeeting = true } label: {
             HStack(spacing: 14) {
                 Image(systemName: "waveform").font(.title3.weight(.semibold))
-                    .foregroundStyle(LinearGradient(colors: [.indigo, .teal], startPoint: .leading, endPoint: .trailing))
+                    .foregroundStyle(Color("AccentColor"))
                     .frame(width: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Record a meeting").font(.headline)
@@ -113,7 +129,7 @@ struct MeetingsView: View {
                 Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+            .background(Color(.card), in: .rect(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).padding(.bottom, 12).accessibilityIdentifier("meetings.record")
@@ -131,46 +147,48 @@ struct MeetingsView: View {
             }
         }
         .padding(.leading, 14).frame(minHeight: 46)
-        .background(Color(uiColor: .secondarySystemBackground), in: .capsule)
+        .background(Color(.card), in: .capsule)
     }
 
     @ViewBuilder private func unsaved(_ recordings: [MeetingRecording]) -> some View {
         ShellHeading("Not saved yet")
         ForEach(recordings) { recording in
-            HStack(spacing: 8) {
-                Button {
-                    session.makeNote(recording)
-                    workspace.showMeeting = true
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(recording.title).font(.body.weight(.medium)).lineLimit(2)
-                        Text("\(meetingClock(recording.seconds)) · "
-                            + (recording.transcript == nil ? "Only on this iPhone, no note yet"
-                                : recording.digest == nil ? "Transcript ready" : "Note ready to review"))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).disabled(session.isActive)
-                .accessibilityIdentifier("meeting.pending.\(recording.id)")
-                Menu {
-                    if recording.transcript == nil, !session.models.locales.isEmpty {
-                        Picker("Spoken language", selection: Binding(
-                            get: { session.models.supported(recording.locale) },
-                            set: { if let next = $0 { session.setLanguage(next, of: recording) } }
-                        )) {
-                            ForEach(session.models.locales, id: \.self) {
-                                Text(MeetingModels.name($0)).tag(Optional($0))
-                            }
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    Button {
+                        session.makeNote(recording)
+                        workspace.showMeeting = true
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(recording.title).font(.body.weight(.medium)).lineLimit(2)
+                            Text("\(meetingClock(recording.seconds)) · "
+                                + (recording.transcript == nil ? "Only on this iPhone, no note yet"
+                                    : recording.digest == nil ? "Transcript ready" : "Note ready to review"))
+                                .font(.subheadline).foregroundStyle(.secondary)
                         }
-                        .pickerStyle(.menu)
+                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).contentShape(Rectangle())
                     }
-                    Button("Delete recording", systemImage: "trash", role: .destructive) { deleting = recording }
-                } label: { ShellSymbol("ellipsis").foregroundStyle(.secondary) }
-                .accessibilityLabel("Actions for \(recording.title)")
+                    .buttonStyle(.plain).disabled(session.isActive)
+                    .accessibilityIdentifier("meeting.pending.\(recording.id)")
+                    Menu {
+                        if recording.transcript == nil, !session.models.locales.isEmpty {
+                            Picker("Spoken language", selection: Binding(
+                                get: { session.models.supported(recording.locale) },
+                                set: { if let next = $0 { session.setLanguage(next, of: recording) } }
+                            )) {
+                                ForEach(session.models.locales, id: \.self) {
+                                    Text(MeetingModels.name($0)).tag(Optional($0))
+                                }
+                            }
+                            .pickerStyle(.menu)
+                        }
+                        Button("Delete recording", systemImage: "trash", role: .destructive) { deleting = recording }
+                    } label: { ShellSymbol("ellipsis").foregroundStyle(Color.secondary) }
+                    .accessibilityLabel("Actions for \(recording.title)")
+                }
+                .padding(.vertical, 6)
+                if recording.id != recordings.last?.id { Divider() }
             }
-            .padding(.vertical, 6)
-            if recording.id != recordings.last?.id { Divider() }
         }
         if session.isActive {
             Text("Finish the current meeting first.").font(.footnote).foregroundStyle(.secondary)
@@ -184,12 +202,14 @@ struct MeetingsView: View {
             Text("No matching meetings").foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity).padding(.top, 48)
         } else {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(spacing: 6) {
+                PixelField(around: "waveform").padding(.bottom, 10)
                 Text("No meetings yet").font(.title3.weight(.semibold))
                 Text("Saved meeting notes appear here with their summary and transcript, whether you record them "
                     + "on this iPhone or on your computer.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
+            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
             .padding(.top, 28)
         }
     }
@@ -365,7 +385,7 @@ private struct MeetingDetail: View {
             }
         }
         .padding(.leading, 14).frame(minHeight: 46)
-        .background(Color(uiColor: .secondarySystemBackground), in: .capsule).padding(.bottom, 8)
+        .background(Color(.card), in: .capsule).padding(.bottom, 8)
         if lines.isEmpty {
             Text("Nothing in this transcript matches.").foregroundStyle(.secondary).padding(.vertical, 24)
         }

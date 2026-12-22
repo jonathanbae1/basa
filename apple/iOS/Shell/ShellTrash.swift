@@ -33,7 +33,7 @@ struct ShellTrash: View {
                         Text("You can restore deleted pages here.")
                     }
                 } else {
-                    List {
+                    CanvasList(rows: .clear) {
                         ForEach(pages, id: \.id) { page in
                             HStack(alignment: .top, spacing: 12) {
                                 PageMark(icon: page.icon).padding(.top, 8)

@@ -15,4 +15,4 @@
 ## Compatibility
 
 <!-- Does it change the files Basa writes, or a tool, argument, reply or exit code agents rely on? If so, say how
-older vaults and agents keep working. -->
+older workspaces and agents keep working. -->

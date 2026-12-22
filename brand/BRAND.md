@@ -67,6 +67,14 @@ The mark's architectural precision directly sets the UI rules:
 - **Spacing:** `4px` base grid (`8 / 12 / 16 / 24 / 32px`). Generous breathing room around writing surfaces; compact, aligned density in sidebars and database tables.
 - **Motion:** fast, linear-to-crisp ease-out (`120–160ms`), zero bounce or spring overshoot.
 
+### Pixel artwork
+
+basa.fyi and the apps share one kind of artwork: a grid of cells, each a solid square pixel or one of the characters `· : - = + #`.
+
+- **Where:** the recording waveform, the player of an audio file in a page, the welcome screen, empty screens (Meetings, Inbox, History, Trash, Tags, Graph), the Mac installer window, and the site's hero and footer. Never behind text, in lists, or as a background of a working screen.
+- **Colors:** `fg.primary` and `accent.primary` for solid pixels, `fg.secondary` at reduced opacity for the characters around them.
+- **Motion:** it moves only with something real, such as sound, a pointer or scrolling. It is still otherwise, and with reduced motion.
+
 ---
 
 ## 5. Assets

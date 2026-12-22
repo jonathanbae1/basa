@@ -20,12 +20,12 @@ pub(super) const CLI_ONLY: &[CliCommand] = &[
     CliCommand {
         paths: &["import notion"],
         usage: "import notion <source> [--dry-run true|false] [--notion-meta <dir>]",
-        title: "Import a Notion export into an empty vault",
+        title: "Import a Notion export into an empty workspace",
     },
     CliCommand {
-        paths: &["vault check"],
-        usage: "vault check",
-        title: "Check a vault's files read-only and report problems",
+        paths: &["workspace check"],
+        usage: "workspace check",
+        title: "Check a workspace's files read-only and report problems",
     },
     CliCommand {
         paths: &["mcp"],
@@ -46,12 +46,12 @@ pub(super) const CLI_ONLY: &[CliCommand] = &[
     CliCommand {
         paths: &["sync"],
         usage: "sync --hub <url> --token-file <file> [--device <name>] [--release true]",
-        title: "Run one sync cycle of this vault with a hub",
+        title: "Run one sync cycle of this workspace with a hub",
     },
     CliCommand {
         paths: &["watch"],
         usage: "watch",
-        title: "Stream JSON lines for vault changes until interrupted",
+        title: "Stream JSON lines for workspace changes until interrupted",
     },
     CliCommand {
         paths: &["completions bash", "completions fish", "completions zsh"],
@@ -61,12 +61,17 @@ pub(super) const CLI_ONLY: &[CliCommand] = &[
     CliCommand {
         paths: &["doctor"],
         usage: "doctor [--hub <url>] [--token <token>]",
-        title: "Diagnose vault state, locking and hub credentials",
+        title: "Diagnose workspace state, locking and hub credentials",
     },
     CliCommand {
         paths: &["blocks --schema"],
         usage: "blocks --schema",
-        title: "Print the rich block schema as JSON (no vault required)",
+        title: "Print the rich block schema as JSON (no workspace required)",
+    },
+    CliCommand {
+        paths: &["skill print", "skill install"],
+        usage: "skill print | install [--to claude|codex|agents|<dir>] [--force]",
+        title: "Print or install the Basa skill for coding agents",
     },
     CliCommand {
         paths: &["guide"],
@@ -133,14 +138,14 @@ pub(super) fn run(words: &[String]) -> Result<String, Failure> {
 const POSIX_SCAN: &str = r#"  for word in "$@"; do
     if [ -n "$option" ]; then option=''; continue; fi
     case "$word" in
-      --vault|--writer|--format) option=$word ;;
+      --workspace|--vault|--writer|--format) option=$word ;;
       --*) return 1 ;;
       *) key="${key:+$key }$word" ;;
     esac
   done
   case "$option" in
     --format) choices='json table md text'; if [ "$key" = 'page read' ]; then choices="$choices markdown blocks tree"; fi ;;
-    --vault|--writer) return 1 ;;
+    --workspace|--vault|--writer) return 1 ;;
     *)
       case "$key" in
 "#;
@@ -184,7 +189,7 @@ fn fish(candidates: &Candidates) -> String {
             continue
         end
         switch $word
-            case --vault --writer --format
+            case --workspace --vault --writer --format
                 set option $word
             case '--*'
                 return
@@ -206,7 +211,7 @@ fn fish(candidates: &Candidates) -> String {
         }
         out.push('\n');
     }
-    out.push_str("    end\nend\ncomplete -c basa -a '(__basa_candidates)'\ncomplete -c basa -l vault -r -a '(__fish_complete_directories)'\ncomplete -c basa -l writer -r\ncomplete -c basa -l format -x -a 'json table md text'\n");
+    out.push_str("    end\nend\ncomplete -c basa -a '(__basa_candidates)'\ncomplete -c basa -l workspace -r -a '(__fish_complete_directories)'\ncomplete -c basa -l writer -r\ncomplete -c basa -l format -x -a 'json table md text'\n");
     out
 }
 

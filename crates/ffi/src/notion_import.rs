@@ -30,7 +30,7 @@ pub fn import_notion_vault(
         let active = directory_id(Path::new(active))?;
         for ancestor in parent.ancestors() {
             if directory_id(ancestor)? == active {
-                return Err(refused("Choose a location outside the open vault."));
+                return Err(refused("Choose a location outside the open workspace."));
             }
         }
     }
@@ -65,12 +65,12 @@ pub fn import_notion_vault(
     skipped.append(&mut plan.reports);
     if let Some(first) = skipped.iter().find_map(omission) {
         return Err(refused(format!(
-            "The export could not be imported in full: {first}. No vault was created."
+            "The export could not be imported in full: {first}. No workspace was created."
         )));
     }
     if plan.pages.is_empty() {
         return Err(refused(
-            "The export has no importable pages. No vault was created.",
+            "The export has no importable pages. No workspace was created.",
         ));
     }
     let applied = in_staged_vault(&target, |root| {
@@ -110,7 +110,7 @@ fn directory_id(path: &Path) -> Result<(u64, u64), VaultError> {
 }
 
 fn resolve_target(target: &Path) -> Result<PathBuf, VaultError> {
-    let invalid_name = || refused("Choose a location and a name for the new vault.");
+    let invalid_name = || refused("Choose a location and a name for the new workspace.");
     let name = target.file_name().ok_or_else(invalid_name)?;
     #[cfg(windows)]
     if !name.to_str().is_some_and(windows::valid_name) {
@@ -131,7 +131,7 @@ fn in_staged_vault<T>(
     let parent = target
         .parent()
         .filter(|p| target.is_absolute() && !p.as_os_str().is_empty())
-        .ok_or_else(|| refused("Choose a location and a name for the new vault."))?;
+        .ok_or_else(|| refused("Choose a location and a name for the new workspace."))?;
     let mut builder = tempfile::Builder::new();
     builder.prefix(".basa-notion-import-");
     #[cfg(unix)]
@@ -311,7 +311,7 @@ mod windows {
 
 fn occupied(target: &Path) -> VaultError {
     refused(format!(
-        "{} already exists. Choose a new vault name.",
+        "{} already exists. Choose a new workspace name.",
         target.display()
     ))
 }
@@ -437,7 +437,7 @@ mod tests {
         )
         .unwrap_err()
         .to_string();
-        assert!(error.contains("outside the open vault"), "{error}");
+        assert!(error.contains("outside the open workspace"), "{error}");
         assert!(!nested.exists());
 
         #[cfg(windows)]

@@ -50,7 +50,7 @@ struct TodoEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CanvasForm {
                 Section {
                     TextField("Task", text: $task.title, axis: .vertical).lineLimit(1...5).accessibilityIdentifier("todo.title")
                     TextField("Notes", text: $task.notes, axis: .vertical).lineLimit(2...12)
@@ -221,7 +221,7 @@ struct TaskLists: View {
     var body: some View {
         let data = workspace.personal
         NavigationStack {
-            List {
+            CanvasList {
                 ForEach(data.lists, id: \.self) { list in
                     Button {
                         editing = list

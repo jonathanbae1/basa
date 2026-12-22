@@ -62,7 +62,7 @@ pub(super) fn run(root: &Path) -> Result<i32, Failure> {
     Err(Failure::new(
         RejectCode::Io,
         "watch",
-        "the vault watcher stopped",
+        "the workspace watcher stopped",
     ))
 }
 

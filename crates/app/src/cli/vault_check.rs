@@ -292,7 +292,7 @@ mod tests {
         assert_eq!(
             scan_truncated(&[skipped(
                 "big",
-                "more than 200000 entries: the rest of the vault is not scanned"
+                "more than 200000 entries: the rest of the workspace is not scanned"
             )]),
             json!({"limit": 200_000, "path": "big"})
         );

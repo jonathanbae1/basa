@@ -38,7 +38,8 @@ pub struct Globals {
     pub help: bool,
 }
 
-/// Split `--vault <dir>`, `--writer <name>` and `--help` from the rest of `args`.
+/// Split `--workspace <dir>` (or its older spelling `--vault`), `--writer <name>` and `--help` from
+/// the rest of `args`.
 pub fn split_globals(args: &[String]) -> Result<(Globals, Vec<String>), Failure> {
     let mut globals = Globals::default();
     let mut rest = Vec::new();
@@ -47,11 +48,15 @@ pub fn split_globals(args: &[String]) -> Result<(Globals, Vec<String>), Failure>
         let token = args[i].as_str();
         match token {
             "--help" | "-h" => globals.help = true,
-            "--vault" | "--writer" => {
-                let name = &token[2..];
-                let value = args.get(i + 1).ok_or_else(|| {
-                    Failure::bad_argument(name, format!("--{name} needs a value"))
-                })?;
+            "--workspace" | "--vault" | "--writer" => {
+                // Errors name the argument `vault`, which callers match on, whichever spelling was typed.
+                let name = match token {
+                    "--writer" => "writer",
+                    _ => "vault",
+                };
+                let value = args
+                    .get(i + 1)
+                    .ok_or_else(|| Failure::bad_argument(name, format!("{token} needs a value")))?;
                 let slot = if name == "vault" {
                     &mut globals.vault
                 } else {
@@ -60,7 +65,7 @@ pub fn split_globals(args: &[String]) -> Result<(Globals, Vec<String>), Failure>
                 if slot.replace(value.clone()).is_some() {
                     return Err(Failure::bad_argument(
                         name,
-                        format!("--{name} was given twice"),
+                        format!("{token} was given twice"),
                     ));
                 }
                 i += 1;

@@ -302,7 +302,7 @@ final class EditorHost: NSObject, ObservableObject {
                 guard message["pageId"] as? String == pageID else { throw EditorError("The page changed before this edit was saved.") }
                 let replies = try await workspace.perform { _ in try session.write(writeJson: json).map(editorObject) }
                 guard let ack = replies.first, ack["type"] as? String == "ack", let request = ack["requestId"] as? String else {
-                    throw EditorError("The vault didn’t acknowledge the edit.")
+                    throw EditorError("The workspace didn’t acknowledge the edit.")
                 }
                 keptDraft = ack["keptAside"] as? Bool == true
                 verifiedDraft = keptDraft && ack["keptAsideUpdated"] as? Bool == false ? request : nil

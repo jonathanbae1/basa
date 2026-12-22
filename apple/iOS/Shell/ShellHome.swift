@@ -89,7 +89,7 @@ struct HomeSections: View {
     var body: some View {
         let changed = base.map { edited($0) != $0 } ?? false
         NavigationStack {
-            List {
+            CanvasList {
                 Section {
                     ForEach(entries, id: \.section) { entry in
                         Toggle(isOn: Binding(get: { entry.shown }, set: { shown in
@@ -167,7 +167,7 @@ struct ShellHome: View {
         ScrollView {
             if workspace.pages.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    BasaMark(size: 54)
+                    PixelField.mark.frame(maxWidth: .infinity)
                     Text("Welcome to Basa").font(.largeTitle.bold()).padding(.top, 16)
                         .accessibilityAddTraits(.isHeader)
                     Text("Your pages live on this iPhone. You can read and edit them offline.")
@@ -190,7 +190,7 @@ struct ShellHome: View {
                                 Feedback.selection()
                                 workspace.showSettings = true
                             } label: {
-                                action("Connect to a hub", subtitle: "Sync an existing vault", icon: "arrow.triangle.2.circlepath")
+                                action("Connect to a hub", subtitle: "Sync an existing workspace", icon: "arrow.triangle.2.circlepath")
                             }.accessibilityIdentifier("home.connect")
                         }
                     }

@@ -12,7 +12,7 @@ struct HistoryView: View {
     @State private var failure: String?
 
     var body: some View {
-        List {
+        CanvasList(rows: .clear) {
             if let page = workspace.pages.first(where: { $0.id == pageID }) {
                 Text(page.title.isEmpty ? "Untitled" : page.title).font(.title2.bold())
                     .accessibilityAddTraits(.isHeader).listRowSeparator(.hidden)
@@ -24,7 +24,7 @@ struct HistoryView: View {
                     Button("Reload history") { Task { await reload() } }
                 }.listRowSeparator(.hidden)
             } else if let versions {
-                if versions.isEmpty { ContentUnavailableView("No saved versions", systemImage: "clock").listRowSeparator(.hidden) }
+                if versions.isEmpty { ArtworkUnavailableView("No saved versions", systemImage: "clock").listRowSeparator(.hidden) }
                 ForEach(versions, id: \.revision) { version in
                     Button { selected = version } label: {
                         HStack(spacing: 14) {
@@ -103,6 +103,7 @@ private struct VersionReader: View {
                              to: snapshot ? version.revision : nil, snapshot: snapshot, loaded: $loaded)
                     .id(snapshot)
             }
+            .canvasBackground()
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .navigationSubtitle(version.source == .current ? "Current version" : libraryDate(version.tMs))
             .toolbar {

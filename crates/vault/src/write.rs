@@ -243,7 +243,7 @@ fn execute(vault: &Vault, req: &WriteRequest, fresh_id: &str, mode: Mode) -> Don
                 None,
                 RejectCode::LockTimeout,
                 "lock_timeout",
-                "the vault lock stayed held by another writer for 10 seconds",
+                "the workspace lock stayed held by another writer for 10 seconds",
             )
             .into();
         }
@@ -1031,7 +1031,7 @@ impl Run<'_> {
                 None,
                 RejectCode::ReadOnly,
                 json!({ "reason": "over_limit", "limit_bytes": limit, "actual_bytes": size }),
-                "the page file is larger than the vault layer reads",
+                "the page file is larger than the workspace layer reads",
             )),
             Err(error) => Err(self.io_reject(None, "read", error)),
         }

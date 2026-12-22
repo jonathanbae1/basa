@@ -5,7 +5,7 @@
 use basa_core::ops::{Outcome, WriteOutcome};
 use serde_json::Value;
 
-const FIND_PAGE: &str = "Name a page by its id or by its vault-relative path ending in .md \
+const FIND_PAGE: &str = "Name a page by its id or by its workspace-relative path ending in .md \
 (titles are not accepted). Find the id or path with search_pages (basa search \"<words>\").";
 
 const OPS_SHAPE: &str = "ops is a JSON array of objects, for example \
@@ -45,8 +45,8 @@ op is contains, notContains, is, isNot, empty, notEmpty, gt, lt, checked or unch
         "from" | "to" | "revision" => REVISION,
         "date" => "date is a real calendar date written YYYY-MM-DD, for example 2026-12-01.",
         "vault" => {
-            "Pass --vault <dir>, the folder that holds the Markdown files, for example \
-`basa page list --vault ~/Notes`. If you do not know the folder, ask the person; Basa never guesses it."
+            "Pass --workspace <dir>, the folder that holds the Markdown files, for example \
+`basa page list --workspace ~/Notes`. If you do not know the folder, ask the person; Basa never guesses it."
         }
         "command" => {
             "basa --help lists the commands; basa help <group> <command> shows the arguments and an \
@@ -170,7 +170,7 @@ overwrite it. Choose another name."
         }
         ("not_found", "page") => FIND_PAGE,
         ("not_found", "file") => {
-            "list_files (basa file list) shows the paths of the vault's files."
+            "list_files (basa file list) shows the paths of the workspace's files."
         }
         ("not_found", "revision") => {
             "That version is not stored (a revision is kept for 30 days after it was handed out). page_history lists \
@@ -180,7 +180,7 @@ the versions you can read; read_page with no revision gives the current one."
             "The page is gone and your base_revision is not stored. Search for the page again, or \
 create it."
         }
-        ("not_found", "vault") => "--vault must be an existing folder.",
+        ("not_found", "vault") => "--workspace must be an existing folder.",
         ("exists", "name_taken") => {
             "Another page or folder in that folder already has this name. Rename to another title; nothing was changed."
         }
@@ -242,7 +242,7 @@ can release it."
 writes."
         }
         ("lock_timeout", _) => {
-            "Another writer holds the vault's lock. Nothing was changed; retry in a moment."
+            "Another writer holds the workspace's lock. Nothing was changed; retry in a moment."
         }
         _ => return None,
     };

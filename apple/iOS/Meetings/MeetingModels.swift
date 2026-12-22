@@ -138,7 +138,7 @@ struct MeetingSettingsView: View {
         @Bindable var models = session.models
         let available = shown.filter { models.state($0) == .available }
         let present = shown.filter { models.state($0) != .available }
-        Form {
+        CanvasForm {
             if !models.loaded {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 44)
             } else if models.locales.isEmpty {

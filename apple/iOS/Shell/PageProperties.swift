@@ -67,7 +67,7 @@ struct PageProperties: View {
         NavigationStack {
             Group {
                 if let details {
-                    Form {
+                    CanvasForm {
                         Section("Page") {
                             LabeledContent("Location", value: details.path).textSelection(.enabled)
                             if let created = details.created { LabeledContent("Created", value: created.formatted()) }

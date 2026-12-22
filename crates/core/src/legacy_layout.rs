@@ -70,7 +70,7 @@ impl Registry {
         reports.push(Report::Other {
             code: "legacy_registry_unreadable".into(),
             message: format!(
-                "{REGISTRY_FILE} of an older vault {cause}; the import waits for a readable file"
+                "{REGISTRY_FILE} of an older workspace {cause}; the import waits for a readable file"
             ),
         });
         None

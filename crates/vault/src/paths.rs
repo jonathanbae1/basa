@@ -56,7 +56,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::Invalid { path, reason } => write!(f, "invalid path {path:?}: {reason}"),
-            Error::Outside { path } => write!(f, "path {path:?} is outside the vault"),
+            Error::Outside { path } => write!(f, "path {path:?} is outside the workspace"),
             Error::TooLarge { path, size, limit } => {
                 write!(f, "{path:?} is {size} bytes, over the {limit} byte limit")
             }
@@ -85,7 +85,7 @@ pub fn canonical_root(dir: &Path) -> Result<PathBuf> {
     let path = dir.to_string_lossy().into_owned();
     Err(Error::Invalid {
         path,
-        reason: "the vault is not a folder",
+        reason: "the workspace is not a folder",
     })
 }
 
@@ -301,7 +301,7 @@ mod tests {
         );
         assert_eq!(
             Error::Outside { path: "e/x".into() }.to_string(),
-            "path \"e/x\" is outside the vault"
+            "path \"e/x\" is outside the workspace"
         );
         let large = Error::TooLarge {
             path: "big".into(),
@@ -359,7 +359,7 @@ mod tests {
         assert!(matches!(
             canonical_root(&file),
             Err(Error::Invalid {
-                reason: "the vault is not a folder",
+                reason: "the workspace is not a folder",
                 ..
             })
         ));

@@ -196,7 +196,7 @@ private struct TemplateSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            CanvasForm {
                 if let template {
                     Section(template.page.title.isEmpty ? "New page" : "New page from \(template.page.title)") {
                         TextField("Page title", text: $title, prompt: Text(template.page.title.isEmpty ? "Page title" : template.page.title))

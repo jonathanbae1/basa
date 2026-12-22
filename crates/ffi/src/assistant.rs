@@ -30,7 +30,7 @@ use crate::{
     FfiChangeOrigin, FfiPageDiff, FfiPageRef, Shared, VaultHandle, convert, lists, lock, versions,
 };
 use provider::{Failure, Message, Role};
-use talk::{Answer, Citation, Planned, Talk};
+use talk::{Answer, Citation, Edits, PAGE_LIMIT, Planned, Talk};
 
 /// How many pages one upkeep run asks about.
 const UPKEEP_PAGES: usize = 10;
@@ -219,6 +219,9 @@ pub struct FfiAssistantRequest {
     pub prompt: String,
     /// The open page.
     pub page_id: Option<String>,
+    /// Pages the person attached to the question by hand, besides the open one.
+    #[uniffi(default = [])]
+    pub added_page_ids: Vec<String>,
     /// The text selected on it.
     pub selection: Option<String>,
     /// The whole conversation before `prompt`.
@@ -421,6 +424,24 @@ fn edit_out(vault: &Vault, edit: Edit) -> Result<FfiAssistantEdit> {
     })
 }
 
+/// A reply's edits. Some may already be on their pages, so one that cannot be read back is left out with a notice
+/// instead of failing the reply, which would offer to ask again and make the change twice. Its stored record stays.
+fn edits_out(vault: &Vault, edits: Vec<Edit>, notices: &mut Vec<String>) -> Vec<FfiAssistantEdit> {
+    let mut out = Vec::with_capacity(edits.len());
+    for edit in edits {
+        let (title, applied) = (edit.title.clone(), edit.state == EditState::Applied);
+        match edit_out(vault, edit) {
+            Ok(edit) => out.push(edit),
+            Err(error) => notices.push(if applied {
+                format!("{title} was changed, but the change cannot be shown: {error}")
+            } else {
+                format!("The suggestion for {title} cannot be shown: {error}")
+            }),
+        }
+    }
+    out
+}
+
 fn turns(history: &[FfiAssistantTurn]) -> Vec<Turn> {
     history
         .iter()
@@ -608,9 +629,15 @@ impl Shared {
                 text: turn.text.clone(),
             })
             .collect();
+        let edits = match (request.allow_edits, request.propose_only) {
+            (false, _) => Edits::None,
+            (true, true) => Edits::Proposed,
+            (true, false) => Edits::Saved,
+        };
         let mut messages = vec![talk::system(
-            request.allow_edits,
+            edits,
             true,
+            provider::local_model(config),
             citation.as_ref(),
             "",
         )];
@@ -639,6 +666,23 @@ impl Shared {
                 Ok(()) => question["open_page"] = talk.pages[page].shown(page, usize::MAX),
                 Err(problem) => notices.push(format!("The open page was not read: {problem}")),
             }
+        }
+        if !request.added_page_ids.is_empty() {
+            let vault = self.settled()?;
+            let mut added = Vec::new();
+            for (at, id) in request.added_page_ids.iter().enumerate() {
+                if request.page_id.as_ref() == Some(id) || request.added_page_ids[..at].contains(id)
+                {
+                    continue;
+                }
+                match talk.give(&vault, id) {
+                    Ok(()) => added.push(talk.pages[id].shown(id, PAGE_LIMIT)),
+                    Err(problem) => {
+                        notices.push(format!("An added page was not read: {problem}"));
+                    }
+                }
+            }
+            question["added_pages"] = added.into();
         }
         if let Some(selection) = &request.selection {
             question["selected_text"] = json!(selection);
@@ -722,10 +766,7 @@ impl Shared {
             }
         }
         self.tell(&vault, changed);
-        let edits = edits
-            .into_iter()
-            .map(|edit| edit_out(&vault, edit))
-            .collect::<Result<_>>()?;
+        let edits = edits_out(&vault, edits, &mut notices);
         let state = &vault.index().state;
         Ok(FfiAssistantReply {
             text,
@@ -760,7 +801,13 @@ impl Shared {
             allow_edits: true,
             allow_lookups: false,
             citation: None,
-            messages: vec![talk::system(true, false, None, UPKEEP_RULES)],
+            messages: vec![talk::system(
+                Edits::Proposed,
+                false,
+                provider::local_model(config),
+                None,
+                UPKEEP_RULES,
+            )],
             pages: BTreeMap::new(),
             order: Vec::new(),
             upkeep_pages: vec![page.clone()],

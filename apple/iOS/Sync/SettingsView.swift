@@ -23,7 +23,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             let show = visible
-            Form {
+            CanvasForm {
                 if show.sync { syncSection }
                 if show.conflicts { conflictsSection }
                 if show.assistant || show.meetings { assistantSection(show) }
@@ -95,9 +95,9 @@ struct SettingsView: View {
                             String(localized: "Release sync hold"), "Status", "Token", "Keychain")
         show.conflicts = !sync.conflicts.isEmpty
             && (matches(String(localized: "Conflicts")) || sync.conflicts.contains { matches($0.path, $0.conflictFile ?? "") })
-        show.pages = matches(String(localized: "Pages"), String(localized: "Vault"))
-        show.files = matches(String(localized: "Files"), String(localized: "Vault"), "Attachments", "Downloads")
-        show.trash = matches(String(localized: "Trash"), String(localized: "Vault"), "Deleted")
+        show.pages = matches(String(localized: "Pages"), String(localized: "Workspace contents"))
+        show.files = matches(String(localized: "Files"), String(localized: "Workspace contents"), "Attachments", "Downloads")
+        show.trash = matches(String(localized: "Trash"), String(localized: "Workspace contents"), "Deleted")
         show.appearance = matches(String(localized: "Appearance"), String(localized: "System"), String(localized: "Light"),
                                   String(localized: "Dark"), "Theme", "Dark mode")
         show.reminders = matches(String(localized: "Task reminders"), "Notifications", "Reminders", "Tasks", "Due")
@@ -161,7 +161,7 @@ struct SettingsView: View {
             if sync.configuration != nil {
                 Text("Files over 15 MB download when you open them.")
             } else {
-                Text("Connect a hub to sync this vault across devices.")
+                Text("Connect a hub to sync this workspace across devices.")
             }
         }
     }
@@ -233,7 +233,7 @@ struct SettingsView: View {
         Label { Text(title).foregroundStyle(.primary) } icon: { SettingsIcon(symbol) }
     }
 
-    // MARK: - Vault overview
+    // MARK: - Workspace contents
 
     private func vaultSection(_ show: Visible) -> some View {
         Section {
@@ -256,7 +256,7 @@ struct SettingsView: View {
                 }.accessibilityIdentifier("settings.vault.trash")
             }
         } header: {
-            Text("Vault")
+            Text("Workspace contents")
         }
     }
 
@@ -275,7 +275,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.calendars")
             }
         } header: { Text("Workspace") } footer: {
-            if show.workspace { Text("The name, icon, color and Home sections are shared with every device that syncs this vault.") }
+            if show.workspace { Text("The name, icon, color and Home sections are shared with every device that syncs this workspace.") }
         }
     }
 
@@ -458,7 +458,8 @@ private struct AppearancePreview: View {
         }
         .padding(compact ? 5 : 8)
         .frame(maxWidth: .infinity)
-        .background(dark ? Color.black : Color.white)
+        .background(Color(.canvas))
+        .environment(\.colorScheme, dark ? .dark : .light)
     }
 }
 
@@ -468,14 +469,14 @@ private struct EditorSettings: View {
     @State private var values: [String: Any] = [:]
 
     var body: some View {
-        Form {
+        CanvasForm {
             Section("Look") {
                 Picker("Font", selection: value("font", "sans")) {
                     Text("Sans serif").tag("sans")
                     Text("Serif").tag("serif")
                     Text("Monospaced").tag("mono")
                 }
-                Picker("Accent color", selection: value("accent", WorkspaceAccent.violet.rawValue)) {
+                Picker("Accent color", selection: value("accent", WorkspaceAccent.sage.rawValue)) {
                     ForEach(WorkspaceAccent.allCases) { Text($0.rawValue.capitalized).tag($0.rawValue) }
                 }
                 Toggle("Colorful tags and options", isOn: value("colorful", true))

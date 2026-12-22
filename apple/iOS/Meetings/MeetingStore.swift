@@ -92,15 +92,25 @@ struct MeetingStore: Sendable {
 }
 
 extension VaultHandle {
-    func saveMeeting(_ recording: MeetingRecording) throws {
+    /// Writes the note under `chosen`, or at the top level when that page is gone or has become a place a note could
+    /// not leave, and returns where it is.
+    @discardableResult
+    func saveMeeting(_ recording: MeetingRecording, under chosen: String? = nil) throws -> String? {
+        let pages = pageTree()
         // The page was written, then the app closed before the recording was removed.
-        if (try? readPage(pageId: recording.id)) != nil { return }
+        if (try? readPage(pageId: recording.id)) != nil {
+            // The tree leaves out what is in the Trash: the recording stays with a note that is there.
+            guard let written = pages.first(where: { $0.id == recording.id }) else { throw MeetingError.noteInTrash }
+            return written.parentId
+        }
+        let parent = pages.contains { $0.id == chosen && $0.takesMovedPages } ? chosen : nil
         try apply([[
-            "type": "page.createFromFolder", "id": recording.id, "parentId": NSNull(),
+            "type": "page.createFromFolder", "id": recording.id, "parentId": parent ?? NSNull() as Any,
             "title": recording.title, "literal": true,
             "files": [["path": "Meeting.md", "text": recording.markdown]],
             "now": Int64(Date.now.timeIntervalSince1970 * 1_000),
         ]])
+        return parent
     }
 }
 

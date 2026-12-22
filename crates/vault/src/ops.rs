@@ -81,7 +81,7 @@ impl fmt::Display for OpCause {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             OpCause::InvalidPath(path) => write!(f, "invalid path {path:?}"),
-            OpCause::OutsideVault(path) => write!(f, "{path:?} is outside the vault"),
+            OpCause::OutsideVault(path) => write!(f, "{path:?} is outside the workspace"),
             OpCause::Missing => f.write_str("does not exist"),
             OpCause::Exists(path) => write!(f, "{path:?} already exists"),
             OpCause::InTrash => f.write_str("already in the trash"),
@@ -210,11 +210,12 @@ pub(crate) fn exists(path: &Path) -> io::Result<bool> {
 /// `root/rel` confined for an operation on the entry, as an I/O error for the callers that return one.
 fn confine_io(root: &Path, rel: &str) -> io::Result<PathBuf> {
     paths::resolve_entry(root, rel).map_err(|error| match error {
-        paths::Error::Outside { .. } => {
-            io::Error::new(io::ErrorKind::PermissionDenied, "path is outside the vault")
-        }
+        paths::Error::Outside { .. } => io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "path is outside the workspace",
+        ),
         paths::Error::Io { source, .. } => source,
-        _ => io::Error::new(io::ErrorKind::InvalidInput, "invalid vault path"),
+        _ => io::Error::new(io::ErrorKind::InvalidInput, "invalid workspace path"),
     })
 }
 
@@ -706,7 +707,7 @@ mod tests {
             let error = write_atomic(root, rel, b"x").unwrap_err();
             assert_eq!(
                 (error.kind(), error.to_string()),
-                (kind, "invalid vault path".to_owned()),
+                (kind, "invalid workspace path".to_owned()),
                 "{rel:?}"
             );
         }
@@ -1011,7 +1012,7 @@ mod tests {
         assert_eq!(texts[1], "operation 0 (mkdir ): invalid path \"\"");
         assert_eq!(
             texts[2],
-            "operation 1 (write esc/x): \"esc/x\" is outside the vault"
+            "operation 1 (write esc/x): \"esc/x\" is outside the workspace"
         );
         assert_eq!(
             texts[3],

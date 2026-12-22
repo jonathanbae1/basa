@@ -3,7 +3,7 @@
 Notion's "Markdown & CSV" export keeps a database's rows as pages and a CSV, and loses most of the database:
 the views, the exact property types, option colours, descriptions, date formats, formulas, year-less dates and the
 rows added since the export. Notion's own web API returns all of it. `capture.js` calls that API from a tab you have
-open on notion.so and saves one JSON file per database. `basa import notion <export> --vault <new> --notion-meta
+open on notion.so and saves one JSON file per database. `basa import notion <export> --workspace <new> --notion-meta
 <folder>` then builds the databases from those files (`spec/AGENT-API.md` section 5.1.1).
 
 ## What it does
@@ -55,7 +55,7 @@ page the tab can open is a page the script can read.
 5. Put the downloaded files into one folder and import:
 
    ```sh
-   basa import notion ~/Downloads/notion-export --vault ~/Notes/notion-vault --notion-meta ~/Downloads/notion-capture
+   basa import notion ~/Downloads/notion-export --workspace ~/Notes/notion-vault --notion-meta ~/Downloads/notion-capture
    ```
 
 Options: `download: false` returns the files and saves nothing (for browser automation: read `files[i].data`);
@@ -84,7 +84,7 @@ time). Fetch each file into the capture folder and record it as `path` (`files/<
 address refuses can be fetched from inside the notion.so tab. Then import the folder itself:
 
 ```sh
-basa import notion ~/Downloads/notion-capture --vault ~/Notes/notion-vault
+basa import notion ~/Downloads/notion-capture --workspace ~/Notes/notion-vault
 ```
 
 ## Checked against

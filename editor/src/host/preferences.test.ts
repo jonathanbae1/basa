@@ -20,7 +20,7 @@ afterEach(() => {
 describe('DEFAULT_PREFERENCES', () => {
   it('is the object the shells repeat, with its keys in order and nothing frozen', () => {
     expect(DEFAULT_PREFERENCES).toEqual({
-      theme: 'system', font: 'sans', width: 'comfortable', accent: 'violet', colorful: true,
+      theme: 'system', font: 'sans', width: 'comfortable', accent: 'sage', colorful: true,
       readingMode: false, codeLanguage: '', spellcheck: true, typography: true, reminders: [], lastColor: null,
     });
     expect(Object.keys(DEFAULT_PREFERENCES)).toEqual([
@@ -30,7 +30,7 @@ describe('DEFAULT_PREFERENCES', () => {
   });
 
   it('offers the accents in order, each as a quoted name in the source the Linux shell reads', () => {
-    expect(ACCENTS).toEqual(['ember', 'ocean', 'aqua', 'violet', 'forest', 'rose', 'amber', 'graphite']);
+    expect(ACCENTS).toEqual(['sage', 'ember', 'ocean', 'aqua', 'violet', 'forest', 'rose', 'amber', 'graphite']);
     const source = readFileSync(path.join(import.meta.dirname, 'preferences.ts'), 'utf8');
     for (const name of ACCENTS) expect(source).toMatch(new RegExp(`['"]${name}['"]`));
   });

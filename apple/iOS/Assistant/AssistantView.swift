@@ -142,7 +142,7 @@ struct AssistantView: View {
                 } else if conversation.allowEdits {
                     Text("Ask a question or describe a change. Edits are saved immediately. Review and undo them here or on the page.")
                 } else {
-                    Text("Read only. The assistant can still look up pages in this vault.")
+                    Text("Read only. The assistant can still look up pages in this workspace.")
                 }
             }.foregroundStyle(.secondary)
             if !conversation.proposeOnly && conversation.draft.isEmpty {
@@ -269,7 +269,7 @@ struct AssistantView: View {
                             session.ask(in: workspace)
                         }
                     } message: {
-                        Text("Your message, this conversation, included context and vault pages the assistant reads can leave this iPhone.\n\(provider.transmissionNotice)")
+                        Text("Your message, this conversation, included context and workspace pages the assistant reads can leave this iPhone.\n\(provider.transmissionNotice)")
                     }
             }
             .font(.subheadline)

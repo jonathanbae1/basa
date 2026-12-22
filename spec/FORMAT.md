@@ -1,6 +1,6 @@
-# Vault format
+# Workspace format
 
-This is the reference for the on-disk format of a Basa vault: which files make a page, how a page file maps to a document, and the rules that code and tests cite by identifier (`LIM-1`, `ENV-3`, and so on). A vault is an ordinary folder of Markdown files that other tools, such as Obsidian, can read and edit.
+This is the reference for the on-disk format of a Basa workspace: which files make a page, how a page file maps to a document, and the rules that code and tests cite by identifier (`LIM-1`, `ENV-3`, and so on). A workspace (called a vault in older versions, and still in code identifiers) is an ordinary folder of Markdown files that other tools, such as Obsidian, can read and edit.
 
 ## Files and layout
 
@@ -22,11 +22,11 @@ stay local. Conflict copies are not active settings.
 
 **Personal tasks.** `Basa Tasks/` contains one synced JSON file per personal task and `lists.json` for
 the lists. These are distinct from checkboxes stored in Markdown page bodies. Preserve both directories
-when moving or backing up a vault.
+when moving or backing up a workspace.
 
 **Trash.** A page in `.trash/` keeps its bytes, its `id:` and its subpage folder, and the folder and its conflict copies take the name the page got there (`A 2.md`, `A 2/`, `A 2 (conflict ...).md`). Only a page directly in `.trash/` is a trash entry; what is below it went with it. The index's `trashed_at` of an entry is its file's modification time, which a move keeps; the Trash view shows the journal's time of the move when the journal still has it. There is no registry of where a trashed page was: a restore reads the old path from the journal's `deleted` and `created` lines of the move and puts the page there if a page outside the trash still has that folder, else at the top level, with a numeric suffix on a name that is taken. Deleting a trash entry for good removes the file, the folder, the copies and the local history, never an attachment.
 
-**The vault's own folder.** `.basa/` at the vault root holds what Basa stores in a vault besides pages and attachments, such as the editor's property types (`property-types.json`). It is not synced: the sync walk and the hub leave hidden paths out, so each device keeps its own. Page ids and sibling order are not kept there; they live in the page files (see "Page ids and sibling order"). Vaults written before 2026-12 use an older folder instead; see "The older layout".
+**The workspace's own folder.** `.basa/` at the workspace root holds what Basa stores in a workspace besides pages and attachments, such as the editor's property types (`property-types.json`). It is not synced: the sync walk and the hub leave hidden paths out, so each device keeps its own. Page ids and sibling order are not kept there; they live in the page files (see "Page ids and sibling order"). Workspaces written before 2026-12 use an older folder instead; see "The older layout".
 
 **Reviewed conflict copies.** Marking a saved copy as reviewed leaves both the page and the copy in place. The desktop
 writes one ordinary synced file per acknowledgement, `Basa Reviews/<key>.json`. The key is the lowercase SHA-256
@@ -82,13 +82,13 @@ Cases that many Markdown mappings lose are kept: table column alignment, link an
 
 ## Encoding and limits
 
-The vault layer reads page files as bytes. Bytes that are not valid UTF-8 are decoded lossily for display and the page is read-only (UTF-1 to UTF-4). A page file larger than 32 MiB is not read at all (LIM-3). A leading UTF-8 byte-order mark (U+FEFF) is removed even when there is no frontmatter, and frontmatter delimiters accept LF and CRLF. The mapping normalizes CRLF and lone CR to LF internally and the Markdown it generates uses LF, but every reported offset refers to the file as stored (ENV-11). A frontmatter patch keeps the bytes it does not change (ID-4).
+The workspace layer reads page files as bytes. Bytes that are not valid UTF-8 are decoded lossily for display and the page is read-only (UTF-1 to UTF-4). A page file larger than 32 MiB is not read at all (LIM-3). A leading UTF-8 byte-order mark (U+FEFF) is removed even when there is no frontmatter, and frontmatter delimiters accept LF and CRLF. The mapping normalizes CRLF and lone CR to LF internally and the Markdown it generates uses LF, but every reported offset refers to the file as stored (ENV-11). A frontmatter patch keeps the bytes it does not change (ID-4).
 
 Limits count bytes of UTF-8, not characters or UTF-16 code units, and input over a limit is rejected explicitly, never truncated; LIM-1 to LIM-6 give the values and what happens when one is exceeded.
 
 ## Page ids and sibling order
 
-Each page carries an immutable `id:` and, once its sibling set has been reordered by hand, an `order:` key in its frontmatter. Both are written only when needed, so scanning a vault changes no file. The first manual reorder of a sibling set gives every sibling a key; after that a move writes only the moved page. Equal keys are ordered by `id`, and pages without a key sort after keyed ones by title. A copied page with a duplicate id is given a new one, and a folder-only page gets a frontmatter-only `Folder.md` when it first needs an id or key. Because both live in the page, they travel with the file through sync, git and moves, and merge like any other frontmatter key. The exact key alphabet, the length limit and the rebalancing rule are in "Order keys" below.
+Each page carries an immutable `id:` and, once its sibling set has been reordered by hand, an `order:` key in its frontmatter. Both are written only when needed, so scanning a workspace changes no file. The first manual reorder of a sibling set gives every sibling a key; after that a move writes only the moved page. Equal keys are ordered by `id`, and pages without a key sort after keyed ones by title. A copied page with a duplicate id is given a new one, and a folder-only page gets a frontmatter-only `Folder.md` when it first needs an id or key. Because both live in the page, they travel with the file through sync, git and moves, and merge like any other frontmatter key. The exact key alphabet, the length limit and the rebalancing rule are in "Order keys" below.
 
 ## Block identity across the bridge
 
@@ -108,14 +108,14 @@ The editor and the app exchange page changes over the bridge (`spec/BRIDGE.md`).
 
 ## The older layout
 
-Vaults written before 2026-12 use an older layout, which `crates/core/src/legacy_layout.rs` names and is the only place that does. It differs from the current one in four things, and a vault in it opens with its pages, ids and order intact:
+Workspaces written before 2026-12 use an older layout, which `crates/core/src/legacy_layout.rs` names and is the only place that does. It differs from the current one in four things, and a workspace in it opens with its pages, ids and order intact:
 
-- **Own folder.** The vault's own folder has an older name instead of `.basa/`.
+- **Own folder.** The workspace's own folder has an older name instead of `.basa/`.
 - **Temp marker.** An interrupted write left a temporary file whose name carries an older marker. Such files are never pages (SCAN-1).
 - **Registry.** `workspace.json`, in the own folder, records for each page path its id and its numeric sibling order. It is imported once (IMP-1 to IMP-4); Basa only reads it.
 - **Conflict copies.** An older sync named a conflict copy `<stem> (conflict from <device>).md`. It is excluded from pages like the current form (SCAN-1) and is attributed to "an older sync".
 
-Opening a writable vault renames the older folder to `.basa/` once, when `.basa/` does not exist, the older folder is a folder and not a link, and it holds nothing but files Basa reads: the registry, `property-types.json` and the folder view file `.DS_Store`. The rename runs under the vault lock (ST-5), so two processes that open the vault together rename it once. Any other content means another app still uses the folder, and a vault Basa may not write to cannot be renamed; in both cases the older folder stays. Basa then reads each of its files from `.basa/` first and from the older folder when `.basa/` has none (`basa_vault::own_folder::file_to_read`), and writes only into `.basa/` (`file_to_write`): it never writes into the older folder. A rename that fails for another reason leaves the folder in place and is reported as `legacy_folder_kept`. Neither folder is synced, so each device renames its own copy, and a device on an older build keeps reading its older folder.
+Opening a writable workspace renames the older folder to `.basa/` once, when `.basa/` does not exist, the older folder is a folder and not a link, and it holds nothing but files Basa reads: the registry, `property-types.json` and the folder view file `.DS_Store`. The rename runs under the workspace lock (ST-5), so two processes that open the workspace together rename it once. Any other content means another app still uses the folder, and a workspace Basa may not write to cannot be renamed; in both cases the older folder stays. Basa then reads each of its files from `.basa/` first and from the older folder when `.basa/` has none (`basa_vault::own_folder::file_to_read`), and writes only into `.basa/` (`file_to_write`): it never writes into the older folder. A rename that fails for another reason leaves the folder in place and is reported as `legacy_folder_kept`. Neither folder is synced, so each device renames its own copy, and a device on an older build keeps reading its older folder.
 
 The scan reads the registry from `.basa/` first and from the older folder when `.basa/` has none, and the one in `.basa/` wins when both exist. The import writes ids and order only into the local path index (IMP-1), as pages' `index` state ids and provisional keys; it never changes a page file. That gives ids and sibling order to the pages that carry no `id:` or `order:` of their own. The index records that the import has run as `legacy_registry_imported`; an index written before 2026-12 stores the flag under an older name, which still loads. A registry that cannot be read as JSON with a `pages` object is reported as `legacy_registry_unreadable`, and the import then waits for a readable file instead of being marked done.
 
@@ -131,7 +131,7 @@ Every limit below counts bytes of the file or string as stored in UTF-8, not cha
 |---|---|---|---|---|
 | LIM-1 | `MAX_PAGE_BYTES` | 4,000,000 | The whole page file: byte-order mark, frontmatter and body | The page opens read-only with reason `over_limit`; the app never writes it |
 | LIM-2 | `MAX_INPUT_BYTES` | 4,000,000 | UTF-8 bytes of a Markdown string given to `markdown::parse`, whatever its origin: a file body, paste, CLI or MCP content, an imported page | `Report::InputTooLarge { limit, actual }`; no partial result, no truncation |
-| LIM-3 | `MAX_SCAN_BYTES` | 33,554,432 = 32 MiB | The largest page file the vault layer reads into memory for any purpose | Never read; the page is listed by path, size and modification time and opens read-only with reason `over_limit` |
+| LIM-3 | `MAX_SCAN_BYTES` | 33,554,432 = 32 MiB | The largest page file the workspace layer reads into memory for any purpose | Never read; the page is listed by path, size and modification time and opens read-only with reason `over_limit` |
 | LIM-4 | `MAX_DOC_DEPTH`, `MAX_DOC_NODES` | 64 and 200,000 | Depth and node count of the block tree | Reasons `depth_limit` and `node_limit` |
 | LIM-5 | scan walk | 200,000 entries, depth 64 | Entries visited and directory depth | `Report::ScanSkipped { path, cause }`. Past 200,000 listed entries the walk stops: `path` is the folder being walked and `cause` is `more than 200000 entries: the rest of the vault is not scanned`. A folder deeper than 64 levels is listed but not entered: `path` is that folder and `cause` is `folder deeper than 64 levels: contents not scanned` |
 
@@ -162,7 +162,7 @@ Every limit below counts bytes of the file or string as stored in UTF-8, not cha
   files for sync and git but are excluded from the page tree, search, backlinks, the graph, link resolution,
   database rows and duplicate-id detection; and every entry the scan never lists: hidden names (except `.trash`
   directly under the root), symbolic links, and anything that is not a file or a folder.
-- SCAN-2. The local state directory (ST-1) is outside the vault, so no scan, watcher or sync sees it.
+- SCAN-2. The local state directory (ST-1) is outside the workspace, so no scan, watcher or sync sees it.
 
 ### Page envelope and spans
 
@@ -322,7 +322,7 @@ a construct belong to it up to the next block's start. Unchanged blocks retain t
   containing one `<audio>` element remains a `rawBlock {text}` and its existing raw serializer
   writes that text. Each standalone construct has one `Block` span; no new YouTube or audio node
   is introduced.
-- EMB-3 **HTML file; the view only.** A link or `![[…]]` embed alone in its paragraph that points at a vault
+- EMB-3 **HTML file; the view only.** A link or `![[…]]` embed alone in its paragraph that points at a workspace
   file whose name ends in `.html` or `.htm` (ASCII case-insensitive) is, as for any other file, a
   `fileAttachment {fileId, name}` and is written as `[name](path)`; no node, attribute or Markdown form is
   added, and the bytes of the page and of the file stay as they are. The view shows that file as a page of its
@@ -581,7 +581,7 @@ in decoded bytes they are [0, 3), [3, 9), [9, 11), and the second and third conv
   `---\n# note\ntitle: A # keep\nid: "Qk3_x9Lm-0aBcD2e"\n---\n`. Declined: `---\n{a: 1, b: 2}\n---\nbody\n` becomes
   `---\na: 1\nb: 2\nid: "Qk3_x9Lm-0aBcD2e"\n---\nbody\n`.
 - ID-5 **When.** Only when needed: the first time Basa writes the page, or when something links to or
-  targets it. Opening a vault writes nothing, except on a hub: `basa serve` writes the id of every page file
+  targets it. Opening a workspace writes nothing, except on a hub: `basa serve` writes the id of every page file
   without one when it starts and after direct changes, and a device's sync adopt writes the hub's bytes as they are,
   never an id of its own. A folder-only page opened in the editor is an empty page, and its first
   write creates `<folder>.md` beside the folder with the body and the page's `id:` (ID-4), plus the `order:` key the
@@ -608,7 +608,7 @@ and the previous index, which may be empty (ST-2). Page ids are compared as exac
    `file` state Z.
 5. **Repair (identity step).** The index entry of a reassigned page, or of a page whose `id:` failed ID-1, records the new id
    Y and `replaces`: the raw `id:` value token the file had (none if absent). On the page's next write by Basa (any
-   write of the page: an edit, a merge result, a move that writes it, a lazy id), under the vault lock (ST-5) and after
+   write of the page: an edit, a merge result, a move that writes it, a lazy id), under the workspace lock (ST-5) and after
    reading the current file, an internal identity step runs; callers cannot invoke or influence it, and still may not
    set `id`. (a) If the current file's `id:` token still equals `replaces`, the same atomic write sets `id:` to Y by ID-4
    and changes no other frontmatter byte beyond that token. (b) If the file now holds a different valid id Z, the file
@@ -696,7 +696,7 @@ times explicitly (for example `utimensat`), because git does not preserve them.
   `invalid_order`; the page counts as unkeyed and the bad value is replaced only when the page next gets a key.
   A plain `order: n` written by another tool is read by a YAML 1.2 loader as `"n"` and accepted, and rejected by a 1.1
   loader; Basa itself never writes it plain.
-- KEY-8 **Sibling order.** A *sibling set* is the pages with the same parent (the same `Title/` folder, or the vault
+- KEY-8 **Sibling order.** A *sibling set* is the pages with the same parent (the same `Title/` folder, or the workspace
   root), excluding conflict copies (SCAN-1). Each page has a *sort tuple*; two pages are compared element by element,
   numbers numerically and strings in byte order, and the first difference decides. The *effective key* is the file's
   valid `order:` (KEY-7) or else the index's provisional key (IMP-3).
@@ -759,8 +759,8 @@ key; they use the ID and KEY rules and the link rules of the reader as follows.
 - LINK-1 **Links.** A link is rewritten only when it no longer resolves, with the index as it is after the operation, to the page
   or file it resolved to before, from the page that holds it (in its folder after the operation). Before and after, a link
   resolves as the reader resolves it (`IndexResolver`: `[[path]]`, then `[[name]]` by file name closest to the root, then by
-  title or alias; Markdown links relative to the page's folder, then from the vault root; attachments by path, then by name). So
-  `[[Title]]` links stay when they still reach the page, a path from the vault root stays when it still resolves, and the
+  title or alias; Markdown links relative to the page's folder, then from the workspace root; attachments by path, then by name). So
+  `[[Title]]` links stay when they still reach the page, a path from the workspace root stays when it still resolves, and the
   links that change are the ones that name a path that moved, a relative path from a page that moved, a bare name that now
   reaches another page (a page of the same name nearer the root, a copy), and the links of a copy, which sit in another
   folder. The new text keeps the author's form: a path relative to the page's folder stays relative (`../x`, with `./` where
@@ -775,7 +775,7 @@ key; they use the ID and KEY rules and the link rules of the reader as follows.
 - LINK-2 **Relation values.** A rename, move or copy also rewrites the `[[link]]` texts in the frontmatter of rows
   whose database has a `relation` property, by the property's own rule (DB-7), not LINK-1's: a value is rewritten only
   when it no longer resolves to the row it resolved to before, and its new text is the picker's (DB-7: the title when it
-  is unique among the target rows, otherwise the vault path). The text is patched in place: only the target's bytes
+  is unique among the target rows, otherwise the workspace path). The text is patched in place: only the target's bytes
   change, and the quoting, comments, key order, line endings, a byte-order mark and an `|alias` stay. A double-quoted
   value holding an escape is left as it is. A reverse relation (DB-8) has no stored value and is not touched. Relation
   values of a starter are not remapped. A row with both a body link and a relation link to rewrite gets two writes.
@@ -786,7 +786,7 @@ key; they use the ID and KEY rules and the link rules of the reader as follows.
   A rename made outside Basa is a direct write and rewrites nothing.
 - LINK-3 **A link the app writes names its page.** The editor holds a page link as the page's id and the text
   it shows (a title, an alias, or what a command called the page). When the app writes a block, the link's text is the
-  first of the page's title, its file name and its vault path without `.md` that the reader (`IndexResolver`, from the
+  first of the page's title, its file name and its workspace path without `.md` that the reader (`IndexResolver`, from the
   page's folder) resolves to that id; the alias is written after `|` as before. Only when none resolves (a page the index
   does not know) is the shown text written. Blocks the write does not change keep their bytes. The shown text is not
   written as the target: that would store `[[Database]]` for a page titled Untitled, and an edited paragraph would
@@ -829,7 +829,7 @@ Example. Nothing is starred and `P`, `Q`, `R` are starred in turn: `P` gets `i`,
 
 ### Hidden tasks
 
-- HIDE-1 **Key.** Only YAML boolean `hideTasks: true` hides the page's tasks and all descendants' tasks from the vault task list.
+- HIDE-1 **Key.** Only YAML boolean `hideTasks: true` hides the page's tasks and all descendants' tasks from the workspace task list.
   Any other value is ignored and reported as `invalid_hide_tasks`. `hideTasks` is a Basa key like `favorite`: it is not
   an extra or a property, and a database property of that name is renamed.
 - HIDE-2 **Changes.** Showing tasks deletes the key with a null frontmatter patch. A folder-only page cannot hold the key
@@ -838,13 +838,13 @@ Example. Nothing is starred and `P`, `Q`, `R` are starred in turn: `P` gets `i`,
 ### Importing the older registry
 
 An older layout keeps `order` as a number per page in its registry, sorts each sibling set by it, and then replaces
-the numbers by positions 0 to n−1. Opening a vault that has such a registry writes no file (see "The older layout").
+the numbers by positions 0 to n−1. Opening a workspace that has such a registry writes no file (see "The older layout").
 
 - IMP-1 **Once.** If the registry exists (in `.basa/`, or in the older folder when `.basa/` has none) and the index has
   not recorded `legacy_registry_imported`, the import runs and records that flag. A later change of the file is ignored.
   A file that is not a registry (not JSON, or without a `pages` object) is reported as `legacy_registry_unreadable` and
   does not set the flag, so the import waits for a readable file. If the index is lost and the file is still there, the
-  import runs again and gives the same result; the rule is therefore a pure function of the vault and that file.
+  import runs again and gives the same result; the rule is therefore a pure function of the workspace and that file.
 - IMP-2 **Ids and order go to the index, in state `index`.** Registry entries are read in the document order of the
   `pages` object; the key is a file path with its extension (or a folder path for a folder-only page). An entry is
   skipped if its `id` fails ID-1 or repeats an earlier entry's id; a number that is not finite
@@ -865,23 +865,23 @@ the numbers by positions 0 to n−1. Opening a vault that has such a registry wr
 Example. `pages` has `Alpha.md` (id `a1`, order 2), `Beta.md` (`b2`, order 0), `Gamma.md` (`g3`, no order) and
 `Beta/Child.md` (`c4`, order 5). The root set has two numbered members, sorted Beta, Alpha, so the index holds `Beta = c`,
 `Alpha = o` (`spread(2)`); `Gamma` stays unkeyed and sorts after them. The set `Beta/` holds `Child = i`
-(`spread(1)`). Ids `b2`, `a1`, `g3`, `c4` are in the index with state `index`. Every vault file keeps its bytes.
+(`spread(1)`). Ids `b2`, `a1`, `g3`, `c4` are in the index with state `index`. Every workspace file keeps its bytes.
 
 ### Local state
 
-- ST-1 **Location: outside the vault.** `<state-root>/vaults/<key>/`, where `<state-root>` is
+- ST-1 **Location: outside the workspace.** `<state-root>/vaults/<key>/`, where `<state-root>` is
   `$BASA_STATE_DIR` if set, else `~/Library/Application Support/Basa` on macOS (the app is not sandboxed) and on the
   iPhone (`~` is the app's container, where only `Documents`, `Library` and `tmp` can be written, so a `.local`
   folder cannot be used there), `%LOCALAPPDATA%\Basa` on
   Windows, and `${XDG_STATE_HOME:-~/.local/state}/basa` elsewhere; `<key>` is the first 32 lowercase hex characters of
   the SHA-256 of
-  the vault's canonical absolute
-  path (symlinks resolved, no trailing slash) as raw bytes. On the iPhone, a vault inside the app's container is keyed
+  the workspace's canonical absolute
+  path (symlinks resolved, no trailing slash) as raw bytes. On the iPhone, a workspace inside the app's container is keyed
   by `ios-container:` followed by its path relative to the canonical container instead: the container moves when the
   app is reinstalled or updated, and the absolute rule
-  would give the same vault a new, empty state directory each time. A state directory that resolves inside the vault
+  would give the same workspace a new, empty state directory each time. A state directory that resolves inside the workspace
   root is refused (`state_inside_vault`).
-- ST-2 **Contents.** `index.json` serializes `PathIndex`: `ids` maps vault-relative paths to
+- ST-2 **Contents.** `index.json` serializes `PathIndex`: `ids` maps workspace-relative paths to
   index-only ids, `file_ids` maps paths to ids last read from their files, `replaces` maps paths
   to the file id value displaced by an index id (non-string values as JSON text), `order_keys`
   holds provisional keys, and `legacy_registry_imported` is the registry import flag (IMP-1; an index written before
@@ -893,7 +893,7 @@ Example. `pages` has `Alpha.md` (id `a1`, order 2), `Beta.md` (`b2`, order 0), `
   {"<page id>@<revision>": {"s": "read" | "unread" | "cleared", "l": N, "ms": …}}}`. `s` is the latest action on the
   change, `l` its Lamport number, and `ms` the time of the change; an entry is dropped 30 days after `ms`, and the oldest go first past 20,000. A device
   merges the hub's map of the same shape into it (`<hub state>/sync/inbox.json`; `basa_sync::inbox`), so the state
-  follows the person across devices; the file itself is never synced as a vault file. An entry carried over from an
+  follows the person across devices; the file itself is never synced as a workspace file. An entry carried over from an
   older store has `l = 0`. Deleting it lists every change as unread again and changes no page. `assistant/` holds what the
   in-app assistant keeps on this device: `config.json` (the chosen model or program with its arguments, never a key, and
   never synced), `upkeep.json` (where upkeep is on, and the revision of each page it last looked at) and
@@ -904,15 +904,15 @@ Example. `pages` has `Alpha.md` (id `a1`, order 2), `Beta.md` (`b2`, order 0), `
   unchanged; the registry import runs again (IMP-1); duplicate detection takes branch 2.2; ids in state `index` that
   came from nowhere else (an Obsidian vault page not yet written) are generated anew. Deleting the whole state
   directory also empties the base store and journal, which the write path treats as missing bases and direct writes.
-- ST-4 **"Writes no file" and the byte-identical check.** Opening a vault creates and changes nothing under the
-  vault root, apart from the one-time rename of the older folder (see "The older layout"). The check takes, before and
+- ST-4 **"Writes no file" and the byte-identical check.** Opening a workspace creates and changes nothing under the
+  workspace root, apart from the one-time rename of the older folder (see "The older layout"). The check takes, before and
   after opening, for every entry under the root (files, directories and
   hidden entries): relative path, size, modification time and the SHA-256 of files, and requires both lists to
   be equal. The state directory is outside the root, so nothing is excluded from this check.
-- ST-5 **Lock identity.** The per-vault lock is an exclusive `flock` on the canonical vault root directory itself, opened
-  read-only, not a file in the state directory. Every process that opens the vault therefore contends on one object
-  whatever its `BASA_STATE_DIR` is and however the vault path is spelled. Opening a directory read-only and locking it
-  changes no vault entry, so ST-4 still holds. Removing the state directory while a process runs is unsupported: a write
+- ST-5 **Lock identity.** The per-workspace lock is an exclusive `flock` on the canonical workspace root directory itself, opened
+  read-only, not a file in the state directory. Every process that opens the workspace therefore contends on one object
+  whatever its `BASA_STATE_DIR` is and however the workspace path is spelled. Opening a directory read-only and locking it
+  changes no workspace entry, so ST-4 still holds. Removing the state directory while a process runs is unsupported: a write
   that finds its state directory gone is rejected `io` before the rename. Tests: two processes with different state roots
   contend (the second blocks or times out while the first holds the lock). A probe on macOS (Python `fcntl.flock`,
   `LOCK_EX|LOCK_NB`, on a directory descriptor) made a second process fail with `BlockingIOError` while the first held it;
@@ -923,10 +923,10 @@ Example. `pages` has `Alpha.md` (id `a1`, order 2), `Beta.md` (`b2`, order 0), `
 
 Why outside. (1) The index is not synced. Obsidian Sync, iCloud Drive, Dropbox and Syncthing copy hidden
 folders unless told otherwise; a path-keyed index copied to another device would describe paths that device does not
-have. Outside the vault the question does not arise, and sync needs no exclusion. (2) The check in ST-4 needs no
-exception that a future writer could widen. (3) A vault on a read-only volume, a backup or a shared folder opens. The
-cost: a vault that is moved, renamed or opened under another path starts with an empty state (ST-3 lists what that
-loses), and a copy of a vault made with the state does not carry it.
+have. Outside the workspace the question does not arise, and sync needs no exclusion. (2) The check in ST-4 needs no
+exception that a future writer could widen. (3) A workspace on a read-only volume, a backup or a shared folder opens. The
+cost: a workspace that is moved, renamed or opened under another path starts with an empty state (ST-3 lists what that
+loses), and a copy of a workspace made with the state does not carry it.
 
 ### Daily notes
 
@@ -935,7 +935,7 @@ A journal is found by its kind, a day's note is named by its date, and its title
 - DAY-1 **Date.** `today` takes an optional `YYYY-MM-DD`; without it the date is the local calendar date of the device
   when it is called (as `dateKey`). A date is valid iff it is a real Gregorian date with a four-digit year from 0001
   to 9999. A page named `2026-02-31` is an ordinary child, not a daily note.
-- DAY-2 **Journal.** The page at the vault root whose frontmatter says `kind: journal`; if there are several, the first in
+- DAY-2 **Journal.** The page at the workspace root whose frontmatter says `kind: journal`; if there are several, the first in
   KEY-8 order. Its children whose file name base is a valid date are daily notes.
 - DAY-3 **Path.** `<journal folder>/<YYYY-MM-DD>.md`, ASCII digits, zero-padded: `Journal/2026-11-12.md`.
 - DAY-4 **Title.** The title of a daily note is not stored: no `title:` key is written, and the reader derives it from
@@ -955,7 +955,7 @@ A journal is found by its kind, a day's note is named by its date, and its title
   exists and is not a journal, or the path is otherwise taken: use `Journal 2.md`, `Journal 3.md`, … (first free, compared
   case-insensitively) containing `---\ntitle: Journal\nkind: journal\nid: "<id>"\n---\n`, because the name no longer implies
   the title. The parent is written before the child.
-- DAY-8 **Idempotent and concurrent.** Under the vault lock (ST-5), `today` re-checks existence at each step: it selects the
+- DAY-8 **Idempotent and concurrent.** Under the workspace lock (ST-5), `today` re-checks existence at each step: it selects the
   journal (DAY-2), creates it only if still absent, then returns the child whose base is the date or creates it only if
   still absent. Two concurrent callers therefore converge on one journal and one note; the loser returns the winner's note
   and writes nothing. Calling it twice creates one note.
@@ -1061,7 +1061,7 @@ Alphabet and length: `^` plus `[A-Za-z0-9-]{1,64}` (no underscore, unlike page i
   id with the block. An *insertion* carries exactly the ids its Markdown supplies. A supplied id that equals the id of
   another block of the page is `invalid`. Examples: replacing `text ^old` with `changed` gives `changed ^old`; with
   `a\n\nb` it gives `a ^old\n\nb`; with `x ^new` it is `invalid`.
-- BID-7 **Duplicates.** Ids are unique per page, not per vault. If two blocks of a page already carry the same id (written
+- BID-7 **Duplicates.** Ids are unique per page, not per workspace. If two blocks of a page already carry the same id (written
   by another tool) both stay as written, the scan reports `duplicate_block_id`, and addressing that id returns an ambiguity
   error that names both blocks. An id on a read-only page is read but never written (UTF-4).
 - BID-8 **Nested paragraphs.** Ids on paragraphs inside lists, quotes and table cells are kept as text and are not
@@ -1162,12 +1162,12 @@ keys: an unknown function, a number format that is not listed, `decimals` over 6
   only these. `relation.rs` turns a link into a page id by one rule, and display, reverse lookup, rollups, filters, the
   agent tools and the importer all use it. The text is first cleaned: `[[`, `]]`, an alias after `|` and a `.md` or
   `.canvas` extension are dropped. When the property names a database, only that database's live rows are candidates (not
-  trashed, and not inside a trashed page): the vault path without `.md` is tried first, ignoring case (an exact-case
+  trashed, and not inside a trashed page): the workspace path without `.md` is tried first, ignoring case (an exact-case
   match breaks a tie between two paths that differ only by case); then a title that exactly one candidate has, ignoring
   case and accents as the search does; then, for a link with folders, the last segment as a title. Two candidates with
   one title make the link `Ambiguous`, shown as a broken chip and matched by nothing. A link no candidate fits is
   `Missing`. When the property names no database the body-link rule of `search.rs` applies, which takes any live page.
-  The picker stores the title when it resolves to the row alone, and otherwise the vault path without `.md`
+  The picker stores the title when it resolves to the row alone, and otherwise the workspace path without `.md`
   (`[[Projects/Alpha]]`), which is unique; `link_target` checks that what it gives resolves to the row. Comparisons are of
   resolved ids, never of link text.
 - DB-8 **A reverse relation is derived.** The property with `reverseOf` has, in each row, the rows of the source database
@@ -1285,22 +1285,22 @@ pages it makes. Keys are found whatever their case; all are optional, and a file
   nothing. The marker is on the page that is written last of a copy (subpages first), so a page that has it was made whole.
 - REP-4 **Orphans.** A crash after the subpages and before that page leaves a folder under the destination, named as the template
   names its pages, with no page file next to it. It is reported (`repeatOrphans`) and is neither reused nor removed.
-- REP-5 **The scheduler.** One device per vault makes the pages (BRIDGE.md, `templates.runDue`): the one whose id is the
-  frontmatter key `repeatScheduler: <device id>` on the vault's Templates page (`kind: templates`). A device id is a UUID the
-  device keeps in its own settings (UserDefaults). The key is a page of the vault, so it syncs with the rest of it. It is written
-  only on a person's action, never when a vault is opened: when a template's repeat is first set in the editor and the key is
+- REP-5 **The scheduler.** One device per workspace makes the pages (BRIDGE.md, `templates.runDue`): the one whose id is the
+  frontmatter key `repeatScheduler: <device id>` on the workspace's Templates page (`kind: templates`). A device id is a UUID the
+  device keeps in its own settings (UserDefaults). The key is a page of the workspace, so it syncs with the rest of it. It is written
+  only on a person's action, never when a workspace is opened: when a template's repeat is first set in the editor and the key is
   absent, and when "Make repeating pages on this device" is turned on in Settings, which replaces another device's id; turning it
   off removes the key if it is this device's. A device whose id is not the key makes nothing. With no key, nothing is made, and
-  the template's bar says so and offers "Make them on this device" (a vault with repeating templates and no key shows this).
+  the template's bar says so and offers "Make them on this device" (a workspace with repeating templates and no key shows this).
   Two devices that make pages offline at once, after a change of the key that has not synced, can make two pages for one period.
 
 ## Fixtures
 
-`spec/fixtures/index.json` lists the single-file and vault fixtures with their inputs and expectations. Each entry has a
+`spec/fixtures/index.json` lists the single-file and workspace fixtures with their inputs and expectations. Each entry has a
 short `source` description, an `input` and an `expected` file, and `recordedOutput` for the single-file ones.
-Single-file fixtures contain generated parse trees, Markdown, import plans or frontmatter edit results. The vault fixtures
+Single-file fixtures contain generated parse trees, Markdown, import plans or frontmatter edit results. The workspace fixtures
 in the index have an `input/` tree, an `operation.json` with the commands of the case, and an `expected/` tree captured
 after them; `input.json` is the manifest of the input tree. Registry timestamps and generated ids in an expected tree are
-values of the recorded run, not universal constants. `spec/fixtures/vaults/` holds further vault fixtures, each with a
+values of the recorded run, not universal constants. `spec/fixtures/vaults/` holds further workspace fixtures, each with a
 `README.md` that says what its files are and what is expected of them, among them `older-layout` for the layout
 described in "The older layout".

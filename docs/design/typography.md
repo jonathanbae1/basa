@@ -6,7 +6,7 @@
 python3 -m http.server 8176 --bind 127.0.0.1
 ```
 
-Visit <http://127.0.0.1:8176/docs/design/typography.html>. The page reads the editor’s [tokens](../../editor/src/app/styles/tokens.css) and local font files. No app build, vault or external font service is needed. Compare the same walk in daylight and dark mode. At 760 px and below the samples stack. Check the line endings around **잠수교 북단**, the weight of `Vol. 2` next to Hangul, and the times in the table. Toggle a task to compare the strike against each face. Changes last only until reload.
+Visit <http://127.0.0.1:8176/docs/design/typography.html>. The page reads the editor’s [tokens](../../editor/src/app/styles/tokens.css) and local font files. No app build, workspace or external font service is needed. Compare the same walk in daylight and dark mode. At 760 px and below the samples stack. Check the line endings around **잠수교 북단**, the weight of `Vol. 2` next to Hangul, and the times in the table. Toggle a task to compare the strike against each face. Changes last only until reload.
 
 ## Pairings
 

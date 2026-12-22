@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 /// The type of one argument, used by validation, CLI parsing and JSON Schema.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// A page reference: a vault-relative `.md` path or a page id (section 3.1).
+    /// A page reference: a workspace-relative `.md` path or a page id (section 3.1).
     Page,
     /// A page reference, or `null` for none (the top level). On the command line `null` is the word `null`.
     NullablePage,
@@ -203,17 +203,48 @@ pub(super) const GRAPH_HIERARCHY_DEFAULT: bool = false;
 pub(super) const GRAPH_ORPHANS_DEFAULT: bool = true;
 pub(super) const CONFLICT_DEFAULT: &str = "copy";
 
+const TASK_LIST: ArgSpec = arg(
+    "list",
+    Kind::Text,
+    false,
+    "The list the task is on, by name (letter case ignored); a name that is not one of the lists yet makes it. An empty string takes the task off its list. At most 200 characters.",
+);
+const TASK_PRIORITY: ArgSpec = arg(
+    "priority",
+    Kind::Choice(&basa_vault::personal::PRIORITIES),
+    false,
+    "How urgent the task is.",
+);
+const TASK_TAGS: ArgSpec = arg(
+    "tags",
+    Kind::TextList,
+    false,
+    "Tags without the #, each one word with no spaces or commas, at most 50. They replace the task's tags.",
+)
+.with_flag("tag");
+const TASK_REMIND: ArgSpec = arg(
+    "remind",
+    Kind::Text,
+    false,
+    "When to remind the person, local time as YYYY-MM-DD HH:MM.",
+);
+const TASK_REPEAT: ArgSpec = arg(
+    "repeat",
+    Kind::Choice(&["none", "daily", "weekly", "monthly", "yearly"]),
+    false,
+    "How often the task comes back once it is completed.",
+);
 const PAGE: ArgSpec = arg(
     "page",
     Kind::Page,
     true,
-    "A page: its id, or its vault-relative path ending in .md (for example Projects/Plan.md). Not a title; find the id or path with search_pages.",
+    "A page: its id, or its workspace-relative path ending in .md (for example Projects/Plan.md). Not a title; find the id or path with search_pages.",
 );
 const DATABASE: ArgSpec = arg(
     "database",
     Kind::Page,
     true,
-    "A database page: its id, its vault-relative path ending in .md, or its unique exact title.",
+    "A database page: its id, its workspace-relative path ending in .md, or its unique exact title.",
 );
 const IDEMPOTENCY_KEY: ArgSpec = arg(
     "idempotency_key",
@@ -301,16 +332,21 @@ pub const TOOLS: &[ToolSpec] = &[
             name: "list_pages",
             positional: None,
             args: &[
-                arg("parent", Kind::Page, false, "A page: its id, or its vault-relative path ending in .md."),
+                arg("parent", Kind::Page, false, "A page: its id, or its path in the workspace ending in .md. With show meetings, only meetings under it; not with trash or favorites."),
+                arg("show", Kind::Choice(&["children", "meetings", "trash", "favorites"]), false, "Which pages to list: the child pages (the default), every meeting, the trash or the person's Favorites.").with_default(DefaultValue::Text("children")),
                 arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Page size.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
                 OFFSET,
             ],
         },
         command: ("page", "list"),
-        title: "List pages",
-        description: "List the child pages of a page, or the pages at the top of the vault when no parent is \
-given, in sibling order. Each entry has id, path, title, tags and subpage_count; pass an id or path to \
-the other tools to name the page. A list carries no revision: call read_page before you write.",
+        title: "List pages, meetings, the trash or Favorites",
+        description: "List pages. show \"children\" (default): the child pages of parent, or the pages at the top of \
+the workspace when no parent is given, in sibling order. show \"meetings\": every recorded meeting, newest first, with \
+started (local time), length, actions and open_actions; read one with read_page (its note, then the Transcript \
+toggle), put it somewhere with move_page, delete it with trash_page. show \"trash\": what untrash_page can put back, \
+newest first, with trashed_at. show \"favorites\": the person's Favorites in their order. Each entry has id, path, \
+title, tags and subpage_count, plus folder or favorite true for a workspace folder or a favorite; pass an id or path \
+to the other tools to name the page. A list carries no revision: call read_page before you write.",
         example: || json!({ "parent": "Projects/Plan.md", "limit": 20 }),
         effect: Effect::Read,
         reply: output::list_pages,
@@ -322,7 +358,7 @@ the other tools to name the page. A list carries no revision: call read_page bef
             name: "read_page",
             positional: Some("page"),
             args: &[
-                arg("page", Kind::Page, true, "A page: its id, or its vault-relative path ending in .md (for example Projects/Plan.md), or the path of a conflict copy. Not a title; find the id or path with search_pages."),
+                arg("page", Kind::Page, true, "A page: its id, or its workspace-relative path ending in .md (for example Projects/Plan.md), or the path of a conflict copy. Not a title; find the id or path with search_pages."),
                 arg("format", Kind::Choice(&[READ_FORMAT_DEFAULT, "blocks"]), false, "markdown returns content (the body text); blocks returns blocks, each with its address and block_id, to use as an edit target. The command line also accepts tree.").with_default(DefaultValue::Text(READ_FORMAT_DEFAULT)).with_cli_choice(CliChoice {
             name: "tree", replacement: READ_FORMAT_DEFAULT, call: Door::cli_read_tree,
         }),
@@ -356,6 +392,7 @@ instead, including one listed by page_history. The path of a conflict copy can b
                 arg("database", Kind::Page, false, "Only the rows of this database; use its id or path, e.g. Projects/Reviews.md."),
                 arg("modified_after", Kind::Text, false, "Only pages modified after this UTC date (YYYY-MM-DD), e.g. 2026-11-11 starts at midnight on November 12."),
                 arg("modified_before", Kind::Text, false, "Only pages modified before midnight UTC on this date (YYYY-MM-DD), e.g. 2026-11-13 ends before November 13."),
+                arg("meetings", Kind::Bool, false, "true searches meetings only: their titles, notes and transcripts.").with_default(DefaultValue::Bool(false)),
             ],
         },
         command: ("search", ""),
@@ -363,7 +400,8 @@ instead, including one listed by page_history. The path of a conflict copy can b
         description: "Search titles and text: all words must match, \"phrases\", -word excludes, #tag filters. \
 Titles also match Korean initial consonants (ㅎㄷ finds 현대) and word-start abbreviations (jobapp finds \
 Job Applications). This is how to find a page's id or path from its title: each result has id, path, \
-title, modification time and snippets. A body hit includes the best matching block's edit_page address.",
+title, modification time and snippets. A body hit includes the best matching block's edit_page address. \
+Meeting transcripts are searched like any text; meetings true leaves every other page out.",
         example: || json!({ "query": "weekly review", "tag": "project", "parent": "Projects.md", "database": "Projects/Reviews.md", "modified_after": "2026-11-11", "modified_before": "2026-11-13", "limit": 10 }),
         effect: Effect::Read,
         reply: output::search_pages,
@@ -377,9 +415,10 @@ title, modification time and snippets. A body hit includes the best matching blo
             args: &[
                 arg("title", Kind::Text, true, "Page title, 1 to 500 characters. It becomes the file name; do not repeat it as a heading in content."),
                 arg("content", MARKDOWN, false, "Markdown body, written as supplied. Tasks are \"- [ ] text\", a due date is \"📅 YYYY-MM-DD\" inside the task and \"📅 YYYY-MM-DD HH:MM\" adds a reminder at that local time, \"+ [ ] text\" is a checklist item that is not a task, tags are #tag, links are [[Page Title]], callouts are \"> [!note] Title\"."),
-                arg("parent", Kind::Page, false, "A page: its id, or its vault-relative path ending in .md."),
+                arg("parent", Kind::Page, false, "A page: its id, or its workspace-relative path ending in .md."),
                 arg("tags", Kind::TextList, false, "Tags for the frontmatter, without the #.").with_flag("tag"),
                 arg("properties", OBJECT, false, "Row values by property name, for example {\"Status\":\"Applied\"}; only when parent is a database."),
+                arg("kind", Kind::Choice(&["page", "database"]), false, "database makes an empty database with a table view; fill it with add_property, save_view and create_row. It needs the person's grant of schema changes, and it cannot be a row of another database.").with_default(DefaultValue::Text("page")),
                 IDEMPOTENCY_KEY,
             ],
         },
@@ -389,8 +428,8 @@ title, modification time and snippets. A body hit includes the best matching blo
 taken gets a numeric suffix. title is the page's name, so do not repeat it as a # heading in content. \
 Give parent to create a subpage, or a database page to create a row (properties then sets its values, except computed ones, which are refused). \
 content is Markdown: tasks \"- [ ] text 📅 2026-12-01 #tag\" (add a time, \"📅 2026-12-01 09:00\", for a reminder), checklist items \"+ [ ] text\" (not tasks), links [[Page Title]], callouts \"> [!note] \
-Title\", pipe tables; tags go to the page's frontmatter. The reply is an outcome (applied, conflict or \
-rejected) like edit_page's.",
+Title\", pipe tables; tags go to the page's frontmatter. kind \"database\" makes a database instead (schema grant \
+needed). The reply is an outcome (applied, conflict or rejected) like edit_page's.",
         example: || json!({
                 "title": "Meeting notes",
                 "content": "## Agenda\n\n- [ ] Review the budget 📅 2026-12-01 #finance",
@@ -535,7 +574,7 @@ its frontmatter or as #tag in its text. search_pages \"#tag\" finds the pages.",
                 arg("tags", Kind::Bool, false, "Add tag nodes and links.").with_default(DefaultValue::Bool(GRAPH_TAGS_DEFAULT)),
                 arg("hierarchy", Kind::Bool, false, "Add parent to child links.").with_default(DefaultValue::Bool(GRAPH_HIERARCHY_DEFAULT)),
                 arg("orphans", Kind::Bool, false, "With false, drop nodes of degree 0.").with_default(DefaultValue::Bool(GRAPH_ORPHANS_DEFAULT)),
-                arg("focus", Kind::Page, false, "A page: its id, or its vault-relative path ending in .md."),
+                arg("focus", Kind::Page, false, "A page: its id, or its workspace-relative path ending in .md."),
                 arg("depth", Kind::Int { min: 1, max: 5 }, false, "Links to follow from focus; only with focus.").with_default(DefaultValue::Int(GRAPH_DEPTH_DEFAULT)),
             ],
         },
@@ -873,15 +912,15 @@ checked as in create_row.",
             name: "changes_since",
             positional: None,
             args: &[
-                arg("cursor", Kind::Text, false, "Resume after this opaque next_cursor from the same vault. Omit to start at the oldest retained change."),
+                arg("cursor", Kind::Text, false, "Resume after this opaque next_cursor from the same workspace. Omit to start at the oldest retained change."),
                 arg("writer", Kind::Text, false, "Only changes by this exact writer, for example nightly-import.").with_flag("by-writer"),
-                arg("folder", Kind::Text, false, "Only changes under this vault-relative folder, for example Projects/2026. Includes subfolders."),
+                arg("folder", Kind::Text, false, "Only changes under this workspace-relative folder, for example Projects/2026. Includes subfolders."),
                 arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Most changes to return.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
             ],
         },
-        command: ("vault", "changes"),
-        title: "List coordinated vault changes",
-        description: "List committed changes in the vault's retained write journal, oldest first. Direct writes \
+        command: ("workspace", "changes"),
+        title: "List coordinated workspace changes",
+        description: "List committed changes in the workspace's retained write journal, oldest first. Direct writes \
 are not journaled and are not listed. Save next_cursor to resume or poll for more changes with the same filters. \
 If your cursor has expired, start again without it.",
         example: || json!({ "writer": "nightly-import", "folder": "Projects/2026", "limit": 30 }),
@@ -917,14 +956,14 @@ title, a snippet, and the enclosing top-level block's address (as in read_page f
                 arg("overdue", Kind::Bool, false, "When true, only unchecked tasks due before date.").with_default(DefaultValue::Bool(false)),
                 arg("date", Kind::Text, false, "Reference date for overdue, YYYY-MM-DD. When omitted, use the machine's local date."),
                 arg("tag", Kind::Text, false, "Only tasks with this task or page tag, for example work/review. Case-insensitive."),
-                arg("parent", Kind::Page, false, "Limit to this page and its descendants, by page id or vault-relative path ending in .md."),
+                arg("parent", Kind::Page, false, "Limit to this page and its descendants, by page id or workspace-relative path ending in .md."),
                 arg("limit", Kind::Int { min: 1, max: 1000 }, false, "Most tasks to return.").with_default(DefaultValue::Int(PAGE_LIMIT_DEFAULT)),
                 OFFSET,
             ],
         },
         command: ("tasks", ""),
-        title: "List vault tasks",
-        description: "List tasks from the vault's Tasks view, including their page, top-level block address, \
+        title: "List workspace tasks",
+        description: "List tasks from the workspace's Tasks view, including their page, top-level block address, \
 position inside the block, text, done state, tags, due date and reminder time (remind_at, HH:MM local time) when \
 present. Checklist items (\"+ [ ]\") are not tasks and are not listed. Filters combine.",
         example: || json!({ "overdue": true, "date": "2026-12-10", "tag": "work/review", "parent": "Projects/Plan.md" }),
@@ -966,7 +1005,7 @@ present. Checklist items (\"+ [ ]\") are not tasks and are not listed. Filters c
         },
         command: ("personal-tasks", ""),
         title: "List personal tasks",
-        description: "List My tasks on this device, including completed tasks. Each entry has an id, title, done, due, time and revision. Use list_tasks for page checkboxes instead.",
+        description: "List My tasks on this device, including completed tasks, and the names of the person's lists (lists). Each entry has an id, title, done, due, time and revision, plus list, priority, tags, remind (local time) and repeat when set. Use list_tasks for page checkboxes instead.",
         example: || json!({}),
         effect: Effect::Read,
         reply: output::list_personal_tasks,
@@ -1000,7 +1039,7 @@ present. Checklist items (\"+ [ ]\") are not tasks and are not listed. Filters c
             args: &[
                 PAGE,
                 STRUCTURE_BASE_REVISION,
-                arg("parent", Kind::NullablePage, true, "The new parent: a page id or a vault-relative path ending in .md, or null for the top level (on the command line: the word null). A page cannot move into itself or its own subpages, into a database, or out of one."),
+                arg("parent", Kind::NullablePage, true, "The new parent: a page id or a workspace-relative path ending in .md, or null for the top level (on the command line: the word null). A page cannot move into itself or its own subpages, into a database, or out of one."),
                 arg("position", Kind::Int { min: 0, max: i32::MAX as i64 }, false, "Zero-based place among the new siblings, 0 first. Leave out to put the page last."),
                 ON_CONFLICT,
                 IDEMPOTENCY_KEY,
@@ -1217,9 +1256,9 @@ The reply is a write outcome plus view (as describe_database shows it) and creat
             args: &[],
         },
         command: ("template", "list"),
-        title: "List vault templates",
-        description: "List the templates stored directly under the vault's Templates page. Each entry has its \
-id, path, title and template_for (a database id or null). Built-in app starters are not stored in the vault.",
+        title: "List workspace templates",
+        description: "List the templates stored directly under the workspace's Templates page. Each entry has its \
+id, path, title and template_for (a database id or null). Built-in app starters are not stored in the workspace.",
         example: || json!({}),
         effect: Effect::Read,
         reply: output::list_templates,
@@ -1231,7 +1270,7 @@ id, path, title and template_for (a database id or null). Built-in app starters 
             name: "apply_template",
             positional: Some("template"),
             args: &[
-                arg("template", Kind::Page, true, "Template id or vault-relative .md path from list_templates."),
+                arg("template", Kind::Page, true, "Template id or workspace-relative .md path from list_templates."),
                 arg("title", Kind::Text, false, "Title of the new page or row. Defaults to the template title."),
                 arg("parent", Kind::Page, false, "Parent page id or .md path (a database parent makes a row). Omit for a top-level page."),
                 arg("tz_offset_minutes", Kind::Int { min: -1439, max: 1439 }, false, "Minutes east of UTC for date and time placeholders. Defaults to UTC.").with_default(DefaultValue::Int(0)),
@@ -1267,8 +1306,8 @@ creates has no revision yet, so a later call names it as {\"$ref\": \"0.revision
 on_conflict reject: any refusal or conflict rejects the whole batch with failed_call, the index of the call, \
 and detail.call_reply, that call's own reply, and no file has changed. Otherwise the reply is applied with \
 results, one reply per call in order, and batch, the batch's id; either every file landed or, if the \
-process dies half way, the next process to open the vault finishes the batch before it reads anything. While a \
-batch cannot be finished, every call to the vault is refused with code io and reason batch_pending. With an \
+process dies half way, the next process to open the workspace finishes the batch before it reads anything. While a \
+batch cannot be finished, every call to the workspace is refused with code io and reason batch_pending. With an \
 idempotency_key a repeat returns the first reply with replayed true and writes nothing. Not batchable: \
 add_attachment, the personal task tools, sync_hold, sync_release and apply_batch itself.",
         example: || json!({
@@ -1313,17 +1352,18 @@ make a page from a template use apply_template.",
                 PAGE,
                 BASE_REVISION,
                 arg("icon", Kind::Text, false, "An emoji, up to 16 characters. An empty string removes the icon."),
-                arg("cover", Kind::Text, false, "The cover: the vault-relative path of an image, or gradient-1 to gradient-12. Not a web address. An empty string removes the cover."),
+                arg("cover", Kind::Text, false, "The cover: the workspace-relative path of an image, or gradient-1 to gradient-12. Not a web address. An empty string removes the cover."),
                 arg("favorite", Kind::Bool, false, "true adds the page to the end of the person's Favorites, false takes it out."),
                 arg("hide_tasks", Kind::Bool, false, "true leaves the page's tasks out of the Tasks view and list_tasks, false shows them."),
+                arg("folder", Kind::Bool, false, "true makes the page a workspace folder (the sidebar shows it as a folder; its note stays), false makes it an ordinary page again. To put pages in a folder use move_page."),
                 ON_CONFLICT,
                 IDEMPOTENCY_KEY,
             ],
         },
         command: ("page", "settings"),
-        title: "Change a page's icon, cover or place in Favorites",
-        description: "Set a page's icon, its cover, whether it is a favorite and whether its tasks are shown, against \
-the revision you read. Give at least one; a setting you leave out is not changed. Only the frontmatter changes. Set \
+        title: "Change a page's icon, cover, Favorites or folder setting",
+        description: "Set a page's icon, its cover, whether it is a favorite, whether its tasks are shown and whether it \
+is a workspace folder, against the revision you read. Give at least one; a setting you leave out is not changed. Only the frontmatter changes. Set \
 these when the person asked for it: they are how the person's own sidebar looks. The reply is an outcome as for \
 edit_page; reordered lists other favorites whose place was rewritten, with their new revisions.",
         example: || json!({
@@ -1349,7 +1389,7 @@ edit_page; reordered lists other favorites whose place was rewritten, with their
         },
         command: ("template", "save"),
         title: "Save a page as a template",
-        description: "Copy a page and its subpages under the vault's Templates page, which is made when there is none. \
+        description: "Copy a page and its subpages under the workspace's Templates page, which is made when there is none. \
 The page itself is not changed. {{title}}, {{date}} and {{time}} in the copy are filled when apply_template uses it. \
 A page that is a template already is refused; edit it with edit_page. The reply is as for apply_template.",
         example: || json!({ "page": "Projects/Plan.md" }),
@@ -1370,7 +1410,7 @@ A page that is a template already is refused; edit it with edit_page. The reply 
         },
         command: ("template", "create"),
         title: "Create an empty template for a database",
-        description: "Make an empty template for rows of a database, under the vault's Templates page. Fill it with \
+        description: "Make an empty template for rows of a database, under the workspace's Templates page. Fill it with \
 edit_page and update_row, starting from the revision of the reply. For a template that is not for a database, \
 write a page and call save_template. The reply is as for apply_template.",
         example: || json!({ "database": "Pipeline.md", "title": "New application" }),
@@ -1410,13 +1450,19 @@ list_tasks entry, and refresh the list if the page changed. Only the checkbox ch
                 arg("title", Kind::Text, true, "What to do, 1 to 500 characters."),
                 arg("due", Kind::Text, false, "YYYY-MM-DD."),
                 arg("time", Kind::Text, false, "Local HH:MM; only with due."),
+                TASK_LIST,
+                TASK_PRIORITY,
+                TASK_TAGS,
+                TASK_REMIND,
+                TASK_REPEAT,
             ],
         },
         command: ("personal-task", "create"),
         title: "Create a personal task",
-        description: "Add a task to the end of My tasks on this device. It sets no reminder. A repeated call adds \
-a second task, so check list_personal_tasks before you retry. This is not a page edit or an Inbox item.",
-        example: || json!({ "title": "Call the venue", "due": "2026-12-12", "time": "15:00" }),
+        description: "Add a task to the end of My tasks on this device, with its list, priority, tags, reminder \
+and repeat when given. It sets a reminder only when remind is given. A repeated call adds a second task, so check \
+list_personal_tasks before you retry. This is not a page edit or an Inbox item.",
+        example: || json!({ "title": "Call the venue", "due": "2026-12-12", "time": "15:00", "list": "Offsite", "priority": "high", "remind": "2026-12-12 14:00" }),
         effect: Effect::Write,
         reply: output::create_personal_task,
         cli_table: None,
@@ -1431,13 +1477,21 @@ a second task, so check list_personal_tasks before you retry. This is not a page
                 ArgSpec { description: "The revision of that personal task.", ..BASE_REVISION },
                 arg("title", Kind::Text, false, "The new title, 1 to 500 characters."),
                 arg("done", Kind::Bool, false, "true completes the task, false opens it again."),
+                TASK_LIST,
+                TASK_PRIORITY,
+                TASK_TAGS,
+                TASK_REMIND,
+                TASK_REPEAT,
             ],
         },
         command: ("personal-task", "update"),
-        title: "Complete, reopen or rename a personal task",
-        description: "Change a My tasks item on this device: give title, done or both. Completing a task that repeats \
-moves it to its next date and leaves it open, as the app does; the reply shows done and due as they are now. Refresh \
-list_personal_tasks if the revision changed. This is not a page edit or an Inbox item.",
+        title: "Complete or change a personal task",
+        description: "Change a My tasks item on this device: give at least one of title, done, list, priority, \
+tags, remind and repeat; what you leave out stays. An empty string clears list or remind, none clears priority \
+or repeat, and an empty tags list clears tags. Completing a task that repeats moves it to its next date and leaves it \
+open, as the app does; the reply shows done and due as they are now. To change the date use reschedule_personal_task. \
+Personal tasks are deleted only by the person. Refresh list_personal_tasks if the revision changed. This is not a page \
+edit or an Inbox item.",
         example: || json!({ "id": "call", "base_revision": EXAMPLE_REVISION, "done": true }),
         effect: Effect::Destructive,
         reply: output::update_personal_task,
@@ -1455,9 +1509,9 @@ list_personal_tasks if the revision changed. This is not a page edit or an Inbox
         },
         command: ("file", "list"),
         title: "List files that are not pages",
-        description: "List the vault's attachments and other files that are not pages, by path, with size, \
+        description: "List the workspace's attachments and other files that are not pages, by path, with size, \
 modification time and the pages that link each one (linked_from; empty means no page links it). Hidden files, the \
-trash and the files of My tasks are left out. The hub answers local_only; use a device that has the vault.",
+trash and the files of My tasks are left out. The hub answers local_only; use a device that has the workspace.",
         example: || json!({ "limit": 50 }),
         effect: Effect::Read,
         reply: output::list_files,
@@ -1469,14 +1523,14 @@ trash and the files of My tasks are left out. The hub answers local_only; use a 
             name: "read_file",
             positional: Some("path"),
             args: &[
-                arg("path", Kind::Text, true, "The file's vault-relative path from list_files, for example attachments/report.csv."),
+                arg("path", Kind::Text, true, "The file's workspace-relative path from list_files, for example attachments/report.csv."),
             ],
         },
         command: ("file", "read"),
         title: "Read a text file",
         description: "Read a file that is not a page, such as a CSV, an SVG or an HTML dashboard. content is its text, \
 or null with binary true when the file is not UTF-8 text. A file over 4,000,000 bytes is refused. Read pages with \
-read_page. The hub answers local_only; use a device that has the vault.",
+read_page. The hub answers local_only; use a device that has the workspace.",
         example: || json!({ "path": "attachments/dashboard-2026-11-30.html" }),
         effect: Effect::Read,
         reply: output::read_file,
@@ -1534,9 +1588,9 @@ together with apply_batch. The reply is an outcome as for edit_page.",
             positional: None,
             args: &[],
         },
-        command: ("vault", "conflicts"),
+        command: ("workspace", "conflicts"),
         title: "List conflict copies",
-        description: "List every conflict copy in the vault with the page it copies (of, page_id and title; page_id is \
+        description: "List every conflict copy in the workspace with the page it copies (of, page_id and title; page_id is \
 null when that page is gone). To settle one, read the copy and the page with read_page, write what should stay with \
 edit_page, and pass the copy's file name in resolves, which deletes the copy. Settle copies you made, or others the \
 person named.",

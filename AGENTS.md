@@ -38,8 +38,8 @@ you touch must be `rustfmt`-clean.
 - **The agent contract.** Tools, arguments, reply keys, outcomes, error codes and exit codes of `basa`, `basa mcp`
   and the hub change only by addition. `crates/app/tests/door_contract.rs` checks this against a recorded baseline;
   re-record it only for an addition, and keep `spec/AGENT-API.md` in step with the code.
-- **The write path.** Every write goes through the vault (`crates/vault`): it takes the lock, names the revision it
-  read, and merges or leaves a conflict copy. Never write a vault file directly.
+- **The write path.** Every write goes through the workspace (`crates/vault`): it takes the lock, names the revision it
+  read, and merges or leaves a conflict copy. Never write a workspace file directly.
 - **Never weaken a check** (skip, loosen, delete a test, add an allow) to make a change pass. A test goes only
   together with the code it covers.
 - **Fixtures are synthetic.** Never put real notes, names, paths, addresses or tokens in the repository.

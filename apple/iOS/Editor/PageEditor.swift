@@ -48,7 +48,7 @@ private struct EditorSurface: View {
                     } actions: {
                         Button("Try Again") { host.retry() }
                     }
-                    .background(.background)
+                    .background(Color(.canvas))
                 } else if let date = host.recoveryDate {
                     ContentUnavailableView {
                         Label("Unsaved edits", systemImage: "doc.badge.clock")
@@ -62,9 +62,9 @@ private struct EditorSurface: View {
                         }
                         Button("Decide Later") { host.recoveryDate = nil }
                     }
-                    .background(.background)
+                    .background(Color(.canvas))
                 } else if host.loading {
-                    ProgressView("Opening page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
+                    ProgressView("Opening page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.canvas))
                 }
             }
             // An overlay: an inset would shorten the full-bleed page even while there is nothing to review.

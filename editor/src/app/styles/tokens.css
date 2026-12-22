@@ -8,19 +8,20 @@
 
 :root {
   /* surfaces and text, light */
-  --surface-page: #fff;
+  --surface-page: #f4f2ec;
   --surface-raised: #fff;
   --surface-control: #fff;
-  --surface-code: #f5f6f8;
-  --hover: rgba(20, 20, 30, 0.05);
-  --press: rgba(20, 20, 30, 0.086);
-  --text: #202229;
-  --text-2: #555a66;
-  --text-3: #707580;
-  --line: #e8e9ed;
-  --line-strong: #d4d7df;
+  --surface-code: #ebe8e0;
+  --hover: rgba(21, 24, 26, 0.05);
+  --press: rgba(21, 24, 26, 0.086);
+  --text: #15181a;
+  --text-2: #555c63;
+  --text-3: #60676e;
+  --line: #e0ded9;
+  --line-strong: #cccbc6;
   --on-fill: #fff;
-  --danger: #b3261e;
+  --thumb: #fff;
+  --danger: #b04420;
 
   /* callout tones: base colours, themes share them; fill and border alpha are applied where they are used */
   --tone-note: rgb(79 122 168);
@@ -38,9 +39,9 @@
   --focus-ring: var(--accent);
   --selection: var(--accent-select);
 
-  /* the default accent is violet */
-  --accent: #6b5cf0;
-  --accent-ink: rgb(85 70 214);
+  /* the default accent is sage */
+  --accent: #3a7e5d;
+  --accent-ink: rgb(49 107 78);
 
   /* colour names, light: text, highlight, chip fill */
   --c-gray-text: rgb(94 90 82); --c-gray-mark: rgb(120 116 108 / 0.16); --c-gray-chip: rgb(142 142 147);
@@ -110,11 +111,12 @@
   --dur-1: 120ms; --dur-2: 140ms; --dur-3: 160ms; --dur-4: 200ms; --dur-5: 240ms;
 }
 
-/* The other seven accents. Violet is the default above; a dark violet needs no rule of its own, the dark block
+/* The other eight accents. Sage is the default above; a dark sage needs no rule of its own, the dark block
    below carries it. Each line: the accent, then --accent-ink (links, h1). */
 :root[data-accent="ember"] { --accent: #c0582f; --accent-ink: rgb(163 69 31); }
 :root[data-accent="ocean"] { --accent: #1e88d8; --accent-ink: rgb(23 105 173); }
 :root[data-accent="aqua"] { --accent: #0a9bc4; --accent-ink: rgb(8 125 158); }
+:root[data-accent="violet"] { --accent: #6b5cf0; --accent-ink: rgb(85 70 214); }
 :root[data-accent="forest"] { --accent: #2f8f5b; --accent-ink: rgb(35 115 71); }
 :root[data-accent="rose"] { --accent: #d63f6e; --accent-ink: rgb(179 47 88); }
 :root[data-accent="amber"] { --accent: #c97a0a; --accent-ink: rgb(166 99 6); }
@@ -122,25 +124,26 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-page: #191a1e;
-  --surface-raised: #282a30;
-  --surface-control: #22242a;
-  --surface-code: #22242a;
-  --hover: rgba(255, 255, 255, 0.055);
-  --press: rgba(255, 255, 255, 0.09);
-  --text: #edeef2;
-  --text-2: #bec0cb;
-  --text-3: #999da9;
-  --line: #31333b;
-  --line-strong: #454852;
-  --danger: #f07a6e;
+  --surface-page: #121517;
+  --surface-raised: #202529;
+  --surface-control: #191d20;
+  --surface-code: #191d20;
+  --hover: rgba(243, 241, 235, 0.055);
+  --press: rgba(243, 241, 235, 0.09);
+  --text: #f3f1eb;
+  --text-2: #9ca4ac;
+  --text-3: #858d95;
+  --line: #282b2c;
+  --line-strong: #3f4141;
+  --on-fill: #121517;
+  --danger: #e6734e;
 
   --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
   --accent-select: color-mix(in srgb, var(--accent) 28%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
   --focus-ring: var(--accent);
-  --accent: #9d90ff;
-  --accent-ink: rgb(182 172 255);
+  --accent: #4f9a75;
+  --accent-ink: rgb(94 175 134);
 
   --c-gray-text: rgb(201 195 184); --c-gray-mark: rgb(200 195 185 / 0.14); --c-gray-chip: rgb(110 110 115);
   --c-brown-text: rgb(217 179 148); --c-brown-mark: rgb(190 140 100 / 0.18); --c-brown-chip: rgb(140 97 66);
@@ -157,6 +160,7 @@
 :root[data-theme="dark"][data-accent="ember"] { --accent: #e27d50; --accent-ink: rgb(239 150 112); }
 :root[data-theme="dark"][data-accent="ocean"] { --accent: #4aa8f0; --accent-ink: rgb(124 192 245); }
 :root[data-theme="dark"][data-accent="aqua"] { --accent: #2ec4e8; --accent-ink: rgb(109 214 239); }
+:root[data-theme="dark"][data-accent="violet"] { --accent: #9d90ff; --accent-ink: rgb(182 172 255); }
 :root[data-theme="dark"][data-accent="forest"] { --accent: #4fbf82; --accent-ink: rgb(125 212 163); }
 :root[data-theme="dark"][data-accent="rose"] { --accent: #f06a94; --accent-ink: rgb(245 149 180); }
 :root[data-theme="dark"][data-accent="amber"] { --accent: #f0a830; --accent-ink: rgb(245 192 96); }

@@ -35,7 +35,7 @@ struct BasaShell: View {
             let progress = position / width
             let panel = PanelShape(insets: proxy.safeAreaInsets, progress: reduceMotion ? 0 : progress)
             ZStack(alignment: .leading) {
-                WorkspaceDrawer.surfaceColor.ignoresSafeArea()
+                Color(.sidebar).ignoresSafeArea()
                 if drawerOpen || drawerSlide != 0 {
                     WorkspaceDrawer(expanded: $expanded, reveal: progress, close: closeDrawer)
                         .frame(width: width)
@@ -49,11 +49,11 @@ struct BasaShell: View {
                         .accessibilityHidden(true)
                 }
                 surface(insets: proxy.safeAreaInsets, width: proxy.size.width)
-                    .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+                    .background(Color(.canvas).ignoresSafeArea())
                     .overlay { Color.black.opacity(0.44 * progress).ignoresSafeArea().allowsHitTesting(false) }
                     .clipShape(panel)
                     .background {
-                        panel.fill(Color(uiColor: .systemBackground))
+                        panel.fill(Color(.canvas))
                             .shadow(color: .black.opacity(0.24 * progress), radius: 18, x: -4 * sign)
                     }
                     .allowsHitTesting(!drawerOpen)
@@ -115,7 +115,7 @@ struct BasaShell: View {
         .sheet(isPresented: $workspace.showSettings) {
             SettingsView()
                 .presentationDetents([.fraction(0.72), .large])
-                .presentationBackground(Color(uiColor: .systemGroupedBackground))
+                .presentationBackground(Color(.canvas))
                 .presentationDragIndicator(.visible)
         }
         .modifier(PageSheets())

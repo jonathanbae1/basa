@@ -13,7 +13,7 @@ struct MeetingView: View {
     /// A change of step moves the screen; progress within one does not.
     private var step: Int {
         switch session.phase {
-        case .setup: 0
+        case .setup: session.saved == nil ? 0 : 5
         case .recording: 1
         case .transcribing, .summarizing: 2
         case .review: 3
@@ -27,12 +27,16 @@ struct MeetingView: View {
                 screen.id(step).transition(reduceMotion ? .opacity : AnyTransition(.blurReplace))
             }
             .animation(reduceMotion ? .easeOut(duration: 0.14) : .smooth(duration: 0.35), value: step)
+            .canvasBackground()
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
         .interactiveDismissDisabled()
         .task { await session.screenOpened() }
-        .onDisappear { session.screenClosed() }
+        .onDisappear {
+            session.saved = nil
+            session.screenClosed()
+        }
         .confirmationDialog("Delete this recording?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete recording", role: .destructive) {
                 session.deleteCurrent()
@@ -44,7 +48,8 @@ struct MeetingView: View {
 
     @ViewBuilder private var screen: some View {
         switch session.phase {
-        case .setup: MeetingSetup(session: session)
+        case .setup:
+            if let saved = session.saved { MeetingSaved(note: saved) } else { MeetingSetup(session: session) }
         case .recording: MeetingRecordingView(session: session)
         case .transcribing, .summarizing: MeetingProgress(session: session)
         case .review: MeetingReview(session: session)
@@ -62,13 +67,7 @@ struct MeetingView: View {
         }
         if session.phase == .review {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
-                    Task {
-                        guard let id = await session.save(in: workspace) else { return }
-                        workspace.open(id)
-                        dismiss()
-                    }
-                }
+                Button("Save") { Task { await session.save(in: workspace) } }
                 .disabled(session.saving).accessibilityIdentifier("meeting.save")
             }
         } else if session.isActive {
@@ -97,7 +96,7 @@ struct MeetingView: View {
 
     private var title: String {
         switch session.phase {
-        case .setup: "Record a meeting"
+        case .setup: session.saved == nil ? "Record a meeting" : "Note saved"
         case .recording: session.paused ? "Paused" : "Recording"
         case .transcribing, .summarizing: "Making the note"
         case .review: "Review the note"
@@ -122,10 +121,15 @@ extension View {
 
 private struct MeetingSetup: View {
     let session: MeetingSession
+    @Environment(Workspace.self) private var workspace
     @Environment(\.openURL) private var openURL
+    @State private var choosing = false
 
     var body: some View {
-        Form {
+        let chosen = workspace.meetingNotesParent
+        let gone = chosen != nil && workspace.page(chosen)?.takesMovedPages != true
+        let place = gone ? nil : chosen
+        CanvasForm {
             Section {
                 if let language = session.language {
                     Picker("Spoken language", selection: Binding(
@@ -150,8 +154,20 @@ private struct MeetingSetup: View {
                 }
             } footer: {
                 if session.language != nil {
-                    Text("Audio stays on this iPhone and is deleted when you save. The note includes the transcript and syncs if vault sync is on.")
+                    Text("Audio stays on this iPhone and is deleted when you save. The note includes the transcript and syncs if workspace sync is on.")
                 }
+            }
+            Section {
+                Button { choosing = true } label: {
+                    HStack {
+                        Text("New notes go to \(workspace.placeName(place))").foregroundStyle(Color.primary)
+                        Spacer()
+                        Text("Change…")
+                    }
+                }
+                .accessibilityIdentifier("meeting.place")
+            } footer: {
+                if gone { Text("The chosen place is gone, so new notes go to the top level.") }
             }
             Section {
                 MeetingConsent(session: session)
@@ -173,6 +189,59 @@ private struct MeetingSetup: View {
                 }
             }
         }
+        .sheet(isPresented: $choosing) {
+            MovePages(ids: [], title: "Save new meeting notes to…", current: .some(place)) {
+                workspace.meetingNotesParent = $0
+            }
+        }
+    }
+}
+
+// MARK: Saved
+
+private struct MeetingSaved: View {
+    let note: SavedNote
+    @Environment(Workspace.self) private var workspace
+    @State private var moving = false
+
+    var body: some View {
+        // The tree may not have the new page yet.
+        let parent = if let page = workspace.page(note.id) { page.parentId } else { note.parent }
+        CanvasForm {
+            Section {
+                Label("Saved in \(workspace.placeName(parent))", systemImage: "checkmark.circle.fill")
+                    .accessibilityIdentifier("meeting.saved")
+                Button("Move to…", systemImage: "folder") { moving = true }.accessibilityIdentifier("meeting.saved.move")
+            } footer: {
+                if note.chosenGone { Text("The chosen place is gone, so the note was saved at the top level.") }
+            }
+            Section {
+                Button {
+                    workspace.open(note.id)
+                    workspace.showMeeting = false
+                } label: {
+                    Text("Open the note").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .accessibilityIdentifier("meeting.saved.open")
+            }
+        }
+        .sheet(isPresented: $moving) {
+            MovePages(ids: [note.id], current: .some(parent)) { place in
+                workspace.move([note.id], to: place) {
+                    workspace.meetingNotesParent = place
+                    workspace.meetings.saved?.chosenGone = false
+                    workspace.meetings.saved?.parent = place
+                }
+            }
+        }
+    }
+}
+
+extension Workspace {
+    /// A place for a meeting note, by its name.
+    func placeName(_ id: String?) -> String {
+        guard let title = page(id)?.title else { return "Top level" }
+        return title.isEmpty ? "Untitled" : title
     }
 }
 
@@ -243,7 +312,7 @@ private struct MeetingRecordingView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+            .background(Color(.card), in: .rect(cornerRadius: 16, style: .continuous))
             HStack(spacing: 12) {
                 Button { session.togglePause() } label: {
                     Label(session.paused ? "Resume" : "Pause", systemImage: session.paused ? "play.fill" : "pause.fill")
@@ -260,7 +329,7 @@ private struct MeetingRecordingView: View {
             }
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
-        .background(Color(uiColor: .systemBackground))
+        .background(Color(.canvas))
     }
 }
 
@@ -287,7 +356,7 @@ private struct MeetingProgress: View {
                     row("Writing the summary", done: false, waiting: fraction != nil)
                 }
                 .padding(.horizontal, 16)
-                .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+                .background(Color(.card), in: .rect(cornerRadius: 16, style: .continuous))
                 .padding(.vertical, 24)
                 Text("Keep Basa open. You can close this screen and use the rest of Basa meanwhile. "
                     + "If Basa closes, the recording is kept and you can continue later.")
@@ -322,7 +391,7 @@ private struct MeetingStuck: View {
     let reason: String
 
     var body: some View {
-        Form {
+        CanvasForm {
             if let recording = session.current {
                 let spoken = session.models.supported(recording.locale)
                 Section {
@@ -361,7 +430,7 @@ private struct MeetingReview: View {
     @Bindable var session: MeetingSession
 
     var body: some View {
-        Form {
+        CanvasForm {
             Section("Title") {
                 TextField("Title", text: field(\.title)).accessibilityIdentifier("meeting.title")
             }

@@ -437,7 +437,7 @@ pub(super) fn batch_error_reply(error: &BatchError) -> Value {
         BatchError::Pending { id, cause } => Failure::new(
             RejectCode::Io,
             "batch_pending",
-            format!("batch {id} is committed and not finished: {cause}; every door refuses this vault until it is settled"),
+            format!("batch {id} is committed and not finished: {cause}; every door refuses this workspace until it is settled"),
         )
         .with("batch", id.clone()),
         _ => Failure::new(RejectCode::Io, "batch_io", error.to_string()),

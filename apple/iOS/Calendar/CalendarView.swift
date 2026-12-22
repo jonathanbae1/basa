@@ -251,7 +251,7 @@ enum DayItem: Identifiable {
     @MainActor func color(in events: CalendarEvents) -> Color {
         switch self {
         case let .event(event): events.color(of: event.calendarID)
-        case .page: .indigo
+        case .page: Color("AccentColor")
         case .task: .secondary
         }
     }
@@ -370,7 +370,7 @@ struct CalendarConnection: View {
     var body: some View {
         let events = workspace.events
         VStack(alignment: .leading, spacing: 8) {
-            Text(events.failure?.rawValue ?? "Connect your calendars to see events here and on Home. Event changes are saved in Calendar, not in your vault.")
+            Text(events.failure?.rawValue ?? "Connect your calendars to see events here and on Home. Event changes are saved in Calendar, not in your workspace.")
                 .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if events.failure?.inSettings == true {
                 Button("Open Settings") {
@@ -385,7 +385,7 @@ struct CalendarConnection: View {
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 14))
+        .background(Color(.card), in: .rect(cornerRadius: 14))
     }
 }
 
@@ -406,7 +406,7 @@ struct CalendarSourceList: View {
 
     var body: some View {
         let events = workspace.events
-        Form {
+        CanvasForm {
             if !events.connected || events.failure != nil {
                 CalendarConnection().listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }

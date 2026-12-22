@@ -9,6 +9,7 @@ import { copyRich, fetchImage } from '../../host/desktop';
 import type { StoredFile } from '../../host/EditorHost';
 import { currentPagePath } from '../../host/workspace';
 import { t } from '../i18n';
+import { audioPlayer } from './AudioPlayer';
 import { selectBlockRange, selectedBlocks } from './BlockSelect';
 import { createEmbedFrame, embedFileSource, openHtmlFile, vaultFileExists } from './HtmlEmbed';
 import { youtubeEmbed } from './MediaEmbeds';
@@ -67,8 +68,8 @@ function button(className: string, label: string, action: () => void): HTMLButto
   return control;
 }
 
-function player(kind: 'audio' | 'video'): HTMLAudioElement | HTMLVideoElement {
-  const element = document.createElement(kind);
+function videoPlayer(): HTMLVideoElement {
+  const element = document.createElement('video');
   element.controls = true;
   element.preload = 'metadata';
   return element;
@@ -78,6 +79,7 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
   const dom = document.createElement('div');
   dom.className = `media-block media-${kind}`;
   const html = kind === 'html' ? createEmbedFrame(title) : undefined;
+  const sound = kind === 'audio' ? audioPlayer() : undefined;
   let surface: HTMLMediaElement | HTMLIFrameElement;
   let open: HTMLButtonElement | undefined;
   if (html) {
@@ -89,11 +91,13 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
   } else if (kind === 'pdf') {
     surface = document.createElement('iframe');
     surface.title = title;
-  } else surface = player(kind === 'video' ? 'video' : 'audio');
+  } else surface = sound?.audio ?? videoPlayer();
+  // what stands in the block: an audio element sits inside its player
+  const box = sound?.dom ?? surface;
   const note = document.createElement('div');
   note.className = 'file-unsynced';
   note.textContent = t('editor.fileNotSynced');
-  dom.append(row, surface);
+  dom.append(row, box);
   let revision = 0;
   let disposed = false;
   let waiting = true;
@@ -108,7 +112,7 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
         dom.classList.add('is-missing');
         if (open) open.disabled = true;
         surface.removeAttribute('src');
-        dom.insertBefore(note, surface);
+        dom.insertBefore(note, box);
         return;
       }
     } else waiting = false;
@@ -126,7 +130,7 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
   void refresh();
   return {
     dom,
-    destroy() { disposed = true; unsubscribe?.(); html?.dispose(); },
+    destroy() { disposed = true; unsubscribe?.(); html?.dispose(); sound?.destroy(); },
   };
 }
 
@@ -204,10 +208,22 @@ export const Image = Node.create({
         dom.append(embed.dom);
         return { dom, destroy: embed.destroy, stopEvent: (event) => event.type === 'click', ignoreMutation: () => true };
       }
-      if (path !== null && (kind === 'audio' || kind === 'video')) {
-        const local = player(kind);
+      if (path !== null && kind === 'audio') {
+        const sound = audioPlayer();
+        sound.audio.src = vaultFileUrl(path);
+        dom.classList.add('media-block', 'media-audio');
+        dom.append(sound.dom);
+        return {
+          dom,
+          stopEvent: (event) => event.type === 'click' || (event.target instanceof Element && !!event.target.closest('.audio-player')),
+          ignoreMutation: () => true,
+          destroy: sound.destroy,
+        };
+      }
+      if (path !== null && kind === 'video') {
+        const local = videoPlayer();
         local.src = vaultFileUrl(path);
-        dom.classList.add('media-block', `media-${kind}`);
+        dom.classList.add('media-block', 'media-video');
         dom.append(local);
         return { dom, stopEvent: (event) => event.type === 'click', ignoreMutation: () => true };
       }
@@ -377,7 +393,7 @@ export const FileAttachment = Node.create({
       const save = button('file-save', t('editor.saveACopy'), () => { if (fileId) void downloadFile(fileId); });
       row.append(title, meta, save);
       const media = fileId ? mediaKind(name) : null;
-      const stopEvent = (event: Event) => event.target instanceof Element && !!event.target.closest('button, audio, video, iframe');
+      const stopEvent = (event: Event) => event.target instanceof Element && !!event.target.closest('button, .audio-player, video, iframe');
       if (!fileId || !media) return { dom: row, stopEvent, ignoreMutation: () => true };
       row.classList.add('is-compact');
       const result = filePlayer(fileId, media, row, name, true);

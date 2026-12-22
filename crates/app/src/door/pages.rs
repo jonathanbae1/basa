@@ -18,14 +18,18 @@ use super::table::{
 use basa_core::daily::Date;
 use basa_core::doc::doc_to_plain_text;
 use basa_core::envelope::{self, LIMITS, Page, SpanKind};
+use basa_core::favorites::favorites;
 use basa_core::formula::Formulas;
 use basa_core::frontmatter::{normalize_tag, read_tags};
 use basa_core::graph::{GraphOptions, build_graph};
 use basa_core::markdown::NoResolver;
-use basa_core::model::{DocNode, MAX_TITLE_LENGTH, PageKind, PageMeta};
+use basa_core::model::{DatabaseDef, DocNode, MAX_TITLE_LENGTH, PageKind, PageMeta};
 use basa_core::ops::{BlockOp, Change, Outcome, RejectCode, WriterClass};
 use basa_core::page_file::{read_page_text, take_properties};
-use basa_core::{address, database, order_key, rich_blocks, search, tags, tree, vault_paths};
+use basa_core::{
+    address, commands, database, meetings, order_key, rich_blocks, search, tags, tree, vault_paths,
+};
+use basa_vault::personal;
 use basa_vault::session::{PageRead, PageRef};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -125,18 +129,56 @@ impl Door {
         let limit = arg_int(m, "limit").unwrap_or(PAGE_LIMIT_DEFAULT) as usize;
         let offset = arg_int(m, "offset").unwrap_or(OFFSET_DEFAULT) as usize;
         let state = &self.vault.index().state;
+        let show = arg_str(m, "show").unwrap_or("children");
         let parent_id = match arg_str(m, "parent") {
+            Some(_) if matches!(show, "trash" | "favorites") => {
+                return Err(Failure::bad_argument(
+                    "parent",
+                    format!("parent goes with show children or meetings, not {show}"),
+                ));
+            }
             Some(p) => Some(self.lookup(p, "parent")?.id.clone()),
             None => None,
         };
-        let children = tree::children_of(&state.pages, parent_id.as_deref(), false);
-        let total = children.len();
-        let pages: Vec<Value> = children
+        let listed = match show {
+            "meetings" => self.meetings_newest_first(parent_id.as_deref()),
+            "trash" => tree::trashed_pages(&state.pages),
+            "favorites" => favorites(&state.pages),
+            _ => tree::children_of(&state.pages, parent_id.as_deref(), false),
+        };
+        let total = listed.len();
+        let pages: Vec<Value> = listed
             .into_iter()
             .skip(offset)
             .take(limit)
             .map(|meta| {
                 let mut entry = self.page_fields(meta);
+                if meta.extra.get("basaFolder") == Some(&Value::Bool(true)) {
+                    entry.insert("folder".into(), json!(true));
+                }
+                if meta.favorite {
+                    entry.insert("favorite".into(), json!(true));
+                }
+                match show {
+                    "trash" => {
+                        entry.insert(
+                            "trashed_at".into(),
+                            meta.trashed_at.map_or(Value::Null, num),
+                        );
+                    }
+                    "meetings" => {
+                        let outline = state
+                            .docs
+                            .get(&meta.id)
+                            .map(meetings::outline)
+                            .unwrap_or_default();
+                        entry.insert("started".into(), json!(meeting_started(meta).1));
+                        entry.insert("length".into(), json!(outline.length));
+                        entry.insert("actions".into(), json!(outline.actions));
+                        entry.insert("open_actions".into(), json!(outline.open_actions));
+                    }
+                    _ => {}
+                }
                 entry.insert("modified_at".into(), num(meta.updated_at));
                 entry.insert(
                     "tags".into(),
@@ -161,6 +203,23 @@ impl Door {
             })
             .collect();
         Ok(json!({ "total": total, "pages": pages }))
+    }
+
+    /// Every meeting, or those under the page `parent`, the latest recording first.
+    fn meetings_newest_first(&self, parent: Option<&str>) -> Vec<&PageMeta> {
+        let state = &self.vault.index().state;
+        let mut found: Vec<(i64, &PageMeta)> = meetings::meetings(state)
+            .filter(|(page, _)| {
+                parent.is_none_or(|parent| {
+                    tree::ancestors_of(&state.pages, &page.id)
+                        .iter()
+                        .any(|above| above.id == parent)
+                })
+            })
+            .map(|(page, _)| (meeting_started(page).0, page))
+            .collect();
+        found.sort_by(|(one, a), (two, b)| two.cmp(one).then_with(|| a.id.cmp(&b.id)));
+        found.into_iter().map(|(_, page)| page).collect()
     }
 
     pub(super) fn cli_read_tree(&mut self, m: &Map<String, Value>) -> Value {
@@ -396,7 +455,9 @@ impl Door {
         let after = search_date(m, "modified_after")?.map(|days| utc_midnight(days + 1));
         let before = search_date(m, "modified_before")?.map(utc_midnight);
         let terms = search::parse_query(query).terms;
-        let filtered = tag.is_some()
+        let meetings_only = arg_bool(m, "meetings").unwrap_or(false);
+        let filtered = meetings_only
+            || tag.is_some()
             || parent.is_some()
             || database.is_some()
             || after.is_some()
@@ -409,6 +470,9 @@ impl Door {
             .filter(|hit| {
                 let page = hit.page;
                 after.is_none_or(|start| page.updated_at >= start)
+                    && (!meetings_only
+                        || page.kind == PageKind::Page
+                            && state.docs.get(&page.id).is_some_and(meetings::is_meeting))
                     && before.is_none_or(|end| page.updated_at < end)
                     && database.is_none_or(|db| {
                         database::find_database_of(state, page)
@@ -521,6 +585,11 @@ impl Door {
         m: &Map<String, Value>,
         row_of: Option<&basa_core::model::DatabaseDef>,
     ) -> Value {
+        if arg_str(m, "kind") == Some("database")
+            && let Err(failure) = self.require_schema()
+        {
+            return write_failure(&failure, "", None, None);
+        }
         let title_raw = arg_str(m, "title").unwrap_or_default();
         let title = title_raw.trim();
         let stem = vault_paths::safe_file_name(title, 120);
@@ -663,6 +732,17 @@ impl Door {
         let mut id = random_id(16)?;
         while state.pages.contains_key(&id) {
             id = random_id(16)?;
+        }
+        if arg_str(m, "kind") == Some("database") {
+            if parent.is_some_and(|p| p.kind == PageKind::Database) {
+                return Err(Failure::invalid(
+                    "database_row",
+                    "a row of a database cannot itself be a database: create it under another page",
+                )
+                .with("argument", "kind"));
+            }
+            entries.push(("kind".into(), json!("database")));
+            entries.push(("database".into(), empty_database(&id)?));
         }
         let mut front = String::new();
         if !tag_list.is_empty() {
@@ -1039,6 +1119,31 @@ fn yaml_string(s: &str) -> String {
 }
 
 /// `key: value` lines of one frontmatter entry (block sequence for arrays).
+/// The schema of a new database, as the app makes one: no properties and one table view.
+fn empty_database(id: &str) -> Result<Value, Failure> {
+    let database: DatabaseDef = serde_json::from_value(json!({
+        "properties": [],
+        "views": [{ "id": random_id(16)?, "name": "Table", "type": "table" }],
+    }))
+    .map_err(|e| Failure::internal(format!("the empty database schema: {e}")))?;
+    let page = PageMeta::new(id.to_owned(), None, String::new());
+    Ok(commands::database_value(&page, &database))
+}
+
+/// When a meeting was recorded, in milliseconds since 1970 and as local `YYYY-MM-DD HH:MM`: what the
+/// recording noted, else the time in its title, else when the page was made.
+fn meeting_started(page: &PageMeta) -> (i64, String) {
+    let recorded = meetings::started_ms(page);
+    if recorded.is_none()
+        && let Some(stamp) = meetings::title_stamp(page.display_title())
+        && let Some(at) = personal::parse_local_time(stamp)
+    {
+        return (at, stamp.to_owned());
+    }
+    let at = recorded.unwrap_or(page.created_at as i64);
+    (at, personal::local_time(at).unwrap_or_default())
+}
+
 fn yaml_entry(key: &str, value: &Value) -> String {
     let key = yaml_string(key);
     match value {

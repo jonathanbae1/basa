@@ -373,7 +373,7 @@ fn the_help_describes_sync() {
     let out = basa().args(["help", "sync"]).output().unwrap();
     let text = String::from_utf8_lossy(&out.stdout);
     assert!(
-        text.contains("basa sync --vault") && text.contains("--token-file"),
+        text.contains("basa sync --workspace") && text.contains("--token-file"),
         "{text}"
     );
     let out = basa().args(["help", "all"]).output().unwrap();

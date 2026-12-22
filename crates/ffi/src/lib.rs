@@ -797,40 +797,13 @@ impl VaultHandle {
     pub fn meeting_pages(&self) -> Vec<FfiMeetingPage> {
         let vault = lock(&self.shared.vault);
         let state = &vault.index().state;
-        state
-            .docs
-            .iter()
-            .filter_map(|(id, doc)| {
-                if !doc.content.as_ref()?.iter().any(|node| {
-                    node.kind == "details"
-                        && node.content.iter().flatten().next().is_some_and(|summary| {
-                            summary
-                                .content
-                                .iter()
-                                .flatten()
-                                .filter_map(|part| part.text.as_deref())
-                                .flat_map(str::chars)
-                                .eq("Transcript".chars())
-                        })
-                }) {
-                    return None;
-                }
-                let page = state.pages.get(id)?;
-                if page.trashed_at.is_some() || page.kind != basa_core::model::PageKind::Page {
-                    return None;
-                }
-                Some(FfiMeetingPage {
-                    id: id.clone(),
-                    title: page.display_title().to_owned(),
-                    revision: vault.scanned_revision(&page.path).cloned(),
-                    started_ms: page
-                        .extra
-                        .get("meetingStartedMs")
-                        .and_then(serde_json::Value::as_f64)
-                        .filter(|ms| (0.0..253_402_300_800_000.).contains(ms))
-                        .map(|ms| ms as i64),
-                    created_ms: page.created_at as i64,
-                })
+        basa_core::meetings::meetings(state)
+            .map(|(page, _)| FfiMeetingPage {
+                id: page.id.clone(),
+                title: page.display_title().to_owned(),
+                revision: vault.scanned_revision(&page.path).cloned(),
+                started_ms: basa_core::meetings::started_ms(page),
+                created_ms: page.created_at as i64,
             })
             .collect()
     }

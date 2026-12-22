@@ -91,6 +91,12 @@ final class Workspace {
     @ObservationIgnored private var needsRefresh = false
     private let recentKey: String
     private let focusKey: String
+    private let meetingNotesKey: String
+    /// Where new meeting notes go, as last chosen in the recorder. Kept on this iPhone for this workspace; nil is the
+    /// top level.
+    var meetingNotesParent: String? {
+        didSet { UserDefaults.standard.set(meetingNotesParent, forKey: meetingNotesKey) }
+    }
     let reminders = TaskReminders()
 
     static func load(root: URL, state: URL) async throws -> Workspace {
@@ -121,6 +127,8 @@ final class Workspace {
         recent = UserDefaults.standard.stringArray(forKey: key) ?? []
         focusKey = "focus.\(vault.stateKey())"
         focusedFolder = UserDefaults.standard.string(forKey: focusKey)
+        meetingNotesKey = "meetingNotesParent.\(vault.stateKey())"
+        meetingNotesParent = UserDefaults.standard.string(forKey: meetingNotesKey)
     }
 
     deinit {
@@ -142,7 +150,7 @@ final class Workspace {
         switch error as? VaultError {
         case let .Io(_, message), let .InvalidArgument(_, message), let .WriteRefused(message): message
         case .PageNotFound: "This page no longer exists."
-        case .NotADirectory: "The vault is not a folder."
+        case .NotADirectory: "The workspace is not a folder."
         case .Internal: "Basa couldn’t complete the change. Reopen the page and try again."
         default: error.localizedDescription
         }

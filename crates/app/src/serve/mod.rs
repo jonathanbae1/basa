@@ -95,7 +95,7 @@ fn initialized(vault: &Path) -> Result<Dirs, Failure> {
             RejectCode::NotFound,
             "not_initialized",
             format!(
-                "{} is not a hub: run `basa serve init --vault {}`",
+                "{} is not a hub: run `basa serve init --workspace {}`",
                 vault.display(),
                 vault.display()
             ),
@@ -115,7 +115,7 @@ fn init(vault: &Path) -> Result<Value, Failure> {
             RejectCode::Exists,
             "already_initialized",
             format!(
-                "this vault is a hub already (epoch {}); a new epoch would make every device rebuild its base",
+                "this workspace is a hub already (epoch {}); a new epoch would make every device rebuild its base",
                 epoch.trim()
             ),
         ));

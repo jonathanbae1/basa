@@ -66,7 +66,7 @@ impl Vault {
                 &destination,
                 io::Error::new(
                     io::ErrorKind::InvalidInput,
-                    "export destination is inside the vault",
+                    "export destination is inside the workspace",
                 ),
             ));
         }

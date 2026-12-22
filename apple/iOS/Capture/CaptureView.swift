@@ -132,7 +132,7 @@ private struct CaptureDestinationPicker: View {
         let filter = term
         let searching = !filter.isEmpty
         let pages = searching ? workspace.pages.filter { $0.title.localizedStandardContains(filter) } : workspace.pages
-        List {
+        CanvasList {
             if !searching {
                 choice(nil, key: "capture.destination.root") {
                     Label("Top level", systemImage: "house")

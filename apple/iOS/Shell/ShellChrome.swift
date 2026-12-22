@@ -89,7 +89,7 @@ struct ShellHeader: View {
         } label: { ShellSymbol("sidebar.leading") }
             .accessibilityLabel("Open menu")
             .accessibilityIdentifier("shell.location")
-            .accessibilityHint("Browse the vault. Touch and hold for parent pages.")
+            .accessibilityHint("Browse the workspace. Touch and hold for parent pages.")
             .contextMenu {
                 Button("Home", systemImage: "house") { workspace.go(.home) }
                 ForEach(workspace.pages.ancestors(of: id), id: \.id) { parent in
