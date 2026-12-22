@@ -4,6 +4,12 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
+## Unreleased
+
+### New
+
+- Basa has a new app icon on Mac, Windows, Linux and iPhone, matching the new logo on basa.fyi.
+
 ## [0.3.0]
 
 See personal tasks alongside checkboxes from your notes, turn a code block into a working form or calculator,
