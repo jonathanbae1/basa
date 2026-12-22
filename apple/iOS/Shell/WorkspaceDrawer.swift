@@ -23,6 +23,23 @@ extension Array where Element == FfiPageNode {
         return dropFirst(index + 1).prefix { $0.depth > depth }
     }
 
+    /// The same tree with every page's children by title.
+    func alphabetical() -> [FfiPageNode] {
+        guard let top = first?.depth else { return [] }
+        let ids = Set(map(\.id))
+        var children: [String: [FfiPageNode]] = [:]
+        var roots: [FfiPageNode] = []
+        for node in self {
+            if node.depth > top, let parent = node.parentId, ids.contains(parent) { children[parent, default: []].append(node) }
+            else { roots.append(node) }
+        }
+        func sorted(_ nodes: [FfiPageNode]) -> [FfiPageNode] {
+            nodes.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+                .flatMap { [$0] + sorted(children[$0.id] ?? []) }
+        }
+        return sorted(roots)
+    }
+
     func ordered(by ids: [String]) -> [FfiPageNode] {
         guard !ids.isEmpty else { return [] }
         let wanted = Set(ids)
@@ -65,6 +82,9 @@ struct WorkspaceDrawer: View {
     @Environment(\.layoutDirection) private var direction
     @Binding var expanded: Set<String>
     @State private var position = ScrollPosition(idType: String.self)
+    /// Pages chosen together; nil while the drawer navigates.
+    @State private var chosen: Set<String>?
+    @AppStorage("drawer.alphabetical") private var alphabetical = false
     let reveal: CGFloat
     let close: () -> Void
 
@@ -82,10 +102,19 @@ struct WorkspaceDrawer: View {
         var id: String { "branch." + page.id }
     }
 
+    /// The focused folder with what is under it, or every page.
+    private var tree: [FfiPageNode] {
+        let pages: [FfiPageNode]
+        if let folder = workspace.page(workspace.focusedFolder) {
+            pages = [folder] + workspace.pages.descendants(of: folder.id)
+        } else { pages = workspace.pages }
+        return alphabetical ? pages.alphabetical() : pages
+    }
+
     private var branches: [Branch] {
-        let pages = workspace.pages
+        let pages = tree
         var result: [Branch] = []
-        var visibleDepth: UInt32 = 0
+        var visibleDepth: UInt32 = pages.first?.depth ?? 0
         for (index, page) in pages.enumerated() where page.depth <= visibleDepth {
             let children = index + 1 < pages.count && pages[index + 1].depth > page.depth
             result.append(Branch(page: page, hasChildren: children))
@@ -110,8 +139,19 @@ struct WorkspaceDrawer: View {
 
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                BasaMark(size: 30)
-                Text("Basa").font(.title3.bold())
+                Button {
+                    close()
+                    workspace.pageSheet = .appearance
+                } label: {
+                    HStack(spacing: 10) {
+                        if let icon = workspace.settings.icon, !icon.isEmpty {
+                            Text(icon).font(.title2).frame(width: 30, height: 30)
+                                .background(accent.opacity(0.18), in: .rect(cornerRadius: 7))
+                        } else { BasaMark(size: 30) }
+                        Text(workspace.settings.name ?? "Basa").font(.title3.bold()).lineLimit(1)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .accessibilityHint("Changes the name, icon and color").accessibilityIdentifier("drawer.workspace")
                 Spacer()
                 Button {
                     close()
@@ -156,6 +196,13 @@ struct WorkspaceDrawer: View {
                     .accessibilityIdentifier("drawer.today")
                     .modifier(DrawerRowReveal(reveal: reveal, order: 1, reduceMotion: reduceMotion, direction: direction))
 
+                    link(.calendar, "calendar", "calendar.day.timeline.left", .pink.opacity(0.88))
+                        .modifier(DrawerRowReveal(reveal: reveal, order: 1, reduceMotion: reduceMotion, direction: direction))
+                    launch("Ask assistant", "assistant", "sparkles", .purple.opacity(0.88)) { workspace.askAssistant(about: nil) }
+                        .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
+                    launch("Record a meeting", "meeting", "waveform", .teal.opacity(0.88)) { workspace.showMeeting = true }
+                        .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
+
                     link(.templates, "templates", "rectangle.stack", .orange.opacity(0.88))
                         .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
 
@@ -172,6 +219,16 @@ struct WorkspaceDrawer: View {
 
                     pagesHeading(showCollapse: visible.contains { $0.hasChildren && expanded.contains($0.page.id) })
                         .modifier(DrawerRowReveal(reveal: reveal, order: pagesOrderBase, reduceMotion: reduceMotion, direction: direction))
+                    if let folder = workspace.page(workspace.focusedFolder) {
+                        Button {
+                            Feedback.selection()
+                            withAnimation(branchAnimation) { workspace.focus(on: nil) }
+                        } label: {
+                            Label("Only \(folder.title)", systemImage: "xmark.circle.fill").font(.subheadline.weight(.medium))
+                                .lineLimit(1).frame(minHeight: 44).padding(.horizontal, 14).contentShape(Rectangle())
+                        }
+                        .foregroundStyle(.tint).accessibilityHint("Shows all pages").accessibilityIdentifier("drawer.unfocus")
+                    }
 
                     if workspace.pages.isEmpty {
                         emptyPages
@@ -188,6 +245,8 @@ struct WorkspaceDrawer: View {
                         .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase, reduceMotion: reduceMotion, direction: direction))
                     link(.tags, "tags", "number", .teal.opacity(0.88))
                         .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 1, reduceMotion: reduceMotion, direction: direction))
+                    link(.graph(nil), "graph", "point.3.connected.trianglepath.dotted", .indigo.opacity(0.88))
+                        .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 1, reduceMotion: reduceMotion, direction: direction))
                     link(.files, "files", "folder", .blue.opacity(0.88))
                         .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 2, reduceMotion: reduceMotion, direction: direction))
                     link(.trash, "trash", "trash", .secondary)
@@ -198,6 +257,9 @@ struct WorkspaceDrawer: View {
                 .padding(.bottom, 24)
             }
             .scrollPosition($position)
+            .onChange(of: workspace.focusedFolder, initial: true) { _, folder in
+                if let folder { expanded.insert(folder) }
+            }
             .onAppear {
                 // Reveal the current place without overriding a collapsed branch.
                 guard case let .page(id) = workspace.route else { return }
@@ -206,6 +268,7 @@ struct WorkspaceDrawer: View {
             }
             .scrollIndicators(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .all)
+            if let chosen { selectionBar(chosen) }
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -229,6 +292,60 @@ struct WorkspaceDrawer: View {
             .accessibilityAddTraits(.isHeader)
     }
 
+    private var accent: Color { workspace.settings.color.flatMap(WorkspaceAccent.init)?.color ?? .secondary }
+
+    private func launch(_ title: String, _ key: String, _ icon: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            close()
+            Feedback.selection()
+            action()
+        } label: { row(title, icon, color, selected: false) }
+            .accessibilityIdentifier("drawer.\(key)")
+    }
+
+    private func selectionBar(_ chosen: Set<String>) -> some View {
+        // Commands take the pages in the order the drawer shows them.
+        let ids = workspace.pages.map(\.id).filter(chosen.contains)
+        return HStack(spacing: 0) {
+            Text("\(ids.count) selected").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+            Spacer()
+            Group {
+                Button { finish { workspace.pin(ids, true) } } label: { ShellSymbol("star") }.accessibilityLabel("Add to Favorites")
+                Button { finish { workspace.pageSheet = .move(ids) } } label: { ShellSymbol("folder") }.accessibilityLabel("Move to…")
+                Button { finish { workspace.pagePrompt = .trash(ids) } } label: { ShellSymbol("trash").foregroundStyle(.red) }
+                    .accessibilityLabel("Move to Trash")
+            }.disabled(ids.isEmpty || workspace.working)
+            Button("Done") { self.chosen = nil }.fontWeight(.medium).frame(minWidth: 52, minHeight: 44)
+        }
+        .padding(.leading, 14).padding(.vertical, 4)
+    }
+
+    private func finish(_ action: () -> Void) {
+        chosen = nil
+        action()
+    }
+
+    private var pagesMenu: some View {
+        Menu {
+            Button("New page", systemImage: "square.and.pencil") { close(); workspace.newPage(parentID: workspace.focusedFolder) }
+            Button("New folder…", systemImage: "folder.badge.plus") { workspace.pagePrompt = .newFolder(parent: workspace.focusedFolder) }
+            Button("New database", systemImage: "tablecells") { close(); workspace.newDatabase(parentID: workspace.focusedFolder) }
+            Button("From a template…", systemImage: "square.on.square") {
+                workspace.pageSheet = .newFromTemplate(parent: workspace.focusedFolder)
+            }
+            Divider()
+            Button("Select pages", systemImage: "checkmark.circle") { chosen = [] }
+            Button("Expand all", systemImage: "arrow.down.right.and.arrow.up.left") {
+                withAnimation(branchAnimation) { expanded = Set(workspace.pages.compactMap(\.parentId)) }
+            }
+            Picker("Sort", selection: $alphabetical) {
+                Text("Manual order").tag(false)
+                Text("By title").tag(true)
+            }
+        } label: { ShellSymbol("ellipsis").foregroundStyle(.secondary) }
+            .accessibilityLabel("Page list actions").accessibilityIdentifier("drawer.pagesMenu")
+    }
+
     private func pagesHeading(showCollapse: Bool) -> some View {
         HStack(spacing: 8) {
             Text("Pages")
@@ -248,6 +365,7 @@ struct WorkspaceDrawer: View {
                 .accessibilityLabel("Collapse all")
                 .accessibilityIdentifier("drawer.collapseAll")
             }
+            pagesMenu
         }
         .frame(minHeight: 44)
         .padding(.leading, 14)
@@ -377,7 +495,13 @@ struct WorkspaceDrawer: View {
 
     private func pageLink(_ page: FfiPageNode, key: String) -> some View {
         let selected = workspace.route == .page(page.id)
+        let marked = chosen?.contains(page.id) == true
         return Button {
+            if chosen != nil {
+                Feedback.selection()
+                if marked { chosen?.remove(page.id) } else { chosen?.insert(page.id) }
+                return
+            }
             close()
             if !selected {
                 Feedback.selection()
@@ -385,7 +509,10 @@ struct WorkspaceDrawer: View {
             }
         } label: {
             HStack(spacing: 10) {
-                PageMark(icon: page.icon, kind: page.kind, isFolder: page.isFolder)
+                if chosen != nil {
+                    Image(systemName: marked ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(marked ? Color.accentColor : .secondary).frame(width: 24)
+                } else { PageMark(icon: page.icon, kind: page.kind, isFolder: page.isFolder) }
                 Text(page.title)
                     .fontWeight(selected ? .medium : .regular)
                     .lineLimit(2)
@@ -394,12 +521,22 @@ struct WorkspaceDrawer: View {
             .contentShape(Rectangle())
         }
         .accessibilityIdentifier("drawer.\(key).\(page.id)")
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAddTraits(chosen == nil ? selected ? .isSelected : [] : marked ? .isSelected : [])
         .contextMenu {
-            Button("New subpage", systemImage: "plus") { close(); workspace.newPage(parentID: page.id) }
-            Button(workspace.favorites.contains(page.id) ? "Remove from Favorites" : "Add to Favorites", systemImage: "star") {
-                workspace.toggleFavorite(page.id)
+            if chosen == nil {
+                PageMenu(pageID: page.id, inDrawer: !alphabetical)
+                Divider()
+                Button("Select", systemImage: "checkmark.circle") { chosen = [page.id] }
             }
+        }
+        .draggable(page.id)
+        .dropDestination(for: String.self) { ids, _ in
+            // Only a page of this vault, and never into itself.
+            let above = Set(workspace.pages.ancestors(of: page.id).map(\.id)).union([page.id])
+            let moving = ids.filter { workspace.page($0) != nil && !above.contains($0) }
+            guard !moving.isEmpty else { return false }
+            workspace.move(moving, to: page.id)
+            return true
         }
     }
 }

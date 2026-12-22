@@ -148,6 +148,8 @@ struct RevisionDiff: View {
     var snapshot = false
     var heading: String?
     var detail: String?
+    /// A diff that is not between two stored versions, shown instead of reading one.
+    var suppliedDiff: FfiPageDiff? = nil
     @Binding var loaded: Bool
     @State private var retry = 0
     @Environment(Workspace.self) private var workspace
@@ -192,6 +194,11 @@ struct RevisionDiff: View {
             }.textSelection(.enabled).padding(.vertical)
         }
         .task(id: retry) {
+            if let suppliedDiff {
+                diff = suppliedDiff
+                loaded = true
+                return
+            }
             loaded = false
             diff = nil
             failure = nil

@@ -80,10 +80,12 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         BGTaskSchedulerPermittedIdentifiers: [dev.basa.ios.refresh]
-        UIBackgroundModes: [fetch]
-        NSLocalNetworkUsageDescription: Connect to your Basa hub on the local network to sync your vault.
+        UIBackgroundModes: [fetch, audio]
+        NSLocalNetworkUsageDescription: Connect to your Basa hub or a model you choose on the local network.
+        NSCalendarsFullAccessUsageDescription: Show events in Calendar and on Home, and save events you add or change.
         NSCameraUsageDescription: Take a photo or video to attach to your page.
-        NSMicrophoneUsageDescription: Record sound for media you attach to your page.
+        NSMicrophoneUsageDescription: Record sound for attachments and meetings you choose to record.
+        NSSpeechRecognitionUsageDescription: Turn meetings you record into text on this iPhone.
         NSPhotoLibraryUsageDescription: Choose photos or videos to attach to your page.
     dependencies:
       - framework: Frameworks/BasaFFI.xcframework

@@ -32,6 +32,19 @@ private final class EditorReply {
     }
 }
 
+/// Lays a page out on paper. `UIPrintPageRenderer` takes its paper from a print job; there is none for a PDF.
+private final class PaperRenderer: UIPrintPageRenderer {
+    private let paper: CGRect
+
+    init(paper: CGRect) {
+        self.paper = paper
+        super.init()
+    }
+
+    override var paperRect: CGRect { paper }
+    override var printableRect: CGRect { paper.insetBy(dx: 42, dy: 48) }
+}
+
 @MainActor
 final class EditorHost: NSObject, ObservableObject {
     struct Conflict {
@@ -80,6 +93,16 @@ final class EditorHost: NSObject, ObservableObject {
     func mount(_ id: String) {
         mounted = true
         workspace.flushEditor = { [weak self] in try await self?.flush() }
+        workspace.preferencesChanged = { [weak self] in self?.updateAppearance() }
+        workspace.selectedText = { [weak self] in await self?.selectedText() }
+        workspace.printPage = { [weak self] title in
+            guard let self else { throw CancellationError() }
+            return try self.printedPage(title: title)
+        }
+        workspace.fillPage = { [weak self] id, fields in
+            guard let self else { throw CancellationError() }
+            try await self.fill(id, with: fields)
+        }
         if subscription == nil {
             subscription = workspace.vault.subscribe(subscriber: VaultEvents { [weak self] event in self?.notify(event) })
         }
@@ -91,6 +114,10 @@ final class EditorHost: NSObject, ObservableObject {
         scrollReport = nil
         draggingBlock = false
         workspace.flushEditor = nil
+        workspace.preferencesChanged = nil
+        workspace.selectedText = nil
+        workspace.printPage = nil
+        workspace.fillPage = nil
         if let subscription { workspace.vault.unsubscribe(token: subscription) }
         subscription = nil
         dismissPresentation()
@@ -294,6 +321,66 @@ final class EditorHost: NSObject, ObservableObject {
             }
             workspace.refresh()
         }
+    }
+
+    /// Fills the open, empty page from a template or a starter (`page.applyTemplate`), then loads it with the caret at
+    /// its start. The core refuses a page that has content.
+    func fill(_ id: String, with fields: EditorMessage) async throws {
+        guard id == pageID, session != nil else { throw EditorError("The page changed before the template was applied.") }
+        try await flush()
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            enqueue { [self] in
+                do {
+                    guard let session, id == pageID else { throw EditorError("The page changed before the template was applied.") }
+                    let now = Date.now
+                    var command = VaultHandle.command("page.applyTemplate", fields)
+                    command["id"] = id
+                    command["tzOffsetMinutes"] = TimeZone.current.secondsFromGMT(for: now) / 60
+                    let (load, mirror) = try await workspace.perform { vault in
+                        try vault.apply([command])
+                        return (try editorObject(session.load()), vault.mirrorJson())
+                    }
+                    try await sendMirror(mirror)
+                    var message = load
+                    message["focus"] = "start"
+                    try await send(message)
+                    needsReload = false
+                    workspace.refresh()
+                    continuation.resume()
+                } catch { continuation.resume(throwing: error) }
+            }
+        }
+    }
+
+    private func selectedText() async -> String? {
+        guard let webView, ready, !loading else { return nil }
+        // Without an answer the assistant opens without a selection.
+        let text = try? await webView.callAsyncJavaScript("return String(window.getSelection() ?? '');", arguments: [:], in: nil,
+                                                          contentWorld: .defaultClient) as? String
+        guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return text
+    }
+
+    /// The open page laid out by its print styles on A4, or Letter where that is the paper in use.
+    private func printedPage(title: String) throws -> URL {
+        guard let webView, ready, !loading, failure == nil else { throw EditorError("Wait for the page to open before exporting it.") }
+        let letter = ["US", "CA", "MX"].contains(Locale.current.region?.identifier ?? "")
+        let paper = CGRect(x: 0, y: 0, width: letter ? 612 : 595.2, height: letter ? 792 : 841.8)
+        let renderer = PaperRenderer(paper: paper)
+        renderer.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
+        let pages = renderer.numberOfPages
+        guard pages > 0 else { throw EditorError("The page could not be laid out as a PDF.") }
+        let data = UIGraphicsPDFRenderer(bounds: paper).pdfData { context in
+            renderer.prepare(forDrawingPages: NSRange(location: 0, length: pages))
+            for page in 0..<pages {
+                context.beginPage()
+                renderer.drawPage(at: page, in: paper)
+            }
+        }
+        let name = title.components(separatedBy: CharacterSet(charactersIn: "/\\:\0").union(.newlines)).joined(separator: "-")
+        let url = try workspace.exportFolder().appendingPathComponent(String((name.isEmpty ? "Untitled" : name).prefix(80)) + ".pdf")
+        try data.write(to: url, options: .atomic)
+        return url
     }
 
     func refreshCopy(_ message: EditorMessage) async throws -> EditorMessage {

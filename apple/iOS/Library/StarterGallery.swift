@@ -290,6 +290,7 @@ private struct TemplateSheet: View {
                 Button("OK") { failure = nil }
             } message: { Text(failure ?? "") }
         }.interactiveDismissDisabled(busy || !name.isEmpty)
+        .holdsArrival(when: busy || !name.isEmpty)
         .presentationDragIndicator(.visible)
     }
 

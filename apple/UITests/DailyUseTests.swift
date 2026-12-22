@@ -26,6 +26,52 @@ final class DailyUseTests: XCTestCase {
         button.tap()
     }
 
+    func testMeetingRequiresConsentAndAssistantStartsDisconnected() {
+        app.launch()
+        tap("shell.menu")
+        tap("drawer.meeting")
+        let record = app.buttons["meeting.record"]
+        XCTAssertTrue(record.waitForExistence(timeout: 8))
+        XCTAssertFalse(record.isEnabled)
+        let consent = app.switches["meeting.consent"].firstMatch
+        XCTAssertTrue(consent.waitForExistence(timeout: 4))
+        XCTAssertEqual(consent.value as? String, "0")
+        screenshot("Meeting setup")
+        tap("meeting.close")
+        tap("shell.menu")
+        tap("drawer.assistant")
+        XCTAssertTrue(app.buttons["Choose a model"].waitForExistence(timeout: 8))
+        screenshot("Assistant setup")
+        tap("assistant.close")
+    }
+
+    func testPersonalTaskSurvivesRelaunchAndOpensFromCalendar() {
+        app.launch()
+        tap("tab.tasks")
+        tap("My tasks")
+        let quick = app.textFields["todos.quick"]
+        XCTAssertTrue(quick.waitForExistence(timeout: 6))
+        let title = "Check draft \(UUID().uuidString.prefix(6))"
+        quick.tap()
+        quick.typeText("\(title) today\n")
+        let task = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'todos.open.' AND label CONTAINS %@", title
+        )).firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 6))
+        screenshot("Personal task")
+        app.terminate()
+        app.launch()
+        tap("shell.menu")
+        tap("drawer.calendar")
+        let dated = app.buttons[title].firstMatch
+        XCTAssertTrue(dated.waitForExistence(timeout: 8))
+        screenshot("Calendar with personal task")
+        dated.tap()
+        let field = app.descendants(matching: .any)["todo.title"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        XCTAssertEqual(field.value as? String, title)
+    }
+
     func testBrowseAndCreateStarter() {
         app.launch()
         XCTAssertTrue(app.buttons["shell.menu"].waitForExistence(timeout: 10))
@@ -81,6 +127,7 @@ final class DailyUseTests: XCTestCase {
         field.typeText(name)
         tap("capture.save")
         tap("tab.tasks")
+        tap("In pages")
         let schedule = app.buttons.matching(NSPredicate(
             format: "identifier BEGINSWITH 'tasks.schedule.' AND label CONTAINS %@", name
         )).firstMatch

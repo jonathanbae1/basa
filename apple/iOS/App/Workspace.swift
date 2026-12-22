@@ -7,7 +7,9 @@ struct SavedCapture: Identifiable {
 }
 
 enum Route: Hashable {
-    case home, tasks, inbox, search, templates, trash, files, tags
+    case home, tasks, inbox, search, templates, trash, files, tags, calendar
+    /// The graph of the whole vault, or around one page.
+    case graph(String?)
     case page(String), history(String), run(String), tag(String)
 
     static let tabs: [(route: Route, icon: String, key: String)] = [
@@ -38,11 +40,41 @@ final class Workspace {
     var errorMessage: String?
     var showCapture = false
     var showSettings = false
+    var showMeeting = false
+    var assistant: AssistantRequest?
+    /// The conversation and its draft outlive the sheet.
+    let assistantSession = AssistantSession()
+    var pageSheet: PageSheet?
+    var pagePrompt: PagePrompt?
+    /// One page command runs at a time, wherever it was started.
+    var working = false
     var savedCapture: SavedCapture?
+    private(set) var settings = FfiWorkspaceSettings(name: nil, icon: nil, color: nil, home: [])
+    private(set) var personal = FfiPersonalTasks(tasks: [], lists: [])
+    /// Why the shared tasks or settings could not be read. Nothing is saved over what could not be read.
+    private(set) var personalFailure: String?
+    /// `personal` is what the vault holds, not what it held before a failed read or before the first one.
+    private(set) var personalReady = false
+    private(set) var settingsFailure: String?
+    /// The folder the drawer and Search are narrowed to, on this iPhone only.
+    private(set) var focusedFolder: String?
+    let events = CalendarEvents()
     var revealTask: (pageID: String, index: Int)?
+    /// A personal task to show in Tasks.
+    var revealPersonal: String?
+    /// The open forms with unsaved text, and where to go once they are closed (`arrive`).
+    @ObservationIgnored var drafts: Set<UUID> = []
+    @ObservationIgnored var arrival: (() -> Void)?
     // Scroll and selection outlive the web view when a native destination replaces it.
     @ObservationIgnored var editorViews: [String: EditorMessage] = [:]
     @ObservationIgnored var flushEditor: (() async throws -> Void)?
+    /// What is selected in the open page, and the open page as a PDF. Set while the editor is mounted.
+    @ObservationIgnored var selectedText: (() async -> String?)?
+    @ObservationIgnored var printPage: ((_ title: String) async throws -> URL)?
+    /// Fills the open, empty page from a template or a starter.
+    @ObservationIgnored var fillPage: ((_ id: String, _ fields: [String: Any]) async throws -> Void)?
+    /// The open page draws again with the editor preferences of this iPhone.
+    @ObservationIgnored var preferencesChanged: (() -> Void)?
     @ObservationIgnored private var subscription: UInt64?
     private var history: [Route] = []
     private var future: [Route] = []
@@ -50,6 +82,7 @@ final class Workspace {
     @ObservationIgnored private var refreshing = false
     @ObservationIgnored private var needsRefresh = false
     private let recentKey: String
+    private let focusKey: String
     let reminders = TaskReminders()
 
     static func load(root: URL, state: URL) async throws -> Workspace {
@@ -64,6 +97,7 @@ final class Workspace {
             vault.subscribe(subscriber: events)
         }.value
         if vault.indexGeneration() != snapshot.generation { workspace.refresh() }
+        await workspace.reloadShared()
         return workspace
     }
 
@@ -77,6 +111,8 @@ final class Workspace {
         let key = "recent.\(vault.stateKey())"
         recentKey = key
         recent = UserDefaults.standard.stringArray(forKey: key) ?? []
+        focusKey = "focus.\(vault.stateKey())"
+        focusedFolder = UserDefaults.standard.string(forKey: focusKey)
     }
 
     deinit {
@@ -91,17 +127,16 @@ final class Workspace {
     func report(_ error: Error) {
         if error is CancellationError { return }
         Feedback.error()
+        errorMessage = Self.message(for: error)
+    }
+
+    static func message(for error: Error) -> String {
         switch error as? VaultError {
-        case let .Io(_, message), let .InvalidArgument(_, message), let .WriteRefused(message):
-            errorMessage = message
-        case .PageNotFound:
-            errorMessage = "This page no longer exists."
-        case .NotADirectory:
-            errorMessage = "The vault is not a folder."
-        case .Internal:
-            errorMessage = "Basa couldn’t complete the change. Reopen the page and try again."
-        default:
-            errorMessage = error.localizedDescription
+        case let .Io(_, message), let .InvalidArgument(_, message), let .WriteRefused(message): message
+        case .PageNotFound: "This page no longer exists."
+        case .NotADirectory: "The vault is not a folder."
+        case .Internal: "Basa couldn’t complete the change. Reopen the page and try again."
+        default: error.localizedDescription
         }
     }
 
@@ -137,6 +172,27 @@ final class Workspace {
         }
         reminders.schedule(in: self)
         guard event.origin != .sync else { return }
+        scheduleSync()
+    }
+
+    /// Personal tasks and workspace settings are files without a page: no page event follows a change of them.
+    func reloadShared() async {
+        do {
+            personal = try await perform { try $0.personalTasks() }
+            personalFailure = nil
+            personalReady = true
+        } catch {
+            personalFailure = Self.message(for: error)
+            personalReady = false
+        }
+        do {
+            settings = try await perform { try $0.workspaceSettings() }
+            settingsFailure = nil
+        } catch { settingsFailure = Self.message(for: error) }
+        reminders.schedule(in: self)
+    }
+
+    func scheduleSync() {
         pendingSync?.cancel()
         pendingSync = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(2)) } catch { return }
@@ -146,8 +202,13 @@ final class Workspace {
 
     func activate() async {
         do { try await importCaptures() } catch { report(error) }
-        reminders.schedule(in: self)
+        await reloadShared()
         await sync.synchronize()
+    }
+
+    func focus(on folder: String?) {
+        focusedFolder = folder
+        UserDefaults.standard.set(folder, forKey: focusKey)
     }
 
     func open(_ id: String) { go(.page(id)) }
@@ -174,12 +235,9 @@ final class Workspace {
         navigate(.forward) { self.future.last ?? self.route }
     }
 
-    func today() {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.dateFormat = "yyyy-MM-dd"
-        let date = formatter.string(from: .now)
+    func today() { dailyNote(on: TaskDate.day(.now)) }
+
+    func dailyNote(on date: String) {
         navigate {
             let note = try await self.perform { try $0.today(localDate: date) }
             return .page(note.pageId)
@@ -189,6 +247,13 @@ final class Workspace {
     func newPage(parentID: String? = nil) {
         navigate {
             let id = try await self.perform { try $0.createBlankPage(parentID: parentID) }
+            return .page(id)
+        }
+    }
+
+    func newDatabase(parentID: String? = nil) {
+        navigate {
+            let id = try await self.perform { try $0.createDatabase(parentID: parentID) }
             return .page(id)
         }
     }
@@ -234,16 +299,5 @@ final class Workspace {
         route = target
     }
 
-    func toggleFavorite(_ id: String) {
-        let add = !favorites.contains(id)
-        Task {
-            do {
-                try await flushEditor?()
-                _ = try await perform { vault in
-                    try vault.apply([["type": "page.setFavorite", "id": id, "favorite": add]])
-                }
-                Feedback.selection()
-            } catch { report(error) }
-        }
-    }
+    func toggleFavorite(_ id: String) { pin([id], !favorites.contains(id)) }
 }

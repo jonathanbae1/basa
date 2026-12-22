@@ -187,6 +187,13 @@ struct ShellDock: View {
         .accessibilityHint("Capture a note or task, or create a new page.")
         .contextMenu {
             Button("New page", systemImage: "square.and.pencil") { workspace.newPage() }
+            Button("New folder…", systemImage: "folder.badge.plus") { workspace.pagePrompt = .newFolder(parent: workspace.focusedFolder) }
+            Button("New database", systemImage: "tablecells") { workspace.newDatabase() }
+            Button("From a template…", systemImage: "square.on.square") { workspace.pageSheet = .newFromTemplate(parent: nil) }
+            Divider()
+            Button("Record a meeting", systemImage: "waveform") { workspace.showMeeting = true }
+            Button("Ask assistant", systemImage: "sparkles") { workspace.askAssistant(about: nil) }
+            Divider()
             Button("Browse starters", systemImage: "rectangle.stack") { workspace.go(.templates) }
         }
     }

@@ -67,6 +67,12 @@ private struct EditorSurface: View {
                     ProgressView("Opening page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
                 }
             }
+            // An overlay: an inset would shorten the full-bleed page even while there is nothing to review.
+            .overlay(alignment: .bottom) {
+                if host.conflict == nil, host.saveFailure == nil, !host.loading, host.toast == nil {
+                    AssistantEditNotice(pageID: pageID).padding(.bottom, insets.bottom + 8)
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if host.conflict != nil || host.saveFailure != nil {
                     ViewThatFits(in: .vertical) {

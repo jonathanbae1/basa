@@ -65,6 +65,14 @@ struct ShellSearch: View {
             .padding(.horizontal, 20)
             .padding(.top, 4)
             .padding(.bottom, 8)
+            if let folder = workspace.page(workspace.focusedFolder) {
+                Button { workspace.focus(on: nil) } label: {
+                    Label("Only in \(folder.title)", systemImage: "xmark.circle.fill").font(.subheadline.weight(.medium)).lineLimit(1)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(.tint).padding(.horizontal, 20)
+                .accessibilityHint("Searches all pages")
+            }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if term.isEmpty {
@@ -137,7 +145,7 @@ struct ShellSearch: View {
             limit = 40
             more = false
         }
-        .task(id: Request(term: term, generation: workspace.generation, limit: limit)) {
+        .task(id: Request(term: term, generation: workspace.generation, limit: limit, folder: workspace.focusedFolder)) {
             let text = term, count = limit
             guard !text.isEmpty else {
                 hits = nil
@@ -146,7 +154,15 @@ struct ShellSearch: View {
             }
             do {
                 if hits == nil { try await Task.sleep(for: .milliseconds(120)) }
-                var matches = try await workspace.perform { $0.search(query: text, limit: count + 1) }
+                var matches: [FfiSearchHit]
+                if let folder = workspace.focusedFolder, workspace.page(folder) != nil {
+                    let inside = Set(workspace.pages.descendants(of: folder).map(\.id)).union([folder])
+                    // The search does not know the folder: read far enough for hits outside it.
+                    let all = try await workspace.perform { $0.search(query: text, limit: UInt32(max(1_000, Int(count) * 10))) }
+                    matches = Array(all.filter { inside.contains($0.pageId) }.prefix(Int(count) + 1))
+                } else {
+                    matches = try await workspace.perform { $0.search(query: text, limit: count + 1) }
+                }
                 try Task.checkCancellation()
                 more = matches.count > Int(count)
                 if more { matches.removeLast() }
@@ -162,6 +178,7 @@ struct ShellSearch: View {
         let term: String
         let generation: UInt64
         let limit: UInt32
+        let folder: String?
     }
 }
 

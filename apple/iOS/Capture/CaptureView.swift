@@ -32,6 +32,7 @@ struct CaptureView: View {
     @Environment(Workspace.self) private var workspace
     @Environment(\.dismiss) private var dismiss
     @State private var parent: String?
+    @State private var typed = false
 
     var body: some View {
         CaptureComposer(text: "", parent: parent, cancel: { dismiss() }, save: { receipt in
@@ -52,7 +53,9 @@ struct CaptureView: View {
                 dismiss()
                 workspace.newPage(parentID: parent)
             }
+            .onChange(of: empty, initial: true) { typed = !empty }
         }
+        .holdsArrival(when: typed)
     }
 }
 
