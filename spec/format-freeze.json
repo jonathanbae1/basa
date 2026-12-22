@@ -8,7 +8,7 @@
   "docs": 1615,
   "vaults": 38
  },
- "recorded_seconds": 46,
+ "recorded_seconds": 38,
  "docs": {
   "gen/01080": {
    "input": "773fff2441ca74e87e409c5dfd919331a9eea039242070529270bb4aa0422eba",
@@ -10261,7 +10261,7 @@
    "list_pages": "c8e6e469b867998b6d478b49bc31007541eedf14eaae89a876eb22f90330ad82",
    "search_pages": "300611f2eaa33525484406ca6ec1bf97f7925cdb900161ed6bdfab5fea2a0883",
    "list_tags": "d94b5d2e54f342f36d5349c68b4a1dc85042ca728f13f3dc597eb90fa195539c",
-   "get_graph": "5f950681695600d8670fe2eefdde0eab5a3b584493735bdef2d34330a75b69e3",
+   "get_graph": "ac923802de61fbd2c71f3f6d109d9f82ff109ab9d1f7f7ca7709f25e69d4380f",
    "list_rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
    "conflict_copy": "aad518363222600666bd9c0db67e1b8c1d5bdc156d2ca37f3877a8743a7e9ca0"
   },
