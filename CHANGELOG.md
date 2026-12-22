@@ -4,7 +4,7 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the vault format, and its notes say how older vaults and
 agents keep working.
 
-## Unreleased
+## [0.3.0]
 
 - **Tasks.** Home and Tasks show page checkboxes and tasks added directly together. Today, Upcoming,
   No date, Completed and search cover both. Check a task and choose **Undo** to put it back, including
@@ -60,6 +60,7 @@ and edit charts and cards directly on the page.
 sidebar. They keep the same file names, and `SHA256SUMS` now lists the hashes of the replacements. If you
 downloaded them earlier, download them again, quit Basa completely, then launch the new AppImage, or extract the new
 archive and run `./install.sh` again. A running copy keeps the old executable until it is quit.
+
 
 ### New
 
