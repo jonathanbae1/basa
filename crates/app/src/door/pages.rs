@@ -15,7 +15,6 @@ use super::table::{
     GRAPH_DEPTH_DEFAULT, GRAPH_HIERARCHY_DEFAULT, GRAPH_ORPHANS_DEFAULT, GRAPH_TAGS_DEFAULT,
     OFFSET_DEFAULT, PAGE_LIMIT_DEFAULT, SEARCH_LIMIT_DEFAULT,
 };
-use basa_core::daily::Date;
 use basa_core::doc::doc_to_plain_text;
 use basa_core::envelope::{self, LIMITS, Page, SpanKind};
 use basa_core::favorites::favorites;
@@ -30,9 +29,10 @@ use basa_core::{
     address, commands, database, meetings, order_key, rich_blocks, search, tags, tree, vault_paths,
 };
 use basa_vault::personal;
+use basa_vault::retrieval::call::modified_range;
 use basa_vault::session::{PageRead, PageRef};
 use serde_json::{Map, Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 /// A page a write acts on.
 pub(super) struct Target {
@@ -452,8 +452,8 @@ impl Door {
                 }
             })
             .transpose()?;
-        let after = search_date(m, "modified_after")?.map(|days| utc_midnight(days + 1));
-        let before = search_date(m, "modified_before")?.map(utc_midnight);
+        let (after, before) =
+            modified_range(arg_str(m, "modified_after"), arg_str(m, "modified_before"))?;
         let terms = search::parse_query(query).terms;
         let meetings_only = arg_bool(m, "meetings").unwrap_or(false);
         let filtered = meetings_only
@@ -913,7 +913,7 @@ impl Door {
                 })
                 .unwrap_or_default();
             let page = envelope::parse_page(&source, &NoResolver, LIMITS);
-            let start = body_start(&page).min(source.len());
+            let start = address::body_start(&page).min(source.len());
             let crlf = source
                 .iter()
                 .position(|b| *b == b'\n')
@@ -1170,30 +1170,6 @@ fn yaml_scalar(value: &Value) -> String {
 // Pages as JSON
 // ---------------------------------------------------------------------------------------------
 
-fn search_date(m: &Map<String, Value>, argument: &str) -> Result<Option<i64>, Failure> {
-    arg_str(m, argument)
-        .map(|text| {
-            if !valid_date(text) {
-                return Err(Failure::bad_argument(
-                    argument,
-                    format!("{argument} must be a YYYY-MM-DD date"),
-                ));
-            }
-            // `parse_date_key` also accepts overflow and maps years 0–99 to 1900–1999.
-            Ok(Date::new(
-                text[..4].parse().unwrap(),
-                text[5..7].parse().unwrap(),
-                text[8..].parse().unwrap(),
-            )
-            .days())
-        })
-        .transpose()
-}
-
-fn utc_midnight(days: i64) -> f64 {
-    (days * 86_400_000) as f64
-}
-
 fn best_block(doc: &DocNode, hit: &search::SearchResult<'_>, terms: &[String]) -> Option<Value> {
     if terms.is_empty() {
         return None;
@@ -1228,7 +1204,7 @@ fn best_block(doc: &DocNode, hit: &search::SearchResult<'_>, terms: &[String]) -
     }
     let (index, text, preferred) = best?;
     let sections = address::sections(blocks);
-    let (_, location) = block_locations(&sections).nth(index)?;
+    let (_, location) = address::locations(&sections).nth(index)?;
     let snippet = if let Some(summary) = rich_blocks::node_summary(&blocks[index]) {
         summary
     } else if preferred
@@ -1247,80 +1223,16 @@ fn best_block(doc: &DocNode, hit: &search::SearchResult<'_>, terms: &[String]) -
             .unwrap_or(text.trim())
             .to_owned()
     };
-    let mut reply = json!({ "address": location.to_json(), "snippet": snippet });
+    let mut reply = json!({ "address": location, "snippet": snippet });
     if let Some(id) = address::block_id_of(&blocks[index]) {
         reply["block_id"] = json!(id);
     }
     Some(reply)
 }
 
-/// The heading address that `edit_page` resolves, shared by both read and search replies.
-#[derive(Clone, Copy)]
-struct BlockLocation<'a> {
-    heading_path: &'a [String],
-    index: Option<usize>,
-    occurrence: Option<usize>,
-}
-
-impl BlockLocation<'_> {
-    fn to_json(self) -> Value {
-        let mut address = Map::new();
-        address.insert("heading_path".into(), json!(self.heading_path));
-        if let Some(index) = self.index {
-            address.insert("index".into(), json!(index));
-        }
-        if let Some(occurrence) = self.occurrence {
-            address.insert("occurrence".into(), json!(occurrence));
-        }
-        Value::Object(address)
-    }
-}
-
-fn block_locations(
-    sections: &[address::Section],
-) -> impl Iterator<Item = (usize, BlockLocation<'_>)> {
-    let mut counts: BTreeMap<&[String], (usize, usize)> = BTreeMap::new();
-    for section in sections {
-        counts.entry(&section.path).or_default().0 += 1;
-    }
-    sections.iter().flat_map(move |section| {
-        let (total, next) = counts.get_mut(section.path.as_slice()).unwrap();
-        let occurrence = (*total > 1).then_some(*next);
-        *next += 1;
-        let location = BlockLocation {
-            heading_path: &section.path,
-            index: None,
-            occurrence,
-        };
-        section
-            .heading
-            .into_iter()
-            .map(move |heading| (heading, location))
-            .chain(section.own.iter().enumerate().map(move |(index, &block)| {
-                (
-                    block,
-                    BlockLocation {
-                        index: Some(index),
-                        ..location
-                    },
-                )
-            }))
-    })
-}
-
 fn body_text<'a>(bytes: &'a [u8], page: &Page) -> std::borrow::Cow<'a, str> {
-    let start = body_start(page).min(bytes.len());
+    let start = address::body_start(page).min(bytes.len());
     envelope::decode(&bytes[start..]).0
-}
-
-/// Byte offset where the body starts: after the byte-order mark and the frontmatter.
-pub(super) fn body_start(page: &Page) -> usize {
-    page.spans
-        .iter()
-        .take_while(|s| matches!(s.kind, SpanKind::Bom | SpanKind::Frontmatter))
-        .map(|s| s.range.end)
-        .last()
-        .unwrap_or(0)
 }
 
 fn id_at_end(text: &str, marker_only: bool) -> Option<String> {
@@ -1369,7 +1281,7 @@ pub(super) fn block_views(bytes: &[u8], page: &Page) -> Option<Vec<BlockView>> {
     }
     let mut views: Vec<BlockView> = Vec::with_capacity(blocks.len());
     let sections = address::sections(blocks);
-    for (i, location) in block_locations(&sections) {
+    for (i, location) in address::locations(&sections) {
         let node = &blocks[i];
         let (start, end, grouped) = span_of[i].unwrap_or((0, 0, false));
         let end = end.min(bytes.len());
@@ -1384,7 +1296,7 @@ pub(super) fn block_views(bytes: &[u8], page: &Page) -> Option<Vec<BlockView>> {
             index: i,
             kind: node.kind.clone(),
             block_id,
-            address: location.to_json(),
+            address: json!(location),
             markdown,
             range: (start, end),
             grouped,
@@ -1586,7 +1498,7 @@ mod tests {
         );
         assert_eq!(views[5].block_id, None);
         assert!(views.iter().all(|v| !v.grouped));
-        let start = body_start(&page);
+        let start = address::body_start(&page);
         assert_eq!(&bytes[start..start + 6], b"# Plan");
         assert_eq!(views[0].range, (start, start + 8));
     }

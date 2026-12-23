@@ -442,35 +442,8 @@ pub(super) fn parse_resolves(m: &Map<String, Value>) -> Result<Vec<String>, Fail
 // Dates (DAY-1) and ids
 // ---------------------------------------------------------------------------------------------
 
-/// DAY-1: `YYYY-MM-DD`, a real Gregorian date, year 0001 to 9999.
 pub(super) fn valid_date(text: &str) -> bool {
-    let b = text.as_bytes();
-    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
-        return false;
-    }
-    if !b
-        .iter()
-        .enumerate()
-        .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
-    {
-        return false;
-    }
-    let (year, month, day) = (
-        text[0..4].parse::<u32>().unwrap_or(0),
-        text[5..7].parse::<u32>().unwrap_or(0),
-        text[8..10].parse::<u32>().unwrap_or(0),
-    );
-    if year == 0 || !(1..=12).contains(&month) || day == 0 {
-        return false;
-    }
-    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-    let days = match month {
-        2 if leap => 29,
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        _ => 31,
-    };
-    day <= days
+    basa_core::daily::Date::parse(text).is_some()
 }
 
 /// The machine's local calendar date, from `date(1)`, which honours the time zone settings.

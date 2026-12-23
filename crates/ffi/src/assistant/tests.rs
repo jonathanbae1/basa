@@ -10,8 +10,10 @@ use serde_json::{Value, json};
 
 use super::*;
 
+mod access;
 mod connected;
 mod recovery;
+mod retrieve;
 
 const NOTE: &str = "---\nid: \"note\"\n---\nfirst\n\nmiddle\n\nlast\n";
 

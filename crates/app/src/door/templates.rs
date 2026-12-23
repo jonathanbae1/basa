@@ -113,7 +113,10 @@ impl Door {
             .id
             .clone();
         let template_for = arg_str(args, "database")
-            .map(|database| Ok(self.lookup(database, "database")?.id.clone()))
+            .map(|database| {
+                self.lookup(database, "database")
+                    .map(|page| page.id.clone())
+            })
             .transpose()?;
         let command = Command::PageSaveAsTemplate {
             page_id,

@@ -41,6 +41,17 @@ fn list(value: &Value) -> bool {
     id(value) || value.as_array().is_some_and(|items| items.iter().all(id))
 }
 
+/// `[{"tool": name, "arguments": {..}}]`. The retrieval call itself judges the name and the arguments.
+fn calls(value: &Value) -> bool {
+    value.as_array().is_some_and(|calls| {
+        calls.iter().all(|call| {
+            id(&call["tool"])
+                && call["arguments"].is_object()
+                && call.as_object().is_some_and(|o| o.len() == 2)
+        })
+    })
+}
+
 fn valid(key: &str, value: &Value) -> bool {
     match key {
         "reply" => value.as_str().is_some_and(|s| !protocol_text(s)),
@@ -51,6 +62,7 @@ fn valid(key: &str, value: &Value) -> bool {
         }
         "search" | "read" | "properties" | "rows" => list(value),
         "tasks" | "events" | "widget_schema" => value.is_boolean(),
+        "retrieve" => calls(value),
         "edits" | "calendar_drafts" => value.is_array(),
         _ => false,
     }
@@ -72,6 +84,7 @@ pub(super) fn parse(raw: &str) -> Response<'_> {
                 "\"edits\"",
                 "\"calendar_drafts\"",
                 "\"rows\"",
+                "\"retrieve\"",
                 "\"read\"",
                 "\"search\"",
                 "\"properties\"",

@@ -23,6 +23,7 @@ pub mod read;
 pub(crate) mod relation_links;
 pub mod rename;
 pub mod reorder;
+pub mod retrieval;
 pub mod scan;
 pub mod session;
 pub mod starter;

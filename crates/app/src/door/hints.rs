@@ -14,7 +14,8 @@ insert_before, insert_after, delete, append, assign_id; target is a block addres
 with format \"blocks\"; markdown is required except for delete and assign_id.";
 
 const REVISION: &str = "A revision is the 64-character lowercase hex SHA-256 that read_page and every \
-write reply return as revision (page_history lists older ones). Copy it exactly; do not shorten or invent one.";
+write reply return as revision (page_history lists older ones). Copy it exactly; do not shorten or invent one. \
+A value that starts with part- only names evidence for read_parts: read the page with read_page to edit it.";
 
 fn argument_hint(argument: &str) -> &'static str {
     match argument {

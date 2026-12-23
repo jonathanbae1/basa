@@ -43,6 +43,30 @@ impl Date {
         Self { year, month, day }
     }
 
+    /// DAY-1: `YYYY-MM-DD`, a real Gregorian date, year 0001 to 9999.
+    pub fn parse(text: &str) -> Option<Self> {
+        let b = text.as_bytes();
+        let written = b.len() == 10
+            && b.iter().enumerate().all(|(i, c)| match i {
+                4 | 7 => *c == b'-',
+                _ => c.is_ascii_digit(),
+            });
+        if !written {
+            return None;
+        }
+        let year = text[..4].parse().ok()?;
+        let (month, day) = (text[5..7].parse().ok()?, text[8..].parse().ok()?);
+        let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+        let days = match month {
+            2 if leap => 29,
+            2 => 28,
+            4 | 6 | 9 | 11 => 30,
+            1..=12 => 31,
+            _ => return None,
+        };
+        (year != 0 && (1..=days).contains(&day)).then(|| Self::new(year, month, day))
+    }
+
     pub fn days(self) -> i64 {
         // March is the first month so the leap day ends the year.
         let month = i64::from(self.month) - 1;

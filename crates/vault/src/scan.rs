@@ -175,6 +175,15 @@ impl ScanCache {
         }
         self.settled.clear();
     }
+
+    /// Whether the last scan's kept bytes of `rel` are still those of the file at `path`. Always `false` where the
+    /// platform gives no `Signature`, and for a file whose times were too new to be trusted: read it then.
+    pub(crate) fn vouches_for(&self, rel: &str, path: &Path) -> bool {
+        self.kept.get(rel).is_some_and(|kept| {
+            fs::symlink_metadata(path)
+                .is_ok_and(|meta| signature(&meta).is_some_and(|(now, _)| now == kept.signature))
+        })
+    }
 }
 
 struct Walk {

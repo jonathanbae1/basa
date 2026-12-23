@@ -2,9 +2,9 @@
 
 use super::Door;
 use super::args::{arg_int, arg_str, local_date, parse_resolves, reject_unknown_keys, valid_date};
-use super::pages::body_start;
 use super::replies::{Extras, Failure, num, render_outcome, vault_failure, write_failure};
 use super::table::{AGGREGATE_FNS, FILTER_OPS, OFFSET_DEFAULT, ROW_LIMIT_DEFAULT};
+use basa_core::address;
 use basa_core::aggregate;
 use basa_core::database::{self, TITLE_PROP};
 use basa_core::formula::Formulas;
@@ -463,7 +463,7 @@ impl Door {
             }
         }
         if let Some(content) = arg_str(m, "content") {
-            let start = body_start(&read.page).min(read.bytes.len());
+            let start = address::body_start(&read.page).min(read.bytes.len());
             let body = String::from_utf8_lossy(&read.bytes[start..]);
             if unified(&body) != unified(content) {
                 return fail(
