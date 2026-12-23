@@ -156,7 +156,10 @@ Heading sizes scale with page text, including the corresponding toggle summaries
   Chromium measures `break-spaces` there, set by Tiptap's injected style, which overrides it. In the Mac app that injected
   rule cannot be relied on: with the root left at `normal`, WebKit saves a space typed after a link at the end of a
   paragraph as U+00A0, and with `pre-wrap` it saves U+0020. ProseMirror requires a preserving `white-space` on the editable.
-- **Caret.** `caret-color` is `--accent` on the editor root (rgb(107, 92, 240) light, the dark accent in dark).
+- **Caret.** The insertion point uses `--accent`. In Settings → Editor → Text cursor, Blink stops after 10 seconds
+  of inactivity and leaves the cursor visible. Smooth blink fades instead of switching on and off. Glide controls
+  short moves on the same line (80 ms by default, 0 ms for instant). Reduced motion keeps the cursor solid and
+  moves it instantly. Composition and ambiguous line wraps use the native caret.
 - **Focus.** Mouse focus draws no ring on buttons; `:focus-visible` (keyboard) draws `outline: 2px solid` accent at 0.5 alpha (rgba(107, 92, 240, 0.5) light) with `outline-offset: 1px` on buttons, tool buttons, links and rows (the state tables of 3 repeat it); fields draw the 3 px wash ring plus an accent border on `:focus`. The editor root has `outline: none` and `border-radius 4px`.
 - **Placeholder.** Fields: `::placeholder` `text-3`. Editor: the empty current block shows `::before { content: attr(data-placeholder) }` in `text-3` (`p.is-editor-empty.is-empty` on an empty page, `h1…h6.is-empty`, `summary.is-empty`), float left, height 0, pointer-events none.
 - **Scrollbars.** `scrollbar-width: thin; scrollbar-color: line-strong transparent` (dark `rgb(60,60,60)`) on scrollers; no `::-webkit-scrollbar` rules (`pseudo.json`).
@@ -554,7 +557,7 @@ div.ProseMirror.prose.tiptap[role=textbox]
 
 ### 3.9 Code, math and diagrams
 
-`div.code-block` > `select.code-language` (top right, z 1) + `button.code-toggle` (mermaid only) + `div.code-split` > `pre > code[.language-x]` + `div.mermaid-diagram`. Block math `div.tiptap-mathematics-render[data-type=block-math]`; KaTeX supplies the rest. Highlight.js scopes are coloured through `span.hljs-*`; measured (light): keyword rgb(155, 63, 166), string rgb(58, 122, 63), number rgb(163, 82, 28), comment rgb(138, 133, 123) italic, function title rgb(47, 98, 160), params rgb(138, 98, 20) (see `elements-*.json` keys `span.hljs-*`; dark values in the dark file). Mermaid theme variables are set in TS (`Extras.ts configureMermaid`) and stay there.
+`div.code-block` > `select.code-language` (top right, z 1) + `button.code-toggle` (mermaid only) + `div.code-split` > `pre > code[.language-x]` + `div.mermaid-diagram`. Block math `div.tiptap-mathematics-render[data-type=block-math]`; KaTeX supplies the rest. Highlight.js scopes are coloured through `span.hljs-*`; measured (light): keyword rgb(155, 63, 166), string rgb(55, 116, 60), number rgb(163, 82, 28), comment rgb(107, 103, 95) italic, function title rgb(47, 98, 160), params rgb(136, 97, 20) (see `elements-*.json` keys `span.hljs-*`; dark values in the dark file). Mermaid theme variables are set in TS (`Extras.ts configureMermaid`) and stay there.
 
 <!-- generated:begin 3.9 -->
 | selector | size | layout | box | text | paint · motion | pseudo | dark |
@@ -577,13 +580,13 @@ div.ProseMirror.prose.tiptap[role=textbox]
 
 | highlight.js class | light | dark | other |
 |---|---|---|---|
-| `span.hljs-comment` | rgb(138, 133, 123) | rgb(138, 133, 123) | italic  |
+| `span.hljs-comment` | rgb(107, 103, 95) | rgb(138, 133, 123) | italic  |
 | `span.hljs-keyword` | rgb(155, 63, 166) | rgb(212, 154, 224) |   |
 | `span.hljs-number` | rgb(163, 82, 28) | rgb(240, 169, 113) |   |
 | `span.function_.hljs-title` | rgb(47, 98, 160) | rgb(143, 184, 234) |   |
-| `span.hljs-params` | rgb(138, 98, 20) | rgb(233, 203, 109) |   |
-| `span.hljs-string` | rgb(58, 122, 63) | rgb(155, 207, 143) |   |
-| `span.hljs-string.hljs-subst` | rgb(58, 122, 63) | rgb(155, 207, 143) |   |
+| `span.hljs-params` | rgb(136, 97, 20) | rgb(233, 203, 109) |   |
+| `span.hljs-string` | rgb(55, 116, 60) | rgb(155, 207, 143) |   |
+| `span.hljs-string.hljs-subst` | rgb(55, 116, 60) | rgb(155, 207, 143) |   |
 
 <!-- generated:end 3.9 -->
 

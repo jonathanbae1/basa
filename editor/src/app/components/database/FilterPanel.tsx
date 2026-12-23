@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { filterLabel, relativeLabel } from '../../i18n/labels';
 import { DateField } from '../DateField';
 import { Popover } from '../Popover';
+import { Select } from '../Select';
 import { updateView } from './actions';
 import { formatDay } from './PropertyValue';
 
@@ -52,22 +53,19 @@ export function FilterPanel({ dbId, database, view, anchor, onClose }: { dbId: P
       const options = database.properties.find((prop) => prop.id === rule.prop)?.options ?? [];
       const patch = (change: Partial<FilterRule>) => revise(rule.id, change);
       const label = t('database.value');
+      // A rule can name an option that was deleted since, or a condition the property lost when its type changed: it reads as
+      // no choice, and stays as written until one is made.
+      const chosen = options.some((option) => option.id === rule.value) ? String(rule.value) : null;
       return <div className="db-rule" key={rule.id}>
-        <select className="text-input small" aria-label={t('database.property')} value={rule.prop} onChange={(event) => {
-          const prop = event.target.value;
-          patch({ prop, op: filterOpsFor(filterType(database, prop))[0] ?? 'contains', value: null, relative: undefined });
-        }}><option value={TITLE_PROP}>{t('database.name')}</option>{database.properties.map((prop) => <option key={prop.id} value={prop.id}>{prop.name}</option>)}</select>
-        <select className="text-input small" aria-label={t('database.condition')} value={rule.op} onChange={(event) => patch({ op: event.target.value as FilterOp })}>
-          {ops.map((op) => <option key={op} value={op}>{filterLabel(op, kind)}</option>)}
-        </select>
-        {needsValue(rule.op) && kind === 'date' && <select className="text-input small" aria-label={t('database.dateKind')} value={rule.relative ?? 'exact'} onChange={(event) => {
-          const relative = event.target.value;
-          patch({ relative: relative === 'exact' ? undefined : relative as RelativeDate, value: null });
-        }}><option value="exact">{t('database.exactDate')}</option>{RELATIVE_DATES.map((date) => <option key={date} value={date}>{relativeLabel(date)}</option>)}</select>}
+        <Select<string> label={t('database.property')} value={rule.prop} options={[{ value: TITLE_PROP, label: t('database.name') }, ...database.properties.map((prop) => ({ value: prop.id, label: prop.name }))]}
+          onChange={(prop) => patch({ prop, op: filterOpsFor(filterType(database, prop))[0] ?? 'contains', value: null, relative: undefined })} />
+        <Select<FilterOp> label={t('database.condition')} value={ops.includes(rule.op) ? rule.op : null} placeholder={t('database.choose')} options={ops.map((op) => ({ value: op, label: filterLabel(op, kind) }))} onChange={(op) => patch({ op })} />
+        {needsValue(rule.op) && kind === 'date' && <Select<RelativeDate | 'exact'> label={t('database.dateKind')} value={rule.relative ?? 'exact'}
+          options={[{ value: 'exact', label: t('database.exactDate') }, ...RELATIVE_DATES.map((date) => ({ value: date, label: relativeLabel(date) }))]}
+          onChange={(relative) => patch({ relative: relative === 'exact' ? undefined : relative, value: null })} />}
         {needsValue(rule.op) && !rule.relative && (kind === 'select'
-          ? <select className="text-input small" aria-label={label} value={String(rule.value ?? '')} onChange={(e) => patch({ value: e.target.value || null })}>
-            <option value="">{t('database.choose')}</option>{options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-          </select>
+          ? <Select<string> label={label} value={chosen} placeholder={t('database.choose')} options={[{ value: '', label: t('database.choose') }, ...options.map((option) => ({ value: option.id, label: option.name }))]}
+            onChange={(value) => patch({ value: value || null })} />
           : kind === 'date'
             ? <DateField className="text-input small filter-date" label={label} day={String(rule.value ?? '')} display={rule.value ? formatDay(String(rule.value)) : ''} placeholder={t('database.choose')} editable
               onPick={(day) => patch({ value: day || null })} onClear={() => patch({ value: null })} />

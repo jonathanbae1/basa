@@ -22,7 +22,6 @@ import { CodeBlock, Highlight, MathViewTracker, RawBlock, Tags, TextColor, mathE
 import { htmlEmbed } from './HtmlEmbed';
 import { LongUrl } from './LongUrl';
 import { MarkdownPaste } from './MarkdownPaste';
-import { OwnCaret } from './OwnCaret';
 import { FileAttachment, FileDrop, Image } from './Media';
 import { PageLink, type PageLinkOptions } from './PageLink';
 import { pasteLimit } from './PasteLimit';
@@ -139,7 +138,7 @@ export function createExtensions(options: ExtensionOptions): AnyExtension[] {
     placeholder, PageLink.configure(pageLink), SlashCommand.configure({ createChild }), EmojiSuggest,
     Image, FileAttachment, FileDrop, Callout, Columns, Column, TableOfContents,
     DateMention.configure({ findPages, openDate, ...(dateMenu && { dateMenu }) }), DueChip.configure(dueChip ? { openDue: dueChip } : {}),
-    toggle, toggleTitle, DetailsContent, FindReplace, PasteMenu, ClickBelow, OwnCaret, LongUrl,
+    toggle, toggleTitle, DetailsContent, FindReplace, PasteMenu, ClickBelow, LongUrl,
     BlockHandle.configure({ onMenu: onBlockMenu }),
     TableControls.configure(onTableMenu ? { onMenu: onTableMenu } : {}),
     BlockSelect, MarkdownPaste.configure({ resolvePage, titleOf: pageLink.getTitle }), TablePaste.configure(currentPage ? { currentPage } : {}),

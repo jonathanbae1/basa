@@ -139,7 +139,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The colour themes of the app (resources/Themes, written by scripts/themes/build_themes.py; docs/themes.md) use the published
+Banana Smoothie and Seoul Blossom are original Basa themes (https://github.com/jonathanbae1/basa), covered by the Apache License, Version 2.0 above.
+
+The other colour themes of the app (resources/Themes, written by scripts/themes/build_themes.py; docs/themes.md) use the published
 palettes of the projects below. Each project's colours are used under its MIT License, the text of which follows the list; the
 copyright line of each project is kept here as its licence asks. Only colour values are used, no code or other files.
 

@@ -53,7 +53,13 @@ theme, so system controls, scroll bars and menus match.
 | `name` | yes | What Settings shows. |
 | `appearance` | yes | `light` or `dark`: the appearance the theme was made for. It decides `data-theme` and so the percentages of the accent mixes in `tokens.css`. |
 | `origin` | for a theme that ships with Basa | `name`, `url`, `license` and `copyright`, all text. The licence is listed in `NOTICE`. Optional on a theme you write for yourself. |
-| `shell.sidebar` | yes | The sidebar's background, the one colour the editor does not have. |
+| `shell.sidebar` | yes | Desktop sidebar background. |
+| `shell.toolbar` | no | Window toolbar background. Defaults to the page colour. |
+| `shell.panel` | no | Desktop panels and Home cards. Defaults to the sidebar colour. |
+| `shell.sidebar-selection` | no | Selected navigation row, with `text` for the label. |
+| `shell.primary-action` | no | Home creation buttons, with `on-fill` text. |
+| `shell.secondary-action` | no | Home meeting button and pending note badge, with `text`. |
+| `shell.chart-current`, `shell.chart-recent`, `shell.chart-upcoming` | no | Today and previous days in the activity chart, and upcoming tasks in Task balance. |
 | `tokens` | yes | Exactly the tokens below: none missing, none unknown. |
 
 Every colour is `#rgb`, `#rrggbb` or `#rrggbbaa` (the last for the washes that are see-through on purpose). `shadow-popover` is the one
@@ -120,6 +126,10 @@ To use a theme of your own without a pull request, import it in Settings > Appea
 settings on that Mac and never in a workspace.
 
 ## What ships
+
+The **Seasons** group contains two original Basa light themes. **Banana Smoothie** pairs butter-yellow navigation and cream paper with olive
+charts and raspberry buttons. **Seoul Blossom** has a pink sidebar and toolbar, peach paper, and mint, rose and
+apricot charts. Select either in **Settings → Appearance → Color theme**. Choose **Default** to return to your previous colours.
 
 Every licence below was read from the project's own repository; all seven allow this use, so none was left out. The text of the MIT
 License and each copyright line are in `NOTICE`.

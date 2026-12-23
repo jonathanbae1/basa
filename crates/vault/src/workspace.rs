@@ -111,7 +111,8 @@ struct HomeLayout {
     sections: Vec<String>,
 }
 
-fn valid_layout(sections: &[String]) -> bool {
+/// Whether a layout is a list of distinct section ids, a hidden one marked with `-` before its id.
+pub fn valid_layout(sections: &[String]) -> bool {
     sections.len() <= 32
         && sections.iter().enumerate().all(|(index, section)| {
             let id = section.strip_prefix('-').unwrap_or(section);

@@ -27,9 +27,10 @@ mod workspace;
 pub use assistant::{
     AssistantCheckDetail, FfiAssistantAgent, FfiAssistantCheck, FfiAssistantCheckState,
     FfiAssistantCommand, FfiAssistantConfig, FfiAssistantEdit, FfiAssistantEditState,
-    FfiAssistantError, FfiAssistantHostCheck, FfiAssistantOrigin, FfiAssistantProvider,
-    FfiAssistantReply, FfiAssistantRequest, FfiAssistantRole, FfiAssistantTurn, FfiUpkeepReport,
-    FfiUpkeepRule, FfiUpkeepScope, assistant_agents, assistant_orca_agents,
+    FfiAssistantError, FfiAssistantEvent, FfiAssistantHostCheck, FfiAssistantOperation,
+    FfiAssistantOrigin, FfiAssistantProvider, FfiAssistantReply, FfiAssistantRequest,
+    FfiAssistantRole, FfiAssistantScope, FfiAssistantTurn, FfiUpkeepReport, FfiUpkeepRule,
+    FfiUpkeepScope, assistant_agents, assistant_orca_agents,
 };
 pub use edit::PageSession;
 pub use hub_sync::{

@@ -101,6 +101,12 @@ export async function click(element: HTMLElement): Promise<void> {
   });
 }
 
+// Opens the Select with this label, and gives the text of its options. The list of a focused Select is in the page too, marked closed.
+export async function optionsOf(selectLabel: string): Promise<string[]> {
+  await click(byLabel(selectLabel));
+  return [...document.querySelectorAll('.select-popover[data-open] [role="option"]')].map((option) => option.textContent ?? '');
+}
+
 // sets the value of a controlled input or select the way typing does
 export async function change(element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string): Promise<void> {
   const prototype =

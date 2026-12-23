@@ -144,6 +144,29 @@ describe('table: scrolling sideways without a trackpad', () => {
     await act(async () => { wrap.dispatchEvent(new Event('scroll')); });
   }
 
+  it('leaves trackpad movement native over a cell and only translates a vertical Shift-wheel', async () => {
+    await open([view('t', { properties: ['role'], wrap: true })]);
+    await overflow(500, 1300);
+    const cell = scroller().querySelector<HTMLElement>('tbody .prop-input')!;
+    const wheel = (dx: number, dy: number, shiftKey: boolean) => {
+      const event = new WheelEvent('wheel', { deltaX: dx, deltaY: dy, bubbles: true, cancelable: true });
+      // happy-dom's WheelEvent constructor doesn't copy mouse modifiers.
+      Object.defineProperty(event, 'shiftKey', { value: shiftKey });
+      cell.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(wheel(20, 0, false)).toBe(false);
+    expect(wheel(0, 20, false)).toBe(false);
+    expect(scroller().scrollLeft).toBe(0);
+    cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true, bubbles: true }));
+    expect(wheel(20, 0, true)).toBe(false);
+    expect(wheel(0, 20, true)).toBe(true);
+    expect(scroller().scrollLeft).toBe(20);
+    cell.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', bubbles: true }));
+    expect(wheel(20, 0, false)).toBe(false);
+    expect(scroller().scrollLeft).toBe(20);
+  });
+
   it('shows the hint and the arrows only while the table overflows, and the arrows move it', async () => {
     await open([view('t', { properties: ['role', 'n'] })]);
     expect(hint().hidden).toBe(true);

@@ -227,8 +227,7 @@ button:disabled { cursor: default; }
   line-height: var(--lh-page);
   white-space: pre-wrap;
 }
-/* WebKit paints the caret of wrapped lines as tall as the line pitch, so the editor hides it and draws .own-caret at the
-   selection head (OwnCaret.ts). The class on the editor surface is set only while the bar is shown. */
+/* Only replace the native caret while the editor can locate a single insertion point (OwnCaret.ts). */
 .has-own-caret .tiptap { caret-color: transparent; }
 .own-caret {
   position: absolute;
@@ -242,9 +241,14 @@ button:disabled { cursor: default; }
   pointer-events: none;
 }
 .own-caret.is-visible { visibility: visible; }
-.own-caret.is-blinking { animation: caret-blink 1.06s step-end infinite; }
-@keyframes caret-blink { 50% { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .own-caret.is-blinking { animation: none !important; } }
+.own-caret.is-gliding { transition: transform var(--caret-glide) var(--ease); }
+.own-caret.is-blinking { animation: caret-blink 1s step-end infinite; }
+.own-caret.is-blinking.is-smooth { animation: caret-fade 1s var(--ease) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+@keyframes caret-fade {
+  0%, 30%, 100% { opacity: 1; }
+  50%, 80% { opacity: 0; }
+}
 .tiptap .is-empty::before {
   content: attr(data-placeholder);
   float: left;
@@ -265,11 +269,11 @@ button:disabled { cursor: default; }
 /* added in phase 2: blocks and overlays */
 :root {
   /* highlight.js scopes of code blocks (3.9); numbers use --c-orange-text */
-  --hl-comment: rgb(138 133 123);
+  --hl-comment: rgb(107 103 95);
   --hl-keyword: rgb(155 63 166);
-  --hl-string: rgb(58 122 63);
+  --hl-string: rgb(55 116 60);
   --hl-function: rgb(47 98 160);
-  --hl-params: rgb(138 98 20);
+  --hl-params: rgb(136 97 20);
   /* image resize handles (3.11) and the black behind video and thumbnails */
   --handle-fill: rgb(0 0 0 / 0.55);
   --handle-edge: rgb(255 255 255 / 0.8);
@@ -286,6 +290,7 @@ button:disabled { cursor: default; }
   --find-match: rgb(214 160 40 / 0.28);
 }
 :root[data-theme="dark"] {
+  --hl-comment: rgb(138 133 123);
   --hl-keyword: rgb(212 154 224);
   --hl-string: rgb(155 207 143);
   --hl-function: rgb(143 184 234);

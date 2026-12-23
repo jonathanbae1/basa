@@ -462,7 +462,13 @@ fn rewrite_links(vault: &Vault, id: &PageId, name: &str) -> (Vec<Rewrite>, Failu
 
 /// Which entry of `dir` already has `name` as a page, a canvas, a file or a folder, by lowercase (RN-3): the path of
 /// the indexed page, else the name in the folder, else the reserved path. The page's own file and folder do not count.
-fn taken(vault: &Vault, id: &PageId, dir: &str, name: &str, own: [&str; 2]) -> Option<String> {
+pub(crate) fn taken(
+    vault: &Vault,
+    id: &PageId,
+    dir: &str,
+    name: &str,
+    own: [&str; 2],
+) -> Option<String> {
     let base = join_path(&[dir, name]).to_lowercase();
     let spellings = [base.clone(), format!("{base}.md"), format!("{base}.canvas")];
     let page = vault
@@ -500,6 +506,22 @@ fn taken(vault: &Vault, id: &PageId, dir: &str, name: &str, own: [&str; 2]) -> O
     })
 }
 
+/// A day's note keeps the date it is named by (RN-6), even in a rename preview.
+pub(crate) fn planned_name(
+    vault: &Vault,
+    meta: &basa_core::model::PageMeta,
+    old_name: &str,
+    title: &str,
+) -> String {
+    let journal = find_journal(&vault.index.state).map(|page| &page.id);
+    if journal.is_some() && meta.parent_id.as_ref() == journal && parse_date_key(old_name).is_some()
+    {
+        old_name.to_owned()
+    } else {
+        safe_file_name(title, NAME_UNITS)
+    }
+}
+
 /// `Vault::rename_page` (RN-1 to RN-12): the page file, its folder and its conflict copies take the name the title
 /// gives, `title:` is kept right and the links to the page follow, all under one lock.
 pub(crate) fn rename_page(
@@ -507,6 +529,8 @@ pub(crate) fn rename_page(
     id: &PageId,
     title: &str,
     writer: &str,
+    expected: Option<&Revision>,
+    restore_name: Option<&str>,
 ) -> RenameOutcome {
     let at = vault
         .index
@@ -519,7 +543,7 @@ pub(crate) fn rename_page(
         Ok(guard) => guard,
         Err((code, message)) => return RenameOutcome::rejected(&at, code, message),
     };
-    let outcome = locked(vault, &guard, id, title, writer);
+    let outcome = locked(vault, &guard, id, title, writer, expected, restore_name);
     drop(guard);
     outcome
 }
@@ -530,6 +554,8 @@ fn locked(
     id: &PageId,
     title: &str,
     writer: &str,
+    expected: Option<&Revision>,
+    restore_name: Option<&str>,
 ) -> RenameOutcome {
     let Some(meta) = vault.index.state.pages.get(id).cloned() else {
         return RenameOutcome::rejected(
@@ -590,6 +616,23 @@ fn locked(
             Err(error) => return refuse(RejectCode::Io, error.to_string()),
         }
     };
+    let revision = own.as_deref().map(revision_of);
+    if let Some(expected) = expected {
+        let Some(current) = &revision else {
+            return refuse(
+                RejectCode::Invalid,
+                "A folder without a page has no revision.".into(),
+            );
+        };
+        if current != expected {
+            let mut outcome = refuse(
+                RejectCode::Conflict,
+                format!("{at} is at revision {current}, not at {expected}: nothing was renamed"),
+            );
+            outcome.revisions.insert(id.clone(), current.clone());
+            return outcome;
+        }
+    }
     if let Some(bytes) = &own {
         let page = envelope::parse_page(bytes, &IndexResolver::new(&vault.index, &dir), LIMITS);
         if let Some(reason) = page.read_only {
@@ -599,15 +642,18 @@ fn locked(
             );
         }
     }
-    // A day's note keeps the date it is named by (RN-6).
-    let journal = find_journal(&vault.index.state).map(|page| page.id.clone());
-    let daily =
-        journal.is_some() && meta.parent_id == journal && parse_date_key(&old_name).is_some();
     let title = normalize_title(title);
-    let name = if daily {
-        old_name.clone()
-    } else {
-        safe_file_name(&title, NAME_UNITS)
+    // An explicit title may not have matched the original file name. Restore the two together.
+    let name = match restore_name {
+        // It can be longer than a name made from a title; the byte limit below still holds.
+        Some(name) if safe_file_name(name, MAX_NAME_BYTES) == name => name.to_owned(),
+        Some(_) => {
+            return refuse(
+                RejectCode::Invalid,
+                "The original file name is not safe to restore.".into(),
+            );
+        }
+        None => planned_name(vault, &meta, &old_name, &title),
     };
     let moving = name != old_name;
     if moving {
@@ -682,8 +728,8 @@ fn locked(
         message: None,
         warnings: Vec::new(),
     };
-    if let Some(bytes) = &own {
-        outcome.revisions.insert(id.clone(), revision_of(bytes));
+    if let Some(revision) = revision {
+        outcome.revisions.insert(id.clone(), revision);
     }
 
     // The page itself first: its links, then its `title:`; the other pages after it, in path order.

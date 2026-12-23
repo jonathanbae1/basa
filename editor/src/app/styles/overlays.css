@@ -46,6 +46,45 @@ kbd { font-family: inherit; }
 .icon-button:hover { background: var(--hover); color: var(--text); }
 .icon-button.is-active { background: var(--accent-wash); color: var(--accent-ink); }
 
+/* Buttons carry the gesture; only action glyphs consume it. Keep hit areas, labels, content
+   icons and disclosure rotations still. Press lands immediately; release eases back. */
+@media (hover: hover) and (pointer: fine) {
+  button:hover {
+    --glyph-hover: 0 -1px;
+    --glyph-ink: var(--text);
+    --glyph-time: var(--dur-3);
+  }
+  button:hover:has(.lucide-arrow-left, .lucide-chevron-left, .lucide-chevrons-left) { --glyph-hover: -1px 0; }
+  button:hover:has(.lucide-arrow-right, .lucide-chevron-right:not(.menu-chevron)) { --glyph-hover: 1px 0; }
+  button:hover:has(.lucide-arrow-down, .lucide-chevron-down, .lucide-chevron-right.is-open):not(.db-card-more[aria-expanded="true"]) {
+    --glyph-hover: 0 1px;
+    --glyph-depth: 2px;
+  }
+}
+button:active {
+  --glyph-press: 0 var(--glyph-depth, 1px);
+  --glyph-ink: var(--text);
+  --glyph-time: 0s;
+  --glyph-travel: 0s;
+}
+button:is(.is-active, [aria-pressed="true"], [aria-selected="true"]) { --glyph-ink: var(--accent-ink); }
+button:is(.danger, .is-danger, .primary) { --glyph-ink: initial; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion]) button { --glyph-offset: var(--glyph-press, var(--glyph-hover, none)); }
+}
+button:enabled:not([aria-disabled="true"], [data-disabled]):is(
+  .icon-button, .tool-button, .text-tool, .button, .link-button, .select-button, .add-icon,
+  .block-handle, .table-grip, .table-add, .audio-toggle,
+  .db-tab, .db-new-row, .db-new-caret, .db-day-add, .db-card-more,
+  .template-strip-browse, .unlinked-mentions-toggle
+) > svg,
+button:enabled:not([aria-disabled="true"], [data-disabled]) > :is(.menu-icon, .suggestion-icon) > svg {
+  color: var(--glyph-ink, inherit);
+  translate: var(--glyph-offset, none);
+  transition: color var(--glyph-time, var(--dur-1)) var(--ease),
+    translate var(--glyph-travel, var(--dur-1)) var(--ease), transform var(--glyph-turn, 0s);
+}
+
 .link-button { color: var(--accent-ink); text-align: center; text-decoration: underline var(--accent-line); text-underline-offset: 2px; }
 .link-button:focus-visible { border-radius: var(--r-4); }
 

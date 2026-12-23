@@ -8,6 +8,11 @@ struct MeetingContent: Equatable, Sendable {
         let text: String
         /// Set for a checkbox.
         let done: Bool?
+        let sources: [Source]
+    }
+    struct Source: Equatable, Sendable {
+        let clock: String
+        let href: String
     }
     struct Section: Equatable, Sendable {
         let title: String
@@ -22,14 +27,57 @@ struct MeetingContent: Equatable, Sendable {
 
     var sections: [Section] = []
     var transcript: [Line] = []
+    struct Turn: Equatable, Sendable {
+        let block: Int
+        let body: Int
+        let paragraph: Int
+        let id: String?
+    }
+    private(set) var turns: [Turn] = []
+    private var uniqueTurns = [String: Int]()
+
+    func target(for source: Source, pageID: String) -> Int? {
+        let prefix = "basa://page/\(pageID)#"
+        guard source.href.hasPrefix(prefix) else { return nil }
+        let fragment = source.href.dropFirst(prefix.count)
+        guard let match = fragment.wholeMatch(of: #/(?:%5[Ee]|\^)(mt([1-9][0-9]*)-[a-f0-9]{16})/#),
+              let original = Int(match.2) else { return nil }
+        let id = String(match.1)
+        guard let index = uniqueTurns[id],
+              transcript[index].clock == source.clock,
+              MeetingSources.blockID(index: original - 1, text: transcript[index].text) == id else { return nil }
+        return index
+    }
+
+    func canMerge(_ index: Int) -> Bool {
+        guard turns.indices.contains(index), turns.indices.contains(index + 1) else { return false }
+        let first = turns[index], next = turns[index + 1]
+        return first.block == next.block && first.body == next.body && next.paragraph == first.paragraph + 1
+    }
 
     /// Nil when the page is not a meeting.
     init?(docJSON: String) throws {
         let blocks = try JSONDecoder().decode(Node.self, from: Data(docJSON.utf8)).content ?? []
-        for block in blocks {
+        var seen = Set<String>()
+        var duplicates = Set<String>()
+        func collectIDs(_ node: Node) {
+            if let id = node.attrs?.blockId, !seen.insert(id).inserted { duplicates.insert(id) }
+            for child in node.content ?? [] { collectIDs(child) }
+        }
+        for block in blocks { collectIDs(block) }
+        for (blockIndex, block) in blocks.enumerated() {
             switch block.type {
-            case "details" where transcript.isEmpty && block.content?.first?.plain == "Transcript":
-                transcript = (block.content?.dropFirst().flatMap { $0.content ?? [] } ?? []).compactMap(Self.line)
+            case "details" where block.content?.first?.plain == "Transcript":
+                guard let children = block.content else { continue }
+                for (body, child) in children.enumerated() where child.type == "detailsContent" {
+                    for (offset, paragraph) in (child.content ?? []).enumerated() {
+                        let id = paragraph.attrs?.blockId
+                        guard paragraph.type == "paragraph", let line = Self.line(paragraph) else { continue }
+                        if let id, !duplicates.contains(id) { uniqueTurns[id] = transcript.count }
+                        turns.append(Turn(block: blockIndex, body: body, paragraph: offset, id: id))
+                        transcript.append(line)
+                    }
+                }
             case "heading":
                 sections.append(Section(title: block.plain, items: []))
             default:
@@ -39,8 +87,10 @@ struct MeetingContent: Equatable, Sendable {
                 sections[sections.count - 1].items += items
             }
         }
-        guard !transcript.isEmpty else { return nil }
         sections.removeAll { $0.items.isEmpty }
+        guard !transcript.isEmpty || sections.contains(where: { $0.items.contains { !$0.sources.isEmpty } })
+                && blocks.contains(where: { $0.type == "details" && $0.content?.first?.plain == "Transcript" })
+        else { return nil }
     }
 
     var preview: String {
@@ -62,22 +112,32 @@ struct MeetingContent: Equatable, Sendable {
 
     private static func line(_ paragraph: Node) -> Line? {
         guard let first = paragraph.content?.first, first.marks?.contains(where: { $0.type == "bold" }) == true,
-              let bold = first.text, let match = bold.prefixMatch(of: #/(\d+(?::\d{2}){1,2})(?=\D|$)/#) else { return nil }
-        let edge = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "·-–—:"))
-        let speaker = bold[match.range.upperBound...].trimmingCharacters(in: edge)
+              let bold = first.text, let match = bold.prefixMatch(of: #/([0-9]{1,12}(?::[0-5][0-9]){1,2})(?=\D|$)/#) else { return nil }
+        var speaker = bold[match.range.upperBound...].trimmingCharacters(in: .whitespaces)
+        if let first = speaker.first, "·-–—:".contains(first), speaker.dropFirst().first?.isWhitespace == true {
+            speaker = speaker.dropFirst().trimmingCharacters(in: .whitespaces)
+        }
         let text = (paragraph.content ?? []).dropFirst().map(\.plain).joined()
         return Line(clock: String(match.1), speaker: speaker.isEmpty ? nil : speaker,
                     text: text.trimmingCharacters(in: .whitespaces))
     }
 
     private struct Node: Decodable {
-        struct Mark: Decodable { let type: String }
+        struct Mark: Decodable {
+            let type: String
+            let attrs: Attributes?
+        }
         struct Attributes: Decodable {
             let checked: Bool?
-            private enum CodingKeys: CodingKey { case checked }
+            let href: String?
+            let blockId: String?
+            private enum CodingKeys: CodingKey { case checked, href, blockId }
             init(from decoder: Decoder) throws {
                 // Other blocks use other types for their attributes.
-                checked = try? decoder.container(keyedBy: CodingKeys.self).decode(Bool.self, forKey: .checked)
+                let values = try? decoder.container(keyedBy: CodingKeys.self)
+                checked = try? values?.decode(Bool.self, forKey: .checked)
+                href = try? values?.decode(String.self, forKey: .href)
+                blockId = try? values?.decode(String.self, forKey: .blockId)
             }
         }
         let type: String
@@ -91,15 +151,41 @@ struct MeetingContent: Equatable, Sendable {
             return text ?? (content ?? []).map(\.plain).joined()
         }
 
+        private func append(to text: inout String, sources: inout [Source]) {
+            if let label = self.text, let link = marks?.first(where: { $0.type == "link" }) {
+                let href = link.attrs?.href ?? ""
+                if href.hasPrefix("basa://page/"),
+                   label.wholeMatch(of: #/[0-9]+(?::[0-9]{2}){1,2}/#) != nil
+                    || href.contains("#%5Emt") || href.contains("#%5emt") || href.contains("#^mt") {
+                    sources.append(Source(clock: label, href: href))
+                    return
+                }
+            }
+            if let value = self.text { text += value }
+            else if type == "hardBreak" { text += " " }
+            else { for child in content ?? [] { child.append(to: &text, sources: &sources) } }
+        }
+
+        private func note(_ nodes: [Node]) -> [Item] {
+            var text = ""
+            var sources = [Source]()
+            for node in nodes {
+                if !text.isEmpty { text += " " }
+                node.append(to: &text, sources: &sources)
+            }
+            text = text.trimmingCharacters(in: .whitespaces)
+            guard !text.isEmpty || !sources.isEmpty else { return [] }
+            return [Item(text: text, done: type == "taskItem" ? attrs?.checked ?? false : nil, sources: sources)]
+        }
+
         var items: [Item] {
             switch type {
             case "bulletList", "orderedList", "taskList": return (content ?? []).flatMap(\.items)
             case "listItem", "taskItem":
-                let own = (content ?? []).filter { !$0.type.hasSuffix("List") }.map(\.plain).joined(separator: " ")
+                let own = (content ?? []).filter { !$0.type.hasSuffix("List") }
                 let nested = (content ?? []).filter { $0.type.hasSuffix("List") }.flatMap(\.items)
-                return (own.isEmpty ? [] : [Item(text: own, done: type == "taskItem" ? attrs?.checked ?? false : nil)])
-                    + nested
-            default: return plain.isEmpty ? [] : [Item(text: plain, done: nil)]
+                return note(own) + nested
+            default: return note([self])
             }
         }
     }

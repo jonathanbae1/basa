@@ -263,8 +263,10 @@ button.db-tab:not(.is-active):hover { background: var(--hover); color: var(--tex
 .db-table textarea:is(.prop-input, .db-title-input) { width: 100%; field-sizing: content; max-height: calc(6lh + 14px); }
 .db-table.is-wrap .prop-text { overflow-wrap: anywhere; }
 /* the editor of a cell: over the cell, as large as its text, then scrolling (CellEditor.tsx) */
+.db-table td:has(.cell-editor) { overflow: visible; }
+.tiptap .db-table td > .cell-editor { margin-top: 0; }
 .cell-editor {
-  position: fixed;
+  position: absolute;
   z-index: var(--z-selectbox);
   display: block;
   field-sizing: content;
@@ -509,7 +511,10 @@ label.field-inline { cursor: default; }
 .db-prop-list > li.is-drop-after::before { top: auto; bottom: -2px; }
 .db-prop-name { flex: 1 1 0%; }
 .db-hidden-columns .db-prop-list .icon-button { margin-left: auto; }
-:is(.db-rule, .db-prop-list > li) > .text-input { flex: 1 1 0%; min-width: 0; }
+.db-rule > :is(.text-input, .select-button), .db-prop-list > li > .text-input { flex: 1 1 0%; min-width: 0; }
+.db-rule > .select-button { height: 28px; padding-left: var(--sp-8); }
+.db-rule > .select-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-rule > .select-button > svg { flex: none; }
 
 .segmented { display: flex; gap: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-7); background: var(--hover); color: var(--text-2); font-size: var(--fs-ui-sm); }
 .segmented button { display: block; height: 26px; padding: 0 11px; border-radius: var(--r-5); font-weight: 500; text-align: center; }

@@ -21,7 +21,8 @@ struct AssistantConversation {
     var draft = ""
     /// What the page wrote, to tell it from a draft the person changed.
     private let pagePrompt: String?
-    var allowEdits = true
+    var allowEdits = false
+    var searchWorkspace = false
     var includePage = true
     var includeSelection = true
 
@@ -44,9 +45,13 @@ struct AssistantConversation {
     }
 
     mutating func answered(_ prompt: String, with reply: FfiAssistantReply) {
+        var notices = reply.notices
+        if reply.plainText && allowEdits { notices.append("No changes were proposed.") }
+        for event in reply.calendarDrafts {
+            notices.append("Unsent calendar draft: \(event.title) · \(event.start) – \(event.end) · \(event.calendar)")
+        }
         exchanges.append(Exchange(prompt: prompt, answer: reply.text, styled: assistantText(reply.text), pages: reply.pagesRead,
-                                  editIDs: reply.edits.map(\.id), notices: reply.notices))
-        if let source = reply.sourcePageId { savedPage = source }
+                                  editIDs: reply.edits.map(\.id), notices: notices))
         draft = ""
         selection = nil
     }
@@ -139,11 +144,12 @@ final class AssistantSession {
         let asked = current
         let date = localDate()
         chat.start(in: workspace, config: config, edits: edits) { vault, id, key in
-            let request = FfiAssistantRequest(requestId: id, conversationId: asked.id, localDate: date,
+            let request = FfiAssistantRequest(requestId: id, scope: asked.searchWorkspace ? .workspace : .provided,
+                                              events: [], localDate: date,
                                               prompt: asked.draft, pageId: asked.includePage ? asked.pageID : nil,
                                               selection: asked.includePage && asked.includeSelection ? asked.selection : nil,
                                               history: asked.history, allowEdits: asked.allowEdits,
-                                              proposeOnly: asked.proposeOnly)
+                                              proposeOnly: true)
             return try vault.assistantAsk(config: config, request: request, apiKey: key)
         } finished: { [self] reply in
             for edit in reply.edits.reversed() { edits.update(edit) }

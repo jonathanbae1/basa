@@ -10,6 +10,9 @@ use serde_json::{Value, json};
 
 use super::*;
 
+mod connected;
+mod recovery;
+
 const NOTE: &str = "---\nid: \"note\"\n---\nfirst\n\nmiddle\n\nlast\n";
 
 fn vault(files: &[(&str, &str)]) -> (tempfile::TempDir, Arc<VaultHandle>) {
@@ -59,8 +62,11 @@ fn model(
                 .unwrap()
                 .push(serde_json::from_slice(&body).unwrap());
             before(index);
-            let reply =
-                json!({"choices": [{"message": {"content": answer.to_string()}}]}).to_string();
+            let content = match answer {
+                Value::String(raw) => raw,
+                other => other.to_string(),
+            };
+            let reply = json!({"choices": [{"message": {"content": content}}]}).to_string();
             let _ = write!(
                 stream,
                 "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
@@ -81,7 +87,8 @@ fn model(
 fn request(prompt: &str) -> FfiAssistantRequest {
     FfiAssistantRequest {
         request_id: "r".into(),
-        conversation_id: Some("c".into()),
+        scope: FfiAssistantScope::Workspace,
+        events: vec![],
         local_date: "2026-01-02".into(),
         prompt: prompt.into(),
         page_id: Some("note".into()),
@@ -141,14 +148,13 @@ fn reword() -> Value {
 }
 
 #[test]
-fn an_answer_is_filed_with_its_source_beside_what_the_person_typed() {
+fn immediate_text_merges_but_creation_requires_review_and_does_not_file_the_chat() {
     let (root, handle) = vault(&[
         ("Note.md", NOTE),
         ("Diet.md", "---\nid: \"diet\"\n---\nketo rules\n"),
     ]);
     let file = root.path().join("vault/Note.md");
     let typed = file.clone();
-    let link = "[[2026-01-02 What is keto#^turn-1]]";
     let (config, asked) = model(
         vec![
             json!({"reply": "", "search": ["keto"], "read": ["Diet"]}),
@@ -157,7 +163,7 @@ fn an_answer_is_filed_with_its_source_beside_what_the_person_typed() {
                 {"page": "diet", "find": "not there", "replace": "x"}]}),
             json!({"reply": "A diet.", "edits": [
                 {"page": "note", "find": "first", "replace": "FIRST"},
-                {"create": "Keto", "under": "Topics", "text": format!("Keto is a diet. {link}")}]}),
+                {"create": "Keto", "under": "Topics", "text": "Keto is a diet."}]}),
         ],
         move |index| {
             if index == 2 {
@@ -193,16 +199,15 @@ fn an_answer_is_filed_with_its_source_beside_what_the_person_typed() {
         text.contains("FIRST") && text.contains("last, typed"),
         "{text}"
     );
+    let create = reply.edits.iter().find(|edit| edit.creates_page).unwrap();
+    assert_eq!(create.state, FfiAssistantEditState::Proposed);
+    assert_eq!(create.destination.as_deref(), Some("Topics"));
+    assert!(!create.side_effects.is_empty());
+    assert!(!root.path().join("vault/Topics.md").exists());
+    handle.assistant_accept(create.id.clone()).unwrap();
     let topic = fs::read_to_string(root.path().join("vault/Topics/Keto.md")).unwrap();
-    assert!(topic.contains(link));
-    let source = root.path().join("vault/Sources/2026-01-02 What is keto.md");
-    let source = fs::read_to_string(source).unwrap();
-    assert!(
-        source.contains("## You ^turn-0\n\nWhat is keto?"),
-        "{source}"
-    );
-    assert!(source.contains("## Basa ^turn-1\n\nA diet."), "{source}");
-    assert!(reply.source_page_id.is_some());
+    assert!(topic.contains("Keto is a diet."));
+    assert!(!root.path().join("vault/Sources.md").exists());
     // every write shows in the Inbox under the assistant's own name
     assert!(
         handle
@@ -221,6 +226,168 @@ fn an_answer_is_filed_with_its_source_beside_what_the_person_typed() {
         text.contains("first\n") && text.contains("last, typed"),
         "{text}"
     );
+}
+
+fn snapshot() -> FfiAssistantEvent {
+    FfiAssistantEvent {
+        title: "Private appointment".into(),
+        start: "2026-01-05T09:30".into(),
+        end: "2026-01-05T10:30".into(),
+        calendar: "Local".into(),
+    }
+}
+
+#[test]
+fn provided_limits_all_lookups_and_answers_only_discards_writes() {
+    let (root, handle) = vault(&[
+        ("Note.md", NOTE),
+        (
+            "Board.md",
+            "---\nid: db\nkind: database\ndatabase: {properties: [], views: []}\n---\n",
+        ),
+        (
+            "Board/Secret.md",
+            "---\nid: private\nRegion: HiddenField\n---\n- [ ] HiddenTask\nconfidential content\n",
+        ),
+    ]);
+    let (config, asked) = model(
+        vec![
+            json!({"search":["confidential","middle"],"read":["private","Secret","Note"],
+            "tasks":true,"properties":["private"],"rows":["db"],"events":true}),
+            json!({"reply":"Nothing changed.","edits":[{"page":"note","append":"bad"}],
+            "calendar_drafts":[{"title":"Bad","start":"2026-02-02","end":"2026-02-03"}]}),
+        ],
+        |_| {},
+    );
+    let mut q = request("Find middle");
+    q.scope = FfiAssistantScope::Provided;
+    // Opening a database does not connect its rows. The separate Note is connected.
+    q.page_id = Some("db".into());
+    q.added_page_ids.push("note".into());
+    q.events.push(snapshot());
+    q.allow_edits = false;
+    let reply = handle.assistant_ask(config, q, None).unwrap();
+    assert!(reply.edits.is_empty() && reply.calendar_drafts.is_empty());
+    assert!(handle.assistant_edits(None).unwrap().is_empty());
+    assert_eq!(
+        fs::read_to_string(root.path().join("vault/Note.md")).unwrap(),
+        NOTE
+    );
+    let sent = asked.lock().unwrap();
+    let results = sent[1]["messages"].as_array().unwrap().last().unwrap()["content"]
+        .as_str()
+        .unwrap();
+    assert!(results.contains("middle"));
+    for secret in [
+        "confidential content",
+        "HiddenTask",
+        "HiddenField",
+        "Private appointment",
+        "private",
+        "Secret",
+    ] {
+        assert!(!results.contains(secret), "{results}");
+    }
+}
+
+#[test]
+fn structured_read_and_review_have_independent_outcomes() {
+    let (root, handle) = vault(&[
+        ("Note.md", NOTE),
+        (
+            "Board.md",
+            "---\nid: db\nkind: database\ndatabase:\n  properties:\n    - {id: points, name: Points, type: number}\n  views: []\n---\n",
+        ),
+        (
+            "Board/Row.md",
+            "---\nid: row\nPoints: 3\n---\n- [ ] Read this\n",
+        ),
+    ]);
+    let (config, asked) = model(
+        vec![
+            json!({"read":["row"],"properties":["row"],"rows":["db"],"tasks":true,"events":true}),
+            json!({"reply":"Please review.","edits":[
+            {"page":"row","properties":{"property:points":5}},
+            {"page":"row","properties":{"property:unknown":42}},
+            {"page":"note","rename":"Report"},
+            {"task":{"title":"Review report","due":"2026-01-04"}}
+        ],"calendar_drafts":[{"title":"Review","start":"2026-01-04","end":"2026-01-05"}]}),
+        ],
+        |_| {},
+    );
+    let mut q = request("Prepare changes");
+    q.events.push(snapshot());
+    let reply = handle.assistant_ask(config, q, None).unwrap();
+    let sent = asked.lock().unwrap();
+    let results = sent[1]["messages"].as_array().unwrap().last().unwrap()["content"]
+        .as_str()
+        .unwrap();
+    for expected in [
+        "property:points",
+        "Private appointment",
+        "Read this",
+        "rows",
+    ] {
+        assert!(results.contains(expected), "{results}");
+    }
+    assert_eq!(reply.notices.len(), 1, "{:?}", reply.notices);
+    assert_eq!(reply.calendar_drafts[0].title, "Review");
+    assert_eq!(reply.edits.len(), 3);
+    assert!(
+        reply
+            .edits
+            .iter()
+            .all(|e| e.state == FfiAssistantEditState::Proposed)
+    );
+    assert!(handle.personal_tasks().unwrap().tasks.is_empty());
+    let row = root.path().join("vault/Board/Row.md");
+    let before = fs::read_to_string(&row).unwrap();
+    for edit in &reply.edits {
+        let applied = handle.assistant_accept(edit.id.clone()).unwrap();
+        match edit.operation {
+            FfiAssistantOperation::Properties => {
+                assert!(fs::read_to_string(&row).unwrap().contains("Points: 5"));
+            }
+            FfiAssistantOperation::PersonalTask => {
+                assert!(applied.page_id.is_none());
+                assert_eq!(
+                    handle.personal_tasks().unwrap().tasks[0].title,
+                    "Review report"
+                );
+            }
+            FfiAssistantOperation::Rename => assert!(root.path().join("vault/Report.md").exists()),
+            _ => panic!("unexpected operation"),
+        }
+        assert_eq!(
+            handle.assistant_undo(edit.id.clone()).unwrap().state,
+            FfiAssistantEditState::Undone
+        );
+    }
+    assert_eq!(fs::read_to_string(&row).unwrap(), before);
+    assert!(root.path().join("vault/Note.md").exists());
+    assert!(handle.personal_tasks().unwrap().tasks.is_empty());
+}
+
+#[test]
+fn prose_is_not_a_failed_write_and_invalid_drafts_are_reported() {
+    let (_root, handle) = vault(&[("Note.md", NOTE)]);
+    let (config, _) = model(vec![json!("Just an answer")], |_| {});
+    let reply = handle
+        .assistant_ask(config, request("What can you do?"), None)
+        .unwrap();
+    assert!(reply.plain_text && reply.edits.is_empty() && reply.notices.is_empty());
+    let invalid = json!({"reply":"Check dates","calendar_drafts":[
+        {"title":"Bad date","start":"2026-02-29","end":"2026-03-01"},
+        {"title":"Bad time","start":"2026-03-02T23:60","end":"2026-03-03T12:00"},
+        {"title":"Backwards","start":"2026-03-02","end":"2026-03-01"},
+        {"title":"External","start":"2026-03-01","end":"2026-03-02","send":true}
+    ]});
+    let (config, _) = model(vec![invalid.clone(), invalid], |_| {});
+    let reply = handle
+        .assistant_ask(config, request("Prepare drafts"), None)
+        .unwrap();
+    assert!(reply.calendar_drafts.is_empty());
+    assert_eq!(reply.notices.len(), 4);
 }
 
 #[test]

@@ -10,6 +10,7 @@ import { FilterPanel } from './FilterPanel';
 import { PropertiesPanel } from './PropertiesPanel';
 import { Menu, type MenuEntry } from '../Menu';
 import { Popover } from '../Popover';
+import { Select } from '../Select';
 import { BoardOptions, PageIconsSwitch, TimelinePanel, ViewField, ViewSwitch, type PanelProps } from './ViewPanels';
 
 type SortRule = ViewDef['sorts'][number];
@@ -19,14 +20,13 @@ function SortPanel({ dbId, database, view, anchor, onClose }: PanelProps) {
   return <Popover anchor={anchor} onClose={onClose} className="db-panel" label={t('database.sorting')}>
     {view.sorts.length === 0 && <p className="muted small">{t('database.noSorts')}</p>}
     {view.sorts.map((sort, i) => <div className="db-rule" key={i}>
-      <select className="text-input small" aria-label={t('database.sortBy')} value={sort.prop} onChange={(e) => write((rules) => rules.map((rule, j) => j === i ? { ...rule, prop: e.target.value } : rule))}>
-        <option value={TITLE_PROP}>{t('database.name')}</option>
-        {database.properties.map((prop) => <option value={prop.id} key={prop.id}>{prop.name}</option>)}
-        <option value="created">{t('database.created')}</option><option value="updated">{t('database.edited')}</option>
-      </select>
-      <select className="text-input small" aria-label={t('database.direction')} value={sort.dir} onChange={(e) => write((rules) => rules.map((rule, j) => j === i ? { ...rule, dir: e.target.value as SortRule['dir'] } : rule))}>
-        <option value="asc">{t('database.ascending')}</option><option value="desc">{t('database.descending')}</option>
-      </select>
+      <Select<string> label={t('database.sortBy')} value={sort.prop} options={[
+        { value: TITLE_PROP, label: t('database.name') },
+        ...database.properties.map((prop) => ({ value: prop.id, label: prop.name })),
+        { value: 'created', label: t('database.created') }, { value: 'updated', label: t('database.edited') },
+      ]} onChange={(prop) => write((rules) => rules.map((rule, j) => j === i ? { ...rule, prop } : rule))} />
+      <Select<SortRule['dir']> label={t('database.direction')} value={sort.dir} options={[{ value: 'asc', label: t('database.ascending') }, { value: 'desc', label: t('database.descending') }]}
+        onChange={(dir) => write((rules) => rules.map((rule, j) => j === i ? { ...rule, dir } : rule))} />
       <button className="icon-button tiny" type="button" aria-label={t('database.removeSort')} onClick={() => write((rules) => rules.filter((_, j) => i !== j))}><X size={14} /></button>
     </div>)}
     <button className="link-button" type="button" onClick={() => write((rules) => [...rules, { prop: TITLE_PROP, dir: 'asc' }])}><Plus size={14} /> {t('database.addASort')}</button>

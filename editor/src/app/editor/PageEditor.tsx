@@ -32,6 +32,7 @@ import { basaPageLink } from './BasaLink';
 import { BlockMenu, FormattingMenu, LinkMenu, TableGripMenu, openHref } from './EditorMenus';
 import { DuePicker } from './DuePicker';
 import { FindBar } from './FindBar';
+import { OwnCaret } from './OwnCaret';
 import { viewOfAnchor, type PageLinkOptions } from './PageLink';
 import type { TableMenuRequest } from './TableControls';
 import { focusedEditor, registerCommit, setFocusedEditor } from './commits';
@@ -367,6 +368,7 @@ export function PageEditor(props: Props): JSX.Element {
             };
           },
         }),
+        OwnCaret,
         pageKeys(commit),
         blockShortcuts(() => titleOf(pageId) ?? ''),
         titleHandoff(() => liveProps.current.onExitTop()),

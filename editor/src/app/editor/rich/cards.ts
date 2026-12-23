@@ -171,19 +171,17 @@ function compare(card: HTMLElement, block: Kind<'compare'>, ko: boolean) {
 }
 
 function status(card: HTMLElement, block: Kind<'status'>, ko: boolean, body: Node | null) {
-  add(card, 'div', 'state', states[block.state][ko ? 1 : 0]).dataset.state = block.state;
+  const meta = add(card, 'div', 'meta');
+  add(meta, 'span', 'badge', states[block.state][ko ? 1 : 0]).dataset.state = block.state;
   const labels = [
     [pick(ko, 'Owner', '담당'), block.owner, false], [pick(ko, 'Due', '기한'), block.due, true],
     [pick(ko, 'Updated', '갱신'), block.updated, true],
   ] as const;
-  if (labels.some(([, value]) => value)) {
-    const meta = add(card, 'div', 'credit');
-    for (const [label, value, day] of labels) {
-      if (!value) continue;
-      const entry = add(meta, 'span', 'label', `${label} `);
-      if (day) add(entry, 'time', 'stamp', value).dateTime = value;
-      else entry.append(value);
-    }
+  for (const [label, value, day] of labels) {
+    if (!value) continue;
+    const entry = add(meta, 'span', 'label', `${label} `);
+    if (day) add(entry, 'time', 'stamp', value).dateTime = value;
+    else entry.append(value);
   }
   if (block.fields.length) {
     const grid = add(card, 'dl', 'fields');
@@ -237,40 +235,47 @@ export function renderCard(target: HTMLElement, block: Card, ko: boolean, body: 
         break;
       case 'source': {
         if (block.quote) add(card, 'div', 'quote', block.quote);
-        const credit = add(card, 'div', 'credit');
-        if (block.sourceKind) add(credit, 'span', 'label', block.sourceKind);
+        const meta = add(card, 'div', 'meta');
+        if (block.sourceKind) add(meta, 'span', 'label', block.sourceKind);
         // Keep navigation in the host. No href for the web view to follow or prefetch.
         const url = sourceUrl(block.url);
         if (url) {
-          const link = action(credit, url.host, () => getHost().openExternal(url.href));
+          const link = action(meta, url.host, () => getHost().openExternal(url.href));
           link.setAttribute('role', 'link');
           link.title = url.href;
-        } else add(credit, 'span', 'label', block.url);
+        } else add(meta, 'span', 'label', block.url);
         if (block.read) {
-          const read = add(credit, 'span', 'label', pick(ko, 'Read ', '읽은 날 '));
+          const read = add(meta, 'span', 'label', pick(ko, 'Read ', '읽은 날 '));
           add(read, 'time', 'stamp', block.read).dateTime = block.read;
         }
         if (block.confidence) {
-          add(credit, 'span', 'label', `${pick(ko, 'Confidence', '신뢰도')} ${confidences[block.confidence][ko ? 1 : 0]}`).dataset.confidence = block.confidence;
+          add(meta, 'span', 'badge', `${pick(ko, 'Confidence', '신뢰도')} ${confidences[block.confidence][ko ? 1 : 0]}`).dataset.confidence = block.confidence;
         }
         break;
       }
       case 'agent-run': {
         const header = add(card, 'div', 'credit');
-        add(header, 'span', 'title', block.agent);
-        add(header, 'span', 'label', block.result);
+        add(header, 'span', 'label', pick(ko, 'Recorded run', '실행 기록'));
+        add(header, 'strong', 'writer', block.agent);
         const { start, finish } = block;
+        if (start && finish) {
+          const seconds = (Date.parse(finish) - Date.parse(start)) / 1000;
+          const minutes = Math.floor(seconds / 60);
+          const duration = minutes ? `${minutes}${pick(ko, 'm', '분')} ` : '';
+          add(header, 'span', 'label', `${duration}${seconds % 60}${pick(ko, 's', '초')}`);
+        }
+        add(card, 'div', 'result', block.result);
+        if (block.summary) add(card, 'div', 'summary', block.summary);
         if (start || finish) {
           const range = add(card, 'div', 'label');
           const format = new Intl.DateTimeFormat(ko ? 'ko-KR' : 'en-US', { dateStyle: 'medium', timeStyle: 'medium' });
           for (const stamp of [start, finish]) {
             if (!stamp) continue;
-            if (range.firstChild) range.append(' – ');
+            range.append(range.firstChild ? ' – ' : start ? pick(ko, 'Started ', '시작 ') : pick(ko, 'Finished ', '종료 '));
             const time = add(range, 'time', 'stamp', format.format(Date.parse(stamp)));
             time.dateTime = time.title = stamp;
           }
         }
-        if (block.summary) add(card, 'div', 'summary', block.summary);
         if (block.steps?.length) {
           const steps = add(card, 'ol', 'steps');
           for (const step of block.steps) add(steps, 'li', 'step', step);

@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { dateKey } from '../../../core/daily';
 import type { DatabaseDef, FilterRule, ViewDef } from '../../../core/model';
-import { FilterPanel, patchRule, RELATIVE_DATES } from './FilterPanel';
-import { byLabel, byText, change, cleanup, click, createElement, key, labelled, lastDatabase, live, mountDatabase, render } from './testkit';
+import { FilterPanel, patchRule } from './FilterPanel';
+import { byLabel, byText, choose, cleanup, click, createElement, key, labelled, lastDatabase, live, mountDatabase, optionsOf, render } from './testkit';
 
 afterEach(cleanup);
 
@@ -53,29 +53,25 @@ describe('the all of / any of switch', () => {
 });
 
 describe('comparisons', () => {
-  const opsOf = () => [...byLabel<HTMLSelectElement>('Condition').options].map((option) => option.value);
-
   it('offers lte and gte for numbers, worded as numbers', async () => {
     await open([rule('r1', 'size', 'gt', 1)]);
-    expect(opsOf()).toEqual(expect.arrayContaining(['gt', 'lt', 'lte', 'gte']));
-    const labels = [...byLabel<HTMLSelectElement>('Condition').options].map((option) => option.textContent);
+    const labels = await optionsOf('Condition');
     expect(labels).toContain('is less than or equal to');
     expect(labels).toContain('is greater than or equal to');
   });
 
   it('offers lte and gte for dates, worded as days', async () => {
     await open([rule('r1', 'when', 'lt', '2026-01-01')]);
-    expect(opsOf()).toEqual(expect.arrayContaining(['lte', 'gte']));
-    const labels = [...byLabel<HTMLSelectElement>('Condition').options].map((option) => option.textContent);
+    const labels = await optionsOf('Condition');
     expect(labels).toContain('is on or before');
     expect(labels).toContain('is on or after');
   });
 
   it('treats a created time as a date and a numeric formula as a number', async () => {
     await open([rule('r1', 'made', 'gte', '2026-01-01'), rule('r2', 'calc', 'lte', 3)]);
-    const [made, calc] = [...document.querySelectorAll<HTMLSelectElement>('select[aria-label="Condition"]')];
-    expect([...made!.options].map((o) => o.textContent)).toContain('is on or after');
-    expect([...calc!.options].map((o) => o.textContent)).toContain('is less than or equal to');
+    const [made, calc] = [...document.querySelectorAll<HTMLElement>('button[aria-label="Condition"]')];
+    expect(made!.textContent).toBe('is on or after');
+    expect(calc!.textContent).toBe('is less than or equal to');
     expect(document.querySelectorAll('input[type="date"]')).toHaveLength(0);
     expect(document.querySelectorAll('button[aria-label="Value"][aria-haspopup="dialog"]')).toHaveLength(1);
     expect(document.querySelectorAll('input[type="number"]')).toHaveLength(1);
@@ -83,17 +79,51 @@ describe('comparisons', () => {
 
   it('writes the chosen comparison', async () => {
     const mounted = await open([rule('r1', 'size', 'gt', 1)]);
-    await change(byLabel<HTMLSelectElement>('Condition'), 'lte');
+    await choose('Condition', 'is less than or equal to');
     expect(lastDatabase(mounted).views[0]!.filters[0]).toMatchObject({ op: 'lte', value: 1 });
+  });
+
+  it('reads a condition the property no longer has as no choice', async () => {
+    await open([rule('r1', 'size', 'contains', 'a')]);
+    expect(byLabel('Condition').textContent).toBe('Choose');
+  });
+});
+
+describe('the option of a select filter', () => {
+  it('writes the chosen option, and null for Choose', async () => {
+    const mounted = await open([rule('r1', 'status', 'is')]);
+    expect(byLabel('Value').textContent).toBe('Choose');
+    await choose('Value', 'Open');
+    expect(lastDatabase(mounted).views[0]!.filters[0]).toMatchObject({ value: 'o1' });
+    expect(byLabel('Value').textContent).toBe('Open');
+    await choose('Value', 'Choose');
+    expect(lastDatabase(mounted).views[0]!.filters[0]).toMatchObject({ value: null });
+  });
+
+  it('reads a deleted option as no choice, writes nothing by itself, and takes a new choice', async () => {
+    const mounted = await open([rule('r1', 'status', 'is', 'gone')]);
+    expect(byLabel('Value').textContent).toBe('Choose');
+    expect(mounted.execute).not.toHaveBeenCalled();
+    await choose('Value', 'Open');
+    expect(lastDatabase(mounted).views[0]!.filters[0]).toMatchObject({ value: 'o1' });
+  });
+
+  it('closes only the list on Escape, with focus back on its button', async () => {
+    const mounted = await open([rule('r1', 'status', 'is')]);
+    const trigger = byLabel('Value');
+    await click(trigger);
+    await key(document.activeElement as HTMLElement, 'Escape');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    expect(labelled('Filters')).toBe(true);
+    expect(mounted.execute).not.toHaveBeenCalled();
   });
 });
 
 describe('relative dates', () => {
   it('lists the seven relative days beside an exact date', async () => {
     await open([rule('r1', 'when', 'lte', '2026-01-01')]);
-    const options = [...byLabel<HTMLSelectElement>('Date').options];
-    expect(options.map((option) => option.value)).toEqual(['exact', ...RELATIVE_DATES]);
-    expect(options.map((option) => option.textContent)).toEqual([
+    expect(await optionsOf('Date')).toEqual([
       'Exact date', 'Today', 'Tomorrow', 'Yesterday', 'One week ago', 'One week from now', 'One month ago', 'One month from now',
     ]);
   });
@@ -104,14 +134,14 @@ describe('relative dates', () => {
     cleanup();
     await open([{ ...rule('r1', 'when', 'lte'), relative: 'weekAgo' }]);
     expect(labelled('Value')).toBe(false);
-    expect(byLabel<HTMLSelectElement>('Date').value).toBe('weekAgo');
+    expect(byLabel('Date').textContent).toBe('One week ago');
   });
 
   it('writes relative and clears the value, and writes the date back when exact is chosen again', async () => {
     const mounted = await open([rule('r1', 'when', 'lte', '2026-01-01')]);
-    await change(byLabel<HTMLSelectElement>('Date'), 'monthAhead');
+    await choose('Date', 'One month from now');
     expect(lastDatabase(mounted).views[0]!.filters[0]).toMatchObject({ relative: 'monthAhead', value: null });
-    await change(byLabel<HTMLSelectElement>('Date'), 'exact');
+    await choose('Date', 'Exact date');
     const written = lastDatabase(mounted).views[0]!.filters[0]!;
     expect(written.relative).toBeUndefined();
     expect(written.value).toBeNull();
@@ -123,7 +153,7 @@ describe('relative dates', () => {
 
   it('changing the property drops the relative date', async () => {
     const mounted = await open([{ ...rule('r1', 'when', 'lte'), relative: 'today' }]);
-    await change(byLabel<HTMLSelectElement>('Property'), 'size');
+    await choose('Property', 'Size');
     const written = lastDatabase(mounted).views[0]!.filters[0]!;
     expect(written.prop).toBe('size');
     expect(written.relative).toBeUndefined();

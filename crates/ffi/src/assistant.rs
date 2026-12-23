@@ -1,8 +1,8 @@
 //! The in-app assistant: questions, the edits that come out of them, and upkeep.
 //!
 //! Every call that asks a model blocks until it has answered, so the shells make it off their main thread; the vault is
-//! locked only for the reads and writes around it, never across a request. Edits asked for in a conversation are saved
-//! first and reviewed afterwards. Upkeep, and a question whose words came from a page, only ever leave proposals. What is
+//! locked only for the reads and writes around it, never across a request. Only a person opting into immediate
+//! text edits can skip review. Upkeep and requests originating on a page always leave proposals. What is
 //! stored, and how an edit reaches a page, is in `basa_vault::assistant`.
 
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
@@ -11,8 +11,11 @@ mod acp;
 mod orca;
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
 mod program;
+mod protocol;
 mod provider;
+mod scope;
 mod talk;
+mod tools;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard};
@@ -21,7 +24,8 @@ use basa_core::diff;
 use basa_core::model::PageId;
 use basa_core::vault_paths::is_in_trash;
 use basa_vault::assistant::{
-    AssistantError, Config, CustomProgram, Edit, EditState, Origin, Provider, Scope, Source, Turn,
+    Action, AssistantError, Config, CustomProgram, Edit, EditState, Origin, Provider, Scope,
+    Source, Turn,
 };
 use basa_vault::session::Vault;
 use serde_json::json;
@@ -30,7 +34,8 @@ use crate::{
     FfiChangeOrigin, FfiPageDiff, FfiPageRef, Shared, VaultHandle, convert, lists, lock, versions,
 };
 use provider::{Failure, Message, Role};
-use talk::{Answer, Citation, Edits, PAGE_LIMIT, Planned, Talk};
+use talk::{Answer, Edits, PAGE_LIMIT, Planned, Talk};
+use tools::Access;
 
 /// How many pages one upkeep run asks about.
 const UPKEEP_PAGES: usize = 10;
@@ -208,18 +213,46 @@ pub struct FfiAssistantTurn {
     pub text: String,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiAssistantScope {
+    #[default]
+    Provided,
+    Workspace,
+}
+
+/// A local calendar snapshot or an unsent draft, never an instruction to contact a calendar.
+/// Both endpoints are local dates or both are local date-times to the minute; end is exclusive.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiAssistantEvent {
+    pub title: String,
+    pub start: String,
+    pub end: String,
+    pub calendar: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiAssistantOperation {
+    Text,
+    Create,
+    Rename,
+    Move,
+    Properties,
+    PersonalTask,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct FfiAssistantRequest {
     /// Names the request for `assistant_progress` and `assistant_cancel`.
     pub request_id: String,
-    /// Names the conversation, so that knowledge filed from it can link to it. `None`: it is never saved.
-    pub conversation_id: Option<String>,
+    pub scope: FfiAssistantScope,
+    /// Explicitly included by the person. Ignored outside Workspace.
+    pub events: Vec<FfiAssistantEvent>,
     /// The person's local day, `YYYY-MM-DD`.
     pub local_date: String,
     pub prompt: String,
     /// The open page.
     pub page_id: Option<String>,
-    /// Pages the person attached to the question by hand, besides the open one.
+    /// Explicit connections include readable subpages, even when a root is also the open page.
     #[uniffi(default = [])]
     pub added_page_ids: Vec<String>,
     /// The text selected on it.
@@ -227,7 +260,7 @@ pub struct FfiAssistantRequest {
     /// The whole conversation before `prompt`.
     pub history: Vec<FfiAssistantTurn>,
     pub allow_edits: bool,
-    /// The prompt came from a page, not from the person: edits are left as proposals.
+    /// True for review and mandatory for any thread containing a page-authored request.
     pub propose_only: bool,
 }
 
@@ -239,8 +272,10 @@ pub struct FfiAssistantReply {
     pub edits: Vec<FfiAssistantEdit>,
     /// What the person should know about edits that were left out or not saved.
     pub notices: Vec<String>,
-    /// The page the conversation was saved in, when an edit cites it.
-    pub source_page_id: Option<String>,
+    /// Unstructured prose, not an edit receipt.
+    pub plain_text: bool,
+    pub lookups: Vec<String>,
+    pub calendar_drafts: Vec<FfiAssistantEvent>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
@@ -260,7 +295,11 @@ pub enum FfiAssistantEditState {
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct FfiAssistantEdit {
     pub id: String,
-    /// `None` while the page an edit would make does not exist.
+    pub operation: FfiAssistantOperation,
+    pub destination: Option<String>,
+    pub side_effects: Vec<String>,
+    pub warnings: Vec<String>,
+    /// `None` for personal tasks and proposed pages.
     pub page_id: Option<String>,
     pub title: String,
     pub summary: String,
@@ -390,15 +429,34 @@ fn model_name(config: &Config) -> String {
 fn edit_out(vault: &Vault, edit: Edit) -> Result<FfiAssistantEdit> {
     let review = vault.review_edit(&edit)?;
     let creates_page = edit.creates.is_some();
-    let title = vault
-        .index()
-        .state
-        .pages
-        .get(&edit.page_id)
-        .map_or(edit.title, |page| page.display_title().to_owned());
+    let operation = match &edit.action {
+        Some(Action::PersonalTask) => FfiAssistantOperation::PersonalTask,
+        Some(Action::Properties { .. }) => FfiAssistantOperation::Properties,
+        Some(Action::Rename { .. }) => FfiAssistantOperation::Rename,
+        Some(Action::Move { .. }) => FfiAssistantOperation::Move,
+        None if creates_page => FfiAssistantOperation::Create,
+        None => FfiAssistantOperation::Text,
+    };
+    let side_effects = tools::effects(vault, &edit);
+    let has_page = operation != FfiAssistantOperation::PersonalTask
+        && (!creates_page || edit.state != EditState::Proposed);
+    let title = if has_page {
+        vault
+            .index()
+            .state
+            .pages
+            .get(&edit.page_id)
+            .map_or(edit.title, |page| page.display_title().to_owned())
+    } else {
+        edit.title
+    };
     Ok(FfiAssistantEdit {
         id: edit.id,
-        page_id: (!creates_page || edit.state != EditState::Proposed).then_some(edit.page_id),
+        operation,
+        side_effects,
+        destination: edit.destination,
+        warnings: edit.warnings,
+        page_id: has_page.then_some(edit.page_id),
         title,
         summary: edit.summary,
         model: edit.model,
@@ -602,25 +660,14 @@ impl Shared {
                 message: "Enter a question first.".to_owned(),
             });
         }
-        let first = request
-            .history
-            .first()
-            .map_or(&request.prompt, |turn| &turn.text);
-        let citation = request
-            .conversation_id
-            .as_ref()
-            .filter(|_| request.allow_edits && !request.propose_only)
-            .map(|conversation| Citation {
-                title: lock(&self.vault).conversation_title(
-                    conversation,
-                    &request.local_date,
-                    first,
-                ),
-                request_turn: request.history.len(),
-            });
         let history: Vec<Message> = request
             .history
             .iter()
+            // A resumed conversation can contain a native tool transcript from an
+            // older client. Don't teach the model to repeat it on the next turn.
+            .filter(|turn| {
+                turn.role == FfiAssistantRole::Person || !protocol::protocol_text(&turn.text)
+            })
             .map(|turn| Message {
                 role: match turn.role {
                     FfiAssistantRole::Person => Role::Person,
@@ -638,7 +685,7 @@ impl Shared {
             edits,
             true,
             provider::local_model(config),
-            citation.as_ref(),
+            request.scope,
             "",
         )];
         messages.extend_from_slice(talk::recent(&history));
@@ -652,7 +699,7 @@ impl Shared {
             progress: &progress,
             allow_edits: request.allow_edits,
             allow_lookups: true,
-            citation,
+            access: Access::new(request),
             messages,
             pages: BTreeMap::new(),
             order: Vec::new(),
@@ -663,7 +710,10 @@ impl Shared {
         if let Some(page) = &request.page_id {
             let vault = self.settled()?;
             match talk.give(&vault, page) {
-                Ok(()) => question["open_page"] = talk.pages[page].shown(page, usize::MAX),
+                Ok(()) => {
+                    talk.access.grants.include(request, page);
+                    question["open_page"] = talk.shown(&vault, page, usize::MAX);
+                }
                 Err(problem) => notices.push(format!("The open page was not read: {problem}")),
             }
         }
@@ -676,7 +726,10 @@ impl Shared {
                     continue;
                 }
                 match talk.give(&vault, id) {
-                    Ok(()) => added.push(talk.pages[id].shown(id, PAGE_LIMIT)),
+                    Ok(()) => {
+                        talk.access.grants.include(request, id);
+                        added.push(talk.shown(&vault, id, PAGE_LIMIT));
+                    }
                     Err(problem) => {
                         notices.push(format!("An added page was not read: {problem}"));
                     }
@@ -693,8 +746,10 @@ impl Shared {
         });
         let answer = talk.run()?;
         running.save()?;
-        let order = std::mem::take(&mut talk.order);
-        self.finish(config, request, answer, &order, notices)
+        if talk.access.rows_limited && answer.reply != tools::ROW_SCOPE {
+            notices.push(tools::ROW_SCOPE.into());
+        }
+        self.finish(config, request, answer, &talk.order, talk.access, notices)
     }
 
     /// Saves what the answer asks for and describes it.
@@ -704,40 +759,24 @@ impl Shared {
         request: &FfiAssistantRequest,
         answer: Answer,
         read: &[PageId],
+        access: Access<'_>,
         mut notices: Vec<String>,
     ) -> Result<FfiAssistantReply> {
         let mut vault = self.settled()?;
         let mut changed = Vec::new();
-        let mut source_page_id = None;
         let text = if answer.reply.is_empty() && !answer.edits.is_empty() {
-            "Done.".to_owned()
+            "Review the change details.".to_owned()
         } else {
             answer.reply
         };
-        if let (true, Some(conversation)) = (answer.cites, &request.conversation_id) {
-            let mut said = turns(&request.history);
-            for (by_person, text) in [(true, &request.prompt), (false, &text)] {
-                said.push(Turn {
-                    by_person,
-                    text: text.clone(),
-                });
-            }
-            match vault.save_conversation(
-                conversation,
-                &request.local_date,
-                &model_name(config),
-                &said,
-            ) {
-                Ok((page, wrote)) => {
-                    changed.extend(wrote);
-                    source_page_id = Some(page);
-                }
-                Err(error) => notices.push(format!("The conversation was not saved: {error}")),
-            }
-        }
         notices.extend(answer.notices);
         let mut edits = Vec::new();
         for planned in answer.edits {
+            if !access.can_propose(&vault, &planned) {
+                notices
+                    .push("An edit was left out because its target is no longer in scope.".into());
+                continue;
+            }
             let edit = match propose(&mut vault, config, Origin::Conversation, planned) {
                 Ok(edit) => edit,
                 Err(error) => {
@@ -745,7 +784,11 @@ impl Shared {
                     continue;
                 }
             };
-            if request.propose_only {
+            if request.propose_only
+                || !access.grants.direct(&edit.page_id)
+                || edit.action.is_some()
+                || edit.creates.is_some()
+            {
                 edits.push(edit);
                 continue;
             }
@@ -777,7 +820,9 @@ impl Shared {
                 .collect(),
             edits,
             notices,
-            source_page_id,
+            plain_text: answer.plain_text,
+            lookups: access.lookups,
+            calendar_drafts: answer.calendar_drafts,
         })
     }
 
@@ -800,12 +845,12 @@ impl Shared {
             progress: &progress,
             allow_edits: true,
             allow_lookups: false,
-            citation: None,
+            access: Access::default(),
             messages: vec![talk::system(
                 Edits::Proposed,
                 false,
                 provider::local_model(config),
-                None,
+                FfiAssistantScope::Provided,
                 UPKEEP_RULES,
             )],
             pages: BTreeMap::new(),
@@ -942,6 +987,30 @@ fn propose(
             text,
             summary,
         } => vault.propose_page(&title, place, &text, source(summary)),
+        Planned::Tree {
+            page,
+            before,
+            place,
+            rename,
+            summary,
+        } => vault.propose_tree(&page, &before, place, rename, source(summary)),
+        Planned::Fields {
+            page,
+            before,
+            schema,
+            values,
+            summary,
+        } => {
+            if vault.assistant_schema_revision(&page)? != schema {
+                return Err(AssistantError::Stale("The database schema changed.".into()));
+            }
+            vault.propose_fields(&page, &before, &values, source(summary))
+        }
+        Planned::Task {
+            before,
+            fields,
+            summary,
+        } => vault.propose_task(before.as_deref(), &fields, source(summary)),
     }
 }
 
@@ -1057,8 +1126,8 @@ impl VaultHandle {
     /// it changed since.
     pub fn assistant_undo(&self, edit_id: String) -> Result<FfiAssistantEdit> {
         let mut vault = self.shared.settled()?;
-        let edit = vault.undo_edit(&edit_id)?;
-        self.shared.tell(&vault, vec![edit.page_id.clone()]);
+        let (edit, wrote) = vault.undo_edit(&edit_id)?;
+        self.shared.tell(&vault, wrote);
         edit_out(&vault, edit)
     }
 
