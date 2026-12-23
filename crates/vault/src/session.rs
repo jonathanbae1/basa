@@ -530,10 +530,28 @@ impl Vault {
         &self.index
     }
 
+    /// For the states a folder on disk cannot show, such as a cycle.
+    #[cfg(test)]
+    pub(crate) fn index_mut(&mut self) -> &mut Loaded {
+        &mut self.index
+    }
+
     /// The revision of the page file at `path` as the last scan read it, with no file access: the revision the
     /// current index was built from. `None` for a path the scan did not list or did not read.
     pub fn scanned_revision(&self, path: &str) -> Option<&Revision> {
         self.revisions.get(path)?.as_ref()
+    }
+
+    /// Whether the page file at `path` is still the one the index was built from. A file the last scan can vouch for
+    /// (SC-17) is not read again; any other is read and hashed. Unlike `read_page`, nothing is stored.
+    pub fn is_current(&self, path: &str) -> bool {
+        let Some(revision) = self.scanned_revision(path) else {
+            return false;
+        };
+        // A folder above it may have become a link that leads out of the vault.
+        paths::resolve(&self.root, path).is_ok_and(|file| self.scan_cache.vouches_for(path, &file))
+            || read::read_file(&self.root, path)
+                .is_ok_and(|bytes| read::sha256_hex(&bytes) == *revision)
     }
 
     /// Every finding since open: scan, read-only pages, duplicate ids, import.

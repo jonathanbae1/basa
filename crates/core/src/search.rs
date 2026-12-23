@@ -6,6 +6,7 @@ use crate::{
     title_match::matches_title,
     tree::{ancestors_of, live_pages},
 };
+use std::ops::Range;
 use unicode_normalization::UnicodeNormalization;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,7 +152,7 @@ fn score(query: &ParsedQuery, phrase: &str, title: &str, body: &str, age: f64) -
 const CONTEXT_BYTES: usize = 60;
 
 /// A display block of the plain text, in the bytes of the folded text, with its summary.
-type FoldedBlock<'a> = (std::ops::Range<usize>, &'a str);
+type FoldedBlock<'a> = (Range<usize>, &'a str);
 
 /// Where each marked block lies in the folded text. A block starts and ends at a line break, which no
 /// folding crosses.
@@ -167,6 +168,43 @@ fn folded_blocks<'a>(text: &str, blocks: &'a [MarkedBlock]) -> Vec<FoldedBlock<'
             (start..folded, block.mark.as_str())
         })
         .collect()
+}
+
+/// For each byte of the folded text, where the character it came from starts in `text`, and `text`'s end. A syllable
+/// that folds into several letters is the origin of all of them.
+fn folded_offsets(text: &str, folded_len: usize) -> Vec<usize> {
+    let mut offsets = Vec::with_capacity(folded_len + 1);
+    for (original, c) in text.char_indices() {
+        let length = std::iter::once(c)
+            .nfd()
+            .filter(|c| !('\u{0300}'..='\u{036F}').contains(c))
+            .flat_map(char::to_lowercase)
+            .map(char::len_utf8)
+            .sum::<usize>();
+        offsets.extend(std::iter::repeat_n(original, length));
+    }
+    offsets.push(text.len());
+    offsets
+}
+
+/// The whole characters that a match, not empty, in the folded text came from.
+fn original_range(offsets: &[usize], folded: Range<usize>) -> Range<usize> {
+    let last = offsets[folded.end - 1];
+    let mut to = folded.end;
+    while offsets[to] == last {
+        to += 1;
+    }
+    offsets[folded.start]..offsets[to]
+}
+
+/// Where in `text` the first match of `term` is. Both `term` and `folded` come from `fold_text`, `folded` from `text`.
+pub fn find_folded(text: &str, folded: &str, term: &str) -> Option<Range<usize>> {
+    if term.is_empty() {
+        return None;
+    }
+    let start = folded.find(term)?;
+    let offsets = folded_offsets(text, folded.len());
+    Some(original_range(&offsets, start..start + term.len()))
 }
 
 /// The excerpts of the hits, each with the text it matched. A hit inside a display block is one excerpt
@@ -209,18 +247,7 @@ fn snippets(
         return Vec::new();
     }
     selected.sort_unstable();
-    // Each retained byte knows the originating scalar, including when a syllable decomposes.
-    let mut offsets = Vec::with_capacity(folded.len() + 1);
-    for (original, c) in text.char_indices() {
-        let length = std::iter::once(c)
-            .nfd()
-            .filter(|c| !('\u{0300}'..='\u{036F}').contains(c))
-            .flat_map(char::to_lowercase)
-            .map(char::len_utf8)
-            .sum::<usize>();
-        offsets.extend(std::iter::repeat_n(original, length));
-    }
-    offsets.push(text.len());
+    let offsets = folded_offsets(text, folded.len());
     let mut result = Vec::with_capacity(selected.len());
     for (start, end, block) in selected {
         if let Some(block) = block {
@@ -232,12 +259,10 @@ fn snippets(
             result.push((snippet, folded[start..end].to_owned()));
             continue;
         }
-        let from = offsets[start];
-        let mut to = end;
-        while offsets[to] == offsets[end - 1] {
-            to += 1;
-        }
-        let to = offsets[to];
+        let Range {
+            start: from,
+            end: to,
+        } = original_range(&offsets, start..end);
         let line_start = text[..from].rfind('\n').map_or(0, |index| index + 1);
         let line_end = text[to..]
             .find('\n')
@@ -293,17 +318,22 @@ pub fn search_workspace<'a>(
     search_workspace_where(state, query, limit, snippet_count, now, |_| true)
 }
 
-/// Apply the caller's scope before reading document bodies, ranking and truncation.
-pub fn search_workspace_where<'a>(
+/// A page that a query matches.
+#[derive(Debug, Clone, Copy)]
+pub struct Ranked<'a> {
+    pub page: &'a PageMeta,
+    pub score: f64,
+    pub title_match: bool,
+}
+
+/// Every live page that matches, best first. `include` is asked once for each page, before its body is read.
+pub fn rank_workspace<'a>(
     state: &'a WorkspaceState,
-    query: &str,
-    limit: usize,
-    snippet_count: usize,
+    query: &ParsedQuery,
     now: f64,
     include: impl Fn(&str) -> bool,
-) -> Vec<SearchResult<'a>> {
-    let query = parse_query(query);
-    if limit == 0 || (query.terms.is_empty() && query.tags.is_empty()) {
+) -> Vec<Ranked<'a>> {
+    if query.terms.is_empty() && query.tags.is_empty() {
         return Vec::new();
     }
     let phrase = query.terms.join(" ");
@@ -326,48 +356,76 @@ pub fn search_workspace_where<'a>(
                 continue;
             }
         }
-        let folded = fold_text(&plain_text(&query, doc));
+        let folded = fold_text(&plain_text(query, doc));
         let title = fold_text(page.display_title());
-        if let Some(score) = score(&query, &phrase, &title, &folded, now - page.updated_at) {
-            hits.push((page, score));
-        }
-    }
-    hits.sort_by(|(a, one), (b, two)| {
-        two.value
-            .total_cmp(&one.value)
-            .then_with(|| b.updated_at.total_cmp(&a.updated_at))
-    });
-    hits.into_iter()
-        .take(limit)
-        .map(|(page, score)| {
-            let (text, blocks) = plain_text_marked(&query, state.docs.get(&page.id));
-            let folded = fold_text(&text);
-            let blocks = folded_blocks(&text, &blocks);
-            let found = snippets(
-                &text,
-                &folded,
-                &blocks,
-                &phrase,
-                &query.terms,
-                snippet_count,
-            );
-            let first_match = found.first().map(|(_, matched)| matched.clone());
-            let snippets: Vec<_> = found.into_iter().map(|(snippet, _)| snippet).collect();
-            let path = ancestors_of(&state.pages, &page.id)
-                .into_iter()
-                .rev()
-                .map(|p| p.display_title().to_owned())
-                .collect();
-            SearchResult {
+        if let Some(score) = score(query, &phrase, &title, &folded, now - page.updated_at) {
+            hits.push(Ranked {
                 page,
                 score: score.value,
                 title_match: score.title,
-                snippet: snippets.first().cloned(),
-                first_match,
-                snippets,
-                path,
-            }
-        })
+            });
+        }
+    }
+    hits.sort_by(|a, b| {
+        b.score
+            .total_cmp(&a.score)
+            .then_with(|| b.page.updated_at.total_cmp(&a.page.updated_at))
+    });
+    hits
+}
+
+/// Apply the caller's scope before reading document bodies, ranking and truncation.
+pub fn search_workspace_where<'a>(
+    state: &'a WorkspaceState,
+    query: &str,
+    limit: usize,
+    snippet_count: usize,
+    now: f64,
+    include: impl Fn(&str) -> bool,
+) -> Vec<SearchResult<'a>> {
+    if limit == 0 {
+        return Vec::new();
+    }
+    let query = parse_query(query);
+    let phrase = query.terms.join(" ");
+    rank_workspace(state, &query, now, include)
+        .into_iter()
+        .take(limit)
+        .map(
+            |Ranked {
+                 page,
+                 score,
+                 title_match,
+             }| {
+                let (text, blocks) = plain_text_marked(&query, state.docs.get(&page.id));
+                let folded = fold_text(&text);
+                let blocks = folded_blocks(&text, &blocks);
+                let found = snippets(
+                    &text,
+                    &folded,
+                    &blocks,
+                    &phrase,
+                    &query.terms,
+                    snippet_count,
+                );
+                let first_match = found.first().map(|(_, matched)| matched.clone());
+                let snippets: Vec<_> = found.into_iter().map(|(snippet, _)| snippet).collect();
+                let path = ancestors_of(&state.pages, &page.id)
+                    .into_iter()
+                    .rev()
+                    .map(|p| p.display_title().to_owned())
+                    .collect();
+                SearchResult {
+                    page,
+                    score,
+                    title_match,
+                    snippet: snippets.first().cloned(),
+                    first_match,
+                    snippets,
+                    path,
+                }
+            },
+        )
         .collect()
 }
 
@@ -431,4 +489,23 @@ pub fn resolve_link_target(state: &WorkspaceState, target: &str) -> Option<Strin
             .rsplit_once('/')
             .and_then(|(_, name)| page_id_by_title(state, name))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_match_covers_whole_characters_of_the_original() {
+        let find = |text: &str, term: &str| {
+            find_folded(text, &fold_text(text), &fold_text(term))
+                .map(|range| text[range].to_owned())
+        };
+        assert_eq!(find("지난 회의록 정리", "회의"), Some("회의".into()));
+        // a syllable being typed matches the one it starts
+        assert_eq!(find("오늘 한국", "하"), Some("한".into()));
+        assert_eq!(find("Un CAFÉ noir", "café"), Some("CAFÉ".into()));
+        assert_eq!(find("plain", "x"), None);
+        assert_eq!(find("plain", ""), None);
+    }
 }

@@ -1,13 +1,15 @@
 //! Block addressing (`spec/AGENT-API.md` section 3.4): an `Address` names a top-level block
 //! of a base revision, by its `^id` or by the headings that enclose it and its position among
 //! that section's own blocks. The heading text, path and
-//! occurrence rules are the ones `read_page` uses to hand addresses out (`app::door::block_views`),
+//! occurrence rules are the ones reads and searches use to hand addresses out (`locations`),
 //! so an address copied from a read resolves to the block it was copied from.
 
 use crate::doc::inline_text;
-use crate::envelope::{BlockIdx, Page};
+use crate::envelope::{BlockIdx, Page, SpanKind};
 use crate::model::DocNode;
 use crate::ops::Address;
+use serde::Serialize;
+use std::collections::BTreeMap;
 
 /// One block a path-form address may name, when several sections share the path.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,6 +95,70 @@ pub fn sections(blocks: &[DocNode]) -> Vec<Section> {
         }
     }
     out
+}
+
+/// The heading address of a block, which `resolve` leads back to it. Serialized as an `Address` without its empty
+/// fields.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Location<'a> {
+    pub heading_path: &'a [String],
+    /// `None` for a heading, which stands for its section.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub index: Option<usize>,
+    /// Only when several sections share the path.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub occurrence: Option<usize>,
+}
+
+impl Location<'_> {
+    pub fn to_address(self) -> Address {
+        Address::HeadingPath {
+            heading_path: self.heading_path.to_vec(),
+            index: self.index,
+            occurrence: self.occurrence,
+        }
+    }
+}
+
+/// Every top-level block with its location, in document order.
+pub fn locations(sections: &[Section]) -> impl Iterator<Item = (BlockIdx, Location<'_>)> {
+    let mut counts: BTreeMap<&[String], (usize, usize)> = BTreeMap::new();
+    for section in sections {
+        counts.entry(&section.path).or_default().0 += 1;
+    }
+    sections.iter().flat_map(move |section| {
+        let (total, next) = counts.get_mut(section.path.as_slice()).unwrap();
+        let occurrence = (*total > 1).then_some(*next);
+        *next += 1;
+        let location = Location {
+            heading_path: &section.path,
+            index: None,
+            occurrence,
+        };
+        section
+            .heading
+            .into_iter()
+            .map(move |heading| (heading, location))
+            .chain(section.own.iter().enumerate().map(move |(index, &block)| {
+                (
+                    block,
+                    Location {
+                        index: Some(index),
+                        ..location
+                    },
+                )
+            }))
+    })
+}
+
+/// Byte offset where the body starts: after the byte-order mark and the frontmatter.
+pub fn body_start(page: &Page) -> usize {
+    page.spans
+        .iter()
+        .take_while(|s| matches!(s.kind, SpanKind::Bom | SpanKind::Frontmatter))
+        .map(|s| s.range.end)
+        .last()
+        .unwrap_or(0)
 }
 
 fn blocks_of(page: &Page) -> &[DocNode] {

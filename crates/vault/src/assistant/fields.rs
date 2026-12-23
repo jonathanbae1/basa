@@ -2,12 +2,13 @@
 use super::{Action, AssistantError, Edit, EditState, Result, Source, text_of};
 use crate::{
     journal::unix_ms,
+    retrieval::access::ordinary_field,
     session::{PageRef, Vault},
 };
 use basa_core::commands::{self, Command, PageFile, PageFiles, Planned};
-use basa_core::frontmatter::{BASA_KEYS, MANAGED_KEYS, find_key};
+use basa_core::frontmatter::find_key;
 use basa_core::model::{DatabaseDef, PropDef, PropType, PropValue};
-use basa_core::page_file::read_page_text;
+use basa_core::page_file::{ReadProperty, read_page_text, read_property};
 use basa_core::{database, search::fold_text};
 use basa_core::{
     envelope,
@@ -22,52 +23,6 @@ use serde_json::Value;
 use serde_json::{Map, json};
 use std::collections::BTreeMap;
 
-fn visible(name: &str) -> bool {
-    let key = name.trim().to_ascii_lowercase();
-    !key.is_empty()
-        && !key.starts_with(['_', '.'])
-        && !MANAGED_KEYS
-            .iter()
-            .chain(BASA_KEYS)
-            .any(|k| key.eq_ignore_ascii_case(k))
-        && ![
-            "basa",
-            "repeat",
-            "template",
-            "automation",
-            "collab",
-            "permission",
-            "share",
-            "assignee",
-            "source_",
-            "comment",
-            "webhook",
-            "reminder",
-            "recurrence",
-        ]
-        .iter()
-        .any(|&prefix| key.starts_with(prefix))
-        && !matches!(
-            key.as_str(),
-            "aliases"
-                | "captured"
-                | "createdat"
-                | "updatedat"
-                | "trashedat"
-                | "archivedat"
-                | "lastopenedat"
-                | "parentid"
-                | "orderkey"
-                | "favoritekey"
-                | "dailydate"
-                | "encrypted"
-                | "path"
-                | "members"
-                | "owner"
-                | "acl"
-        )
-}
-
 fn ordinary(value: &Value) -> bool {
     match value {
         Value::Object(_) => false,
@@ -77,7 +32,7 @@ fn ordinary(value: &Value) -> bool {
 }
 
 fn exposed(name: &str, value: &Value, schema: Option<&DatabaseDef>) -> bool {
-    visible(name)
+    ordinary_field(name)
         && ordinary(value)
         && !schema.is_some_and(|db| {
             db.properties
@@ -89,19 +44,56 @@ fn exposed(name: &str, value: &Value, schema: Option<&DatabaseDef>) -> bool {
 fn writable(prop: &PropDef) -> bool {
     !prop.is_computed()
         && prop.kind != PropType::Relation
-        && visible(&prop.name)
-        && visible(&prop.id)
+        && ordinary_field(&prop.name)
+        && ordinary_field(&prop.id)
 }
 
-fn columns(db: &DatabaseDef, row: Option<&PageMeta>) -> Value {
-    db.properties.iter().filter(|p| visible(&p.name) && visible(&p.id)).map(|p| {
+/// What a row's own file holds in a select column: the value, and the options it names that `prop` does not have. The
+/// index takes the name of such an option from the first row that has it, which the caller may not have been given.
+fn own_options(prop: &PropDef, fields: Option<&Map<String, Value>>) -> Option<ReadProperty> {
+    if !matches!(prop.kind, PropType::Select | PropType::MultiSelect) {
+        return None;
+    }
+    let raw = fields.and_then(|fields| fields.get(find_key(fields, &prop.name)?));
+    let mut minted = 0;
+    Some(read_property(
+        prop,
+        raw.unwrap_or(&Value::Null),
+        &mut || {
+            minted += 1;
+            format!("unlisted {minted}")
+        },
+    ))
+}
+
+/// `value` and, for names that are no option of the column, `unlisted`. Those have no id to write them by.
+fn tell_options(field: &mut Value, read: ReadProperty) {
+    let listed = |id: &String| !read.added.iter().any(|option| option.id == *id);
+    let value = match read.value {
+        PropValue::Text(id) if !listed(&id) => None,
+        PropValue::List(ids) => Some(PropValue::List(ids.into_iter().filter(listed).collect())),
+        value => Some(value),
+    };
+    if let Some(value) = value {
+        field["value"] = json!(value);
+    }
+    if !read.added.is_empty() {
+        field["unlisted"] = read.added.into_iter().map(|option| option.name).collect();
+    }
+}
+
+fn columns(db: &DatabaseDef, row: Option<(&PageMeta, Option<&Map<String, Value>>)>) -> Value {
+    db.properties.iter().filter(|p| ordinary_field(&p.name) && ordinary_field(&p.id)).map(|p| {
         let mut field = json!({"key": format!("property:{}", p.id), "name": p.name, "type": p.kind,
-            "writable": row.is_some_and(|r| writable(p) && find_key(&r.extra, &p.name).is_none())});
+            "writable": row.is_some_and(|(r, _)| writable(p) && find_key(&r.extra, &p.name).is_none())});
         if matches!(p.kind, PropType::Select | PropType::MultiSelect) {
             field["options"] = p.options.iter().map(|opt| json!({"id":opt.id,"name":opt.name})).collect();
         }
-        if let Some(row) = row && writable(p) {
-            field["value"] = json!(row.properties.get(&p.id));
+        if let Some((row, fields)) = row && writable(p) {
+            match own_options(p, fields) {
+                Some(read) => tell_options(&mut field, read),
+                None => field["value"] = json!(row.properties.get(&p.id)),
+            }
         }
         field
     }).collect()
@@ -139,6 +131,11 @@ fn typed(prop: &PropDef, value: &Value) -> Result<PropValue> {
 }
 
 impl Vault {
+    /// The frontmatter of a page as its file has it.
+    fn own_fields(&self, id: &str) -> Option<&Map<String, Value>> {
+        self.index().pages.get(id)?.frontmatter.as_ref()
+    }
+
     fn field_database(&self, page: &PageMeta) -> Option<&PageMeta> {
         self.index()
             .state
@@ -204,9 +201,29 @@ impl Vault {
                 continue;
             }
             let mut values = Map::new();
+            // Dates as their column shows them. They are matched too, and not told: they can lack the year.
+            let mut shown = String::new();
             for prop in schema.properties.iter().filter(|p| writable(p)) {
-                if let Some(value) = row.properties.get(&prop.id) {
-                    let display = database::format_value(Some(prop), value);
+                if row.properties.contains_key(&prop.id) {
+                    let display = match own_options(prop, self.own_fields(&row.id)) {
+                        Some(read) if !read.added.is_empty() => {
+                            let mut prop = prop.clone();
+                            prop.options.extend(read.added);
+                            database::format_value(Some(&prop), &read.value)
+                        }
+                        _ => {
+                            let value = &row.properties[&prop.id];
+                            let text = database::format_value(Some(prop), value);
+                            match value {
+                                PropValue::Text(day) if prop.kind == PropType::Date => {
+                                    shown.push(' ');
+                                    shown.push_str(&text);
+                                    day.clone()
+                                }
+                                _ => text,
+                            }
+                        }
+                    };
                     if !display.is_empty() {
                         values.insert(prop.name.clone(), Value::String(display));
                     }
@@ -219,8 +236,8 @@ impl Vault {
             }
             if !terms.is_empty() {
                 let title = fold_text(row.display_title());
-                let fields =
-                    fold_text(&serde_json::to_string(&values).map_err(|_| invalid_field())?);
+                let fields = serde_json::to_string(&values).map_err(|_| invalid_field())?;
+                let fields = fold_text(&(fields + &shown));
                 if !terms
                     .iter()
                     .all(|term| title.contains(term) || fields.contains(term))
@@ -269,7 +286,7 @@ impl Vault {
             result["schema"] = columns(&db, None);
         }
         if let Some(db) = schema {
-            result["row"] = columns(db, Some(meta));
+            result["row"] = columns(db, Some((meta, self.own_fields(page))));
         }
         Ok(result)
     }
@@ -497,6 +514,86 @@ mod tests {
         assert_eq!(parsed.body, "Body\n");
         assert_eq!(vault.assistant_read(&row).unwrap().0, ROW);
         assert_eq!(vault.fields_problem(&edit).unwrap(), None);
+    }
+
+    #[test]
+    fn a_name_that_is_no_option_is_told_as_the_row_has_it_and_cannot_be_written() {
+        let (root, _) = fixture();
+        let dir = root.path().join("vault/Work");
+        let db = DB.replace(
+            "    - {id: calc,",
+            "    - {id: kinds, name: Kinds, type: multiSelect, options: [{id: k1, name: Boat, color: blue}]}\n    - {id: calc,",
+        );
+        fs::write(root.path().join("vault/Work.md"), db).unwrap();
+        // Read before the others, in other letters.
+        fs::write(
+            dir.join("A.md"),
+            "---\nid: a\nStatus: vip\nKinds: [wALK]\n---\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("V.md"),
+            "---\nid: v\nStatus: VIP\nKinds: [Walk, boat]\n---\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("W.md"),
+            "---\nid: w\nStatus: todo\nKinds: [Walk]\n---\n",
+        )
+        .unwrap();
+        let mut vault = Vault::open(
+            &root.path().join("vault"),
+            OpenOptions {
+                state_root: Some(root.path().join("state")),
+            },
+        )
+        .unwrap();
+        let field = |vault: &Vault, page: &str, key: &str| {
+            let fields = vault.assistant_fields(page).unwrap();
+            let row = fields["row"].as_array().unwrap();
+            let found = row.iter().find(|field| field["key"] == key).unwrap();
+            (found.get("value").cloned(), found.get("unlisted").cloned())
+        };
+        assert_eq!(
+            field(&vault, "v", "property:state"),
+            (None, Some(json!(["VIP"])))
+        );
+        assert_eq!(
+            field(&vault, "v", "property:kinds"),
+            (Some(json!(["k1"])), Some(json!(["Walk"])))
+        );
+        assert_eq!(
+            field(&vault, "w", "property:state"),
+            (Some(json!("todo")), None)
+        );
+        assert_eq!(
+            field(&vault, "w", "property:kinds"),
+            (Some(json!([])), Some(json!(["Walk"])))
+        );
+        assert_eq!(
+            field(&vault, "other", "property:kinds"),
+            (Some(json!(null)), None)
+        );
+
+        let rows = vault
+            .assistant_rows("db", "vip", |id| id == "v" || id == "w")
+            .unwrap();
+        assert_eq!(
+            rows["rows"],
+            json!([{"id":"v","title":"V","fields":{"Status":"VIP","Kinds":"Walk, Boat"}}])
+        );
+        let text = fs::read_to_string(dir.join("V.md")).unwrap();
+        for values in [
+            json!({"property:state":"VIP"}),
+            json!({"property:state":"unlisted 1"}),
+            json!({"property:kinds":["k1","Walk"]}),
+        ] {
+            assert!(
+                vault
+                    .propose_fields(&"v".to_owned(), &text, &values, source())
+                    .is_err()
+            );
+        }
     }
 
     #[test]

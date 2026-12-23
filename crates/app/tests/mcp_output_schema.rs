@@ -389,6 +389,11 @@ fn every_advertised_tool_validates_success_and_refusal_over_stdio() {
             .with_args(json!({ "page": UNDO, "from": undo_from, "to": undo_to["revision"] })).rejects("not_found"),
         Case::example("list_conflicts", unknown_arg()).populated("/conflicts/0/page_id"),
         Case::example("sync_status", unknown_arg()).populated("/configured"),
+        Case::example("query_database", json!({ "limit": 0 })).populated("/total"),
+        Case::example("find_passages", json!({ "limit": 0 })).populated("/items/0/source"),
+        Case::example("outline_page", json!({ "limit": 0 })).populated("/page/source"),
+        Case::example("read_parts", json!({ "max_bytes": 1 })).populated("/items/0/text"),
+        Case::example("workspace_map", json!({ "part": "rooms" })).populated("/entries/items/0"),
     ];
     let promised: BTreeSet<_> = cases.iter().map(|case| case.tool).collect();
     assert_eq!(cases.len(), promised.len(), "duplicate test case");

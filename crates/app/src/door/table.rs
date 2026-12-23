@@ -5,6 +5,7 @@ use super::output;
 use super::replies::read_result;
 use basa_core::model::COLORS;
 use basa_sync::hold;
+use basa_vault::retrieval::call;
 use serde_json::{Map, Value, json};
 
 /// The type of one argument, used by validation, CLI parsing and JSON Schema.
@@ -50,6 +51,8 @@ pub enum ArrayItems {
     NewOption,
     OptionEdit,
     BatchCall,
+    Class,
+    ReadPart,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -259,6 +262,40 @@ const RESOLVES: ArgSpec = arg(
     "File names of this page's conflict copies (conflict.file of a conflict reply, or conflict_copies of read_page), for example \"Plan (conflict claude 2026-11-12 093015).md\". They are deleted when this write ends applied or merged; pass them when you redo a conflicted edit.",
 );
 const ON_CONFLICT: ArgSpec = arg("on_conflict", Kind::Choice(&[CONFLICT_DEFAULT, "reject"]), false, "What happens when your change overlaps a newer edit of the page. copy (the default) keeps your version beside the page as a conflict copy and replies conflict; reject writes nothing and replies rejected with code conflict. Pass reject when no person is watching your work (a scheduled or bulk job): read the page again and decide again instead of leaving copies behind.").with_default(DefaultValue::Text(CONFLICT_DEFAULT));
+const ITEMS: ArgSpec = arg(
+    "limit",
+    Kind::Int {
+        min: 1,
+        max: call::ITEMS_MAX as i64,
+    },
+    false,
+    "Most items in one reply.",
+)
+.with_default(DefaultValue::Int(call::ITEMS_DEFAULT as i64));
+const CURSOR: ArgSpec = arg(
+    "cursor",
+    Kind::Text,
+    false,
+    "next_cursor of the last reply, with the same arguments.",
+);
+const MAX_TOKENS: ArgSpec = arg(
+    "max_tokens",
+    Kind::Int {
+        min: 1,
+        max: 25_000,
+    },
+    false,
+    "Approximate size of the reply; 4000 when neither limit is given.",
+);
+const MAX_BYTES: ArgSpec = arg(
+    "max_bytes",
+    Kind::Int {
+        min: 1,
+        max: 75_000,
+    },
+    false,
+    "Hard limit of the reply as compact JSON.",
+);
 const OFFSET: ArgSpec = arg(
     "offset",
     Kind::Int {
@@ -1618,6 +1655,120 @@ sync are not counted. The hub answers not_supported.",
         cli_table: None,
         call: |door, _| read_result(door.sync_status()),
     },
+    ToolSpec {
+        signature: Signature {
+            name: "query_database",
+            positional: Some("database"),
+            args: &[
+                DATABASE,
+                arg("within", Kind::Page, false, "Only a database below this page, when several share the title."),
+                arg("view", Kind::Text, false, "A saved view's id or name; its filters apply too."),
+                arg("filter", OBJECT, false, "{\"property\",\"op\",\"value\"}, or {\"all\":[..]} or {\"any\":[..]} of these. op: those of list_rows, gte, lte, unreadable (values that do not fit the column). For dates, relative replaces value: today, yesterday, tomorrow, weekAgo, weekAhead, monthAgo, monthAhead."),
+                arg("classes", Kind::JsonArray(ArrayItems::Class), false, "Named filters to count apart in one call, e.g. attended, scheduled. Records in none, in several or undetermined are counted too."),
+                arg("select", Kind::TextList, false, "Columns to return. Without it, only each record's source."),
+                arg("sort", Kind::JsonArray(ArrayItems::Sort), false, "Sort keys, in order."),
+                arg("aggregate", Kind::JsonArray(ArrayItems::Aggregate), false, "Calculations over all matching records, and per group or class."),
+                arg("group_by", Kind::Text, false, "Return groups with counts instead of records."),
+                arg("date_unit", Kind::Choice(&["day", "week", "month", "year"]), false, "For group_by on a date; month by default."),
+                arg("largest_first", Kind::Bool, false, "Groups with the most records first."),
+                ITEMS, CURSOR, MAX_TOKENS, MAX_BYTES,
+            ],
+        },
+        command: ("db", "query"),
+        title: "Count, group and look up database records",
+        description: "Answer how many, which or how much from a database without reading its pages. total counts every \
+matching record; items are one page of them, each with its source to cite. Values that do not fit their column are \
+never guessed: unless counts_complete is true, say what gaps names.",
+        example: || json!({
+            "database": "Opportunities.md",
+            "filter": { "property": "Status", "op": "is", "value": "Applied" },
+            "select": ["Status", "Fit Score"],
+            "limit": 20
+        }),
+        effect: Effect::Read,
+        reply: output::retrieval,
+        cli_table: None,
+        call: |door, args| read_result(door.retrieve(call::QUERY_DATABASE, args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "find_passages",
+            positional: Some("query"),
+            args: &[
+                arg("query", Kind::Text, true, "As in search_pages."),
+                arg("within", Kind::TextList, false, "Only these pages and the pages below them, by id or path."),
+                arg("modified_after", Kind::Text, false, "Only pages changed after this UTC day (YYYY-MM-DD), not on it."),
+                arg("modified_before", Kind::Text, false, "Only pages changed before this UTC day, not on it."),
+                arg("per_page", Kind::Int { min: 0, max: 20 }, false, "Passages to quote from each page, the best first; more_passages counts the others.").with_default(DefaultValue::Int(call::PER_PAGE_DEFAULT as i64)),
+                ITEMS, CURSOR, MAX_TOKENS, MAX_BYTES,
+            ],
+        },
+        command: ("page", "search-passages"),
+        title: "Find the passages that answer a question",
+        description: "Search like search_pages, but quote the matching passages, transcript lines included. Each has a \
+spot: read more around it with read_parts instead of reading the page.",
+        example: || json!({ "query": "weekly review", "per_page": 2 }),
+        effect: Effect::Read,
+        reply: output::retrieval,
+        cli_table: None,
+        call: |door, args| read_result(door.retrieve(call::FIND_PASSAGES, args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "outline_page",
+            positional: Some("page"),
+            args: &[PAGE, ITEMS, CURSOR, MAX_TOKENS, MAX_BYTES],
+        },
+        command: ("page", "outline"),
+        title: "Show a page's properties and sections",
+        description: "A page's metadata and its sections without their text. Read the ones you need with read_parts.",
+        example: || json!({ "page": "Projects/Plan.md" }),
+        effect: Effect::Read,
+        reply: output::retrieval,
+        cli_table: None,
+        call: |door, args| read_result(door.retrieve(call::OUTLINE_PAGE, args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "read_parts",
+            positional: None,
+            args: &[
+                arg("parts", Kind::JsonArray(ArrayItems::ReadPart), true, "1 to 50 parts. Only page: the whole body."),
+                ITEMS, CURSOR, MAX_TOKENS, MAX_BYTES,
+            ],
+        },
+        command: ("page", "parts"),
+        title: "Read parts of several pages",
+        description: "Read sections, passages or whole pages in one call. An item with text_next is cut: read on with its \
+extent, its source.revision and from = text_next. complete means that every part has an item, and an item can be an \
+error: check each. To edit, call read_page first.",
+        example: || json!({ "parts": [{ "page": "Projects/Plan.md" }] }),
+        effect: Effect::Read,
+        reply: output::retrieval,
+        cli_table: None,
+        call: |door, args| read_result(door.retrieve(call::READ_PARTS, args)),
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "workspace_map",
+            positional: Some("page"),
+            args: &[
+                arg("page", Kind::Page, false, "Where to look: a page's id or its path ending in .md. Without it, the top of the workspace."),
+                arg("part", Kind::Choice(&["children", "databases", "meetings", "tasks", "recent", "links", "backlinks"]), false, "children: the pages directly below. databases, meetings, tasks (pages with open tasks) and recent: at any depth below. links and backlinks: of page.").with_default(DefaultValue::Text("children")),
+                arg("totals", Kind::Bool, false, "With children, also count what is below each.").with_default(DefaultValue::Bool(false)),
+                ITEMS, CURSOR, MAX_TOKENS, MAX_BYTES,
+            ],
+        },
+        command: ("page", "map"),
+        title: "Show where things are",
+        description: "Find where to look before reading: pages, databases, meetings, open tasks, recent changes and links, \
+as titles and ids without their text. A database also shows its columns.",
+        example: || json!({ "part": "databases" }),
+        effect: Effect::Read,
+        reply: output::retrieval,
+        cli_table: None,
+        call: |door, args| read_result(door.retrieve(call::WORKSPACE_MAP, args)),
+    },
 ];
 
 pub fn tool_spec(name: &str) -> Option<&'static ToolSpec> {
@@ -1759,6 +1910,28 @@ impl ArrayItems {
                     "remove": { "type": "boolean", "description": "true removes the option; a row that holds it loses that value. Not with color or rename_to." }
                 },
                 "required": ["name"],
+                "additionalProperties": false
+            }),
+            Self::Class => json!({
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string", "minLength": 1 },
+                    "filter": { "type": "object", "description": "As the filter argument." }
+                },
+                "required": ["name", "filter"],
+                "additionalProperties": false
+            }),
+            Self::ReadPart => json!({
+                "type": "object",
+                "properties": {
+                    "page": { "type": "string", "description": "A page's id, or its path ending in .md." },
+                    "spot": { "type": "object", "description": "A spot copied from a reply; not with extent." },
+                    "around": { "type": "integer", "minimum": 0, "description": "Transcript lines to add on both sides of a spot." },
+                    "extent": { "type": "string", "description": "The extent of an earlier item." },
+                    "revision": { "type": "string", "description": "The source.revision the spot or extent came with." },
+                    "from": { "type": "integer", "minimum": 0, "description": "The text_next of a cut item, with its extent and revision." }
+                },
+                "required": ["page"],
                 "additionalProperties": false
             }),
             Self::BatchCall => json!({

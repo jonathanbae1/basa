@@ -78,6 +78,66 @@ fn selected_tools_keep_server_order_and_reject_unlisted_calls() {
     assert_eq!(mcp.shutdown(), Some(0));
 }
 
+/// A partial read never authorizes a write, also when the page's revision is already in the base store; a full read
+/// does (spec/AGENT-API.md 3.2).
+#[test]
+fn only_a_full_read_hands_out_a_base_for_a_write() {
+    let v = plan_vault("partial-read-base");
+    let cli = v.cli();
+    let mut mcp = v.mcp("agent");
+    let parts = json!([{ "page": PLAN_PATH }]);
+    let ops = r#"[{"op":"append","markdown":"Added line."}]"#;
+    let before = v.hash(PLAN_PATH);
+
+    for stored in [false, true] {
+        if stored {
+            cli.run(&["page", "read", PLAN_PATH]).expect_read();
+        }
+        let by_cli = cli.run(&["page", "parts", "--parts", &parts.to_string()]);
+        let by_mcp = mcp.call("read_parts", json!({ "parts": parts }));
+        for reply in [&by_cli, &by_mcp] {
+            let evidence = reply
+                .get("/items/0/source/revision")
+                .as_str()
+                .unwrap_or_else(|| panic!("{}", reply.describe()));
+            for refused in [
+                cli.run(&["page", "append", PLAN_PATH, "--base-revision", evidence, "--content", "Added line."]),
+                cli.run(&["page", "edit", PLAN_PATH, "--base-revision", evidence, "--ops", ops]),
+                mcp.call(
+                    "append_to_page",
+                    json!({ "page": PLAN_PATH, "base_revision": evidence, "content": "Added line." }),
+                ),
+            ] {
+                refused.expect_error("invalid");
+                assert_eq!(refused.reason(), Some("bad_revision"), "{}", refused.describe());
+            }
+            // The same value still reads on.
+            let again = json!([{ "page": PLAN_PATH, "revision": evidence }]);
+            let again = mcp.call("read_parts", json!({ "parts": again }));
+            assert_eq!(
+                again.get("/items/0/text"),
+                reply.get("/items/0/text"),
+                "{}",
+                again.describe()
+            );
+        }
+        assert_eq!(
+            v.hash(PLAN_PATH),
+            before,
+            "a refused write leaves the file as it was"
+        );
+    }
+
+    let read = mcp.door_read(PLAN_PATH, "markdown");
+    read.expect_read();
+    mcp.call(
+        "append_to_page",
+        json!({ "page": PLAN_PATH, "base_revision": read.rev(), "content": "Added line." }),
+    )
+    .expect("applied", None);
+    assert_ne!(v.hash(PLAN_PATH), before);
+}
+
 /// A and B read R1 through their own MCP servers; A writes; B writes against R1 either after
 /// its server was killed and respawned (`restart`) or on the same process.
 fn stale_second_writer(label: &str, restart: bool, same_block: bool) {

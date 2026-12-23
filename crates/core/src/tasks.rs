@@ -250,7 +250,7 @@ fn collect(state: &WorkspaceState, reminders: bool) -> Vec<TaskRef> {
 }
 
 /// `tags` without the ones that repeat an earlier tag in another case, in order.
-fn first_spellings(mut tags: Vec<String>) -> Vec<String> {
+pub fn first_spellings(mut tags: Vec<String>) -> Vec<String> {
     let mut seen = HashSet::new();
     tags.retain(|tag| seen.insert(tag.to_lowercase()));
     tags

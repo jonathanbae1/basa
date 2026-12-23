@@ -2,17 +2,30 @@
 //! nothing in the assistant can access a calendar service or deliver a draft.
 use std::collections::BTreeMap;
 
-use basa_core::{database, model::PageKind, ops::Revision, tasks};
+use basa_core::{
+    database,
+    envelope::{LIMITS, parse_page},
+    markdown::NoResolver,
+    model::PageKind,
+    ops::Revision,
+    search::fold_text,
+    tasks,
+    vault_paths::{basename, extension, strip_extension},
+};
 use basa_vault::{
     assistant::{Action, Edit, Place},
     personal::{self, Todo},
+    retrieval::{
+        Reader,
+        access::Scope,
+        call::{self, Clock},
+    },
     session::Vault,
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::{
     FfiAssistantEvent, FfiAssistantRequest, FfiAssistantScope, convert, lock,
-    scope::Grants,
     talk::{Planned, Talk},
 };
 
@@ -22,7 +35,7 @@ pub(super) const ROW_SCOPE: &str = "Only included pages were available. Connect 
 #[derive(Default)]
 pub(super) struct Access<'a> {
     request: Option<&'a FfiAssistantRequest>,
-    pub grants: Grants<'a>,
+    pub scope: Scope<'a>,
     queried_databases: Vec<String>,
     pub lookups: Vec<String>,
     pub rows_limited: bool,
@@ -34,8 +47,23 @@ impl<'a> Access<'a> {
     pub fn new(request: &'a FfiAssistantRequest) -> Self {
         Self {
             request: Some(request),
-            grants: Grants::new(request),
+            scope: match request.scope {
+                FfiAssistantScope::Workspace => Scope::workspace(),
+                FfiAssistantScope::Provided => Scope::default(),
+            },
             ..Self::default()
+        }
+    }
+
+    /// Grants a page of the request once it was read. An open page that is also connected counts as connected.
+    pub fn include(&mut self, id: &str) {
+        let Some(request) = self.request else {
+            return;
+        };
+        if let Some(connected) = request.added_page_ids.iter().find(|added| *added == id) {
+            self.scope.connect(connected);
+        } else if let Some(open) = request.page_id.as_deref().filter(|open| *open == id) {
+            self.scope.open(open);
         }
     }
 
@@ -45,8 +73,9 @@ impl<'a> Access<'a> {
     }
 
     pub fn can_propose(&self, vault: &Vault, planned: &Planned) -> bool {
-        let view = self.grants.view(vault);
+        let view = self.scope.view(vault);
         let allowed = |place: &Place| match place {
+            Place::Under(parent) if self.workspace() => view.permits(parent),
             Place::Under(parent) => view.permits_indexed(parent),
             Place::Section(_) => self.workspace(),
             Place::Top => true,
@@ -83,7 +112,7 @@ impl<'a> Access<'a> {
     fn task_list(&mut self, vault: &Vault) -> Value {
         let mut result = json!({});
         let state = &vault.index().state;
-        let view = self.grants.view(vault);
+        let view = self.scope.view(vault);
         let mut items = tasks::collect_tasks(state)
             .into_iter()
             .filter(|t| view.permits_indexed(&t.page_id));
@@ -126,11 +155,91 @@ impl<'a> Access<'a> {
         })
     }
 
+    /// The databases a page embeds, under the key the model is told them by.
+    fn embeds(&self, vault: &Vault, page: &str) -> Option<(&'static str, Vec<Value>)> {
+        let (key, found) = if self.workspace() {
+            ("embedded_databases", self.embedded(vault, page))
+        } else {
+            (
+                "embedded_name_candidates",
+                self.name_candidates(vault, page),
+            )
+        };
+        (!found.is_empty()).then_some((key, found))
+    }
+
+    /// An embed names its database by title, and the page it leads to may be one the person did not include. So for
+    /// included pages the answer is every included database of that name, whatever else has it.
+    fn name_candidates(&self, vault: &Vault, page: &str) -> Vec<Value> {
+        let doc = vault
+            .assistant_read(page)
+            .ok()
+            .and_then(|(text, _)| parse_page(text.as_bytes(), &NoResolver, LIMITS).doc);
+        let mut names: Vec<(String, Option<Value>)> = Vec::new();
+        if let Some(doc) = &doc {
+            basa_core::doc::walk(doc, &mut |node, _| {
+                if node.kind == "pageLink"
+                    && node.attr("embed") == Some(&Value::Bool(true))
+                    && let Some(name) = node.attr("target").and_then(Value::as_str)
+                    && !names.iter().any(|(seen, _)| seen == name)
+                {
+                    names.push((name.to_owned(), node.attr("label").cloned()));
+                }
+                true
+            });
+        }
+        if names.is_empty() {
+            return Vec::new();
+        }
+        let view = self.scope.view(vault);
+        let pages = &vault.index().state.pages;
+        let databases: Vec<_> = pages
+            .values()
+            .filter(|page| page.kind == PageKind::Database && view.permits_indexed(&page.id))
+            .collect();
+        let stem = |path: &str| {
+            let name = basename(path);
+            fold_text(if extension(name) == "md" {
+                strip_extension(name)
+            } else {
+                name
+            })
+        };
+        names
+            .into_iter()
+            .filter_map(|(name, label)| {
+                let wanted = stem(&name);
+                let found: Vec<_> = databases
+                    .iter()
+                    .filter(|page| {
+                        fold_text(page.display_title()) == wanted || stem(&page.path) == wanted
+                    })
+                    .collect();
+                let several = found.len() > 1;
+                let candidates: Vec<_> = found
+                    .into_iter()
+                    .map(|page| {
+                        let mut candidate = json!({"id":page.id,"title":page.display_title()});
+                        if several
+                            && let Some(parent) = page.parent_id.as_ref()
+                            && view.permits_indexed(parent)
+                        {
+                            candidate["under"] = pages[parent].display_title().into();
+                        }
+                        candidate
+                    })
+                    .collect();
+                (!candidates.is_empty())
+                    .then(|| json!({"embed":name,"label":label,"candidates":candidates}))
+            })
+            .collect()
+    }
+
     /// Use resolved Markdown nodes rather than matching link-like text in code examples.
-    fn embeds(&self, vault: &Vault, page: &str) -> Vec<Value> {
+    fn embedded(&self, vault: &Vault, page: &str) -> Vec<Value> {
         let state = &vault.index().state;
         let mut databases = Vec::new();
-        let view = self.grants.view(vault);
+        let view = self.scope.view(vault);
         if let Some(doc) = state.docs.get(page) {
             basa_core::doc::walk(doc, &mut |node, _| {
                 if node.kind == "pageLink"
@@ -154,8 +263,11 @@ impl<'a> Access<'a> {
 
     fn rows(&mut self, vault: &Vault, id: &str, query: &str) -> Value {
         let state = &vault.index().state;
-        let view = self.grants.view(vault);
+        let view = self.scope.view(vault);
         if !view.permits(id) {
+            if self.workspace() {
+                return json!({"error":"No accessible page with that id"});
+            }
             self.rows_limited = true;
             return json!({"error":ROW_SCOPE});
         }
@@ -167,19 +279,23 @@ impl<'a> Access<'a> {
             let embeds = if vault.assistant_read(id).is_ok() {
                 self.embeds(vault, id)
             } else {
-                Vec::new()
+                None
             };
             let limited = !self.workspace()
-                && embeds.is_empty()
+                && embeds.is_none()
                 && !state.pages.values().any(|page| {
                     page.parent_id.as_deref() == Some(id)
                         && page.kind == PageKind::Database
                         && view.permits_indexed(&page.id)
                 });
             self.rows_limited |= limited;
-            return json!({"error":if limited { ROW_SCOPE } else {
+            let mut result = json!({"error":if limited { ROW_SCOPE } else {
                 "Not a database. Use a child or embedded database id and a query, not the containing page."
-            }, "embedded_databases":embeds});
+            }});
+            if let Some((key, found)) = embeds {
+                result[key] = found.into();
+            }
+            return result;
         }
         if !self.queried_databases.iter().any(|db| db == id) {
             self.queried_databases.push(id.to_owned());
@@ -193,6 +309,17 @@ impl<'a> Access<'a> {
                     if result["rows"].as_array().is_some_and(Vec::is_empty) {
                         result["error"] = json!(ROW_SCOPE);
                     }
+                }
+                if result["cut"] == true || result["unavailable"] == true {
+                    result["note"] =
+                        json!("Not every match is here. This is no total: use query_database.");
+                } else if !query.trim().is_empty()
+                    && result["rows"].as_array().is_some_and(Vec::is_empty)
+                {
+                    // The record can say it in other words.
+                    result["note"] = json!(
+                        "No record shows these words. Before you say there is none, filter with query_database."
+                    );
                 }
                 result
             }
@@ -210,10 +337,11 @@ impl Talk<'_> {
             self.pages[id].shown(id, limit)
         };
         let embeds = self.access.embeds(vault, id);
-        if !embeds.is_empty() {
-            shown["embedded_databases"] = Value::Array(embeds);
+        let embeds_found = embeds.is_some();
+        if let Some((key, found)) = embeds {
+            shown[key] = found.into();
         }
-        let view = self.access.grants.view(vault);
+        let view = self.access.scope.view(vault);
         let pages = &vault.index().state.pages;
         if (folder || !self.access.workspace()) && view.subtree(id) {
             if pages[id].kind != PageKind::Database {
@@ -239,7 +367,7 @@ impl Talk<'_> {
                 }
             }
         } else if !self.access.workspace()
-            && shown.get("embedded_databases").is_none()
+            && !embeds_found
             && shown["text"].as_str().is_some_and(|s| s.contains("![["))
         {
             shown["scope"] = json!(ROW_SCOPE);
@@ -264,7 +392,7 @@ impl Talk<'_> {
         }
         let vault = lock(&self.shared.vault);
         for &id in properties {
-            let view = self.access.grants.view(&vault);
+            let view = self.access.scope.view(&vault);
             if !view.permits(id)
                 || vault
                     .index()
@@ -308,6 +436,63 @@ impl Talk<'_> {
         if tasks {
             self.access.lookups.push("Tasks".into());
             found.push(self.access.task_list(&vault));
+        }
+    }
+}
+
+impl Talk<'_> {
+    /// Answers retrieval calls over what this question may read. What they return is a source to cite; only `read`
+    /// makes a page one that can be edited.
+    pub(super) fn retrieve(
+        &mut self,
+        calls: &[(&str, &Map<String, Value>)],
+        found: &mut Vec<Value>,
+    ) {
+        let Some(request) = self.access.request.filter(|_| !calls.is_empty()) else {
+            return;
+        };
+        let clock = Clock {
+            today: request.local_date.clone(),
+            now: convert::now_ms(),
+        };
+        let shared = self.shared;
+        let vault = lock(&shared.vault);
+        for &(tool, arguments) in calls {
+            let view = self.access.scope.view(&vault);
+            let result = call::call(&Reader::new(&view), tool, arguments.clone(), &clock);
+            drop(view);
+            let reply = match result {
+                Ok(reply) => reply,
+                Err(error) => {
+                    found.push(json!({"tool":tool,"error":{
+                        "reason":error.reason,"message":error.message,"detail":error.detail}}));
+                    continue;
+                }
+            };
+            self.access.lookups.push(format!("Retrieve: {tool}"));
+            if tool == call::QUERY_DATABASE {
+                if let Some(id) = reply["database"]["id"].as_str()
+                    && !self.access.queried_databases.iter().any(|db| db == id)
+                {
+                    self.access.queried_databases.push(id.to_owned());
+                }
+                self.access.rows_limited |= reply["gaps"]
+                    .as_array()
+                    .is_some_and(|gaps| gaps.iter().any(|gap| gap["reason"] == "scope"));
+            }
+            // A map says where to look; it is no evidence for an answer.
+            if tool != call::WORKSPACE_MAP {
+                let items = reply["items"].as_array().into_iter().flatten();
+                let sources = items
+                    .map(|item| &item["source"])
+                    .chain([&reply["database"], &reply["page"]["source"]]);
+                for id in sources.filter_map(|source| source["id"].as_str()) {
+                    if !self.order.iter().any(|seen| seen == id) {
+                        self.order.push(id.to_owned());
+                    }
+                }
+            }
+            found.push(json!({"tool":tool,"result":reply}));
         }
     }
 }

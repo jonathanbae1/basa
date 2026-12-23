@@ -10,6 +10,7 @@ mod output;
 pub mod pages;
 pub mod queries;
 pub mod replies;
+mod retrieve;
 mod rows;
 mod schema;
 mod structure;

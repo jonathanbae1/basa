@@ -494,6 +494,18 @@ pub(super) fn describe_database() -> Value {
     required(database(), [("views", array(view_definition()))])
 }
 
+/// One short shape for every retrieval tool. The replies say the rest themselves, and each schema costs every client.
+pub(super) fn retrieval() -> Value {
+    optional(
+        object([]),
+        [
+            ("items", array(object([]))),
+            ("complete", boolean()),
+            ("next_cursor", text()),
+        ],
+    )
+}
+
 fn row_write(landed: Value) -> Value {
     write_outcome(optional(landed, [("properties", row_values())]))
 }

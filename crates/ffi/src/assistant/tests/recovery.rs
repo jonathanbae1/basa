@@ -178,7 +178,11 @@ fn a_connection_authorizes_real_children_not_lookalikes_and_never_auto_saves_the
     let sent = asked.lock().unwrap();
     let question = last_message(&sent[0]);
     let open = &question["open_page"];
-    assert_eq!(open["embedded_databases"][0]["id"], "db-id");
+    assert!(open.get("embedded_databases").is_none());
+    assert_eq!(
+        open["embedded_name_candidates"],
+        json!([{"embed":"Catalog","label":"Current records","candidates":[{"id":"db-id","title":"Catalog"}]}])
+    );
     assert_eq!(open["children"].as_array().unwrap().len(), 2);
     assert!(open.get("scope").is_none());
     assert!(!question.to_string().contains("Folder body"));

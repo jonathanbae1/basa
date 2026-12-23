@@ -9,21 +9,30 @@ use support::*;
 
 trait SearchDoor: Door {
     fn search(&mut self, query: &str, args: Value) -> Reply;
+    fn passages(&mut self, query: &str, args: Value) -> Reply;
     fn pages(&mut self, parent: Option<&str>) -> Reply;
+}
+
+fn run(cli: &mut Cli, command: &[&str], args: &Value) -> Reply {
+    let mut command: Vec<_> = command.iter().map(ToString::to_string).collect();
+    for (name, value) in args.as_object().unwrap() {
+        command.push(format!("--{}", name.replace('_', "-")));
+        command.push(
+            value
+                .as_str()
+                .map_or_else(|| value.to_string(), str::to_owned),
+        );
+    }
+    cli.run(&command.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
 impl SearchDoor for Cli {
     fn search(&mut self, query: &str, args: Value) -> Reply {
-        let mut command = vec!["search".to_string(), query.to_string()];
-        for (name, value) in args.as_object().unwrap() {
-            command.push(format!("--{}", name.replace('_', "-")));
-            command.push(
-                value
-                    .as_str()
-                    .map_or_else(|| value.to_string(), str::to_owned),
-            );
-        }
-        self.run(&command.iter().map(String::as_str).collect::<Vec<_>>())
+        run(self, &["search", query], &args)
+    }
+
+    fn passages(&mut self, query: &str, args: Value) -> Reply {
+        run(self, &["page", "search-passages", query], &args)
     }
 
     fn pages(&mut self, parent: Option<&str>) -> Reply {
@@ -38,6 +47,11 @@ impl SearchDoor for McpClient {
     fn search(&mut self, query: &str, mut args: Value) -> Reply {
         args["query"] = json!(query);
         self.call("search_pages", args)
+    }
+
+    fn passages(&mut self, query: &str, mut args: Value) -> Reply {
+        args["query"] = json!(query);
+        self.call("find_passages", args)
     }
 
     fn pages(&mut self, parent: Option<&str>) -> Reply {
@@ -254,7 +268,37 @@ fn filters(door: &mut dyn SearchDoor) {
         json!({"modified_after": "2026-02-29"}),
         json!({"modified_before": "2026-11-13T00:00:00Z"}),
     ] {
-        door.search("waypoint", args).expect_error("invalid");
+        door.search("waypoint", args.clone())
+            .expect_error("invalid");
+        let refused = door.passages("waypoint", args);
+        refused.expect_error("invalid");
+        assert_eq!(refused.json["detail"]["reason"], "bad_argument");
+    }
+
+    // The pages that lie on a bound are in this workspace: both searches take the same ones.
+    let (after, before) = ("2026-11-11", "2026-11-13");
+    for days in [
+        json!({ "modified_after": after }),
+        json!({ "modified_before": before }),
+        json!({ "modified_after": after, "modified_before": before }),
+    ] {
+        let mut asked = days.clone();
+        asked["limit"] = json!(50);
+        let pages = door.search("waypoint", asked.clone());
+        let passages = door.passages("waypoint", asked);
+        passages.expect_read();
+        assert_eq!(passages.json["complete"], true);
+        let found: BTreeSet<_> = passages.json["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["source"]["path"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            found,
+            paths(pages.json["results"].as_array().unwrap()),
+            "{days}"
+        );
     }
 }
 

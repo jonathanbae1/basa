@@ -90,6 +90,10 @@ interactive calculator, form or quiz: get its catalog before you write one, neve
   and `file_conversation` workflows.
 - Name a page by its **id** or its **workspace-relative path ending in `.md`**, never by its title. To find
   one, use `search_pages` (`basa search "<words>"`); it returns the `id` and `path`.
+- Fetch the smallest evidence, not whole pages. `query_database` answers every count, total and group: state a
+  total only when `counts_complete` is true, else say what `gaps` leaves out. For text, `find_passages`, then
+  `read_parts` with the `spot` and `source.revision` it gave. An item with `text_next` is cut, and an item can be
+  an `error`. Go on while there is a `next_cursor`; `gaps` names what no page of the reply has.
 - Every write names the version you based it on. The loop is **read, edit, check**: `read_page` returns a
   `revision`; pass it back as `base_revision` in `edit_page`, `append_to_page`, `update_row`, `trash_page`,
   `move_page` or `rename_page`; look at `outcome` in the reply.
@@ -122,6 +126,11 @@ interactive calculator, form or quiz: get its catalog before you write one, neve
 | `search_pages` | `basa search <query> [--tag <tag>] [--parent <page>] [--database <page>] [--modified-after <date>] [--modified-before <date>] [--meetings true]` | find a page by title or text and get an edit address for the best matching block; `meetings` searches only meeting titles, notes and transcripts |
 | `list_pages` | `basa page list [--show children\|meetings\|trash\|favorites]` | the pages under a parent or at the top of the workspace; `show` lists every meeting page newest first (start, length, actions), what `untrash_page` can restore, or the favorites |
 | `read_page` | `basa page read <page>` | content or blocks, plus the `revision` |
+| `query_database` | `basa db query <database>` | count, classify, group and look up records; `--select` names the columns to return |
+| `find_passages` | `basa page search-passages <query>` | the passages that match, with a `spot` for each |
+| `outline_page` | `basa page outline <page>` | properties and sections without the text |
+| `read_parts` | `basa page parts --parts <json>` | sections, passages or pages in one call |
+| `workspace_map` | `basa page map [<page>] [--part <part>]` | where pages, databases, meetings, open tasks, recent changes and links are |
 | `create_page` | `basa page create --title <t>` | a new page, optionally under a parent or database; `--kind database` makes an empty database with a table view (needs the schema grant), then `add_property` and `save_view` |
 | `edit_page` | `basa page edit <page>` | block operations or a whole-body replacement |
 | `append_to_page` | `basa page append <page>` | add Markdown at the end |
@@ -132,7 +141,7 @@ interactive calculator, form or quiz: get its catalog before you write one, neve
 | `untrash_page` | `basa page untrash <page>` | put a trashed page back with its subpages |
 | `todays_note` | `basa page today` | the daily note, created if missing |
 | `list_rows` / `update_row` | `basa db rows` / `basa db update-row` | database rows; a view runs on the local day, and formula, rollup, reverse relation, created and edited cells are filled (a computed property cannot be set) |
-| `describe_database` | `basa db describe <database>` | read the property settings and saved views without loading row values; use `basa db rows --group-by` and `--aggregate` for summaries |
+| `describe_database` | `basa db describe <database>` | read the property settings and saved views without loading row values; use `query_database` for summaries |
 | `create_row` / `upsert_row` | `basa db create-row` / `basa db upsert-row` | a new row with its values checked against the schema; or the row whose `--match '{"property":"Company","value":"Acme"}'` it finds, created if none matches, updated if one does (nothing written when it already holds the values), refused if several match |
 | `apply_batch` | `basa batch apply --calls <json\|@file\|->` | 1 to 100 writes all or nothing, also across a crash; every write takes an `idempotency_key` so a retry writes nothing twice (section 14) |
 | `list_tags`, `get_graph` | `basa tags`, `basa graph` | tags with counts, links between pages |

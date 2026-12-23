@@ -2,6 +2,7 @@
 //! actions, and below them the transcript in a toggle titled `Transcript`. A page is recognised by
 //! that toggle, never by its title or its folder, so a meeting stays one wherever it is moved.
 
+use crate::envelope::BlockIdx;
 use crate::model::{DocNode, PageKind, PageMeta, WorkspaceState};
 use crate::tree::is_effectively_trashed;
 
@@ -64,13 +65,21 @@ pub fn title_stamp(title: &str) -> Option<&str> {
         .map(|at| &title[at..at + SHAPE.len()])
 }
 
+/// The transcript's position among the page's top-level blocks, and its lines below the summary in order, each with
+/// the clock written on it.
+pub fn transcript_lines(
+    doc: &DocNode,
+) -> Option<(BlockIdx, impl Iterator<Item = (Option<&str>, &DocNode)>)> {
+    let (block, toggle) = transcript(doc)?;
+    let lines = children(toggle).skip(1).flat_map(children);
+    Some((block, lines.map(|line| (clock(line), line))))
+}
+
 pub fn outline(doc: &DocNode) -> Outline {
     let mut outline = Outline {
-        length: transcript(doc).and_then(|toggle| {
-            children(toggle)
-                .skip(1)
-                .flat_map(children)
-                .filter_map(clock)
+        length: transcript_lines(doc).and_then(|(_, lines)| {
+            lines
+                .filter_map(|(clock, _)| clock)
                 .last()
                 .map(str::to_owned)
         }),
@@ -94,8 +103,8 @@ fn children(node: &DocNode) -> impl Iterator<Item = &DocNode> {
     node.content.iter().flatten()
 }
 
-fn transcript(doc: &DocNode) -> Option<&DocNode> {
-    children(doc).find(|node| {
+fn transcript(doc: &DocNode) -> Option<(BlockIdx, &DocNode)> {
+    children(doc).enumerate().find(|(_, node)| {
         node.kind == "details"
             && children(node).next().is_some_and(|summary| {
                 let text: String = children(summary)

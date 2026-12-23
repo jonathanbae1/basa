@@ -10,7 +10,7 @@ use basa_core::envelope::{LIMITS, parse_page};
 use basa_core::frontmatter::split_frontmatter_bytes;
 use basa_core::load::IndexResolver;
 use basa_core::rich_blocks;
-use basa_core::vault_paths::{dirname, is_in_trash};
+use basa_core::vault_paths::dirname;
 use basa_vault::assistant::{Config, Place, TextChange, change_text};
 use basa_vault::session::Vault;
 use serde_json::{Value, json};
@@ -75,8 +75,15 @@ Distinguish sources from your own knowledge. Link sources as [[Page title]]. Nev
 
 What Basa is (you are the in-app assistant it mentions):"#;
 
-const LOOKUPS: &str = r#"Look up: "search":["words"], "read":["id or exact title"], "properties":["page id"], "tasks":true. For records use {"rows":{"id":"embedded database id","query":"field values"}}. Match all words in title or fields. Prefer current rows to summaries; cite [[row title]]. Narrow cut results. Never report missing records on scope errors."#;
-const PROVIDED: &str = "The open page alone grants no subpages. Explicit connections include readable descendants. Use children ids with read, then query child databases. No personal tasks or calendar access. Descendant edits require review.";
+const LOOKUPS: &str = r#"Look up: "search":["words"], "read":["id or exact title"], "properties":["page id"], "tasks":true. To find records by words use {"rows":{"id":"embedded database id","query":"field values"}}. It matches all words in title or any field and gives at most 12: "cut" or "unavailable" means there are more, so never count from it. Prefer current rows to summaries; cite [[row title]]. Never report missing records on scope errors."#;
+const RETRIEVE: &str = r#"Get the smallest evidence instead of whole pages with "retrieve":[{"tool":"name","arguments":{}}], several at once:
+- query_database {"database":"id or title","filter":F,"classes":[{"name":"attended","filter":F}],"group_by":"column","select":["column"],"sort":[{"property":"column","dir":"desc"}],"aggregate":[{"property":"column","fn":"avg"}]}: every count, total and group. F is {"property":"column","op":"is","value":"x"}, {"all":[F]} or {"any":[F]}. op: is, isNot, contains, notContains, empty, notEmpty, gt, lt, gte, lte, checked, unchecked, unreadable. fn: count, count_values, sum, min, max, avg, earliest, latest.
+- find_passages {"query":"words #tag","within":["page id"],"modified_after":"YYYY-MM-DD","modified_before":"YYYY-MM-DD"} (UTC days, not in the range themselves), outline_page {"page":"id"}, workspace_map {"part":"children, databases, meetings, tasks, recent, links or backlinks","page":"id"}.
+- read_parts {"parts":[{"page":"id","spot":{},"revision":"x"}]}: copy spot and source.revision from a result. An item with text_next is cut: go on with its extent, its source.revision and "from" = text_next. An item can be an error: check each.
+Give a total only when counts_complete is true; otherwise say what gaps leaves out. Count confirmed, scheduled and unclear records apart. query_database knows columns only: for any other field say that no total is available. Go on while there is a next_cursor: the same arguments and "cursor". Before an edit, "read" the page."#;
+/// For a small model: how to count, and nothing of the other tools.
+const RETRIEVE_SMALL: &str = r#"Count with "retrieve":[{"tool":"query_database","arguments":{"database":"id","filter":{"property":"column","op":"is","value":"x"}}}]. Give its total only when counts_complete is true."#;
+const PROVIDED: &str = r#"The open page alone grants no subpages. Explicit connections include readable descendants. Use children ids with read, then query child databases. No personal tasks or calendar access. Descendant edits require review. "embedded_name_candidates" are included databases with the name an embed uses, not proof of what the page shows: say which one you used, and with several ask before proposing an edit."#;
 const WORKSPACE: &str = r#"Workspace access includes personal tasks. "events":true reads only calendar entries explicitly included."#;
 const READ_ONLY: &str = "Answers only. You cannot change notes or tasks.";
 const PROPOSED: &str = "All changes require approval.";
@@ -88,7 +95,7 @@ const EDITS: &str = r#"Only when asked, include "edits" with objects like:
 {"page":"id","append":"Markdown"}
 {"create":"Title","under":"parent id or Topics; omit for root","text":"Markdown"}
 Read pages before editing. Edit the actual row, never its dashboard as a substitute. For fields, read the row and its properties first. No deletion, recording, commands or sending events."#;
-const ACTIONS: &str = r#"Other edits: {"page":"id","rename":"Title"}, {"page":"id","move":"parent id or / for root"}, {"page":"id","properties":{"writable key":value}} after read + properties. Use option ids, null to clear. Unsent drafts only: "calendar_drafts":[{"title":"...","start":"YYYY-MM-DDTHH:MM","end":"exclusive local time","calendar":"..."}]."#;
+const ACTIONS: &str = r#"Other edits: {"page":"id","rename":"Title"}, {"page":"id","move":"parent id or / for root"}, {"page":"id","properties":{"writable key":value}} after read + properties. Use option ids, null to clear. "unlisted" names are current values that cannot be written; writing the field drops them. Unsent drafts only: "calendar_drafts":[{"title":"...","start":"YYYY-MM-DDTHH:MM","end":"exclusive local time","calendar":"..."}]."#;
 const PERSONAL: &str = r#"Personal edit: {"task":{"title":"...","due":"YYYY-MM-DD","time":"HH:MM"}}. Include previously read id to update. Optional done, notes, list, tags, priority (none/low/medium/high), repeat, remind (YYYY-MM-DD HH:MM)."#;
 
 /// The page text the model worked from.
@@ -217,6 +224,7 @@ pub(super) fn system(
     }
     if allow_lookups {
         parts.push(LOOKUPS.to_owned());
+        parts.push(if small { RETRIEVE_SMALL } else { RETRIEVE }.to_owned());
         parts.push(
             match scope {
                 FfiAssistantScope::Provided => PROVIDED,
@@ -287,7 +295,7 @@ impl Talk<'_> {
     pub fn give(&mut self, vault: &Vault, id: &str) -> Result<(), String> {
         if self.allow_lookups
             && !self.access.workspace()
-            && !self.access.grants.view(vault).readable_ancestors(id)
+            && !self.access.scope.view(vault).available(id)
         {
             return Err("This page or an ancestor is unavailable.".into());
         }
@@ -297,7 +305,7 @@ impl Talk<'_> {
         // Directory-only nodes can be browsed but never invent a page body
         // that could be used as the basis of an edit.
         if self.allow_lookups && vault.index().folder_only.contains(id) {
-            if self.access.workspace() && !self.access.grants.view(vault).readable_ancestors(id) {
+            if self.access.workspace() && !self.access.scope.view(vault).available(id) {
                 return Err("This folder is unavailable.".into());
             }
             return Ok(());
@@ -323,7 +331,7 @@ impl Talk<'_> {
             self.access.lookups.push(format!("Search: {query}"));
             let vault = lock(&shared.vault);
             let state = &vault.index().state;
-            let view = self.access.grants.view(&vault);
+            let view = self.access.scope.view(&vault);
             let hits: Vec<Value> =
                 convert::search_where(state, query, SEARCH_HITS, convert::now_ms(), |id| {
                     view.permits(id)
@@ -343,15 +351,13 @@ impl Talk<'_> {
         for wanted in reads {
             let vault = lock(&shared.vault);
             let pages = &vault.index().state.pages;
-            let view = self.access.grants.view(&vault);
-            let id = if pages.contains_key(*wanted) && view.permits(wanted) {
+            let view = self.access.scope.view(&vault);
+            let id = if view.permits(wanted) {
                 Some((*wanted).to_owned())
             } else {
-                let mut matches = pages.values().filter(|page| {
-                    page.display_title() == *wanted
-                        && !is_in_trash(&page.path)
-                        && view.permits(&page.id)
-                });
+                let mut matches = pages
+                    .values()
+                    .filter(|page| page.display_title() == *wanted && view.permits(&page.id));
                 let first = matches.next();
                 if matches.next().is_some() {
                     found.push(json!({"read":wanted,"error":"Ambiguous title; use the page id"}));
@@ -399,6 +405,10 @@ impl Talk<'_> {
         for round in 1..=ROUNDS {
             (self.progress)("Thinking".to_owned());
             self.check_switches()?;
+            // a cancel during the lookup before this round: what it found is not sent
+            if (self.stop)() {
+                return Err(Failure::Cancelled);
+            }
             let text = provider::complete(self.config, self.key, &self.messages, self.stop)?;
             // an answer that came with the cancel is not used
             if (self.stop)() {
@@ -449,6 +459,12 @@ impl Talk<'_> {
                 )],
                 value => strings(value).into_iter().map(|id| (id, "")).collect(),
             };
+            let retrievals: Vec<_> = answer["retrieve"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|call| Some((call["tool"].as_str()?, call["arguments"].as_object()?)))
+                .collect();
             let tasks = answer["tasks"] == true;
             let events = answer["events"] == true;
             let lookup = catalog
@@ -456,6 +472,7 @@ impl Talk<'_> {
                 || events
                 || !properties.is_empty()
                 || !rows.is_empty()
+                || !retrievals.is_empty()
                 || !searches.is_empty()
                 || !reads.is_empty();
             if lookup && (last || !self.allow_lookups || writes) {
@@ -464,6 +481,7 @@ impl Talk<'_> {
             if lookup {
                 let mut found = self.look_up(&searches, &reads);
                 self.structured(&properties, &rows, tasks, events, &mut found);
+                self.retrieve(&retrievals, &mut found);
                 if !found.is_empty()
                     && found
                         .iter()
@@ -719,7 +737,7 @@ impl Talk<'_> {
                 Place::Top
             } else if self
                 .access
-                .grants
+                .scope
                 .view(&lock(&self.shared.vault))
                 .permits(target)
             {
@@ -756,9 +774,7 @@ impl Talk<'_> {
                 let pages = &vault.index().state.pages;
                 let parent = pages
                     .get(under)
-                    .filter(|page| {
-                        self.access.grants.view(&vault).permits(under) && !is_in_trash(&page.path)
-                    })
+                    .filter(|_| self.access.scope.view(&vault).permits(under))
                     .ok_or_else(|| format!("there is no page {under} to put {title} under"))?;
                 Place::Under(parent.id.clone())
             }

@@ -222,9 +222,10 @@ means "create": the core creates its frontmatter-only file.
 - A revision leaves the core only in the reply of `read_page` or of a write, and each is stored
   in the base store before the reply. A reply that lists pages carries none: `list_pages`,
   `list_rows`, `search_pages`, `list_tags` and `get_graph` have no `revision`. To write a row, read it
-  first with `read_page`. A later call from a new process can name any revision it was given, until the
-  base store drops it (30 days, 1 GiB). A revision no longer stored makes a write a conflict with
-  `base_missing`, never an applied write.
+  first with `read_page`. The `revision` of a `source` or `database` in sections 4.47 to 4.51 is an evidence name
+  (`part-` and 32 hex characters): `read_parts` takes it back, and as the base of a write it is `bad_revision`.
+  A later call from a new process can name any revision it was given, until the base store drops it (30 days, 1 GiB).
+  A revision no longer stored makes a write a conflict with `base_missing`, never an applied write.
 - A revision is a **content capability**: it names bytes, with no record of which page they came from.
   A write may name any stored revision as its base, including one first read from another page, and is
   merged against it like any other base; the outcome depends on how that content relates to the current file,
@@ -2478,6 +2479,70 @@ The state of this device's sync, from its own files; the hub is not asked.
 settled. Edits no cycle has looked at are not counted. The hub's address is not in the reply. The hub's door answers
 `invalid`, `not_supported`.
 
+
+### 4.47 `query_database`
+
+`basa db query <database> [--filter <json>] [--classes <json>] [--select <column>]... [--sort <json>] [--group-by <column>] [--aggregate <json>] [--limit N] [--cursor <text>] [--max-tokens N] [--max-bytes N] --workspace <dir>`
+
+Counts, classifies, groups and looks up the records of one database. `database` is an id, a path or a title; `within`
+narrows a title to the databases below a page, and a title that several databases share answers `ambiguous_database`
+with their ids. `filter` is a rule, `{"all": [filters]}` or `{"any": [filters]}`; a rule is `{"property", "op", "value"}`,
+with the `op` names of section 4.9 and `gte`, `lte` and `unreadable`. A date rule can give `relative` (`today`, `weekAgo`,
+…) instead of `value`. `classes` counts named filters apart in one call.
+
+```json
+{ "database": { "id": "visits", "title": "Visits", "path": "Visits.md", "revision": "part-5173…" },
+  "classes": { "counts": [{ "name": "attended", "count": 45 }], "several": 0, "none": 10, "undetermined": 0 },
+  "total": 85, "complete": false, "counts_complete": true, "next_cursor": "…",
+  "items": [{ "source": { "id": "v1", "title": "First", "path": "Visits/First.md", "revision": "part-2e79…" } }] }
+```
+
+- `total` counts every matching record, `items` are one page of them. With `group_by`, `items` are groups (`key`, `count`)
+  and `records` counts the records; `date_unit` and `largest_first` belong to it, `select` and `sort` do not.
+- `complete` is `false` while `next_cursor` or a gap leaves something out. `counts_complete` is `false` when a count may be
+  short; `gaps` says why (`stale`, `unreadable`, `undetermined`, `scope`).
+- A value that does not fit its column is never taken for an empty one: it is in the item's `unreadable`, and a record
+  whose match depends on it is left out and counted in `gaps`. `list_rows` (section 4.9) treats such a value as before.
+
+The five tools from here to section 4.51 share the rest. `limit` is 50 unless given, 200 at most. `cursor` is the
+`next_cursor` of the last reply with the same arguments; when the result has changed since, the answer is `cursor_stale`.
+`max_tokens` (an estimate, 25000 at most) and `max_bytes` (exact, 75000 at most) bound the reply as compact JSON; with
+neither, it is 4000 tokens. Items that do not fit are left for `next_cursor`. A budget too small for one item answers
+`budget_too_small` with `needed_tokens` and `needed_bytes`. A page that is missing or in the trash answers `not_found`.
+Over MCP the reply is sent as text and as `structuredContent`, so the message is about twice the bounded size.
+
+### 4.48 `find_passages`
+
+`basa page search-passages <query> [--within <page>]... [--modified-after <date>] [--modified-before <date>] [--per-page N] --workspace <dir>`
+
+Searches as `search_pages` does and quotes the passages that match. Each has a `spot` (a block, a property or a transcript
+line) for `read_parts`, and holds for the `revision` of its item's `source`. A page gives its best passage;
+`--per-page` asks for up to 20, or 0 for none, and `more_passages` counts those not quoted. `modified_after` and `modified_before` are
+UTC days as in section 4.3: neither day itself is in the range.
+
+### 4.49 `outline_page`
+
+`basa page outline <page> --workspace <dir>`
+
+`page` has the source, kind and fields; `sections` lists the headings with their spots, without text.
+
+### 4.50 `read_parts`
+
+`basa page parts --parts <json> --workspace <dir>`
+
+Reads 1 to 50 parts. A part is `{"page"}` for the whole body, or also has a `spot` (with `around` for transcript lines
+beside it) or an `extent`; a spot that counts blocks or lines, and every extent, needs the `revision` it came with.
+
+- An item names the `reads` it answers, by position; parts that overlap share one.
+- An item with `text_next` is cut. Read on with its `extent`, its `source.revision` and `from` set to `text_next`.
+- `complete: true` means that every part has an item. An item can be an `error`: check each.
+
+### 4.51 `workspace_map`
+
+`basa page map [<page>] [--part children|databases|meetings|tasks|recent|links|backlinks] [--totals true] --workspace <dir>`
+
+Lists where things are as titles and ids, never text. `entries` holds the list; `page` and, for a database, `schemas`
+describe the page asked for.
 
 ## 5. CLI-only commands
 

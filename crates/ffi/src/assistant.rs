@@ -13,7 +13,6 @@ mod orca;
 mod program;
 mod protocol;
 mod provider;
-mod scope;
 mod talk;
 mod tools;
 
@@ -711,7 +710,7 @@ impl Shared {
             let vault = self.settled()?;
             match talk.give(&vault, page) {
                 Ok(()) => {
-                    talk.access.grants.include(request, page);
+                    talk.access.include(page);
                     question["open_page"] = talk.shown(&vault, page, usize::MAX);
                 }
                 Err(problem) => notices.push(format!("The open page was not read: {problem}")),
@@ -727,7 +726,7 @@ impl Shared {
                 }
                 match talk.give(&vault, id) {
                     Ok(()) => {
-                        talk.access.grants.include(request, id);
+                        talk.access.include(id);
                         added.push(talk.shown(&vault, id, PAGE_LIMIT));
                     }
                     Err(problem) => {
@@ -785,7 +784,7 @@ impl Shared {
                 }
             };
             if request.propose_only
-                || !access.grants.direct(&edit.page_id)
+                || !access.scope.direct(&edit.page_id)
                 || edit.action.is_some()
                 || edit.creates.is_some()
             {

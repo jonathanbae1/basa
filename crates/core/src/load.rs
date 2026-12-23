@@ -643,7 +643,7 @@ impl<'a> IndexResolver<'a> {
     }
 }
 
-pub(crate) fn decode_href(text: &str) -> Option<std::borrow::Cow<'_, str>> {
+pub fn decode_href(text: &str) -> Option<std::borrow::Cow<'_, str>> {
     if !text.contains('%') {
         return Some(text.into());
     }
@@ -661,7 +661,7 @@ pub(crate) fn decode_href(text: &str) -> Option<std::borrow::Cow<'_, str>> {
     String::from_utf8(out).ok().map(Into::into)
 }
 
-pub(crate) fn is_local(href: &str) -> bool {
+pub fn is_local(href: &str) -> bool {
     !href.starts_with("//") && !href.split('/').next().is_some_and(|s| s.contains(':'))
 }
 
