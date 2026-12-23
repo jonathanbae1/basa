@@ -45,6 +45,13 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
+/// A reviewed move additionally binds the source file and destination folder under the lock.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Expected<'a> {
+    pub revision: Option<&'a Revision>,
+    pub route: Option<(&'a str, &'a str)>,
+}
+
 /// The longest file name the filesystems under a vault take, in bytes (as `rename`).
 const MAX_NAME_BYTES: usize = 255;
 
@@ -109,7 +116,7 @@ pub(crate) fn move_page(
     parent: Option<&PageId>,
     index: Option<usize>,
     writer: &str,
-    expected: Option<&Revision>,
+    expected: Expected<'_>,
 ) -> RenameOutcome {
     // A move to the page's own parent is a reorder, which takes the lock itself.
     if let Some(meta) = vault.index.state.pages.get(id)
@@ -119,7 +126,8 @@ pub(crate) fn move_page(
         let path = meta.path.clone();
         return match index {
             Some(index) => {
-                let done = crate::reorder::reorder_expecting(vault, id, index, writer, expected);
+                let done =
+                    crate::reorder::reorder_expecting(vault, id, index, writer, expected.revision);
                 RenameOutcome {
                     outcome: done.outcome,
                     path: vault
@@ -186,7 +194,7 @@ fn locked(
     parent: Option<&PageId>,
     index: Option<usize>,
     writer: &str,
-    expected: Option<&Revision>,
+    expected: Expected<'_>,
 ) -> (RenameOutcome, bool) {
     let Some(meta) = vault.index.state.pages.get(id).cloned() else {
         return reject("", RejectCode::NotFound, format!("no page has the id {id}"));
@@ -209,7 +217,7 @@ fn locked(
         );
     }
     let folder_only = vault.index.folder_only.contains(id);
-    if folder_only && expected.is_some() {
+    if folder_only && expected.revision.is_some() {
         return refuse(RejectCode::Invalid, FOLDER_HAS_NO_REVISION.into());
     }
     if vault_paths::is_in_trash(&at) || meta.trashed_at.is_some() {
@@ -317,7 +325,7 @@ fn locked(
             Err(error) => return refuse(RejectCode::Io, error.to_string()),
         }
     };
-    if let (Some(expected), Some(bytes)) = (expected, &own) {
+    if let (Some(expected), Some(bytes)) = (expected.revision, &own) {
         // The page as it is under the lock, not as the caller last read it: a writer of another process can have
         // committed since.
         let current = revision_of(bytes);
@@ -345,6 +353,14 @@ fn locked(
         Ok(name) => name,
         Err(error) => return refuse(RejectCode::Io, error.to_string()),
     };
+    if let Some((from, to)) = expected.route
+        && (from != at || to != new_dir || new_name != old_name)
+    {
+        return refuse(
+            RejectCode::Conflict,
+            "The reviewed move would now use a different path.".into(),
+        );
+    }
     if new_name.len() + ".md".len() > MAX_NAME_BYTES {
         return refuse(
             RejectCode::Invalid,

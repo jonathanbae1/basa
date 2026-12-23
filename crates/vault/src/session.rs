@@ -793,7 +793,18 @@ impl Vault {
     /// Rename page `id` to `title`: its file and folder move, and every block that links to the
     /// old title is rewritten, under one lock.
     pub fn rename_page(&mut self, id: &PageId, title: &str, writer: &str) -> RenameOutcome {
-        crate::rename::rename_page(self, id, title, writer)
+        crate::rename::rename_page(self, id, title, writer, None, None)
+    }
+
+    /// Like `move_page_expecting`, refuse a stale or fileless page under the vault lock.
+    pub fn rename_page_expecting(
+        &mut self,
+        id: &PageId,
+        title: &str,
+        writer: &str,
+        expected: &Revision,
+    ) -> RenameOutcome {
+        crate::rename::rename_page(self, id, title, writer, Some(expected), None)
     }
 
     /// Put page `id` at `new_index` among its siblings by writing `order:` keys (KEY-10) under
@@ -877,7 +888,14 @@ impl Vault {
         index: Option<usize>,
         writer: &str,
     ) -> RenameOutcome {
-        crate::move_page::move_page(self, id, parent, index, writer, None)
+        crate::move_page::move_page(
+            self,
+            id,
+            parent,
+            index,
+            writer,
+            crate::move_page::Expected::default(),
+        )
     }
 
     /// `move_page` for a caller that read the page at `expected`: the page's file is read under the vault lock
@@ -892,7 +910,17 @@ impl Vault {
         writer: &str,
         expected: &Revision,
     ) -> RenameOutcome {
-        crate::move_page::move_page(self, id, parent, index, writer, Some(expected))
+        crate::move_page::move_page(
+            self,
+            id,
+            parent,
+            index,
+            writer,
+            crate::move_page::Expected {
+                revision: Some(expected),
+                route: None,
+            },
+        )
     }
 
     /// Move a folder-only page, which has no file for `Change::Trash`, and everything below it

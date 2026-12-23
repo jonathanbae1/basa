@@ -88,6 +88,22 @@ async function mountBody() {
   return { bridge, dom, editor, session, shell, posted, fills, key, typeAt, render, load, ack, patch, flush, writes, titleInput };
 }
 
+it('positions the caret relative to the mounted editor surface after React moves the view', async () => {
+  const { editor, shell, bridge } = await mountBody();
+  const surface = shell.querySelector<HTMLElement>('.editor-surface')!;
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  vi.spyOn(editor.view, 'hasFocus').mockReturnValue(true);
+  vi.spyOn(surface, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 60, 500, 400));
+  vi.spyOn(editor.view, 'coordsAtPos').mockReturnValue({ top: 80, bottom: 100, left: 45, right: 45 });
+  callbacks.push(() => vi.restoreAllMocks());
+  act(() => {
+    bridge.receive({ type: 'preferencesChanged', values: { caretBlink: true, caretGlideMs: 80 } });
+    editor.commands.setTextSelection(3);
+  });
+  expect(surface.classList.contains('has-own-caret')).toBe(true);
+  expect(surface.querySelector<HTMLElement>('.own-caret')!.style.transform).toBe('translate(15px, 20px)');
+});
+
 it('peeks at a page link without navigating or changing the source, and still follows an ordinary click', async () => {
   await preloadOverlays();
   const page = await mountBody();

@@ -12,6 +12,7 @@ struct MeetingDigest: Codable, Equatable, Sendable {
     var decisions = ""
     var actions = ""
     var questions = ""
+    var provenance: [String: [String: [MeetingSources.Source]]]?
 }
 
 /// A meeting whose note is not saved yet. `id` becomes the page's ID, so saving twice makes one page.
@@ -116,30 +117,52 @@ extension VaultHandle {
 
 extension MeetingRecording {
     var markdown: String {
-        var blocks: [String] = []
-        if let digest {
-            let summary = Self.lines(digest.summary)
-            if !summary.isEmpty { blocks += ["## Summary"] + summary }
-            for (heading, mark, text) in [
-                ("Decisions", "- ", digest.decisions), ("Actions", "- [ ] ", digest.actions),
-                ("Open questions", "- ", digest.questions),
-            ] {
-                let items = Self.lines(text)
-                if !items.isEmpty { blocks += ["## " + heading, items.map { mark + $0 }.joined(separator: "\n")] }
+        var transcriptBlocks: [String] = []
+        var available = Set<MeetingSources.Source>()
+        if let transcript {
+            for (index, line) in transcript.enumerated() {
+                let source = MeetingSources.Source(index: index, line: line)
+                transcriptBlocks.append("**\(source.clock)** \(Self.escape(line.text)) ^\(source.blockID)")
+                if digest?.provenance != nil, digestIsOlder != true { available.insert(source) }
             }
         }
-        if let transcript, !transcript.isEmpty {
+
+        var blocks: [String] = []
+        if let digest {
+            func append(_ section: MeetingSources.Section, _ text: String, mark: String = "") {
+                let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+                    .filter { !$0.isEmpty }
+                guard !lines.isEmpty else { return }
+                blocks.append("## " + section.rawValue)
+                // The draft is plain text. Only an unchanged, unambiguous line in its original
+                // section can carry its sources through insertion, removal or reordering.
+                let points = digest.provenance?[section.rawValue] ?? [:]
+                var seen = Set<String>()
+                var duplicates = Set<String>()
+                for line in lines where !seen.insert(line).inserted { duplicates.insert(line) }
+                let items = lines.map { line in
+                    var item = mark + Self.escape(line)
+                    guard !duplicates.contains(line), let sources = points[line] else { return item }
+                    for source in sources where available.contains(source) {
+                        item += " [\(source.clock)](basa://page/\(id)#%5E\(source.blockID))"
+                    }
+                    if !sources.allSatisfy(available.contains) { item += " Source unavailable" }
+                    return item
+                }
+                blocks.append(items.joined(separator: mark.isEmpty ? "\n\n" : "\n"))
+            }
+            append(.summary, digest.summary)
+            append(.decisions, digest.decisions, mark: "- ")
+            append(.actions, digest.actions, mark: "- [ ] ")
+            append(.questions, digest.questions, mark: "- ")
+        }
+        if !transcriptBlocks.isEmpty {
             blocks.append("<details>\n<summary>Transcript</summary>")
-            blocks += transcript.map { "**\(meetingClock($0.start))** \(Self.escape($0.text))" }
+            blocks += transcriptBlocks
             blocks.append("</details>")
         }
         let time = Int64(started.timeIntervalSince1970 * 1000)
         return "---\nicon: \"📝\"\nmeetingStartedMs: \(time)\n---\n" + blocks.joined(separator: "\n\n") + "\n"
-    }
-
-    private static func lines(_ text: String) -> [String] {
-        text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }.map(escape)
     }
 
     /// Speech is text, never markup: a spoken or generated character must not become a tag, link or list.

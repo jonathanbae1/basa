@@ -37,16 +37,17 @@ export function CellEditor({ field, value, label, placeholder, multiline, readOn
     // Constrain the overlay, not the saved column width or the field underneath.
     const width = touch ? Math.min(cellWidth, window.innerWidth - 2 * EDGE) : cellWidth;
     const left = touch ? Math.max(EDGE, Math.min(origin, window.innerWidth - EDGE - width)) : origin;
-    const reach = Math.max(width, Math.min(MAX_WIDTH, window.innerWidth - left - EDGE));
-    editor.style.left = `${left}px`;
-    editor.style.top = `${cell.top}px`;
+    // Keep the editor in the table's scroll chain. A viewport-fixed textarea
+    // traps wheel gestures over the active cell on both axes.
+    const parent = editor.offsetParent as HTMLElement | null;
+    const bounds = parent?.getBoundingClientRect();
+    const right = field.closest('.db-table-wrap')?.getBoundingClientRect().right ?? window.innerWidth;
+    const reach = Math.max(width, Math.min(MAX_WIDTH, window.innerWidth - left - EDGE, right - left));
+    editor.style.left = `${left - (bounds?.left ?? 0) + (parent?.scrollLeft ?? 0)}px`;
+    editor.style.top = `${cell.top - (bounds?.top ?? 0) + (parent?.scrollTop ?? 0)}px`;
     editor.style.minWidth = `${width}px`;
     editor.style.maxWidth = `${reach}px`;
     editor.style.minHeight = `${cell.height - 1}px`;
-    // a containing block other than the window (a transformed ancestor) shifts the editor: the shift is taken out
-    const at = editor.getBoundingClientRect();
-    if (Math.abs(at.left - left) > 0.5) editor.style.left = `${2 * left - at.left}px`;
-    if (Math.abs(at.top - cell.top) > 0.5) editor.style.top = `${2 * cell.top - at.top}px`;
     if (typeof CSS === 'undefined' || !CSS.supports('field-sizing', 'content')) {
       // without `field-sizing` the editor is as wide as its cell and as tall as its text
       editor.style.width = `${width}px`;
@@ -68,10 +69,8 @@ export function CellEditor({ field, value, label, placeholder, multiline, readOn
   }, []);
   useLayoutEffect(place, [value]);
   useEffect(() => {
-    // the table and the page scroll under the editor, which stays on its cell
-    window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
-    return () => { window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); };
+    return () => window.removeEventListener('resize', place);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `place` reads the elements, which do not change while it is open
   }, []);
 

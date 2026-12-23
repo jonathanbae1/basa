@@ -134,7 +134,8 @@ private struct AssistantEditDetail: View {
 
     var body: some View {
         RevisionDiff(pageID: edit.pageId ?? "", from: edit.oldRevision, to: edit.newRevision,
-                     heading: edit.title, detail: "\(edit.summary)\n\(edit.model) · \(libraryDate(edit.tMs))",
+                     heading: edit.title, detail: ([edit.summary, edit.destination, "\(edit.model) · \(libraryDate(edit.tMs))"].compactMap { $0 }
+                        + edit.sideEffects + edit.warnings).joined(separator: "\n"),
                      suppliedDiff: edit.diff, loaded: $loaded)
             .id(edit.diff)
             .navigationTitle(edit.status).navigationBarTitleDisplayMode(.inline)

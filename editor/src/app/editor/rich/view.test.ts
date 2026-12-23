@@ -113,7 +113,7 @@ it('previews a status with a task list and Markdown body, showing open tasks as 
     await vi.waitFor(() => expect(root.querySelector('.rich-card')).not.toBeNull());
     expect(root.querySelector('.rich-warning')).toBeNull();
     expect([...root.querySelectorAll('.rich-chip')].map(chip => chip.textContent)).toEqual(['Approve the budget', 'Book the venue']);
-    expect(root.querySelector('.rich-state')?.textContent).toBe('Paused');
+    expect(root.querySelector('.rich-badge')?.textContent).toBe('Paused');
     expect(root.querySelector('.rich-fields')?.textContent).toBe('Next stepSign-off');
     const body = root.querySelector('.rich-body')!;
     expect(body.textContent).toContain('Draft the plan');

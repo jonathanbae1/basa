@@ -263,6 +263,12 @@ private struct MeetingDetail: View {
     @State private var failure: String?
     @State private var query: String
     @State private var tab: Tab
+    @State private var revision = ""
+    @State private var editing: TurnEditor.Draft?
+    @State private var undo: MeetingCorrection.Undo?
+    @State private var saving = false
+    @State private var editFailure: String?
+    @State private var highlighted: MeetingContent.Source?
 
     private enum Tab: Hashable { case summary, transcript }
 
@@ -286,6 +292,16 @@ private struct MeetingDetail: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", systemImage: "xmark") { dismiss() }.accessibilityIdentifier("meetings.close")
                 }
+                if let undo {
+                    ToolbarItem(placement: .secondaryAction) {
+                        Button("Undo transcript edit", systemImage: "arrow.uturn.backward") {
+                            save { [id = note.id] vault in
+                                try MeetingCorrection.undo(undo, in: vault, pageID: id)
+                                return nil
+                            }
+                        }
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Open page") {
                         dismiss()
@@ -295,16 +311,65 @@ private struct MeetingDetail: View {
                 }
             }
         }
+        .disabled(saving)
+        .interactiveDismissDisabled(saving)
         .presentationDragIndicator(.visible)
+        .sheet(item: $editing) { draft in
+            TurnEditor(draft: draft) { change in
+                editing = nil
+                let correction = MeetingCorrection(index: draft.id, change: change)
+                save { [id = note.id] vault in
+                    try correction.save(in: vault, pageID: id, revision: draft.revision)
+                }
+            }
+        }
+        .alert("Meeting", isPresented: Binding(get: { editFailure != nil }, set: { if !$0 { editFailure = nil } })) {
+            Button("OK") { editFailure = nil }
+        } message: { Text(editFailure ?? "") }
         .task(id: workspace.generation) { await load() }
+        .onChange(of: tab) { _, next in if next == .summary { highlighted = nil } }
+    }
+
+    private func save(_ write: @escaping (VaultHandle) throws -> MeetingCorrection.Undo?) {
+        saving = true
+        Task {
+            defer { saving = false }
+            do {
+                undo = try await workspace.perform(write)
+                query = ""
+                highlighted = nil
+                workspace.refresh()
+            } catch { editFailure = Workspace.message(for: error) }
+            await load()
+        }
+    }
+
+    private func show(_ source: MeetingContent.Source) {
+        Task {
+            await load()
+            guard let content, content.target(for: source, pageID: note.id) != nil else {
+                editFailure = "Source unavailable"
+                return
+            }
+            query = ""
+            tab = .transcript
+            highlighted = source
+        }
     }
 
     private func load() async {
         do {
-            let next = try await workspace.perform { [id = note.id] in
-                try MeetingContent(docJSON: $0.readPage(pageId: id).docJson)
+            let (next, current) = try await workspace.perform { [id = note.id] vault in
+                let page = try vault.readPage(pageId: id)
+                return (try MeetingContent(docJSON: page.docJson), page.revision)
             }
             guard !Task.isCancelled else { return }
+            revision = current
+            if undo?.revision != current { undo = nil }
+            if let highlighted, next?.target(for: highlighted, pageID: note.id) == nil {
+                self.highlighted = nil
+                editFailure = "Source unavailable"
+            }
             guard let next else {
                 content = nil
                 failure = "Its transcript was removed. Open the page to see what is left."
@@ -320,11 +385,23 @@ private struct MeetingDetail: View {
             }
             content = next
         } catch {
-            if content == nil { failure = Workspace.message(for: error) }
+            content = nil
+            failure = Workspace.message(for: error)
         }
     }
 
     private func page(_ content: MeetingContent) -> some View {
+        ScrollViewReader { proxy in
+            meetingScroll(content)
+                .onChange(of: highlighted) { _, source in
+                    if let source, let index = content.target(for: source, pageID: note.id) {
+                        proxy.scrollTo("turn.\(index)", anchor: .center)
+                    }
+                }
+        }
+    }
+
+    private func meetingScroll(_ content: MeetingContent) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 Text(note.title).font(.title2.weight(.bold)).textSelection(.enabled)
@@ -361,7 +438,20 @@ private struct MeetingDetail: View {
                         Image(systemName: done ? "checkmark.square.fill" : "square").foregroundStyle(.secondary)
                             .accessibilityLabel(done ? "Done" : "Open")
                     }
-                    Text(item.text).foregroundStyle(item.done == true ? .secondary : .primary).textSelection(.enabled)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(item.text).foregroundStyle(item.done == true ? .secondary : .primary).textSelection(.enabled)
+                        ForEach(item.sources.indices, id: \.self) { position in
+                            let source = item.sources[position]
+                            if content.target(for: source, pageID: note.id) != nil {
+                                Button { show(source) } label: {
+                                    Label(source.clock, systemImage: "text.quote").monospacedDigit().frame(minHeight: 44)
+                                }
+                                .accessibilityLabel("Show transcript at \(source.clock)")
+                            } else {
+                                Text("Source unavailable").font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
                 }
                 .padding(.vertical, 4).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -387,17 +477,28 @@ private struct MeetingDetail: View {
         .padding(.leading, 14).frame(minHeight: 46)
         .background(Color(.card), in: .capsule).padding(.bottom, 8)
         if lines.isEmpty {
-            Text("Nothing in this transcript matches.").foregroundStyle(.secondary).padding(.vertical, 24)
+            Text(content.transcript.isEmpty ? "Source unavailable" : "Nothing in this transcript matches.")
+                .foregroundStyle(.secondary).padding(.vertical, 24)
         }
+        let target = highlighted.flatMap { content.target(for: $0, pageID: note.id) }
         ForEach(lines, id: \.offset) { index, line in
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    if let speaker = line.speaker { Text(speaker).font(.subheadline.weight(.semibold)) }
+                    Text(line.speaker ?? "Unknown").font(.subheadline.weight(.semibold))
                     Text(line.clock).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                    Spacer()
+                    Button {
+                        editing = TurnEditor.Draft(id: index, revision: revision, content: content)
+                    } label: {
+                        Image(systemName: "pencil").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Edit speaker or turn at \(line.clock)")
                 }
                 Text(line.text).textSelection(.enabled)
             }
             .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+            .background(target == index ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .id("turn.\(index)")
             if index != lines.last?.offset { Divider() }
         }
     }

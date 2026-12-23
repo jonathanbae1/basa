@@ -33,6 +33,10 @@ export interface Preferences {
   // Absent on hosts that leave the language to the web view.
   localeSystem?: boolean;
   reduceMotion?: boolean;
+  // Desktop text cursor options. Other hosts keep instant movement and a hard blink.
+  caretBlink?: boolean;
+  caretSmoothBlink?: boolean;
+  caretGlideMs?: number;
   locale?: 'en' | 'ko';
   // light or dark, or the operating system's setting
   theme: ThemePreference;

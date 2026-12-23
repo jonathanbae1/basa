@@ -38,6 +38,7 @@ describe('rich cards', () => {
       start: '2026-06-02T09:00:00+09:00', finish: '2026-06-02T09:01:00+09:00', steps: ['Read', 'Edit'],
     }, true);
     expect(Array.from(target.querySelectorAll('li'), step => step.textContent)).toEqual(['Read', 'Edit']);
+    expect(target.textContent).toContain('1분 0초');
     expect(diffs).not.toHaveBeenCalled();
     target.querySelector('button')!.click();
     expect(diffs).toHaveBeenCalledWith('editor', Date.UTC(2026, 5, 2), Date.UTC(2026, 5, 2, 0, 1));
@@ -147,12 +148,13 @@ describe('rich cards', () => {
       kind: 'status', title: 'Launch', state: 'paused', owner: 'Kim', due: '2026-12-24', updated: '2026-12-17',
       fields: [{ label: 'Next step', value: 'Sign-off' }], needs: ['Approve the budget'],
     }, true, body);
-    expect(target.querySelector('.rich-state')?.textContent).toBe('일시 중지');
-    expect(target.querySelector('.rich-credit')?.textContent).toBe('담당 Kim기한 2026-12-24갱신 2026-12-17');
+    expect(target.querySelector<HTMLElement>('.rich-badge')?.dataset.state).toBe('paused');
+    expect(target.querySelector('.rich-meta')?.textContent).toBe('일시 중지담당 Kim기한 2026-12-24갱신 2026-12-17');
     expect(target.querySelector('.rich-needs')?.textContent).toBe('확인이 필요합니다Approve the budget');
     expect(target.querySelector('.rich-body')?.textContent).toBe('Free text.');
     renderCard(target, { kind: 'status', title: 'Plain', state: 'done', fields: [] }, false);
-    expect(target.querySelector('.rich-needs, .rich-body, .rich-credit, .rich-fields')).toBeNull();
+    expect(target.querySelector('.rich-meta')?.textContent).toBe('Done');
+    expect(target.querySelector('.rich-needs, .rich-body, .rich-fields')).toBeNull();
   });
 
   it('shows when and how sure a source was read, and no quote block without a quote', () => {
@@ -161,7 +163,19 @@ describe('rich cards', () => {
       kind: 'source', title: 'Guide', sourceKind: 'article', url: 'https://example.org/a', read: '2026-12-17', confidence: 'high',
     }, true);
     expect(target.querySelector('.rich-quote')).toBeNull();
-    expect(target.querySelector('.rich-credit')?.textContent).toBe('articleexample.org읽은 날 2026-12-17신뢰도 높음');
+    expect(target.querySelector('.rich-meta')?.textContent).toBe('articleexample.org읽은 날 2026-12-17신뢰도 높음');
+    expect(target.querySelector<HTMLElement>('.rich-badge')?.dataset.confidence).toBe('high');
+  });
+
+  it('keeps incomplete run records descriptive rather than treating them as live work', () => {
+    const target = document.createElement('div');
+    for (const times of [{ start: '2026-06-02T09:00:00Z' }, { finish: '2026-06-02T09:00:00Z' }]) {
+      renderCard(target, { kind: 'agent-run', agent: 'writer', result: 'Still checking', ...times }, false);
+      expect(target.textContent).toContain('Recorded run');
+      expect(target.textContent).toContain('Still checking');
+      expect(target.textContent).toContain(times.start ? 'Started' : 'Finished');
+      expect(target.querySelector('button, progress, [role="status"]')).toBeNull();
+    }
   });
 
   it('draws an agent run without times and opens each changed page', () => {

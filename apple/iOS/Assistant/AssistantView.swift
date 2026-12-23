@@ -140,9 +140,9 @@ struct AssistantView: View {
                 if conversation.proposeOnly {
                     Text("This conversation started from a page. Review the message before sending it. Changes need your approval.")
                 } else if conversation.allowEdits {
-                    Text("Ask a question or describe a change. Edits are saved immediately. Review and undo them here or on the page.")
+                    Text("Review each proposed change before saving it.")
                 } else {
-                    Text("Read only. The assistant can still look up pages in this workspace.")
+                    Text(conversation.searchWorkspace ? "Answers only. The assistant can search workspace pages and tasks." : "Answers only. Lookups are limited to included pages.")
                 }
             }.foregroundStyle(.secondary)
             if !conversation.proposeOnly && conversation.draft.isEmpty {
@@ -248,11 +248,13 @@ struct AssistantView: View {
                 }
                 Menu {
                     Picker("Page access", selection: $session.current.allowEdits) {
-                        Label(conversation.proposeOnly ? "Allow suggestions" : "Allow page edits", systemImage: "pencil").tag(true)
+                        Label("Allow suggestions", systemImage: "pencil").tag(true)
                         Label("Read only", systemImage: "eye").tag(false)
                     }
+                    Toggle("Search workspace pages and tasks", isOn: $session.current.searchWorkspace)
+                        .disabled(!conversation.exchanges.isEmpty)
                 } label: {
-                    Label(!allowEdits ? "Read only" : conversation.proposeOnly ? "Suggests" : "Can edit",
+                    Label(allowEdits ? "Suggests" : "Read only",
                           systemImage: allowEdits ? "pencil" : "eye")
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
@@ -265,11 +267,15 @@ struct AssistantView: View {
                     .accessibilityIdentifier("assistant.send")
                     .disabled(busy || conversation.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .confirmationDialog("Send to this model?", isPresented: $confirmSend, titleVisibility: .visible) {
-                        Button(!allowEdits ? "Send read-only request" : conversation.proposeOnly ? "Send for suggestions" : "Send and allow edits") {
+                        Button(allowEdits ? "Send for suggestions" : "Send read-only request") {
                             session.ask(in: workspace)
                         }
                     } message: {
-                        Text("Your message, this conversation, included context and workspace pages the assistant reads can leave this iPhone.\n\(provider.transmissionNotice)")
+                        if conversation.searchWorkspace {
+                            Text("Messages, included context, workspace pages, properties and tasks can leave this iPhone.\n\(provider.transmissionNotice)")
+                        } else {
+                            Text("Messages, included pages, their properties and selected text can leave this iPhone.\n\(provider.transmissionNotice)")
+                        }
                     }
             }
             .font(.subheadline)

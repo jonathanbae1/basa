@@ -71,10 +71,30 @@
 .rich-card .rich-event > .rich-action { max-width: 100%; text-align: start; font-weight: 500; }
 .rich-card .rich-event > .rich-title + .rich-detail, .rich-card .rich-event > .rich-action + .rich-detail { margin-top: 0; }
 .rich-card .rich-detail { color: var(--text-2); }
-.rich-card .rich-state { color: var(--c-green-text); font-weight: 600; }
-.rich-card .rich-state[data-state='blocked'] { color: var(--c-red-text); }
-.rich-card .rich-state[data-state='at risk'] { color: var(--c-orange-text); }
-.rich-card .rich-state[data-state='paused'] { color: var(--text-2); }
+/* The state of a card, the picked option and the confidence of a source. The dot has the colour, as on a timeline, and the
+   words the text colour: a tinted fill behind coloured words is too faint in many themes. */
+.rich-card .rich-badge {
+  padding: 0 var(--sp-8);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  color: var(--text);
+  font-size: var(--fs-ui-sm);
+  font-weight: 600;
+}
+.rich-card .rich-badge::before {
+  content: '';
+  display: inline-block;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  margin-inline-end: var(--sp-6);
+  border-radius: 50%;
+  background: var(--badge-dot, var(--text-2));
+  vertical-align: 0.1em;
+}
+.rich-card .rich-badge:is([data-state='on track'], [data-state='done'], [data-confidence='high']) { --badge-dot: var(--c-green-text); }
+.rich-card .rich-badge:is([data-state='at risk'], [data-confidence='low']) { --badge-dot: var(--c-orange-text); }
+.rich-card .rich-badge[data-state='blocked'] { --badge-dot: var(--c-red-text); }
+.rich-card .rich-option .rich-badge { --badge-dot: var(--accent-ink); }
 .rich-card .rich-field { border-top: 1px solid var(--line); padding-top: var(--sp-8); }
 .rich-card .rich-value { margin: 0; }
 .rich-card .rich-needed {
@@ -84,7 +104,7 @@
   border-radius: var(--r-6);
   padding: var(--sp-8) var(--sp-12);
 }
-.rich-card .rich-needed .rich-label { color: var(--accent-ink); font-weight: 600; }
+.rich-card .rich-needed .rich-label { color: var(--text); font-weight: 600; }
 .rich-card .rich-needs { display: grid; gap: var(--sp-6); }
 .rich-card .rich-needs .rich-label { color: var(--accent-ink); font-weight: 600; }
 .rich-card .rich-chips { display: flex; flex-wrap: wrap; gap: var(--sp-6); margin: 0; padding: 0; list-style: none; }
@@ -93,7 +113,7 @@
   padding: var(--sp-2) var(--sp-10);
   border-radius: var(--r-pill);
   background: var(--accent-wash);
-  color: var(--accent-ink);
+  color: var(--text);
 }
 .rich-card .rich-body { border-top: 1px solid var(--line); padding-top: var(--sp-10); }
 .rich-card .rich-body > :first-child { margin-top: 0; }
@@ -125,14 +145,6 @@
   border-radius: var(--r-8);
 }
 .rich-card .rich-option[data-pick='true'] { border: 2px solid var(--accent); padding: calc(var(--sp-12) - 1px); }
-.rich-card .rich-badge {
-  padding: 0 var(--sp-8);
-  border-radius: var(--r-pill);
-  background: var(--accent);
-  color: var(--surface-page);
-  font-size: var(--fs-ui-sm);
-  font-weight: 600;
-}
 .rich-card ul.rich-points { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
 .rich-card li.rich-point { display: flex; gap: var(--sp-6); margin: 0; padding: 0; }
 .rich-card li.rich-point::before { flex: none; font-weight: 600; }
@@ -162,9 +174,19 @@
   .rich-card .rich-facts td { display: flex; justify-content: space-between; gap: var(--sp-12); }
   .rich-card .rich-facts td::before { content: attr(data-option); color: var(--text-2); }
 }
-.rich-card .rich-credit { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-8); }
-.rich-card ol.rich-steps { margin: 0; padding-inline-start: var(--sp-20); list-style: decimal; }
-.rich-card li.rich-step { margin: 0; padding: 0; }
+.rich-card :is(.rich-credit, .rich-meta) { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-8); }
+.rich-card .rich-meta { gap: var(--sp-4) var(--sp-12); }
+/* the link reads as one more word of the line; its hover area reaches into the gaps around it */
+.rich-card .rich-meta > .rich-action { margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-10)); }
+.rich-card .rich-writer { margin-inline-end: auto; }
+.rich-card .rich-result { font-weight: 600; white-space: pre-wrap; }
+.rich-card ol.rich-steps {
+  margin: 0;
+  padding: var(--sp-6) 0 var(--sp-6) 2.5em;
+  border-block: 1px solid var(--line);
+  list-style: decimal;
+}
+.rich-card li.rich-step { margin: 0; padding: var(--sp-4); }
 .rich-card .rich-step::marker { color: var(--text-2); }
 .rich-card .rich-action {
   justify-self: start;

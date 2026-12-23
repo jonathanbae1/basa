@@ -84,9 +84,9 @@ describe('database gestures over the workspace reducer', () => {
     const order = ids();
     await click(byText('button', 'Sort'));
     await click(byText('button', 'Add a sort'));
-    await change(byLabel<HTMLSelectElement>('Direction'), 'desc');
+    await choose('Direction', 'Descending');
     expect(ids()).toEqual(['r2', 'r3', 'r1']);
-    await change(byLabel<HTMLSelectElement>('Sort by'), 'status');
+    await choose('Sort by', 'Status');
     expect(lastDatabase(model).views[0]?.sorts).toEqual([{ prop: 'status', dir: 'desc' }]);
     await click(byLabel('Remove sort'));
     expect(ids()).toEqual(order);

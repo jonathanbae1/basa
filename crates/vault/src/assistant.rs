@@ -9,6 +9,10 @@
 //! never a change nobody can find. Applying is an ordinary coordinated write built on the text the model read: edits
 //! made elsewhere on the page since are merged, and an overlap changes nothing.
 
+mod fields;
+mod task_actions;
+mod tree_actions;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
@@ -142,6 +146,29 @@ pub enum Place {
     Section(String),
 }
 
+/// Non-text actions are always proposals. Their inverse uses the same guarded operation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Action {
+    Rename {
+        from: String,
+        to: String,
+        parent: Option<PageId>,
+        path: String,
+        applied_path: Option<String>,
+    },
+    Move {
+        from: Option<PageId>,
+        to: Option<PageId>,
+        path: String,
+        applied_path: Option<String>,
+    },
+    Properties {
+        schema: Option<Revision>,
+    },
+    PersonalTask,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Edit {
     pub id: String,
@@ -156,6 +183,13 @@ pub struct Edit {
     pub seen: bool,
     /// The edit makes a new page there.
     pub creates: Option<Place>,
+    #[serde(default)]
+    pub action: Option<Action>,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+    /// Parent path shown when the proposal was made, not a path supplied by a model.
+    #[serde(default)]
+    pub destination: Option<String>,
     /// The page's whole text before the edit; empty for a new page.
     pub before: String,
     /// The page's whole text after it. For a new page that is not made yet, its body.
@@ -458,6 +492,9 @@ impl Vault {
             t_ms: now,
             seen: false,
             creates: None,
+            action: None,
+            warnings: Vec::new(),
+            destination: None,
             before: String::new(),
             after: String::new(),
             old_revision: None,
@@ -521,10 +558,52 @@ impl Vault {
         .map_err(AssistantError::Refused)?;
         let id = os_random::id(16).map_err(|e| self.assistant_io(EDITS, e))?;
         let mut edit = self.new_edit(id, title, source)?;
+        edit.destination = Some(self.destination(&place)?);
         edit.creates = Some(place);
         edit.after = body;
         self.save_edit(&edit)?;
         Ok(edit)
+    }
+
+    fn destination(&self, place: &Place) -> Result<String> {
+        match place {
+            Place::Top => Ok("Workspace root".into()),
+            Place::Section(name) => Ok(name.clone()),
+            Place::Under(id) => self
+                .index()
+                .state
+                .pages
+                .get(id)
+                .filter(|page| !vault_paths::is_in_trash(&page.path))
+                .map(|page| page.path.clone())
+                .ok_or_else(|| AssistantError::Stale("The destination no longer exists.".into())),
+        }
+    }
+
+    fn action_problem(&self, edit: &Edit) -> Result<Option<String>> {
+        if edit.state == EditState::Undone {
+            return Ok(None);
+        }
+        match &edit.action {
+            Some(Action::PersonalTask) => self.task_problem(edit),
+            Some(Action::Properties { .. }) => self.fields_problem(edit),
+            Some(Action::Move { .. } | Action::Rename { .. }) => self.tree_problem(edit),
+            None => {
+                if edit.state == EditState::Proposed
+                    && let (Some(place), Some(path)) = (&edit.creates, &edit.destination)
+                {
+                    match self.destination(place) {
+                        Ok(current) if current != *path => {
+                            return Ok(Some("The destination has moved.".into()));
+                        }
+                        Err(AssistantError::Stale(problem)) => return Ok(Some(problem)),
+                        Err(error) => return Err(error),
+                        _ => {}
+                    }
+                }
+                Ok(None)
+            }
+        }
     }
 
     /// Writes a new page through the ordinary creation plan, with `front` added to its frontmatter.
@@ -595,8 +674,19 @@ impl Vault {
                 return Err(AssistantError::Refused("This edit was undone.".to_owned()));
             }
         }
+        if let Some(problem) = self.action_problem(&edit)? {
+            return Err(AssistantError::Stale(problem));
+        }
         let mut wrote = vec![edit.page_id.clone()];
-        if let Some(place) = edit.creates.clone() {
+        if edit.action == Some(Action::PersonalTask) {
+            self.apply_task(&mut edit, false)?;
+            wrote.clear();
+        } else if matches!(
+            edit.action,
+            Some(Action::Move { .. } | Action::Rename { .. })
+        ) {
+            wrote = self.apply_tree(&mut edit, false)?;
+        } else if let Some(place) = edit.creates.clone() {
             // already there: an earlier call made the page and stopped before it could say so
             if !self.index().state.pages.contains_key(&edit.page_id) {
                 let parent = match place {
@@ -668,15 +758,43 @@ impl Vault {
 
     /// Takes one applied edit out of the page and keeps what was written after it. Undoing a new page moves it to the
     /// trash, and only while nobody has worked on it.
-    pub fn undo_edit(&mut self, id: &str) -> Result<Edit> {
+    pub fn undo_edit(&mut self, id: &str) -> Result<(Edit, Vec<PageId>)> {
         let mut edit = self.assistant_edit(id)?;
-        let (EditState::Applied, Some(new)) = (edit.state, edit.new_revision.clone()) else {
+        if edit.state != EditState::Applied {
             return Err(AssistantError::Refused(
-                "This edit is not on the page.".to_owned(),
+                "This change is not applied.".into(),
             ));
+        }
+        if let Some(problem) = self.action_problem(&edit)? {
+            return Err(AssistantError::Stale(problem));
+        }
+        let wrote = match edit.action {
+            Some(Action::PersonalTask) => {
+                self.apply_task(&mut edit, true)?;
+                Vec::new()
+            }
+            Some(Action::Move { .. } | Action::Rename { .. }) => {
+                self.apply_tree(&mut edit, true)?
+            }
+            _ => {
+                self.undo_page(&edit)?;
+                vec![edit.page_id.clone()]
+            }
         };
+        edit.state = EditState::Undone;
+        edit.seen = true;
+        self.save_edit(&edit)?;
+        self.settle_upkeep(&edit)?;
+        Ok((edit, wrote))
+    }
+
+    fn undo_page(&mut self, edit: &Edit) -> Result<()> {
+        let new = edit
+            .new_revision
+            .clone()
+            .ok_or_else(|| AssistantError::Refused("The saved revision is missing.".into()))?;
         let outcome = if edit.creates.is_some() {
-            if let Some(problem) = self.creation_problem(&edit)? {
+            if let Some(problem) = self.creation_problem(edit)? {
                 return Err(AssistantError::Stale(problem));
             }
             let path = self.editable(&edit.page_id)?.path.clone();
@@ -707,11 +825,7 @@ impl Vault {
         if !matches!(outcome.outcome, Outcome::Applied | Outcome::Merged) {
             return Err(refused(&outcome));
         }
-        edit.state = EditState::Undone;
-        edit.seen = true;
-        self.save_edit(&edit)?;
-        self.settle_upkeep(&edit)?;
-        Ok(edit)
+        Ok(())
     }
 
     /// Why the page an edit made cannot be taken back.
@@ -759,10 +873,11 @@ impl Vault {
             after: edit.after.clone(),
             problem,
         };
-        if edit.state == EditState::Undone
+        if edit.action.is_some()
+            || edit.state == EditState::Undone
             || (edit.creates.is_some() && edit.state == EditState::Proposed)
         {
-            return Ok(review(None));
+            return Ok(review(self.action_problem(edit)?));
         }
         let now = match self.assistant_read(&edit.page_id) {
             Ok((text, _)) => text,

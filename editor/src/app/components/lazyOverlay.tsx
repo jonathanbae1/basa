@@ -4,7 +4,8 @@ import type { ComponentType, ReactNode } from 'react';
 // Base UI is a large part of the editor and nothing on screen at start-up needs it: a menu, a list or a picker is opened by
 // a person. So each overlay is a wrapper that loads the real component, in a chunk of its own, the first time it is shown.
 // Nothing is drawn until the chunk is there (a few milliseconds from the app's own files), unless the wrapper says what to
-// draw meanwhile. Once loaded it renders at once, as if it were imported.
+// draw meanwhile. Once loaded it renders at once, as if it were imported; the boundary stays around it, as an overlay that
+// was open while its chunk loaded would else be replaced, and lose its focus, the next time it renders.
 const registry: Array<() => Promise<void>> = [];
 
 export function lazyOverlay<P extends object>(
@@ -22,7 +23,6 @@ export function lazyOverlay<P extends object>(
     return createElement(loaded, props);
   }
   return function Overlay(props: P) {
-    if (loaded) return createElement(loaded, props);
     return createElement(Suspense, { fallback: fallback?.(props) ?? null }, createElement(Loading, props));
   };
 }

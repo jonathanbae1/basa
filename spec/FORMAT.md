@@ -18,7 +18,14 @@ where `<key>` is the lowercase SHA-256 of the UTF-8 folder page ID, a zero byte 
 Version 1 connection records identify `folder`, `id`, `kind` and `name`; only web links carry `url`.
 Local checkout and directory paths are device settings, never part of a connection record. A missing
 local binding does not delete a connection. Existing device-only links and links with a query or fragment
-stay local. Conflict copies are not active settings.
+stay local. A folder's overview layout has its own `folder-<key>.json`, where `<key>` is the lowercase
+SHA-256 of the UTF-8 folder page ID. Version 1 folder records contain `version`, `folder` and `sections`;
+`sections` uses the same rules as the Home layout: order is kept, a `-` prefix hides a section, unknown
+entries are kept, and an entry with `_` carries the options of a section. The sections are `pages`, `tasks`
+and `connections`. `-icon` hides the icon above the title, `header_wide` puts the cover across the top, and
+`pages_cards` shows pages that hold others as cards. `cover_<scene>_<ink>_<seed>` is a drawn cover, with
+eight hexadecimal digits as its seed, and `cover_none` hides the cover; both leave the page's own `cover:`
+as it is. Conflict copies are not active settings.
 
 **Personal tasks.** `Basa Tasks/` contains one synced JSON file per personal task and `lists.json` for
 the lists. These are distinct from checkboxes stored in Markdown page bodies. Preserve both directories

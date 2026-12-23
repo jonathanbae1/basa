@@ -79,7 +79,7 @@
   .db-column-head .db-column-collapse { display: none; }
   .db-column-toggle { flex: 1; }
   .db-calendar-head, .db-suggest, .db-rule, .segmented { flex-wrap: wrap; }
-  .db-rule > .text-input { flex-basis: 8em; }
+  .db-rule > :is(.text-input, .select-button) { flex-basis: 128px; }
   .db-prop-name, .menu-label, .select-option-text { min-width: 0; overflow-wrap: anywhere; }
   .db-list .link-row { padding-inline: 0; }
   .db-list > li + li { border-top: 1px solid var(--line); }

@@ -86,7 +86,7 @@ describe('the bundled themes and NOTICE', () => {
   it.each(bundled)('%s names its project, licence and copyright line, and NOTICE keeps them', (name) => {
     const { origin } = load(name) as unknown as { origin?: { name: string; url: string; license: string; copyright: string } };
     expect(origin, 'a theme that ships names where its palette comes from').toBeDefined();
-    expect(origin!.license).toBe('MIT');
+    expect(origin!.license).toBe(origin!.url === 'https://github.com/jonathanbae1/basa' ? 'Apache-2.0' : 'MIT');
     expect(notice).toContain(origin!.copyright);
     expect(notice).toContain(origin!.url);
   });

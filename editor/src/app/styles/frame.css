@@ -157,7 +157,7 @@
 /* the mentions follow the backlinks under one rule; alone, they carry it */
 .linked-from + .unlinked-mentions { margin-top: var(--sp-16); padding-top: 0; border-top: 0; }
 .unlinked-mentions-toggle { display: flex; align-items: center; gap: var(--sp-4); color: inherit; font: inherit; }
-.unlinked-mentions-toggle svg { flex-shrink: 0; transition: transform 120ms; }
+.unlinked-mentions-toggle svg { flex-shrink: 0; --glyph-turn: var(--dur-1); }
 .unlinked-mentions-toggle svg.is-open { transform: rotate(90deg); }
 .unlinked-mentions-count { font-weight: 400; }
 .unlinked-mentions-empty { margin: 0; padding: var(--sp-6) var(--sp-4); color: var(--text-3); font-size: var(--fs-ui-sm); }
