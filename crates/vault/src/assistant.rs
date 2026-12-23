@@ -763,7 +763,14 @@ impl Vault {
                 }
                 edit.old_revision = Some(old);
             }
-            edit.new_revision = Some(revision.clone());
+            // A file that already held the change can hold more. Undo takes out this edit's step only, not all that
+            // stands between the page the model read and the file.
+            edit.new_revision = Some(if outcome.noop {
+                self.retain(edit.after.as_bytes())
+                    .map_err(|e| self.assistant_io("base", e))?
+            } else {
+                revision.clone()
+            });
         }
         edit.state = EditState::Applied;
         edit.seen = seen;
@@ -1296,6 +1303,21 @@ mod tests {
     }
 
     const NOTE: &str = "---\nid: \"note\"\n---\nfirst\n\nmiddle\n\nlast\n";
+
+    #[test]
+    fn undo_of_an_edit_the_page_already_held_keeps_what_was_typed_with_it() {
+        let (root, mut vault) = open(&[("Note.md", NOTE)]);
+        let edit = propose(&mut vault, Origin::Conversation, "first", "FIRST");
+        type_in(&root, &mut vault, "first", "FIRST");
+        type_in(&root, &mut vault, "last", "last\n\ntyped by hand");
+        vault.apply_edit(&edit.id, true).unwrap();
+        vault.undo_edit(&edit.id).unwrap();
+        let after = text(&root);
+        assert!(
+            after.contains("first\n") && after.contains("typed by hand"),
+            "{after}"
+        );
+    }
 
     #[test]
     fn an_edit_keeps_what_was_typed_meanwhile_and_undo_keeps_what_came_after() {
