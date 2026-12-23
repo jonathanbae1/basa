@@ -312,8 +312,17 @@ mod tests {
     use crate::move_page::support::{fixture, id_at, text};
 
     fn propose(vault: &mut Vault, place: Place, title: Option<&str>) -> Result<Edit> {
-        let id = id_at(vault, "Note.md");
-        let before = text(vault, "Note.md");
+        propose_at(vault, "Note.md", place, title)
+    }
+
+    fn propose_at(
+        vault: &mut Vault,
+        path: &str,
+        place: Place,
+        title: Option<&str>,
+    ) -> Result<Edit> {
+        let id = id_at(vault, path);
+        let before = text(vault, path);
         vault.propose_tree(
             &id,
             &before,
@@ -456,6 +465,34 @@ mod tests {
             vault.editable(&edit.page_id).unwrap().display_title(),
             "Custom"
         );
+    }
+
+    #[test]
+    fn undo_restores_a_file_name_longer_than_a_rename_makes() {
+        let long = format!("{}.md", "n".repeat(150));
+        let (_dir, mut vault) = fixture("tree-long", &[(&long, "body\n")]);
+        let id = id_at(&vault, &long);
+        let edit = propose_at(&mut vault, &long, Place::Top, Some("Short")).unwrap();
+        vault.apply_edit(&edit.id, true).unwrap();
+        vault.undo_edit(&edit.id).unwrap();
+        assert_eq!(id_at(&vault, &long), id);
+    }
+
+    #[test]
+    fn a_page_that_took_the_file_of_another_is_not_read_for_it() {
+        let (dir, vault) = fixture(
+            "tree-swapped",
+            &[
+                ("Kept.md", "---\nid: kept\n---\nmine\n"),
+                ("Plain.md", "mine\n"),
+            ],
+        );
+        let plain = id_at(&vault, "Plain.md");
+        assert!(vault.assistant_read("kept").is_ok() && vault.assistant_read(&plain).is_ok());
+        dir.write("vault/Kept.md", b"---\nid: other\n---\nprivate\n");
+        dir.write("vault/Plain.md", b"private\n");
+        assert!(vault.assistant_read("kept").is_err());
+        assert!(vault.assistant_read(&plain).is_err());
     }
 
     #[test]

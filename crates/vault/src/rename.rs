@@ -645,7 +645,8 @@ fn locked(
     let title = normalize_title(title);
     // An explicit title may not have matched the original file name. Restore the two together.
     let name = match restore_name {
-        Some(name) if safe_file_name(name, NAME_UNITS) == name => name.to_owned(),
+        // It can be longer than a name made from a title; the byte limit below still holds.
+        Some(name) if safe_file_name(name, MAX_NAME_BYTES) == name => name.to_owned(),
         Some(_) => {
             return refuse(
                 RejectCode::Invalid,

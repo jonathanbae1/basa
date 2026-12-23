@@ -457,10 +457,26 @@ impl Vault {
         Ok(page)
     }
 
-    /// The page's text and revision, for the model to read. A page that opens read-only is refused.
+    /// The page's text and revision, for the model to read. A page that opens read-only is refused, and so is a file
+    /// that another page has taken since the index was built: the access that was given is for `id`.
     pub fn assistant_read(&self, id: &str) -> Result<(String, Revision)> {
-        self.editable(id)?;
+        let page = self.editable(id)?;
+        let (stored, scanned) = (page.id_stored, self.scanned_revision(&page.path));
         let read = self.read_page(&PageRef::Id(id.to_owned()))?;
+        let same = if stored {
+            let front = read.page.frontmatter.as_ref();
+            front
+                .and_then(|front| front.get("id")?.as_str())
+                .map(str::trim)
+                == Some(id)
+        } else {
+            scanned == Some(&read.revision)
+        };
+        if !same {
+            return Err(AssistantError::Stale(
+                "This page's file changed. Try again.".to_owned(),
+            ));
+        }
         if read.read_only.is_some() {
             return Err(AssistantError::Refused(
                 "This page is read-only.".to_owned(),
