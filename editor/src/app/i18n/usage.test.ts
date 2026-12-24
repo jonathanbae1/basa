@@ -1,6 +1,11 @@
 // Reads the editor's sources with the TypeScript compiler (types, not text) to check how the code uses the dictionary.
 import path from 'node:path';
-import ts from 'typescript';
+import {
+  isCallExpression, isIdentifier, isNoSubstitutionTemplateLiteral, isObjectLiteralExpression, isSpreadAssignment, isStringLiteral,
+} from 'typescript/ast/is';
+import type { CallExpression, Expression, Node } from 'typescript/ast';
+import { API, SymbolFlags } from 'typescript/sync';
+import type { Type } from 'typescript/sync';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { aggregateFunctions } from '../../core/database';
 import { PROP_TYPES } from '../../core/model';
@@ -13,7 +18,7 @@ interface Call {
   plural: boolean;
   // the keys the argument can have; null when it is the whole TranslationKey type (a cast), which a type cannot narrow
   keys: string[] | null;
-  params: ts.Expression | undefined;
+  params: Expression | undefined;
 }
 
 const editor = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -26,56 +31,55 @@ let calls: Call[] = [];
 let tableKeys = new Set<string>();
 
 beforeAll(() => {
-  const config = ts.getParsedCommandLineOfConfigFile(path.join(editor, 'tsconfig.json'), {}, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic: (d) => {
-      throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n'));
-    },
-  })!;
-  const program = ts.createProgram(config.fileNames, config.options);
-  const checker = program.getTypeChecker();
+  const api = new API({ cwd: editor });
+  const config = path.join(editor, 'tsconfig.json');
+  const { program, checker } = api.createSnapshot({ openProjects: [config] }).getConfiguredProject(config)!;
+  const dictionaryPath = program.getSourceFile(`${i18nDir}index.ts`)!.path;
   // an indexed access into a table typed TranslationKey loses the alias name but keeps every key
-  const isKeyType = (type: ts.Type) =>
-    type.aliasSymbol?.name === 'TranslationKey' || (type.isUnion() && type.types.length === Object.keys(dictionary).length);
-  const isDictionaryCall = (call: ts.CallExpression): 't' | 'tp' | null => {
-    if (!ts.isIdentifier(call.expression) || (call.expression.text !== 't' && call.expression.text !== 'tp')) return null;
+  const isKeyType = (type: Type) =>
+    type.getAliasSymbol()?.name === 'TranslationKey' || (type.isUnionType() && type.getTypes().length === Object.keys(dictionary).length);
+  const isDictionaryCall = (call: CallExpression): 't' | 'tp' | null => {
+    if (!isIdentifier(call.expression) || (call.expression.text !== 't' && call.expression.text !== 'tp')) return null;
     let symbol = checker.getSymbolAtLocation(call.expression);
-    if (symbol && symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-    return symbol?.declarations?.some((d) => d.getSourceFile().fileName === `${i18nDir}index.ts`) ? call.expression.text : null;
+    if (symbol && symbol.flags & SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+    return symbol?.declarations.some((d) => d.path === dictionaryPath) ? call.expression.text : null;
   };
   const found: Call[] = [];
   const tables = new Set<string>();
-  for (const file of program.getSourceFiles()) {
-    const inSource = file.fileName.startsWith(path.join(editor, 'src') + path.sep) && !file.fileName.includes('.test.');
-    const dictionaryFile = file.fileName.startsWith(i18nDir) && !file.fileName.endsWith('labels.ts');
+  for (const fileName of program.getSourceFileNames()) {
+    const inSource = fileName.startsWith(path.join(editor, 'src') + path.sep) && !fileName.includes('.test.');
+    const dictionaryFile = fileName.startsWith(i18nDir) && !fileName.endsWith('labels.ts');
     if (!inSource || dictionaryFile) continue;
-    const visit = (node: ts.Node): void => {
-      if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    const file = program.getSourceFile(fileName)!;
+    const visit = (node: Node): void => {
+      if (isStringLiteral(node) || isNoSubstitutionTemplateLiteral(node)) {
         const contextual = checker.getContextualType(node);
         if (contextual && isKeyType(checker.getNonNullableType(contextual))) tables.add(node.text);
       }
-      if (ts.isCallExpression(node)) {
+      if (isCallExpression(node)) {
         const name = isDictionaryCall(node);
         if (name) {
           const type = checker.getTypeAtLocation(node.arguments[0]!);
-          const members = type.isUnion() ? type.types : [type];
-          if (!isKeyType(type) && !members.every((member) => member.isStringLiteral())) {
-            throw new Error(`${file.fileName}: the key of a ${name} call is neither a literal nor TranslationKey`);
+          const members = type.isUnionType() ? type.getTypes() : [type];
+          const literals = members.filter((member) => member.isStringLiteralType());
+          if (!isKeyType(type) && literals.length !== members.length) {
+            throw new Error(`${fileName}: the key of a ${name} call is neither a literal nor TranslationKey`);
           }
           found.push({
-            where: `${path.relative(editor, file.fileName)}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`,
+            where: `${path.relative(editor, fileName)}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`,
             plural: name === 'tp',
-            keys: isKeyType(type) ? null : members.map((member) => (member as ts.StringLiteralType).value),
+            keys: isKeyType(type) ? null : literals.map((member) => member.value),
             params: node.arguments[name === 'tp' ? 2 : 1],
           });
         }
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(file);
   }
   calls = found;
   tableKeys = tables;
+  return () => api.close();
 }, 120_000);
 
 describe('call sites fill their placeholders', () => {
@@ -89,9 +93,9 @@ describe('call sites fill their placeholders', () => {
     for (const call of calls) {
       if (!call.keys) continue;
       const names = new Set<string>();
-      if (call.params && !ts.isObjectLiteralExpression(call.params)) problems.push(`${call.where}: params is not an object literal`);
-      for (const property of call.params && ts.isObjectLiteralExpression(call.params) ? call.params.properties : []) {
-        if (ts.isSpreadAssignment(property)) problems.push(`${call.where}: params has a spread`);
+      if (call.params && !isObjectLiteralExpression(call.params)) problems.push(`${call.where}: params is not an object literal`);
+      for (const property of call.params && isObjectLiteralExpression(call.params) ? call.params.properties : []) {
+        if (isSpreadAssignment(property)) problems.push(`${call.where}: params has a spread`);
         else names.add(property.name!.getText().replace(/^['"]|['"]$/g, ''));
       }
       for (const key of call.keys) {
