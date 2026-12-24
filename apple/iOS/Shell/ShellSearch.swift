@@ -70,7 +70,7 @@ struct ShellSearch: View {
                     Label("Only in \(folder.title)", systemImage: "xmark.circle.fill").font(.subheadline.weight(.medium)).lineLimit(1)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).foregroundStyle(.tint).padding(.horizontal, 20)
+                .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10)).foregroundStyle(.tint).padding(.horizontal, 20)
                 .accessibilityHint("Searches all pages")
             }
             ScrollView {
@@ -78,7 +78,9 @@ struct ShellSearch: View {
                     if term.isEmpty {
                         let recent = workspace.pages.ordered(by: workspace.recent)
                         if recent.isEmpty {
-                            searchMessage("Search by title or by a phrase from your notes.")
+                            ArtworkUnavailableView("Search your notes", systemImage: "magnifyingglass",
+                                                   description: Text("Search by title or by a phrase from your notes."))
+                                .frame(maxWidth: .infinity).padding(.vertical, 24)
                         } else {
                             ShellHeading("Recently opened")
                             ForEach(recent, id: \.id) { page in
@@ -90,7 +92,8 @@ struct ShellSearch: View {
                         }
                     } else if let hits {
                         if hits.isEmpty {
-                            searchMessage("No matching pages")
+                            ArtworkUnavailableView("No matching pages", systemImage: "magnifyingglass")
+                                .frame(maxWidth: .infinity).padding(.vertical, 24)
                         } else {
                             Text(more ? "\(hits.count)+ matches" : hits.count == 1 ? "1 match" : "\(hits.count) matches")
                                 .font(.subheadline.weight(.medium))
@@ -127,10 +130,10 @@ struct ShellSearch: View {
                             }
                         }
                     } else {
-                        ProgressView().frame(maxWidth: .infinity).padding(.vertical, 28)
+                        DelayedActivityMark(.waiting).frame(maxWidth: .infinity).padding(.vertical, 28)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
             }
@@ -266,7 +269,7 @@ struct ShellTags: View {
                                     }
                                 }
                             }
-                        } else { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 28) }
+                        } else { DelayedActivityMark(.waiting).frame(maxWidth: .infinity).padding(.vertical, 28) }
                     } else if let tags {
                         let matches = filter.isEmpty ? tags : tags.filter { "#\($0.name)".localizedStandardContains(filter) }
                         if tags.isEmpty {
@@ -303,9 +306,9 @@ struct ShellTags: View {
                                 }
                             }
                         }
-                    } else { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 28) }
+                    } else { DelayedActivityMark(.waiting).frame(maxWidth: .infinity).padding(.vertical, 28) }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
             }

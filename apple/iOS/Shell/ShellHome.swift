@@ -168,7 +168,7 @@ struct ShellHome: View {
             if workspace.pages.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     PixelField.mark.frame(maxWidth: .infinity)
-                    Text("Welcome to Basa").font(.largeTitle.bold()).padding(.top, 16)
+                    Text("Welcome to Basa").font(.largeTitle.bold()).tracking(-0.5).padding(.top, 16)
                         .accessibilityAddTraits(.isHeader)
                     Text("Your pages live on this iPhone. You can read and edit them offline.")
                         .foregroundStyle(.secondary).lineSpacing(3).padding(.top, 10)
@@ -178,7 +178,7 @@ struct ShellHome: View {
                     } label: {
                         Label("Create a page", systemImage: "square.and.pencil")
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                            .foregroundStyle(Color(uiColor: .systemBackground))
+                            .foregroundStyle(.white)
                     }
                     .buttonStyle(.glassProminent).accessibilityIdentifier("home.newPage")
                     .padding(.top, 24).padding(.bottom, 16)
@@ -200,32 +200,25 @@ struct ShellHome: View {
             } else {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     TimelineView(.periodic(from: Calendar.current.startOfDay(for: .now), by: 3600)) { context in
-                        Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
-                            .font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .task(id: Reload(vault: workspace.generation, events: workspace.events.generation, day: TaskDate.day(context.date))) {
-                                await load()
-                            }
-                    }
-                    .overlay(alignment: .trailing) {
-                        Menu {
-                            Button("Customize Home…", systemImage: "slider.horizontal.3") { workspace.pageSheet = .homeSections }
-                            Button("Workspace name and icon…", systemImage: "paintpalette") { workspace.pageSheet = .appearance }
-                            Divider()
-                            Button("Record a meeting", systemImage: "waveform") { workspace.recordMeeting() }
-                            Button("Ask assistant", systemImage: "sparkles") { workspace.askAssistant(about: nil) }
-                        } label: { ShellSymbol("ellipsis").foregroundStyle(.secondary) }
-                            .accessibilityLabel("Home actions").accessibilityIdentifier("home.menu")
+                        HStack(alignment: .center, spacing: 14) {
+                            Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
+                                .font(.title2.bold()).tracking(-0.4)
+                                .lineLimit(1).minimumScaleFactor(0.75)
+                                .accessibilityAddTraits(.isHeader)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HomeSkyStamp(date: context.date)
+                            homeMenu
+                        }
+                        .task(id: Reload(vault: workspace.generation, events: workspace.events.generation, day: TaskDate.day(context.date))) {
+                            await load()
+                        }
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 12)
 
                     todayLink
-                        .padding(.horizontal, 12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.035))
-                        )
+                        .padding(.horizontal, 16)
+                        .surfaceCard(cornerRadius: 14)
 
                     let sections = HomeSection.resolve(workspace.settings.home).filter(\.shown).map(\.section)
                     let pinned = Set(sections.contains(.pinned) ? workspace.favorites : [])
@@ -251,7 +244,7 @@ struct ShellHome: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .all)
-        .buttonStyle(.plain)
+        .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case let .event(event, day): EventEditor(original: event, day: day)
@@ -298,47 +291,77 @@ struct ShellHome: View {
             let items = contents.items(on: today)
             if !late.isEmpty || !items.isEmpty || workspace.events.connected {
                 heading(section.title, action: "Calendar") { workspace.go(.calendar) }
-                if late.isEmpty && items.isEmpty { Text("Nothing planned").foregroundStyle(.secondary).padding(.vertical, 8) }
-                if !late.isEmpty {
-                    Text("Overdue").font(.caption.weight(.semibold)).foregroundStyle(.red).padding(.top, 4)
-                    taskPreview(late, expanded: $showAllOverdue)
+                card {
+                    if late.isEmpty && items.isEmpty {
+                        Text("Nothing planned").foregroundStyle(.secondary).padding(.vertical, 12)
+                    } else {
+                        if !late.isEmpty {
+                            Text("Overdue").font(.caption.weight(.semibold)).foregroundStyle(.red).padding(.top, 10)
+                            taskPreview(late, expanded: $showAllOverdue, followed: !items.isEmpty)
+                        }
+                        ForEach(items) { item in
+                            DayItemRow(item: item, sheet: $sheet)
+                            if item.id != items.last?.id { Divider() }
+                        }
+                    }
                 }
-                ForEach(items) { DayItemRow(item: $0, sheet: $sheet) }
             }
         case .upcoming:
             let days = (1...7).map { TaskDate.day(today, plus: $0) }.filter { !contents.items(on: $0).isEmpty }
             if !days.isEmpty {
                 heading(section.title, action: "Calendar") { workspace.go(.calendar) }
-                ForEach(days, id: \.self) { day in
-                    Text(TaskDate.relative(day, today: today)).font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 6)
-                    ForEach(contents.items(on: day)) { DayItemRow(item: $0, sheet: $sheet) }
+                card {
+                    ForEach(days, id: \.self) { day in
+                        let rows = contents.items(on: day)
+                        if day != days.first { Divider() }
+                        Text(TaskDate.relative(day, today: today))
+                            .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            .padding(.top, 10).padding(.bottom, 2)
+                        ForEach(rows) { item in
+                            DayItemRow(item: item, sheet: $sheet)
+                            if item.id != rows.last?.id { Divider() }
+                        }
+                    }
                 }
             }
         case .tasks:
             let items = workspace.personal.tasks.filter { !$0.done && $0.due == nil }.map(TaskItem.own) + undated
             if !items.isEmpty {
                 heading(section.title, action: "All tasks") { workspace.showOpenTasks() }
-                taskPreview(items, expanded: $showAllUndated)
+                card {
+                    taskPreview(items, expanded: $showAllUndated)
+                }
             }
         case .activity:
             if !changes.isEmpty {
                 heading(section.title, action: "Inbox") { workspace.go(.inbox) }
-                ForEach(changes.enumerated(), id: \.offset) { _, change in
-                    Button { workspace.go(.inbox) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(change.title.isEmpty ? change.path : change.title).lineLimit(1)
-                            Text("\(change.writer) · \(Date(timeIntervalSince1970: Double(change.tMs) / 1_000), format: .relative(presentation: .named))")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }.frame(maxWidth: .infinity, minHeight: 46, alignment: .leading).contentShape(Rectangle())
+                card {
+                    ForEach(changes.enumerated(), id: \.offset) { index, change in
+                        Button { workspace.go(.inbox) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(change.title.isEmpty ? change.path : change.title).lineLimit(1)
+                                Text("\(change.writer) · \(Date(timeIntervalSince1970: Double(change.tMs) / 1_000), format: .relative(presentation: .named))")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading).contentShape(Rectangle())
+                        }
+                        if index != changes.count - 1 { Divider() }
                     }
                 }
             }
         case .onThisDay:
-            let earlier = agenda.notes.filter { $0.key.dropFirst(4) == today.dropFirst(4) && $0.key < today }.sorted { $0.key > $1.key }
+            let earlier = agenda.notes
+                .filter { $0.key.dropFirst(4) == today.dropFirst(4) && $0.key < today }
+                .sorted { $0.key > $1.key }
+                .compactMap { entry in workspace.page(entry.value).map { (day: entry.key, page: $0) } }
             if !earlier.isEmpty {
                 ShellHeading(section.title)
-                ForEach(earlier, id: \.key) { day, id in
-                    if let page = workspace.page(id) { ShellPageLink(page: page, prefix: "home.earlier", detail: String(day.prefix(4))) }
+                card {
+                    ForEach(earlier, id: \.day) { entry in
+                        ShellPageLink(page: entry.page, prefix: "home.earlier", detail: String(entry.day.prefix(4)))
+                        if entry.day != earlier.last?.day { Divider() }
+                    }
                 }
             }
         }
@@ -349,8 +372,12 @@ struct ShellHome: View {
             + agenda.tasks.filter { ($0.due ?? today) < today }.map(TaskItem.page)
     }
 
-    @ViewBuilder private func taskPreview(_ items: [TaskItem], expanded: Binding<Bool>) -> some View {
-        ForEach(items.prefix(expanded.wrappedValue ? items.count : 5)) { DayItemRow(item: .task($0), sheet: $sheet) }
+    @ViewBuilder private func taskPreview(_ items: [TaskItem], expanded: Binding<Bool>, followed: Bool = false) -> some View {
+        let shown = Array(items.prefix(expanded.wrappedValue ? items.count : 5))
+        ForEach(shown) { item in
+            DayItemRow(item: .task(item), sheet: $sheet)
+            if item.id != shown.last?.id || followed || items.count > 5 { Divider() }
+        }
         if items.count > 5 {
             Button {
                 expanded.wrappedValue.toggle()
@@ -364,6 +391,23 @@ struct ShellHome: View {
         }
     }
 
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) { content() }
+            .padding(.horizontal, 16)
+            .surfaceCard(cornerRadius: 14)
+    }
+
+    private var homeMenu: some View {
+        Menu {
+            Button("Customize Home…", systemImage: "slider.horizontal.3") { workspace.pageSheet = .homeSections }
+            Button("Workspace name and icon…", systemImage: "paintpalette") { workspace.pageSheet = .appearance }
+            Divider()
+            Button("Record a meeting", systemImage: "waveform") { workspace.recordMeeting() }
+            Button("Ask assistant", systemImage: "sparkles") { workspace.askAssistant(about: nil) }
+        } label: { ShellSymbol("ellipsis").foregroundStyle(.secondary) }
+            .accessibilityLabel("Home actions").accessibilityIdentifier("home.menu")
+    }
+
     private func heading(_ title: String, action: LocalizedStringKey, perform: @escaping () -> Void) -> some View {
         HStack(alignment: .lastTextBaseline) {
             ShellHeading(title)
@@ -373,8 +417,11 @@ struct ShellHome: View {
     }
 
     private func pageSection(_ pages: [FfiPageNode], prefix: String) -> some View {
-        ForEach(pages, id: \.id) { page in
-            ShellPageLink(page: page, prefix: prefix)
+        card {
+            ForEach(pages, id: \.id) { page in
+                ShellPageLink(page: page, prefix: prefix)
+                if page.id != pages.last?.id { Divider() }
+            }
         }
     }
 

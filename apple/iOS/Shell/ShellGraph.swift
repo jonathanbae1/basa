@@ -26,10 +26,10 @@ struct ShellGraph: View {
             ZStack(alignment: .bottom) {
                 if let scene {
                     if scene.nodes.isEmpty {
-                        ContentUnavailableView("Nothing to draw", systemImage: "point.3.connected.trianglepath.dotted",
+                        ArtworkUnavailableView("Nothing to draw", systemImage: "point.3.connected.trianglepath.dotted",
                                                description: Text("Link pages to each other to see them here."))
                     } else { canvas(scene) }
-                } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+                } else { DelayedActivityMark(.waiting).frame(maxWidth: .infinity, maxHeight: .infinity) }
                 if let node = scene?.nodes.first(where: { $0.id == selected }) { card(node) }
             }
         }
@@ -100,7 +100,7 @@ struct ShellGraph: View {
                 if bright { add(&strong) } else { add(&lines) }
             }
             context.stroke(lines, with: .color(.secondary.opacity(selected == nil ? 0.35 : 0.14)), lineWidth: 1)
-            context.stroke(strong, with: .color(.accentColor.opacity(0.8)), lineWidth: 1.5)
+            context.stroke(strong, with: .color(Color.basaAccent.opacity(0.8)), lineWidth: 1.5)
             let labelled = scale > 1.6 || scene.nodes.count <= 40
             for node in scene.nodes {
                 let center = place(node.point)
@@ -194,7 +194,7 @@ struct ShellGraph: View {
             Button("Open") { open(node) }.buttonStyle(.borderedProminent).accessibilityIdentifier("graph.open")
         }
         .padding(.leading, 16).padding(.trailing, 10).padding(.vertical, 8)
-        .glassEffect(in: .rect(cornerRadius: 20))
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
         .padding(.horizontal, 20).padding(.bottom, 12)
     }
 }

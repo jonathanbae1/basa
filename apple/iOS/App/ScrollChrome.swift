@@ -1,7 +1,9 @@
 import CoreGraphics
 import Observation
 
-/// Native lists and the editor report offsets measured from the start of their content.
+/// The scroll state of a page, whose web view the system bars cannot follow. The editor reports offsets measured from
+/// the start of its content. Each page has its own (`EditorHost.scroll`), so one that slides away keeps its title;
+/// `Workspace.chrome` holds the insets that the next page starts from.
 /// Only changes in presentation, not every scroll sample, should invalidate SwiftUI.
 @MainActor @Observable
 final class ScrollChrome {

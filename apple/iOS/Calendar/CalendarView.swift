@@ -53,8 +53,9 @@ struct CalendarView: View {
                     let busy = days.filter { !content.items(on: TaskDate.day($0)).isEmpty }
                     ForEach(busy, id: \.self) { CalendarDay(day: $0, content: content, sheet: $sheet) }
                     if busy.isEmpty, loaded {
-                        ContentUnavailableView("Nothing planned", systemImage: "calendar",
+                        ArtworkUnavailableView("Nothing planned", systemImage: "calendar",
                                                description: Text("No events, dated pages or tasks in the next 60 days."))
+                            .frame(maxWidth: .infinity).padding(.vertical, 24)
                     }
                 }
             }
@@ -116,7 +117,7 @@ struct CalendarView: View {
     private var header: some View {
         HStack(spacing: 0) {
             Text(mode == .agenda ? Date.now : selected, format: .dateTime.month(.wide).year())
-                .font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                .font(.title2.bold()).tracking(-0.3).lineLimit(1).minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             if mode != .agenda {
@@ -143,7 +144,9 @@ struct CalendarView: View {
                 Button("Calendars…", systemImage: "list.bullet") { sources = true }
             } label: { ShellSymbol("plus") }
                 .accessibilityLabel("Add to calendar").accessibilityIdentifier("calendar.add")
-        }.padding(.top, 6)
+        }
+        .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
+        .padding(.top, 6)
     }
 
     private var newDay: Date { mode == .agenda ? calendar.startOfDay(for: .now) : selected }
@@ -180,9 +183,10 @@ struct CalendarView: View {
                     VStack(spacing: 3) {
                         Text(day, format: .dateTime.day())
                             .font(.body.weight(today || chosen ? .semibold : .regular)).monospacedDigit()
-                            .foregroundStyle(chosen ? Color(uiColor: .systemBackground) : today ? Color.accentColor : outside ? .secondary : .primary)
+                            .foregroundStyle(chosen ? (today ? Color.white : Color(uiColor: .systemBackground))
+                                             : today ? Color.basaAccent : outside ? Color.secondary : Color.primary)
                             .frame(width: 34, height: 34)
-                            .background { if chosen { Circle().fill(today ? Color.accentColor : .primary) } }
+                            .background { if chosen { Circle().fill(today ? Color.basaAccent : Color.primary) } }
                         HStack(spacing: 3) {
                             ForEach(items.prefix(3)) { item in
                                 Circle().fill(item.color(in: workspace.events)).frame(width: 5, height: 5)
@@ -191,6 +195,7 @@ struct CalendarView: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                 }
+                .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
                 .contextMenu {
                     Button("New event", systemImage: "calendar.badge.plus") { selected = day; sheet = .event(nil, day: day) }
                         .disabled(!canAddEvents)
@@ -298,7 +303,9 @@ private struct CalendarDay: View {
                 Button { workspace.dailyNote(on: key) } label: {
                     Label(note == nil ? "Create daily note" : "Daily note", systemImage: note == nil ? "plus" : "note.text")
                         .font(.subheadline).foregroundStyle(.tint).frame(minHeight: 44).contentShape(Rectangle())
-                }.accessibilityIdentifier("calendar.note.\(key)")
+                }
+                .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
+                .accessibilityIdentifier("calendar.note.\(key)")
             }.padding(.top, 14)
             if items.isEmpty {
                 Text("Nothing planned").foregroundStyle(.secondary).padding(.vertical, 8)
@@ -320,13 +327,16 @@ struct DayItemRow: View {
                 line(event.name, detail: event.location.isEmpty ? nil : event.location, time: time(event)) {
                     Capsule().fill(item.color(in: workspace.events)).frame(width: 4, height: 28).frame(width: 44)
                 }
-            }.accessibilityHint(event.editable ? "Opens the event" : "Shows a read-only event")
+            }
+            .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
+            .accessibilityHint(event.editable ? "Opens the event" : "Shows a read-only event")
         case let .page(page):
             Button { workspace.open(page.pageID) } label: {
                 line(page.title.isEmpty ? "Untitled" : page.title,
                      detail: page.first == page.last ? nil : "\(TaskDate.label(day: page.first, time: nil)) – \(TaskDate.label(day: page.last, time: nil))",
                      time: nil) { PageMark(icon: workspace.page(page.pageID)?.icon).frame(width: 44) }
             }
+            .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
             .contextMenu {
                 Button("Change date…", systemImage: "calendar") { sheet = .date(page) }
             }
@@ -339,6 +349,7 @@ struct DayItemRow: View {
                     case let .own(task): sheet = .task(task, isNew: false)
                     }
                 } label: { line(item.name, detail: item.place, time: item.time.map(TaskDate.displayTime)) { EmptyView() } }
+                .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
             }
         }
     }

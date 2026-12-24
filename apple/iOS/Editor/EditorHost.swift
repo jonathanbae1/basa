@@ -57,6 +57,7 @@ final class EditorHost: NSObject, ObservableObject {
     weak var webView: EditorWKWebView?
     lazy var format = FormatBarFeature(host: self)
     let embeds = EditorEmbeds()
+    let scroll = ScrollChrome()
     var players: [String: WKWebView] = [:]
     var downloads: [String: Task<URL, Error>] = [:]
     var exportFolder: URL?
@@ -128,7 +129,6 @@ final class EditorHost: NSObject, ObservableObject {
     func didLoad() {
         ready = true
         processLost = false
-        updateAppearance()
         if let wanted { open(wanted) }
     }
 
@@ -158,6 +158,8 @@ final class EditorHost: NSObject, ObservableObject {
         failure = nil
         enqueue { [self] in
             guard wanted == id, pageID != id else { return }
+            // Not when the editor loads: one that waits in `EditorPool` would miss later changes.
+            if pageID == nil { updateAppearance() }
             do {
                 let (next, load, mirror, kept) = try await workspace.perform { vault in
                     let next = try vault.openPage(pageId: id)
@@ -195,7 +197,7 @@ final class EditorHost: NSObject, ObservableObject {
     @discardableResult
     func send(_ message: EditorMessage) async throws -> Any? {
         guard let webView, ready else { throw EditorError("The editor is unavailable.") }
-        let script = "return window.basa.receive(message);"
+        let script = "const result = window.basa.receive(message); return (result === undefined || result === null) ? false : result;"
         let args = ["message": message]
         if let type = message["type"] as? String, type == "flush" || type == "patch" {
             return try await withCheckedThrowingContinuation { continuation in
@@ -265,7 +267,7 @@ final class EditorHost: NSObject, ObservableObject {
         let top = CGFloat(max(0, value))
         if let last = scrollReport, last.page == id, last.top == top { return }
         scrollReport = (id, top)
-        workspace.chrome.scrolled(to: top)
+        scroll.scrolled(to: top)
     }
 
     func blockDrag(_ message: EditorMessage) {

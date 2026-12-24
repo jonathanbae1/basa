@@ -117,7 +117,7 @@ struct MeetingsView: View {
         Button { workspace.showMeeting = true } label: {
             HStack(spacing: 14) {
                 Image(systemName: "waveform").font(.title3.weight(.semibold))
-                    .foregroundStyle(Color("AccentColor"))
+                    .foregroundStyle(Color.basaAccent)
                     .frame(width: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Record a meeting").font(.headline)
@@ -197,7 +197,7 @@ struct MeetingsView: View {
 
     @ViewBuilder private var empty: some View {
         if !history.loaded || (!term.isEmpty && hits == nil) {
-            ProgressView().frame(maxWidth: .infinity).padding(.top, 48)
+            DelayedActivityMark(.waiting).frame(maxWidth: .infinity).padding(.top, 48)
         } else if !term.isEmpty {
             Text("No matching meetings").foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity).padding(.top, 48)
@@ -285,7 +285,7 @@ private struct MeetingDetail: View {
                 else if let failure {
                     ContentUnavailableView("Can’t read this meeting", systemImage: "exclamationmark.triangle",
                                            description: Text(failure))
-                } else { ProgressView() }
+                } else { DelayedActivityMark(.waiting) }
             }
             .navigationTitle("Meeting").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -497,7 +497,7 @@ private struct MeetingDetail: View {
                 Text(line.text).textSelection(.enabled)
             }
             .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
-            .background(target == index ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .background(target == index ? Color.basaAccent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
             .id("turn.\(index)")
             if index != lines.last?.offset { Divider() }
         }

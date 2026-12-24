@@ -29,7 +29,7 @@ struct HistoryView: View {
                     Button { selected = version } label: {
                         HStack(spacing: 14) {
                             Image(systemName: version.source == .current ? "checkmark.circle.fill" : "clock.arrow.circlepath")
-                                .foregroundStyle(version.source == .current ? Color.accentColor : .secondary)
+                                .foregroundStyle(version.source == .current ? Color.basaAccent : .secondary)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(version.source == .current ? "Current version" : libraryDate(version.tMs)).font(.headline)
                                 Text(description(version)).font(.subheadline).foregroundStyle(.secondary)
@@ -41,7 +41,7 @@ struct HistoryView: View {
                     .accessibilityHint(version.source == .current ? "Read this version" : "Compare or restore this version")
                 }
             } else {
-                ProgressView("Loading versions…").frame(maxWidth: .infinity).padding().listRowSeparator(.hidden)
+                DelayedActivityMark(.waiting, label: "Loading versions…").frame(maxWidth: .infinity).padding().listRowSeparator(.hidden)
             }
         }
         .listStyle(.plain)

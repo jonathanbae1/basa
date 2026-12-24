@@ -27,11 +27,8 @@ struct ShellTrash: View {
         Group {
             if let pages {
                 if pages.isEmpty {
-                    ContentUnavailableView {
-                        Text("Trash is empty").font(.headline)
-                    } description: {
-                        Text("You can restore deleted pages here.")
-                    }
+                    ArtworkUnavailableView("Trash is empty", systemImage: "trash",
+                                           description: Text("You can restore deleted pages here."))
                 } else {
                     CanvasList(rows: .clear) {
                         ForEach(pages, id: \.id) { page in
@@ -65,7 +62,7 @@ struct ShellTrash: View {
                             .alignmentGuide(.listRowSeparatorLeading) { _ in 58 }
                             .swipeActions(edge: .leading) {
                                 Button("Restore", systemImage: "arrow.uturn.backward") { restore(page) }
-                                    .tint(.accentColor)
+                                    .tint(Color.basaAccent)
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button("Delete permanently", systemImage: "trash") {
@@ -88,7 +85,7 @@ struct ShellTrash: View {
                     .scrollEdgeEffectStyle(.soft, for: .all)
                     .disabled(busy)
                 }
-            } else { ProgressView("Loading Trash…") }
+            } else { DelayedActivityMark(.waiting, label: "Loading Trash…") }
         }
         .task(id: workspace.generation) {
             do {

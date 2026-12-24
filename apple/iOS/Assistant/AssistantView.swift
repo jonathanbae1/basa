@@ -34,7 +34,7 @@ struct AssistantView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 20) {
                     if loading {
-                        HStack { ActivityMark(.waiting); Text("Loading assistant…") }
+                        DelayedActivityMark(.waiting, label: "Loading assistant…")
                             .font(.callout).frame(maxWidth: .infinity).padding(.top, 40)
                     }
                     else if session.provider != nil {
@@ -66,6 +66,7 @@ struct AssistantView: View {
             }
             .buttonStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
+            .canvasBackground()
             .onChange(of: conversation.exchanges.last?.id) { _, id in if let id { proxy.scrollTo(id, anchor: .top) } }
             .onChange(of: activity.failure) { _, message in if message != nil { proxy.scrollTo("failure") } }
         }
@@ -122,12 +123,13 @@ struct AssistantView: View {
 
     private var setup: some View {
         VStack(alignment: .leading, spacing: 12) {
+            AssistantNotebookMascot()
             Text("Connect a model").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Text("Use a hosted service with your own key, or a model running on your computer. Your pages stay on this iPhone until you send a message.")
                 .foregroundStyle(.secondary)
             Button { settings = true } label: {
                 Text("Choose a model").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .foregroundStyle(.white)
             }
             .buttonStyle(.glassProminent).padding(.top, 8)
         }.padding(.top, 24)
@@ -135,6 +137,7 @@ struct AssistantView: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 12) {
+            AssistantNotebookMascot()
             Text(conversation.proposeOnly ? "Review this request" : "Ask about your notes").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Group {
                 if conversation.proposeOnly {
@@ -281,7 +284,7 @@ struct AssistantView: View {
             .font(.subheadline)
         }
         .padding(.leading, 14).padding(.trailing, 10).padding(.top, 12).padding(.bottom, 8)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26, style: .continuous))
     }
 
     private func save() {

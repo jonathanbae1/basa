@@ -3,18 +3,155 @@ import WebKit
 
 struct PageEditor: View {
     @Environment(Workspace.self) private var workspace
+    let visit: Visit
     let pageID: String
+    let title: String
+    let editors: EditorPool
+    let interactive: Bool
 
     var body: some View {
-        // What the shell covers at the top and bottom of the full-bleed page, read here so that a change of either
-        // reaches the web view (Workspace.chrome).
-        EditorSurface(workspace: workspace, pageID: pageID,
-                      insets: EditorInsets(top: workspace.chrome.topInset, bottom: workspace.chrome.bottomInset))
+        // Each editor is a web view of its own. Only the open page and the one a swipe back uncovers have one.
+        if workspace.path.dropLast(2).contains(visit) {
+            Color(.canvas)
+        } else {
+            EditorHolder(workspace: workspace, visit: visit, pageID: pageID, title: title, editors: editors,
+                         interactive: interactive)
+        }
     }
 }
 
-/// The lengths of the page's top and bottom edge that the shell's glass covers, safe areas included.
-struct EditorInsets: Equatable {
+private struct EditorHolder: View {
+    let workspace: Workspace
+    let visit: Visit
+    let pageID: String
+    let title: String
+    let interactive: Bool
+    @StateObject private var seat: EditorSeat
+
+    init(workspace: Workspace, visit: Visit, pageID: String, title: String, editors: EditorPool, interactive: Bool) {
+        self.workspace = workspace
+        self.visit = visit
+        self.pageID = pageID
+        self.title = title
+        self.interactive = interactive
+        // A page that could not be saved comes back with the editor that still holds its edits.
+        _seat = StateObject(wrappedValue: workspace.editor.flatMap { $0.visit == visit.id ? $0 : nil }
+            ?? editors.claim(for: visit, in: workspace))
+    }
+
+    var body: some View {
+        EditorSurface(workspace: workspace, pageID: pageID, title: title, seat: seat, host: seat.host,
+                      active: workspace.current == visit, interactive: interactive)
+    }
+}
+
+/// Keeps one editor loaded ahead of the next page, whose content can then arrive while its screen still slides in.
+/// It waits as a whole seat: its web view reports to the same host before and after it is claimed.
+@MainActor
+final class EditorPool {
+    private var standby: EditorSeat?
+    private var warming: Task<Void, Never>?
+
+    /// Loads the waiting editor, unless there is a working one. After a delay, to stay clear of a launch or a push.
+    func warm(for workspace: Workspace) {
+        if let standby, standby.host.failure == nil { return }
+        drain()
+        warming = Task { [weak self, weak workspace] in
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            guard !Task.isCancelled, let self, let workspace else { return }
+            let seat = EditorSeat(host: EditorHost(workspace: workspace))
+            seat.load()
+            standby = seat
+        }
+    }
+
+    fileprivate func claim(for visit: Visit, in workspace: Workspace) -> EditorSeat {
+        let ready = standby.flatMap { $0.host.failure == nil ? $0 : nil }
+        if ready != nil { standby = nil }
+        drain()
+        warm(for: workspace)
+        let seat = ready ?? EditorSeat(host: EditorHost(workspace: workspace))
+        seat.visit = visit.id
+        return seat
+    }
+
+    func drain() {
+        warming?.cancel()
+        warming = nil
+        standby?.closeIfUnused()
+        standby = nil
+    }
+}
+
+/// Keeps an editor and its web view together until neither the screen nor an unsaved page needs them.
+@MainActor
+final class EditorSeat: ObservableObject {
+    /// None while it waits in `EditorPool`.
+    fileprivate(set) var visit: Visit.ID?
+    let host: EditorHost
+    private var view: EditorWKWebView?
+    private var screens = 0
+    private var following: UInt64?
+    private var workspace: Workspace { host.workspace }
+
+    init(host: EditorHost) { self.host = host }
+
+    /// Its page is the open one: the workspace saves, prints and reads the selection through this editor.
+    func take(_ pageID: String) {
+        guard workspace.editor !== self else { return }
+        workspace.editor = self
+        stopFollowing()
+        let returning = host.pageID != nil
+        host.mount(pageID)
+        if returning { host.changed() }
+    }
+
+    /// Its page is saved and no longer the open one. It may stay on screen below the next page.
+    func release() {
+        workspace.editor = nil
+        host.unmount()
+        if screens > 0 {
+            // Embedded pages keep up with edits made in the page above.
+            following = workspace.vault.subscribe(subscriber: VaultEvents { [weak host] event in host?.notify(event) })
+        }
+        closeIfUnused()
+    }
+
+    fileprivate func makeView() -> EditorWKWebView {
+        screens += 1
+        return load()
+    }
+
+    @discardableResult
+    fileprivate func load() -> EditorWKWebView {
+        let view = self.view ?? host.makeWebView()
+        self.view = view
+        return view
+    }
+
+    fileprivate func dismantled() {
+        screens -= 1
+        closeIfUnused()
+    }
+
+    private func stopFollowing() {
+        if let following { workspace.vault.unsubscribe(token: following) }
+        following = nil
+    }
+
+    fileprivate func closeIfUnused() {
+        guard screens == 0, workspace.editor !== self, let view else { return }
+        stopFollowing()
+        view.configuration.userContentController.removeScriptMessageHandler(forName: Hosting.bridgeName, contentWorld: .page)
+        view.navigationDelegate = nil
+        view.uiDelegate = nil
+        view.stopLoading()
+        self.view = nil
+    }
+}
+
+/// The lengths of the page's top and bottom edge that the system bars cover, safe areas included.
+private struct EditorInsets: Equatable {
     var top: CGFloat
     var bottom: CGFloat
 }
@@ -22,55 +159,74 @@ struct EditorInsets: Equatable {
 private struct EditorSurface: View {
     let workspace: Workspace
     let pageID: String
-    let insets: EditorInsets
-    @StateObject private var host: EditorHost
+    let title: String
+    let seat: EditorSeat
+    @ObservedObject var host: EditorHost
+    let active: Bool
+    let interactive: Bool
+    @State private var insets: EditorInsets
     @State private var confirmDiscard = false
     @State private var discardingDraft = false
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(workspace: Workspace, pageID: String, insets: EditorInsets) {
+    init(workspace: Workspace, pageID: String, title: String, seat: EditorSeat, host: EditorHost, active: Bool,
+         interactive: Bool) {
         self.workspace = workspace
         self.pageID = pageID
-        self.insets = insets
-        _host = StateObject(wrappedValue: EditorHost(workspace: workspace))
+        self.title = title
+        self.seat = seat
+        self.host = host
+        self.active = active
+        self.interactive = interactive
+        // The bars rarely differ between two pages: start from the last page's.
+        _insets = State(initialValue: EditorInsets(top: workspace.chrome.topInset, bottom: workspace.chrome.bottomInset))
     }
 
     var body: some View {
         // A sheet over the page has scroll views of its own: while one is up, the status bar belongs to it.
-        EditorWebView(host: host, statusTapActive: host.presentation == nil)
+        EditorWebView(seat: seat, statusTapActive: interactive && host.presentation == nil)
+            // The page runs behind the bars and pads itself (`setChrome`). The keyboard still shortens it.
+            .ignoresSafeArea(.container, edges: .vertical)
+            .background { clearance }
+            .toolbar { ToolbarItem(placement: .principal) { ShellPageTitle(title: title, scroll: host.scroll) } }
             .overlay {
-                if let failure = host.failure {
-                    ContentUnavailableView {
-                        Label("Couldn’t open page", systemImage: "doc.badge.ellipsis")
-                    } description: {
-                        Text(failure)
-                    } actions: {
-                        Button("Try Again") { host.retry() }
-                    }
-                    .background(Color(.canvas))
-                } else if let date = host.recoveryDate {
-                    ContentUnavailableView {
-                        Label("Unsaved edits", systemImage: "doc.badge.clock")
-                    } description: {
-                        Text("This iPhone kept a draft on \(date.formatted()). Restore it to merge it with the saved page.")
-                    } actions: {
-                        Button("Restore Draft") { host.recover(restore: true) }.buttonStyle(.borderedProminent)
-                        Button("Discard Draft", role: .destructive) {
-                            discardingDraft = true
-                            confirmDiscard = true
+                ZStack {
+                    if let failure = host.failure {
+                        ContentUnavailableView {
+                            Label("Couldn’t open page", systemImage: "doc.badge.ellipsis")
+                        } description: {
+                            Text(failure)
+                        } actions: {
+                            Button("Try Again") { host.retry() }
                         }
-                        Button("Decide Later") { host.recoveryDate = nil }
+                        .background(Color(.canvas))
+                    } else if let date = host.recoveryDate {
+                        ContentUnavailableView {
+                            Label("Unsaved edits", systemImage: "doc.badge.clock")
+                        } description: {
+                            Text("This iPhone kept a draft on \(date.formatted()). Restore it to merge it with the saved page.")
+                        } actions: {
+                            Button("Restore Draft") { host.recover(restore: true) }.buttonStyle(.borderedProminent)
+                            Button("Discard Draft", role: .destructive) {
+                                discardingDraft = true
+                                confirmDiscard = true
+                            }
+                            Button("Decide Later") { host.recoveryDate = nil }
+                        }
+                        .background(Color(.canvas))
+                    } else if host.loading {
+                        DelayedActivityMark(.writing, label: "Opening page…")
+                            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.canvas))
+                            .transition(.asymmetric(insertion: .identity, removal: .opacity))
                     }
-                    .background(Color(.canvas))
-                } else if host.loading {
-                    ProgressView("Opening page…").frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.canvas))
                 }
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: host.loading)
             }
             // An overlay: an inset would shorten the full-bleed page even while there is nothing to review.
             .overlay(alignment: .bottom) {
                 if host.conflict == nil, host.saveFailure == nil, !host.loading, host.toast == nil {
-                    AssistantEditNotice(pageID: pageID).padding(.bottom, insets.bottom + 8)
+                    AssistantEditNotice(pageID: pageID).padding(.bottom, 8)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -118,15 +274,28 @@ private struct EditorSurface: View {
                 }
             }
             .onChange(of: insets, initial: true) { _, value in host.setChrome(top: value.top, bottom: value.bottom) }
-            .onAppear { host.mount(pageID) }
-            .onDisappear { host.unmount() }
-            .onChange(of: pageID) { _, id in
-                confirmDiscard = false
-                host.open(id)
-            }
+            // The page under the open one loads too, for the swipe back that uncovers it.
+            .onAppear { host.open(pageID) }
+            .onChange(of: active, initial: true) { if active { seat.take(pageID) } }
             .onChange(of: workspace.generation) { host.changed() }
             .onChange(of: typeSize) { host.updateAppearance() }
             .onChange(of: reduceMotion) { host.updateAppearance() }
+    }
+
+    /// Measures how far the page runs past the area that the bars, a notice and the keyboard leave free.
+    private var clearance: some View {
+        GeometryReader { free in
+            let top = free.safeAreaInsets.top
+            let height = free.size.height
+            Color.clear
+                .onGeometryChange(for: EditorInsets.self) { page in
+                    EditorInsets(top: top, bottom: max(0, page.size.height - height - top))
+                } action: { value in
+                    insets = value
+                    if active { workspace.chrome.setInsets(top: value.top, bottom: value.bottom) }
+                }
+                .ignoresSafeArea(.container, edges: .vertical)
+        }
     }
 
     private var saveNotice: some View {
@@ -169,22 +338,16 @@ private struct EditorSurface: View {
 }
 
 private struct EditorWebView: UIViewRepresentable {
-    let host: EditorHost
-    @Environment(\.isEnabled) private var isEnabled
+    let seat: EditorSeat
     let statusTapActive: Bool
-    func makeUIView(context: Context) -> WKWebView { host.makeWebView() }
+    func makeCoordinator() -> EditorSeat { seat }
+    func makeUIView(context: Context) -> EditorWKWebView { seat.makeView() }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {
-        guard let view = uiView as? EditorWKWebView else { return }
-        view.statusTap.scrollsToTop = isEnabled && statusTapActive
+    func updateUIView(_ view: EditorWKWebView, context: Context) {
+        view.statusTap.scrollsToTop = statusTapActive
     }
 
-    static func dismantleUIView(_ view: WKWebView, coordinator: ()) {
-        view.configuration.userContentController.removeScriptMessageHandler(forName: Hosting.bridgeName, contentWorld: .page)
-        view.navigationDelegate = nil
-        view.uiDelegate = nil
-        view.stopLoading()
-    }
+    static func dismantleUIView(_ view: EditorWKWebView, coordinator: EditorSeat) { coordinator.dismantled() }
 }
 
 final class EditorWKWebView: WKWebView {

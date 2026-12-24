@@ -11,14 +11,13 @@ enum Route: Hashable {
     /// The graph of the whole vault, or around one page.
     case graph(String?)
     case page(String), history(String), run(String), tag(String)
+}
 
-    static let tabs: [(route: Route, icon: String, key: String)] = [
-        (.home, "house", "home"),
-        (.search, "magnifyingglass", "search"),
-        (.tasks, "checkmark.circle", "tasks"),
-        (.inbox, "tray", "inbox")
-    ]
-    var tabIndex: Int? { Self.tabs.firstIndex { $0.route == self } }
+/// One stop on the way through the workspace. The same route may be visited twice, and going back or forward returns
+/// to the same visit.
+struct Visit: Hashable, Identifiable {
+    let id = UUID()
+    let route: Route
 }
 
 @MainActor @Observable
@@ -30,9 +29,18 @@ final class Workspace {
     private(set) var generation: UInt64
     private(set) var favorites: [String]
     private(set) var recent: [String]
-    private(set) var route: Route = .home
-    private(set) var wentBack = false
+    private(set) var current = Visit(route: .home)
+    var route: Route { current.route }
     private(set) var navigating = false
+    /// Counts the navigations that ended, also the refused ones, which change nothing else.
+    private(set) var settled = 0
+    /// The tab of the open screen, and the screens above that tab's root.
+    var tab: ShellTab { route.tab ?? history.last { $0.route.tab != nil }?.route.tab ?? .home }
+    var path: [Visit] {
+        if route.tab != nil { return [] }
+        let root = history.lastIndex { $0.route.tab != nil }
+        return history[(root.map { $0 + 1 } ?? 0)...] + [current]
+    }
     var searchQuery = ""
     let chrome = ScrollChrome()
     var canGoBack: Bool { !history.isEmpty }
@@ -75,6 +83,9 @@ final class Workspace {
     @ObservationIgnored var arrival: (() -> Void)?
     // Scroll and selection outlive the web view when a native destination replaces it.
     @ObservationIgnored var editorViews: [String: EditorMessage] = [:]
+    /// The editor of the open page, which the hooks below belong to. A swipe back takes its screen away before the
+    /// page is saved, so it is kept here until the visit ends.
+    @ObservationIgnored var editor: EditorSeat?
     @ObservationIgnored var flushEditor: (() async throws -> Void)?
     /// What is selected in the open page, and the open page as a PDF. Set while the editor is mounted.
     @ObservationIgnored var selectedText: (() async -> String?)?
@@ -84,8 +95,8 @@ final class Workspace {
     /// The open page draws again with the editor preferences of this iPhone.
     @ObservationIgnored var preferencesChanged: (() -> Void)?
     @ObservationIgnored private var subscription: UInt64?
-    private var history: [Route] = []
-    private var future: [Route] = []
+    private var history: [Visit] = []
+    private var future: [Visit] = []
     @ObservationIgnored private var pendingSync: Task<Void, Never>?
     @ObservationIgnored private var refreshing = false
     @ObservationIgnored private var needsRefresh = false
@@ -177,8 +188,8 @@ final class Workspace {
         if !event.removed.isEmpty {
             let removed = Set(event.removed)
             for id in removed { editorViews.removeValue(forKey: id) }
-            func deleted(_ route: Route) -> Bool {
-                switch route {
+            func deleted(_ visit: Visit) -> Bool {
+                switch visit.route {
                 case let .page(id), let .history(id): return removed.contains(id)
                 default: return false
                 }
@@ -231,24 +242,54 @@ final class Workspace {
 
     func go(_ target: Route) {
         guard route != target, !navigating else { return }
-        // A horizontal tab switch has no document to flush. Commit it in the
-        // gesture's own transaction so the content and selection settle together.
-        if route.tabIndex != nil, target.tabIndex != nil {
+        // Without an open document there is nothing to save first. Commit with the tap.
+        if route.tab != nil, target.tab != nil {
             future.removeAll()
             history.removeAll()
-            present(target, goingBack: false)
+            present(Visit(route: target))
+        } else if flushEditor == nil {
+            visit(target)
         } else {
-            navigate { target }
+            navigate { .visit(target) }
+        }
+    }
+
+    /// Saves and closes the editor of a visit that goes on without it. False when the page could not be saved.
+    func closeEditor(of visit: Visit) async -> Bool {
+        // A navigation under way saves the page itself.
+        guard editor?.visit == visit.id, !navigating else { return true }
+        navigating = true
+        defer {
+            navigating = false
+            settled &+= 1
+        }
+        do {
+            try await flushEditor?()
+            editor?.release()
+            return true
+        } catch {
+            report(error)
+            return false
         }
     }
 
     func back() {
-        navigate(.back) { self.history.last ?? .home }
+        guard canGoBack || route != .home else { return }
+        let leaving: Set = [current.id]
+        navigate { .back(leaving) }
+    }
+
+    /// The system's back button or back swipe has already taken the stack back to `depth` screens above its root.
+    /// When the open page cannot be saved, the visit stays and the shell shows it again.
+    func syncPopped(to depth: Int) {
+        let leaving = Set(path.dropFirst(depth).map(\.id))
+        guard !leaving.isEmpty else { return }
+        navigate { .back(leaving) }
     }
 
     func forward() {
         guard canGoForward else { return }
-        navigate(.forward) { self.future.last ?? self.route }
+        navigate { .forward }
     }
 
     func today() { dailyNote(on: TaskDate.day(.now)) }
@@ -256,63 +297,80 @@ final class Workspace {
     func dailyNote(on date: String) {
         navigate {
             let note = try await self.perform { try $0.today(localDate: date) }
-            return .page(note.pageId)
+            return .visit(.page(note.pageId))
         }
     }
 
     func newPage(parentID: String? = nil) {
         navigate {
             let id = try await self.perform { try $0.createBlankPage(parentID: parentID) }
-            return .page(id)
+            return .visit(.page(id))
         }
     }
 
     func newDatabase(parentID: String? = nil) {
         navigate {
             let id = try await self.perform { try $0.createDatabase(parentID: parentID) }
-            return .page(id)
+            return .visit(.page(id))
         }
     }
 
-    private enum Direction { case visit, back, forward }
+    private enum Move {
+        case visit(Route), forward
+        /// Leaves these visits, the open one first.
+        case back(Set<Visit.ID>)
+    }
 
     /// Commit both stacks together only after the editor and destination succeed.
-    private func navigate(_ direction: Direction = .visit, to destination: @escaping () async throws -> Route) {
+    private func navigate(_ move: @escaping () async throws -> Move) {
         guard !navigating else { return }
         navigating = true
         Task {
-            defer { navigating = false }
+            defer {
+                navigating = false
+                settled &+= 1
+            }
             do {
                 try await flushEditor?()
-                let next = try await destination()
-                guard next != route else { return }
-                switch direction {
-                case .visit:
-                    future.removeAll()
-                    if next == .home { history.removeAll() } else { history.append(route) }
-                case .back:
-                    _ = history.popLast()
-                    future.append(route)
+                var next = current
+                switch try await move() {
+                case let .visit(target):
+                    visit(target)
+                    return
+                case let .back(leaving):
+                    while leaving.contains(next.id) {
+                        future.append(next)
+                        next = history.popLast() ?? Visit(route: .home)
+                    }
                 case .forward:
-                    _ = future.popLast()
-                    history.append(route)
+                    // The page ahead may have been deleted while this one was being saved.
+                    guard let ahead = future.popLast() else { return }
+                    history.append(current)
+                    next = ahead
                 }
-                present(next, goingBack: direction == .back)
-                if case let .page(id) = next {
-                    recent.removeAll { $0 == id }
-                    recent.insert(id, at: 0)
-                    recent = Array(recent.prefix(20))
-                    UserDefaults.standard.set(recent, forKey: recentKey)
-                }
+                present(next)
             } catch { report(error) }
         }
     }
 
-    private func present(_ target: Route, goingBack: Bool) {
-        wentBack = goingBack
-        chrome.reset()
+    private func visit(_ target: Route) {
+        guard target != route else { return }
+        future.removeAll()
+        if target == .home { history.removeAll() } else { history.append(current) }
+        present(Visit(route: target))
+    }
+
+    private func present(_ next: Visit) {
+        editor?.release()
         savedCapture = nil
-        route = target
+        current = next
+        if case let .page(id) = next.route {
+            var pages = recent
+            pages.removeAll { $0 == id }
+            pages.insert(id, at: 0)
+            recent = Array(pages.prefix(20))
+            UserDefaults.standard.set(recent, forKey: recentKey)
+        }
     }
 
     func toggleFavorite(_ id: String) { pin([id], !favorites.contains(id)) }

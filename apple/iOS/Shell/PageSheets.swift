@@ -16,17 +16,20 @@ struct PageSheets: ViewModifier {
         @Bindable var workspace = workspace
         content
             .sheet(item: $workspace.pageSheet) { sheet in
-                switch sheet {
-                case let .move(ids): MovePages(ids: ids)
-                case let .icon(id): IconPicker(current: workspace.page(id)?.icon) { workspace.setIcon(id, $0) }
-                case let .properties(id): PageProperties(pageID: id)
-                case let .backlinks(id): Backlinks(pageID: id)
-                case let .newFromTemplate(parent): TemplatePicker(purpose: .create(parent: parent))
-                case let .fill(id): TemplatePicker(purpose: .fill(id))
-                case let .share(items): ActivitySheet(items: items)
-                case .appearance: WorkspaceAppearance()
-                case .homeSections: HomeSections()
+                Group {
+                    switch sheet {
+                    case let .move(ids): MovePages(ids: ids)
+                    case let .icon(id): IconPicker(current: workspace.page(id)?.icon) { workspace.setIcon(id, $0) }
+                    case let .properties(id): PageProperties(pageID: id)
+                    case let .backlinks(id): Backlinks(pageID: id)
+                    case let .newFromTemplate(parent): TemplatePicker(purpose: .create(parent: parent))
+                    case let .fill(id): TemplatePicker(purpose: .fill(id))
+                    case let .share(items): ActivitySheet(items: items)
+                    case .appearance: WorkspaceAppearance()
+                    case .homeSections: HomeSections()
+                    }
                 }
+                .presentationBackground(Color(.canvas))
             }
             .onChange(of: workspace.pagePrompt) { _, prompt in
                 guard let prompt else { return }
@@ -194,6 +197,7 @@ struct MovePages: View {
             .searchable(text: $query, prompt: "Find a parent page")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
+        .presentationBackground(Color(.canvas))
     }
 
     private func move(_ parent: String?) {
@@ -236,6 +240,7 @@ struct IconPicker: View {
                 }.padding(20)
             }
             .scrollDismissesKeyboard(.interactively)
+            .canvasBackground()
             .navigationTitle("Icon").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -243,7 +248,9 @@ struct IconPicker: View {
                     ToolbarItem(placement: .destructiveAction) { Button("Remove", role: .destructive) { choose(nil); dismiss() } }
                 }
             }
-        }.presentationDetents([.medium, .large])
+        }
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Color(.canvas))
     }
 
     private func pick(_ emoji: String) {
@@ -321,6 +328,7 @@ private struct Backlinks: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Color(.canvas))
         .task(id: workspace.generation) {
             do {
                 let (found, named) = try await workspace.perform { vault in
@@ -383,6 +391,7 @@ private struct TemplatePicker: View {
                 Button("OK") { failure = nil }
             } message: { Text(failure ?? "") }
         }
+        .presentationBackground(Color(.canvas))
         .interactiveDismissDisabled(busy)
         .task {
             do {
@@ -509,6 +518,7 @@ struct WorkspaceAppearance: View {
                 Button("OK") { failure = nil }
             } message: { Text(failure ?? "") }
         }
+        .presentationBackground(Color(.canvas))
         .interactiveDismissDisabled(saving)
         .holdsArrival(when: saving || changed)
         .onAppear { if base == nil { read() } }

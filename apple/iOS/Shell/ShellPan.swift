@@ -1,87 +1,125 @@
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
-/// Claim only a deliberate horizontal swipe, cancelling the row under the finger.
-/// A held touch in the editor belongs to text selection or the block handle.
+/// The pan that moves the drawer. Closed, it takes only touches that land near the leading edge, and only where
+/// no navigation stack needs that edge. Open or moving, it takes a drag from anywhere.
 struct ShellPan: UIGestureRecognizerRepresentable {
-    enum Action { case open, close, back, forward, pageTabs, scrub }
+    /// Wide enough to reach around a phone case.
+    private static let edge: CGFloat = 44
 
-    let drawerOpen: Bool
+    let motion: DrawerMotion
+    let canOpen: Bool
     let sign: CGFloat
-    let width: CGFloat
-    let tabFrame: CGRect
-    let route: Route
-    let canGoBack: Bool
-    let canGoForward: Bool
-    let navigating: Bool
-    let update: (Action, CGFloat, CGFloat, UIGestureRecognizer.State) -> Void
+    let began: () -> Void
+    let ended: (_ open: Bool) -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var pan: ShellPan
-        let converter: CoordinateSpaceConverter
-        var action: Action?
-        private var began: TimeInterval = 0
 
-        init(_ pan: ShellPan, _ converter: CoordinateSpaceConverter) {
-            self.pan = pan
-            self.converter = converter
+        init(_ pan: ShellPan) { self.pan = pan }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if pan.motion.presented { return true }
+            guard pan.canOpen, let window = touch.window else { return false }
+            let x = touch.location(in: window).x
+            return (pan.sign > 0 ? x : window.bounds.width - x) <= ShellPan.edge
         }
 
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            began = touch.timestamp
-            return !pan.navigating
-        }
-
-        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            guard !pan.navigating, let velocity = converter.localVelocity,
-                  abs(velocity.x) > abs(velocity.y) * 1.45,
-                  let delta = converter.localTranslation else { return false }
-            let leadingSwipe = velocity.x * pan.sign > 0
-            if pan.drawerOpen {
-                action = .close
-                return !leadingSwipe
-            }
-            // Fail before WebKit's 500 ms pickup, even if the subsequent drag is fast.
-            if case .page = pan.route, ProcessInfo.processInfo.systemUptime - began > 0.3 { return false }
-            let start = CGPoint(x: converter.localLocation.x - delta.x, y: converter.localLocation.y - delta.y)
-            let leading = pan.sign > 0 ? start.x : pan.width - start.x
-            if pan.tabFrame.contains(start), pan.route.tabIndex != nil {
-                action = .scrub
-            } else if leadingSwipe, leading <= 24 {
-                action = pan.route.isDetail && pan.canGoBack ? .back : .open
-            } else if !leadingSwipe, pan.width - leading <= 24, pan.canGoForward {
-                action = .forward
-            } else if let index = pan.route.tabIndex,
-                      Route.tabs.indices.contains(index + (leadingSwipe ? -1 : 1)) {
-                action = .pageTabs
-            } else {
-                return false
-            }
-            return true
+        // Scrolling waits for the direction of the drag, which is known before a scroll view would start.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            other is UIPanGestureRecognizer
         }
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(self, converter) }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator(self) }
 
-    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-        let recognizer = UIPanGestureRecognizer()
+    func makeUIGestureRecognizer(context: Context) -> DrawerPanRecognizer {
+        let recognizer = DrawerPanRecognizer(motion: motion)
         recognizer.maximumNumberOfTouches = 1
         recognizer.delegate = context.coordinator
+        recognizer.sign = sign
         return recognizer
     }
 
-    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    func updateUIGestureRecognizer(_ recognizer: DrawerPanRecognizer, context: Context) {
         context.coordinator.pan = self
+        recognizer.sign = sign
     }
 
-    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        guard let action = context.coordinator.action else { return }
-        let distance: CGFloat
-        if action == .scrub {
-            let x = context.coordinator.converter.localLocation.x
-            distance = sign > 0 ? x - tabFrame.minX : tabFrame.maxX - x
-        } else {
-            distance = sign * recognizer.translation(in: recognizer.view).x
+    func handleUIGestureRecognizerAction(_ recognizer: DrawerPanRecognizer, context: Context) {
+        let travel = sign * recognizer.translation(in: recognizer.view).x
+        switch recognizer.state {
+        case .began:
+            // Count from here, so the distance spent recognizing the drag does not become a jump.
+            recognizer.setTranslation(.zero, in: recognizer.view)
+            began()
+            motion.beginDrag()
+        case .changed:
+            motion.drag(by: travel)
+        case .ended:
+            motion.drag(by: travel)
+            if let open = motion.endDrag(velocity: sign * recognizer.velocity(in: recognizer.view).x) { ended(open) }
+        case .cancelled, .failed:
+            motion.cancelDrag()
+        default: break
         }
-        update(action, distance, sign * recognizer.velocity(in: recognizer.view).x, recognizer.state)
+    }
+}
+
+/// Decides on the distance covered instead of the first frame's velocity, so a diagonal thumb swipe is given
+/// the time to show its direction.
+final class DrawerPanRecognizer: UIPanGestureRecognizer {
+    private static let hysteresis: CGFloat = 8
+    private static let patience: CGFloat = 24
+    private static let bias: CGFloat = 1.25
+
+    var sign: CGFloat = 1
+    private let motion: DrawerMotion
+    private var finger: UITouch?
+    private var start = CGPoint.zero
+    private var startTime: TimeInterval = 0
+    private var decided = false
+
+    init(motion: DrawerMotion) {
+        self.motion = motion
+        super.init(target: nil, action: nil)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        guard finger == nil, state == .possible, let touch = touches.first else { return }
+        finger = touch
+        start = touch.location(in: nil)
+        startTime = touch.timestamp
+        motion.hold()
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard state == .possible, !decided else {
+            super.touchesMoved(touches, with: event)
+            return
+        }
+        guard let finger, touches.contains(finger) else { return }
+        let point = finger.location(in: nil)
+        let x = sign * (point.x - start.x), y = abs(point.y - start.y)
+        let distance = hypot(x, y)
+        guard distance >= Self.hysteresis else { return }
+        // On a closed drawer a held touch belongs to text selection or to a lifted row.
+        let refused = !motion.presented && (x <= 0 || finger.timestamp - startTime > 0.3)
+        if refused || abs(x) <= y || distance > Self.patience && abs(x) <= y * Self.bias {
+            state = .failed
+            motion.letGo()
+        } else if abs(x) > y * Self.bias {
+            decided = true
+            super.touchesMoved(touches, with: event)
+        }
+    }
+
+    override func reset() {
+        super.reset()
+        finger = nil
+        decided = false
+        motion.letGo()
     }
 }
