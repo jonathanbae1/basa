@@ -29,6 +29,7 @@ reads an agent needs.
 | Tasks | list, reschedule and complete page tasks; on a device list, create, change and reschedule My tasks |
 | Batches | apply 1 to 100 writes all or nothing, also across a crash; `idempotency_key` on every write (sections 3.8, 4.33) |
 | History | list the versions of a page, diff two versions, restore a version; list the changes agents made and undo one |
+| Finding and counting | count, group and look up database records; find passages; outline a page; read parts of several pages; map the workspace |
 | Index reads | search, tags, graph, changes since a cursor, conflict copies |
 | Files | add a text file under `attachments/`; on a device list files and read a text file |
 | Sync | pause this device's sync for a job, release the pause, show this device's sync state |
