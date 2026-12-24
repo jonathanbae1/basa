@@ -170,7 +170,7 @@ struct FormatBarView: View {
                     .scrollIndicators(.hidden)
                     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                     .frame(height: 48)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(.regular.interactive(), in: .capsule)
                     .glassEffectID("tools", in: glass)
                     .overlay {
                         if colorScheme == .light {

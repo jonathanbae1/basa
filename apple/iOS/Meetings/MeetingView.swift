@@ -323,7 +323,7 @@ private struct MeetingRecordingView: View {
                 .accessibilityIdentifier("meeting.pause")
                 Button { session.stop() } label: {
                     Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(Color(uiColor: .systemBackground))
+                        .foregroundStyle(.white)
                 }
                 .buttonStyle(.glassProminent).accessibilityIdentifier("meeting.stop")
             }

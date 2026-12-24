@@ -199,7 +199,7 @@ struct ShellTasks: View {
             }
             if let pageTasks {
                 TimelineView(.everyMinute) { context in list(pageTasks, today: TaskDate.day(context.date)) }
-            } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+            } else { DelayedActivityMark(.waiting).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .sheet(item: $editing) { TodoEditor(task: $0.task, isNew: $0.isNew) }
         .sheet(isPresented: $lists) { TaskLists() }
@@ -275,7 +275,8 @@ struct ShellTasks: View {
             Button { editing = Editing(task: draft(""), isNew: true) } label: { ShellSymbol("plus") }
                 .accessibilityLabel("New task").accessibilityIdentifier("todos.new")
         }
-        .buttonStyle(.plain).padding(.leading, 20).padding(.trailing, 12)
+        .buttonStyle(PressHighlightButtonStyle(cornerRadius: 8))
+        .padding(.leading, 20).padding(.trailing, 12).padding(.top, 4)
     }
 
     private var options: some View {
@@ -362,14 +363,18 @@ struct ShellTasks: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func empty(none: Bool) -> some View {
+    @ViewBuilder private func empty(none: Bool) -> some View {
         let filter = workspace.taskFilter
-        return VStack(spacing: 6) {
-            if none {
-                Text("No tasks yet").font(.headline)
-                Text("Add one here, add a to-do to a page or choose Task in Quick Capture.").foregroundStyle(.secondary)
-                Button("Open today’s note") { workspace.today() }.frame(minHeight: 44)
-            } else {
+        if none {
+            VStack(spacing: 6) {
+                ArtworkUnavailableView("No tasks yet", systemImage: "checkmark.circle",
+                                       description: Text("Add one here, add a to-do to a page or choose Task in Quick Capture."))
+                Button("Open today’s note") { workspace.today() }
+                    .buttonStyle(.borderless).frame(minHeight: 44)
+            }
+            .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 16)
+        } else {
+            VStack(spacing: 6) {
                 Text(!filter.query.isEmpty ? "No matching tasks" : filter.tag != nil ? "No tasks with this tag"
                      : filter.scope == .completed ? "Nothing completed yet" : filter.scope == .today ? "Nothing due today"
                      : filter.scope == .open ? "All caught up" : "No tasks here").font(.headline)
@@ -380,8 +385,8 @@ struct ShellTasks: View {
                     }.frame(minHeight: 44)
                 }
             }
+            .buttonStyle(.borderless).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 24)
         }
-        .buttonStyle(.borderless).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 24)
     }
 
     private func row(_ item: TaskItem, today: String, group: Grouping?) -> some View {
@@ -398,15 +403,38 @@ struct ShellTasks: View {
                 } label: {
                     Image(systemName: "calendar")
                         .font(.subheadline)
-                        .foregroundStyle(task.due != nil && !task.checked ? Color.accentColor : Color(uiColor: .tertiaryLabel))
+                        .foregroundStyle(task.due != nil && !task.checked ? Color.basaAccent : Color(uiColor: .tertiaryLabel))
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel("Schedule \(item.name)")
                 .accessibilityIdentifier("tasks.schedule.\(item.id)")
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
         .contextMenu { menu(item, today: today) }
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button {
+                Task { await workspace.toggle(item) }
+            } label: {
+                Label(item.done ? "Reopen" : "Complete", systemImage: item.done ? "arrow.uturn.backward" : "checkmark.circle")
+            }
+            .tint(Color.basaAccent)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button {
+                schedule(item, TaskDate.day(today, plus: 1))
+            } label: {
+                Label("Tomorrow", systemImage: "sunrise")
+            }
+            .tint(.orange)
+            if case let .own(task) = item {
+                Button(role: .destructive) {
+                    deleting = task
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+        }
     }
 
     private func open(_ item: TaskItem) {
@@ -564,7 +592,7 @@ struct TaskCheck: View {
             if workspace.changingTask == item.id { ProgressView().frame(width: 44, height: 44) }
             else {
                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle").font(.title3).fontWeight(.regular)
-                    .foregroundStyle(item.done ? Color.accentColor : priority)
+                    .foregroundStyle(item.done ? Color.basaAccent : priority)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
         }
@@ -646,7 +674,9 @@ private struct TaskPages: View {
                         .accessibilityHint(row.inherited ? "Turn on the page above it first" : "")
                     } }
                     .overlay { if workspace.pages.isEmpty { Text("No pages yet").foregroundStyle(.secondary) } }
-                } else { ProgressView() }
+                } else {
+                    DelayedActivityMark(.waiting).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .navigationTitle("Show tasks from").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

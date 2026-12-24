@@ -40,7 +40,7 @@ struct StarterGallery: View {
                 if let starters {
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
                     layout {
-                        Text("Collection").font(.title2.bold()).frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Collection").font(.title2.bold()).tracking(-0.3).frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityAddTraits(.isHeader)
                         Menu {
                             Picker("Category", selection: $category) {
@@ -59,7 +59,7 @@ struct StarterGallery: View {
                     let visible = starters.filter { category == nil || $0.category == category }
                     ForEach(visible) { starter in
                         Button { preview = starter } label: { entry(starter) }
-                            .buttonStyle(.plain).accessibilityLabel(starter.id).accessibilityHint("Preview \(starter.id). \(starter.summary)")
+                            .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10)).accessibilityLabel(starter.id).accessibilityHint("Preview \(starter.id). \(starter.summary)")
                             .accessibilityIdentifier("starter.\(starter.id)")
                         if starter.id != visible.last?.id { Divider().padding(.leading, typeSize.isAccessibilitySize ? 0 : 52) }
                     }
@@ -70,7 +70,7 @@ struct StarterGallery: View {
                     } description: { Text(failure) } actions: {
                         Button("Reload collection") { retry += 1 }
                     }
-                } else { ProgressView("Loading collection…").frame(maxWidth: .infinity).padding() }
+                } else { DelayedActivityMark(.waiting, label: "Loading collection…").frame(maxWidth: .infinity).padding() }
             }.padding(.horizontal, 20).padding(.bottom).frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
         }
@@ -119,7 +119,7 @@ struct StarterGallery: View {
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.weight(.medium)).foregroundStyle(.tertiary)
                         }.multilineTextAlignment(.leading).padding(.vertical, 4).frame(minHeight: 48).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityHint("Create a page or edit this template")
+                    }.buttonStyle(PressHighlightButtonStyle(cornerRadius: 10)).accessibilityHint("Create a page or edit this template")
                 }
                 if templates.count > 3 {
                     Button {
@@ -135,7 +135,7 @@ struct StarterGallery: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }.accessibilityIdentifier("template.new")
         } else {
-            ProgressView("Loading templates…").frame(minHeight: 44)
+            DelayedActivityMark(.waiting, label: "Loading templates…").frame(minHeight: 44)
         }
     }
 

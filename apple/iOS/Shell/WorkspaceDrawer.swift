@@ -79,16 +79,16 @@ struct WorkspaceDrawer: View {
     @Environment(Workspace.self) private var workspace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.layoutDirection) private var direction
     @Binding var expanded: Set<String>
     @State private var position = ScrollPosition(idType: String.self)
     /// Pages chosen together; nil while the drawer navigates.
     @State private var chosen: Set<String>?
     @AppStorage("drawer.alphabetical") private var alphabetical = false
-    let reveal: CGFloat
     let close: () -> Void
 
-    private static let disclosureSlot: CGFloat = 44
+    /// Where the icon of every top-level row starts, whether or not it has a disclosure.
+    private static let rowLeading: CGFloat = 22
+    private static let disclosureSlot: CGFloat = 26
     private static let indentStep: CGFloat = 16
     private struct Branch: Identifiable {
         let page: FfiPageNode
@@ -128,8 +128,6 @@ struct WorkspaceDrawer: View {
     var body: some View {
         let favorites = workspace.pages.ordered(by: workspace.favorites)
         let visible = branches
-        let pagesOrderBase = 3 + (favorites.isEmpty ? 0 : favorites.count + 1)
-        let libraryOrderBase = pagesOrderBase + 1 + max(1, min(visible.count, 5))
 
         VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -148,10 +146,9 @@ struct WorkspaceDrawer: View {
                 .accessibilityHint("Changes the name, icon and color").accessibilityIdentifier("drawer.workspace")
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 26)
             .padding(.top, 8)
             .padding(.bottom, 6)
-            .modifier(DrawerRowReveal(reveal: reveal, order: 0, reduceMotion: reduceMotion, direction: direction))
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -163,12 +160,9 @@ struct WorkspaceDrawer: View {
                         row("Today", "sun.max", selected: false)
                     }
                     .accessibilityIdentifier("drawer.today")
-                    .modifier(DrawerRowReveal(reveal: reveal, order: 1, reduceMotion: reduceMotion, direction: direction))
 
                     link(.calendar, "calendar", "calendar")
-                        .modifier(DrawerRowReveal(reveal: reveal, order: 1, reduceMotion: reduceMotion, direction: direction))
                     link(.meetings, "meetings", "waveform")
-                        .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
                     Button {
                         close()
                         Feedback.selection()
@@ -177,58 +171,46 @@ struct WorkspaceDrawer: View {
                         row("Ask assistant", "sparkles", selected: false)
                     }
                     .accessibilityIdentifier("drawer.assistant")
-                    .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
 
                     link(.templates, "templates", "rectangle.stack")
-                        .modifier(DrawerRowReveal(reveal: reveal, order: 2, reduceMotion: reduceMotion, direction: direction))
 
                     if !favorites.isEmpty {
                         heading("Favorites")
-                            .modifier(DrawerRowReveal(reveal: reveal, order: 3, reduceMotion: reduceMotion, direction: direction))
-                        ForEach(favorites.enumerated(), id: \.element.id) { index, page in
-                            pageLink(page, key: "favorite")
-                                .padding(.horizontal, 12)
+                        ForEach(favorites, id: \.id) { page in
+                            pageLink(page, key: "favorite", leading: Self.rowLeading)
                                 .background(selection(.page(page.id)))
-                                .modifier(DrawerRowReveal(reveal: reveal, order: 4 + index, reduceMotion: reduceMotion, direction: direction))
                         }
                     }
 
                     pagesHeading(showCollapse: visible.contains { $0.hasChildren && expanded.contains($0.page.id) })
-                        .modifier(DrawerRowReveal(reveal: reveal, order: pagesOrderBase, reduceMotion: reduceMotion, direction: direction))
                     if let folder = workspace.page(workspace.focusedFolder) {
                         Button {
                             Feedback.selection()
                             withAnimation(branchAnimation) { workspace.focus(on: nil) }
                         } label: {
                             Label("Only \(folder.title)", systemImage: "xmark.circle.fill").font(.subheadline.weight(.medium))
-                                .lineLimit(1).frame(minHeight: 44).padding(.horizontal, 14).contentShape(Rectangle())
+                                .lineLimit(1).frame(minHeight: 44).padding(.leading, Self.rowLeading)
+                                .padding(.trailing, 12).contentShape(Rectangle())
                         }
                         .foregroundStyle(.tint).accessibilityHint("Shows all pages").accessibilityIdentifier("drawer.unfocus")
                     }
 
                     if workspace.pages.isEmpty {
                         emptyPages
-                            .modifier(DrawerRowReveal(reveal: reveal, order: pagesOrderBase + 1, reduceMotion: reduceMotion, direction: direction))
                     } else {
-                        ForEach(visible.enumerated(), id: \.element.id) { index, branch in
-                            branchRow(branch)
-                                .modifier(DrawerRowReveal(reveal: reveal, order: pagesOrderBase + 1 + index, reduceMotion: reduceMotion, direction: direction))
-                                .id(branch.id)
+                        ForEach(visible) { branch in
+                            branchRow(branch).id(branch.id)
                         }
                     }
 
                     heading("Library")
-                        .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase, reduceMotion: reduceMotion, direction: direction))
                     link(.tags, "tags", "number")
-                        .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 1, reduceMotion: reduceMotion, direction: direction))
                     link(.graph(nil), "graph", "point.3.connected.trianglepath.dotted")
-                        .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 1, reduceMotion: reduceMotion, direction: direction))
                     link(.files, "files", "folder")
-                        .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 2, reduceMotion: reduceMotion, direction: direction))
                     link(.trash, "trash", "trash")
-                        .modifier(DrawerRowReveal(reveal: reveal, order: libraryOrderBase + 3, reduceMotion: reduceMotion, direction: direction))
                 }
                 .scrollTargetLayout()
+                .padding(.horizontal, 8)
                 .padding(.top, 10)
                 .padding(.bottom, 24)
             }
@@ -247,16 +229,15 @@ struct WorkspaceDrawer: View {
             Rectangle()
                 .fill(Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08))
                 .frame(height: 0.5)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 20)
             Group {
                 if let chosen { selectionBar(chosen) } else { settingsRow }
             }
-            .modifier(DrawerRowReveal(reveal: reveal, order: 3, reduceMotion: reduceMotion, direction: direction))
+            .padding(.horizontal, 8)
         }
-        .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(.sidebar).ignoresSafeArea())
-        .buttonStyle(.plain)
+        .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
         .accessibilityAction(.escape, close)
     }
 
@@ -284,7 +265,7 @@ struct WorkspaceDrawer: View {
         Text(title)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(.secondary)
-            .padding(.leading, 14)
+            .padding(.leading, Self.rowLeading)
             .padding(.top, 22)
             .padding(.bottom, 4)
             .accessibilityAddTraits(.isHeader)
@@ -306,7 +287,7 @@ struct WorkspaceDrawer: View {
             }.disabled(ids.isEmpty || workspace.working)
             Button("Done") { self.chosen = nil }.fontWeight(.medium).frame(minWidth: 52, minHeight: 44)
         }
-        .padding(.leading, 14).padding(.vertical, 4)
+        .padding(.leading, Self.rowLeading).padding(.vertical, 4)
     }
 
     private func finish(_ action: () -> Void) {
@@ -357,7 +338,7 @@ struct WorkspaceDrawer: View {
             pagesMenu
         }
         .frame(minHeight: 44)
-        .padding(.leading, 14)
+        .padding(.leading, Self.rowLeading)
         .padding(.trailing, 2)
         .padding(.top, 10)
     }
@@ -375,7 +356,8 @@ struct WorkspaceDrawer: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 14)
+        .padding(.leading, Self.rowLeading)
+        .padding(.trailing, 12)
         .padding(.vertical, 8)
     }
 
@@ -383,6 +365,10 @@ struct WorkspaceDrawer: View {
         let page = branch.page
         let open = expanded.contains(page.id)
         let depth = Int(min(page.depth, 6))
+        let gutter = Self.rowLeading - Self.disclosureSlot
+        // The button is 44 points wide around a narrower slot. It reaches into the indent when there is one.
+        let reach = 44 - Self.disclosureSlot
+        let before = depth > 0 ? reach : 8 + gutter
         return HStack(spacing: 0) {
             if branch.hasChildren {
                 Button {
@@ -394,8 +380,14 @@ struct WorkspaceDrawer: View {
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.tertiary)
                         .frame(width: Self.disclosureSlot, height: 44)
+                        .padding(.leading, before)
+                        .padding(.trailing, reach - before)
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .padding(.leading, -before)
+                .padding(.trailing, before - reach)
+                .zIndex(1)
                 .accessibilityLabel("\(open ? "Collapse" : "Expand") \(page.title)")
                 .accessibilityValue(open ? "Expanded" : "Collapsed")
                 .accessibilityHint(open ? "Hides subpages" : "Shows subpages")
@@ -405,10 +397,9 @@ struct WorkspaceDrawer: View {
                     .frame(width: Self.disclosureSlot, height: 44)
                     .accessibilityHidden(true)
             }
-            pageLink(page, key: "page")
+            pageLink(page, key: "page", leading: 0)
         }
-        .padding(.leading, CGFloat(depth) * Self.indentStep)
-        .padding(.trailing, 10)
+        .padding(.leading, gutter + CGFloat(depth) * Self.indentStep)
         .background(alignment: .leading) {
             if depth > 0 {
                 ZStack(alignment: .leading) {
@@ -416,7 +407,7 @@ struct WorkspaceDrawer: View {
                         Rectangle()
                             .fill(connectorColor)
                             .frame(width: 1)
-                            .padding(.leading, Self.disclosureSlot * 0.5 + CGFloat(level) * Self.indentStep)
+                            .padding(.leading, gutter + Self.disclosureSlot * 0.5 + CGFloat(level) * Self.indentStep)
                     }
                 }
                 .allowsHitTesting(false)
@@ -459,7 +450,8 @@ struct WorkspaceDrawer: View {
                 .fontWeight(selected ? .semibold : .medium)
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .padding(.horizontal, 12)
+        .padding(.leading, Self.rowLeading)
+        .padding(.trailing, 12)
         .contentShape(Rectangle())
     }
 
@@ -481,7 +473,7 @@ struct WorkspaceDrawer: View {
         }
     }
 
-    private func pageLink(_ page: FfiPageNode, key: String) -> some View {
+    private func pageLink(_ page: FfiPageNode, key: String, leading: CGFloat) -> some View {
         let selected = workspace.route == .page(page.id)
         let marked = chosen?.contains(page.id) == true
         return Button {
@@ -499,13 +491,15 @@ struct WorkspaceDrawer: View {
             HStack(spacing: 10) {
                 if chosen != nil {
                     Image(systemName: marked ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(marked ? Color.accentColor : .secondary).frame(width: 24)
+                        .foregroundStyle(marked ? Color.basaAccent : .secondary).frame(width: 24)
                 } else { PageMark(icon: page.icon, kind: page.kind, isFolder: page.isFolder) }
                 Text(page.title)
                     .fontWeight(selected ? .medium : .regular)
                     .lineLimit(2)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.leading, leading)
+            .padding(.trailing, 12)
             .contentShape(Rectangle())
         }
         .accessibilityIdentifier("drawer.\(key).\(page.id)")
@@ -526,24 +520,5 @@ struct WorkspaceDrawer: View {
             workspace.move(moving, to: page.id)
             return true
         }
-    }
-}
-
-private struct DrawerRowReveal: ViewModifier {
-    let reveal: CGFloat
-    let order: Int
-    let reduceMotion: Bool
-    let direction: LayoutDirection
-
-    func body(content: Content) -> some View {
-        let clampedOrder = min(order, 10)
-        let start = CGFloat(clampedOrder) * 0.03
-        let progress: CGFloat = reduceMotion
-            ? (reveal > 0.01 ? min(1, reveal * 1.4) : 0)
-            : min(1, max(0, (reveal - start) / 0.52))
-        let shift = reduceMotion ? 0 : (1 - progress) * (direction == .rightToLeft ? 10 : -10)
-        content
-            .opacity(Double(progress))
-            .offset(x: shift)
     }
 }

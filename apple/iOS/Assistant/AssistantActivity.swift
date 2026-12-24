@@ -78,7 +78,7 @@ struct AssistantProgress: View {
 
     var body: some View {
         HStack {
-            ActivityMark(activity.stopping ? .waiting : .writing)
+            ActivityMark(activity.stopping ? .waiting : .thinking)
             Text(activity.stopping ? "Stopping…" : activity.progress).font(.callout)
             Spacer()
             Button("Stop", systemImage: "stop.fill") { activity.stop(in: workspace) }.disabled(activity.stopping)

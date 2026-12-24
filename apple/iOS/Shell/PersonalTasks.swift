@@ -139,6 +139,7 @@ struct TodoEditor: View {
         }
         .interactiveDismissDisabled(saving || changed)
         .holdsArrival(when: saving || changed)
+        .presentationBackground(Color(.canvas))
     }
 
     /// The vault's rule moves the reminder along with the day and the time. It also reopens the task, which a change
@@ -261,7 +262,9 @@ struct TaskLists: View {
                     save(data.lists.filter { $0 != list }, tasks: relisted(list, as: ""))
                 }
             } message: { Text($0) }
-        }.interactiveDismissDisabled(saving)
+        }
+        .interactiveDismissDisabled(saving)
+        .presentationBackground(Color(.canvas))
     }
 
     private func commit() {

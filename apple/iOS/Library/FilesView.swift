@@ -99,10 +99,10 @@ struct FilesView: View {
                     Button("Reload files") { Task { await reload() } }
                 }.listRowSeparator(.hidden)
             } else if disk == nil {
-                ProgressView("Loading files…").frame(maxWidth: .infinity).padding().listRowSeparator(.hidden)
+                DelayedActivityMark(.waiting, label: "Loading files…").frame(maxWidth: .infinity).padding().listRowSeparator(.hidden)
             } else if results.isEmpty {
                 if query.isEmpty {
-                    ContentUnavailableView(largeOnly ? "No large files" : "No files yet", systemImage: "folder",
+                    ArtworkUnavailableView(largeOnly ? "No large files" : "No files yet", systemImage: "folder",
                         description: Text("Attachments and other files in this workspace appear here.")).listRowSeparator(.hidden)
                 } else { ContentUnavailableView.search(text: query).listRowSeparator(.hidden) }
             } else {

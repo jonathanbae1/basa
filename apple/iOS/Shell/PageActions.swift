@@ -1,26 +1,44 @@
 import SwiftUI
 
-/// Share and the page menu in the header of an open page.
-struct PageActions: View {
+/// Share and the page menu in the navigation bar of an open page.
+struct PageActions: ToolbarContent {
+    let pageID: String
+
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .primaryAction) {
+            PageShareButton(pageID: pageID)
+            PageMenuButton(pageID: pageID)
+        }
+    }
+}
+
+private struct PageShareButton: View {
     @Environment(Workspace.self) private var workspace
     let pageID: String
 
     var body: some View {
-        HStack(spacing: 0) {
-            Button {
-                Feedback.selection()
-                workspace.shareText(pageID)
-            } label: { ShellSymbol("square.and.arrow.up") }
-                .accessibilityLabel("Share page text").accessibilityIdentifier("page.share")
-            Menu {
-                PageMenu(pageID: pageID, isOpen: true)
-            } label: {
-                if workspace.working { ProgressView().frame(width: 44, height: 44) }
-                else { ShellSymbol("ellipsis") }
-            }.accessibilityLabel("Page actions").accessibilityIdentifier("shell.pageMenu")
+        Button("Share page text", systemImage: "square.and.arrow.up") {
+            Feedback.selection()
+            workspace.shareText(pageID)
         }
-        .glassEffect(.regular.interactive(), in: .capsule)
         .disabled(workspace.working)
+        .accessibilityIdentifier("page.share")
+    }
+}
+
+private struct PageMenuButton: View {
+    @Environment(Workspace.self) private var workspace
+    let pageID: String
+
+    var body: some View {
+        Menu {
+            PageMenu(pageID: pageID, isOpen: true)
+        } label: {
+            if workspace.working { ProgressView() }
+            else { Label("Page actions", systemImage: "ellipsis") }
+        }
+        .disabled(workspace.working)
+        .accessibilityLabel("Page actions").accessibilityIdentifier("shell.pageMenu")
     }
 }
 

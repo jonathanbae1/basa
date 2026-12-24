@@ -1,191 +1,73 @@
 import SwiftUI
+import UIKit
 
-struct ShellHeader: View {
+/// Opens the drawer. A long press offers the ways out of a tab.
+struct ShellMenuButton: View {
     @Environment(Workspace.self) private var workspace
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let position: CGFloat?
     let openDrawer: () -> Void
 
     var body: some View {
-        GlassEffectContainer(spacing: 6) {
-            ZStack {
-                HStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        navigationButton
-                            .contextMenu { navigationActions }
-                            .accessibilityActions { navigationActions }
-                        if case let .page(id) = workspace.route {
-                            location(id)
-                        }
-                    }
-                    .glassEffect()
-                    Spacer(minLength: 0)
-                    if case let .page(id) = workspace.route {
-                        PageActions(pageID: id).id(id)
-                    }
-                }
-                if case let .page(id) = workspace.route {
-                    if workspace.chrome.titleHidden {
-                        title(workspace.pages.first { $0.id == id }?.title ?? "Page")
-                            .padding(.horizontal, 96)
-                            .transition(.opacity)
-                    }
-                } else if let position {
-                    TabTitle(position: position)
-                        .font(.headline).lineLimit(1)
-                        .padding(.horizontal, 52)
-                        .accessibilityAddTraits(.isHeader)
-                        .allowsHitTesting(false)
-                } else {
-                    title(workspace.route.shellTitle).padding(.horizontal, 52)
-                }
+        Group {
+            if workspace.canGoForward || workspace.route != .home {
+                Menu { actions } label: { label } primaryAction: { openDrawer() }
+            } else {
+                Button(action: openDrawer) { label }
             }
         }
-        .buttonStyle(.plain).foregroundStyle(.primary)
-        .padding(.horizontal, 16).padding(.vertical, 6)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: workspace.chrome.titleHidden)
+        .accessibilityLabel("Open menu").accessibilityIdentifier("shell.menu")
     }
 
-    private func title(_ text: String) -> some View {
-        Text(text).font(.headline).lineLimit(1)
-            .padding(.horizontal, 14).frame(minHeight: 44)
-            .glassEffect()
-            .accessibilityAddTraits(.isHeader)
-            .allowsHitTesting(false)
-    }
+    private var label: some View { Label("Open menu", systemImage: "line.3.horizontal") }
 
-    @ViewBuilder private var navigationButton: some View {
-        if workspace.route.isDetail {
-            Button {
-                Feedback.snap()
-                workspace.back()
-            } label: { ShellSymbol("chevron.backward") }
-                .accessibilityLabel("Back").accessibilityIdentifier("shell.back")
-        } else {
-            Button {
-                Feedback.snap()
-                openDrawer()
-            } label: { ShellSymbol("line.3.horizontal") }
-                .accessibilityLabel("Open menu").accessibilityIdentifier("shell.menu")
-        }
-    }
-
-    @ViewBuilder private var navigationActions: some View {
-        if workspace.route.isDetail {
-            Button("Open menu", systemImage: "sidebar.leading", action: openDrawer)
-        }
-        if workspace.canGoForward {
-            Button("Forward", systemImage: "chevron.forward") { workspace.forward() }
-        }
+    @ViewBuilder private var actions: some View {
+        ShellForwardButton()
         if workspace.route != .home {
             Button("Home", systemImage: "house") { workspace.go(.home) }
         }
     }
+}
 
-    private func location(_ id: String) -> some View {
-        Button {
-            Feedback.snap()
-            openDrawer()
-        } label: { ShellSymbol("sidebar.leading") }
-            .accessibilityLabel("Open menu")
-            .accessibilityIdentifier("shell.location")
-            .accessibilityHint("Browse the workspace. Touch and hold for parent pages.")
-            .contextMenu {
-                Button("Home", systemImage: "house") { workspace.go(.home) }
-                ForEach(workspace.pages.ancestors(of: id), id: \.id) { parent in
+/// Opens the drawer from a screen that has a back button. A long press lists the parents of a page.
+struct ShellLocationButton: View {
+    @Environment(Workspace.self) private var workspace
+    let pageID: String?
+    let openDrawer: () -> Void
+
+    var body: some View {
+        Menu {
+            ShellForwardButton()
+            Button("Home", systemImage: "house") { workspace.go(.home) }
+            if let pageID {
+                ForEach(workspace.pages.ancestors(of: pageID), id: \.id) { parent in
                     Button(parent.title, systemImage: "doc") { workspace.open(parent.id) }
                 }
             }
-    }
-}
-
-/// Each title fades out before the next one appears, even when the user
-/// holds two destinations halfway between tabs.
-private struct TabTitle: View, Animatable {
-    var position: CGFloat
-    var animatableData: CGFloat {
-        get { position }
-        set { position = newValue }
-    }
-
-    var body: some View {
-        let index = min(Route.tabs.count - 1, max(0, Int(position.rounded())))
-        Text(Route.tabs[index].route.shellTitle)
-            .opacity(max(0, 1 - 2 * abs(position - CGFloat(index))))
-    }
-}
-
-struct ShellDock: View {
-    @Environment(Workspace.self) private var workspace
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var direction
-    @Namespace private var glass
-    let captureSource: Namespace.ID
-    let position: CGFloat?
-    @Binding var tabFrame: CGRect
-
-    private var compact: Bool { workspace.chrome.compact }
-    private var animation: Animation? { reduceMotion ? nil : .snappy(duration: 0.26) }
-
-    var body: some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 14) {
-                HStack(spacing: 0) {
-                    ForEach(Route.tabs.indices, id: \.self) { index in
-                        tab(index)
-                    }
-                    if compact && position == nil {
-                        Button(action: expand) {
-                            Image(systemName: "square.grid.2x2").font(.title3.weight(.medium))
-                                .frame(width: 46, height: 46).contentShape(Circle())
-                        }
-                        .accessibilityLabel("Show tabs").accessibilityIdentifier("shell.expandTabs")
-                    }
-                }
-                .background(alignment: .leading) {
-                    if let position, !compact {
-                        GeometryReader { proxy in
-                            let width = proxy.size.width / CGFloat(Route.tabs.count)
-                            Capsule()
-                                .fill(.primary.opacity(0.09))
-                                .frame(width: width)
-                                .offset(x: (direction == .rightToLeft ? -1 : 1) * width * position)
-                        }
-                        .allowsHitTesting(false)
-                    }
-                }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("shell")) } action: { tabFrame = $0 }
-                .padding(4)
-                .frame(width: compact ? 54 : nil)
-                .glassEffect()
-                .glassEffectID("tabs", in: glass)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                capture
-            }
-        }
-        // Collapse horizontally only: neither scroll limits nor the editor's last line move.
-        .frame(maxWidth: 384, minHeight: 54, maxHeight: 54)
-        .buttonStyle(.plain).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .padding(.horizontal, 20).padding(.vertical, 6)
-        .frame(maxWidth: .infinity)
-        .animation(animation, value: compact)
-    }
-
-    private var capture: some View {
-        Button {
-            Feedback.snap()
-            workspace.showCapture = true
         } label: {
-            Image(systemName: "plus").font(.title2.weight(.medium))
-                .frame(width: 54, height: 54).contentShape(Circle())
+            Label("Open menu", systemImage: "sidebar.leading")
+        } primaryAction: {
+            openDrawer()
         }
-        .foregroundStyle(Color(uiColor: .systemBackground))
-        .glassEffect(.regular.tint(Color(uiColor: .label)).interactive(), in: .circle)
-        .glassEffectID("capture", in: glass)
-        .matchedTransitionSource(id: "capture", in: captureSource)
-        .accessibilityLabel("Quick capture").accessibilityIdentifier("shell.capture")
-        .accessibilityHint("Capture a note or task, or create a new page.")
-        .contextMenu {
+        .accessibilityLabel("Open menu")
+        .accessibilityIdentifier("shell.location")
+        .accessibilityHint(pageID == nil ? "Browse the workspace." : "Browse the workspace. Touch and hold for parent pages.")
+    }
+}
+
+private struct ShellForwardButton: View {
+    @Environment(Workspace.self) private var workspace
+
+    var body: some View {
+        if workspace.canGoForward {
+            Button("Forward", systemImage: "chevron.forward") { workspace.forward() }
+        }
+    }
+}
+
+struct ShellCaptureButton: View {
+    @Environment(Workspace.self) private var workspace
+
+    var body: some View {
+        Menu {
             Button("New page", systemImage: "square.and.pencil") { workspace.newPage() }
             Button("New folder…", systemImage: "folder.badge.plus") { workspace.pagePrompt = .newFolder(parent: workspace.focusedFolder) }
             Button("New database", systemImage: "tablecells") { workspace.newDatabase() }
@@ -195,37 +77,51 @@ struct ShellDock: View {
             Button("Ask assistant", systemImage: "sparkles") { workspace.askAssistant(about: nil) }
             Divider()
             Button("Browse starters", systemImage: "rectangle.stack") { workspace.go(.templates) }
+        } label: {
+            Label("Quick capture", systemImage: "plus")
+        } primaryAction: {
+            Feedback.snap()
+            workspace.showCapture = true
         }
+        .accessibilityLabel("Quick capture").accessibilityIdentifier("shell.capture")
+        .accessibilityHint("Capture a note or task, or create a new page.")
     }
+}
 
-    private func expand() {
-        Feedback.selection()
-        workspace.chrome.expand()
+/// The page shows its own title. The bar repeats it once that has scrolled away, on glass because the bar cannot see
+/// the web view scroll and so draws no edge effect over it.
+struct ShellPageTitle: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let title: String
+    let scroll: ScrollChrome
+
+    var body: some View {
+        let shown = scroll.titleHidden
+        Text(title).font(.headline).lineLimit(1)
+            .padding(.horizontal, 14).frame(minHeight: 44)
+            .glassEffect()
+            .opacity(shown ? 1 : 0)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: shown)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHidden(!shown)
+            .allowsHitTesting(false)
     }
+}
 
-    @ViewBuilder private func tab(_ index: Int) -> some View {
-        let (route, icon, key) = Route.tabs[index]
-        let selected = workspace.route == route
-        let highlighted = position.map { Int($0.rounded()) == index } ?? false
-        if !compact || selected {
-            Button {
-                if compact { expand() }
-                else if !selected {
-                    Feedback.selection()
-                    withAnimation(animation) { workspace.go(route) }
-                }
-            } label: {
-                Image(systemName: icon).font(.title3.weight(.medium))
-                    .symbolVariant(highlighted ? .fill : .none)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(maxWidth: .infinity, minHeight: 46)
-                    .contentShape(Capsule())
-            }
-            .accessibilityLabel(route == .home ? "Home" : route.shellTitle)
-            .accessibilityIdentifier("tab.\(key)")
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityHint(compact ? "Show all tabs" : "")
-            .transition(.opacity)
-        }
+extension View {
+    /// The title of a screen in a tab's stack, which is also its name in the back button of the next one.
+    func shellTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct ShellSymbol: View {
+    let symbol: String
+    init(_ symbol: String) { self.symbol = symbol }
+    var body: some View {
+        Image(systemName: symbol).font(.body.weight(.medium))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(width: 44, height: 44).contentShape(Rectangle())
     }
 }

@@ -50,7 +50,7 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.done")
                 }
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search settings"))
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("Search settings"))
         }
         .interactiveDismissDisabled(changingConnection)
         .sheet(isPresented: $setup) { HubSetup(sync: sync) }
@@ -138,6 +138,7 @@ struct SettingsView: View {
             }
             if sync.configuration == nil {
                 Button { setup = true } label: { settingsLabel("Connect to a hub", "link") }
+                    .foregroundStyle(.primary)
                     .disabled(busy)
                     .accessibilityIdentifier("settings.connection.manage")
             } else if sync.connected || sync.errorMessage != nil {
@@ -150,6 +151,7 @@ struct SettingsView: View {
                         SettingsIcon("arrow.triangle.2.circlepath")
                     }
                 }
+                .foregroundStyle(.primary)
                 .disabled(busy)
                 .accessibilityIdentifier("settings.sync")
             }
@@ -192,6 +194,7 @@ struct SettingsView: View {
                         Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
                     }.contentShape(Rectangle())
                 }
+                .foregroundStyle(.primary)
             }
         } header: {
             Text("Conflicts")
@@ -248,12 +251,16 @@ struct SettingsView: View {
             if show.files {
                 Button { leave { workspace.go(.files) } } label: {
                     vaultLinkLabel("Files", systemImage: "folder")
-                }.accessibilityIdentifier("settings.vault.files")
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("settings.vault.files")
             }
             if show.trash {
                 Button { leave { workspace.go(.trash) } } label: {
                     vaultLinkLabel("Trash", systemImage: "trash")
-                }.accessibilityIdentifier("settings.vault.trash")
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("settings.vault.trash")
             }
         } header: {
             Text("Workspace contents")
@@ -265,10 +272,14 @@ struct SettingsView: View {
             if show.workspace {
                 Button { leave { workspace.pageSheet = .appearance } } label: {
                     vaultLinkLabel("Name, icon and color", systemImage: "paintpalette")
-                }.accessibilityIdentifier("settings.workspace.appearance")
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("settings.workspace.appearance")
                 Button { leave { workspace.pageSheet = .homeSections } } label: {
                     vaultLinkLabel("Home sections", systemImage: "house")
-                }.accessibilityIdentifier("settings.workspace.home")
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("settings.workspace.home")
             }
             if show.calendar {
                 NavigationLink { CalendarSourceList() } label: { settingsLabel("Calendars", "calendar") }
@@ -339,7 +350,7 @@ struct SettingsView: View {
                 AppearancePreview(mode: value)
                     .overlay {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(selected ? Color.accentColor : Color.secondary.opacity(0.25),
+                            .stroke(selected ? Color.basaAccent : Color.secondary.opacity(0.25),
                                     lineWidth: selected ? 2 : 0.5)
                     }
                 HStack(spacing: 4) {
@@ -349,7 +360,7 @@ struct SettingsView: View {
                     if selected {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.footnote)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.basaAccent)
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
@@ -450,7 +461,7 @@ private struct AppearancePreview: View {
                 Capsule().fill(lineColor).frame(width: compact ? 19 : 44, height: 4)
                 Spacer(minLength: 0)
                 HStack(spacing: 4) {
-                    Circle().fill(Color.accentColor).frame(width: compact ? 6 : 9, height: compact ? 6 : 9)
+                    Circle().fill(Color.basaAccent).frame(width: compact ? 6 : 9, height: compact ? 6 : 9)
                     Capsule().fill(lineColor).frame(width: compact ? 13 : 28, height: 4)
                 }
             }.frame(height: contentHeight)

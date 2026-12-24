@@ -89,12 +89,16 @@ struct CaptureComposer<Destination: View>: View {
                 ToolbarItem(placement: .confirmationAction) {
                     if saving {
                         ProgressView().accessibilityLabel("Saving")
-                    } else {
+                    } else if hasText {
                         Button("Save", action: submit)
                             .buttonStyle(.glassProminent)
                             .accessibilityIdentifier("capture.save")
                             .keyboardShortcut(.return, modifiers: .command)
-                            .disabled(!hasText)
+                    } else {
+                        Button("Save", action: submit)
+                            .disabled(true)
+                            .accessibilityIdentifier("capture.save")
+                            .keyboardShortcut(.return, modifiers: .command)
                     }
                 }
             }

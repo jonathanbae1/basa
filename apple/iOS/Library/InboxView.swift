@@ -122,7 +122,7 @@ private struct ReviewList: View {
                     Button("Reload changes") { localGeneration &+= 1 }
                 }.listRowSeparator(.hidden)
             } else if feed == nil {
-                ProgressView("Loading changes…").frame(maxWidth: .infinity).padding().listRowSeparator(.hidden)
+                DelayedActivityMark(.waiting, label: "Loading changes…").frame(maxWidth: .infinity).padding().listRowSeparator(.hidden)
             } else if items.isEmpty {
                 ArtworkUnavailableView(activeFilter == .unread ? "All caught up" : activeFilter == .cleared ? "No cleared changes" : "No recent changes",
                     systemImage: "tray", description: route == nil && filter == .all ? Text("Agent changes from the last seven days appear here.") : nil)
@@ -199,7 +199,7 @@ private struct ReviewList: View {
 
     private func row(_ item: ReviewItem, title: String, detail: String?, unread: Bool) -> some View {
         HStack(spacing: 12) {
-            Circle().fill(unread ? Color.accentColor : Color.clear).frame(width: 8, height: 8)
+            Circle().fill(unread ? Color.basaAccent : Color.clear).frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).fontWeight(unread ? .semibold : .regular).lineLimit(3)
                 if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }

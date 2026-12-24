@@ -23,10 +23,10 @@ struct BasaApp: App {
                         Button("Try again") { Task { await session.activate() } }
                     }
                 } else {
-                    ProgressView("Opening workspace…")
+                    DelayedActivityMark(.waiting, label: "Opening workspace…")
                 }
             }
-            .tint(Color("AccentColor"))
+            .tint(Color.basaAccent)
             .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
             .onOpenURL { session.open($0) }
             .onChange(of: phase, initial: true) { _, next in
@@ -110,7 +110,7 @@ private struct WorkspaceRoot: View {
         .font(.subheadline)
         .padding(.horizontal, 16)
         .padding(.vertical, 4)
-        .glassEffect(in: .capsule)
+        .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
 

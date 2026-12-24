@@ -1,116 +1,59 @@
 import SwiftUI
 
+enum ShellTab: Hashable {
+    case home, tasks, inbox, search
+
+    var route: Route {
+        switch self {
+        case .home: .home
+        case .tasks: .tasks
+        case .inbox: .inbox
+        case .search: .search
+        }
+    }
+}
+
 struct BasaShell: View {
     @Environment(Workspace.self) private var workspace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var direction
+    @Environment(\.scenePhase) private var phase
+    @State private var editors = EditorPool()
     @State private var drawerOpen = false
-    @State private var keyboard = ShellKeyboard()
-    @State private var tabFrame = CGRect.zero
-    @State private var preview: CGFloat?
-    @State private var expanded: Set<String> = []
-    @State private var drawerSlide: CGFloat = 0
-    @State private var historySlide: CGFloat = 0
-    @State private var headerHeight: CGFloat = 0
-    @State private var dockHeight: CGFloat = 0
+    // What the tab bar and the stacks show. They move as soon as they are touched, while `Workspace` commits a visit
+    // only once the open page is saved. `follow` brings them back when it is refused.
+    @State private var tab = ShellTab.home
+    @State private var stacks: [ShellTab: [Visit]] = [:]
     @Namespace private var captureSource
 
-    private var sign: CGFloat { direction == .rightToLeft ? -1 : 1 }
-    private var settle: Animation? { reduceMotion ? nil : .snappy(duration: 0.26) }
-    private var showsDock: Bool {
-        if case .page = workspace.route { return true }
-        return !workspace.route.isDetail
-    }
-
-    private var tabPosition: CGFloat? {
-        guard let index = workspace.route.tabIndex else { return nil }
-        return preview ?? CGFloat(index)
+    private var visible: Visit? { stacks[tab]?.last }
+    private var covered: Bool {
+        drawerOpen || workspace.showCapture || workspace.showSettings || workspace.showMeeting
+            || workspace.assistant != nil || workspace.pageSheet != nil
     }
 
     var body: some View {
         @Bindable var workspace = workspace
-        GeometryReader { proxy in
-            let width = max(1, min(390, proxy.size.width - 72))
-            let position = min(width, max(0, (drawerOpen ? width : 0) + drawerSlide))
-            let progress = position / width
-            let panel = PanelShape(insets: proxy.safeAreaInsets, progress: reduceMotion ? 0 : progress)
-            ZStack(alignment: .leading) {
-                Color(.sidebar).ignoresSafeArea()
-                if drawerOpen || drawerSlide != 0 {
-                    WorkspaceDrawer(expanded: $expanded, reveal: progress, close: closeDrawer)
-                        .frame(width: width)
-                        .allowsHitTesting(drawerOpen)
-                        .accessibilityHidden(!drawerOpen)
-                        .transition(.opacity)
-                }
-                if historySlide != 0 {
-                    ShellSymbol(historySlide > 0 ? "chevron.backward" : "chevron.forward")
-                        .frame(maxWidth: .infinity, alignment: historySlide > 0 ? .leading : .trailing)
-                        .accessibilityHidden(true)
-                }
-                surface(insets: proxy.safeAreaInsets, width: proxy.size.width)
-                    .background(Color(.canvas).ignoresSafeArea())
-                    .overlay { Color.black.opacity(0.44 * progress).ignoresSafeArea().allowsHitTesting(false) }
-                    .clipShape(panel)
-                    .background {
-                        panel.fill(Color(.canvas))
-                            .shadow(color: .black.opacity(0.24 * progress), radius: 18, x: -4 * sign)
-                    }
-                    .allowsHitTesting(!drawerOpen)
-                    .accessibilityHidden(drawerOpen)
-                    .offset(x: sign * (position + historySlide))
-                if drawerOpen {
-                    Button(action: closeDrawer) {
-                        Color.clear.contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Close menu")
-                    .accessibilityIdentifier("shell.closeMenu")
-                    .frame(width: proxy.size.width - width)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                }
+        DrawerHost(isOpen: $drawerOpen, canOpenByEdgeSwipe: visible == nil) {
+            TabView(selection: selection) {
+                Tab("Home", systemImage: "house", value: ShellTab.home) { stack(.home) }
+                    .accessibilityIdentifier("tab.home")
+                Tab("Tasks", systemImage: "checkmark.circle", value: ShellTab.tasks) { stack(.tasks) }
+                    .accessibilityIdentifier("tab.tasks")
+                Tab("Inbox", systemImage: "tray", value: ShellTab.inbox) { stack(.inbox) }
+                    .accessibilityIdentifier("tab.inbox")
+                Tab(value: ShellTab.search, role: .search) { stack(.search) }
+                    .accessibilityIdentifier("tab.search")
             }
-            .coordinateSpace(name: "shell")
-            .contentShape(Rectangle())
-            .gesture(ShellPan(drawerOpen: drawerOpen, sign: sign, width: proxy.size.width,
-                              tabFrame: showsDock && !keyboard.obscuresDock && !workspace.chrome.compact ? tabFrame : .zero,
-                              route: workspace.route, canGoBack: workspace.canGoBack,
-                              canGoForward: workspace.canGoForward, navigating: workspace.navigating) {
-                action, distance, velocity, phase in
-                if action == .pageTabs || action == .scrub {
-                    page(action, distance: distance, velocity: velocity, phase: phase, width: proxy.size.width)
-                    return
-                }
-                let isDrawer = action == .open || action == .close
-                let extent = isDrawer ? width : proxy.size.width
-                let toward: CGFloat = action == .close || action == .forward ? -1 : 1
-                let travel = max(0, distance * toward)
-                if phase == .changed || phase == .began {
-                    guard !reduceMotion else { return }
-                    if isDrawer { drawerSlide = toward * travel }
-                    else { historySlide = toward * min(travel, extent) * 0.42 }
-                    return
-                }
-                let commit = phase == .ended && !workspace.navigating && travel > 20
-                    && travel + toward * velocity * 0.15 > extent * 0.38
-                withAnimation(settle) {
-                    drawerSlide = 0
-                    historySlide = 0
-                    guard commit else { return }
-                    switch action {
-                    case .open: openDrawer()
-                    case .close: closeDrawer()
-                    case .back: workspace.back()
-                    case .forward: workspace.forward()
-                    case .pageTabs, .scrub: return
-                    }
-                    Feedback.snap()
-                }
-            })
+            .tabBarMinimizeBehavior(.onScrollDown)
         }
-        .background { ShellKeyboardProbe(keyboard: keyboard).ignoresSafeArea() }
-        .onChange(of: workspace.route) {
-            preview = nil
-            closeDrawer()
+        .onChange(of: workspace.path, initial: true) { follow() }
+        .onChange(of: workspace.tab) { follow() }
+        .onChange(of: workspace.settled) { follow() }
+        .onChange(of: workspace.route) { drawerOpen = false }
+        // Again at each return: the system may have ended the waiting editor in the background.
+        .onChange(of: phase, initial: true) { if phase == .active { editors.warm(for: workspace) } }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            editors.drain()
         }
         .sheet(isPresented: $workspace.showSettings) {
             SettingsView()
@@ -123,127 +66,75 @@ struct BasaShell: View {
             AssistantSheet(request: request)
         }
         .fullScreenCover(isPresented: $workspace.showMeeting) { MeetingView().environment(workspace) }
-        .onChange(of: workspace.showCapture) { if workspace.showCapture { closeDrawer() } }
+        .onChange(of: workspace.showCapture) { if workspace.showCapture { drawerOpen = false } }
         .sheet(isPresented: $workspace.showCapture) {
-            if reduceMotion || !showsDock { CaptureView() }
-            else { CaptureView().navigationTransition(.zoom(sourceID: "capture", in: captureSource)) }
-        }
-    }
-
-    private func page(_ action: ShellPan.Action, distance: CGFloat, velocity: CGFloat,
-                      phase: UIGestureRecognizer.State, width: CGFloat) {
-        guard let index = workspace.route.tabIndex, width > 0 else { return }
-        let start = CGFloat(index)
-        let last = CGFloat(Route.tabs.count - 1)
-        let scrub = action == .scrub
-        let raw = scrub ? distance / max(1, tabFrame.width) * CGFloat(Route.tabs.count) - 0.5
-                        : start - distance / width
-        let target = min(last, max(0, raw))
-        if phase == .began || phase == .changed {
-            if !reduceMotion { preview = target }
-            return
-        }
-        let projected = scrub ? target : min(start + 1, max(start - 1, target - velocity * 0.16 / width))
-        let next = Int(min(last, max(0, projected)).rounded())
-        withAnimation(settle) {
-            preview = nil
-            if phase == .ended, next != index, !workspace.navigating {
-                Feedback.selection()
-                workspace.go(Route.tabs[next].route)
+            Group {
+                if reduceMotion || visible?.route.isDetail == true { CaptureView() }
+                else { CaptureView().navigationTransition(.zoom(sourceID: captureID(tab, visible), in: captureSource)) }
             }
+            .presentationBackground(Color(.canvas))
         }
     }
 
-    // Native destinations transition independently. Every page shares the same mounted editor.
-    private var destinationID: Route? {
-        if case .page = workspace.route { return nil }
-        return workspace.route.tabIndex == nil ? workspace.route : .home
+    private var selection: Binding<ShellTab> {
+        Binding { tab } set: { next in
+            tab = next
+            if next != workspace.tab { workspace.go(next.route) }
+        }
     }
 
-    private func surface(insets: EdgeInsets, width: CGFloat) -> some View {
-        ZStack {
-            content(insets: insets, width: width)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .id(destinationID)
-                .transition(reduceMotion ? .opacity : .push(from: workspace.wentBack ? .leading : .trailing))
+    private func path(_ tab: ShellTab) -> Binding<[Visit]> {
+        Binding { stacks[tab] ?? [] } set: { next in
+            guard next != stacks[tab] ?? [] else { return }
+            stacks[tab] = next
+            if tab == workspace.tab { workspace.syncPopped(to: next.count) }
         }
-        .animation(reduceMotion ? .easeOut(duration: 0.14) : settle, value: destinationID)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            ShellHeader(position: tabPosition, openDrawer: openDrawer)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !keyboard.obscuresDock {
-                Color.clear.frame(height: dockHeight).allowsHitTesting(false)
-            }
-        }
-        .overlay(alignment: .bottom) {
-            // A running meeting stays in reach on every route, also where there is no dock.
-            VStack(spacing: 0) {
-                MeetingMiniBar()
-                if showsDock {
-                    ShellDock(captureSource: captureSource, position: tabPosition, tabFrame: $tabFrame)
+    }
+
+    private func follow() {
+        guard !workspace.navigating else { return }
+        var next = stacks
+        for other in next.keys where other != workspace.tab { next[other] = [] }
+        next[workspace.tab] = workspace.path
+        if stacks != next { stacks = next }
+        if tab != workspace.tab { tab = workspace.tab }
+    }
+
+    private func stack(_ tab: ShellTab) -> some View {
+        NavigationStack(path: path(tab)) {
+            screen(tab.route)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { ShellMenuButton(openDrawer: openDrawer) }
+                    captureItem(tab, nil)
                 }
-            }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockHeight = $0 }
-            .opacity(keyboard.obscuresDock ? 0 : 1)
-            .allowsHitTesting(!keyboard.obscuresDock)
-            .accessibilityHidden(keyboard.obscuresDock)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: keyboard.obscuresDock)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .ignoresSafeArea(.keyboard, edges: .bottom)
-        }
-    }
-
-    @ViewBuilder private func content(insets: EdgeInsets, width: CGFloat) -> some View {
-        if case let .page(id) = workspace.route {
-            // Keep one EditorHost across page changes. WebKit handles its own scroll clearance;
-            // SwiftUI still shortens its viewport for the keyboard.
-            let clearance = EdgeInsets(top: insets.top + headerHeight, leading: 0,
-                                       bottom: keyboard.obscuresDock ? 0 : insets.bottom + dockHeight, trailing: 0)
-            PageEditor(pageID: id)
-                .disabled(drawerOpen || workspace.showCapture || workspace.showSettings || workspace.showMeeting
-                          || workspace.assistant != nil || workspace.pageSheet != nil)
-                .ignoresSafeArea(.container, edges: .vertical)
-                .onChange(of: clearance, initial: true) {
-                    workspace.chrome.setInsets(top: clearance.top, bottom: clearance.bottom)
+                .navigationDestination(for: Visit.self) { visit in
+                    if case let .page(id) = visit.route {
+                        ShellPage(visit: visit, pageID: id, editors: editors, covered: covered, openDrawer: openDrawer)
+                    } else {
+                        screen(visit.route)
+                            .toolbar {
+                                ToolbarItem(placement: .topBarLeading) {
+                                    ShellLocationButton(pageID: nil, openDrawer: openDrawer)
+                                }
+                                if !visit.route.isDetail { captureItem(tab, visit) }
+                            }
+                    }
                 }
-        } else if let position = tabPosition {
-            ZStack {
-                ForEach(Route.tabs.indices, id: \.self) { index in
-                    let route = Route.tabs[index].route
-                    let selected = workspace.route == route
-                    let distance = CGFloat(index) - position
-                    nativePage(route)
-                        .frame(width: width)
-                        .allowsHitTesting(selected)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityHidden(!selected)
-                        .opacity(reduceMotion && !selected ? 0 : 1)
-                        .offset(x: reduceMotion ? 0 : sign * width * distance)
-                }
-            }
-            .clipped()
-        } else {
-            nativePage(workspace.route)
         }
+        .modifier(MeetingBar())
     }
 
-    private func nativePage(_ route: Route) -> some View {
-        nativeContent(route)
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                let insets = geometry.contentInsets
-                let end = geometry.contentSize.height + insets.top + insets.bottom - geometry.containerSize.height
-                return max(0, min(end, geometry.contentOffset.y + insets.top))
-            } action: { _, offset in
-                if route == workspace.route { workspace.chrome.scrolled(to: offset) }
-            }
+    private func screen(_ route: Route) -> some View {
+        content(route)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.canvas))
+            .shellTitle(route.shellTitle)
     }
 
-    @ViewBuilder private func nativeContent(_ route: Route) -> some View {
+    @ViewBuilder private func content(_ route: Route) -> some View {
         switch route {
         case .home: ShellHome()
-        case .page: EmptyView() // The editor owns its scroll observation.
+        case .page: EmptyView() // `ShellPage` shows it.
         case .search: ShellSearch()
         case .tasks: ShellTasks()
         case .tags: ShellTags(tag: nil)
@@ -260,17 +151,98 @@ struct BasaShell: View {
         }
     }
 
-    private func openDrawer() {
-        guard !drawerOpen else { return }
-        if keyboard.obscuresDock {
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        }
-        withAnimation(settle) { drawerOpen = true }
+    /// Several screens stay mounted, each with its own button for the capture sheet to grow from.
+    private func captureID(_ tab: ShellTab, _ visit: Visit?) -> String {
+        "capture." + (visit?.id.uuidString ?? "\(tab)")
     }
 
-    private func closeDrawer() {
-        guard drawerOpen else { return }
-        withAnimation(settle) { drawerOpen = false }
+    private func captureItem(_ tab: ShellTab, _ visit: Visit?) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) { ShellCaptureButton() }
+            .matchedTransitionSource(id: captureID(tab, visit), in: captureSource)
+    }
+
+    private func openDrawer() { drawerOpen = true }
+}
+
+private struct ShellPage: View {
+    @Environment(Workspace.self) private var workspace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let visit: Visit
+    let pageID: String
+    let editors: EditorPool
+    let covered: Bool
+    let openDrawer: () -> Void
+    @State private var editingFolderNote = false
+
+    var body: some View {
+        let page = workspace.page(pageID)
+        let title = page?.title ?? "Page"
+        let isFolder = page?.isFolder == true
+        let isCurrent = workspace.current == visit
+        // A task to show is in the folder's own page, not in its overview.
+        let revealing = isFolder && isCurrent && workspace.revealTask?.pageID == pageID
+        // Not `disabled`: that would dim the page while the next one slides over it.
+        let interactive = !covered && isCurrent
+        Group {
+            if isFolder && !editingFolderNote && !revealing {
+                FolderOverview(pageID: pageID, openAsPage: { editFolderNote() })
+                    .onAppear { closeEditor() }
+            } else {
+                PageEditor(visit: visit, pageID: pageID, title: title, editors: editors, interactive: interactive)
+            }
+        }
+        .allowsHitTesting(interactive)
+        .shellTitle(title)
+        .toolbar(.hidden, for: .tabBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { ShellLocationButton(pageID: pageID, openDrawer: openDrawer) }
+            if isFolder && editingFolderNote {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        withAnimation(fade) { editingFolderNote = false }
+                    } label: {
+                        Label("Folder overview", systemImage: "folder")
+                    }
+                    .accessibilityIdentifier("folder.overview")
+                }
+            }
+            PageActions(pageID: pageID)
+        }
+        .onChange(of: revealing, initial: true) { if revealing { editingFolderNote = true } }
+    }
+
+    private var fade: Animation? { reduceMotion ? nil : .easeOut(duration: 0.2) }
+
+    private func editFolderNote() {
+        // The editor that the overview replaced is still being saved.
+        guard !workspace.navigating else { return }
+        withAnimation(fade) { editingFolderNote = true }
+    }
+
+    /// The overview may have replaced this page's editor. When its edits cannot be saved, the editor comes back.
+    private func closeEditor() {
+        guard workspace.editor?.visit == visit.id else { return }
+        Task {
+            if await !workspace.closeEditor(of: visit) { editingFolderNote = true }
+        }
+    }
+}
+
+/// A running meeting stays in reach above the tab bar on every screen. The keyboard covers it.
+private struct MeetingBar: ViewModifier {
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: height).allowsHitTesting(false)
+            }
+            .overlay(alignment: .bottom) {
+                MeetingMiniBar()
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+            }
     }
 }
 
@@ -287,29 +259,22 @@ private struct AssistantSheet: View {
                     }
                 }
         }
+        .presentationBackground(Color(.canvas))
         .presentationDragIndicator(.visible)
     }
 }
 
-/// Clip in screen coordinates, not at the safe-area boundary. The editor can
-/// therefore scroll behind the glass even when the menu is closed.
-private struct PanelShape: Shape {
-    let insets: EdgeInsets
-    var progress: CGFloat
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let margin = progress * 16
-        let bounds = CGRect(x: rect.minX, y: rect.minY - insets.top + margin,
-                            width: rect.width, height: rect.height + insets.top + insets.bottom - 2 * margin)
-        return RoundedRectangle(cornerRadius: progress * 42, style: .continuous).path(in: bounds)
-    }
-}
-
 extension Route {
+    var tab: ShellTab? {
+        switch self {
+        case .home: .home
+        case .tasks: .tasks
+        case .inbox: .inbox
+        case .search: .search
+        default: nil
+        }
+    }
+
     var isDetail: Bool {
         switch self {
         case .page, .history, .run, .tag: true
@@ -320,7 +285,7 @@ extension Route {
 
     var shellTitle: String {
         switch self {
-        case .home: "Basa"
+        case .home: "Home"
         case .page: "Page"
         case .search: "Search"
         case .tasks: "Tasks"
@@ -336,15 +301,5 @@ extension Route {
         case .meetings: "Meetings"
         case .graph: "Graph"
         }
-    }
-}
-
-struct ShellSymbol: View {
-    let symbol: String
-    init(_ symbol: String) { self.symbol = symbol }
-    var body: some View {
-        Image(systemName: symbol).font(.body.weight(.medium))
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .frame(width: 44, height: 44).contentShape(Rectangle())
     }
 }

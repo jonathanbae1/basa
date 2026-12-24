@@ -20,9 +20,9 @@ enum Hosting {
                 });
             }
             await window.basaStartup;
-            return window.basa ? null : document.getElementById('root')?.textContent || 'The editor did not load.';
+            return window.basa ? '' : (document.getElementById('root')?.textContent || 'The editor did not load.');
             """, arguments: [:], in: nil, contentWorld: .page)
-        if let message = reason as? String { throw EditorError(message) }
+        if let message = reason as? String, !message.isEmpty { throw EditorError(message) }
     }
     /// The only origin that may read a `basa://files/` response (CORS); a sandboxed embed's origin is `null`.
     static let filesAllowedOrigin = "basa://editor"
