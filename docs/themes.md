@@ -1,11 +1,11 @@
 # Colour themes
 
-A colour theme is a full palette for the editor and the Mac shell: one JSON file that sets the colours of the page, its text,
+A colour theme is a full palette for the editor and the desktop app: one JSON file that sets the colours of the page, its text,
 tags, code and callouts, and of the window around it (background, sidebar, text, secondary text, accent, selection and
 separators). It sits beside the choices Settings > Appearance already had: Appearance (System, Light, Dark) and Accent color.
 **Default** is no theme; it keeps those choices exactly as they were.
 
-A theme is an app setting. It is chosen once for the Mac, not per workspace, and nothing of it is written to a workspace, a page or a
+A theme is an app setting. It is chosen once per computer, not per workspace, and nothing of it is written to a workspace, a page or a
 database. A theme sets the appearance it was made for (`light` or `dark`): while one is chosen, Settings shows Appearance and Accent
 color as set by the theme.
 
@@ -68,8 +68,7 @@ value that is not a colour: a CSS `box-shadow`, with letters, digits, spaces, co
 ### Tokens
 
 Each token is the variable of the same name in `editor/src/app/styles/tokens.css`, without the `--`. A test (`colorTheme.test.ts`)
-checks that a file sets only variables that file declares, and that it sets every one the dark theme replaces; `ThemeTests` checks
-that every bundled file has exactly this list. The variables that follow from these (`--accent-soft`, `--accent-select`,
+checks that a file sets only variables that file declares, and that it sets every one the dark theme replaces. The variables that follow from these (`--accent-soft`, `--accent-select`,
 `--accent-line`, `--focus-ring`, the board column fills `--c-*-column`) are mixed from them in CSS, so they follow a theme without
 being part of it.
 
@@ -104,8 +103,7 @@ Text must be readable on every theme. Ratios are WCAG 2 contrast ratios of opaqu
 | `on-fill` | `accent` | 4.5:1 |
 | `c-<name>-chip-text` | `c-<name>-chip` | 4.5:1 |
 
-A theme that ships with Basa passes all of it: `ThemeTests.testEveryBundledFileParsesCoversEveryTokenAndPassesTheContrastRule`
-measures every pair. An imported theme that falls short is still imported, and Settings says where it falls short. A bundled
+A theme that ships with Basa passes all of it: a test in the desktop app measures the bundled themes. An imported theme that falls short is still imported, and Settings says where it falls short. A bundled
 theme is made from the project's published palette; a colour that fails moves in lightness only (lighter on a dark theme, darker on a
 light one), keeping its hue and saturation, in steps of 0.25%, until it passes. The colours that moved are in the tables at the end.
 
@@ -123,7 +121,7 @@ light one), keeping its hue and saturation, in steps of 0.25%, until it passes. 
 5. Open a pull request with a screenshot of a page and of Home in the theme.
 
 To use a theme of your own without a pull request, import it in Settings > Appearance > Import a theme. It is kept in the app's
-settings on that Mac and never in a workspace.
+settings on that computer and never in a workspace.
 
 ## What ships
 
