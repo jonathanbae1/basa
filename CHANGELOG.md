@@ -4,6 +4,64 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the workspace format, and its notes say how older workspaces and
 agents keep working.
 
+## [0.3.2]
+
+Choose what the assistant may read and change, trace meeting notes to their source, and let agents read parts of a workspace.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.3.2.dmg` and drag **Basa**
+  to **Applications**. If you already use Basa, check **Settings → About** for the update.
+- **Windows 11 (x64):** Run `Basa-Setup-0.3.2.exe`. It upgrades your installation in place and downloads
+  Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen warns you, check that the file
+  came from this release and its SHA-256 matches `SHA256SUMS` before choosing **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Quit Basa before updating. Run `chmod +x Basa-Linux-0.3.2-x86_64.AppImage`
+  and launch the AppImage. For an application menu entry, extract `Basa-Linux-0.3.2-x86_64.tar.gz` and run
+  `./install.sh` inside the extracted folder.
+- **Command line:** The three `basa-v0.3.2-*.tar.gz` archives contain the CLI for Apple silicon, Intel Mac
+  and x86_64 Linux. `SHA256SUMS` covers all seven downloads.
+
+### New
+
+- **An assistant that stays within what you choose.** New conversations start with answers only and without workspace
+  search. Allow edits or workspace search when you want them. On desktop, you can also connect chosen pages with their
+  subpages, and taking away a page or a permission stops a running question before anything more is sent. The
+  assistant can also suggest moves and renames for you to review.
+- **Home on desktop.** Planner, notebook and charts sit in a layout you arrange. Folder pages have drawn covers
+  and their own layout.
+- **Meeting notes that lead back to the transcript.** On desktop and iPhone, open the transcript line a point came from
+  in notes made with this version. You can also correct a line's wording or speaker.
+- **Two new desktop themes.** Banana Smoothie and Seoul Blossom, in **Settings → Appearance → Color theme**.
+- **Editor.** A smoother caret, and database filter choices in the app's own menus.
+- **Counts and parts of pages for command-line and MCP agents.** Five read-only tools answer with counts and
+  parts of pages instead of whole pages, within a size limit.
+
+### Better and fixed
+
+- If a page's file is replaced by another page's while the assistant is working, the assistant no longer reads the wrong page.
+- Undoing an assistant edit no longer removes other text when the page already contained the suggested change.
+
+### Format and compatibility
+
+- The page file format and sync are unchanged. Devices on 0.3.1 and this version work together.
+- Each folder layout you customize is saved in its own file in the workspace's `Basa Workspace` folder and syncs with it.
+  Version 0.3.1 and the iPhone app do not show these layouts, drawn covers or the new Home sections, but keep the files.
+- A hosted assistant receives the conversation, selected text you include, and the pages and properties it reads. It
+  reads only the pages you include, the subpages of pages you connect or, when you turn on workspace search, the
+  pages and tasks of the workspace. On desktop, it receives calendar events only when you include them.
+- The iPhone app is available **from source only** for iOS 26 or later. There is no iPhone installer in
+  this release.
+
+### For agents
+
+- Five read-only tools, the same over the command line, MCP and the in-app assistant: `query_database`,
+  `find_passages`, `outline_page`, `read_parts` and `workspace_map`. Counts cover every matching record the
+  caller may see, and a reply says what it left out.
+- Replies fit a size limit: `max_tokens` (approximate) and `max_bytes` (hard). A cut item says where to read on.
+- Existing tools keep their contracts. Editing still takes a full `read_page`: a revision from the five new tools starts
+  with `part-` and works only with `read_parts`. A write that uses it as its base is refused with `bad_revision`.
+- Each caller sees only its own pages: a hidden row changes no count, order, name or cursor.
+
 ## [0.3.1]
 
 A new look for the app: icon, colors and artwork now match basa.fyi.

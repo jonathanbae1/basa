@@ -140,17 +140,17 @@ answers automatically is the next stage and is not built yet.
 
 ## Download Basa
 
-Basa 0.3.1 has a new app icon and brand colors, and draws the recording waveform in pixels and characters. [See what changed](CHANGELOG.md#031).
+Basa 0.3.2 lets you choose what the assistant may read and change, opens the transcript line a meeting note came from, and lets agents read counts and parts of pages. [See what changed](CHANGELOG.md#032).
 Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
 | Platform | Install |
 |---|---|
-| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.1.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
-| Windows 11 · x64 | Run `Basa-Setup-0.3.1.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
-| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.1-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.1-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
+| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.2.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
+| Windows 11 · x64 | Run `Basa-Setup-0.3.2.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
+| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.2-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.2-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
 
 **Windows SmartScreen:** The installer is unsigned. If Windows shows **Windows protected your PC**, run
-`Get-FileHash .\Basa-Setup-0.3.1.exe` in PowerShell in the download folder. Only if the file came from the
+`Get-FileHash .\Basa-Setup-0.3.2.exe` in PowerShell in the download folder. Only if the file came from the
 official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
 
