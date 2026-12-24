@@ -82,16 +82,16 @@ Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 �
 
 ## Basa 다운로드
 
-Basa 0.3.1에서는 앱 아이콘과 색상이 새 브랜드에 맞게 바뀌고, 녹음 파형을 픽셀과 문자로 그립니다. [변경 사항 보기](CHANGELOG.md#031)
+Basa 0.3.2에서는 어시스턴트가 무엇을 읽고 변경할 수 있는지 직접 정하고, 회의 노트에서 근거가 된 대화 내용을 바로 열 수 있습니다. CLI와 MCP를 사용하는 에이전트는 페이지 전체를 읽지 않고도 개수와 필요한 부분을 확인할 수 있습니다. [변경 사항 보기](CHANGELOG.md#032)
 [최신 릴리스](https://github.com/jonathanbae1/basa/releases/latest)에서 운영체제에 맞는 파일을 받으세요.
 
 | 플랫폼 | 설치 방법 |
 |---|---|
-| Mac · Apple silicon · macOS 13 이상 | `Basa-0.3.1.dmg`를 열고 **Basa**를 **응용 프로그램** 폴더로 드래그하세요. 앱과 디스크 이미지 모두 서명과 공증을 마쳤습니다. |
-| Windows 11 · x64 | `Basa-Setup-0.3.1.exe`를 실행하세요. 현재 사용자 계정에 설치되며, 이전 버전이 있으면 같은 위치에서 업그레이드합니다. WebView2가 없으면 설치 프로그램이 내려받아 설치합니다. |
-| Linux · x86_64 · Wayland | `chmod +x Basa-Linux-0.3.1-x86_64.AppImage`로 실행 권한을 부여한 뒤 AppImage를 실행하세요. 또는 `Basa-Linux-0.3.1-x86_64.tar.gz`의 압축을 풀고 해당 폴더에서 `./install.sh`를 실행하세요. |
+| Mac · Apple silicon · macOS 13 이상 | `Basa-0.3.2.dmg`를 열고 **Basa**를 **응용 프로그램** 폴더로 드래그하세요. 앱과 디스크 이미지 모두 서명과 공증을 마쳤습니다. |
+| Windows 11 · x64 | `Basa-Setup-0.3.2.exe`를 실행하세요. 현재 사용자 계정에 설치되며, 이전 버전이 있으면 같은 위치에서 업그레이드합니다. WebView2가 없으면 설치 프로그램이 내려받아 설치합니다. |
+| Linux · x86_64 · Wayland | `chmod +x Basa-Linux-0.3.2-x86_64.AppImage`로 실행 권한을 부여한 뒤 AppImage를 실행하세요. 또는 `Basa-Linux-0.3.2-x86_64.tar.gz`의 압축을 풀고 해당 폴더에서 `./install.sh`를 실행하세요. |
 
-**Windows SmartScreen:** Windows 설치 파일에는 전자 서명이 없습니다. **Windows의 PC 보호** 경고가 표시되면 다운로드 폴더에서 PowerShell을 열고 `Get-FileHash .\Basa-Setup-0.3.1.exe`를 실행하세요. 공식 릴리스에서 받은 파일이고 해시가 `SHA256SUMS`의 값과 일치할 때만 **추가 정보**(More info) → **실행**(Run anyway)을 선택하세요.
+**Windows SmartScreen:** Windows 설치 파일에는 전자 서명이 없습니다. **Windows의 PC 보호** 경고가 표시되면 다운로드 폴더에서 PowerShell을 열고 `Get-FileHash .\Basa-Setup-0.3.2.exe`를 실행하세요. 공식 릴리스에서 받은 파일이고 해시가 `SHA256SUMS`의 값과 일치할 때만 **추가 정보**(More info) → **실행**(Run anyway)을 선택하세요.
 
 
 Linux에서는 Vulkan, glibc 2.39 이상, GTK 4.18 이상, libadwaita 1.5 이상, WebKitGTK 6.0, libsecret, libsoup 3을 지원하는 Wayland 세션이 필요합니다. 동기화하려면 Secret Service 키링도 필요합니다.
