@@ -553,6 +553,11 @@ class EditorHost(
         } catch (error: Throwable) {
             settleUnappliedPatches(replies.drop(1), active)
             if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) {
+                withContext(Dispatchers.Main.immediate) {
+                    state.needsReload = true
+                    publish()
+                }
+                workspace.refresh()
                 throw EditorException(workspace.message(error))
             }
             workspace.refresh()
