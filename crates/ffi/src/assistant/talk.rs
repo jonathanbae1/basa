@@ -209,9 +209,9 @@ pub(super) fn system(
         brief(small || !extra.is_empty()).to_owned(),
     ];
     if extra.is_empty() {
-        let iphone = cfg!(target_os = "ios");
+        let phone = cfg!(any(target_os = "ios", target_os = "android"));
         parts.push(
-            if iphone {
+            if phone {
                 PLACES_IPHONE
             } else {
                 PLACES_COMPUTER

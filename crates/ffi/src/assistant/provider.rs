@@ -219,7 +219,10 @@ fn agent_models(config: &Config) -> Result<Vec<String>, String> {
         super::program::models(config)
     };
     #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
-    let listed = Err(not_on_this_device());
+    let listed = {
+        let _ = config;
+        Err(not_on_this_device())
+    };
     listed.map_err(|problem| FfiAssistantError::from(problem).to_string())
 }
 
