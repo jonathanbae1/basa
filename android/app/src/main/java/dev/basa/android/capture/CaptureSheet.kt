@@ -825,7 +825,18 @@ private fun SlotRow(
                             stringResource(R.string.assist_capture_copying, slot.displayName)
                         }
                     }
-                    CaptureSlotStage.Ready -> formatSlotSize(slot)
+                    CaptureSlotStage.Ready -> {
+                        val total = slot.totalBytes
+                        if (total != null && total > 0L && total != slot.bytes) {
+                            stringResource(
+                                R.string.assist_capture_attachment_size,
+                                formatBytes(slot.bytes),
+                                formatBytes(total),
+                            )
+                        } else {
+                            formatBytes(slot.bytes)
+                        }
+                    }
                     CaptureSlotStage.Failed -> slot.problem?.let { stringResource(assistProblemText(it)) }
                         ?: stringResource(R.string.assist_capture_delivery_failed)
                 }
@@ -871,15 +882,6 @@ private fun SlotRow(
                 }
             }
         }
-    }
-}
-
-private fun formatSlotSize(slot: CaptureSlot): String {
-    val total = slot.totalBytes
-    return if (total != null && total > 0L && total != slot.bytes) {
-        String.format(Locale.getDefault(), "%.1f / %.1f MB", slot.bytes / 1_048_576.0, total / 1_048_576.0)
-    } else {
-        formatBytes(slot.bytes)
     }
 }
 

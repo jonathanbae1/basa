@@ -1,6 +1,7 @@
 package dev.basa.android.assistant
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +56,9 @@ import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.LocalBasaColors
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import uniffi.basa_ffi.FfiAssistantEvent
 
 internal enum class CalendarProblem { Denied, Unavailable }
@@ -75,11 +78,12 @@ internal class AssistantCalendar(private val workspace: Workspace) {
     private var generation = 0
 
     suspend fun load() {
+        if (loading) return
         val mine = ++generation
         loading = true
         problem = null
         try {
-            val all = workspace.calendar.assistantEvents()
+            val all = withContext(Dispatchers.IO) { workspace.calendar.assistantEvents() }
             if (mine != generation) return
             val ordered = all.sortedWith(compareBy({ it.start }, { it.end }, { it.title }))
             truncated = ordered.size > 100
@@ -308,7 +312,7 @@ internal fun AssistantContextDialog(
                                     enabled = !busy,
                                     modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
-                                    Text(stringResource(R.string.assist_past_forget))
+                                    Text(stringResource(R.string.assist_remove))
                                 }
                             }
                         }
@@ -412,7 +416,12 @@ private fun ModeRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

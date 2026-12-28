@@ -314,6 +314,7 @@ internal fun AssistantEditDetailContent(
     var busy by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     var confirmUndo by remember { mutableStateOf(false) }
+    var confirmAccept by remember { mutableStateOf(false) }
     var failureMessage by remember { mutableStateOf<String?>(null) }
     val status = stringResource(editStatusLabel(current))
     val reviewFailure = assistantFailureMessage(context, review.failure)
@@ -399,13 +400,11 @@ internal fun AssistantEditDetailContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (busy) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     ActivityMark(ActivityKind.Writing)
-                    Text(
-                        text = stringResource(R.string.assist_saving),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
                 }
             } else {
                 val actionsEnabled = loaded && !review.busy
@@ -421,7 +420,7 @@ internal fun AssistantEditDetailContent(
                     FfiAssistantEditState.PROPOSED -> if (cramped) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { act(ReviewAction.ACCEPT) },
+                                onClick = { confirmAccept = true },
                                 enabled = actionsEnabled && problem == null && !writesBlocked,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             ) { Text(stringResource(R.string.assist_edit_accept)) }
@@ -442,7 +441,7 @@ internal fun AssistantEditDetailContent(
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             ) { Text(stringResource(R.string.assist_edit_dismiss), color = colors.danger) }
                             Button(
-                                onClick = { act(ReviewAction.ACCEPT) },
+                                onClick = { confirmAccept = true },
                                 enabled = actionsEnabled && problem == null && !writesBlocked,
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             ) { Text(stringResource(R.string.assist_edit_accept)) }
@@ -514,6 +513,25 @@ internal fun AssistantEditDetailContent(
                     if (current.createsPage) R.string.assist_edit_undo_created_body else R.string.assist_edit_undo_edited_body,
                 ),
             )
+            VaultWriteNotice(workspace)
+        }
+    }
+
+    if (confirmAccept) {
+        AssistDialog(
+            title = stringResource(R.string.assist_edit_accept_title),
+            confirmLabel = stringResource(R.string.assist_edit_accept),
+            onConfirm = {
+                confirmAccept = false
+                act(ReviewAction.ACCEPT)
+            },
+            onDismiss = { confirmAccept = false },
+        ) {
+            DisclosureText(current.title)
+            if (!current.summary.isBlank()) {
+                DisclosureText(current.summary)
+            }
+            VaultWriteNotice(workspace)
         }
     }
 

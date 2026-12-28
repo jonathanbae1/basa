@@ -85,7 +85,7 @@ import uniffi.basa_ffi.FfiAssistantProvider
 private enum class SettingsAction { Check, Save, Disable }
 
 @Composable
-fun AssistantSettings(workspace: Workspace, onClose: () -> Unit) {
+fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
     val session = workspace.assistant
     val colors = LocalBasaColors.current
     val scope = rememberCoroutineScope()
@@ -217,12 +217,12 @@ fun AssistantSettings(workspace: Workspace, onClose: () -> Unit) {
                     SettingsAction.Save -> {
                         session.settings.commit(target, choice, saveFirst = keeping)
                         key = ""
-                        onClose()
+                        onBack()
                     }
                     SettingsAction.Disable -> {
                         session.settings.commit(null, choice, saveFirst = keeping)
                         key = ""
-                        onClose()
+                        onBack()
                     }
                 }
             } catch (cancel: CancellationException) {
@@ -277,7 +277,7 @@ fun AssistantSettings(workspace: Workspace, onClose: () -> Unit) {
     }
 
     HoldArrival(workspace.navigator, dirty = busy || key.isNotEmpty() || changed)
-    BackHandler(enabled = true) { if (!locked) onClose() }
+    BackHandler(enabled = true) { if (!locked) onBack() }
 
     Surface(Modifier.fillMaxSize(), color = colors.canvas) {
         Column(
@@ -290,7 +290,7 @@ fun AssistantSettings(workspace: Workspace, onClose: () -> Unit) {
                 title = stringResource(
                     if (!choosing) R.string.assist_settings_title else R.string.assist_choose_service_title,
                 ),
-                onBack = { if (!locked) onClose() },
+                onBack = { if (!locked) onBack() },
                 enabled = !locked,
             ) {
                 when {
@@ -554,7 +554,7 @@ fun AssistantSettings(workspace: Workspace, onClose: () -> Unit) {
                 showModels = false
                 view.feedback(Feedback.Selection)
             },
-            onClose = { showModels = false },
+            onBack = { showModels = false },
         )
     }
 }
@@ -952,7 +952,7 @@ private fun ModelPicker(
     models: List<String>,
     model: String,
     onPick: (String) -> Unit,
-    onClose: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
     var query by remember { mutableStateOf("") }
@@ -962,7 +962,7 @@ private fun ModelPicker(
         if (term.isEmpty()) sorted else sorted.filter { it.contains(term, ignoreCase = true) }
     }
     Dialog(
-        onDismissRequest = onClose,
+        onDismissRequest = onBack,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(Modifier.fillMaxSize(), color = colors.canvas) {
@@ -974,7 +974,7 @@ private fun ModelPicker(
             ) {
                 AssistantTopBar(
                     title = stringResource(R.string.assist_model_title),
-                    onBack = onClose,
+                    onBack = onBack,
                     backLabel = stringResource(R.string.assist_close),
                 )
                 OutlinedTextField(
@@ -991,7 +991,7 @@ private fun ModelPicker(
                     },
                 )
                 LazyColumn(Modifier.fillMaxSize()) {
-                    items(filtered, key = { it }) { name ->
+                    items(filtered) { name ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

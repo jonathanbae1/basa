@@ -111,6 +111,7 @@
     <string name="assist_include_selected">선택한 텍스트 포함</string>
     <string name="assist_pages_read">읽은 페이지 (%1$d)</string>
     <string name="assist_message_hint">어시스턴트에게 묻기</string>
+    <string name="assist_remove">제거</string>
     <string name="assist_remove_page">페이지 제거</string>
     <string name="assist_include_page">%1$s 포함</string>
     <string name="assist_access">페이지 접근</string>
@@ -314,6 +315,7 @@
     <string name="assist_edit_reviewed">검토됨</string>
     <string name="assist_edit_status_line">%1$s · %2$s · %3$s</string>
     <string name="assist_edit_accept">수락</string>
+    <string name="assist_edit_accept_title">이 변경 사항을 수락할까요?</string>
     <string name="assist_edit_dismiss">거부</string>
     <string name="assist_edit_undo">실행 취소</string>
     <string name="assist_edit_mark_reviewed">검토 완료</string>

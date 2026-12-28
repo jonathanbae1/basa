@@ -14,7 +14,15 @@ class AssistantTextTest {
         val shown = assistantText("Open [the guide](https://example.com/guide?x=1) then stop.")
         assertEquals("Open the guide (https://example.com/guide?x=1) then stop.", shown.text)
         val urlStart = shown.text.indexOf("https://example.com/guide")
-        assertTrue(shown.spanStyles.none { it.start < urlStart + 5 && it.end > urlStart && it.item.background != null })
+        assertTrue(urlStart > 0)
+        assertTrue(shown.spanStyles.none { it.start < urlStart && it.end > urlStart })
+    }
+
+    @Test
+    fun autolinkIsSpelledOutWithoutStyling() {
+        val shown = assistantText("See <https://example.com/a> now.")
+        assertEquals("See https://example.com/a now.", shown.text)
+        assertTrue(shown.spanStyles.isEmpty())
     }
 
     @Test

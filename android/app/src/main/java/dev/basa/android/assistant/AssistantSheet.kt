@@ -52,6 +52,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -83,6 +84,7 @@ import dev.basa.android.ui.PageMark
 import dev.basa.android.ui.feedback
 import dev.basa.android.ui.surfaceCard
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiAssistantConfig
 import uniffi.basa_ffi.FfiAssistantEdit
@@ -180,9 +182,12 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
             runCatching { focusRequester.requestFocus() }
         }
     }
-    LaunchedEffect(current.id, current.exchanges.size, session.failure, session.busy) {
-        withFrameNanos { }
-        if (reduceMotion) scrollState.scrollTo(scrollState.maxValue) else scrollState.animateScrollTo(scrollState.maxValue)
+    LaunchedEffect(scrollState) {
+        snapshotFlow { scrollState.maxValue }.collectLatest { max ->
+            if (max > 0) {
+                if (reduceMotion) scrollState.scrollTo(max) else scrollState.animateScrollTo(max)
+            }
+        }
     }
     LaunchedEffect(current.editMode) {
         if (current.editMode != AssistantEditMode.SAVE_TEXT) onceMode = false
@@ -290,7 +295,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
     }
 
     when (val shown = panel) {
-        AssistPanel.Settings -> AssistantSettings(workspace, onClose = { panel = AssistPanel.Chat })
+        AssistPanel.Settings -> AssistantSettings(workspace, onBack = { panel = AssistPanel.Chat })
         else -> {
             Surface(Modifier.fillMaxSize(), color = colors.canvas) {
                 Column(
@@ -307,19 +312,20 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                             onBack = { navigator.dismiss() },
                             backLabel = stringResource(R.string.assist_close),
                         ) {
-                            IconButton(
-                                onClick = { menuOpen = true },
-                                enabled = !busy && !saving && !loading,
-                                modifier = Modifier.size(48.dp).semantics {
-                                    contentDescription = optionsLabel
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
-                                    contentDescription = null,
-                                )
-                            }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            Box {
+                                IconButton(
+                                    onClick = { menuOpen = true },
+                                    enabled = !busy && !saving && !loading,
+                                    modifier = Modifier.size(48.dp).semantics {
+                                        contentDescription = optionsLabel
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
+                                        contentDescription = null,
+                                    )
+                                }
+                                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.assist_new_conversation)) },
                                     enabled = current.worthKeeping || current.pageOrigin,
@@ -389,6 +395,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                         panel = AssistPanel.Settings
                                     },
                                 )
+                                }
                             }
                         }
                         if (loading) {
