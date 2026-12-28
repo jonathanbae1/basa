@@ -232,7 +232,8 @@ private fun ScreenContent(workspace: Workspace, navigator: Navigator, visit: Vis
         is Route.Graph -> GraphScreen(workspace, navigator, route.focus)
         is Route.Page -> {
             val page = workspace.page(route.pageId)
-            val revealing = page?.isFolder == true && navigator.revealTask?.pageId == route.pageId
+            val reveal = navigator.revealTask?.takeIf { it.pageId == route.pageId }
+            val revealing = page?.isFolder == true && reveal != null
             // The page/folder choice belongs to this visit. A folder mark that arrives from sync must not
             // replace a live editor, and revealing a folder's task must not fall back to the overview when
             // the reveal completes. Only a guarded navigator transition changes the choice.
@@ -242,6 +243,13 @@ private fun ScreenContent(workspace: Workspace, navigator: Navigator, visit: Vis
                         navigator.editingFolderNote ||
                         revealing,
                 )
+            }
+            var appliedReveal by remember(visit.id) { mutableStateOf(reveal) }
+            LaunchedEffect(visit.id, reveal) {
+                if (reveal != null && reveal != appliedReveal) {
+                    appliedReveal = reveal
+                    noteMode = true
+                }
             }
             var appliedEditing by remember(visit.id) { mutableStateOf(navigator.editingFolderNote) }
             LaunchedEffect(visit.id, navigator.editingFolderNote) {
