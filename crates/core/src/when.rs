@@ -6,7 +6,8 @@
 //! is the next one on or after today. Weeks run Monday to Sunday. Where a phrase has more than one natural
 //! reading (`next week` is next Monday or a week from today), every reading is returned, best first.
 
-use crate::daily::{Date, MONTHS, WEEKDAYS};
+use crate::daily::{self, Date, MONTHS, WEEKDAYS};
+use crate::tasks::quick_due;
 use regex::Regex;
 use std::sync::LazyLock;
 
@@ -105,7 +106,7 @@ fn readings(text: &str, today: Date) -> Vec<Date> {
         return next_month(today);
     }
     if let Some(c) = KO_WEEKDAY.captures(text) {
-        return vec![coming(today, korean_weekday(&c[1]))];
+        return vec![next_weekday(today, korean_weekday(&c[1]))];
     }
     if let Some((modifier, word)) = text.split_once(' ') {
         return modified(today, modifier, word);
@@ -134,7 +135,9 @@ fn word(today: Date, word: &str) -> Vec<Date> {
     if is_prefix(word, "next") || is_prefix(word, "week") || word == "다음" {
         found.extend(next_week(today));
     }
-    let mut weekdays: Vec<Date> = weekday_matches(word).map(|wd| coming(today, wd)).collect();
+    let mut weekdays: Vec<Date> = weekday_matches(word)
+        .map(|wd| next_weekday(today, wd))
+        .collect();
     weekdays.sort_by_key(|date| date.days());
     found.extend(weekdays);
     found
@@ -158,7 +161,7 @@ fn modified(today: Date, modifier: &str, word: &str) -> Vec<Date> {
         match modifier {
             "next" => {
                 found.push(in_week(today, wd, 1));
-                found.push(coming(today, wd));
+                found.push(next_weekday(today, wd));
             }
             "this" => found.push(in_week(today, wd, 0)),
             _ => {
@@ -225,7 +228,7 @@ fn month_day(today: Date, month: u32, day: u32) -> Vec<Date> {
 }
 
 /// The next `weekday` after today, one to seven days ahead.
-fn coming(today: Date, weekday: usize) -> Date {
+fn next_weekday(today: Date, weekday: usize) -> Date {
     let ahead = (weekday + 7 - today.weekday() - 1) % 7 + 1;
     from_today(today, ahead as i64)
 }
@@ -251,6 +254,154 @@ fn next_month(today: Date) -> Vec<Date> {
         first,
         Date::new(first.year, first.month, today.day.min(last.day)),
     ]
+}
+
+/// A local day and the time when one was given (`YYYY-MM-DD`, `HH:MM`). `now` is a local
+/// `YYYY-MM-DD HH:MM`, which sorts as time does.
+pub type When = (String, Option<String>);
+
+/// Whether `day` at `time` is no later than `now`.
+pub fn passed(day: &str, time: &str, now: &str) -> bool {
+    format!("{day} {time}").as_str() <= now
+}
+
+/// A date key when the year is written with four digits.
+fn key(date: Date) -> Option<String> {
+    (1..=9999)
+        .contains(&date.year)
+        .then(|| daily::date_key(date))
+}
+
+/// Minutes since midnight for a strict `HH:MM`.
+fn minutes_of_day(text: &str) -> Option<i64> {
+    let bytes = text.as_bytes();
+    if bytes.len() != 5
+        || bytes[2] != b':'
+        || !bytes[..2].iter().all(u8::is_ascii_digit)
+        || !bytes[3..].iter().all(u8::is_ascii_digit)
+    {
+        return None;
+    }
+    let hour: i64 = text[..2].parse().ok()?;
+    let minute: i64 = text[3..].parse().ok()?;
+    (hour < 24 && minute < 60).then_some(hour * 60 + minute)
+}
+
+/// A local `YYYY-MM-DD HH:MM` as a day and minutes since midnight.
+fn local_now(now: &str) -> Option<(Date, i64)> {
+    if now.len() != 16 || now.as_bytes()[10] != b' ' {
+        return None;
+    }
+    Some((Date::parse(&now[..10])?, minutes_of_day(&now[11..])?))
+}
+
+/// A time alone: `15:44`, `at 3pm`, `오후 3시`.
+pub fn clock(text: &str) -> Option<String> {
+    const DAY: &str = "2000-01-01";
+    let (rest, _, time) = quick_due(&format!("{DAY} {text}"), DAY)?;
+    time.filter(|_| rest.is_empty())
+}
+
+/// The next time the clock shows `time`.
+pub fn coming(time: String, now: &str) -> Option<When> {
+    let today = now.get(..10)?;
+    let date = Date::parse(today)?;
+    let day = if passed(today, &time, now) {
+        Date::from_days(date.days() + 1)
+    } else {
+        date
+    };
+    Some((key(day)?, Some(time)))
+}
+
+/// `in 10 minutes`, `in 2 hours`, `10분 뒤`, `2시간 후`.
+pub fn soon(text: &str, now: &str) -> Option<When> {
+    let lower = text.to_lowercase();
+    let amount = match lower.strip_prefix("in ") {
+        Some(rest) => rest,
+        None => lower
+            .strip_suffix('뒤')
+            .or_else(|| lower.strip_suffix('후'))?,
+    }
+    .trim();
+    let (count, unit) = amount.split_at(amount.find(|c: char| !c.is_ascii_digit())?);
+    let count = count.parse::<u16>().ok()?;
+    let minutes = match unit.trim() {
+        "m" | "min" | "mins" | "minute" | "minutes" | "분" => 1,
+        "h" | "hr" | "hrs" | "hour" | "hours" | "시간" => 60,
+        _ => return None,
+    };
+    let (date, minute) = local_now(now)?;
+    let at = date
+        .days()
+        .checked_mul(1440)?
+        .checked_add(minute)?
+        .checked_add(i64::from(count).checked_mul(minutes)?)?;
+    let day = Date::from_days(at.div_euclid(1440));
+    let minute = at.rem_euclid(1440);
+    Some((
+        key(day)?,
+        Some(format!("{:02}:{:02}", minute / 60, minute % 60)),
+    ))
+}
+
+/// The places a phrase can be cut in two, the whole phrase first.
+pub fn cuts(text: &str) -> impl Iterator<Item = (&str, &str)> {
+    std::iter::once(("", text)).chain(
+        text.char_indices()
+            .filter(|(_, c)| c.is_whitespace())
+            .map(|(i, _)| (text[..i].trim(), text[i..].trim())),
+    )
+}
+
+/// A day, or a day with a time: `friday 3pm`, `dec 31`, `내일 오후 2시`, `in 10 minutes`.
+pub fn read(text: &str, now: &str) -> Option<When> {
+    let text = text.trim();
+    let today = now.get(..10)?;
+    if let Some((rest, day, time)) = quick_due(text, today)
+        && rest.is_empty()
+    {
+        return Some((day, time));
+    }
+    if let Some(when) = soon(text, now) {
+        return Some(when);
+    }
+    let date = daily::parse_date_key(today)?;
+    let day = |text: &str| parse_when(text, date).first().copied().map(daily::date_key);
+    day(text).map(|day| (day, None)).or_else(|| {
+        cuts(text)
+            .skip(1)
+            .find_map(|(before, after)| Some((day(before)?, Some(clock(after)?))))
+    })
+}
+
+/// As `read`, and a time alone: it stays on `day`, or is the next such time.
+pub fn read_near(text: &str, day: Option<&str>, now: &str) -> Option<When> {
+    let Some(time) = clock(text.trim()) else {
+        return read(text, now);
+    };
+    match day {
+        Some(day) => Some((day.to_owned(), Some(time))),
+        None => coming(time, now),
+    }
+}
+
+/// A title that ends in a time: `wake me up at 15:44`, `약 먹기 오후 3시에`.
+pub fn trailing(text: &str, now: &str) -> Option<(String, When)> {
+    let text = text.trim();
+    cuts(text).skip(1).find_map(|(title, after)| {
+        let time = if let Some(korean) = ["오전", "오후"]
+            .iter()
+            .any(|half| after.starts_with(half))
+            .then(|| after.strip_suffix('에').unwrap_or(after))
+        {
+            clock(korean)?
+        } else {
+            after.get(..3).filter(|at| at.eq_ignore_ascii_case("at "))?;
+            clock(after)?
+        };
+        Some((title.to_owned(), coming(time, now)?))
+    })
 }
 
 #[cfg(test)]
@@ -453,6 +604,137 @@ mod tests {
         ] {
             assert_eq!(read(text), vec![], "{text}");
         }
+    }
+
+    use super::{read as read_when, read_near as read_near_when, trailing as trailing_when};
+
+    #[test]
+    fn reads_days_times_and_waits_in_both_languages() {
+        const NOW: &str = "2026-12-28 14:00";
+
+        fn at(day: &str, time: &str) -> Option<When> {
+            Some((
+                day.to_owned(),
+                Some(time.to_owned()).filter(|t| !t.is_empty()),
+            ))
+        }
+
+        for (text, day, time) in [
+            ("tomorrow", "2026-12-29", ""),
+            ("tomorrow at 2pm", "2026-12-29", "14:00"),
+            ("friday 3pm", "2027-01-01", "15:00"),
+            ("Dec 31 09:30", "2026-12-31", "09:30"),
+            ("금요일 오후 3시 30분", "2027-01-01", "15:30"),
+            ("내일 오후 2시", "2026-12-29", "14:00"),
+            ("in 10 minutes", "2026-12-28", "14:10"),
+            ("in 11 hours", "2026-12-29", "01:00"),
+            ("in 3 days", "2026-12-31", ""),
+            ("30분 뒤", "2026-12-28", "14:30"),
+            ("2시간 후", "2026-12-28", "16:00"),
+            ("2026-12-30 08:05", "2026-12-30", "08:05"),
+        ] {
+            assert_eq!(read_when(text, NOW), at(day, time), "{text:?}");
+        }
+        for text in ["", "  ", "soon", "25:00", "tomorrow 25:00", "meet tomorrow"] {
+            assert_eq!(
+                read_near_when(text, Some("2026-12-30"), NOW),
+                None,
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_time_alone_stays_on_the_day_or_is_the_next_one() {
+        const NOW: &str = "2026-12-28 14:00";
+        for (text, day, time) in [
+            ("15:44", "2026-12-28", "15:44"),
+            ("9am", "2026-12-29", "09:00"),
+            ("오후 2시", "2026-12-29", "14:00"),
+        ] {
+            assert_eq!(
+                read_near_when(text, None, NOW),
+                Some((day.to_owned(), Some(time.to_owned()))),
+                "{text:?}"
+            );
+        }
+        assert_eq!(
+            read_near_when("15:44", Some("2026-12-30"), NOW),
+            Some(("2026-12-30".to_owned(), Some("15:44".to_owned())))
+        );
+        assert_eq!(read_when("15:44", NOW), None);
+    }
+
+    #[test]
+    fn a_title_gives_up_only_a_time_at_its_end() {
+        const NOW: &str = "2026-12-28 14:00";
+        fn task(title: &str, day: &str, time: &str) -> Option<(String, When)> {
+            Some((title.to_owned(), (day.to_owned(), Some(time.to_owned()))))
+        }
+        assert_eq!(
+            trailing_when("wake me up at 15:44", NOW),
+            task("wake me up", "2026-12-28", "15:44")
+        );
+        assert_eq!(
+            trailing_when("Wake up At 7am", NOW),
+            task("Wake up", "2026-12-29", "07:00")
+        );
+        assert_eq!(
+            trailing_when("약 먹기 오후 3시에", NOW),
+            task("약 먹기", "2026-12-28", "15:00")
+        );
+        for text in ["Look at 3 homes", "at 15:44", "Lunch 12:30", "Meet at noon"] {
+            assert_eq!(trailing_when(text, NOW), None, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn the_next_weekday_after_a_matching_day_is_a_week_later() {
+        // Friday 3pm, said after 3pm on that Friday, is next Friday at 3pm.
+        assert_eq!(
+            read_when("friday 3pm", "2027-01-01 16:00"),
+            Some(("2027-01-08".to_owned(), Some("15:00".to_owned())))
+        );
+        assert_eq!(
+            read_when("금요일 오후 3시", "2027-01-01 16:00"),
+            Some(("2027-01-08".to_owned(), Some("15:00".to_owned())))
+        );
+    }
+
+    #[test]
+    fn an_hour_may_cross_midnight() {
+        for (text, day, time) in [
+            ("in 1 hour", "2026-12-29", "00:30"),
+            ("1시간 후", "2026-12-29", "00:30"),
+            ("in 90 minutes", "2026-12-29", "01:00"),
+        ] {
+            assert_eq!(
+                read_when(text, "2026-12-28 23:30"),
+                Some((day.to_owned(), Some(time.to_owned()))),
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_month_from_the_thirty_first_clamps_to_the_short_month() {
+        assert_eq!(
+            read_on("next month", ymd(2027, 1, 31)),
+            vec![(2027, 2, 1), (2027, 2, 28)]
+        );
+        assert_eq!(
+            read_when("next month", "2027-01-31 14:00"),
+            Some(("2027-02-01".to_owned(), None))
+        );
+    }
+
+    #[test]
+    fn only_a_time_still_ahead_is_offered() {
+        const NOW: &str = "2026-12-28 14:00";
+        assert!(super::passed("2026-12-28", "14:00", NOW));
+        assert!(!super::passed("2026-12-28", "18:00", NOW));
+        assert!(super::passed("2026-12-27", "18:00", NOW));
+        assert!(!super::passed("2026-12-29", "09:00", NOW));
     }
 
     #[test]

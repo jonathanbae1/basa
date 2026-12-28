@@ -22,6 +22,7 @@ mod repeat;
 mod trash;
 mod tree_ops;
 mod versions;
+mod when;
 mod workspace;
 
 pub use assistant::{
@@ -41,6 +42,10 @@ pub use inbox::{FfiInboxEntry, FfiInboxState};
 #[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 pub use notion_import::import_notion_vault;
 pub use personal::{FfiPersonalTasks, FfiQuickDue, FfiSubtask, FfiTodo};
+pub use when::{
+    FfiReminderChoice, FfiWhen, read_task_when, reset_task_clock, task_instant,
+    task_reminder_choices, trailing_task_time,
+};
 pub use workspace::{FfiFolderConnection, FfiFolderLayout, FfiWorkspaceSettings};
 
 use std::path::Path;
