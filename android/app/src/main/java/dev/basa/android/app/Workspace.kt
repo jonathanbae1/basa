@@ -33,10 +33,12 @@ import kotlin.math.max
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -182,9 +185,9 @@ class Workspace internal constructor(
     private val noticeIds = AtomicLong(0)
 
     private val mutationGate = Mutex()
-    private data class FlushOperation(val port: EditorPort, val done: CompletableDeferred<Unit>)
-
-    private val flushTask = mutableStateOf<FlushOperation?>(null)
+    private val editorSeats = LinkedHashSet<EditorPort>()
+    private val pageFlushers = HashMap<String, MutableSet<Any>>()
+    private val pageFlushWaiters = HashMap<String, MutableSet<CompletableDeferred<Unit>>>()
     private var activationTask: CompletableDeferred<Unit>? = null
     private val refreshGate = Mutex()
     private val refreshRequested = AtomicLong(0)
@@ -850,77 +853,66 @@ class Workspace internal constructor(
 
     fun attachEditor(port: EditorPort) {
         onMainNow {
-            if (_editor === port) return@onMainNow
-            synchronized(lifecycleLock) { editorAttached = true }
+            editorSeats.add(port)
+            synchronized(lifecycleLock) { editorAttached = editorSeats.isNotEmpty() }
             _editor = port
         }
     }
 
     fun detachEditor(port: EditorPort) {
         onMainNow {
-            if (_editor !== port) return@onMainNow
-            _editor = null
-            synchronized(lifecycleLock) { editorAttached = false }
-            application.maybeRetire(this@Workspace)
+            editorSeats.remove(port)
+            if (_editor === port) _editor = null
+            synchronized(lifecycleLock) { editorAttached = editorSeats.isNotEmpty() }
+            if (_editor == null) application.maybeRetire(this@Workspace)
         }
     }
 
-    suspend fun flushEditor() {
+    internal fun beginPageFlush(owner: Any, pageId: String) {
+        pageFlushers.getOrPut(pageId) { HashSet() }.add(owner)
+    }
+
+    internal fun endPageFlush(owner: Any, pageId: String) {
+        val owners = pageFlushers[pageId] ?: return
+        owners.remove(owner)
+        if (owners.isNotEmpty()) return
+        pageFlushers.remove(pageId)
+        pageFlushWaiters.remove(pageId)?.forEach { it.complete(Unit) }
+    }
+
+    suspend fun awaitPageFlush(pageId: String, owner: Any) {
         while (true) {
-            var join: CompletableDeferred<Unit>? = null
-            var waitFor: CompletableDeferred<Unit>? = null
-            var started: CompletableDeferred<Unit>? = null
-            var port: EditorPort? = null
-            withContext(Dispatchers.Main.immediate) {
-                val active = _editor ?: return@withContext
-                val existing = flushTask.value
-                if (existing != null) {
-                    if (existing.port === active) join = existing.done else waitFor = existing.done
-                    return@withContext
+            val waiter = withContext(Dispatchers.Main.immediate) {
+                val owners = pageFlushers[pageId]
+                if (owners == null || owners.all { it === owner }) return@withContext null
+                CompletableDeferred<Unit>().also { pending ->
+                    pageFlushWaiters.getOrPut(pageId) { HashSet() }.add(pending)
                 }
-                val done = CompletableDeferred<Unit>()
-                flushTask.value = FlushOperation(active, done)
-                started = done
-                port = active
-            }
-            val joined = join
-            if (joined != null) {
-                joined.await()
-                return
-            }
-            val other = waitFor
-            if (other != null) {
-                runCatching { other.await() }
-                continue
-            }
-            val job = started ?: return
-            val target = port ?: return
-            if (!enterOperation()) {
-                withContext(Dispatchers.Main.immediate) { if (flushTask.value?.done === job) flushTask.value = null }
-                job.completeExceptionally(
-                    IllegalStateException(application.getString(dev.basa.android.R.string.foundation_workspace_unavailable)),
-                )
-                job.await()
-                return
-            }
-            application.processScope.launch {
-                try {
-                    target.flush()
-                    job.complete(Unit)
-                } catch (error: CancellationException) {
-                    job.completeExceptionally(error)
-                    throw error
-                } catch (error: Throwable) {
-                    job.completeExceptionally(error)
-                } finally {
-                    leaveOperation()
-                    withContext(NonCancellable + Dispatchers.Main.immediate) {
-                        if (flushTask.value?.done === job) flushTask.value = null
+            } ?: return
+            waiter.await()
+        }
+    }
+
+    suspend fun flushEditor() = withContext(Dispatchers.Main.immediate) {
+        val seats = editorSeats.toList()
+        if (seats.isEmpty()) return@withContext
+        supervisorScope {
+            val jobs = seats.map { seat ->
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    if (!enterOperation()) {
+                        throw IllegalStateException(
+                            application.getString(dev.basa.android.R.string.foundation_workspace_unavailable),
+                        )
+                    }
+                    try {
+                        seat.flush()
+                    } finally {
+                        leaveOperation()
                     }
                 }
             }
-            job.await()
-            return
+            val results = jobs.map { runCatching { it.await() } }
+            results.firstOrNull { it.isFailure }?.getOrThrow()
         }
     }
 

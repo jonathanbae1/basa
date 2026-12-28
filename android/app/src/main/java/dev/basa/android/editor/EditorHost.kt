@@ -288,6 +288,7 @@ class EditorHost(
             val anchor = if (!initialLocatorUsed) route.anchor else null
             val restore = if (find == null && anchor == null && revealTarget == null && !fresh) restoreView() else null
 
+            workspace.awaitPageFlush(pageId, this)
             var nextSession: PageSession? = null
             val (load, mirror, kept) = workspace.perform { vault ->
                 val next = vault.openPage(pageId)
@@ -579,18 +580,32 @@ class EditorHost(
             workspace.refresh()
             return
         }
+        deliverReplyTail(replies.drop(1), active, generation, page)
+        workspace.refresh()
+    }
+
+    private suspend fun deliverReplyTail(
+        replies: List<JSONObject>,
+        active: PageSession,
+        generation: Int,
+        page: String,
+    ) {
         var appliedPatch = false
-        for (reply in replies.drop(1)) {
+        var index = 0
+        while (index < replies.size) {
+            val reply = replies[index]
             if (!withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) {
-                settleUnappliedPatches(listOf(reply), active)
+                settleUnappliedPatches(replies.drop(index), active)
                 break
             }
             try {
                 if (accept(reply, active)) appliedPatch = true
+                index += 1
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
                 if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) throw error
+                settleUnappliedPatches(replies.drop(index), active)
                 break
             }
         }
@@ -599,7 +614,6 @@ class EditorHost(
         if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) } && state.needsReload) {
             reloadWhenClean(active)
         }
-        workspace.refresh()
     }
 
     internal fun enqueueExecute(message: JSONObject) {
@@ -983,12 +997,17 @@ class EditorHost(
             }
             throw EditorException(workspace.message(error))
         }
-        settleUnappliedPatches(pending.replies.drop(1), pending.active)
         withContext(Dispatchers.Main.immediate) {
             if (undeliveredAck === pending) undeliveredAck = null
             state.saveFailure = null
             publish()
         }
+        deliverReplyTail(
+            pending.replies.drop(1),
+            pending.active,
+            pending.scope.generation,
+            pending.scope.page,
+        )
         workspace.refresh()
     }
 

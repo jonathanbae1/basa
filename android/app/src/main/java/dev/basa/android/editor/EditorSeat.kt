@@ -5,6 +5,8 @@ import dev.basa.android.app.Workspace
 import dev.basa.android.shell.Visit
 import dev.basa.android.ui.ScrollChrome
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -25,6 +27,7 @@ internal class EditorSeat(
     private val destroyed = java.util.Collections.newSetFromMap(java.util.WeakHashMap<EditorWebView, Boolean>())
     private val gate = ReleaseGate()
     private var releaseRequested = false
+    private var flushInProgress: CompletableDeferred<Unit>? = null
 
     private fun destroyOnce(target: EditorWebView) {
         if (destroyed.add(target)) target.destroy()
@@ -81,15 +84,52 @@ internal class EditorSeat(
     }
 
     override suspend fun flush() {
-        val hold = retain()
-        if (hold == null) {
+        var join: CompletableDeferred<Unit>? = null
+        var release: (() -> Unit)? = null
+        var operation: CompletableDeferred<Unit>? = null
+        var page = ""
+        withContext(Dispatchers.Main.immediate) {
+            val current = flushInProgress
+            if (current != null) {
+                join = current
+                return@withContext
+            }
+            val hold = gate.hold()
+            if (!hold) return@withContext
+            val done = CompletableDeferred<Unit>()
+            flushInProgress = done
+            operation = done
+            release = { if (gate.releaseHold()) finish() }
+            page = pageId
+            workspace.beginPageFlush(host, page)
+        }
+        val waiting = join
+        if (waiting != null) {
+            waiting.await()
+            return
+        }
+        val done = operation
+        val finishHold = release
+        if (done == null || finishHold == null) {
             host.flush()
             return
         }
+        var failure: Throwable? = null
         try {
             host.flush()
+        } catch (error: CancellationException) {
+            failure = error
+            throw error
+        } catch (error: Throwable) {
+            failure = error
+            throw error
         } finally {
-            withContext(NonCancellable + Dispatchers.Main.immediate) { hold.release() }
+            withContext(NonCancellable + Dispatchers.Main.immediate) {
+                workspace.endPageFlush(host, page)
+                if (flushInProgress === done) flushInProgress = null
+                finishHold()
+                if (failure == null) done.complete(Unit) else done.completeExceptionally(failure)
+            }
         }
     }
 
