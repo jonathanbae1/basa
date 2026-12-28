@@ -449,7 +449,7 @@ export function mountDataTable(parent: HTMLElement, grid: Grid, { current, ko, s
   root.addEventListener('keydown', event => {
     const input = event.target as HTMLElement;
     if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLSelectElement)) return;
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) {
       event.preventDefault();
       host.close();
     } else if (event.key === 'Enter' && input instanceof HTMLInputElement && !event.isComposing && event.keyCode !== 229) {

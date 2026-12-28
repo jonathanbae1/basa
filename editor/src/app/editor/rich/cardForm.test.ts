@@ -66,6 +66,19 @@ async function setup(attrs: Attrs, text: string, { editable = true } = {}) {
   };
 }
 
+it('keeps the status form open when Escape only cancels an IME composition', async () => {
+  const page = await setup(status, 'Next step: Write the brief');
+  page.edit()!.click();
+  const title = page.field('title');
+  title.focus();
+  title.value = '프로젝트';
+  title.dispatchEvent(new Event('input', { bubbles: true }));
+  title.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true }));
+  expect(page.root.querySelector('.rich-form')).not.toBeNull();
+  expect(page.field('title').value).toBe('프로젝트');
+  expect(page.attrs().title).toBe('Project');
+});
+
 it('opens a form with the header of a status card and writes a change of state as one step to undo', async () => {
   const page = await setup(status, 'Next step: Write the brief');
   expect(page.source().hidden).toBe(true);

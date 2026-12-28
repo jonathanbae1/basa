@@ -190,7 +190,7 @@ export function mountCardForm(parent: HTMLElement, { kind, title, meta, ko, stat
   root.addEventListener('keydown', event => {
     const control = event.target;
     if (!(control instanceof HTMLInputElement) && !(control instanceof HTMLSelectElement)) return;
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) {
       event.preventDefault();
       host.close();
     } else if (event.key === 'Enter' && control instanceof HTMLInputElement && !event.isComposing && event.keyCode !== 229) {

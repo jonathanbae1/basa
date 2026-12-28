@@ -206,6 +206,18 @@ it('stays open with the focus in the cell after the block is drawn again, and cl
   expect(page.root.querySelector('.rich-grid')).toBeNull();
 });
 
+it('keeps the table open when Escape only cancels an IME composition', async () => {
+  const page = await setup(bars);
+  page.openTable();
+  const cell = page.cell(0, 1);
+  cell.focus();
+  cell.value = '한글';
+  cell.dispatchEvent(new Event('input', { bubbles: true }));
+  cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true, cancelable: true }));
+  expect(page.root.querySelector('.rich-grid')).not.toBeNull();
+  expect(page.cell(0, 1).value).toBe('한글');
+});
+
 it('does not take a table edit for an edit of the source', async () => {
   const page = await setup(bars);
   page.openTable();
