@@ -1799,7 +1799,14 @@ fn equal(a: &Value, b: &Value) -> bool {
         (Value::Number(x), Value::Number(y)) => x == y,
         (Value::Text(x), Value::Text(y)) => x == y,
         (Value::Bool(x), Value::Bool(y)) => x == y,
-        (Value::Date(x), Value::Date(y)) => x == y,
+        (Value::Date(x), Value::Date(y)) => {
+            x.start.compare(y.start) == Ordering::Equal
+                && match (x.end, y.end) {
+                    (None, None) => true,
+                    (Some(x), Some(y)) => x.compare(y) == Ordering::Equal,
+                    _ => false,
+                }
+        }
         _ => a.is_empty() && b.is_empty(),
     }
 }
@@ -2089,6 +2096,20 @@ mod tests {
             ("prop(\"Tags\")", PropValue::Null),
         ];
         for (expr, expected) in cases {
+            assert_eq!(eval_on(&row, expr), Ok(expected), "{expr}");
+        }
+    }
+
+    #[test]
+    fn a_date_without_a_time_compares_equal_by_its_day() {
+        let row = full_row();
+        for (expr, expected) in [
+            ("today() == now()", b(true)),
+            ("now() == today()", b(true)),
+            ("today() != now()", b(false)),
+            ("now() == dateStart(now())", b(true)),
+            ("dateEnd(now()) == today()", b(true)),
+        ] {
             assert_eq!(eval_on(&row, expr), Ok(expected), "{expr}");
         }
     }
