@@ -445,7 +445,10 @@ pub(crate) fn free_path(pages: &Pages, folder: &str, title: &str) -> String {
     let occupied: BTreeSet<_> = pages
         .values()
         .filter(|page| dirname(&page.path).to_lowercase() == folded_dir)
-        .map(|page| basename(&page.path).to_lowercase())
+        .flat_map(|page| {
+            let base = basename(&page.path).to_lowercase();
+            [base.clone(), format!("{base}.md")]
+        })
         .collect();
     let plain = format!("{stem}.md");
     if !occupied.contains(&plain.to_lowercase()) {
@@ -1097,6 +1100,27 @@ mod tests {
             let overlay = reduce(&state.pages, &[create]).unwrap();
             assert_eq!(overlay["p"].as_ref().unwrap().order, 100.0);
         }
+        // a folder-only page at `Folder` owns the name `Folder.md` too
+        let folder = PageMeta::new("folder".into(), None, "Folder".into());
+        let with_folder = WorkspaceState {
+            pages: Pages::from([(folder.id.clone(), folder)]),
+            ..Default::default()
+        };
+        let create = Command::PageCreate {
+            id: "p".into(),
+            title: Some("Folder".into()),
+            now: 42.0,
+            index: None,
+            parent_id: None,
+            kind: None,
+            database: None,
+            properties: None,
+        };
+        let steps = plan(&with_folder, &files, &create).unwrap();
+        let [Planned::Write(write)] = steps.as_slice() else {
+            panic!("{steps:?}");
+        };
+        assert_eq!(write.path, "Folder 2.md");
         for (length, allowed) in [(84, true), (85, false)] {
             let rename = Command::PageRename {
                 id: "existing".into(),

@@ -11,7 +11,7 @@ use std::time::Duration;
 use basa_vault::assistant::Config;
 use serde_json::Value;
 
-use super::program::{CHECK_LIMIT, Program, answering, args, known, scratch};
+use super::program::{CHECK_LIMIT, Program, answering, args, known, names, scratch};
 use super::provider::{Failure, clip};
 use super::{FfiAssistantCheckState as State, FfiAssistantError, FfiAssistantHostCheck};
 
@@ -136,21 +136,10 @@ pub(super) fn models(config: &Config) -> Result<Vec<String>, Failure> {
         MODELS_LIMIT,
         &|| false,
     )?;
-    Ok(names(&listed))
-}
-
-/// A name goes to the agent as an argument, so one that reads as a switch is left out.
-fn names(listed: &Value) -> Vec<String> {
-    let models = listed["models"].as_array().into_iter().flatten();
-    models
-        .filter_map(|model| model["id"].as_str())
-        .filter(|id| {
-            !id.is_empty()
-                && !id.starts_with('-')
-                && !id.contains(|c: char| c.is_whitespace() || c.is_control())
-        })
-        .map(str::to_owned)
-        .collect()
+    Ok(names(
+        listed["models"].as_array().into_iter().flatten(),
+        "id",
+    ))
 }
 
 #[cfg(all(test, unix))]
@@ -200,7 +189,11 @@ esac"#
 
     #[test]
     fn a_model_that_reads_as_a_switch_is_left_out() {
-        let listed = json!({"models": [{"id": "gpt-5"}, {"id": "--full-auto"}, {"id": "a b"}]});
-        assert_eq!(names(&listed), ["gpt-5"]);
+        let listed = [
+            json!({"id": "gpt-5"}),
+            json!({"id": "--full-auto"}),
+            json!({"id": "a b"}),
+        ];
+        assert_eq!(names(&listed, "id"), ["gpt-5"]);
     }
 }

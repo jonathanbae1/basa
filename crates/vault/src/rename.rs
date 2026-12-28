@@ -469,14 +469,12 @@ pub(crate) fn taken(
     name: &str,
     own: [&str; 2],
 ) -> Option<String> {
-    let base = join_path(&[dir, name]).to_lowercase();
+    let base = crate::write::fold_name(&join_path(&[dir, name]));
     let spellings = [base.clone(), format!("{base}.md"), format!("{base}.canvas")];
-    let page = vault
-        .index
-        .state
-        .pages
-        .values()
-        .find(|page| page.id != *id && spellings.contains(&page.path.to_lowercase()));
+    let page =
+        vault.index.state.pages.values().find(|page| {
+            page.id != *id && spellings.contains(&crate::write::fold_name(&page.path))
+        });
     if let Some(page) = page {
         return Some(page.path.clone());
     }
@@ -486,23 +484,28 @@ pub(crate) fn taken(
         paths::resolve(&vault.root, dir).ok()
     };
     let entries = folder.and_then(|folder| fs::read_dir(folder).ok());
+    let folded = crate::write::fold_name(name);
     let local = [
-        name.to_lowercase(),
-        format!("{}.md", name.to_lowercase()),
-        format!("{}.canvas", name.to_lowercase()),
+        folded.clone(),
+        format!("{folded}.md"),
+        format!("{folded}.canvas"),
     ];
     let entry = entries
         .into_iter()
         .flatten()
         .flatten()
         .filter_map(|entry| entry.file_name().into_string().ok());
-    let found = entry
-        .into_iter()
-        .find(|entry| !own.contains(&entry.as_str()) && local.contains(&entry.to_lowercase()));
+    let found = entry.into_iter().find(|entry| {
+        !own.contains(&entry.as_str()) && local.contains(&crate::write::fold_name(entry))
+    });
     found.or_else(|| {
-        spellings
-            .into_iter()
-            .find(|spelling| vault.index.reserved.contains(spelling))
+        spellings.into_iter().find(|spelling| {
+            vault
+                .index
+                .reserved
+                .iter()
+                .any(|reserved| crate::write::fold_name(reserved) == *spelling)
+        })
     })
 }
 

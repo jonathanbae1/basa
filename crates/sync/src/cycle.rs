@@ -655,11 +655,28 @@ impl Engine<'_> {
         }
         if self.resume(&hub)? {
             hub = self.manifest()?;
+            if self.new_epoch_mid_cycle(&local, &hub)? {
+                return Ok(());
+            }
         }
         if self.plan_and_push(&local, &hub)? {
             hub = self.manifest()?;
+            if self.new_epoch_mid_cycle(&local, &hub)? {
+                return Ok(());
+            }
         }
         self.adopt_and_settle(&local, &hub)
+    }
+
+    /// The hub's epoch changed while the round was running: rebuild the base for the new epoch and plan again,
+    /// rather than comparing the old base with the new epoch's manifest and adopting absences as deletions.
+    fn new_epoch_mid_cycle(&mut self, local: &Side, hub: &Manifest) -> Result<bool, CycleError> {
+        if self.state.epoch.as_deref() == Some(hub.epoch.as_str()) {
+            return Ok(false);
+        }
+        self.new_epoch(local, hub)?;
+        self.replan = true;
+        Ok(true)
     }
 
     fn walk(&mut self) -> Side {
@@ -1316,25 +1333,26 @@ impl Engine<'_> {
 
     /// The base moves without a transfer: local and hub agree (L = H ≠ B).
     fn advance(&mut self, fin: &mut Base, adv: &Advance) {
+        if let Some(entry) = &adv.to
+            && is_page_file(&entry.path)
+            && !self.synced.contains(&entry.rev)
+            && !self.retain.contains_key(&entry.rev)
+        {
+            match fs::read(self.root.join(&entry.path)) {
+                Ok(bytes) if sha256_bytes(&bytes) == entry.rev => {
+                    self.retain.insert(entry.rev.clone(), bytes);
+                }
+                _ => {
+                    self.defer(&entry.path, "the file changed while the cycle ran");
+                    return;
+                }
+            }
+        }
         if let Some(key) = &adv.old_key {
             fin.entries.remove(key);
         }
         match &adv.to {
             Some(entry) => {
-                if is_page_file(&entry.path)
-                    && !self.synced.contains(&entry.rev)
-                    && !self.retain.contains_key(&entry.rev)
-                {
-                    match fs::read(self.root.join(&entry.path)) {
-                        Ok(bytes) if sha256_bytes(&bytes) == entry.rev => {
-                            self.retain.insert(entry.rev.clone(), bytes);
-                        }
-                        _ => {
-                            self.defer(&entry.path, "the file changed while the cycle ran");
-                            return;
-                        }
-                    }
-                }
                 replace_item(fin, &adv.item, entry.clone());
             }
             None => {

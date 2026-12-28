@@ -121,8 +121,9 @@ export function createPastePopup(): PastePopup {
     keyDown(event) {
       if (!popup) return false;
       if (event.key === 'Escape') close();
-      else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') activate((active + 1) % actions.length);
-      else if (event.key === 'Enter') actions[active]?.click();
+      else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        activate((active + (event.key === 'ArrowDown' ? 1 : -1) + actions.length) % actions.length);
+      } else if (event.key === 'Enter') actions[active]?.click();
       else return false;
       return true;
     },

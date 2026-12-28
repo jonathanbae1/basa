@@ -12,13 +12,14 @@ import { Column, Columns } from './Structure';
 import { openDialog, toast } from '../../host/ui';
 import { parseRich } from '../../core/loader';
 import { getHost, setHost } from '../../host/EditorHost';
+import { initLocale } from '../i18n';
 
 vi.mock('../../host/ui', () => ({ openDialog: vi.fn(), toast: vi.fn() }));
 const HtmlEmbed = Node.create({ name: 'htmlEmbed', group: 'block', atom: true, addAttributes: () => ({ html: { default: '' } }), renderHTML: () => ['div'] });
 const baseHost = getHost();
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let editor: Editor;
-afterEach(() => { act(() => editor?.destroy()); setHost(baseHost); vi.clearAllMocks(); });
+afterEach(async () => { act(() => editor?.destroy()); setHost(baseHost); vi.clearAllMocks(); await initLocale(['en']); });
 function make(content: object) {
   editor = new Editor({
     element: document.createElement('div'),
@@ -81,6 +82,15 @@ describe('layout and media menu commands', () => {
     expect(editor.state.selection.$from.parent.type.name).toBe('paragraph');
     expect(editor.state.selection.$from.parent.content.size).toBe(0);
   });
+  it('searches slash items in a language chosen after the menu was first opened', async () => {
+    make({ type: 'doc', content: [{ type: 'paragraph' }] });
+    await act(async () => { editor.commands.insertContent('/'); });
+    await act(async () => { await initLocale(['ko']); });
+    await act(async () => { editor.commands.insertContent('표'); });
+    const titles = Array.from(document.querySelectorAll('.suggestion-title')).map((node) => node.textContent);
+    expect(titles).toContain('표');
+  });
+
   it('inserts a status callout from /status', async () => {
     make({ type: 'doc', content: [{ type: 'paragraph' }] });
     await run('status', 'Status card');
@@ -124,6 +134,28 @@ describe('layout and media menu commands', () => {
     expect(parseRich('source', 'Notes on removing the shell.', attrs.meta, attrs.title))
       .toMatchObject({ block: { kind: 'source', url: 'https://example.org/post', sourceKind: 'link' } });
   });
+  it('inserts a bookmark where the command was when the caret moves during the preview fetch', async () => {
+    let settle: ((preview: { title: string | null; description: string | null } | null) => void) | undefined;
+    const preview = vi.fn(() => new Promise<{ title: string | null; description: string | null } | null>((resolve) => { settle = resolve; }));
+    setHost(Object.assign(Object.create(baseHost), { fetchLinkPreview: preview }));
+    make({ type: 'doc', content: [{ type: 'paragraph' }, { type: 'paragraph', content: [{ type: 'text', text: 'Second' }] }] });
+    await run('bookmark', 'Bookmark');
+    const dialog = vi.mocked(openDialog).mock.calls[0]![0];
+    if (dialog.kind !== 'source') throw new Error('Expected source dialog');
+    await act(async () => { dialog.onSave('https://example.org/post'); });
+    expect(preview).toHaveBeenCalledOnce();
+    const second = editor.state.doc.child(0).nodeSize + 1;
+    await act(async () => { editor.commands.setTextSelection(second); });
+    await act(async () => {
+      settle!({ title: 'How we cut the app', description: null });
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    });
+    const content = editor.getJSON().content!;
+    expect(content.map((node) => node.type)).toEqual(['callout', 'paragraph', 'paragraph']);
+    expect(content[1]?.content).toBeUndefined();
+    expect(editor.state.doc.lastChild?.textContent).toBe('Second');
+  });
+
   it('aligns an image and edits its caption through block menu entries', () => {
     make({ type: 'doc', content: [{ type: 'image', attrs: { src: 'https://example.com/a.png' } }] });
     for (const align of ['left', 'center', 'right']) {

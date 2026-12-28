@@ -120,6 +120,15 @@ pub(super) fn remembered(reply: &Value) -> bool {
     exit_code(reply) == 0
 }
 
+/// Whether a call of a batch changed nothing: an outcome reports `noop: true`, and a daily note
+/// that already existed reports `created: false` without an outcome.
+fn call_noop(reply: &Value) -> bool {
+    match reply.get("noop").and_then(Value::as_bool) {
+        Some(noop) => noop,
+        None => reply.get("outcome").is_none() && reply.get("created") == Some(&Value::Bool(false)),
+    }
+}
+
 /// `{"$ref": "<index>.<field>"}` objects of `value` replaced by the field of an earlier call's reply.
 fn resolve_refs(value: &Value, results: &[Value], call: usize) -> Result<Value, Failure> {
     match value {
@@ -337,9 +346,7 @@ impl Door {
             };
             results.push(reply);
         }
-        let noop = results
-            .iter()
-            .all(|result| result.get("noop") == Some(&json!(true)));
+        let noop = results.iter().all(call_noop);
         let reply = json!({
             "outcome": "applied",
             "batch": plan.id(),

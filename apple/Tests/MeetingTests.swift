@@ -116,4 +116,26 @@ final class MeetingTests: XCTestCase {
         XCTAssertTrue(session.waiting.isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.audio(recording.id).path))
     }
+
+    @MainActor func testPutAsideKeepsReviewWhenItCannotBePersisted() async throws {
+        let base = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let blocked = base.appending(path: "Meetings")
+        try Data("blocked".utf8).write(to: blocked)
+        let session = MeetingSession(store: MeetingStore(directory: blocked))
+        var recording = MeetingRecording(locale: Locale(identifier: "en_US"))
+        recording.transcript = [TranscriptLine(start: 0, text: "hello")]
+        recording.digest = MeetingDigest(summary: "Summary", decisions: "", actions: "", questions: "")
+        session.makeNote(recording)
+        let end = ContinuousClock.now + .seconds(3)
+        while session.phase != .review && ContinuousClock.now < end {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(session.phase, .review)
+        XCTAssertFalse(session.putAside())
+        XCTAssertEqual(session.phase, .review)
+        XCTAssertEqual(session.current?.id, recording.id)
+        XCTAssertNotNil(session.notice)
+    }
 }

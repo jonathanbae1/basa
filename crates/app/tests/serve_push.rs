@@ -510,6 +510,30 @@ fn a_move_of_a_page_the_hub_deleted_recreates_it_from_the_revision() {
 }
 
 #[test]
+fn a_move_of_a_trashed_page_out_of_the_trash_restores_it_without_a_second_copy() {
+    let a = page("pga", "# A\n");
+    let fx = Fx::new("push-move-from-trash", &[("A.md", a.as_bytes())]);
+    let rev = hash(a.as_bytes());
+    // the hub trashed the page; the device still has it beside its new name
+    fs::create_dir_all(fx.v.path(".trash")).unwrap();
+    fs::rename(fx.v.path("A.md"), fx.v.path(".trash/A.md")).unwrap();
+    fx.wait_listed(".trash/A.md", true);
+    let results = fx.push_ok(0, &[moves(1, &[(id("pga"), "A.md", "B.md", &rev, &rev)])]);
+    assert_eq!(
+        (results[0]["outcome"].as_str(), results[0]["path"].as_str()),
+        (Some("applied"), Some("B.md")),
+        "{}",
+        results[0]
+    );
+    assert_eq!(fx.v.read_text("B.md"), a);
+    assert!(
+        !fx.v.exists(".trash/A.md"),
+        "the page moved out of the trash and has no copy left in it"
+    );
+    assert!(!fx.v.exists("A.md"));
+}
+
+#[test]
 fn a_swap_of_two_pages_is_one_group_and_leaves_no_temporary_name() {
     let a = page("pga", "# A\n");
     let b = page("pgb", "# B\n");

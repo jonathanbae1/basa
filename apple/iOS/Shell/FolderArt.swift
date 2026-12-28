@@ -543,9 +543,13 @@ struct FolderMetadata: Equatable {
             }
         }
         metadata.connections = names
-            .filter { $0.hasPrefix("connection-") && $0.hasSuffix(".json") }
-            .compactMap { read(ConnectionRecord.self, at: directory.appending(path: $0)) }
-            .compactMap { $0.connection(of: folderID) }
+            .compactMap { name -> Connection? in
+                guard name.hasPrefix("connection-"), name.hasSuffix(".json"),
+                      let record = read(ConnectionRecord.self, at: directory.appending(path: name)),
+                      let connection = record.connection(of: folderID),
+                      name == connectionFile(folderID: folderID, id: connection.id) else { return nil }
+                return connection
+            }
             .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         return metadata
     }
@@ -592,6 +596,15 @@ struct FolderMetadata: Equatable {
                   scheme == "https" || scheme == "http", url.host() != nil else { return nil }
             return Connection(id: id, kind: kind, name: name, url: url)
         }
+    }
+
+    /// The one file name a connection record may have; conflict copies and renamed records are not settings.
+    private static func connectionFile(folderID: String, id: String) -> String {
+        var bytes = Data(folderID.utf8)
+        bytes.append(0)
+        bytes.append(contentsOf: id.utf8)
+        let key = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        return "connection-\(key).json"
     }
 
     private static func layout(of folderID: String, in directory: URL, files: Set<String>) -> [String] {

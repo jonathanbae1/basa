@@ -248,6 +248,7 @@ final class MeetingSession {
         work?.cancel()
         finishRecording()
         if let current { discard(current) }
+        wanted = nil
         phase = .setup
     }
 
@@ -378,14 +379,16 @@ final class MeetingSession {
     }
 
     /// Stops working on the meeting at hand. It stays on this iPhone with everything done so far.
-    func putAside() {
-        guard !isRecording, !saving else { return }
+    @discardableResult
+    func putAside() -> Bool {
+        guard !isRecording, !saving else { return false }
+        if phase == .review, !persist() { return false }
         work?.cancel()
-        if phase == .review { persist() }
         current = nil
         wanted = nil
         phase = .setup
         refreshPending()
+        return true
     }
 
     func discard(_ recording: MeetingRecording) {
@@ -394,9 +397,16 @@ final class MeetingSession {
         refreshPending()
     }
 
-    private func persist() {
-        guard let current else { return }
-        do { try store.save(current) } catch { notice = error.localizedDescription }
+    @discardableResult
+    private func persist() -> Bool {
+        guard let current else { return true }
+        do {
+            try store.save(current)
+            return true
+        } catch {
+            notice = error.localizedDescription
+            return false
+        }
     }
 
     func refreshPending() {

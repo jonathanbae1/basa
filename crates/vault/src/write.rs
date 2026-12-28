@@ -37,6 +37,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
+use unicode_normalization::UnicodeNormalization;
 
 use crate::journal::{self, Change as JournalChange, Kind};
 
@@ -371,6 +372,15 @@ fn reject_with(
     out.revision = revision.map(str::to_owned);
     out.detail = Some(detail);
     out
+}
+
+/// `name` folded the way one filesystem entry compares on macOS: Unicode-normalized to NFC and
+/// lowercased. Two names that fold alike are one file there, so collision checks compare folds.
+pub(crate) fn fold_name(name: &str) -> String {
+    if name.is_ascii() {
+        return name.to_ascii_lowercase();
+    }
+    name.nfc().collect::<String>().to_lowercase()
 }
 
 /// `[A-Za-z0-9_-]{1,32}`.
@@ -1431,8 +1441,10 @@ impl Run<'_> {
             return self.io_reject(Some(cur_rev), "history", error);
         }
         let file_name = vault_paths::basename(&req.path).to_owned();
-        let destination = match trash_name(&root, &file_name, false) {
-            Ok(name) => name,
+        let stem = vault_paths::strip_extension(&file_name);
+        let extension = &file_name[stem.len()..];
+        let destination = match page_trash_stem(&root, stem) {
+            Ok(chosen) => format!("{chosen}{extension}"),
             Err(error) => return self.io_reject(Some(cur_rev), "trash", error),
         };
         let trashed = format!("{TRASH_DIR}/{destination}");
@@ -1520,7 +1532,12 @@ impl Run<'_> {
                 } else {
                     format!("{trashed_stem}{}", &name[stem_name.len()..])
                 };
-                let destination = trash_name(&root, &wanted, is_dir)?;
+                // The folder shares the name the page got; `page_trash_stem` chose a stem free for both.
+                let destination = if is_dir {
+                    wanted
+                } else {
+                    trash_name(&root, &wanted, false)?
+                };
                 let destination_path = format!("{TRASH_DIR}/{destination}");
                 let change = if is_dir {
                     None
@@ -1657,13 +1674,46 @@ fn read_only_reason(reason: basa_core::report::ReadOnlyReason) -> String {
 // Trash names, rendered requests, random block ids
 // ---------------------------------------------------------------------------------------------
 
+/// The base name of a page in `.trash/`: `wanted`, or `wanted 2`, ... while an entry of `.trash/`
+/// is a folder of that name or a file whose name without its extension is it. A page, its folder
+/// and its conflict copies share that stem and a restore pairs them by it, so a stem already used
+/// by either kind cannot be reused.
+pub(crate) fn page_trash_stem(root: &Path, wanted: &str) -> io::Result<String> {
+    let mut used = HashSet::new();
+    match fs::read_dir(root.join(TRASH_DIR)) {
+        Ok(entries) => {
+            for entry in entries {
+                let entry = entry?;
+                let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+                    continue;
+                };
+                let stem = if entry.file_type()?.is_dir() {
+                    name
+                } else {
+                    vault_paths::strip_extension(&name).to_owned()
+                };
+                used.insert(fold_name(&stem));
+            }
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    let mut candidate = wanted.to_owned();
+    let mut number = 2;
+    while used.contains(&fold_name(&candidate)) {
+        candidate = format!("{wanted} {number}");
+        number += 1;
+    }
+    Ok(candidate)
+}
+
 /// The name `ops::apply(Remove)` will give `name` inside `.trash/`: `name`, then `stem 2.ext`,
 /// `stem 3.ext`, compared case-insensitively (what `ops::apply(Remove)` uses, so the two cannot differ).
 pub(crate) fn trash_name(root: &Path, name: &str, is_dir: bool) -> io::Result<String> {
     let used: HashSet<String> = match fs::read_dir(root.join(TRASH_DIR)) {
         Ok(entries) => entries
             .flatten()
-            .map(|e| e.file_name().to_string_lossy().to_lowercase())
+            .map(|e| fold_name(&e.file_name().to_string_lossy()))
             .collect(),
         Err(e) if e.kind() == io::ErrorKind::NotFound => HashSet::new(),
         Err(e) => return Err(e),
@@ -1674,7 +1724,7 @@ pub(crate) fn trash_name(root: &Path, name: &str, is_dir: bool) -> io::Result<St
     };
     let mut candidate = name.to_owned();
     let mut number = 2;
-    while used.contains(&candidate.to_lowercase()) {
+    while used.contains(&fold_name(&candidate)) {
         candidate = format!("{stem} {number}{extension}");
         number += 1;
     }

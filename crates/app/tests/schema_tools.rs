@@ -423,6 +423,41 @@ fn a_rename_rewrites_the_key_of_every_row() {
 }
 
 #[test]
+fn a_case_only_rename_keeps_a_row_whose_key_already_has_the_new_spelling() {
+    let v = tracker("schema-rename-case");
+    v.grant_schema("owner");
+    let row = "Opportunities/Fictional Company 01.md";
+    let text = v.read_text(row).replace("\"Notes\":", "\"notes\":");
+    assert!(text.contains("\"notes\":"));
+    v.write(row, text.as_bytes());
+    let cli = v.cli_as("owner");
+    let renamed = cli.run_write(&[
+        "db",
+        "update-property",
+        DB,
+        "--base-revision",
+        &v.hash(DB),
+        "--property",
+        "Notes",
+        "--name",
+        "notes",
+    ]);
+    renamed.expect("applied", None);
+    assert_eq!(
+        renamed.get("/rows_rewritten"),
+        &json!(11),
+        "{}",
+        renamed.describe()
+    );
+    assert!(
+        v.read_text(row)
+            .contains("\"notes\": \"Synthetic example 1\""),
+        "the row lost the value under its existing key:\n{}",
+        v.read_text(row)
+    );
+}
+
+#[test]
 fn a_rename_onto_a_key_a_row_already_has_is_refused_before_anything_is_written() {
     let v = tracker("schema-rename-clash");
     v.write(

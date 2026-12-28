@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// `personalRescheduled` reopens the task; editing its schedule in a form changes no completion state.
+func personalRescheduledKeepingDone(_ task: FfiTodo, due: String?, minutes: Int32? = nil) -> FfiTodo {
+    let done = task.done
+    var next = personalRescheduled(task: task, due: due, minutes: minutes)
+    next.done = done
+    return next
+}
+
 enum TodoRepeat: String, CaseIterable {
     case never = "", daily, weekly, monthly, yearly
     var name: String {
@@ -142,12 +150,10 @@ struct TodoEditor: View {
         .presentationBackground(Color(.canvas))
     }
 
-    /// The vault's rule moves the reminder along with the day and the time. It also reopens the task, which a change
-    /// of its schedule in this form does not mean.
-    private func reschedule(day: String, minutes: Int32? = nil) {
-        let done = task.done
-        task = personalRescheduled(task: task, due: day, minutes: minutes)
-        task.done = done
+    /// The vault's rule moves the reminder along with the day and the time, and reopens the task, which a schedule
+    /// change in this form does not mean.
+    private func reschedule(day: String?, minutes: Int32? = nil) {
+        task = personalRescheduledKeepingDone(task, due: day, minutes: minutes)
     }
 
     /// A task may name a list that `lists.json` does not have.
@@ -159,7 +165,7 @@ struct TodoEditor: View {
     private var dates: some View {
         Section {
             Toggle("Due date", isOn: Binding(get: { task.due != nil }, set: { on in
-                task = personalRescheduled(task: task, due: on ? TaskDate.day(.now) : nil, minutes: nil)
+                reschedule(day: on ? TaskDate.day(.now) : nil)
             }))
             if let due = task.due {
                 DatePicker("Date", selection: Binding(get: { TaskDate.parse(due) }, set: { reschedule(day: TaskDate.day($0)) }),
@@ -216,6 +222,7 @@ struct TaskLists: View {
     @State private var asking = false
     @State private var removing: String?
     @State private var saving = false
+    @State private var failure: String?
 
     private var entered: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -262,6 +269,9 @@ struct TaskLists: View {
                     save(data.lists.filter { $0 != list }, tasks: relisted(list, as: ""))
                 }
             } message: { Text($0) }
+            .alert("Couldn’t save lists", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("OK") { failure = nil }
+            } message: { Text(failure ?? "") }
         }
         .interactiveDismissDisabled(saving)
         .presentationBackground(Color(.canvas))
@@ -287,7 +297,13 @@ struct TaskLists: View {
         Task {
             defer { saving = false }
             let before = FfiPersonalTasks(tasks: tasks.map(\.0), lists: workspace.personal.lists)
-            if await workspace.savePersonal(before, as: FfiPersonalTasks(tasks: tasks.map(\.1), lists: lists)) { Feedback.success() }
+            do {
+                try await workspace.storePersonal(before, as: FfiPersonalTasks(tasks: tasks.map(\.1), lists: lists))
+                Feedback.success()
+            } catch {
+                Feedback.error()
+                failure = Workspace.message(for: error)
+            }
         }
     }
 }

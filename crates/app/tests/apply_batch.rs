@@ -656,6 +656,22 @@ fn a_batch_of_unchanged_pages_writes_nothing_and_says_noop() {
 }
 
 #[test]
+fn a_batch_of_existing_daily_notes_writes_nothing_and_says_noop() {
+    let v = vault("batch-today-noop");
+    let calls = json!([{ "tool": "todays_note", "arguments": { "date": "2026-12-01" } }]);
+    let (code, first) = apply(&v, &calls, None);
+    assert_eq!(code, 0, "{first}");
+    assert_eq!(first["noop"], false, "{first}");
+    let before = v.snapshot();
+    let journal_before = journal(&v);
+    let (code, second) = apply(&v, &calls, None);
+    assert_eq!(code, 0, "{second}");
+    assert_eq!(second["noop"], true, "{second}");
+    assert_eq!(v.snapshot(), before);
+    assert_eq!(journal(&v), journal_before);
+}
+
+#[test]
 fn a_batch_moves_and_trashes_pages_all_or_nothing() {
     let v = vault("batch-structure");
     let cli = v.cli_as("claude");

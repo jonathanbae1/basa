@@ -166,7 +166,7 @@ export function buildOption(spec: PlotSpec, theme: ChartTheme, { duration, ko, s
       })),
       legend: multiple ? legend(series.map(item => item.name)) : undefined,
       radar: {
-        indicator: first.map(point => ({ name: point.label, min: low, max: high * 1.1 })),
+        indicator: first.map(point => ({ name: point.label, min: low, max: high + (high - low) * 0.1 })),
         radius: '66%', center: ['50%', multiple ? '45%' : '50%'], triggerEvent: true,
         axisName: labels, axisLine: lines, splitLine: lines, splitArea: { show: false },
       },

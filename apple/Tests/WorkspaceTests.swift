@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import Basa
 
@@ -25,6 +26,28 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(vault.tasks().map(\.text), ["서울에서 만나요"])
         XCTAssertEqual(vault.favorites().map(\.id), [id])
         XCTAssertEqual(vault.pageTree().map(\.title), ["Call"])
+    }
+
+    func testFolderConnectionsIgnoreConflictCopiesAndMismatchedKeys() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let workspace = root.appendingPathComponent("Basa Workspace")
+        try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = "folder-id"
+        let id = "site"
+        var bytes = Data(folder.utf8)
+        bytes.append(0)
+        bytes.append(contentsOf: id.utf8)
+        let key = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        let record = #"{"version":1,"folder":"folder-id","id":"site","kind":"web","name":"Blog","url":"https://example.com/"}"#
+        for name in ["connection-\(key).json",
+                     "connection-\(key) (conflict hub 2026-11-14).json",
+                     "connection-\(String(repeating: "0", count: 64)).json"] {
+            try Data(record.utf8).write(to: workspace.appendingPathComponent(name))
+        }
+        let metadata = FolderMetadata.load(root: root, folderID: folder, children: [])
+        XCTAssertEqual(metadata.connections.map(\.id), [id])
+        XCTAssertEqual(metadata.connections.first?.url?.absoluteString, "https://example.com/")
     }
 
     func testBundledStartersPreviewWithoutWritingThenCreateAndReopen() throws {
@@ -137,6 +160,19 @@ final class WorkspaceTests: XCTestCase {
         workspace.showOpenTasks()
         XCTAssertEqual(workspace.route, .tasks)
         XCTAssertEqual(workspace.taskFilter, TaskFilter())
+    }
+
+    func testReschedulingInTheEditorKeepsACompletedTaskDone() {
+        var task = personalNew(title: "Done")
+        task.done = true
+        task.due = "2026-01-02"
+        let cleared = personalRescheduledKeepingDone(task, due: nil)
+        XCTAssertTrue(cleared.done)
+        XCTAssertNil(cleared.due)
+        let moved = personalRescheduledKeepingDone(task, due: "2026-01-03", minutes: 600)
+        XCTAssertTrue(moved.done)
+        XCTAssertEqual(moved.due, "2026-01-03")
+        XCTAssertEqual(moved.time, "10:00")
     }
 
     func testUndoRestoresAPageTaskAndEveryDetailOfARepeatingTask() async throws {

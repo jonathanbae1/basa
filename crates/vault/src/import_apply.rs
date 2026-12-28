@@ -149,7 +149,16 @@ fn set_page_times(root: &Path, pages: &[PageMeta]) -> Vec<Report> {
 /// (each of them whole: `write_atomic` never leaves a partial file). A time that cannot be set is a
 /// report, not a failure.
 pub fn apply_plan(root: &Path, plan: &ImportPlan) -> Result<Applied, VaultError> {
-    apply(root, plan, write_atomic)
+    apply(root, plan, |root, rel, bytes| {
+        // Only the volume knows which spellings are one file: an earlier write may be this name.
+        if root.join(rel).symlink_metadata().is_ok() {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "the target already has this path",
+            ));
+        }
+        write_atomic(root, rel, bytes)
+    })
 }
 
 /// Writes the plan into a private staging vault, refusing even name collisions that only the
@@ -496,6 +505,40 @@ mod tests {
                 "# A\n\nCount: 1\n\nBody of A.\n",
             ),
         ]
+    }
+
+    #[test]
+    fn refuses_planned_paths_that_are_one_file_by_unicode_normalization() {
+        let root = temp("unicode");
+        let probe = root.join("p\u{e9}");
+        fs::write(&probe, b"").unwrap();
+        let one_file = root.join("pe\u{301}").exists();
+        let _ = fs::remove_file(&probe);
+        if !one_file {
+            let _ = fs::remove_dir_all(&root);
+            return; // a volume that keeps NFC and NFD names as two files has no collision
+        }
+        let composed = "Caf\u{e9}.md";
+        let decomposed = "Cafe\u{301}.md";
+        let pages = [composed, decomposed]
+            .into_iter()
+            .enumerate()
+            .map(|(i, path)| {
+                let mut page = PageMeta::new(format!("page{i}"), None, path.into());
+                page.id_stored = true;
+                page
+            })
+            .collect();
+        let plan = ImportPlan {
+            pages,
+            docs: BTreeMap::default(),
+            files: Vec::new(),
+            reports: Vec::new(),
+        };
+        assert!(apply_plan(&root, &plan).is_err());
+        let kept = fs::read_to_string(root.join(composed)).unwrap();
+        assert!(kept.contains("page0"), "{kept}");
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

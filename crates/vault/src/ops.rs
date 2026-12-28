@@ -298,7 +298,14 @@ fn trash_entry(root: &Path, path: &str) -> Result<(), OpCause> {
         return Err(OpCause::Missing);
     }
     let name = path.rsplit('/').next().unwrap_or(path);
-    let name = crate::write::trash_name(root, name, fs::symlink_metadata(&entry)?.is_dir())?;
+    let is_dir = fs::symlink_metadata(&entry)?.is_dir();
+    let name = if !is_dir && basa_core::vault_paths::is_page_file(path) {
+        let stem = basa_core::vault_paths::strip_extension(name);
+        let extension = &name[stem.len()..];
+        format!("{}{extension}", crate::write::page_trash_stem(root, stem)?)
+    } else {
+        crate::write::trash_name(root, name, is_dir)?
+    };
     let target = root.join(TRASH_DIR).join(name);
     move_entry(&entry, &target)?;
     sync_parents(&entry, &target)?;

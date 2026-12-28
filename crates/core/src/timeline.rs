@@ -214,9 +214,11 @@ pub fn day_of_millis(ms: f64, calendar: &dyn Calendar) -> Option<Day> {
         return None;
     }
     let offset = calendar.utc_offset_minutes(ms);
-    offset
-        .is_finite()
-        .then(|| ((ms + offset * 60_000.0) / DAY_MS).floor() as Day)
+    if !offset.is_finite() {
+        return None;
+    }
+    let day = ((ms + offset * 60_000.0) / DAY_MS).floor() as Day;
+    (-DATE_LIMIT..=DATE_LIMIT).contains(&day).then_some(day)
 }
 
 fn parse_part(text: &str) -> Option<Day> {

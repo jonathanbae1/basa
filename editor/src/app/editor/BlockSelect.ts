@@ -198,17 +198,6 @@ export const BlockSelect = Extension.create({
       },
       props: {
         decorations: (state) => rangeKey.getState(state)?.decorations,
-        handleDOMEvents: {
-          copy(view, event) {
-            const range = selectedBlocks(view.state);
-            if (!range || !event.clipboardData) return false;
-            const { dom, text } = view.serializeForClipboard(view.state.doc.slice(range.from, range.to));
-            event.preventDefault();
-            event.clipboardData.setData('text/html', dom.innerHTML);
-            event.clipboardData.setData('text/plain', text);
-            return true;
-          },
-        },
         handleKeyDown(view, event) {
           const range = selectedBlocks(view.state);
           if (!range) return false;

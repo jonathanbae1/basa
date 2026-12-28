@@ -41,7 +41,7 @@ pub struct Listing {
 }
 
 pub(super) fn is_markdown(name: &str) -> bool {
-    name.len() > 3 && name[name.len() - 3..].eq_ignore_ascii_case(".md")
+    name.len() > 3 && name.as_bytes()[name.len() - 3..].eq_ignore_ascii_case(b".md")
 }
 
 impl Listing {
@@ -168,6 +168,16 @@ mod tests {
             listing.files.contains_key(&listing.entries[0].rev),
             "a page is found by revision too"
         );
+    }
+
+    #[test]
+    fn a_path_that_ends_in_a_multibyte_name_is_not_markdown() {
+        let vault = Temp::new();
+        vault.write("메모😀", b"bytes");
+        let listing = vault.listing();
+        assert_eq!(listing.entries.len(), 1);
+        assert!(!is_markdown("메모😀"));
+        assert!(is_markdown("note.MD"));
     }
 
     #[test]

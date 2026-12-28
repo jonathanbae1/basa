@@ -70,6 +70,8 @@ export class EditorBridge {
   // where the page being loaded opens, taken by `filled`; null opens it at its top
   private pendingView: ViewState | null = null;
   private pendingTask: number | null = null;
+  // a `focus: "start"` load parked during composition: applied when the load is
+  private pendingFocusStart = false;
   // the page the editor has been filled with: only then are scroller and selection those of the page
   private filledPageId: string | null = null;
   private readonly listeners = new Set<() => void>();
@@ -107,6 +109,7 @@ export class EditorBridge {
       this.formatBar.attach(null);
       this.page = this.editor = this.filledPageId = this.pendingView = null;
       this.pendingTask = null;
+      this.pendingFocusStart = false;
       this.changed();
       return true;
     });
@@ -200,7 +203,7 @@ export class EditorBridge {
     };
     if (this.page?.pageId === pageId) {
       // applied now, or when the composition in progress ends: SessionOutput.loaded then updates the snapshot
-      this.page.session.receiveLoad(load);
+      const applied = this.page.session.receiveLoad(load);
       // a reload of the open page is not the host's new page any more: what filled it (a template) or changed it leaves
       // nothing for "Start with a template" to offer
       if (this.page.fresh && fresh !== true) {
@@ -208,8 +211,14 @@ export class EditorBridge {
         this.page = rest;
         this.changed();
       }
-      // the host asks for the caret at the start of the body (a template filled the page behind the editor)
-      if (focus === 'start') this.editor?.commands.focus('start');
+      // the host asks for the caret at the start of the body (a template filled the page behind the editor); while a
+      // load is parked for a composition, wait until it is applied so the IME session is not disturbed
+      if (focus === 'start') {
+        if (applied) this.editor?.commands.focus('start');
+        else this.pendingFocusStart = true;
+      } else if (!applied) {
+        this.pendingFocusStart = false;
+      }
       return;
     }
     // another page: what the previous one had not saved is dropped (the host flushes before it switches). Only this
@@ -222,6 +231,7 @@ export class EditorBridge {
     this.page = { ...pageOf(load), session: new PageSession(load, this.sessionOutput()) };
     this.pendingView = view;
     this.pendingTask = null;
+    this.pendingFocusStart = false;
     this.changed();
   }
 
@@ -235,6 +245,10 @@ export class EditorBridge {
         if (!page || page.session !== session) return;
         // the session decides whether the page is read-only: a doc the schema could not take as it was is forced to it
         this.page = { ...page, ...pageOf(session.currentLoad), readOnly: session.readOnly, session };
+        if (this.pendingFocusStart) {
+          this.pendingFocusStart = false;
+          this.editor?.commands.focus('start');
+        }
         this.changed();
       },
     };

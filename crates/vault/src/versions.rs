@@ -269,6 +269,11 @@ pub(crate) fn versions(vault: &Vault, page: &PageId) -> Result<Vec<Version>, Vau
             continue;
         };
         let revision = revision_of(&bytes);
+        // The snapshot's name carries the revision it was saved as; bytes that no longer hash
+        // to it are a damaged file that `version_bytes` could never find again.
+        if !revision.starts_with(&snapshot.revision12) {
+            continue;
+        }
         if seen.insert(revision.clone()) {
             from_snapshots.push(Version {
                 revision,
@@ -1053,6 +1058,24 @@ mod tests {
         assert_eq!(out.outcome, Outcome::Rejected);
         assert!(out.message.unwrap().contains("trash"));
         assert_eq!(file(&outer), before);
+    }
+
+    #[test]
+    fn a_snapshot_whose_bytes_no_longer_match_its_name_is_not_listed() {
+        let (_outer, mut vault) = fixture("v0\n");
+        write_as(&mut vault, "agent-x", "v1\n");
+        let snapshots = vault.history.snapshots(ID).unwrap();
+        assert!(!snapshots.is_empty());
+        fs::write(&snapshots[0].path, b"").unwrap();
+        let versions = vault.versions(&ID.to_owned()).unwrap();
+        for version in &versions {
+            assert!(
+                vault
+                    .version_bytes(&ID.to_owned(), &version.revision)
+                    .is_ok(),
+                "{version:?} is listed but cannot be read"
+            );
+        }
     }
 
     #[test]
