@@ -12,6 +12,7 @@
 use crate::aggregate;
 use crate::daily::{Date, date_key};
 use crate::database::valid_date;
+use crate::db_actions::is_reverse_relation;
 use crate::model::{DatabaseDef, PageMeta, PropDef, PropType, PropValue, WorkspaceState};
 use crate::relation::Resolver;
 use crate::templates::{DateTime, format_date};
@@ -1228,7 +1229,7 @@ impl<'a> Formulas<'a> {
         match prop.kind {
             PropType::Formula => self.value(row, prop).map(|v| v.to_prop()),
             PropType::Rollup => self.cached_related(row, prop),
-            PropType::Relation if prop.is_reverse_relation() => self.cached_related(row, prop),
+            PropType::Relation if is_reverse_relation(prop) => self.cached_related(row, prop),
             PropType::Created => Ok(PropValue::Number(row.created_at)),
             PropType::Edited => Ok(PropValue::Number(row.updated_at)),
             PropType::Button => Ok(PropValue::Null),
@@ -1289,7 +1290,7 @@ impl<'a> Formulas<'a> {
         let Some(forward) = source_def
             .properties
             .iter()
-            .find(|p| p.id == *forward && p.kind == PropType::Relation && !p.is_reverse_relation())
+            .find(|p| p.id == *forward && p.kind == PropType::Relation && !is_reverse_relation(p))
         else {
             return err(0, format!("The property {} mirrors is gone", relation.name));
         };
@@ -1378,7 +1379,7 @@ impl<'a> Formulas<'a> {
             p.id == prop_id
                 && (p.kind == PropType::Formula
                     || p.kind == PropType::Rollup
-                    || p.is_reverse_relation())
+                    || is_reverse_relation(p))
         }) {
             Some(prop) => self.computed(row, prop).unwrap_or(PropValue::Null),
             None => crate::database::value_of(row, prop_id, Some(self.database)),
@@ -1412,7 +1413,7 @@ impl<'a> Formulas<'a> {
                     PropValue::List(items) => Value::Text(items.join(", ")),
                 }
             }
-            PropType::Relation if prop.is_reverse_relation() => match self.computed(row, prop)? {
+            PropType::Relation if is_reverse_relation(prop) => match self.computed(row, prop)? {
                 PropValue::List(items) if !items.is_empty() => Value::Text(items.join(", ")),
                 _ => Value::Empty,
             },
@@ -2130,6 +2131,37 @@ mod tests {
         for (expr, expected) in cases {
             assert_eq!(eval_on(&row, expr), Ok(expected), "{expr}");
         }
+    }
+
+    #[test]
+    fn an_empty_reverse_id_is_a_stored_relation_not_a_computed_one() {
+        let relation = PropDef {
+            relation: Some(crate::model::RelationDef {
+                database: Some("db".into()),
+                reverse_of: Some(String::new()),
+                ..Default::default()
+            }),
+            ..prop("rel", "Rel", PropType::Relation)
+        };
+        let database = DatabaseDef {
+            properties: vec![
+                relation,
+                PropDef {
+                    formula: Some("prop(\"Rel\")".into()),
+                    ..prop("f", "Formula", PropType::Formula)
+                },
+            ],
+            ..Default::default()
+        };
+        let mut row = PageMeta::new("r".into(), Some("db".into()), "db/r.md".into());
+        let stored = PropValue::List(vec!["[[X]]".into(), "Y".into()]);
+        row.properties.insert("rel".into(), stored.clone());
+        let fx = Formulas::new(&database, TODAY);
+        assert_eq!(fx.cell(&row, "rel"), stored);
+        assert_eq!(
+            fx.value(&row, &database.properties[1]).map(|v| v.to_prop()),
+            Ok(PropValue::Text("[[X]], Y".into()))
+        );
     }
 
     #[test]
