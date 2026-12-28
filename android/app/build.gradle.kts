@@ -116,6 +116,13 @@ android {
         // Theme JSON files sit at the asset root for the theme library.
         assets.directories.add("../../resources/Themes")
     }
+    // Meetings speech engine: static whisper.cpp and ggml linked into one arm64 JNI library.
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 }
 
 dependencies {
