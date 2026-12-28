@@ -222,6 +222,7 @@ struct TaskLists: View {
     @State private var asking = false
     @State private var removing: String?
     @State private var saving = false
+    @State private var failure: String?
 
     private var entered: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -268,6 +269,9 @@ struct TaskLists: View {
                     save(data.lists.filter { $0 != list }, tasks: relisted(list, as: ""))
                 }
             } message: { Text($0) }
+            .alert("Couldn’t save lists", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+                Button("OK") { failure = nil }
+            } message: { Text(failure ?? "") }
         }
         .interactiveDismissDisabled(saving)
         .presentationBackground(Color(.canvas))
@@ -293,7 +297,13 @@ struct TaskLists: View {
         Task {
             defer { saving = false }
             let before = FfiPersonalTasks(tasks: tasks.map(\.0), lists: workspace.personal.lists)
-            if await workspace.savePersonal(before, as: FfiPersonalTasks(tasks: tasks.map(\.1), lists: lists)) { Feedback.success() }
+            do {
+                try await workspace.storePersonal(before, as: FfiPersonalTasks(tasks: tasks.map(\.1), lists: lists))
+                Feedback.success()
+            } catch {
+                Feedback.error()
+                failure = Workspace.message(for: error)
+            }
         }
     }
 }
