@@ -292,11 +292,21 @@ fn plan_moves(hub: &Hub, vault: &mut Vault, seq_no: u64, moves: &[MoveBody]) -> 
     let mut failures: Vec<Option<OpResult>> = vec![None; moves.len()];
     let mut plans = Vec::with_capacity(moves.len());
     for (index, mv) in moves.iter().enumerate() {
-        let (id, own, kind) = match &mv.item {
+        let (id, own, kind, from) = match &mv.item {
             ItemRef::Id { id } => match find_page(root, vault, id) {
                 // a move into the trash of a page edited since the base is refused by the vault's
                 // group, like a delete (section 7)
-                Found::Live(hub_path) => (Some(id.clone()), hub_path, MoveKind::Move),
+                Found::Live(hub_path) => {
+                    (Some(id.clone()), hub_path, MoveKind::Move, mv.from.clone())
+                }
+                // the page is in the trash and the device moves it out: move it out of the trash
+                // rather than recreating it and leaving a copy behind
+                Found::Trashed(trash_path) if !is_in_trash(&mv.to) => (
+                    Some(id.clone()),
+                    trash_path.clone(),
+                    MoveKind::Move,
+                    trash_path,
+                ),
                 Found::Trashed(_) | Found::Gone => {
                     let kind = if is_in_trash(&mv.to) {
                         MoveKind::Gone
@@ -321,10 +331,10 @@ fn plan_moves(hub: &Hub, vault: &mut Vault, seq_no: u64, moves: &[MoveBody]) -> 
                             }
                         }
                     };
-                    (Some(id.clone()), mv.from.clone(), kind)
+                    (Some(id.clone()), mv.from.clone(), kind, mv.from.clone())
                 }
             },
-            ItemRef::Path { .. } => (None, mv.from.clone(), MoveKind::Move),
+            ItemRef::Path { .. } => (None, mv.from.clone(), MoveKind::Move, mv.from.clone()),
         };
         let own_key = path_key(&own);
         let want = canonical_path(root, &mv.to)?;
@@ -352,7 +362,7 @@ fn plan_moves(hub: &Hub, vault: &mut Vault, seq_no: u64, moves: &[MoveBody]) -> 
         };
         plans.push(MovePlan {
             id,
-            from: mv.from.clone(),
+            from,
             to,
             base: mv.base.clone(),
             rev: mv.rev.clone(),
