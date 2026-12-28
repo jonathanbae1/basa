@@ -303,6 +303,7 @@ internal fun PictureFrameSheet(
     folderId: String,
     hasFile: Boolean,
     pageCover: String?,
+    pageRevision: String?,
     status: CoverStatus,
     start: PictureStart,
     onChanged: () -> Unit,
@@ -381,13 +382,20 @@ internal fun PictureFrameSheet(
         scope.launch {
             try {
                 workspace.pageAction {
-                    val revision = if (hasFile) workspace.perform { it.readPage(folderId).revision } else null
+                    val revision = if (hasFile) {
+                        pageRevision ?: throw PictureDecodeException(PictureFailure.Message(""))
+                    } else {
+                        null
+                    }
                     val command = command(
                         "page.setCover",
                         JSONObject().put("id", folderId).put("cover", JSONObject.NULL),
                     )
                     workspace.perform {
-                        it.applyCommands(listOf(command), if (hasFile) mapOf(folderId to revision) else emptyMap())
+                        it.applyCommands(
+                            listOf(command),
+                            if (hasFile) mapOf(folderId to revision) else mapOf(folderId to null),
+                        )
                     }
                 }
                 workspace.scheduleSync()
@@ -397,7 +405,7 @@ internal fun PictureFrameSheet(
                 throw error
             } catch (error: Throwable) {
                 busy = false
-                failure = if (error is PictureDecodeException) error.kind else PictureFailure.Message("")
+                failure = if (error is PictureDecodeException) error.kind else PictureFailure.Message(error.message.orEmpty())
             }
         }
     }
@@ -416,7 +424,11 @@ internal fun PictureFrameSheet(
                     encodeBaked(baked)
                 }
                 val layoutFailed = workspace.pageAction {
-                    val revision = if (hasFile) workspace.perform { it.readPage(folderId).revision } else null
+                    val revision = if (hasFile) {
+                        pageRevision ?: throw PictureDecodeException(PictureFailure.Message(""))
+                    } else {
+                        null
+                    }
                     val meta = workspace.perform {
                         it.storeFile("folder-cover.${encoded.second}", encoded.first)
                     }
@@ -477,7 +489,7 @@ internal fun PictureFrameSheet(
             } catch (error: Throwable) {
                 savingMessage = false
                 busy = false
-                failure = if (error is PictureDecodeException) error.kind else PictureFailure.Message("")
+                failure = if (error is PictureDecodeException) error.kind else PictureFailure.Message(error.message.orEmpty())
             }
         }
     }

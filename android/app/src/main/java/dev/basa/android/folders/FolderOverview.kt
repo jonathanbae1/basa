@@ -108,6 +108,7 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
     var layoutReload by remember { mutableIntStateOf(0) }
 
     var coverValue by remember(workspace.stateKey, pageId) { mutableStateOf<String?>(null) }
+    var coverRevision by remember(workspace.stateKey, pageId) { mutableStateOf<String?>(null) }
     var coverLoaded by remember(workspace.stateKey, pageId) { mutableStateOf(false) }
     var coverToken by remember { mutableIntStateOf(0) }
 
@@ -152,7 +153,7 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                 }
                 val inspected = withContext(Dispatchers.IO) {
                     try {
-                        Triple(true, TreeAccess.hasGit(resolver, uri), TreeAccess.rootName(uri))
+                        Triple(true, TreeAccess.hasGit(resolver, uri), TreeAccess.rootName(resolver, uri))
                     } catch (_: TreeUnavailableException) {
                         Triple(false, false, "")
                     } catch (_: SecurityException) {
@@ -240,6 +241,7 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
             val array = JSONArray(mirror)
             var found = false
             var next: String? = null
+            var nextRevision: String? = null
             for (index in 0 until array.length()) {
                 val item = array.optJSONObject(index) ?: continue
                 if (item.optString("id") == pageId) {
@@ -247,10 +249,16 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                     if (!item.isNull("cover")) {
                         next = item.optString("cover").takeIf { it.isNotBlank() }
                     }
+                    if (!item.isNull("revision")) {
+                        nextRevision = item.optString("revision").takeIf { it.isNotBlank() }
+                    }
                     break
                 }
             }
-            if (found) coverValue = next
+            if (found) {
+                coverValue = next
+                coverRevision = nextRevision
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Throwable) {
@@ -897,6 +905,7 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                 folderId = pageId,
                 hasFile = folder.hasFile,
                 pageCover = coverValue,
+                pageRevision = coverRevision,
                 status = coverPicture.status(),
                 start = start,
                 onChanged = {
