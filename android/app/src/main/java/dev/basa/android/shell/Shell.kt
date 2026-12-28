@@ -258,6 +258,9 @@ private fun ScreenContent(workspace: Workspace, navigator: Navigator, visit: Vis
                     noteMode = navigator.editingFolderNote
                 }
             }
+            LaunchedEffect(visit.id, page?.isFolder) {
+                if (page != null && !page.isFolder && !noteMode) noteMode = true
+            }
             if (noteMode) {
                 dev.basa.android.editor.PageScreen(workspace, navigator, visit, route.pageId)
             } else {
