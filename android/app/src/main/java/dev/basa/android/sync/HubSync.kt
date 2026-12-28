@@ -683,7 +683,11 @@ class HubSync(private val workspace: Workspace) {
             mutate {
                 it.copy(
                     report = report,
-                    catalogueConfirmed = report.complete && report.errors.isEmpty(),
+                    catalogueConfirmed = if (report.errors.isEmpty()) {
+                        report.complete
+                    } else {
+                        it.catalogueConfirmed
+                    },
                 )
             }
             accumulateConflicts(report.conflicts)

@@ -161,6 +161,7 @@
     <string name="settings_alias_files">files workspace contents attachments downloads</string>
     <string name="settings_alias_trash">trash workspace contents deleted</string>
     <string name="settings_alias_version">version basa</string>
+    <string name="settings_alias_notices">licenses licence notices credits open source</string>
 
     <string name="settings_theme_error_format">Unsupported theme format. Expected format 1.</string>
     <string name="settings_theme_error_id">Invalid theme id. Use 1–64 lowercase letters, digits or hyphens.</string>

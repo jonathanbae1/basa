@@ -436,6 +436,10 @@ private fun RootSettings(
     val pagesWords = listOf(context.getString(R.string.settings_pages), context.getString(R.string.settings_alias_pages))
     val filesWords = listOf(context.getString(R.string.settings_files), context.getString(R.string.settings_alias_files))
     val trashWords = listOf(context.getString(R.string.settings_trash), context.getString(R.string.settings_alias_trash))
+    val noticesWords = listOf(
+        context.getString(R.string.settings_notices),
+        context.getString(R.string.settings_alias_notices),
+    )
     val versionWords = listOf(context.getString(R.string.settings_alias_version), versionText)
 
     val showSync = matchesSetting(query, syncWords)
@@ -450,9 +454,11 @@ private fun RootSettings(
     val showPages = matchesSetting(query, pagesWords)
     val showFiles = matchesSetting(query, filesWords)
     val showTrash = matchesSetting(query, trashWords)
+    val showNotices = matchesSetting(query, noticesWords)
     val showVersion = matchesSetting(query, versionWords)
     val anyVisible = showSync || showConflicts || showAssistant || showMeetings || showWorkspace || showCalendar ||
-        showAppearance || showEditor || showReminders || showPages || showFiles || showTrash || showVersion
+        showAppearance || showEditor || showReminders || showPages || showFiles || showTrash || showNotices ||
+        showVersion
 
     SettingsHeader(
         title = stringResource(R.string.settings_title),
@@ -679,6 +685,16 @@ private fun RootSettings(
                             },
                         )
                     }
+                }
+            }
+        }
+        if (showNotices) {
+            item(key = "notices") {
+                SettingsGroup {
+                    SettingsActionRow(
+                        title = stringResource(R.string.settings_notices),
+                        onClick = { onPanel(SettingsPanel.Licenses.name) },
+                    )
                 }
             }
         }
