@@ -227,6 +227,28 @@ class EditorQueueTest {
         assertEquals(1, closed)
     }
 
+    @Test
+    fun aFlushHoldKeepsTheSeatAndViewUntilTheFlushReadsTheEditor() {
+        val gate = ReleaseGate()
+        assertTrue(gate.hold())
+        assertFalse("destroy waits for the flush hold", gate.release())
+        assertTrue(gate.isReleaseRequested)
+        assertFalse(gate.isClosed)
+        assertFalse("a released gate accepts no further hold", gate.hold())
+        assertTrue("destroy runs once the flush releases", gate.releaseHold())
+        assertTrue(gate.isClosed)
+        assertFalse("the gate closes once", gate.releaseHold())
+        assertFalse(gate.release())
+    }
+
+    @Test
+    fun releasingAnUnheldSeatClosesItImmediately() {
+        val gate = ReleaseGate()
+        assertTrue(gate.release())
+        assertTrue(gate.isClosed)
+        assertFalse(gate.release())
+    }
+
     @Test(timeout = 5_000)
     fun queueClearsTailBeforeWakingIdleWaiters() {
         val inline = object : CoroutineDispatcher() {

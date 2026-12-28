@@ -90,26 +90,30 @@ internal class EditorLifetime(
 
 /** Delays a screen or view teardown until every hold on it has been released. */
 internal class ReleaseGate {
+    private val lock = Any()
     private var holds = 0
     private var released = false
     private var closed = false
 
-    fun hold(): Boolean {
-        if (closed) return false
+    val isClosed: Boolean get() = synchronized(lock) { closed }
+    val isReleaseRequested: Boolean get() = synchronized(lock) { released }
+
+    fun hold(): Boolean = synchronized(lock) {
+        if (closed || released) return@synchronized false
         holds += 1
-        return true
+        true
     }
 
     /** Returns true when this was the last hold after release was requested. */
-    fun releaseHold(): Boolean {
+    fun releaseHold(): Boolean = synchronized(lock) {
         if (holds > 0) holds -= 1
-        return finish()
+        finish()
     }
 
     /** Returns true when nothing holds the resource and the close can run now. */
-    fun release(): Boolean {
+    fun release(): Boolean = synchronized(lock) {
         released = true
-        return finish()
+        finish()
     }
 
     private fun finish(): Boolean {
