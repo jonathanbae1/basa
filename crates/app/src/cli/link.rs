@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use super::Executed;
 use super::args::{Globals, RealInput, tool_arguments};
 use super::vault_of;
 use crate::door::Door;
@@ -9,7 +10,7 @@ use crate::door::args::{page_link, validate_args};
 use crate::door::replies::Failure;
 use crate::door::table::tool_for_command;
 
-pub fn run(words: &[String], globals: &Globals) -> Result<String, Failure> {
+pub fn run(words: &[String], globals: &Globals) -> Result<Executed, Failure> {
     let mut page = None;
     let mut markdown = false;
     for word in words {
@@ -36,13 +37,15 @@ pub fn run(words: &[String], globals: &Globals) -> Result<String, Failure> {
     let arguments = tool_arguments(&spec.signature, &[page], &RealInput)?;
     let arguments = validate_args(&spec.signature, &arguments)?;
     let writer = globals.writer.as_deref().unwrap_or("cli");
-    let mut door = Door::open(Path::new(vault_of(globals)?), writer, false)
-        .map_err(|reply| Failure::bad_argument("vault", reply.to_string()))?;
+    let mut door = match Door::open(Path::new(vault_of(globals)?), writer, false) {
+        Ok(door) => door,
+        Err(reply) => return Ok(Executed::Reply(reply)),
+    };
     let reply = door.run(spec, spec.call, arguments);
     let (Some(id), Some(title)) = (reply["id"].as_str(), reply["title"].as_str()) else {
-        return Err(Failure::bad_argument("page", reply.to_string()));
+        return Ok(Executed::Reply(reply));
     };
-    Ok(render(id, title, markdown))
+    Ok(Executed::Text(render(id, title, markdown)))
 }
 
 fn render(id: &str, title: &str, markdown: bool) -> String {

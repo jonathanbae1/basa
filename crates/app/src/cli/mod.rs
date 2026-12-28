@@ -137,7 +137,7 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
             }
             return watch::run(Path::new(vault_of(&globals)?)).map(Executed::Exit);
         }
-        "link" => return link::run(&rest[1..], &globals).map(Executed::Text),
+        "link" => return link::run(&rest[1..], &globals),
         "completions" => return completions::run(&rest[1..]).map(Executed::Text),
         "doctor" => {
             let reply = doctor::run(Path::new(vault_of(&globals)?), &rest[1..])?;
