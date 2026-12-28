@@ -109,6 +109,15 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             manifestPlaceholders["appLabel"] = "@string/finish_benchmark_app"
         }
+        // Optimized build installed over the debug package: same id and debug key, keeps its data.
+        create("preview") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            applicationIdSuffix = ".dev"
+            signingConfig = signingConfigs.getByName("debug")
+            manifestPlaceholders["appLabel"] = "@string/finish_preview_app"
+            matchingFallbacks += listOf("release")
+        }
     }
     buildFeatures {
         compose = true

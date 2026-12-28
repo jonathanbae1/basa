@@ -11,3 +11,11 @@
 -keep class uniffi.basa_ffi.** { *; }
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 -keepclassmembers class * implements uniffi.basa_ffi.VaultSubscriber { public *; }
+
+# WorkManager's Room database is loaded by name and built through its generated no-arg constructor.
+-keep class androidx.work.impl.WorkDatabase_Impl { public <init>(); }
+
+# The speech engine's JNI symbols bind to this Kotlin file class and its native method names.
+-keep class dev.basa.android.meetings.WhisperSpeechKt {
+    native <methods>;
+}
