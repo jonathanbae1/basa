@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.os.SystemClock
+import android.graphics.Rect
+import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
@@ -217,7 +220,7 @@ internal class Journey : AutoCloseable {
         }
     }
 
-    fun waitFor(label: String, predicate: () -> Boolean) = await(label, SHELL_TIMEOUT_MS, predicate)
+    fun waitFor(label: String, timeoutMs: Long = SHELL_TIMEOUT_MS, predicate: () -> Boolean) = await(label, timeoutMs, predicate)
 
     fun waitForEditor(label: String, predicate: () -> Boolean) = await(label, EDITOR_TIMEOUT_MS, predicate)
 
@@ -328,10 +331,14 @@ internal class Journey : AutoCloseable {
 
     fun inputConnection(): InputConnection {
         val view = editor()
+        val deadline = SystemClock.elapsedRealtime() + 5_000L
         var created: InputConnection? = null
-        runOnMain {
-            view.requestFocusFromTouch()
-            created = view.onCreateInputConnection(EditorInfo())
+        while (created == null && SystemClock.elapsedRealtime() < deadline) {
+            runOnMain {
+                view.requestFocusFromTouch()
+                if (view.isFocused) created = view.onCreateInputConnection(EditorInfo())
+            }
+            if (created == null) SystemClock.sleep(80)
         }
         if (created == null) {
             tapEditor()
@@ -367,9 +374,140 @@ internal class Journey : AutoCloseable {
         failure.get()?.let { throw it }
     }
 
+
+    // ---- native field, keyboard and accessibility state helpers ----
+
+    fun field(index: Int = 0, timeoutMs: Long = SHELL_TIMEOUT_MS): UiObject2 {
+        var found: UiObject2? = null
+        await("text field $index", timeoutMs) {
+            val fields = device.findObjects(By.clazz("android.widget.EditText").pkg(ISOLATED_TARGET_PACKAGE))
+            if (fields.size > index) {
+                found = fields[index]
+                true
+            } else false
+        }
+        return checkNotNull(found)
+    }
+
+    fun fill(value: String, index: Int = 0, timeoutMs: Long = SHELL_TIMEOUT_MS) {
+        val target = field(index, timeoutMs)
+        target.click()
+        target.text = value
+    }
+
+    fun pressEnter() {
+        device.pressEnter()
+    }
+
+    fun keyboardVisible(): Boolean = onMain { activity ->
+        activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
+    }
+
+    fun awaitKeyboard(visible: Boolean, timeoutMs: Long = SHELL_TIMEOUT_MS) =
+        await("keyboard ${if (visible) "shown" else "hidden"}", timeoutMs) { keyboardVisible() == visible }
+
+    fun hideKeyboard() {
+        if (keyboardVisible()) {
+            device.pressBack()
+            awaitKeyboard(false)
+        }
+    }
+
+    /** Lets the IME settle after a field edit, then closes it without leaving the screen. */
+    fun finishInput() {
+        device.waitForIdle(500)
+        hideKeyboard()
+    }
+
+    data class ControlState(val enabled: Boolean, val checked: Boolean?, val selected: Boolean)
+
+    fun controlState(label: String, timeoutMs: Long = SHELL_TIMEOUT_MS): ControlState {
+        var found: ControlState? = null
+        await("control “$label”", timeoutMs) {
+            found = findControlState(label)
+            found != null
+        }
+        return checkNotNull(found)
+    }
+
+    private fun findControlState(label: String): ControlState? {
+        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return null
+        var result: ControlState? = null
+        fun walk(node: AccessibilityNodeInfo, inheritedEnabled: Boolean, inheritedChecked: Boolean?, inheritedSelected: Boolean) {
+            if (result != null) return
+            val enabled = inheritedEnabled && node.isEnabled
+            val checked = if (node.isCheckable) node.isChecked else inheritedChecked
+            val selected = inheritedSelected || node.isSelected
+            if (node.text?.toString() == label || node.contentDescription?.toString() == label) {
+                result = ControlState(enabled, checked, selected)
+                return
+            }
+            val childEnabled = if (node.isClickable || node.isCheckable) enabled else inheritedEnabled
+            for (index in 0 until node.childCount) {
+                val child = node.getChild(index) ?: continue
+                walk(child, childEnabled, checked, selected)
+                if (result != null) return
+            }
+        }
+        walk(root, true, null, false)
+        return result
+    }
+
+    fun stateDescription(desc: String, timeoutMs: Long = SHELL_TIMEOUT_MS): String? {
+        var found: String? = null
+        await("description “$desc”", timeoutMs) {
+            val root = instrumentation.uiAutomation.rootInActiveWindow ?: return@await false
+            var nodeDesc: String? = null
+            fun walk(node: AccessibilityNodeInfo) {
+                if (nodeDesc != null) return
+                if (node.contentDescription?.toString() == desc) {
+                    nodeDesc = node.stateDescription?.toString() ?: ""
+                    return
+                }
+                for (index in 0 until node.childCount) {
+                    node.getChild(index)?.let { walk(it) }
+                    if (nodeDesc != null) return
+                }
+            }
+            walk(root)
+            found = nodeDesc
+            nodeDesc != null
+        }
+        return found
+    }
+
+    fun tapTextBeside(title: String, action: String, timeoutMs: Long = SHELL_TIMEOUT_MS) {
+        var chosen: UiObject2? = null
+        await("$action beside $title", timeoutMs) {
+            val titleObject = device.findObjects(textSelector(title)).firstOrNull { it.visibleBounds.height() > 0 } ?: return@await false
+            val titleRect = titleObject.visibleBounds
+            val actionObjects = device.findObjects(textSelector(action))
+            chosen = actionObjects.minByOrNull { action ->
+                val rect = action.visibleBounds
+                kotlin.math.abs((rect.top + rect.bottom) / 2 - (titleRect.top + titleRect.bottom) / 2)
+            }
+            chosen != null
+        }
+        device.waitForIdle(800)
+        checkNotNull(chosen).click()
+    }
+
+    fun awaitTextGone(text: String, timeoutMs: Long = SHELL_TIMEOUT_MS) =
+        await("text “$text” to disappear", timeoutMs) { !hasText(text) }
+
+    fun awaitTextScrolled(text: String, timeoutMs: Long = SHELL_TIMEOUT_MS): UiObject2 =
+        findScrolling(textSelector(text), timeoutMs) ?: throw AssertionError("No visible text “$text”")
+
+    fun awaitTextScrolledGone(text: String, timeoutMs: Long = SHELL_TIMEOUT_MS) =
+        await("scrolled text “$text” to disappear", timeoutMs) { findScrolling(textSelector(text), 500) == null }
+
+    fun awaitDescGone(desc: String, timeoutMs: Long = SHELL_TIMEOUT_MS) =
+        await("description “$desc” to disappear", timeoutMs) { !hasDesc(desc) }
+
     // ---- UiAutomator, scoped to the isolated target and reacquired after every change ----
 
-    private fun textSelector(text: String): BySelector = By.text(text).pkg(ISOLATED_TARGET_PACKAGE)
+    private fun textSelector(text: String): BySelector =
+        By.text(text).clazz("android.widget.TextView").pkg(ISOLATED_TARGET_PACKAGE)
 
     private fun descSelector(desc: String): BySelector = By.desc(desc).pkg(ISOLATED_TARGET_PACKAGE)
 
@@ -398,12 +536,14 @@ internal class Journey : AutoCloseable {
     }
 
     fun tapText(text: String, timeoutMs: Long = SHELL_TIMEOUT_MS) {
+        device.waitForIdle(500)
         val target = findScrolling(textSelector(text), timeoutMs)
             ?: throw AssertionError("No visible text “$text”")
         target.click()
     }
 
     fun tapDesc(desc: String, timeoutMs: Long = SHELL_TIMEOUT_MS) {
+        device.waitForIdle(500)
         val target = findScrolling(descSelector(desc), timeoutMs)
             ?: throw AssertionError("No visible description “$desc”")
         target.click()
@@ -436,6 +576,12 @@ internal class Journey : AutoCloseable {
     fun pressBack() {
         device.pressBack()
     }
+
+    fun sleep(millis: Long) = SystemClock.sleep(millis)
+
+    fun screenTexts(): List<String> =
+        device.findObjects(By.clazz("android.widget.TextView").pkg(ISOLATED_TARGET_PACKAGE))
+            .mapNotNull { it.text?.takeIf(String::isNotBlank) }
 
     fun string(resource: Int): String = application.getString(resource)
 

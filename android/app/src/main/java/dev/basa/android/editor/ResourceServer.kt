@@ -389,8 +389,92 @@ internal class ServedResource(
     /** A safe but absent vault path that a native caller may download and then ask again. */
     val missingDownload: String? = null,
 ) {
-    fun toWebResourceResponse(): WebResourceResponse =
-        WebResourceResponse(mimeType, encoding, status, reason, headers, stream)
+    fun toWebResourceResponse(): WebResourceResponse {
+        val range = if (status == 206) parseContentRange(headers["Content-Range"]) else null
+        val body = if (range != null) {
+            val length = headers["Content-Length"]?.toLongOrNull() ?: range.length
+            WebViewRangeStream(stream, before = range.start, rangeLength = length, totalSize = range.total)
+        } else {
+            stream
+        }
+        return WebResourceResponse(mimeType, encoding, status, reason, headers, body)
+    }
+}
+
+internal data class ContentRange(val start: Long, val end: Long, val total: Long) {
+    val length: Long get() = end - start + 1L
+}
+
+internal fun parseContentRange(value: String?): ContentRange? {
+    val match = Regex("""^bytes (\d+)-(\d+)/(\d+)$""").matchEntire(value ?: return null) ?: return null
+    val start = match.groupValues[1].toLongOrNull() ?: return null
+    val end = match.groupValues[2].toLongOrNull() ?: return null
+    val total = match.groupValues[3].toLongOrNull() ?: return null
+    if (start < 0 || end < start || total < end + 1L) return null
+    return ContentRange(start, end, total)
+}
+
+/**
+ * WebView applies a range request's start offset a second time to a `shouldInterceptRequest` response, skipping
+ * that many bytes of the returned stream even when the server already answered from the requested offset. This
+ * wrapper reports the skipped prefix as virtual bytes so WebView's skip leaves the real range stream untouched; a
+ * reader that never skips still starts at the range's first byte.
+ */
+internal class WebViewRangeStream(
+    private val source: InputStream,
+    private var before: Long,
+    private var rangeLength: Long,
+    private val totalSize: Long,
+) : InputStream() {
+    override fun read(): Int {
+        if (rangeLength <= 0L) return -1
+        val value = source.read()
+        if (value < 0) {
+            rangeLength = 0L
+            return -1
+        }
+        rangeLength -= 1L
+        return value
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        if (len == 0) return 0
+        if (rangeLength <= 0L) return -1
+        val read = source.read(b, off, minOf(len.toLong(), rangeLength).toInt())
+        if (read < 0) {
+            rangeLength = 0L
+            return -1
+        }
+        rangeLength -= read.toLong()
+        return read
+    }
+
+    override fun skip(n: Long): Long {
+        if (n <= 0L) return 0L
+        var left = n
+        var skipped = 0L
+        if (before > 0L) {
+            val virtual = minOf(left, before)
+            before -= virtual
+            left -= virtual
+            skipped += virtual
+        }
+        if (left > 0L && rangeLength > 0L) {
+            val actual = minOf(left, rangeLength)
+            val skippedSource = source.skip(actual)
+            if (skippedSource > 0L) {
+                rangeLength -= skippedSource
+                skipped += skippedSource
+            }
+        }
+        return skipped
+    }
+
+    override fun available(): Int = minOf(Int.MAX_VALUE.toLong(), maxOf(totalSize, before + rangeLength)).toInt()
+
+    override fun close() {
+        source.close()
+    }
 }
 
 private fun emptyStream(): InputStream = ByteArrayInputStream(ByteArray(0))
@@ -742,9 +826,17 @@ internal class ResourceServer(
             ByteRange.Unsatisfiable -> {
                 closeQuietly(handle)
                 deleteOnClose?.delete()
+                val message = "Range Not Satisfiable".toByteArray(StandardCharsets.UTF_8)
                 out["Content-Range"] = "bytes */$size"
-                out["Content-Length"] = "0"
-                return ServedResource(416, "Range Not Satisfiable", "text/plain", "utf-8", out, emptyStream())
+                out["Content-Length"] = message.size.toString()
+                return ServedResource(
+                    416,
+                    "Range Not Satisfiable",
+                    "text/plain",
+                    "utf-8",
+                    out,
+                    java.io.ByteArrayInputStream(message),
+                )
             }
             ByteRange.Full -> {
                 out["Content-Length"] = size.toString()

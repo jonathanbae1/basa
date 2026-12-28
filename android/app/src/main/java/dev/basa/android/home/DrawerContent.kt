@@ -152,9 +152,9 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
     fun toggleBranch(page: FfiPageNode, open: Boolean) {
         workspace.application.emitFeedback(Feedback.Selection)
         expanded = if (open) {
-            expanded - page.id - baseTree.descendants(page.id).map { it.id }
-        } else {
             expanded + page.id
+        } else {
+            expanded - page.id - baseTree.descendants(page.id).map { it.id }
         }
     }
 
