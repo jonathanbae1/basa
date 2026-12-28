@@ -10,7 +10,6 @@
 use crate::lock::{LockError, LockGuard};
 use crate::ops::{write_atomic, write_new_in_staging};
 use crate::session::VaultError;
-use crate::write::fold_name;
 use basa_core::importer::notion_meta::NotionMeta;
 use basa_core::importer::plan::{Entry, ImportPlan, decode_zip_name, plan_import_with_meta};
 use basa_core::importer::report as finding;
@@ -150,7 +149,16 @@ fn set_page_times(root: &Path, pages: &[PageMeta]) -> Vec<Report> {
 /// (each of them whole: `write_atomic` never leaves a partial file). A time that cannot be set is a
 /// report, not a failure.
 pub fn apply_plan(root: &Path, plan: &ImportPlan) -> Result<Applied, VaultError> {
-    apply(root, plan, write_atomic)
+    apply(root, plan, |root, rel, bytes| {
+        // Only the volume knows which spellings are one file: an earlier write may be this name.
+        if root.join(rel).symlink_metadata().is_ok() {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "the target already has this path",
+            ));
+        }
+        write_atomic(root, rel, bytes)
+    })
 }
 
 /// Writes the plan into a private staging vault, refusing even name collisions that only the
@@ -205,11 +213,10 @@ fn apply(
         writes.push((&file.path, file.data.clone()));
     }
 
-    // Case-insensitive names: two destinations that differ only in case or Unicode normalization
-    // are one file on macOS.
+    // Case-insensitive names: two destinations that differ only in case are one file on macOS.
     let mut seen = HashSet::new();
     for (rel, _) in &writes {
-        if !seen.insert(fold_name(rel)) {
+        if !seen.insert(rel.to_lowercase()) {
             return Err(io_error(
                 root,
                 rel,
@@ -516,7 +523,11 @@ mod tests {
         let pages = [composed, decomposed]
             .into_iter()
             .enumerate()
-            .map(|(i, path)| PageMeta::new(format!("page{i}"), None, path.into()))
+            .map(|(i, path)| {
+                let mut page = PageMeta::new(format!("page{i}"), None, path.into());
+                page.id_stored = true;
+                page
+            })
             .collect();
         let plan = ImportPlan {
             pages,
@@ -525,8 +536,8 @@ mod tests {
             reports: Vec::new(),
         };
         assert!(apply_plan(&root, &plan).is_err());
-        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
-        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+        let kept = fs::read_to_string(root.join(composed)).unwrap();
+        assert!(kept.contains("page0"), "{kept}");
         let _ = fs::remove_dir_all(&root);
     }
 
