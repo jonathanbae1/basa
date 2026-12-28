@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -43,6 +44,8 @@ import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import kotlinx.coroutines.CancellationException
 
+private const val KEY_EXACT_PROMPTED = "reminders.exactPrompted"
+
 private fun hasNotificationPermission(context: Context): Boolean =
     Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -60,6 +63,7 @@ fun TaskReminderSettings(workspace: Workspace) {
     var permissionGranted by remember { mutableStateOf(hasNotificationPermission(context)) }
     var requesting by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
+    var askExact by remember { mutableStateOf(false) }
 
     fun refresh() {
         enabled = reminders.enabled
@@ -73,8 +77,11 @@ fun TaskReminderSettings(workspace: Workspace) {
     }
 
     fun enableReminders() {
+        val firstEnable = !workspace.taskPrefs.getBoolean(KEY_EXACT_PROMPTED, false)
+        if (firstEnable) workspace.taskPrefs.edit().putBoolean(KEY_EXACT_PROMPTED, true).apply()
         reminders.setEnabled(true)
         refresh()
+        askExact = firstEnable && !reminders.exactAllowed()
     }
 
     fun disableReminders() {
@@ -263,5 +270,26 @@ fun TaskReminderSettings(workspace: Workspace) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    if (askExact) {
+        AlertDialog(
+            onDismissRequest = { askExact = false },
+            title = { Text(stringResource(R.string.tasks_reminder_exact_prompt_title)) },
+            text = { Text(stringResource(R.string.tasks_reminder_exact_prompt)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askExact = false
+                    openExactAlarmSettings()
+                }) {
+                    Text(stringResource(R.string.tasks_reminder_allow_exact))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askExact = false }) {
+                    Text(stringResource(R.string.tasks_reminder_exact_not_now))
+                }
+            },
+        )
     }
 }
