@@ -233,6 +233,18 @@ describe('pasting comma-separated text', () => {
     expect(table.content![1]!.content![0]!.content![0]!.content?.[0]?.text).toBe('Doe, Jane');
   });
 
+  it('moves the highlight up to the last choice with ArrowUp', () => {
+    const editor = mount();
+    paste(editor, { text: 'a,b\n1,2' });
+    expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Table');
+    press(editor, 'ArrowUp');
+    expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Keep text');
+    press(editor, 'ArrowUp');
+    expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Database');
+    press(editor, 'ArrowDown');
+    expect(document.querySelector('.paste-menu .is-active')?.textContent).toBe('Keep text');
+  });
+
   it('keeps the text on Escape', () => {
     const editor = mount();
     paste(editor, { text: 'a,b\n1,2' });
