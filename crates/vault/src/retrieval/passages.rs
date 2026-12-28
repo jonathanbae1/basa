@@ -95,7 +95,8 @@ pub fn extent(page: &PageText, spot: Option<&Spot>, around: usize) -> Result<Ext
             }
             Stretch::Lines {
                 block: at,
-                lines: line.saturating_sub(around)..line.saturating_add(around + 1).min(count),
+                lines: line.saturating_sub(around)
+                    ..line.saturating_add(around).saturating_add(1).min(count),
             }
         }
         Some(Spot::Property { .. }) => {
@@ -1025,6 +1026,20 @@ Opening words.\n\nMore opening.\n\n# 결정\n\n예산은 다음 회의에서 정
         assert_eq!(whole.union(&two, &page), Some(whole));
         let summary = extent(&page, Some(&self::block(&["Summary"], None, None)), 0).unwrap();
         assert_eq!(summary.union(&two, &page), None);
+    }
+
+    #[test]
+    fn a_huge_around_keeps_the_whole_transcript_without_overflow() {
+        let dir = TempDir::new("passages-around-overflow");
+        let vault = vault(&dir, &[("Meeting.md", MEETING)]);
+        let scope = Scope::agent();
+        let view = scope.view(&vault);
+        let reader = Reader::new(&view);
+        let hits = search(&reader, &query("예산")).unwrap();
+        let passage = &hits.items()[0].passages[0];
+        let page = reader.read(&id("meeting")).unwrap();
+        let whole = extent(&page, Some(&passage.spot), usize::MAX).unwrap();
+        assert_eq!(whole.text(&page).lines().count(), 4);
     }
 
     #[test]
