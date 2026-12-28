@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -132,8 +131,7 @@ fun AssistantEditNotice(workspace: Workspace, navigator: Navigator, pageId: Stri
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .imePadding(),
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
                     val opened = selected
                     if (opened == null) {
@@ -369,40 +367,44 @@ internal fun AssistantEditDetailContent(
             title = status,
             onBack = if (busy) null else onBack,
         )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(Modifier.weight(1f).fillMaxWidth()) {
             val detail = remember(current) { editDetailText(context, current) }
-            RevisionDiff(
-                diff = current.diff,
-                heading = current.title,
-                detail = detail,
-            )
-            if (!problem.isNullOrBlank()) {
-                Text(
-                    text = problem,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.warning,
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                RevisionDiff(
+                    diff = current.diff,
+                    heading = current.title,
+                    detail = detail,
                 )
             }
-            if (reviewFailure != null && failureMessage == null) {
-                Text(
-                    text = reviewFailure,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.danger,
-                )
-            }
-            if (failureMessage != null) {
-                Text(
-                    text = failureMessage ?: "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.danger,
-                )
+            if (!problem.isNullOrBlank() || (reviewFailure != null && failureMessage == null) ||
+                failureMessage != null
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (!problem.isNullOrBlank()) {
+                        Text(
+                            text = problem,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.warning,
+                        )
+                    }
+                    if (reviewFailure != null && failureMessage == null) {
+                        Text(
+                            text = reviewFailure,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.danger,
+                        )
+                    }
+                    if (failureMessage != null) {
+                        Text(
+                            text = failureMessage ?: "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.danger,
+                        )
+                    }
+                }
             }
         }
         HorizontalDivider(color = colors.line)
@@ -616,8 +618,7 @@ internal fun AssistantEditDetailDialog(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .imePadding(),
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
                 AssistantEditDetailContent(
                     workspace = workspace,

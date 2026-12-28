@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -58,7 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -312,8 +314,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .imePadding(),
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
                     if (shown == AssistPanel.Chat) {
                         val optionsLabel = stringResource(R.string.assist_options)
@@ -775,7 +776,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                     if (target == SaveTarget.All) R.string.assist_confirm_save_all_body else R.string.assist_confirm_save_body,
                 ),
             )
-            VaultWriteNotice(workspace, mentionPartialFiles = true)
+            VaultWriteNotice(workspace)
         }
     }
 
@@ -794,7 +795,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                 DisclosureText(workspace.page(editorPage)?.title ?: editorPage)
             }
             DisclosureText(stringResource(R.string.assist_insert_cursor))
-            VaultWriteNotice(workspace, mentionPartialFiles = true)
+            VaultWriteNotice(workspace)
         }
     }
 
@@ -1292,6 +1293,9 @@ private fun Composer(
         else -> null
     }
     val canEdit = !busy && !saving
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val compact = configuration.screenHeightDp < 600 && WindowInsets.ime.getBottom(density) > 0
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -1299,7 +1303,90 @@ private fun Composer(
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
-        Column(
+        if (compact) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                val note = validationMessage ?: calendarMessage
+                if (note != null) {
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (validationMessage != null || calendar.problem != null) colors.danger else colors.secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (busy) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ActivityMark(if (session.stopping) ActivityKind.Waiting else ActivityKind.Thinking)
+                        Text(
+                            text = if (session.stopping) {
+                                stringResource(R.string.assist_stopping)
+                            } else {
+                                assistantProgressText(context, session.progress, R.string.assist_connecting)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.ink,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        TextButton(
+                            onClick = onStop,
+                            enabled = !session.stopping,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.assist_stop))
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = current.draft,
+                            onValueChange = onDraftChange,
+                            modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                            enabled = canEdit,
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.assist_message_hint),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            maxLines = 2,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                            textStyle = MaterialTheme.typography.bodyLarge,
+                        )
+                        OutlinedButton(
+                            onClick = onOpenContext,
+                            enabled = canEdit,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = "$accessName, $accessValue" },
+                        ) {
+                            Text(accessValue, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Button(
+                            onClick = onSend,
+                            enabled = canSend && canEdit,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.assist_send))
+                        }
+                    }
+                }
+            }
+        } else Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
