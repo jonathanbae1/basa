@@ -248,6 +248,7 @@ final class MeetingSession {
         work?.cancel()
         finishRecording()
         if let current { discard(current) }
+        wanted = nil
         phase = .setup
     }
 
