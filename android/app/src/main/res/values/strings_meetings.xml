@@ -79,6 +79,7 @@
     <string name="meetings_playback_unavailable">The audio for this recording is missing.</string>
     <string name="meetings_playback_failed">Playback stopped.</string>
     <string name="meetings_playback_position">Playback position</string>
+    <string name="meetings_playback_loading">Loading audio…</string>
     <string name="meetings_audio_retention_short">The recording stays on this device until you save its note or delete it.</string>
 
     <!-- Capture failure reasons -->
@@ -150,6 +151,7 @@
     <string name="meetings_speech_unsupported">This language can’t be transcribed on this device.</string>
     <string name="meetings_speech_not_installed">The speech model isn’t on this device yet. Download it, then try again.</string>
     <string name="meetings_speech_no_speech">No speech was found in this recording.</string>
+    <string name="meetings_speech_failed">The recording couldn’t be turned into text.</string>
     <string name="meetings_speech_corrupt">The speech model file is damaged. Remove it and download it again.</string>
     <string name="meetings_speech_not_enough_space">There isn’t enough free space for the speech model.</string>
     <string name="meetings_speech_network_failed">Couldn’t reach the download server.</string>
@@ -185,6 +187,7 @@
     <string name="meetings_review_stale">The summary below was made from the earlier transcript. Check it, or clear it before you save.</string>
     <string name="meetings_review_stale_clear">Clear summary</string>
     <string name="meetings_review_retry_summary">Try the summary again</string>
+    <string name="meetings_review_summarize">Summarize with assistant</string>
     <string name="meetings_review_transcript_only">You can save the note with the transcript only.</string>
     <string name="meetings_review_again">Wrong language? Transcribe again</string>
     <string name="meetings_review_again_named">Transcribe again in %1$s</string>
@@ -211,6 +214,7 @@
     <string name="meetings_summary_waiting">Waiting for the assistant…</string>
     <string name="meetings_summary_cancel_waiting">Cancel</string>
     <string name="meetings_summary_language">The summary could not be written in the selected language.</string>
+    <string name="meetings_provider_openai_compatible">OpenAI-compatible</string>
 
     <!-- Saved screen -->
     <string name="meetings_saved_in">Saved in %1$s</string>

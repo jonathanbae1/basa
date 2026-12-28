@@ -15,6 +15,13 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
+    <!-- Meeting recording: the microphone is optional hardware, and recording runs in one foreground service. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- Launcher icon, backup exclusions and variant labels are shared by all builds. -->
     <application
         android:name=".app.BasaApplication"
@@ -69,6 +76,13 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/share_paths" />
         </provider>
+
+        <!-- Meeting recording service: started only from the app's own visible UI, never exported. -->
+        <service
+            android:name=".meetings.RecorderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"
+            android:stopWithTask="false" />
 
         <!-- Other owners add their own manifest entries in one block here. -->
         <receiver

@@ -79,6 +79,7 @@
     <string name="meetings_playback_unavailable">이 녹음의 오디오가 없습니다.</string>
     <string name="meetings_playback_failed">재생이 멈췄습니다.</string>
     <string name="meetings_playback_position">재생 위치</string>
+    <string name="meetings_playback_loading">오디오 불러오는 중…</string>
     <string name="meetings_audio_retention_short">녹음은 노트를 저장하거나 삭제할 때까지 이 기기에 남습니다.</string>
 
     <!-- Capture failure reasons -->
@@ -150,6 +151,7 @@
     <string name="meetings_speech_unsupported">이 언어는 이 기기에서 받아쓸 수 없습니다.</string>
     <string name="meetings_speech_not_installed">음성 모델이 아직 이 기기에 없습니다. 다운로드한 뒤 다시 시도하세요.</string>
     <string name="meetings_speech_no_speech">이 녹음에서 말소리를 찾지 못했습니다.</string>
+    <string name="meetings_speech_failed">녹음을 텍스트로 바꾸지 못했습니다.</string>
     <string name="meetings_speech_corrupt">음성 모델 파일이 손상되었습니다. 삭제하고 다시 다운로드하세요.</string>
     <string name="meetings_speech_not_enough_space">음성 모델을 저장할 공간이 부족합니다.</string>
     <string name="meetings_speech_network_failed">다운로드 서버에 연결하지 못했습니다.</string>
@@ -185,6 +187,7 @@
     <string name="meetings_review_stale">아래 요약은 이전 대화 내용으로 만들어졌습니다. 확인하거나 저장하기 전에 지우세요.</string>
     <string name="meetings_review_stale_clear">요약 지우기</string>
     <string name="meetings_review_retry_summary">요약 다시 시도</string>
+    <string name="meetings_review_summarize">어시스턴트로 요약</string>
     <string name="meetings_review_transcript_only">대화 내용만으로 노트를 저장할 수 있습니다.</string>
     <string name="meetings_review_again">언어가 다른가요? 다시 받아쓰기</string>
     <string name="meetings_review_again_named">%1$s로 다시 받아쓰기</string>
@@ -211,6 +214,7 @@
     <string name="meetings_summary_waiting">어시스턴트 응답을 기다리는 중…</string>
     <string name="meetings_summary_cancel_waiting">취소</string>
     <string name="meetings_summary_language">선택한 언어로 요약을 작성할 수 없습니다.</string>
+    <string name="meetings_provider_openai_compatible">OpenAI 호환</string>
 
     <!-- Saved screen -->
     <string name="meetings_saved_in">%1$s에 저장됨</string>
