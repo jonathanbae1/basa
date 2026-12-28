@@ -120,6 +120,7 @@ fun StarterPreview(workspace: Workspace, navigator: Navigator, starterId: String
             usePlatformDefaultWidth = false,
             dismissOnClickOutside = false,
             dismissOnBackPress = !creating,
+            decorFitsSystemWindows = false,
         ),
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = colors.canvas) {
