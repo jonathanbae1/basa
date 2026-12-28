@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds what the Android app takes from the rest of the repository into android/generated/: the basa-ffi shared library,
-# its Kotlin bindings and the editor bundle, then builds the debug APK. Run `npm ci` in editor/ first.
+# its Kotlin bindings, the TinyASR speech JNI library and the editor bundle, then builds the debug APK.
+# Run `npm ci` in editor/ first.
 # With no arguments this builds the debug APK. Explicit Gradle tasks are forwarded, for example
 # `scripts/build-android.sh installDebug`. `--check` runs the verification tasks; `--candidate` also builds the
 # profile and benchmark APKs (final benchmark approval still needs the collected profile).
@@ -31,6 +32,8 @@ TARGET_DIR="${CARGO_TARGET_DIR:-target}"
 
 # Fetch every locked target dependency so the notice generator and offline builds see wasm and Android crates alike.
 cargo fetch --locked
+# android/speech is a separate GPL-3.0-or-later workspace with its own lock file.
+cargo fetch --locked --manifest-path android/speech/Cargo.toml
 
 # BASA_WASM names a module built already (CI passes one); otherwise the editor script builds it.
 npm --prefix editor run build
@@ -38,17 +41,21 @@ npm --prefix editor run build
 
 cargo rustc --release --locked -p basa-ffi --lib --crate-type cdylib --target "$TARGET"
 LIB="$TARGET_DIR/$TARGET/release/libbasa_ffi.so"
+cargo rustc --release --locked --manifest-path android/speech/Cargo.toml --lib --crate-type cdylib \
+  --target "$TARGET" --target-dir "$TARGET_DIR"
+SPEECH_LIB="$TARGET_DIR/$TARGET/release/libbasa_speech.so"
 
 GEN=android/generated
-mkdir -p "$GEN/jniLibs/arm64-v8a" "$GEN/assets/editor"
 # Replace only the paths this script produces; other asset producers keep their files beside them.
-rm -rf "$GEN/kotlin" "$GEN/assets/editor"
-mkdir -p "$GEN/kotlin" "$GEN/assets/editor"
+rm -rf "$GEN/kotlin" "$GEN/jniLibs" "$GEN/assets/editor"
+mkdir -p "$GEN/kotlin" "$GEN/jniLibs/arm64-v8a" "$GEN/assets/editor"
 # Bindings come from the same unstripped cdylib; only the packaged copy is stripped.
 cargo run --release --locked -q -p basa-ffi --features bindgen --bin uniffi-bindgen -- generate \
   --library "$LIB" --language kotlin --no-format --out-dir "$GEN/kotlin"
 cp "$LIB" "$GEN/jniLibs/arm64-v8a/libbasa_ffi.so"
 "$BIN/llvm-strip" --strip-unneeded "$GEN/jniLibs/arm64-v8a/libbasa_ffi.so"
+cp "$SPEECH_LIB" "$GEN/jniLibs/arm64-v8a/libbasa_speech.so"
+"$BIN/llvm-strip" --strip-unneeded "$GEN/jniLibs/arm64-v8a/libbasa_speech.so"
 cp -R editor/dist/. "$GEN/assets/editor/"
 
 CHECK_TASKS=(
