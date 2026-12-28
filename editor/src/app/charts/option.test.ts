@@ -49,7 +49,7 @@ interface TestOption {
   series: [TestSeries, ...TestSeries[]];
   legend: { data: string[]; formatter: (name: string) => string };
   angleAxis: { type: string; data: string[] };
-  radar: { indicator: Array<{ name: string; max?: number }> };
+  radar: { indicator: Array<{ name: string; min?: number; max?: number }> };
   visualMap: { min: number; max: number; inRange: { color: string[] } };
   calendar: TestCalendar[];
   color: string[];
@@ -113,6 +113,13 @@ describe('the cartesian kinds', () => {
     expect(radar.radar.indicator.map(item => item.name)).toEqual(['A', 'B']);
     expect(radar.radar.indicator[0]!.max).toBeGreaterThan(5);
     expect(radar.series[0].data.map(item => item.value)).toEqual([[3, 5], [1, 2]]);
+  });
+
+  it('keeps an all-negative radar inside its scale', () => {
+    const radar = option(spec('radar', [{ name: 'Loss', points: [pt('A', -5), pt('B', -2)] }]));
+    const indicator = radar.radar.indicator[0] as { min: number; max: number };
+    expect(indicator.min).toBeLessThanOrEqual(-5);
+    expect(indicator.max).toBeGreaterThan(-2);
   });
 });
 
