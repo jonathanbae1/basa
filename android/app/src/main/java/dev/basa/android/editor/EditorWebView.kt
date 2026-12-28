@@ -44,15 +44,15 @@ class EditorWebView(
 ) : WebView(context) {
     interface Listener {
         /** The editor can take messages, or the reason it did not start. */
-        fun started(error: String?)
+        fun started(source: EditorWebView, error: String?)
 
         /** A message of the editor. `reply` is called once, with the answer or the reason there is none. */
-        fun received(message: JSONObject, reply: (Any?, String?) -> Unit)
+        fun received(source: EditorWebView, message: JSONObject, reply: (Any?, String?) -> Unit)
 
         /** The answer to `send`. */
-        fun answered(id: Int, value: Any?, error: String?)
+        fun answered(source: EditorWebView, id: Int, value: Any?, error: String?)
 
-        fun processLost()
+        fun processLost(source: EditorWebView)
     }
 
     private val host = if (preview) "preview.basa.invalid" else "editor.basa.invalid"
@@ -70,7 +70,7 @@ class EditorWebView(
         val supported = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
             WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
         if (!supported) {
-            post { listener.started(context.getString(R.string.foundation_editor_unavailable)) }
+            post { listener.started(this, context.getString(R.string.foundation_editor_unavailable)) }
         } else {
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = !preview
@@ -115,13 +115,13 @@ class EditorWebView(
     fun send(id: Int, message: JSONObject) {
         val proxy = editor
         if (proxy == null) {
-            listener.answered(id, null, context.getString(R.string.foundation_editor_unavailable))
+            listener.answered(this, id, null, context.getString(R.string.foundation_editor_unavailable))
             return
         }
         try {
             proxy.postMessage(JSONObject().put("kind", "message").put("id", id).put("body", message).toString())
         } catch (_: Throwable) {
-            listener.answered(id, null, context.getString(R.string.foundation_editor_unavailable))
+            listener.answered(this, id, null, context.getString(R.string.foundation_editor_unavailable))
         }
     }
 
@@ -137,12 +137,13 @@ class EditorWebView(
                     if (startedSent) return
                     startedSent = true
                     val error = envelope.opt("error") as? String
-                    listener.started(error?.ifEmpty { null })
+                    listener.started(this@EditorWebView, error?.ifEmpty { null })
                 }
                 "answer" -> {
                     val id = envelope.optInt("id", Int.MIN_VALUE)
                     if (id == Int.MIN_VALUE) return
                     listener.answered(
+                        this@EditorWebView,
                         id,
                         envelope.opt("value").takeUnless { it == JSONObject.NULL },
                         envelope.opt("error") as? String,
@@ -168,7 +169,7 @@ class EditorWebView(
                     }
                     val body = envelope.opt("body") as? JSONObject
                     if (body != null && body.opt("type") is String) {
-                        listener.received(body, reply)
+                        listener.received(this@EditorWebView, body, reply)
                     } else {
                         reply(null, context.getString(R.string.foundation_editor_malformed))
                     }
@@ -240,7 +241,7 @@ class EditorWebView(
             startedSent = true
             (view.parent as? ViewGroup)?.removeView(view)
             view.destroy()
-            listener.processLost()
+            listener.processLost(this@EditorWebView)
             return true
         }
     }
@@ -248,7 +249,7 @@ class EditorWebView(
     private fun failStart() {
         if (startedSent) return
         startedSent = true
-        listener.started(context.getString(R.string.foundation_editor_unavailable))
+        listener.started(this, context.getString(R.string.foundation_editor_unavailable))
     }
 
     private inner class Chrome : WebChromeClient() {

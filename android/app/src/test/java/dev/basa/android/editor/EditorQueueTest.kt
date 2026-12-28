@@ -154,27 +154,55 @@ class EditorQueueTest {
     @Test
     fun acceptedWritesKeepTheSessionOpenUntilTheySettle() {
         var closed = 0
-        val writes = SessionWrites { closed += 1 }
+        var held = 0
+        val writes = EditorLifetime(
+            enterWorkspace = { held += 1; true },
+            leaveWorkspace = { held -= 1 },
+            closeSession = { closed += 1 },
+        )
         assertTrue(writes.accept())
         assertTrue(writes.accept())
+        assertEquals(2, held)
         writes.release()
         assertFalse("a released session accepts no further writes", writes.accept())
         assertEquals(0, closed)
         writes.settled()
         assertEquals("one accepted write is still running", 0, closed)
+        assertEquals(1, held)
         writes.settled()
         assertEquals("the session closes after the last accepted write settles", 1, closed)
+        assertEquals(0, held)
         writes.settled()
         assertEquals("the session closes once", 1, closed)
+        assertEquals(0, held)
     }
 
     @Test
     fun releasingASessionWithoutAcceptedWritesClosesItImmediately() {
         var closed = 0
-        val writes = SessionWrites { closed += 1 }
+        val writes = EditorLifetime(
+            enterWorkspace = { true },
+            leaveWorkspace = {},
+            closeSession = { closed += 1 },
+        )
         writes.release()
         assertEquals(1, closed)
         assertFalse(writes.accept())
+        writes.release()
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun anAcceptedMutationRefusesWhenTheWorkspaceCannotBeHeld() {
+        var closed = 0
+        var held = 0
+        val writes = EditorLifetime(
+            enterWorkspace = { held += 1; false },
+            leaveWorkspace = { held -= 1 },
+            closeSession = { closed += 1 },
+        )
+        assertFalse(writes.accept())
+        assertEquals(1, held)
         writes.release()
         assertEquals(1, closed)
     }

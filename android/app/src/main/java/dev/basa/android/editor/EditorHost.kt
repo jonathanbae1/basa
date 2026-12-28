@@ -81,6 +81,32 @@ class EditorHost(
     visit: Visit,
     internal val services: EditorServices,
 ) : EditorPort, EditorMetrics, EditorWebView.Listener {
+    private inner class AcceptedMutation(
+        val active: PageSession,
+        val generation: Int,
+        val page: String,
+        private val lifetime: EditorLifetime,
+    ) {
+        private var settled = false
+
+        fun settle() {
+            if (settled) return
+            settled = true
+            lifetime.settled()
+        }
+    }
+
+    private fun acceptMutation(requirePage: String? = pageId): AcceptedMutation? {
+        val active = session ?: return null
+        val life = sessionLifetime ?: return null
+        val page = openPage ?: return null
+        if (requirePage != null && page != requirePage) return null
+        if (!life.accept()) return null
+        return AcceptedMutation(active, viewGeneration, page, life)
+    }
+
+    private fun transportLive(generation: Int, page: String): Boolean =
+        !released && view != null && !rendererLost && viewGeneration == generation && openPage == page
     override val visitId: String = visit.id
     private val route: Route.Page = visit.route as Route.Page
     override val pageId: String = route.pageId
@@ -154,7 +180,7 @@ class EditorHost(
     private var openPage: String? = null
     private var openToken = 0L
     private var session: PageSession? = null
-    private var sessionWrites: SessionWrites? = null
+    private var sessionLifetime: EditorLifetime? = null
     private var initialLocatorUsed = false
     private var rendererLost = false
     private var viewFailed = false
@@ -274,18 +300,22 @@ class EditorHost(
                 } else {
                     services.reset()
                     val old = session
-                    val oldWrites = sessionWrites
+                    val oldLifetime = sessionLifetime
                     session = opened
-                    sessionWrites = SessionWrites { closeSession(opened) }
-                    if (old != null && old !== opened) old to oldWrites else null
+                    sessionLifetime = EditorLifetime(
+                        enterWorkspace = workspace::enterEditorWrite,
+                        leaveWorkspace = workspace::leaveEditorWrite,
+                        closeSession = { closeSession(opened) },
+                    )
+                    if (old != null && old !== opened) old to oldLifetime else null
                 }
             }
             if (released || token != openToken) {
                 if (previous != null) previous.second?.release() ?: closeSession(previous.first)
                 val assigned = withContext(Dispatchers.Main.immediate) {
                     if (session === opened) {
-                        sessionWrites?.release()
-                        sessionWrites = null
+                        sessionLifetime?.release()
+                        sessionLifetime = null
                         session = null
                         true
                     } else {
@@ -371,7 +401,7 @@ class EditorHost(
         withContext(NonCancellable + Dispatchers.Main.immediate) {
             if (session === target) {
                 session = null
-                sessionWrites = null
+                sessionLifetime = null
             }
         }
         withContext(NonCancellable + Dispatchers.IO) { runCatching { target.close() } }
@@ -443,21 +473,15 @@ class EditorHost(
     }
 
     internal fun enqueueWrite(message: JSONObject) {
-        val active = session
-        val writes = sessionWrites
-        val page = openPage
         val requestId = message.opt("requestId") as? String ?: ""
-        val matches = active != null && writes != null && page == pageId && message.opt("pageId") == page &&
-            requestId.isNotEmpty()
-        var held = false
-        if (matches) {
-            if (workspace.enterEditorWrite()) {
-                held = writes!!.accept()
-                if (!held) workspace.leaveEditorWrite()
-            }
+        val page = message.opt("pageId") as? String
+        val hold = if (requestId.isNotEmpty() && page == pageId && openPage == page) {
+            acceptMutation()
+        } else {
+            null
         }
         queue.enqueue {
-            if (!held) {
+            if (hold == null) {
                 throw EditorException(
                     appString(
                         if (requestId.isEmpty()) R.string.foundation_editor_no_ack
@@ -466,15 +490,47 @@ class EditorHost(
                 )
             }
             try {
-                writeMessage(message, active!!, page!!, requestId)
+                writeMessage(message, hold, requestId)
             } finally {
-                writes!!.settled()
-                workspace.leaveEditorWrite()
+                withContext(NonCancellable + Dispatchers.Main.immediate) { hold.settle() }
             }
         }
     }
 
-    private suspend fun writeMessage(message: JSONObject, active: PageSession, page: String, requestId: String) {
+    private suspend fun settleUnappliedPatches(replies: List<JSONObject>, active: PageSession) {
+        var owed = false
+        for (reply in replies) {
+            when (reply.optString("type")) {
+                "patch" -> {
+                    val to = reply.opt("toRevision") as? String
+                    if (to != null) {
+                        try {
+                            withContext(NonCancellable) {
+                                workspace.perform { active.patchResult(to, false) }
+                            }
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Throwable) {
+                            workspace.report(error)
+                        }
+                    }
+                    owed = true
+                }
+                "reload" -> owed = true
+            }
+        }
+        if (owed) {
+            withContext(Dispatchers.Main.immediate) {
+                state.needsReload = true
+                publish()
+            }
+        }
+    }
+
+    private suspend fun writeMessage(message: JSONObject, hold: AcceptedMutation, requestId: String) {
+        val active = hold.active
+        val generation = hold.generation
+        val page = hold.page
         val replies = workspace.perform { active.write(message.toString()).map(::editorObject) }
         val ack = replies.firstOrNull() ?: throw EditorException(appString(R.string.foundation_editor_no_ack))
         if (!state.applyAck(ack, requestId, appString(R.string.foundation_editor_save_unknown))) {
@@ -482,41 +538,65 @@ class EditorHost(
         }
         if (ack.optString("outcome") == "applied" || ack.optString("outcome") == "merged") reloadRetries = 0
         withContext(Dispatchers.Main.immediate) { publish() }
-        var transport = withContext(Dispatchers.Main.immediate) { !released && openPage == page && view != null }
-        if (transport) {
-            try {
-                send(ack)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Throwable) {
-                transport = false
+        val live = withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }
+        if (!live) {
+            settleUnappliedPatches(replies.drop(1), active)
+            workspace.refresh()
+            return
+        }
+        try {
+            send(ack)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            settleUnappliedPatches(replies.drop(1), active)
+            if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) {
+                throw EditorException(workspace.message(error))
             }
+            workspace.refresh()
+            return
         }
         var appliedPatch = false
-        if (transport) {
-            for (reply in replies.drop(1)) {
-                try {
-                    if (accept(reply, active)) appliedPatch = true
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Throwable) {
-                    transport = false
-                    break
-                }
+        for (reply in replies.drop(1)) {
+            if (!withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) {
+                settleUnappliedPatches(listOf(reply), active)
+                break
+            }
+            try {
+                if (accept(reply, active)) appliedPatch = true
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) throw error
+                break
             }
         }
-        if (transport && appliedPatch && state.conflict == null) reconcileSession(recheck = false)
-        if (transport && state.needsReload) reloadWhenClean(active)
+        val liveAfter = withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }
+        if (liveAfter && appliedPatch && state.conflict == null) reconcileSession(recheck = false)
+        if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) } && state.needsReload) {
+            reloadWhenClean(active)
+        }
         workspace.refresh()
     }
 
     internal fun enqueueExecute(message: JSONObject) {
-        queue.enqueue { executeMessage(message) }
+        val hold = acceptMutation()
+        queue.enqueue {
+            if (hold == null) {
+                if (!withContext(Dispatchers.Main.immediate) { released }) {
+                    throw EditorException(appString(R.string.foundation_editor_page_changed))
+                }
+                return@enqueue
+            }
+            try {
+                executeMessage(message, hold)
+            } finally {
+                withContext(NonCancellable + Dispatchers.Main.immediate) { hold.settle() }
+            }
+        }
     }
 
-    private suspend fun executeMessage(message: JSONObject) {
-        if (released) return
-        val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
+    private suspend fun executeMessage(message: JSONObject, hold: AcceptedMutation) {
         val original = message.toString()
         val (resultJson, mirror) = workspace.perform { vault ->
             vault.execute(original) to vault.mirrorJson()
@@ -535,9 +615,22 @@ class EditorHost(
             state.commandFailure = null
         }
         withContext(Dispatchers.Main.immediate) { publish() }
-        send(result)
-        sendMirror(mirror)
-        if (!released) reconcileSession(recheck = false)
+        if (withContext(Dispatchers.Main.immediate) { transportLive(hold.generation, hold.page) }) {
+            try {
+                send(result)
+                sendMirror(mirror)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                if (withContext(Dispatchers.Main.immediate) { transportLive(hold.generation, hold.page) }) {
+                    workspace.refresh()
+                    throw EditorException(workspace.message(error))
+                }
+            }
+        }
+        if (withContext(Dispatchers.Main.immediate) { transportLive(hold.generation, hold.page) }) {
+            reconcileSession(recheck = false)
+        }
         workspace.refresh()
     }
 
@@ -1369,14 +1462,14 @@ class EditorHost(
         services.reset()
         printAdapter = null
         val closing = session
-        val writes = sessionWrites
+        val lifetime = sessionLifetime
         session = null
-        sessionWrites = null
-        if (writes != null) writes.release() else if (closing != null) closeSession(closing)
+        sessionLifetime = null
+        if (lifetime != null) lifetime.release() else if (closing != null) closeSession(closing)
     }
 
-    override fun started(error: String?) {
-        if (released) return
+    override fun started(source: EditorWebView, error: String?) {
+        if (released || source !== view) return
         if (error == null) {
             if (startReady) return
             startReady = true
@@ -1390,22 +1483,23 @@ class EditorHost(
         }
     }
 
-    override fun received(message: JSONObject, reply: (Any?, String?) -> Unit) {
+    override fun received(source: EditorWebView, message: JSONObject, reply: (Any?, String?) -> Unit) {
         val guard = ReplyGuard(reply)
-        if (released) {
+        if (released || source !== view) {
             guard.answer(null, appString(R.string.foundation_editor_unavailable))
             return
         }
         bridge.dispatch(message, guard)
     }
 
-    override fun answered(id: Int, value: Any?, error: String?) {
+    override fun answered(source: EditorWebView, id: Int, value: Any?, error: String?) {
+        if (source !== view) return
         val pending = answers.remove(id) ?: return
         if (error == null) pending.complete(value) else pending.completeExceptionally(EditorException(error))
     }
 
-    override fun processLost() {
-        if (released) return
+    override fun processLost(source: EditorWebView) {
+        if (released || source !== view) return
         openToken += 1
         rendererLost = true
         startReady = false
@@ -1547,51 +1641,55 @@ class EditorHost(
     }
 
     internal fun requestConflictState(body: JSONObject, guard: ReplyGuard) {
-        val active = session
         val request = body.opt("requestId") as? String
         val doc = body.optJSONObject("doc")
-        val pageMatches = body.optString("pageId") == pageId && openPage == pageId
         val live = state.conflict
-        val matches = active != null && live != null && pageMatches && request != null &&
+        val pageMatches = body.optString("pageId") == pageId && openPage == pageId
+        val matches = session != null && live != null && pageMatches && request != null &&
             state.conflictCopyMatches(request, live.file) && doc != null
-        if (!matches || active == null || request == null || live == null || doc == null) {
+        val hold = if (matches) acceptMutation() else null
+        if (!matches || hold == null || request == null || live == null || doc == null) {
             workspace.report(EditorException(appString(R.string.foundation_save_failed)))
             guard.answer(JSONObject().put("ok", false), null)
             return
         }
-        val checked = active
-        val requestId = request
         val copy = live.file
         val docJson = doc.toString()
+        val generation = hold.generation
+        val page = hold.page
         workspace.scope.launch {
             try {
                 val marked = queue.submit {
-                    if (released) {
-                        false
-                    } else {
-                        workspace.perform { checked.refreshConflictCopy(copy, docJson) }
-                        withContext(Dispatchers.Main.immediate) {
-                            if (state.conflict?.request == requestId && state.markConflictSaved(requestId)) {
-                                publish()
-                                true
-                            } else {
-                                false
-                            }
+                    workspace.perform { hold.active.refreshConflictCopy(copy, docJson) }
+                    withContext(Dispatchers.Main.immediate) {
+                        if (state.conflict?.request == request && state.markConflictSaved(request)) {
+                            publish()
+                            true
+                        } else {
+                            false
                         }
                     }
                 }
-                if (marked) {
-                    guard.answer(JSONObject().put("ok", true).put("file", copy), null)
-                } else {
-                    workspace.report(EditorException(appString(R.string.foundation_save_failed)))
-                    guard.answer(JSONObject().put("ok", false), null)
+                if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) {
+                    if (marked) {
+                        guard.answer(JSONObject().put("ok", true).put("file", copy), null)
+                    } else {
+                        workspace.report(EditorException(appString(R.string.foundation_save_failed)))
+                        guard.answer(JSONObject().put("ok", false), null)
+                    }
                 }
             } catch (error: CancellationException) {
-                guard.answer(JSONObject().put("ok", false), null)
+                if (withContext(NonCancellable + Dispatchers.Main.immediate) { transportLive(generation, page) }) {
+                    guard.answer(JSONObject().put("ok", false), null)
+                }
                 throw error
             } catch (error: Throwable) {
-                if (!released) workspace.report(error)
-                guard.answer(JSONObject().put("ok", false), null)
+                if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) {
+                    workspace.report(error)
+                    guard.answer(JSONObject().put("ok", false), null)
+                }
+            } finally {
+                withContext(NonCancellable + Dispatchers.Main.immediate) { hold.settle() }
             }
         }
     }

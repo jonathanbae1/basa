@@ -46,23 +46,31 @@ internal fun flushStep(
 internal data class PatchDecision(val applied: Boolean, val reloadOwed: Boolean)
 
 /**
- * Holds a page session open while writes the editor accepted may still be running. Releasing it stops new
- * writes and closes the session once every accepted write has settled.
+ * Holds a page session and the workspace open while a native mutation the editor accepted may still
+ * be running. Releasing it stops new mutations and closes the session only after every accepted
+ * mutation has settled.
  */
-internal class SessionWrites(private val close: () -> Unit) {
+internal class EditorLifetime(
+    private val enterWorkspace: () -> Boolean,
+    private val leaveWorkspace: () -> Unit,
+    private val closeSession: () -> Unit,
+) {
     private var accepting = true
     private var pending = 0
     private var closed = false
 
     fun accept(): Boolean {
         if (!accepting || closed) return false
+        if (!enterWorkspace()) return false
         pending += 1
         return true
     }
 
     fun settled() {
-        if (pending > 0) pending -= 1
+        if (pending <= 0) return
+        pending -= 1
         closeWhenDrained()
+        leaveWorkspace()
     }
 
     fun release() {
@@ -73,7 +81,7 @@ internal class SessionWrites(private val close: () -> Unit) {
     private fun closeWhenDrained() {
         if (!accepting && pending == 0 && !closed) {
             closed = true
-            close()
+            closeSession()
         }
     }
 }

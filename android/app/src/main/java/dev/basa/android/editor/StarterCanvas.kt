@@ -50,7 +50,7 @@ fun StarterCanvas(
             val readOnly = viewContext.getString(R.string.foundation_editor_refused)
             val stopped = viewContext.getString(R.string.foundation_editor_stopped)
             val listener = object : EditorWebView.Listener {
-                override fun started(error: String?) {
+                override fun started(source: EditorWebView, error: String?) {
                     if (error != null) {
                         failureState.value(error)
                         return
@@ -66,7 +66,7 @@ fun StarterCanvas(
                     holder.show(selectedState.value, loadsState.value, failureState.value, malformed)
                 }
 
-                override fun received(message: JSONObject, reply: (Any?, String?) -> Unit) {
+                override fun received(source: EditorWebView, message: JSONObject, reply: (Any?, String?) -> Unit) {
                     when (message.opt("type") as? String) {
                         "pageRendered" -> {
                             val id = message.opt("pageId") as? String
@@ -120,9 +120,9 @@ fun StarterCanvas(
                     }
                 }
 
-                override fun answered(id: Int, value: Any?, error: String?) = Unit
+                override fun answered(source: EditorWebView, id: Int, value: Any?, error: String?) = Unit
 
-                override fun processLost() {
+                override fun processLost(source: EditorWebView) {
                     holder.started = false
                     holder.loadedId = null
                     failureState.value(stopped)
