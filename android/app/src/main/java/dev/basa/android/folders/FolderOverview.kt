@@ -759,7 +759,7 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                         FolderMode.Connections -> {
                             item(key = "connections-header") {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
@@ -1088,8 +1088,7 @@ private fun HeroCoverBox(
             .clip(shape)
             .background(ground),
     ) {
-        if (layout == null) return@Box
-        when (val cover = layout.cover) {
+        when (val cover = layout?.cover ?: FolderCover.Automatic) {
             FolderCover.Hidden -> Unit
             is FolderCover.Drawn -> FolderCoverView(
                 folderId = pageId,
@@ -1097,8 +1096,6 @@ private fun HeroCoverBox(
                 height = HERO_HEIGHT.dp,
             )
             FolderCover.Automatic -> when {
-                !coverLoaded -> Unit
-                coverPicture is CoverPictureState.Loading -> Unit
                 coverPicture is CoverPictureState.Ready -> FolderCoverImage(
                     bitmap = coverPicture.bitmap,
                     modifier = Modifier.fillMaxSize(),

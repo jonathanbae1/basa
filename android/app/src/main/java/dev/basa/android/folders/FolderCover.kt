@@ -330,15 +330,7 @@ internal fun DrawnCoverPicker(folderId: String, current: FolderCover, onChoose: 
                                         )
                                         FolderCover.Hidden, FolderCover.Automatic -> Box(
                                             modifier = Modifier.weight(1f).fillMaxWidth(),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.home_folder_cover_none),
-                                                color = colors.secondary,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                textAlign = TextAlign.Center,
-                                            )
-                                        }
+                                        )
                                     }
                                     Text(
                                         text = label,

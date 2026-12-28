@@ -2,6 +2,14 @@ package dev.basa.android.folders
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.rotate
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -314,27 +322,47 @@ private fun LayoutSections(layout: FolderLayout, enabled: Boolean, onChange: (Fo
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for ((section, _) in visible) {
             val label = folderSectionLabel(section)
-            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                Text(label, color = colors.ink)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
-                        onClick = { onChange(layout.shift(section, -1)) },
-                        enabled = enabled && layout.canMove(section, -1),
-                    ) {
-                        Text(stringResource(R.string.home_folder_section_move_up, label))
-                    }
-                    TextButton(
-                        onClick = { onChange(layout.shift(section, 1)) },
-                        enabled = enabled && layout.canMove(section, 1),
-                    ) {
-                        Text(stringResource(R.string.home_folder_section_move_down, label))
-                    }
-                    TextButton(
-                        onClick = { onChange(layout.show(section, false)) },
-                        enabled = enabled,
-                    ) {
-                        Text(stringResource(R.string.home_folder_section_hide, label))
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                IconButton(
+                    onClick = { onChange(layout.shift(section, -1)) },
+                    enabled = enabled && layout.canMove(section, -1),
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
+                        contentDescription = stringResource(R.string.home_folder_section_move_up, label),
+                        modifier = Modifier.rotate(180f),
+                    )
+                }
+                IconButton(
+                    onClick = { onChange(layout.shift(section, 1)) },
+                    enabled = enabled && layout.canMove(section, 1),
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
+                        contentDescription = stringResource(R.string.home_folder_section_move_down, label),
+                    )
+                }
+                IconButton(
+                    onClick = { onChange(layout.show(section, false)) },
+                    enabled = enabled,
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_visibility_off),
+                        contentDescription = stringResource(R.string.home_folder_section_hide, label),
+                    )
                 }
             }
         }
