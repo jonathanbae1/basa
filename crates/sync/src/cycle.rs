@@ -655,11 +655,28 @@ impl Engine<'_> {
         }
         if self.resume(&hub)? {
             hub = self.manifest()?;
+            if self.new_epoch_mid_cycle(&local, &hub)? {
+                return Ok(());
+            }
         }
         if self.plan_and_push(&local, &hub)? {
             hub = self.manifest()?;
+            if self.new_epoch_mid_cycle(&local, &hub)? {
+                return Ok(());
+            }
         }
         self.adopt_and_settle(&local, &hub)
+    }
+
+    /// The hub's epoch changed while the round was running: rebuild the base for the new epoch and plan again,
+    /// rather than comparing the old base with the new epoch's manifest and adopting absences as deletions.
+    fn new_epoch_mid_cycle(&mut self, local: &Side, hub: &Manifest) -> Result<bool, CycleError> {
+        if self.state.epoch.as_deref() == Some(hub.epoch.as_str()) {
+            return Ok(false);
+        }
+        self.new_epoch(local, hub)?;
+        self.replan = true;
+        Ok(true)
     }
 
     fn walk(&mut self) -> Side {
