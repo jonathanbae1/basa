@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -167,25 +168,44 @@ fun PageMark(icon: String?, kind: FfiPageKind, isFolder: Boolean) {
 
 @Composable
 fun BasaMark(size: Dp) {
-    val colors = LocalBasaColors.current
     Canvas(modifier = Modifier.size(size)) {
         val unit = this.size.minDimension / 100f
-        val ink = colors.ink
-        val sage = colors.sage
+        val tile = Color(0xFF121517)
+        val bone = Color(0xFFF3F1EB)
+        val sage = Color(0xFF4F9A75)
+        drawRoundRect(
+            color = tile,
+            topLeft = Offset.Zero,
+            size = this.size,
+            cornerRadius = CornerRadius(22.5f * unit),
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.12f),
+            topLeft = Offset.Zero,
+            size = this.size,
+            cornerRadius = CornerRadius(22.5f * unit),
+            style = Stroke(width = 0.73f * unit),
+        )
         fun slab(x: Float, y: Float, width: Float, height: Float, cut: Float, tail: Float, color: Color) {
             val path = Path().apply {
-                moveTo((x + cut) * unit, y * unit)
-                lineTo((x + width) * unit, y * unit)
-                if (tail > 0f) lineTo((x + width) * unit, (y + height - tail) * unit)
-                if (tail > 0f) lineTo((x + width - tail) * unit, (y + height) * unit)
-                lineTo(x * unit, (y + height) * unit)
-                lineTo(x * unit, (y + cut) * unit)
+                fun mx(value: Float) = (14f + value * 0.72f) * unit
+                fun my(value: Float) = (14f + value * 0.72f) * unit
+                moveTo(mx(x + cut), my(y))
+                lineTo(mx(x + width), my(y))
+                if (tail > 0f) {
+                    lineTo(mx(x + width), my(y + height - tail))
+                    lineTo(mx(x + width - tail), my(y + height))
+                } else {
+                    lineTo(mx(x + width), my(y + height))
+                }
+                lineTo(mx(x), my(y + height))
+                lineTo(mx(x), my(y + cut))
                 close()
             }
             drawPath(path, color)
         }
-        slab(16f, 9f, 68f, 26f, 20f, 0f, ink)
-        slab(16f, 42f, 68f, 16f, 13f, 0f, ink)
+        slab(16f, 9f, 68f, 26f, 20f, 0f, bone)
+        slab(16f, 42f, 68f, 16f, 13f, 0f, bone)
         slab(16f, 65f, 68f, 26f, 18f, 18f, sage)
     }
 }
