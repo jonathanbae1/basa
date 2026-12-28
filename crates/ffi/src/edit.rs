@@ -1245,10 +1245,10 @@ impl PageSession {
                 );
             }
             // Applied, merged, or kept by the vault as a conflict copy of the page: it is in the vault.
-            if !matches!(outcome.outcome, Outcome::Rejected) {
-                if let Err(error) = std::fs::remove_file(state_dir.join(&name)) {
-                    eprintln!("basa: cannot remove the restored document {name}: {error}");
-                }
+            if !matches!(outcome.outcome, Outcome::Rejected)
+                && let Err(error) = std::fs::remove_file(state_dir.join(&name))
+            {
+                eprintln!("basa: cannot remove the restored document {name}: {error}");
             }
             outcome
         };
