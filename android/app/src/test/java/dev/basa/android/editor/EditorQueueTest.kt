@@ -90,6 +90,7 @@ class EditorQueueTest {
         val mismatched = EditState()
         mismatched.enqueued()
         assertFalse(mismatched.applyAck(ack("other", "rejected", error = "no"), "w1", "failed"))
+        assertFalse(mismatched.applyAck(ack("w1", "unknown", error = "no"), "w1", "failed"))
         assertNull(mismatched.saveFailure)
     }
 

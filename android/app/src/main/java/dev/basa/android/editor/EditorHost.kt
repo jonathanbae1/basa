@@ -39,6 +39,8 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -137,6 +139,7 @@ class EditorHost(
     private val state = EditState()
     private val bridge = EditorBridge(this)
     private val queue = EditorQueue(workspace.scope, state, ::handleQueueFailure)
+    private val flushGate = Mutex()
     private val guards = HashSet<ReplyGuard>()
     private val answers = HashMap<Int, CompletableDeferred<Any?>>()
     private var nextId = 0
@@ -625,7 +628,9 @@ class EditorHost(
         }
     }
 
-    override suspend fun flush() {
+    override suspend fun flush() = flushGate.withLock { flushLocked() }
+
+    private suspend fun flushLocked() {
         if (released) throw EditorException(appString(R.string.foundation_editor_unavailable))
         val page = openPage
         if (page == null) {
@@ -750,7 +755,7 @@ class EditorHost(
         if (released) return
         workspace.scope.launch {
             try {
-                flush()
+                workspace.flushEditor()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -763,7 +768,7 @@ class EditorHost(
         if (released) return
         workspace.scope.launch {
             try {
-                flush()
+                workspace.flushEditor()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -946,28 +951,30 @@ class EditorHost(
         val now = System.currentTimeMillis()
         command.put("now", now)
         command.put("tzOffsetMinutes", TimeZone.getDefault().getOffset(now) / 60_000)
-        queue.submit {
-            if (released || openPage != pageId) throw EditorException(appString(R.string.foundation_editor_page_changed))
-            val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
-            val (load, mirror) = workspace.perform { vault ->
-                vault.applyCommands(listOf(command))
-                editorObject(active.load()) to vault.mirrorJson()
+        withContext(Dispatchers.Main.immediate) {
+            queue.submit {
+                if (released || openPage != pageId) throw EditorException(appString(R.string.foundation_editor_page_changed))
+                val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
+                val (load, mirror) = workspace.perform { vault ->
+                    vault.applyCommands(listOf(command))
+                    editorObject(active.load()) to vault.mirrorJson()
+                }
+                validateLoad(load)
+                withContext(Dispatchers.Main.immediate) {
+                    sendMirror(mirror)
+                    val withFocus = copyJsonObject(load).put("focus", "start")
+                    send(withFocus)
+                    state.needsReload = false
+                    state.saveFailure = null
+                    state.keptDraft = false
+                    state.verifiedDraft = null
+                    state.commandFailure = null
+                    publish()
+                    failure = null
+                    renderedPageId = pageId
+                }
+                workspace.refresh()
             }
-            validateLoad(load)
-            withContext(Dispatchers.Main.immediate) {
-                sendMirror(mirror)
-                val withFocus = copyJsonObject(load).put("focus", "start")
-                send(withFocus)
-                state.needsReload = false
-                state.saveFailure = null
-                state.keptDraft = false
-                state.verifiedDraft = null
-                state.commandFailure = null
-                publish()
-                failure = null
-                renderedPageId = pageId
-            }
-            workspace.refresh()
         }
     }
 

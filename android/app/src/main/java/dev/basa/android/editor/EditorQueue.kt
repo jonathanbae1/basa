@@ -65,12 +65,14 @@ internal class EditState {
         val request = ack.opt("requestId") as? String ?: return false
         if (request.isEmpty()) return false
         if (expectedRequest.isNotEmpty() && request != expectedRequest) return false
+        val outcome = ack.opt("outcome") as? String ?: return false
+        if (outcome !in KNOWN_OUTCOMES) return false
         val kept = ack.opt("keptAside") as? Boolean == true
         val updated = ack.opt("keptAsideUpdated") as? Boolean == false
         keptDraft = kept
         verifiedDraft = if (kept && updated) request else null
         verifiedSerial = if (kept && updated) serial else 0L
-        when (ack.optString("outcome")) {
+        when (outcome) {
             "applied", "merged" -> {
                 saveFailure = null
                 keptDraft = false
@@ -85,7 +87,7 @@ internal class EditState {
                 verifiedDraft = null
                 verifiedSerial = 0L
             }
-            else -> saveFailure = ack.optString("error").ifEmpty { defaultError }
+            "rejected" -> saveFailure = ack.optString("error").ifEmpty { defaultError }
         }
         return true
     }
@@ -140,6 +142,10 @@ internal class EditState {
         }
         if (!dirty && requestId == null && serial == beforeSerial && pending == 0) return FlushVerdict.Clean
         return FlushVerdict.Retry(checkedKeptDraft)
+    }
+
+    private companion object {
+        val KNOWN_OUTCOMES = setOf("applied", "merged", "conflict", "rejected")
     }
 }
 
