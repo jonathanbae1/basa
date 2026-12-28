@@ -84,6 +84,10 @@ export class BridgeHost implements EditorHost {
     return this.hostFiles.pickFiles(accept, multiple);
   }
 
+  settlePickedFiles(files: File[], outcome: 'inserted' | 'cancelled' | 'failed'): void {
+    this.hostFiles.settlePickedFiles(files, outcome);
+  }
+
   readPropertyTypes(): Promise<Record<string, string>> {
     return this.hostPrefs.readPropertyTypes();
   }

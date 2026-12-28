@@ -994,8 +994,11 @@ class EditorHost(
         }
     }
 
-    internal fun importDone() {
-        services.endImport()
+    internal fun importDone(body: JSONObject) {
+        val importId = body.opt("importId") as? String ?: return
+        val outcome = body.opt("outcome") as? String ?: return
+        if (outcome !in setOf("inserted", "cancelled", "failed")) return
+        services.endImport(importId)
     }
 
     private suspend fun finishComposition() {
@@ -2113,9 +2116,10 @@ class EditorHost(
             guard.answer(null, appString(R.string.foundation_editor_unknown_message, type))
             return
         }
+        val generation = viewGeneration
         workspace.scope.launch {
             try {
-                guard.answer(services.request(type, body), null)
+                guard.answer(services.request(type, body, generation), null)
             } catch (error: CancellationException) {
                 guard.answer(null, appString(R.string.foundation_editor_unavailable))
                 throw error

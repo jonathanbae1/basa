@@ -56,6 +56,7 @@ import java.nio.file.Files
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.Base64
 import java.util.Collections
+import java.util.LinkedHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
@@ -129,8 +130,9 @@ internal class MediaServices(
         mimeLookup = ::androidMimeType,
     )
 
-    private val importCount = AtomicInteger(0)
-    override val pendingImports: Int get() = importCount.get()
+    private val importSeq = AtomicInteger(0)
+    private val imports: MutableMap<String, Int> = Collections.synchronizedMap(LinkedHashMap())
+    override val pendingImports: Int get() = imports.size
     private val isClosed = AtomicBoolean(false)
     private val fetchJobs: MutableSet<Job> = Collections.synchronizedSet(mutableSetOf())
     private val parser = LinkPreviewParser()
@@ -154,12 +156,14 @@ internal class MediaServices(
     internal fun registerPick(file: File, name: String, mimeType: String): String? =
         router.registerPick(file, name, mimeType)
 
-    internal fun beginImport() {
-        importCount.incrementAndGet()
+    internal fun beginImport(generation: Int): String {
+        val id = "import-${importSeq.incrementAndGet()}"
+        imports[id] = generation
+        return id
     }
 
-    override fun endImport() {
-        importCount.updateAndGet { current -> if (current > 0) current - 1 else 0 }
+    override fun endImport(importId: String) {
+        imports.remove(importId)
     }
 
     internal fun notifyNotice(message: String) {
@@ -361,6 +365,7 @@ internal class MediaServices(
     }
 
     override fun reset() {
+        imports.clear()
         val work: () -> Unit = {
             players.clear()
             if (fullscreen != null) hideFullscreen()
@@ -392,14 +397,14 @@ internal class MediaServices(
         for (job in jobs) job.cancel()
     }
 
-    override suspend fun request(type: String, body: JSONObject): Any? {
+    override suspend fun request(type: String, body: JSONObject, generation: Int): Any? {
         if (isClosed.get()) throw IOException(appString(R.string.foundation_editor_unavailable))
         return when (type) {
             "fileExists" -> fileExists(body)
             "openHtmlFile" -> openHtmlFile(body)
             "getFile" -> getFile(body)
             "copyImage" -> copyImage(body)
-            "storeFiles" -> storeFiles(body)
+            "storeFiles" -> storeFiles(body, generation)
             "saveFile" -> {
                 saveFile(body)
                 null
@@ -409,7 +414,7 @@ internal class MediaServices(
             "fetchLinkPreview" -> fetchLinkPreview(body)
             "embedContent" -> embedContent(body)
             "embedFolder" -> embedFolder(body)
-            "pickFiles" -> pickFiles(body)
+            "pickFiles" -> pickFiles(body, generation)
             "embedFrame" -> {
                 positionPlayer(body)
                 null
@@ -518,8 +523,8 @@ internal class MediaServices(
         }
     }
 
-    private suspend fun storeFiles(body: JSONObject): JSONObject {
-        beginImport()
+    private suspend fun storeFiles(body: JSONObject, generation: Int): JSONObject {
+        val importId = beginImport(generation)
         try {
             val files = body.optJSONArray("files") ?: throw IOException(appString(R.string.foundation_editor_malformed))
             val metas = JSONArray()
@@ -539,7 +544,7 @@ internal class MediaServices(
             // Files already accepted before the failure stay stored; report the failure without deleting or retrying.
             return JSONObject().put("ok", false).put("error", workspace.message(error))
         } finally {
-            endImport()
+            endImport(importId)
         }
     }
 
@@ -666,7 +671,7 @@ internal class MediaServices(
         return JSONObject().put("ok", ok)
     }
 
-    private suspend fun pickFiles(body: JSONObject): JSONArray {
+    private suspend fun pickFiles(body: JSONObject, generation: Int): JSONArray {
         val picker = picker ?: return JSONArray()
         val accept = (body.opt("accept") as? String)?.take(1024) ?: ""
         val multiple = body.opt("multiple") == true
@@ -674,7 +679,7 @@ internal class MediaServices(
         // The document-start shim sends the input's capture attribute value (an empty string for a bare attribute)
         // or false when the input has no capture attribute.
         val capture = rawCapture == true || rawCapture is String
-        return picker.pick(accept, multiple, capture)
+        return picker.pick(accept, multiple, capture, generation)
     }
 
     private fun invalidFile(name: String): IOException =
@@ -719,8 +724,8 @@ fun rememberEditorServices(workspace: Workspace, visitId: String, onNotice: (Str
             notice = { message -> services.notifyNotice(message) },
             message = { error -> workspace.message(error) },
             registerPick = { file, name, mime -> services.registerPick(file, name, mime) },
-            beginImport = { services.beginImport() },
-            endImport = { services.endImport() },
+            beginImport = { generation -> services.beginImport(generation) },
+            endImport = { importId -> services.endImport(importId) },
         )
     }
     val pickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

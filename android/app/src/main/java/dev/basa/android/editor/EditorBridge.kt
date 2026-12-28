@@ -89,7 +89,7 @@ internal class EditorBridge(private val host: EditorHost) {
                 guard.answer(null, null)
             }
             "importDone" -> {
-                host.importDone()
+                host.importDone(message)
                 guard.answer(null, null)
             }
             "embedFrame" -> {

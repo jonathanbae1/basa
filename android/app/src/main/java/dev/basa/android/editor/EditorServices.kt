@@ -9,10 +9,10 @@ interface EditorServices {
     val filesBase: String
     val embedBase: String
     val pendingImports: Int
-    fun endImport()
+    fun endImport(importId: String)
     fun intercept(request: WebResourceRequest): WebResourceResponse?
     fun allowFrame(uri: Uri): Boolean
-    suspend fun request(type: String, body: JSONObject): Any?
+    suspend fun request(type: String, body: JSONObject, generation: Int): Any?
     fun positionPlayer(body: JSONObject)
     fun reset()
     fun close()

@@ -306,6 +306,7 @@ Back or Forward return to a page where it was left.
 | Editor → host | `toast`: `message: string`, `tone: "info" \| "error"`, `actionLabel?: string`. | `{action: boolean}` | `{"type":"toast","message":"Retry?","tone":"error","actionLabel":"Retry"}` |
 | Editor → host | `dialog`: `dialog: DialogRequest`, defined below. | selected value or `null`, defined below | `{"type":"dialog","dialog":{"kind":"math","value":"x","block":false}}` |
 | Editor → host | `storeFiles`: `files: {name: string, type: string, data: string}[]`, where `data` is base64. | `Result<FileMeta[]>` | `{"type":"storeFiles","files":[{"name":"a.txt","type":"text/plain","data":"YQ=="}]}` |
+| Editor → host | `importDone`: `importId: string`, `outcome: "inserted" \| "cancelled" \| "failed"`. Ends the host's picker operation that produced those files, once the editor has inserted them or dropped them without inserting. Hosts whose `pickFiles` returns entries carrying `importId` wait for this before flushing an insertion; other hosts ignore it. | `null` | `{"type":"importDone","importId":"import-1","outcome":"inserted"}` |
 | Editor → host | `getFile`: `fileId: string`. | `{meta: FileMeta, data: string} \| null`, with base64 data | `{"type":"getFile","fileId":"f1"}` |
 | Editor → host | `saveFile`: `name: string`, `data: string` (base64), `mimeType: string`. | `null` | `{"type":"saveFile","name":"a.txt","data":"YQ==","mimeType":"text/plain"}` |
 | Editor → host | `copyImage`: `fileId: string`. | `boolean` | `{"type":"copyImage","fileId":"f1"}` |

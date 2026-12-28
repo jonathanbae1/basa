@@ -5,6 +5,7 @@ import type { EditorView } from '@tiptap/pm/view';
 import { mediaKind, resolveMediaPath, vaultFileUrl, youtubeId } from '../../core/loader';
 import type { FileMeta } from '../../core/model';
 import { downloadFile, fileUrlNow, formatBytes, getFile, onFilesChanged, storeFiles } from '../../host/attachments';
+import { settlePickedFiles } from '../../host/files';
 import { copyRich, fetchImage } from '../../host/desktop';
 import { getHost, type StoredFile } from '../../host/EditorHost';
 import { resourceBase } from '../../host/resourceBases';
@@ -428,18 +429,40 @@ export function mediaNodes(files: FileMeta[]): JSONContent[] {
 // stores `files` and inserts what the vault made of them: at `at` (a document position, moved along with the edits made
 // while the files are being stored), or at the selection without one
 export async function insertFiles(editor: Editor, files: File[], at?: number): Promise<void> {
-  if (editor.isDestroyed || !editor.isEditable || !files.length) return;
+  if (!files.length) return;
+  if (editor.isDestroyed || !editor.isEditable) {
+    settlePickedFiles(files, 'failed');
+    return;
+  }
   let target = at;
   const follow = ({ transaction }: { transaction: Transaction }) => {
     if (target !== undefined && transaction.docChanged) target = transaction.mapping.map(target);
   };
   editor.on('transaction', follow);
   let stored: FileMeta[];
-  try { stored = await storeFiles(files); } finally { editor.off('transaction', follow); }
-  if (!stored.length || editor.isDestroyed || !editor.isEditable) return;
+  try {
+    stored = await storeFiles(files);
+  } catch (error) {
+    settlePickedFiles(files, 'failed');
+    throw error;
+  } finally {
+    editor.off('transaction', follow);
+  }
+  if (!stored.length || editor.isDestroyed || !editor.isEditable) {
+    settlePickedFiles(files, 'failed');
+    return;
+  }
   const nodes = mediaNodes(stored);
-  if (target === undefined) editor.commands.insertContent(nodes);
-  else editor.commands.insertContentAt(Math.min(target, editor.state.doc.content.size), nodes);
+  let inserted: boolean;
+  try {
+    inserted = target === undefined
+      ? editor.commands.insertContent(nodes)
+      : editor.commands.insertContentAt(Math.min(target, editor.state.doc.content.size), nodes);
+  } catch (error) {
+    settlePickedFiles(files, 'failed');
+    throw error;
+  }
+  settlePickedFiles(files, inserted ? 'inserted' : 'failed');
 }
 
 function clipboardFile(source: string): Promise<File | null> | File | null {

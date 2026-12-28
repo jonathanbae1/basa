@@ -45,8 +45,8 @@ internal class EditorPicker(
     private val notice: (String) -> Unit,
     private val message: (Throwable) -> String,
     private val registerPick: (file: File, name: String, mimeType: String) -> String?,
-    private val beginImport: () -> Unit,
-    private val endImport: () -> Unit,
+    private val beginImport: (Int) -> String,
+    private val endImport: (String) -> Unit,
 ) {
     private var activityLauncher: ((Intent) -> Unit)? = null
     private var permissionLauncher: ((String) -> Unit)? = null
@@ -111,7 +111,7 @@ internal class EditorPicker(
         if (deferred?.isActive == true) deferred.complete(granted)
     }
 
-    suspend fun pick(accept: String, multiple: Boolean, capture: Boolean): JSONArray = withContext(Dispatchers.Main.immediate) {
+    suspend fun pick(accept: String, multiple: Boolean, capture: Boolean, viewGen: Int): JSONArray = withContext(Dispatchers.Main.immediate) {
         if (closed) return@withContext JSONArray()
         if (active || awaitingResult || permissionRequested) return@withContext JSONArray()
         val context = contextProvider() ?: return@withContext JSONArray()
@@ -147,14 +147,20 @@ internal class EditorPicker(
         }
         if (generation != myGeneration) return@withContext JSONArray()
         if (outcome is PickOutcome.Cancelled) return@withContext JSONArray()
-        beginImport()
+        val importId = beginImport(viewGen)
         val entries = try {
             withContext(Dispatchers.IO) { stage(context, outcome) }
         } catch (error: Throwable) {
-            endImport()
+            endImport(importId)
             throw error
         }
-        if (entries.length() == 0) endImport()
+        if (entries.length() == 0) {
+            endImport(importId)
+            return@withContext entries
+        }
+        for (index in 0 until entries.length()) {
+            entries.optJSONObject(index)?.put("importId", importId)
+        }
         entries
     }
 
