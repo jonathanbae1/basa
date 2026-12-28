@@ -169,6 +169,7 @@ class EditorHost(
     private val earlyPages = LinkedHashSet<String>()
     private val earlyFiles = LinkedHashSet<String>()
     private var recheckQueued = false
+    private var inputHolds = 0
 
     internal fun appString(id: Int, vararg args: Any): String =
         if (args.isEmpty()) workspace.application.getString(id) else workspace.application.getString(id, *args)
@@ -613,15 +614,37 @@ class EditorHost(
 
     private suspend fun reloadWhenClean(active: PageSession) {
         if (released || state.conflict != null || openPage != pageId) return
-        val previousHeld = withContext(Dispatchers.Main.immediate) {
-            val previous = inputHeld
-            inputHeld = true
-            previous
+        withInputHeld { reloadWhenCleanLocked(active) }
+    }
+
+    private suspend fun <T> withInputHeld(block: suspend () -> T): T {
+        val first = withContext(Dispatchers.Main.immediate) {
+            val entering = inputHolds == 0
+            inputHolds += 1
+            if (entering) {
+                inputHeld = true
+                view?.let { target ->
+                    target.clearFocus()
+                    target.isFocusable = false
+                    target.isFocusableInTouchMode = false
+                }
+            }
+            entering
         }
+        if (first) finishComposition()
         try {
-            reloadWhenCleanLocked(active)
+            return block()
         } finally {
-            withContext(Dispatchers.Main.immediate) { inputHeld = previousHeld }
+            withContext(Dispatchers.Main.immediate) {
+                if (inputHolds > 0) inputHolds -= 1
+                if (inputHolds == 0) {
+                    inputHeld = false
+                    view?.let { target ->
+                        target.isFocusable = true
+                        target.isFocusableInTouchMode = true
+                    }
+                }
+            }
         }
     }
 
@@ -659,9 +682,37 @@ class EditorHost(
             }
             return
         }
+        val generation = withContext(Dispatchers.Main.immediate) { viewGeneration to openToken }
+        val revalidated = try {
+            val beforeAgain = withContext(Dispatchers.Main.immediate) { queue.snapshot() }
+            val again = send(JSONObject().put("type", "flush").put("pageId", pageId), 5_000L) as? JSONObject
+            withContext(Dispatchers.Main.immediate) {
+                again != null &&
+                    again.opt("dirty") == false &&
+                    (!again.has("requestId") || again.isNull("requestId")) &&
+                    queue.snapshot() == beforeAgain &&
+                    queue.pending == 1 &&
+                    state.saveFailure == null && state.commandFailure == null && state.conflict == null &&
+                    services.pendingImports == 0 &&
+                    !released && openPage == pageId && session === active
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            workspace.report(error)
+            false
+        }
+        if (!revalidated) {
+            scheduleReloadRetry()
+            return
+        }
         try {
             val load = workspace.perform { editorObject(active.load()) }
             validateLoad(load)
+            val stillCurrent = withContext(Dispatchers.Main.immediate) {
+                !released && openPage == pageId && session === active && (viewGeneration to openToken) == generation
+            }
+            if (!stillCurrent) return
             send(load)
             withContext(Dispatchers.Main.immediate) {
                 state.needsReload = false
@@ -698,9 +749,7 @@ class EditorHost(
             return
         }
         if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
-        withContext(Dispatchers.Main.immediate) { inputHeld = true }
-        try {
-            finishComposition()
+        withInputHeld {
             var checkedKeptDraft = false
             repeat(20) {
                 if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
@@ -728,25 +777,28 @@ class EditorHost(
                 when (verdict) {
                     is FlushVerdict.Clean -> {
                         withContext(Dispatchers.Main.immediate) { storeView(reply) }
-                        return
+                        return@withInputHeld
                     }
                     is FlushVerdict.LeaveWithDraft -> {
                         withContext(Dispatchers.Main.immediate) { reloadSavedKeepingDraft(page) }
-                        return
+                        return@withInputHeld
                     }
                     is FlushVerdict.Retry -> checkedKeptDraft = verdict.checkedKeptDraft
                     is FlushVerdict.Refuse -> throw EditorException(verdict.message)
                 }
             }
             throw EditorException(appString(R.string.foundation_editor_pending))
-        } finally {
-            withContext(Dispatchers.Main.immediate) { inputHeld = false }
         }
     }
 
     private suspend fun finishComposition() {
         val target = withContext(Dispatchers.Main.immediate) { view } ?: return
         withContext(Dispatchers.Main.immediate) {
+            try {
+                target.clearFocus()
+            } catch (_: Throwable) {
+                // The view is going away; the DOM blur below still ends a composition in progress.
+            }
             withTimeoutOrNull(1_000L) {
                 suspendCancellableCoroutine<Unit> { continuation ->
                     try {
@@ -887,29 +939,28 @@ class EditorHost(
             }
             if (!proceed) return@enqueue
             val kept = withContext(Dispatchers.Main.immediate) { state.keptDraft }
-            withContext(Dispatchers.Main.immediate) { inputHeld = true }
-            try {
-                val load = workspace.perform {
-                    if (kept) active.discardKeptAside()
-                    editorObject(active.load())
+            withInputHeld {
+                try {
+                    val load = workspace.perform {
+                        if (kept) active.discardKeptAside()
+                        editorObject(active.load())
+                    }
+                    validateLoad(load)
+                    send(load)
+                    withContext(Dispatchers.Main.immediate) {
+                        state.keptDraft = false
+                        state.verifiedDraft = null
+                        state.saveFailure = null
+                        state.commandFailure = null
+                        state.needsReload = false
+                        publish()
+                    }
+                    workspace.refresh()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Throwable) {
+                    workspace.report(error)
                 }
-                validateLoad(load)
-                send(load)
-                withContext(Dispatchers.Main.immediate) {
-                    state.keptDraft = false
-                    state.verifiedDraft = null
-                    state.saveFailure = null
-                    state.commandFailure = null
-                    state.needsReload = false
-                    publish()
-                }
-                workspace.refresh()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                workspace.report(error)
-            } finally {
-                withContext(Dispatchers.Main.immediate) { inputHeld = false }
             }
         }
     }
@@ -1004,36 +1055,49 @@ class EditorHost(
 
     override suspend fun fill(fields: JSONObject) {
         if (released || openPage != pageId) throw EditorException(appString(R.string.foundation_editor_page_changed))
-        flush()
-        val command = copyJsonObject(fields)
-        command.put("type", "page.applyTemplate")
-        command.put("id", pageId)
-        val now = System.currentTimeMillis()
-        command.put("now", now)
-        command.put("tzOffsetMinutes", TimeZone.getDefault().getOffset(now) / 60_000)
-        withContext(Dispatchers.Main.immediate) {
-            queue.submit {
-                if (released || openPage != pageId) throw EditorException(appString(R.string.foundation_editor_page_changed))
-                val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
-                val (load, mirror) = workspace.perform { vault ->
-                    vault.applyCommands(listOf(command))
-                    editorObject(active.load()) to vault.mirrorJson()
-                }
-                validateLoad(load)
+        withInputHeld {
+            flushGate.withLock {
+                flushLocked()
+                val command = copyJsonObject(fields)
+                command.put("type", "page.applyTemplate")
+                command.put("id", pageId)
+                val now = System.currentTimeMillis()
+                command.put("now", now)
+                command.put("tzOffsetMinutes", TimeZone.getDefault().getOffset(now) / 60_000)
                 withContext(Dispatchers.Main.immediate) {
-                    sendMirror(mirror)
-                    val withFocus = copyJsonObject(load).put("focus", "start")
-                    send(withFocus)
-                    state.needsReload = false
-                    state.saveFailure = null
-                    state.keptDraft = false
-                    state.verifiedDraft = null
-                    state.commandFailure = null
-                    publish()
-                    failure = null
-                    renderedPageId = pageId
+                    queue.submit {
+                        if (released || openPage != pageId) {
+                            throw EditorException(appString(R.string.foundation_editor_page_changed))
+                        }
+                        val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
+                        val generation = viewGeneration
+                        val token = openToken
+                        val (load, mirror) = workspace.perform { vault ->
+                            vault.applyCommands(listOf(command))
+                            editorObject(active.load()) to vault.mirrorJson()
+                        }
+                        validateLoad(load)
+                        val stillCurrent = withContext(Dispatchers.Main.immediate) {
+                            !released && openPage == pageId && session === active &&
+                                viewGeneration == generation && openToken == token
+                        }
+                        if (!stillCurrent) throw EditorException(appString(R.string.foundation_editor_page_changed))
+                        withContext(Dispatchers.Main.immediate) {
+                            sendMirror(mirror)
+                            val withFocus = copyJsonObject(load).put("focus", "start")
+                            send(withFocus)
+                            state.needsReload = false
+                            state.saveFailure = null
+                            state.keptDraft = false
+                            state.verifiedDraft = null
+                            state.commandFailure = null
+                            publish()
+                            failure = null
+                            renderedPageId = pageId
+                        }
+                        workspace.refresh()
+                    }
                 }
-                workspace.refresh()
             }
         }
     }
