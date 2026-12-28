@@ -129,6 +129,11 @@ internal class Journey : AutoCloseable {
         active.recreate()
     }
 
+    fun pauseActivity() {
+        val active = scenario ?: error("Journey.launch() has not run")
+        active.moveToState(Lifecycle.State.STARTED)
+    }
+
     fun launch(): ActivityScenario<MainActivity> {
         val target = requireIsolated()
         scenario?.close()

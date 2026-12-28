@@ -113,8 +113,271 @@ class LifecycleSaveTest {
         assertTrue("the picked file was not inserted before leaving: $saved", saved.contains(filename))
     }
 
-    @Test
-    fun aFlushFromAReplacedSeatDoesNotReplaceFlushingTheCurrentSeat() {
+    @Test(timeout = 40_000)
+    fun twoWaitersOnDifferentSeatsFinishWithoutBlockingMain() {
+        requireIsolated()
+        journey.launch()
+        val target = journey.createBlankPage("WaitTarget ${journey.token}")
+        val source = journey.createBlankPage("WaitSource ${journey.token}")
+        journey.openPage(source)
+        journey.waitForEditorReady()
+        journey.waitForEditor("the first editor to be ready") {
+            journey.js("typeof window.basa === 'object' && !!document.querySelector('.ProseMirror')") == true
+        }
+        lateinit var seatA: dev.basa.android.editor.EditorSeat
+        lateinit var servicesA: dev.basa.android.editor.MediaServices
+        var importA = ""
+        journey.runOnMain {
+            seatA = journey.workspace.editor as dev.basa.android.editor.EditorSeat
+            servicesA = seatA.services as dev.basa.android.editor.MediaServices
+            importA = servicesA.beginImport(seatA.host.viewGeneration)
+        }
+        val firstDone = CountDownLatch(1)
+        val firstError = AtomicReference<Throwable?>()
+        Thread({
+            try {
+                runBlocking { journey.workspace.flushEditor() }
+            } catch (error: Throwable) {
+                firstError.set(error)
+            } finally {
+                firstDone.countDown()
+            }
+        }, "waiter-a").start()
+        Thread.sleep(300)
+        journey.destroyActivity()
+        rewriteCurrentPage(target)
+        journey.launch()
+        journey.waitForEditor("the second seat's page") {
+            journey.currentRoute().toString().contains(target) && journey.workspace.editorPageId == target
+        }
+        journey.waitForEditorReady()
+        lateinit var seatB: dev.basa.android.editor.EditorSeat
+        lateinit var servicesB: dev.basa.android.editor.MediaServices
+        var importB = ""
+        journey.runOnMain {
+            seatB = journey.workspace.editor as dev.basa.android.editor.EditorSeat
+            servicesB = seatB.services as dev.basa.android.editor.MediaServices
+            importB = servicesB.beginImport(seatB.host.viewGeneration)
+        }
+        val secondDone = CountDownLatch(1)
+        val thirdDone = CountDownLatch(1)
+        val waiterError = AtomicReference<Throwable?>()
+        fun startWaiter(done: CountDownLatch) {
+            Thread({
+                try {
+                    runBlocking { journey.workspace.flushEditor() }
+                } catch (error: Throwable) {
+                    waiterError.compareAndSet(null, error)
+                } finally {
+                    done.countDown()
+                }
+            }, "waiter-b").start()
+        }
+        startWaiter(secondDone)
+        startWaiter(thirdDone)
+        Thread.sleep(350)
+        val started = System.currentTimeMillis()
+        var mainRan = false
+        journey.runOnMain { mainRan = true }
+        val elapsed = System.currentTimeMillis() - started
+        assertTrue("the main thread did not respond while waiters were pending", mainRan && elapsed < 2_000L)
+        assertTrue("a waiter finished while both imports were pending", secondDone.count == 1L && thirdDone.count == 1L)
+        journey.runOnMain {
+            servicesA.endImport(importA)
+            servicesB.endImport(importB)
+        }
+        assertTrue("the first waiter did not finish", firstDone.await(10, TimeUnit.SECONDS))
+        assertTrue("the second waiter did not finish", secondDone.await(10, TimeUnit.SECONDS))
+        assertTrue("the third waiter did not finish", thirdDone.await(10, TimeUnit.SECONDS))
+        firstError.get()?.let { throw AssertionError("the first waiter failed", it) }
+        waiterError.get()?.let { throw AssertionError("a second waiter failed", it) }
+    }
+
+    @Test(timeout = 60_000)
+    fun aLostMergedAcknowledgementIsRedeliveredWithItsPatchAndLaterTypingIsKept() {
+        val pageId = openBlank("MergedAck")
+        val baseline = "One.\n\nTwo.\n"
+        val insert = JSONObject()
+            .put("type", "insertMarkdown")
+            .put("pageId", pageId)
+            .put("markdown", baseline)
+            .toString()
+        journey.js(
+            """(() => {
+              window.__baselineInserted = false;
+              Promise.resolve(window.basa.receive($insert)).then(
+                () => { window.__baselineInserted = true; },
+                () => { window.__baselineInserted = true; });
+              return true;
+            })()""",
+        )
+        journey.waitForEditor("the baseline text") {
+            journey.js(
+                "window.__baselineInserted === true && (document.querySelector('.ProseMirror')?.textContent || '').includes('Two.')",
+            ) == true
+        }
+        journey.flush()
+        journey.waitForEditor("the baseline to save") {
+            runCatching { journey.markdown(pageId).contains("Two.") }.getOrDefault(false)
+        }
+        journey.js(
+            """(() => {
+              window.__mergedRejected = false;
+              window.__ackOutcomes = [];
+              window.__patches = 0;
+              const originalReceive = window.basa.receive;
+              window.basa.receive = function (message) {
+                if (message && message.type === 'patch') window.__patches += 1;
+                if (message && message.type === 'ack') {
+                  window.__ackOutcomes.push(message.outcome);
+                  if (message.outcome === 'merged' && !window.__mergedRejected) {
+                    window.__mergedRejected = true;
+                    return Promise.reject(new Error('merged acknowledgement lost'));
+                  }
+                }
+                return originalReceive.apply(this, arguments);
+              };
+              return true;
+            })()""",
+        )
+        val first = "FirstEdit${journey.token.take(5)}"
+        val second = "SecondEdit${journey.token.take(5)}"
+        val third = "LaterEdit${journey.token.take(5)}"
+        typeIntoBlock("One.", first)
+        val file = File(journey.workspace.root, journey.pagePath(pageId))
+        var saved = ""
+        val firstDeadline = System.currentTimeMillis() + 10_000L
+        while (System.currentTimeMillis() < firstDeadline) {
+            saved = runCatching { file.readText() }.getOrDefault("")
+            if (saved.contains("One.$first")) break
+            Thread.sleep(50)
+        }
+        assertTrue("the first edit did not save: $saved", saved.contains("One.$first"))
+        val externalState = File(journey.application.filesDir, "state")
+        val other = uniffi.basa_ffi.VaultHandle.openIn(journey.workspace.root.path, externalState.path)
+        val otherSession = other.openPage(pageId)
+        val loaded = JSONObject(otherSession.load())
+        val generation = loaded.getLong("generation")
+        val base = loaded.getString("revision")
+        val node = JSONObject()
+            .put("type", "paragraph")
+            .put(
+                "content",
+                org.json.JSONArray().put(JSONObject().put("type", "text").put("text", "One.External")),
+            )
+        val externalMessage = JSONObject()
+            .put("type", "write")
+            .put("requestId", "external-1")
+            .put("pageId", pageId)
+            .put("baseRevision", base)
+            .put(
+                "blocks",
+                org.json.JSONArray().put(
+                    JSONObject().put("id", "b${generation}-0").put("node", node),
+                ),
+            )
+            .toString()
+        journey.tapEditor(hideKeyboard = true)
+        val secondConnection = journey.inputConnection()
+        journey.hideKeyboard()
+        placeCaretAtEnd("Two.")
+        journey.onInput(secondConnection) { secondConnection.commitText(second, 1) }
+        journey.waitForEditor("typing in Two.") { bodyContains("Two.$second") }
+        var externalAck: JSONObject? = null
+        journey.runOnMain {
+            Thread.sleep(500)
+            val replies = otherSession.write(externalMessage)
+            externalAck = JSONObject(replies.first())
+        }
+        assertTrue(
+            "the external edit was not applied: $externalAck",
+            externalAck?.optString("outcome") == "applied",
+        )
+        runCatching { (otherSession as AutoCloseable).close() }
+        runCatching { other.close() }
+        try {
+            journey.waitForEditor("the merged acknowledgement to be rejected") {
+                journey.js("window.__mergedRejected === true") == true
+            }
+        } catch (error: AssertionError) {
+            val state = journey.js(
+                "JSON.stringify({writes: window.__writes, outcomes: window.__ackOutcomes, rejected: window.__mergedRejected})",
+            )
+            throw AssertionError("$error state=$state", error)
+        }
+        journey.waitForEditor("the lost merged ack to show a save failure") {
+            (journey.workspace.editor as? dev.basa.android.editor.EditorSeat)?.host?.saveFailure != null
+        }
+        typeIntoBlock("Two.$second", third)
+        journey.onMain {
+            (journey.workspace.editor as? dev.basa.android.editor.EditorSeat)?.host?.retrySave()
+        }
+        var finalSaved = ""
+        val deadline = System.currentTimeMillis() + 15_000L
+        while (System.currentTimeMillis() < deadline) {
+            finalSaved = runCatching { file.readText() }.getOrDefault("")
+            if (finalSaved.contains(first) && finalSaved.contains(second + third)) break
+            Thread.sleep(50)
+        }
+        assertTrue(
+            "merged and later text was not saved: $finalSaved",
+            finalSaved.contains("One.External") && finalSaved.contains(second + third),
+        )
+        val inEditor = journey.js(
+            "(document.querySelector('.ProseMirror')?.textContent || '').includes('One.External') && " +
+                "(document.querySelector('.ProseMirror')?.textContent || '').includes(${JSONObject.quote(second + third)})",
+        )
+        assertTrue("the merged text is not in the editor", inEditor == true)
+        val patches = (journey.js("window.__patches") as? Number)?.toInt() ?: 0
+        assertTrue("the merged acknowledgement did not redeliver its patch", patches >= 1)
+    }
+
+    private fun typeIntoBlock(block: String, text: String) {
+        journey.tapEditor(hideKeyboard = true)
+        val connection = journey.inputConnection()
+        journey.hideKeyboard()
+        placeCaretAtEnd(block)
+        journey.onInput(connection) { connection.commitText(text, 1) }
+        journey.waitForEditor("typing in $block") { bodyContains(block + text) }
+    }
+
+    private fun placeCaretAtEnd(text: String) {
+        val placed = journey.js(
+            """(() => {
+              const root = document.querySelector('.ProseMirror');
+              if (!root) return false;
+              const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+              let found = null;
+              for (let node; (node = walker.nextNode());) {
+                if (node.data === ${JSONObject.quote(text)}) found = node;
+              }
+              if (!found) return false;
+              const view = root.pmViewDesc && root.pmViewDesc.view;
+              if (view) {
+                const pos = view.posAtDOM(found, found.data.length);
+                const Selection = view.state.selection.constructor;
+                if (Selection && typeof Selection.create === 'function') {
+                  view.dispatch(view.state.tr.setSelection(Selection.create(view.state.doc, pos)));
+                  view.focus();
+                  return true;
+                }
+              }
+              root.focus();
+              const selection = window.getSelection();
+              if (!selection) return false;
+              selection.removeAllRanges();
+              const range = document.createRange();
+              range.setStart(found, found.data.length);
+              range.collapse(true);
+              selection.addRange(range);
+              return true;
+            })()""",
+        )
+        assertTrue("could not place the caret at $text", placed == true)
+    }
+
+    @Test(timeout = 40_000)
+    fun pausingThenDestroyingTheReplacementSeatWhileTheOldSeatFlushesStillSaves() {
         requireIsolated()
         journey.launch()
         val target = journey.createBlankPage("SeatTarget ${journey.token}")
@@ -126,28 +389,29 @@ class LifecycleSaveTest {
         }
         lateinit var servicesA: dev.basa.android.editor.MediaServices
         lateinit var seatA: dev.basa.android.editor.EditorSeat
-        var importId = ""
+        var importA = ""
         journey.runOnMain {
             seatA = journey.workspace.editor as dev.basa.android.editor.EditorSeat
             servicesA = seatA.services as dev.basa.android.editor.MediaServices
-            importId = servicesA.beginImport(seatA.host.viewGeneration)
+            importA = servicesA.beginImport(seatA.host.viewGeneration)
         }
-        val flushDone = CountDownLatch(1)
-        val flushError = AtomicReference<Throwable?>()
+        val flushADone = CountDownLatch(1)
+        val flushAFailure = AtomicReference<Throwable?>()
         Thread({
             try {
                 runBlocking { journey.workspace.flushEditor() }
             } catch (error: Throwable) {
-                flushError.set(error)
+                flushAFailure.set(error)
             } finally {
-                flushDone.countDown()
+                flushADone.countDown()
             }
         }, "flush-seat-a").start()
-        Thread.sleep(400)
-        journey.recreateActivity()
-        journey.waitForEditor("a new seat after recreation") {
-            journey.workspace.editor != null && journey.workspace.editor !== seatA &&
-                journey.workspace.editorPageId == source
+        Thread.sleep(350)
+        journey.destroyActivity()
+        rewriteCurrentPage(target)
+        journey.launch()
+        journey.waitForEditor("the replacement activity's page") {
+            journey.currentRoute().toString().contains(target) && journey.workspace.editorPageId == target
         }
         journey.waitForEditorReady()
         journey.tapEditor(hideKeyboard = true)
@@ -155,16 +419,60 @@ class LifecycleSaveTest {
         journey.hideKeyboard()
         val marker = "SeatB${journey.token.take(6)}"
         journey.onInput(connection) { connection.commitText(marker, 1) }
-        journey.waitForEditor("the replaced activity's text") { bodyContains(marker) }
-        journey.onMain { journey.workspace.navigator.open(target) }
-        Thread.sleep(400)
-        assertTrue("navigation did not wait for the previous seat's flush", !journey.currentRoute().toString().contains(target))
-        journey.runOnMain { servicesA.endImport(importId) }
-        journey.waitForEditor("the target page to open") { journey.currentRoute().toString().contains(target) }
-        assertTrue("the first seat's flush did not finish", flushDone.await(10, TimeUnit.SECONDS))
-        flushError.get()?.let { throw AssertionError("the first seat's flush failed", it) }
-        val saved = journey.markdown(source)
-        assertTrue("the replaced activity's text was lost: $saved", saved.contains(marker))
+        journey.waitForEditor("the replacement activity's text") { bodyContains(marker) }
+        lateinit var servicesB: dev.basa.android.editor.MediaServices
+        lateinit var seatB: dev.basa.android.editor.EditorSeat
+        var importB = ""
+        journey.runOnMain {
+            seatB = journey.workspace.editor as dev.basa.android.editor.EditorSeat
+            servicesB = seatB.services as dev.basa.android.editor.MediaServices
+            importB = servicesB.beginImport(seatB.host.viewGeneration)
+        }
+        journey.pauseActivity()
+        Thread.sleep(350)
+        journey.destroyActivity()
+        Thread.sleep(300)
+        assertTrue("seat A's flush should still be running", flushADone.count == 1L)
+        journey.runOnMain { servicesB.endImport(importB) }
+        val file = File(journey.workspace.root, journey.pagePath(target))
+        var saved = ""
+        val deadline = System.currentTimeMillis() + 15_000L
+        while (System.currentTimeMillis() < deadline) {
+            saved = runCatching { file.readText() }.getOrDefault("")
+            if (saved.contains(marker)) break
+            Thread.sleep(50)
+        }
+        assertTrue("the destroyed replacement activity's text was lost: $saved", saved.contains(marker))
+        assertTrue("seat A should still have been flushing while seat B was destroyed", flushADone.count == 1L)
+        journey.runOnMain { servicesA.endImport(importA) }
+        assertTrue("seat A's flush did not finish", flushADone.await(10, TimeUnit.SECONDS))
+        flushAFailure.get()?.let { throw AssertionError("seat A's flush failed", it) }
+    }
+
+    private fun rewriteCurrentPage(pageId: String) {
+        val navigator = journey.workspace.navigator
+        val bundle = navigator.save()
+        val prefix = bundle.getString("tab")!!.lowercase()
+        val ids = bundle.getStringArrayList("${prefix}_ids") ?: error("no visit ids")
+        val kinds = bundle.getStringArrayList("${prefix}_kinds") ?: error("no visit kinds")
+        val first = bundle.getStringArrayList("${prefix}_a1") ?: error("no visit page ids")
+        val second = bundle.getStringArrayList("${prefix}_a2") ?: error("no visit find")
+        val third = bundle.getStringArrayList("${prefix}_a3") ?: error("no visit anchor")
+        val index = ids.size - 1
+        if (index < 0) error("the navigator has no page visit")
+        kinds[index] = "page"
+        first[index] = pageId
+        second[index] = ""
+        third[index] = ""
+        bundle.putStringArrayList("${prefix}_kinds", kinds)
+        bundle.putStringArrayList("${prefix}_a1", first)
+        bundle.putStringArrayList("${prefix}_a2", second)
+        bundle.putStringArrayList("${prefix}_a3", third)
+        navigator.restore(bundle)
+        assertTrue(
+            "could not point the navigator at $pageId",
+            (navigator.route as? dev.basa.android.shell.Route.Page)?.pageId == pageId,
+        )
     }
 
     @Test
