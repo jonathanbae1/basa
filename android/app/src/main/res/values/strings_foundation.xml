@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="foundation_app_name">Basa</string>
+    <string name="foundation_assistant">Assistant</string>
+
+    <string name="foundation_tab_home">Home</string>
+    <string name="foundation_tab_tasks">Tasks</string>
+    <string name="foundation_tab_inbox">Inbox</string>
+    <string name="foundation_tab_search">Search</string>
+
+    <string name="foundation_route_home">Home</string>
+    <string name="foundation_route_page">Page</string>
+    <string name="foundation_route_tasks">Tasks</string>
+    <string name="foundation_route_inbox">Inbox</string>
+    <string name="foundation_route_search">Search</string>
+    <string name="foundation_route_templates">Starters</string>
+    <string name="foundation_route_trash">Trash</string>
+    <string name="foundation_route_files">Files</string>
+    <string name="foundation_route_tags">Tags</string>
+    <string name="foundation_route_tag">#%1$s</string>
+    <string name="foundation_route_calendar">Calendar</string>
+    <string name="foundation_route_meetings">Meetings</string>
+    <string name="foundation_route_graph">Graph</string>
+    <string name="foundation_route_history">Page history</string>
+    <string name="foundation_route_run">Run</string>
+    <string name="foundation_route_page_changes">Page changes</string>
+
+    <string name="foundation_drawer_open">Open menu</string>
+    <string name="foundation_drawer_close">Close menu</string>
+    <string name="foundation_drawer_browse">Browse the workspace.</string>
+    <string name="foundation_drawer_browse_parents">Browse the workspace. Touch and hold for parent pages.</string>
+    <string name="foundation_drawer_home">Home</string>
+    <string name="foundation_drawer_forward">Forward</string>
+    <string name="foundation_drawer_today">Today</string>
+    <string name="foundation_drawer_assistant">Assistant</string>
+    <string name="foundation_drawer_settings">Settings</string>
+    <string name="foundation_drawer_unfocus">Show all pages</string>
+    <string name="foundation_drawer_workspace_hint">Changes the name, icon and color</string>
+
+    <string name="foundation_capture_quick">Quick capture</string>
+    <string name="foundation_capture_hint">Capture a note or task, or create a new page.</string>
+    <string name="foundation_capture_new_page">New page</string>
+    <string name="foundation_capture_new_folder">New folder</string>
+    <string name="foundation_capture_new_database">New database</string>
+    <string name="foundation_capture_from_template">From a template</string>
+    <string name="foundation_capture_record_meeting">Start meeting recording</string>
+    <string name="foundation_capture_ask_assistant">Ask assistant</string>
+    <string name="foundation_capture_browse_starters">Browse starters</string>
+    <string name="foundation_capture_saved">Saved in %1$s</string>
+    <string name="foundation_capture_sheet_title">Capture</string>
+    <string name="foundation_capture_blue">Blue</string>
+
+    <string name="foundation_workspace_default_name">Basa</string>
+    <string name="foundation_workspace_switch_confirm">Open that workspace from the menu first.</string>
+    <string name="foundation_workspace_opening">Opening workspace…</string>
+    <string name="foundation_workspace_open_failed">Couldn’t open the workspace</string>
+    <string name="foundation_workspace_switcher">Workspaces</string>
+    <string name="foundation_workspace_current">Current</string>
+    <string name="foundation_workspace_new">New workspace</string>
+    <string name="foundation_workspace_name">Workspace name</string>
+    <string name="foundation_workspace_name_hint">Name</string>
+    <string name="foundation_workspace_create_local">Create local workspace</string>
+    <string name="foundation_workspace_create_hub">Set up with hub…</string>
+    <string name="foundation_workspace_switching_busy">Finish the open form, recording or change before switching workspaces.</string>
+    <string name="foundation_workspace_unavailable">That workspace isn’t available.</string>
+    <string name="foundation_workspace_failed">The workspace couldn’t be opened.</string>
+    <string name="foundation_workspace_name_required">Enter a workspace name.</string>
+    <string name="foundation_workspace_missing">The workspace folder is missing.</string>
+    <string name="foundation_workspace_corrupt">The workspace list couldn’t be read.</string>
+
+    <string name="foundation_new_page">New page</string>
+    <string name="foundation_new_folder">New folder</string>
+    <string name="foundation_new_database">New database</string>
+    <string name="foundation_new_database_title">Untitled database</string>
+    <string name="foundation_new_database_view">Table</string>
+    <string name="foundation_new_workspace">New workspace</string>
+    <string name="foundation_new_workspace_name">Workspace name</string>
+    <string name="foundation_new_workspace_local">Create local workspace</string>
+    <string name="foundation_new_workspace_hub">Set up with hub…</string>
+
+    <string name="foundation_share">Share</string>
+    <string name="foundation_share_text">Share text</string>
+    <string name="foundation_open">Open</string>
+    <string name="foundation_open_file">Open file</string>
+    <string name="foundation_open_link_failed">Couldn’t open this link.</string>
+    <string name="foundation_open_page_failed">Couldn’t open the page.</string>
+
+    <string name="foundation_editor_loading">Loading page…</string>
+    <string name="foundation_editor_not_mounted">The editor isn’t mounted.</string>
+    <string name="foundation_editor_unavailable">The editor is unavailable.</string>
+    <string name="foundation_editor_stopped">The editor stopped. Reopen Basa to check the page’s last saved version.</string>
+    <string name="foundation_editor_timeout">The editor didn’t respond. Your page is still open.</string>
+    <string name="foundation_editor_pending">Edits are still pending. Finish typing and try again.</string>
+    <string name="foundation_editor_page_changed">The page changed before this edit was saved.</string>
+    <string name="foundation_editor_refused">The change was refused.</string>
+    <string name="foundation_editor_no_ack">The workspace didn’t acknowledge the edit.</string>
+    <string name="foundation_editor_save_unknown">Couldn’t save the page.</string>
+    <string name="foundation_editor_unknown_message">Unknown editor message: %1$s</string>
+    <string name="foundation_editor_malformed">Malformed editor message</string>
+    <string name="foundation_editor_preferences_unavailable">Editor preferences aren’t available yet.</string>
+    <string name="foundation_editor_print_unavailable">Wait for the page to open before exporting it.</string>
+    <string name="foundation_editor_not_ready">Wait for the page to open.</string>
+    <string name="foundation_editor_not_current">The page changed before the action completed.</string>
+    <string name="foundation_editor_page_missing">This page no longer exists.</string>
+    <string name="foundation_editor_fill_refused">The page already has content.</string>
+    <string name="foundation_editor_fill_failed">The template couldn’t be applied.</string>
+    <string name="foundation_editor_context_failed">The page context couldn’t be prepared.</string>
+
+    <string name="foundation_save">Save</string>
+    <string name="foundation_save_failed">Couldn’t save the page.</string>
+    <string name="foundation_save_retry">Retry save</string>
+    <string name="foundation_save_saving">Saving…</string>
+    <string name="foundation_save_confirm">Couldn’t confirm that your edits were saved.</string>
+
+    <string name="foundation_conflict_title">This page changed somewhere else</string>
+    <string name="foundation_conflict_message">Both versions were kept.</string>
+    <string name="foundation_conflict_keep_both">Keep both</string>
+    <string name="foundation_conflict_use_mine">Use my edits</string>
+    <string name="foundation_conflict_file">Conflict copy</string>
+
+    <string name="foundation_draft_restore">Restore draft</string>
+    <string name="foundation_draft_discard">Discard draft</string>
+    <string name="foundation_draft_later">Decide later</string>
+    <string name="foundation_draft_title">A draft was kept</string>
+    <string name="foundation_draft_message">A version of this page kept from %1$s can be restored.</string>
+    <string name="foundation_draft_leave">Leave with local draft</string>
+
+    <string name="foundation_format_insert">Insert</string>
+    <string name="foundation_format_todo">Turn into to-do</string>
+    <string name="foundation_format_block_menu">Blocks</string>
+    <string name="foundation_format_ask_agent">Ask assistant</string>
+    <string name="foundation_format_bold">Bold</string>
+    <string name="foundation_format_italic">Italic</string>
+    <string name="foundation_format_undo">Undo</string>
+    <string name="foundation_format_redo">Redo</string>
+    <string name="foundation_format_strike">Strikethrough</string>
+    <string name="foundation_format_code">Code</string>
+    <string name="foundation_format_link">Link</string>
+    <string name="foundation_format_page_link">Page link</string>
+    <string name="foundation_format_outdent">Outdent</string>
+    <string name="foundation_format_indent">Indent</string>
+    <string name="foundation_format_highlight">Highlight</string>
+    <string name="foundation_format_underline">Underline</string>
+    <string name="foundation_format_hide_keyboard">Hide keyboard</string>
+    <string name="foundation_format_scroll_hint">Scroll for more formatting</string>
+    <string name="foundation_format_paragraph">Paragraph</string>
+    <string name="foundation_format_heading">Heading %1$d</string>
+    <string name="foundation_format_bullet_list">Bulleted list</string>
+    <string name="foundation_format_ordered_list">Numbered list</string>
+    <string name="foundation_format_task_list">To-do list</string>
+    <string name="foundation_format_checklist">Checklist</string>
+    <string name="foundation_format_toggle">Toggle</string>
+    <string name="foundation_format_blockquote">Quote</string>
+    <string name="foundation_format_code_block">Code block</string>
+
+    <string name="foundation_dialog_title">Basa</string>
+    <string name="foundation_dialog_cancel">Cancel</string>
+    <string name="foundation_dialog_delete">Delete</string>
+    <string name="foundation_dialog_confirm">Confirm</string>
+    <string name="foundation_dialog_math">Math</string>
+    <string name="foundation_dialog_source">Source</string>
+    <string name="foundation_dialog_emoji">Emoji</string>
+
+    <string name="foundation_picker_title">Choose file</string>
+    <string name="foundation_picker_unavailable">The file picker isn’t available yet.</string>
+
+    <string name="foundation_preview_document">Preview</string>
+    <string name="foundation_preview_done">Done</string>
+    <string name="foundation_preview_share">Share</string>
+    <string name="foundation_preview_loading">Preparing preview…</string>
+    <string name="foundation_preview_failed">Couldn’t open this file.</string>
+
+    <string name="foundation_link_label">Basa link</string>
+    <string name="foundation_link_open">Open link</string>
+    <string name="foundation_link_add">Add</string>
+    <string name="foundation_link_remove">Remove</string>
+    <string name="foundation_link_refused">That link can’t be opened.</string>
+    <string name="foundation_link_invalid">That link isn’t valid.</string>
+
+    <string name="foundation_print_title">Print</string>
+    <string name="foundation_print_job">Basa page</string>
+    <string name="foundation_print_unavailable">The page isn’t ready to print.</string>
+    <string name="foundation_print_failed">Printing couldn’t start.</string>
+
+    <string name="foundation_failure_io">The workspace couldn’t be read or written: %1$s</string>
+    <string name="foundation_failure_invalid_argument">That value isn’t valid: %1$s</string>
+    <string name="foundation_failure_write_refused">The workspace refused the change: %1$s</string>
+    <string name="foundation_failure_page_not_found">This page no longer exists.</string>
+    <string name="foundation_failure_not_a_directory">The workspace is not a folder.</string>
+    <string name="foundation_failure_internal">Basa couldn’t complete the change. Reopen the page and try again.</string>
+    <string name="foundation_failure_generic">Something went wrong.</string>
+    <string name="foundation_failure_busy">Another change is already in progress.</string>
+    <string name="foundation_failure_move_self">A page can’t be moved inside itself.</string>
+    <string name="foundation_failure_host_preference">That setting is controlled on this device.</string>
+    <string name="foundation_failure_corrupt_properties">The property types file couldn’t be read.</string>
+    <string name="foundation_failure_corrupt_data">The saved data couldn’t be read.</string>
+    <string name="foundation_failure_unavailable">Not available yet.</string>
+    <string name="foundation_failure_secret">Secure storage isn’t available.</string>
+
+    <string name="foundation_retry">Retry</string>
+    <string name="foundation_cancel">Cancel</string>
+    <string name="foundation_discard">Discard</string>
+    <string name="foundation_undo">Undo</string>
+    <string name="foundation_close">Close</string>
+    <string name="foundation_done">Done</string>
+    <string name="foundation_ok">OK</string>
+    <string name="foundation_delete">Delete</string>
+    <string name="foundation_yes">Yes</string>
+    <string name="foundation_no">No</string>
+    <string name="foundation_more">More</string>
+    <string name="foundation_loading">Loading…</string>
+    <string name="foundation_page_untitled">Untitled</string>
+    <string name="foundation_page">Page</string>
+    <string name="foundation_folder_overview">Folder overview</string>
+    <string name="foundation_open_note">Open note</string>
+    <string name="foundation_page_removed">This page was removed somewhere else.</string>
+    <string name="foundation_page_removed_actions">Your edits are still here. Copy them or discard to leave.</string>
+    <string name="foundation_copy">Copy</string>
+    <string name="foundation_show_more">Show more</string>
+
+    <string name="foundation_accessibility_menu">Open menu</string>
+    <string name="foundation_accessibility_back">Go back</string>
+    <string name="foundation_accessibility_capture">Quick capture</string>
+    <string name="foundation_accessibility_share">Share text</string>
+    <string name="foundation_accessibility_more">More actions</string>
+    <string name="foundation_accessibility_close">Close</string>
+    <string name="foundation_accessibility_page_icon">Page icon</string>
+    <string name="foundation_accessibility_close_menu">Close menu</string>
+    <string name="foundation_accessibility_folder_toggle">Toggle folder overview</string>
+    <string name="foundation_accessibility_page_title">Page title</string>
+    <string name="foundation_accessibility_workspace">Workspace</string>
+    <string name="foundation_accessibility_capture_button">Capture</string>
+    <string name="foundation_accessibility_row">%1$s</string>
+
+    <plurals name="foundation_workspace_count">
+        <item quantity="one">%d workspace</item>
+        <item quantity="other">%d workspaces</item>
+    </plurals>
+    <plurals name="foundation_selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+</resources>

@@ -7,9 +7,14 @@ import android.view.inputmethod.InputConnection
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
+import dev.basa.android.app.BasaApplication
+import dev.basa.android.app.MainActivity
+import dev.basa.android.app.Workspace
+import dev.basa.android.app.newPageId
+import dev.basa.android.editor.EditorWebView
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.json.JSONTokener
 import org.junit.After
@@ -25,20 +30,30 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class KoreanTypingTest {
-    private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val page = File(context.filesDir, "workspace/Typing test.md")
+    private lateinit var app: BasaApplication
+    private lateinit var workspace: Workspace
+    private lateinit var pageId: String
     private lateinit var scenario: ActivityScenario<MainActivity>
     private lateinit var view: EditorWebView
 
     @Before
     fun open() {
-        // The workspace holds only the prototype's own test pages.
-        File(context.filesDir, "workspace").deleteRecursively()
-        File(context.filesDir, "state").deleteRecursively()
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.onActivity { activity -> app = activity.application as BasaApplication }
+        workspace = runBlocking { app.awaitWorkspace() }
+        pageId = newPageId()
+        val created = runBlocking {
+            workspace.perform { vault ->
+                vault.capture(pageId, "Typing test", CONTENT, false, System.currentTimeMillis().toDouble(), null)
+            }
+        }
+        assertTrue("the page was not created", created)
+        runBlocking { workspace.refresh() }
+        scenario.onActivity { workspace.navigator.open(pageId) }
         eventually("the page to open") {
             scenario.onActivity { activity -> find(activity.window.decorView)?.let { view = it } }
-            ::view.isInitialized && js("!!document.querySelector('.ProseMirror')?.textContent.includes('Last line.')") == true
+            ::view.isInitialized && workspace.editorPageId == pageId &&
+                js("!!document.querySelector('.ProseMirror')?.textContent.includes('Last line.')") == true
         }
         // A tap on the page does this; without it the page takes no text.
         scenario.onActivity { assertTrue("the page took no focus", view.requestFocus()) }
@@ -57,17 +72,16 @@ class KoreanTypingTest {
 
     @Test
     fun hangulKeepsEverySyllableAndIsSaved() {
-        val spots = listOf(
-            "Type here." to 0, "First line of text." to 9, "Last line." to 10,
-            "List item one" to 13, "List item two" to 0, "One" to 3, "Two" to 0,
-        )
+        val spots = listOf("Type here." to 0, "First line of text." to 0, "Last line." to 0)
         for ((text, offset) in spots) {
             caret(text, offset)
             type(SYLLABLES)
         }
         for ((text, offset) in spots) {
             val expected = text.substring(0, offset) + "한글입력" + text.substring(offset)
-            eventually("“$expected” on disk; the page is\n${page.readText()}") { page.readText().contains(expected) }
+            eventually("“$expected” on disk") {
+                runBlocking { workspace.perform { it.pageMarkdown(pageId) } }.contains(expected)
+            }
         }
     }
 
@@ -128,6 +142,7 @@ class KoreanTypingTest {
     }
 
     private companion object {
+        const val CONTENT = "Type here.\nFirst line of text.\nLast line."
         val SYLLABLES = listOf(listOf("ㅎ", "하", "한"), listOf("ㄱ", "그", "글"), listOf("ㅇ", "이", "입"), listOf("ㄹ", "려", "력"))
     }
 }

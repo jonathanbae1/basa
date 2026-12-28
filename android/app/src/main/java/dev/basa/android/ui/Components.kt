@@ -1,0 +1,191 @@
+package dev.basa.android.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.basa.android.R
+import uniffi.basa_ffi.FfiPageKind
+
+fun Modifier.canvasBackground(): Modifier = composed {
+    background(LocalBasaColors.current.canvas)
+}
+
+fun Modifier.surfaceCard(cornerRadius: Dp = 12.dp): Modifier = composed {
+    val colors = LocalBasaColors.current
+    val shape = RoundedCornerShape(cornerRadius)
+    this
+        .background(colors.card, shape)
+        .border(0.5.dp, colors.ink.copy(alpha = if (colors.dark) 0.10f else 0.08f), shape)
+}
+
+@Composable
+fun CanvasList(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize().canvasBackground(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
+}
+
+@Composable
+fun CanvasForm(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .canvasBackground()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
+@Composable
+fun FailureState(message: String, onRetry: () -> Unit) {
+    val colors = LocalBasaColors.current
+    Column(
+        modifier = Modifier.fillMaxSize().canvasBackground().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.secondary,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onRetry) {
+            Text(stringResource(R.string.foundation_retry))
+        }
+    }
+}
+
+@Composable
+fun ArtworkUnavailableView(title: String, symbol: ImageVector, description: String? = null) {
+    val colors = LocalBasaColors.current
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        PixelField(symbol = symbol, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.ink,
+            textAlign = TextAlign.Center,
+        )
+        if (!description.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.secondary,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+fun BasaIconButton(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+    ) {
+        Icon(imageVector = icon, contentDescription = null)
+    }
+}
+
+@Composable
+fun PageMark(icon: String?, kind: FfiPageKind, isFolder: Boolean) {
+    val colors = LocalBasaColors.current
+    Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        if (!icon.isNullOrEmpty()) {
+            Text(icon, style = MaterialTheme.typography.bodyLarge)
+        } else {
+            val (resource, tint) = when (kind) {
+                FfiPageKind.DATABASE -> R.drawable.foundation_ic_database to colors.accent
+                FfiPageKind.CANVAS -> R.drawable.foundation_ic_canvas to colors.warning
+                FfiPageKind.JOURNAL -> R.drawable.foundation_ic_journal to colors.sage
+                FfiPageKind.TEMPLATES -> R.drawable.foundation_ic_templates to colors.secondary
+                FfiPageKind.PAGE -> (if (isFolder) R.drawable.foundation_ic_folder else R.drawable.foundation_ic_doc) to colors.secondary
+            }
+            Icon(
+                imageVector = ImageVector.vectorResource(resource),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun BasaMark(size: Dp) {
+    val colors = LocalBasaColors.current
+    Canvas(modifier = Modifier.size(size)) {
+        val unit = this.size.minDimension / 100f
+        val ink = colors.ink
+        val sage = colors.sage
+        fun slab(x: Float, y: Float, width: Float, height: Float, cut: Float, tail: Float, color: Color) {
+            val path = Path().apply {
+                moveTo((x + cut) * unit, y * unit)
+                lineTo((x + width) * unit, y * unit)
+                if (tail > 0f) lineTo((x + width) * unit, (y + height - tail) * unit)
+                if (tail > 0f) lineTo((x + width - tail) * unit, (y + height) * unit)
+                lineTo(x * unit, (y + height) * unit)
+                lineTo(x * unit, (y + cut) * unit)
+                close()
+            }
+            drawPath(path, color)
+        }
+        slab(16f, 9f, 68f, 26f, 20f, 0f, ink)
+        slab(16f, 42f, 68f, 16f, 13f, 0f, ink)
+        slab(16f, 65f, 68f, 26f, 18f, 18f, sage)
+    }
+}
