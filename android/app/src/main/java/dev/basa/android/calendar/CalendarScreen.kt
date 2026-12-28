@@ -1,7 +1,712 @@
 package dev.basa.android.calendar
 
+import android.content.res.Configuration
+import android.provider.CalendarContract
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.dates.MonthGrid
 import dev.basa.android.shell.Navigator
+import dev.basa.android.tasks.TaskFilter
+import dev.basa.android.tasks.TodoEditor
+import dev.basa.android.ui.FailureState
+import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.canvasBackground
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
+import java.time.temporal.WeekFields
+import java.util.Locale
+import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import uniffi.basa_ffi.FfiTodo
 
-@Composable fun CalendarScreen(workspace: Workspace, navigator: Navigator) = Unit
+private enum class CalendarMode(val titleRes: Int) {
+    Month(R.string.tasks_calendar_month),
+    Week(R.string.tasks_calendar_week),
+    Day(R.string.tasks_calendar_day),
+    Agenda(R.string.tasks_calendar_agenda),
+}
+
+private data class NewEventRequest(val day: LocalDate, val time: LocalTime?)
+
+private data class TodoRequest(val todo: FfiTodo, val isNew: Boolean)
+
+private fun visibleDays(
+    mode: CalendarMode,
+    selected: LocalDate,
+    today: LocalDate,
+    weekStart: DayOfWeek,
+): List<LocalDate> = when (mode) {
+    CalendarMode.Month -> {
+        val monthStart = selected.withDayOfMonth(1)
+        val offset = (monthStart.dayOfWeek.value - weekStart.value + 7) % 7
+        val gridStart = monthStart.minusDays(offset.toLong())
+        val monthEnd = selected.withDayOfMonth(selected.lengthOfMonth())
+        val total = ChronoUnit.DAYS.between(gridStart, monthEnd) + 1
+        val weeks = ((total + 6) / 7).toInt()
+        (0 until weeks * 7).map { gridStart.plusDays(it.toLong()) }
+    }
+    CalendarMode.Week -> {
+        val offset = (selected.dayOfWeek.value - weekStart.value + 7) % 7
+        val start = selected.minusDays(offset.toLong())
+        (0 until 7).map { start.plusDays(it.toLong()) }
+    }
+    CalendarMode.Day -> listOf(selected)
+    CalendarMode.Agenda -> (0 until 60).map { today.plusDays(it.toLong()) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CalendarScreen(workspace: Workspace, navigator: Navigator) {
+    val colors = LocalBasaColors.current
+    val store = workspace.calendar
+    val prefs = workspace.taskPrefs
+    val scope = rememberCoroutineScope()
+    val locale = Locale.getDefault()
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val largeText = configuration.fontScale >= 1.5f
+
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = ZonedDateTime.now()
+            val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+            val wait = Duration.between(now, nextMidnight).toMillis().coerceAtLeast(1_000L)
+            delay(wait)
+            today = LocalDate.now()
+        }
+    }
+
+    var selectedText by rememberSaveable { mutableStateOf((navigator.calendarDay ?: LocalDate.now()).toString()) }
+    val selected = runCatching { LocalDate.parse(selectedText) }.getOrDefault(today)
+    LaunchedEffect(navigator.calendarDay) {
+        navigator.calendarDay?.let {
+            selectedText = it.toString()
+            navigator.calendarDay = null
+        }
+    }
+
+    var modeName by rememberSaveable { mutableStateOf(prefs.getString(KEY_MODE, CalendarMode.Month.name) ?: CalendarMode.Month.name) }
+    val mode = runCatching { CalendarMode.valueOf(modeName) }.getOrDefault(CalendarMode.Month)
+
+    var hideTasks by rememberSaveable { mutableStateOf(prefs.getBoolean(KEY_HIDE_TASKS, false)) }
+
+    val weekStart = WeekFields.of(locale).firstDayOfWeek
+    val days = remember(mode, selected, today, weekStart) { visibleDays(mode, selected, today, weekStart) }
+    val first = days.first()
+    val endExclusive = days.last().plusDays(1)
+
+    var agenda by remember(workspace) { mutableStateOf<Agenda?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var loadFailure by remember { mutableStateOf<String?>(null) }
+    var reloadKey by remember { mutableStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
+    val zoneId = ZoneId.systemDefault().id
+    val generation = workspace.generation
+    val sharedGeneration = workspace.sharedGeneration
+    val storeGeneration = store.generation
+    val personal = workspace.personal
+
+    LaunchedEffect(
+        workspace, first, endExclusive, generation, sharedGeneration, storeGeneration,
+        personal, reloadKey, zoneId, today,
+    ) {
+        loading = true
+        try {
+            val next = agenda(workspace, first, endExclusive)
+            agenda = next
+            loadFailure = null
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            if (agenda == null) loadFailure = workspace.message(error) else workspace.report(error)
+        } finally {
+            loading = false
+        }
+    }
+
+    var eventRequest by remember { mutableStateOf<NewEventRequest?>(null) }
+    var editingEvent by remember { mutableStateOf<CalendarEvent?>(null) }
+    var todoRequest by remember { mutableStateOf<TodoRequest?>(null) }
+    var showSources by remember { mutableStateOf(false) }
+    var holdDay by remember { mutableStateOf<LocalDate?>(null) }
+    var addMenu by remember { mutableStateOf(false) }
+    var discardHold by remember { mutableStateOf(false) }
+
+    fun refresh() {
+        if (refreshing) return
+        refreshing = true
+        scope.launch {
+            try {
+                workspace.sync.synchronize()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                workspace.notice(workspace.application.getString(R.string.tasks_calendar_refresh_failed))
+            } finally {
+                refreshing = false
+                reloadKey++
+            }
+        }
+    }
+
+    fun startNewEvent(day: LocalDate, time: LocalTime? = null) {
+        val targets = store.calendars.filter { it.editable }
+        if (!store.connected || store.failure != null || targets.isEmpty()) return
+        eventRequest = NewEventRequest(day, time)
+    }
+
+    fun startNewTask(day: LocalDate, time: LocalTime? = null) {
+        scope.launch {
+            try {
+                val draft = workspace.taskActions.draft(
+                    title = "",
+                    day = day.toString(),
+                    time = time?.let { "%02d:%02d".format(it.hour, it.minute) },
+                    filter = TaskFilter(),
+                )
+                todoRequest = TodoRequest(draft, true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                workspace.report(error)
+            }
+        }
+    }
+
+    fun page(step: Int) {
+        val next = when (mode) {
+            CalendarMode.Month -> selected.plusMonths(step.toLong())
+            CalendarMode.Week -> selected.plusWeeks(step.toLong())
+            CalendarMode.Day -> selected.plusDays(step.toLong())
+            CalendarMode.Agenda -> selected
+        }
+        selectedText = next.toString()
+    }
+
+    val canAddEvents = store.connected && store.failure == null && store.calendars.any { it.editable }
+    val dayPattern = stringResource(R.string.tasks_date_pattern_full)
+    val monthPattern = stringResource(R.string.tasks_date_pattern_month_year)
+    val dayFormatter = remember(locale, dayPattern) { DateTimeFormatter.ofPattern(dayPattern, locale) }
+    val monthYearFormatter = remember(locale, monthPattern) { DateTimeFormatter.ofPattern(monthPattern, locale) }
+    val fullDateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale) }
+
+    if (agenda == null && loading) {
+        Column(
+            modifier = Modifier.fillMaxSize().canvasBackground(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CircularProgressIndicator()
+            Spacer(Modifier.size(12.dp))
+            Text(
+                text = stringResource(R.string.tasks_calendar_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.secondary,
+            )
+        }
+    } else if (agenda == null && loadFailure != null) {
+        FailureState(message = loadFailure!!, onRetry = { reloadKey++ })
+    } else {
+        val current = agenda!!
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { refresh() },
+            modifier = Modifier.fillMaxSize().canvasBackground(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 6.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val heading = when (mode) {
+                        CalendarMode.Agenda -> today.format(monthYearFormatter)
+                        CalendarMode.Day -> selected.format(fullDateFormatter)
+                        else -> selected.format(monthYearFormatter)
+                    }
+                    Text(
+                        text = heading,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.ink,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (mode != CalendarMode.Agenda) {
+                        IconButton(
+                            onClick = { page(-1) },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
+                                contentDescription = stringResource(R.string.tasks_calendar_previous),
+                                tint = colors.ink,
+                            )
+                        }
+                        TextButton(
+                            onClick = { selectedText = today.toString() },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.tasks_calendar_today))
+                        }
+                        IconButton(
+                            onClick = { page(1) },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
+                                contentDescription = stringResource(R.string.tasks_calendar_next),
+                                tint = colors.ink,
+                                modifier = Modifier.rotate(180f),
+                            )
+                        }
+                    }
+                    Box {
+                        IconButton(
+                            onClick = { addMenu = true },
+                            modifier = Modifier.size(48.dp).semantics {
+                                contentDescription = workspace.application.getString(R.string.tasks_calendar_add)
+                            },
+                        ) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_add),
+                                contentDescription = null,
+                                tint = colors.ink,
+                            )
+                        }
+                        DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
+                            val newDay = if (mode == CalendarMode.Agenda) today else selected
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.tasks_calendar_new_event)) },
+                                enabled = canAddEvents,
+                                onClick = {
+                                    addMenu = false
+                                    startNewEvent(newDay)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.tasks_calendar_new_task)) },
+                                onClick = {
+                                    addMenu = false
+                                    startNewTask(newDay)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            if (newDay == today) R.string.tasks_calendar_open_daily else R.string.tasks_calendar_daily_note,
+                                        ),
+                                    )
+                                },
+                                onClick = {
+                                    addMenu = false
+                                    workspace.dailyNote(newDay.toString())
+                                },
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(
+                                            if (hideTasks) R.string.tasks_calendar_show_tasks else R.string.tasks_calendar_hide_tasks,
+                                        ),
+                                    )
+                                },
+                                onClick = {
+                                    addMenu = false
+                                    val next = !hideTasks
+                                    hideTasks = next
+                                    prefs.edit().putBoolean(KEY_HIDE_TASKS, next).apply()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.tasks_calendar_sources)) },
+                                onClick = {
+                                    addMenu = false
+                                    showSources = true
+                                },
+                            )
+                        }
+                    }
+                }
+
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    val modes = CalendarMode.entries
+                    modes.forEachIndexed { index, item ->
+                        SegmentedButton(
+                            selected = mode == item,
+                            onClick = {
+                                modeName = item.name
+                                prefs.edit().putString(KEY_MODE, item.name).apply()
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+                        ) {
+                            Text(stringResource(item.titleRes), maxLines = 1)
+                        }
+                    }
+                }
+
+                CalendarConnectionCard(workspace)
+
+                val visibleItems: (LocalDate) -> List<DayItem> = { day ->
+                    val all = current.items(day)
+                    if (hideTasks) all.filterNot { it is DayItem.Task } else all
+                }
+
+                val swipe = Modifier.pointerInput(mode, selected) {
+                    var totalX = 0f
+                    var totalY = 0f
+                    detectDragGestures(
+                        onDragStart = {
+                            totalX = 0f
+                            totalY = 0f
+                        },
+                        onDrag = { _, amount ->
+                            totalX += amount.x
+                            totalY += amount.y
+                        },
+                        onDragEnd = {
+                            val threshold = 60.dp.toPx()
+                            if (abs(totalX) > threshold && abs(totalX) > abs(totalY) * 1.6f) {
+                                page(if (totalX < 0) 1 else -1)
+                            }
+                        },
+                    )
+                }
+
+                val marks: @Composable (LocalDate) -> Unit = { day ->
+                    val items = visibleItems(day)
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        for (item in items.take(3)) {
+                            val color = when (item) {
+                                is DayItem.Event -> eventColor(workspace, item)
+                                is DayItem.Page -> colors.accent
+                                is DayItem.Task -> colors.secondary
+                            }
+                            Box(Modifier.size(5.dp).background(color, CircleShape))
+                        }
+                    }
+                }
+
+                when (mode) {
+                    CalendarMode.Month -> {
+                        Box(swipe) {
+                            MonthGrid(
+                                days = days,
+                                selected = selected,
+                                today = today,
+                                onSelect = { selectedText = it.toString() },
+                                onHold = { holdDay = it },
+                                marks = marks,
+                            )
+                            DropdownMenu(
+                                expanded = holdDay != null,
+                                onDismissRequest = { holdDay = null },
+                            ) {
+                                val day = holdDay
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_calendar_new_event)) },
+                                    enabled = canAddEvents,
+                                    onClick = {
+                                        holdDay = null
+                                        if (day != null) {
+                                            selectedText = day.toString()
+                                            startNewEvent(day)
+                                        }
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_calendar_daily_note)) },
+                                    onClick = {
+                                        holdDay = null
+                                        if (day != null) workspace.dailyNote(day.toString())
+                                    },
+                                )
+                            }
+                        }
+                        DaySection(
+                            workspace = workspace,
+                            navigator = navigator,
+                            day = selected,
+                            items = visibleItems(selected),
+                            dayFormatter = dayFormatter,
+                            fullDateFormatter = fullDateFormatter,
+                        )
+                    }
+                    CalendarMode.Week -> {
+                        Box(swipe) {
+                            MonthGrid(
+                                days = days,
+                                selected = selected,
+                                today = today,
+                                onSelect = { selectedText = it.toString() },
+                                onHold = { holdDay = it },
+                                marks = marks,
+                            )
+                            DropdownMenu(
+                                expanded = holdDay != null,
+                                onDismissRequest = { holdDay = null },
+                            ) {
+                                val day = holdDay
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_calendar_new_event)) },
+                                    enabled = canAddEvents,
+                                    onClick = {
+                                        holdDay = null
+                                        if (day != null) {
+                                            selectedText = day.toString()
+                                            startNewEvent(day)
+                                        }
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_calendar_daily_note)) },
+                                    onClick = {
+                                        holdDay = null
+                                        if (day != null) workspace.dailyNote(day.toString())
+                                    },
+                                )
+                            }
+                        }
+                        val anyItems = days.any { visibleItems(it).isNotEmpty() }
+                        if (!anyItems) {
+                            Text(
+                                text = stringResource(R.string.tasks_calendar_empty_week),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.secondary,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
+                        if (largeText) {
+                            for (day in days) {
+                                DaySection(
+                                    workspace = workspace,
+                                    navigator = navigator,
+                                    day = day,
+                                    items = visibleItems(day),
+                                    dayFormatter = dayFormatter,
+                                    fullDateFormatter = fullDateFormatter,
+                                )
+                            }
+                        } else {
+                            Timeline(
+                                workspace = workspace,
+                                navigator = navigator,
+                                days = days,
+                                agenda = current,
+                                hideTasks = hideTasks,
+                                onEditEvent = { editingEvent = it },
+                                onSlotCreate = { day, time -> startNewEvent(day, time) },
+                                onSlotTask = { day, time -> startNewTask(day, time) },
+                            )
+                        }
+                    }
+                    CalendarMode.Day -> {
+                        if (largeText) {
+                            DaySection(
+                                workspace = workspace,
+                                navigator = navigator,
+                                day = selected,
+                                items = visibleItems(selected),
+                                dayFormatter = dayFormatter,
+                                fullDateFormatter = fullDateFormatter,
+                            )
+                        } else {
+                            Timeline(
+                                workspace = workspace,
+                                navigator = navigator,
+                                days = days,
+                                agenda = current,
+                                hideTasks = hideTasks,
+                                onEditEvent = { editingEvent = it },
+                                onSlotCreate = { day, time -> startNewEvent(day, time) },
+                                onSlotTask = { day, time -> startNewTask(day, time) },
+                            )
+                        }
+                    }
+                    CalendarMode.Agenda -> {
+                        val busy = days.filter { visibleItems(it).isNotEmpty() }
+                        if (busy.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.tasks_calendar_empty_agenda),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.secondary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                            )
+                        } else {
+                            for (day in busy) {
+                                DaySection(
+                                    workspace = workspace,
+                                    navigator = navigator,
+                                    day = day,
+                                    items = visibleItems(day),
+                                    dayFormatter = dayFormatter,
+                                    fullDateFormatter = fullDateFormatter,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    eventRequest?.let { request ->
+        val zone = ZoneId.systemDefault()
+        val initial = remember(request) {
+            val preferred = store.preferredCalendar?.takeIf { id -> store.calendars.any { it.editable && it.id == id } }
+                ?: store.calendars.firstOrNull { it.editable }?.id
+            newEventDraft(request.day, request.time, zone, preferred ?: "")
+        }
+        EventEditor(
+            workspace = workspace,
+            original = null,
+            initial = initial,
+            onClose = { eventRequest = null },
+        )
+    }
+
+    editingEvent?.let { event ->
+        EventEditor(
+            workspace = workspace,
+            original = event,
+            initial = draftFromEvent(event),
+            onClose = { editingEvent = null },
+        )
+    }
+
+    todoRequest?.let { request ->
+        TodoEditor(
+            workspace = workspace,
+            navigator = navigator,
+            original = request.todo,
+            isNew = request.isNew,
+            onClose = { todoRequest = null },
+        )
+    }
+
+    if (showSources) {
+        ModalBottomSheet(
+            onDismissRequest = { showSources = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = colors.card,
+        ) {
+            Box(Modifier.fillMaxWidth().heightIn(max = 640.dp)) {
+                CalendarSourceList(workspace, onBack = { showSources = false })
+            }
+        }
+    }
+}
+
+@Composable
+private fun DaySection(
+    workspace: Workspace,
+    navigator: Navigator,
+    day: LocalDate,
+    items: List<DayItem>,
+    dayFormatter: DateTimeFormatter,
+    fullDateFormatter: DateTimeFormatter,
+) {
+    val colors = LocalBasaColors.current
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = day.format(dayFormatter),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.ink,
+                modifier = Modifier.weight(1f).semantics { contentDescription = day.format(fullDateFormatter) },
+            )
+            TextButton(
+                onClick = { workspace.dailyNote(day.toString()) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.tasks_calendar_daily_note))
+            }
+        }
+        if (items.isEmpty()) {
+            Text(
+                text = stringResource(R.string.tasks_calendar_empty_day),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.secondary,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+        }
+        for (item in items) {
+            DayItemRow(workspace, navigator, item)
+        }
+    }
+}
+
+private const val KEY_MODE = "calendar.mode"
+private const val KEY_HIDE_TASKS = "calendar.hide_tasks"
