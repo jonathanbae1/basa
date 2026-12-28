@@ -712,7 +712,85 @@ class EditorHost(
 
     private suspend fun reloadWhenClean(active: PageSession) {
         if (released || state.conflict != null || openPage != pageId) return
-        withInputHeld { reloadWhenCleanLocked(active) }
+        val target = withContext(Dispatchers.Main.immediate) { view }
+        val generation = withContext(Dispatchers.Main.immediate) { viewGeneration }
+        val hadFocus = target != null && withContext(Dispatchers.Main.immediate) {
+            target.isFocused && !released && !workspace.navigator.navigating && workspace.navigator.sheet == null
+        }
+        val captured = if (hadFocus) captureEditorFocus(target!!) else false
+        var applied = false
+        try {
+            withInputHeld { applied = reloadWhenCleanLocked(active) }
+        } finally {
+            if (!applied && captured && target != null) {
+                val restore = withContext(NonCancellable + Dispatchers.Main.immediate) {
+                    !released && view === target && viewGeneration == generation &&
+                        openPage == pageId && session === active &&
+                        !workspace.navigator.navigating && workspace.navigator.sheet == null &&
+                        target.isAttachedToWindow && target.hasWindowFocus()
+                }
+                if (restore) {
+                    withContext(NonCancellable + Dispatchers.Main.immediate) { target.requestFocus() }
+                    restoreEditorFocus(target)
+                }
+            }
+        }
+    }
+
+    private suspend fun captureEditorFocus(target: EditorWebView): Boolean {
+        val script = """(function () {
+          var a = document.activeElement;
+          if (!a || a === document.body || typeof a.focus !== 'function') return false;
+          var selection = null;
+          try {
+            var s = window.getSelection();
+            if (s && s.rangeCount > 0) selection = s.getRangeAt(0).cloneRange();
+          } catch (_) {}
+          window.__basaFocus = { element: a, selection: selection, scrollTop: a.scrollTop };
+          return true;
+        })()"""
+        val raw = withTimeoutOrNull(500L) {
+            suspendCancellableCoroutine<String?> { continuation ->
+                try {
+                    target.evaluateJavascript(script) { value ->
+                        if (continuation.isActive) continuation.resume(value)
+                    }
+                } catch (_: Throwable) {
+                    if (continuation.isActive) continuation.resume(null)
+                }
+            }
+        } ?: return false
+        return raw.trim() == "true"
+    }
+
+    private suspend fun restoreEditorFocus(target: EditorWebView) {
+        val script = """(function () {
+          var held = window.__basaFocus;
+          window.__basaFocus = null;
+          if (!held || !held.element || !held.element.isConnected) return false;
+          try { held.element.focus({ preventScroll: true }); } catch (_) {
+            try { held.element.focus(); } catch (_) {}
+          }
+          if (held.selection) {
+            try {
+              var s = window.getSelection();
+              if (s) { s.removeAllRanges(); s.addRange(held.selection); }
+            } catch (_) {}
+          }
+          if (typeof held.scrollTop === 'number') held.element.scrollTop = held.scrollTop;
+          return true;
+        })()"""
+        withTimeoutOrNull(500L) {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                try {
+                    target.evaluateJavascript(script) {
+                        if (continuation.isActive) continuation.resume(Unit)
+                    }
+                } catch (_: Throwable) {
+                    if (continuation.isActive) continuation.resume(Unit)
+                }
+            }
+        }
     }
 
     private suspend fun <T> withInputHeld(block: suspend () -> T): T {
@@ -751,7 +829,7 @@ class EditorHost(
         }
     }
 
-    private suspend fun reloadWhenCleanLocked(active: PageSession) {
+    private suspend fun reloadWhenCleanLocked(active: PageSession): Boolean {
         val before = withContext(Dispatchers.Main.immediate) { queue.snapshot() }
         val reply = try {
             send(JSONObject().put("type", "flush").put("pageId", pageId), 5_000L) as? JSONObject
@@ -759,7 +837,7 @@ class EditorHost(
             throw error
         } catch (error: Throwable) {
             workspace.report(error)
-            return
+            return false
         }
         val dirty = reply?.opt("dirty") as? Boolean ?: true
         val requestId = if (reply == null || !reply.has("requestId") || reply.isNull("requestId")) {
@@ -783,7 +861,7 @@ class EditorHost(
                 }
                 if (!blocked) scheduleReloadRetry()
             }
-            return
+            return false
         }
         val generation = withContext(Dispatchers.Main.immediate) { viewGeneration to openToken }
         val revalidated = try {
@@ -807,24 +885,26 @@ class EditorHost(
         }
         if (!revalidated) {
             scheduleReloadRetry()
-            return
+            return false
         }
-        try {
+        return try {
             val load = workspace.perform { editorObject(active.load()) }
             validateLoad(load)
             val stillCurrent = withContext(Dispatchers.Main.immediate) {
                 !released && openPage == pageId && session === active && (viewGeneration to openToken) == generation
             }
-            if (!stillCurrent) return
+            if (!stillCurrent) return false
             send(load)
             withContext(Dispatchers.Main.immediate) {
                 state.needsReload = false
                 reloadRetries = 0
             }
+            true
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
             workspace.report(error)
+            false
         }
     }
 
