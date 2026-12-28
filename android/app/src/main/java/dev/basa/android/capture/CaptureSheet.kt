@@ -910,6 +910,7 @@ internal fun assistProblemText(problem: CaptureProblem): Int = when (problem) {
     CaptureProblem.LostAccess -> R.string.assist_problem_lost_access
     CaptureProblem.Interrupted -> R.string.assist_problem_interrupted
     CaptureProblem.TooLarge -> R.string.assist_problem_too_large
+    CaptureProblem.TooManyParts -> R.string.assist_problem_too_many_parts
     CaptureProblem.NoSpace -> R.string.assist_problem_no_space
     CaptureProblem.Unreadable -> R.string.assist_problem_unreadable
     CaptureProblem.MissingParent -> R.string.assist_problem_missing_parent

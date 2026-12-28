@@ -45,6 +45,7 @@ enum class CaptureProblem {
     LostAccess,
     Interrupted,
     TooLarge,
+    TooManyParts,
     NoSpace,
     Unreadable,
     MissingParent,
@@ -119,6 +120,7 @@ object CaptureQueue {
     private val copyTokens = ConcurrentHashMap<String, AtomicLong>()
     private val copyJobs = ConcurrentHashMap<String, Job>()
     private val shareJobs = ConcurrentHashMap<String, Job>()
+    private val liveParts = ConcurrentHashMap.newKeySet<String>()
     private val persistedDrafts = ConcurrentHashMap.newKeySet<String>()
     private val tokenSource = AtomicLong()
     private val drainMutex = Mutex()
@@ -184,9 +186,12 @@ object CaptureQueue {
         val id = allocateId(store)
         val fallback = application.getString(R.string.assist_attachment_numbered)
         val now = System.currentTimeMillis()
-        val parts = ArrayList<CapturePart>(payload.attachments.size)
-        val slots = ArrayList<CaptureSlot>(payload.attachments.size)
-        payload.attachments.forEachIndexed { index, attachment ->
+        val truncated = payload.attachments.size > CAPTURE_MAX_PARTS
+        val attachments = if (truncated) payload.attachments.take(CAPTURE_MAX_PARTS) else payload.attachments
+        val manifestProblem = if (truncated) CaptureProblem.TooManyParts else null
+        val parts = ArrayList<CapturePart>(attachments.size)
+        val slots = ArrayList<CaptureSlot>(attachments.size)
+        attachments.forEachIndexed { index, attachment ->
             val name = fallback.format(index + 1)
             if (attachment.uri == null || attachment.problem != null) {
                 val problem = attachment.problem ?: CaptureProblem.Unsupported
@@ -206,7 +211,7 @@ object CaptureQueue {
             parentId = null,
             slots = slots,
             stage = CaptureStage.Receiving,
-            problem = null,
+            problem = manifestProblem,
             savedPageId = null,
         )
         flows[id] = MutableStateFlow(draft)
@@ -223,7 +228,7 @@ object CaptureQueue {
             nowMs = null,
             createdMs = now,
             parts = parts,
-            problem = null,
+            problem = manifestProblem,
         )
         shareJobs[id] = application.processScope.launch(Dispatchers.IO) {
             stageShare(application, id)
@@ -500,7 +505,7 @@ object CaptureQueue {
             reportError(application, error)
         }
         val scan = try {
-            withContext(Dispatchers.IO) { store.scan() }
+            withContext(Dispatchers.IO) { store.scan { it.absolutePath in liveParts } }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
@@ -626,6 +631,7 @@ object CaptureQueue {
         val fallbackName = application.getString(R.string.assist_attachment_numbered, slotIndex + 1)
         val resolver = application.contentResolver
         var part: File? = null
+        var livePartPath: String? = null
         try {
             synchronized(stateLock(id)) {
                 if (!tokenMatches(key, token)) return
@@ -719,6 +725,8 @@ object CaptureQueue {
                 throw SlotFailure(CaptureProblem.StorageFailed)
             }
             val partFile = store.partFile(id, slotIndex, token)
+            livePartPath = partFile.absolutePath
+            liveParts.add(partFile.absolutePath)
             part = partFile
             var bytes = 0L
             input.use { source ->
@@ -814,6 +822,7 @@ object CaptureQueue {
             failSlot(application, id, slotIndex, token, problem)
         } finally {
             part?.delete()
+            livePartPath?.let { liveParts.remove(it) }
         }
     }
 
@@ -886,7 +895,7 @@ object CaptureQueue {
         var deliveredAny = false
         drainMutex.withLock {
             val scan = try {
-                withContext(Dispatchers.IO) { store.scan() }
+                withContext(Dispatchers.IO) { store.scan { it.absolutePath in liveParts } }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {

@@ -61,6 +61,7 @@
     <string name="assist_problem_lost_access">이 파일에 대한 접근 권한이 사라졌습니다. 다시 선택해 주세요.</string>
     <string name="assist_problem_interrupted">파일 복사가 중단되었습니다. 다시 시도해 주세요.</string>
     <string name="assist_problem_too_large">이 파일은 100MB보다 큽니다.</string>
+    <string name="assist_problem_too_many_parts">파일은 한 번에 200개까지만 보관했습니다. 나머지는 따로 저장해 주세요.</string>
     <string name="assist_problem_no_space">이 파일을 복사할 공간이 부족합니다.</string>
     <string name="assist_problem_unreadable">이 파일을 읽지 못했습니다.</string>
     <string name="assist_problem_missing_parent">선택한 페이지가 더 이상 없습니다. 저장할 다른 위치를 선택해 주세요.</string>

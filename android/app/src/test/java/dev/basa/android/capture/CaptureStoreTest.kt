@@ -95,6 +95,41 @@ class CaptureStoreTest {
         assertArrayEquals(completedBytes, slotZero.readBytes())
     }
 
+    @Test fun scanKeepsPartOwnedByLiveCopy() {
+        val root = temporary.newFolder("captures")
+        val store = CaptureStore(root)
+        val id = "AAAAAAAAAAAAAAAB"
+        val parts = listOf(CapturePart(0, "slow.bin", 0, null, false, null))
+        store.createDraft(receipt(id, CaptureStatus.Draft, parts))
+        val active = store.partFile(id, 0, 9)
+        active.writeBytes(ByteArray(4))
+        val orphan = store.partFile(id, 0, 8)
+        orphan.writeBytes(ByteArray(2))
+
+        val scan = store.scan { it == active }
+        assertTrue(active.exists())
+        assertFalse(orphan.exists())
+        assertEquals(1, scan.receipts.size)
+    }
+
+    @Test fun freezeRejectsManifestWithTooManyParts() {
+        val root = temporary.newFolder("captures")
+        val store = CaptureStore(root)
+        val id = "AAAAAAAAAAAAAAAC"
+        val parts = (0..CAPTURE_MAX_PARTS).map {
+            CapturePart(it, "file-$it.txt", 0, 0, true, null)
+        }
+        store.createDraft(receipt(id, CaptureStatus.Draft, parts))
+        val ready = receipt(id, CaptureStatus.Draft, parts).copy(
+            status = CaptureStatus.Ready,
+            vault = "vault-key",
+            title = "Title",
+            nowMs = 1_787_328_000_000.0,
+        )
+        val failed = runCatching { store.freeze(ready) }
+        assertTrue(failed.isFailure)
+    }
+
     @Test fun incompleteDraftIsNeverFrozenOrImported() {
         val root = temporary.newFolder("captures")
         val store = CaptureStore(root)

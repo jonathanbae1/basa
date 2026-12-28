@@ -93,6 +93,7 @@ internal class CaptureStore(private val root: File) {
         require(record.text.contains('\u0000').not()) { "Invalid text" }
         require(!(record.text.isBlank() && record.parts.isEmpty())) { "Missing text" }
         require(record.parts.all { it.complete && it.problem == null }) { "Incomplete parts" }
+        require(validShape(record)) { "Invalid capture" }
         synchronized(lock) {
             val existing = readRecordFile(recordFile(record.id))
             if (existing?.status == CaptureStatus.Delivered) {
@@ -143,7 +144,7 @@ internal class CaptureStore(private val root: File) {
         }
     }
 
-    fun scan(): CaptureScan {
+    fun scan(keepPart: (File) -> Boolean = { false }): CaptureScan {
         synchronized(lock) {
             val receipts = ArrayList<CaptureReceipt>()
             val unreadable = ArrayList<File>()
@@ -178,7 +179,7 @@ internal class CaptureStore(private val root: File) {
                     CaptureStatus.Delivered -> delivered.add(record)
                     CaptureStatus.Draft -> {
                         dir.listFiles()?.forEach { file ->
-                            if (file.isFile && file.name.endsWith(".part")) file.delete()
+                            if (file.isFile && file.name.endsWith(".part") && !keepPart(file)) file.delete()
                         }
                         receipts.add(reconcileDraft(record, dir))
                     }

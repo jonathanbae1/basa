@@ -61,6 +61,7 @@
     <string name="assist_problem_lost_access">Access to this file was lost. Choose it again.</string>
     <string name="assist_problem_interrupted">Copying this file was interrupted. Try again.</string>
     <string name="assist_problem_too_large">This file is larger than 100 MB.</string>
+    <string name="assist_problem_too_many_parts">Only the first 200 files were kept. Save the rest separately.</string>
     <string name="assist_problem_no_space">There isn’t enough space to copy this file.</string>
     <string name="assist_problem_unreadable">Couldn’t read this file.</string>
     <string name="assist_problem_missing_parent">The page you chose no longer exists. Choose another place to save.</string>
