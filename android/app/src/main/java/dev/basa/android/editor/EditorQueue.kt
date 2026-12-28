@@ -88,6 +88,37 @@ internal class EditorLifetime(
     }
 }
 
+/** Tracks import starts and completions so a flush probe can tell whether the editor changed since asking. */
+internal class ImportActivity {
+    private val revision = java.util.concurrent.atomic.AtomicLong(0)
+
+    val current: Long get() = revision.get()
+
+    fun started() {
+        revision.incrementAndGet()
+    }
+
+    fun finished() {
+        revision.incrementAndGet()
+    }
+
+    fun cleared() {
+        revision.incrementAndGet()
+    }
+}
+
+internal data class AckScope(val generation: Int, val page: String, val requestId: String)
+
+internal fun ackScopeMatches(
+    expected: AckScope,
+    expectedSession: Any?,
+    currentSession: Any?,
+    generation: Int,
+    page: String?,
+    requestId: String?,
+): Boolean = expectedSession === currentSession && expected.generation == generation &&
+    expected.page == page && expected.requestId == requestId
+
 /** Delays a screen or view teardown until every hold on it has been released. */
 internal class ReleaseGate {
     private val lock = Any()

@@ -244,12 +244,8 @@ private fun ScreenContent(workspace: Workspace, navigator: Navigator, visit: Vis
                         revealing,
                 )
             }
-            var appliedReveal by remember(visit.id) { mutableStateOf(reveal) }
             LaunchedEffect(visit.id, reveal) {
-                if (reveal != null && reveal != appliedReveal) {
-                    appliedReveal = reveal
-                    noteMode = true
-                }
+                if (reveal != null) noteMode = true
             }
             var appliedEditing by remember(visit.id) { mutableStateOf(navigator.editingFolderNote) }
             LaunchedEffect(visit.id, navigator.editingFolderNote) {

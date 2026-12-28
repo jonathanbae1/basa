@@ -200,6 +200,15 @@ class EditorHost(
     private var recheckQueued = false
     private var inputHolds = 0
 
+    private data class UndeliveredAck(
+        val active: PageSession,
+        val scope: AckScope,
+        val ack: JSONObject,
+        val replies: List<JSONObject>,
+    )
+
+    private var undeliveredAck: UndeliveredAck? = null
+
     internal fun appString(id: Int, vararg args: Any): String =
         if (args.isEmpty()) workspace.application.getString(id) else workspace.application.getString(id, *args)
 
@@ -348,6 +357,7 @@ class EditorHost(
                 initialLocatorUsed = true
                 openPage = pageId
                 state.needsReload = false
+                undeliveredAck = null
                 state.keptDraft = false
                 state.draftId = null
                 state.verifiedDraft = null
@@ -551,15 +561,21 @@ class EditorHost(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
-            settleUnappliedPatches(replies.drop(1), active)
             if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) {
                 withContext(Dispatchers.Main.immediate) {
+                    undeliveredAck = UndeliveredAck(
+                        active,
+                        AckScope(generation, page, requestId),
+                        ack,
+                        replies,
+                    )
                     state.needsReload = true
                     publish()
                 }
                 workspace.refresh()
                 throw EditorException(workspace.message(error))
             }
+            settleUnappliedPatches(replies.drop(1), active)
             workspace.refresh()
             return
         }
@@ -933,6 +949,49 @@ class EditorHost(
 
     override suspend fun flush() = flushGate.withLock { flushLocked() }
 
+    private suspend fun deliverUndeliveredAck() {
+        val pending = withContext(Dispatchers.Main.immediate) { undeliveredAck } ?: return
+        val matches = withContext(Dispatchers.Main.immediate) {
+            val active = session
+            val live = active != null && transportLive(pending.scope.generation, pending.scope.page)
+            ackScopeMatches(
+                pending.scope,
+                pending.active,
+                active,
+                viewGeneration,
+                openPage,
+                pending.scope.requestId,
+            ) && live
+        }
+        if (!matches) {
+            withContext(Dispatchers.Main.immediate) {
+                if (undeliveredAck === pending) undeliveredAck = null
+            }
+            return
+        }
+        try {
+            send(pending.ack)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            if (!withContext(Dispatchers.Main.immediate) { transportLive(pending.scope.generation, pending.scope.page) }) {
+                withContext(Dispatchers.Main.immediate) {
+                    if (undeliveredAck === pending) undeliveredAck = null
+                }
+                settleUnappliedPatches(pending.replies.drop(1), pending.active)
+                return
+            }
+            throw EditorException(workspace.message(error))
+        }
+        settleUnappliedPatches(pending.replies.drop(1), pending.active)
+        withContext(Dispatchers.Main.immediate) {
+            if (undeliveredAck === pending) undeliveredAck = null
+            state.saveFailure = null
+            publish()
+        }
+        workspace.refresh()
+    }
+
     private suspend fun flushLocked(allowDraftLeave: Boolean = false) {
         if (released) throw EditorException(appString(R.string.foundation_editor_unavailable))
         val page = openPage
@@ -940,16 +999,19 @@ class EditorHost(
             if (rendererLost) throw EditorException(failure ?: appString(R.string.foundation_editor_stopped))
             return
         }
+        deliverUndeliveredAck()
         awaitPendingImports()
         withInputHeld {
             var checkedKeptDraft = false
-            repeat(20) {
+            for (round in 0 until 20) {
                 awaitPendingImports()
                 withContext(Dispatchers.Main.immediate) { queue.awaitIdle() }
+                val importsBefore = services.importRevision
                 val before = withContext(Dispatchers.Main.immediate) { queue.snapshot() }
                 val reply = send(JSONObject().put("type", "flush").put("pageId", page), 5_000L) as? JSONObject
                 withContext(Dispatchers.Main.immediate) { queue.awaitIdle() }
                 awaitPendingImports()
+                if (services.importRevision != importsBefore) continue
                 val step = withContext(Dispatchers.Main.immediate) {
                     val verdict = if (reply == null) {
                         FlushVerdict.Refuse(appString(R.string.foundation_save_confirm))
@@ -1095,7 +1157,9 @@ class EditorHost(
         workspace.scope.launch {
             try {
                 flushGate.withLock { flushLocked(allowDraftLeave = true) }
-                workspace.navigator.resumePendingDeparture()
+                if (!workspace.navigator.resumePendingDeparture()) {
+                    workspace.navigator.back()
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -1546,6 +1610,7 @@ class EditorHost(
         view = null
         startReady = false
         inputHeld = false
+        undeliveredAck = null
         draggingBlock = false
         reloadRetryScheduled = false
         toastTimer?.cancel()
