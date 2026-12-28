@@ -137,12 +137,98 @@ internal class AssistantKeys(private val workspace: Workspace) {
         generation
     }
 
-    private fun writeAtomically(bytes: ByteArray) {
+    suspend fun readRaw(): String? = withContext(Dispatchers.IO) {
+        val target = file
+        if (!target.exists()) return@withContext null
+        try {
+            target.readText(Charsets.UTF_8)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw AssistantSettingsException(
+                AssistantSettingsProblem.KEY_UNAVAILABLE,
+                sanitizeDetail(error.message, null),
+            )
+        }
+    }
+
+    suspend fun writeRaw(raw: String?) = withContext(Dispatchers.IO) {
+        try {
+            if (raw == null) {
+                Files.deleteIfExists(file.toPath())
+            } else {
+                writeAtomically(file, raw.toByteArray(Charsets.UTF_8))
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            if (error is AssistantSettingsException) throw error
+            throw AssistantSettingsException(
+                AssistantSettingsProblem.KEY_UNAVAILABLE,
+                sanitizeDetail(error.message, null),
+            )
+        }
+    }
+
+    suspend fun sealRaw(endpoint: String, key: String): String = withContext(Dispatchers.IO) {
+        if (!isHttps(endpoint) || assistantEndpointProblem(endpoint, true) != null) {
+            throw AssistantSettingsException(AssistantSettingsProblem.KEY_REQUIRES_HTTPS)
+        }
+        val generation = UUID.randomUUID().toString()
+        val sealed = try {
+            LocalSecrets.seal(alias, binding(endpoint), key)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw AssistantSettingsException(
+                AssistantSettingsProblem.KEY_UNAVAILABLE,
+                sanitizeDetail(error.message, key),
+            )
+        }
+        JSONObject()
+            .put("version", 1)
+            .put("endpoint", endpoint)
+            .put("generation", generation)
+            .put("sealed", sealed)
+            .toString()
+    }
+
+    suspend fun removeAlias() = withContext(Dispatchers.IO) {
+        try {
+            LocalSecrets.remove(alias)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw AssistantSettingsException(
+                AssistantSettingsProblem.KEY_UNAVAILABLE,
+                sanitizeDetail(error.message, null),
+            )
+        }
+    }
+
+    private val pendingFile: File get() = File(directory, "$hash.pending")
+
+    suspend fun readPending(): String? = withContext(Dispatchers.IO) {
+        val target = pendingFile
+        if (!target.exists()) return@withContext null
+        target.readText(Charsets.UTF_8)
+    }
+
+    suspend fun writePending(text: String) = withContext(Dispatchers.IO) {
+        writeAtomically(pendingFile, text.toByteArray(Charsets.UTF_8))
+    }
+
+    suspend fun clearPending() = withContext(Dispatchers.IO) {
+        Files.deleteIfExists(pendingFile.toPath())
+    }
+
+    private fun writeAtomically(bytes: ByteArray) = writeAtomically(file, bytes)
+
+    private fun writeAtomically(target: File, bytes: ByteArray) {
         try {
             if (!directory.exists() && !directory.mkdirs()) {
                 throw IllegalStateException("Could not create the credential directory.")
             }
-            val target = file
             val temp = File(directory, "$hash.${UUID.randomUUID()}.tmp")
             try {
                 FileOutputStream(temp).use { out ->

@@ -127,7 +127,6 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
     var pendingSend by remember { mutableStateOf<Sent?>(null) }
     var pendingOnce by remember { mutableStateOf(false) }
     var pendingCalendar by remember { mutableStateOf(false) }
-    var pendingGeneration by remember { mutableStateOf(0uL) }
     var hasSavedKey by remember { mutableStateOf<Boolean?>(null) }
     var confirmInsert by remember { mutableStateOf<AssistantExchange?>(null) }
     var editBusy by remember { mutableStateOf(false) }
@@ -195,12 +194,15 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
     LaunchedEffect(current.draft) {
         if (current.draft.isEmpty()) replaceNext = false
     }
+    val calendarGeneration = workspace.calendar.generation
+    val controls = current.controlState()
     LaunchedEffect(current.includeCalendar, current.searchWorkspace) {
         if (!current.includeCalendar || !current.searchWorkspace) calendar.clear()
     }
-    LaunchedEffect(current.includeCalendar, current.searchWorkspace, panel, calendar.loading) {
+    LaunchedEffect(current.includeCalendar, current.searchWorkspace, panel, calendar.loading, calendarGeneration) {
         if (panel == AssistPanel.Chat && current.searchWorkspace && current.includeCalendar &&
-            !calendar.loaded && !calendar.loading && calendar.problem == null
+            !calendar.loading && calendar.problem == null &&
+            (!calendar.loaded || calendar.sourceGeneration != calendarGeneration)
         ) {
             calendar.load()
         }
@@ -215,9 +217,12 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
             null
         }
     }
-    LaunchedEffect(pendingSend, workspace.generation, current.id, session.provider) {
+    LaunchedEffect(pendingSend, workspace.generation, calendarGeneration, current.id, session.provider, controls) {
         val sent = pendingSend ?: return@LaunchedEffect
-        if (current.id != sent.conversationId || workspace.generation != pendingGeneration || session.provider != sent.config) {
+        if (current.id != sent.conversationId || session.provider != sent.config ||
+            workspace.generation != sent.generation || controls != sent.controls ||
+            (sent.calendarGeneration != null && calendarGeneration != sent.calendarGeneration)
+        ) {
             pendingSend = null
             session.failure = AssistantFailure(AssistantFailureKind.STALE_CONFIG)
         }
@@ -232,24 +237,25 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
             return
         }
         val calendarOn = current.searchWorkspace && current.includeCalendar
-        if (calendarOn) {
+        val askAgain = replaceLast && current.draft.isBlank()
+        val calendarIncluded = calendarOn && !askAgain
+        if (calendarIncluded) {
             if (calendar.loading) return
             if (calendar.problem != null) return
-            if (!calendar.loaded) {
+            if (!calendar.fresh) {
                 scope.launch { calendar.load() }
                 return
             }
         }
         val events = if (calendarOn) calendar.events else emptyList()
         val once = onceMode
-        val askAgain = replaceLast && current.draft.isBlank()
-        val hadCalendar = calendarOn && !askAgain
+        val hadCalendar = calendarIncluded
+        val generationSent = if (calendarIncluded) workspace.calendar.generation else null
         scope.launch {
             try {
-                val sent = session.preview(events, replaceLast)
+                val sent = session.preview(events, replaceLast, generationSent)
                 pendingOnce = once && sent.editMode == AssistantEditMode.SAVE_TEXT
                 pendingCalendar = hadCalendar || sent.events.isNotEmpty()
-                pendingGeneration = workspace.generation
                 pendingSend = sent
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -263,11 +269,6 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
 
     fun confirmPendingSend() {
         val sent = pendingSend ?: return
-        if (current.id != sent.conversationId || session.provider != sent.config || workspace.generation != pendingGeneration) {
-            pendingSend = null
-            session.failure = AssistantFailure(AssistantFailureKind.STALE_CONFIG)
-            return
-        }
         pendingSend = null
         session.send(sent)
         insertFailure = null
@@ -817,7 +818,7 @@ private fun settingsProblemMessageOrNull(context: android.content.Context, sessi
 
 private fun calendarBlocking(current: AssistantConversation, calendar: AssistantCalendar): Boolean {
     if (!current.searchWorkspace || !current.includeCalendar) return false
-    return calendar.loading || calendar.problem != null || !calendar.loaded
+    return calendar.loading || calendar.problem != null || !calendar.fresh
 }
 
 @Composable
@@ -1287,7 +1288,7 @@ private fun Composer(
         calendar.loading -> stringResource(R.string.assist_calendar_loading)
         calendar.problem == CalendarProblem.Denied -> stringResource(R.string.assist_calendar_denied)
         calendar.problem == CalendarProblem.Unavailable -> stringResource(R.string.assist_calendar_unavailable)
-        !calendar.loaded -> stringResource(R.string.assist_calendar_loading)
+        !calendar.fresh -> stringResource(R.string.assist_calendar_loading)
         else -> null
     }
     val canEdit = !busy && !saving

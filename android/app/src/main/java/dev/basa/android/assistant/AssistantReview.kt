@@ -87,7 +87,7 @@ class AssistantReview internal constructor(
                 when (action) {
                     ReviewAction.ACCEPT -> {
                         workspace.flushEditor()
-                        workspace.perform { vault -> vault.assistantAccept(edit.id) }
+                        workspace.perform { vault -> vault.assistantAcceptReviewed(edit.id, edit.diff) }
                     }
                     ReviewAction.UNDO -> {
                         workspace.flushEditor()

@@ -68,6 +68,20 @@ data class AssistantSentContext(
     val selection: String? = null,
 )
 
+internal data class AssistantControlState(
+    val editMode: AssistantEditMode,
+    val grantId: String?,
+    val pageId: String?,
+    val includePage: Boolean,
+    val selection: String?,
+    val includeSelection: Boolean,
+    val connections: List<String>,
+    val searchWorkspace: Boolean,
+    val includeCalendar: Boolean,
+    val filing: Boolean,
+    val draft: String,
+)
+
 data class AssistantExchange(
     val id: String,
     val prompt: String,
@@ -162,7 +176,11 @@ class AssistantConversation internal constructor(
         get() = _nextMode
         set(value) {
             _nextMode = value?.let(::clamp)
+            _grantId = if (_nextMode == null) null else (_grantId ?: UUID.randomUUID().toString())
         }
+
+    private var _grantId by mutableStateOf<String?>(null)
+    internal val grantId: String? get() = _grantId
 
     internal var readOnly: () -> Boolean = { false }
 
@@ -197,14 +215,46 @@ class AssistantConversation internal constructor(
         if (once) {
             if (_mode == AssistantEditMode.SAVE_TEXT) _mode = AssistantEditMode.REVIEW
             _nextMode = clamp(mode)
+            _grantId = if (_nextMode == null) null else UUID.randomUUID().toString()
         } else {
             _mode = clamp(mode)
             _nextMode = null
+            _grantId = null
         }
     }
 
     internal fun consumeNextMode() {
         _nextMode = null
+        _grantId = null
+    }
+
+    internal fun controlState(): AssistantControlState = AssistantControlState(
+        editMode = editMode,
+        grantId = _grantId,
+        pageId = pageId,
+        includePage = includePage,
+        selection = selection,
+        includeSelection = includeSelection,
+        connections = connections.toList(),
+        searchWorkspace = searchWorkspace,
+        includeCalendar = includeCalendar,
+        filing = filing,
+        draft = draft,
+    )
+
+    /** Atomically checks the exact controls a preview was made from and consumes any one-send grant. */
+    internal fun claimSend(controls: AssistantControlState): Boolean = synchronized(this) {
+        if (controlState() != controls) return false
+        consumeNextMode()
+        true
+    }
+
+    internal fun refreshForeign(identityWho: String) {
+        foreign = conversationIsForeign(this, identityWho)
+        if (foreign) {
+            mode = AssistantEditMode.ANSWERS
+            nextMode = null
+        }
     }
 
     internal fun answered(@Suppress("UNUSED_PARAMETER") prompt: String, exchange: AssistantExchange) {
@@ -252,6 +302,9 @@ class Sent internal constructor(
     internal val calendarIncluded: Boolean,
     internal val pageIncluded: Boolean,
     internal val pageOrigin: Boolean,
+    internal val controls: AssistantControlState,
+    internal val generation: ULong,
+    internal val calendarGeneration: Long?,
 ) {
     internal fun context(): AssistantSentContext = AssistantSentContext(
         scope = scope,
@@ -321,3 +374,39 @@ internal fun newExchangeId(): String = UUID.randomUUID().toString()
 
 internal fun conversationIsForeign(conversation: AssistantConversation, identityWho: String): Boolean =
     identityWho.isEmpty() || conversation.who != identityWho
+
+internal data class RetryScope(
+    val pageId: String?,
+    val selection: String?,
+    val connections: List<String>,
+    val scope: FfiAssistantScope,
+)
+
+/** Intersects the previous request's context with the grants the conversation still has. */
+internal fun retryScope(
+    last: AssistantSentContext,
+    currentPageId: String?,
+    includePage: Boolean,
+    currentSelection: String?,
+    includeSelection: Boolean,
+    currentConnections: List<String>,
+    searchWorkspace: Boolean,
+    exists: (String) -> Boolean,
+): RetryScope {
+    val live = currentConnections.filter(exists).toSet()
+    val pageId = last.pageId?.takeIf { exists(it) && includePage && it == currentPageId }
+    val selection = if (pageId != null && includeSelection && last.selection != null &&
+        currentSelection == last.selection
+    ) {
+        last.selection
+    } else {
+        null
+    }
+    val connections = last.addedPageIds.filter { it in live }.distinct().take(6)
+    val scope = if (last.scope == FfiAssistantScope.WORKSPACE && searchWorkspace) {
+        FfiAssistantScope.WORKSPACE
+    } else {
+        FfiAssistantScope.PROVIDED
+    }
+    return RetryScope(pageId, selection, connections, scope)
+}

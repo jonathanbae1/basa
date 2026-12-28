@@ -75,11 +75,16 @@ internal class AssistantCalendar(private val workspace: Workspace) {
         private set
     var loaded by mutableStateOf(false)
         private set
+    var sourceGeneration: Long? by mutableStateOf(null)
+        private set
     private var generation = 0
+
+    val fresh: Boolean get() = loaded && sourceGeneration == workspace.calendar.generation
 
     suspend fun load() {
         if (loading) return
         val mine = ++generation
+        val startedAt = workspace.calendar.generation
         loading = true
         problem = null
         try {
@@ -88,12 +93,14 @@ internal class AssistantCalendar(private val workspace: Workspace) {
             val ordered = all.sortedWith(compareBy({ it.start }, { it.end }, { it.title }))
             truncated = ordered.size > 100
             events = ordered.take(100)
+            sourceGeneration = startedAt
             loaded = true
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Throwable) {
             if (mine != generation) return
             events = emptyList()
+            sourceGeneration = null
             loaded = false
             problem = if (error is SecurityException) CalendarProblem.Denied else CalendarProblem.Unavailable
         } finally {
@@ -107,6 +114,7 @@ internal class AssistantCalendar(private val workspace: Workspace) {
         events = emptyList()
         problem = null
         truncated = false
+        sourceGeneration = null
         loaded = false
     }
 }
@@ -138,13 +146,15 @@ internal fun AssistantContextDialog(
     var limitReached by remember { mutableStateOf(false) }
     val busy = session.busy || session.saving
     val directAllowed = !current.pageOrigin && !workspace.readOnly && !current.foreign
+    val calendarGeneration = workspace.calendar.generation
 
-    LaunchedEffect(current.includeCalendar, current.searchWorkspace) {
-        if (current.includeCalendar && current.searchWorkspace && !calendar.loaded && !calendar.loading && calendar.problem == null) {
-            calendar.load()
-        }
+    LaunchedEffect(current.includeCalendar, current.searchWorkspace, calendarGeneration, calendar.loading) {
         if (!current.includeCalendar || !current.searchWorkspace) {
             calendar.clear()
+        } else if (!calendar.loading && calendar.problem == null &&
+            (!calendar.loaded || calendar.sourceGeneration != calendarGeneration)
+        ) {
+            calendar.load()
         }
     }
 

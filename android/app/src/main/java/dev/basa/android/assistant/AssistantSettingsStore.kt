@@ -2,8 +2,11 @@ package dev.basa.android.assistant
 
 import dev.basa.android.app.Workspace
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import uniffi.basa_ffi.FfiAssistantCheck
 import uniffi.basa_ffi.FfiAssistantConfig
 import uniffi.basa_ffi.FfiAssistantProvider
@@ -139,8 +142,118 @@ class AssistantSettingsStore internal constructor(private val session: Assistant
         }
     }
 
+    private data class PendingCommit(
+        val previous: FfiAssistantConfig?,
+        val next: FfiAssistantConfig?,
+        val previousKey: String?,
+        val nextKey: String?,
+    )
+
+    private fun encodePending(pending: PendingCommit): String = JSONObject()
+        .put("version", 1)
+        .put("previous", encodeConfig(pending.previous))
+        .put("next", encodeConfig(pending.next))
+        .put("previousKey", pending.previousKey ?: JSONObject.NULL)
+        .put("nextKey", pending.nextKey ?: JSONObject.NULL)
+        .toString()
+
+    private fun decodePending(text: String): PendingCommit {
+        val json = JSONObject(text)
+        if (json.optInt("version", 0) != 1) throw IllegalStateException("Unsupported pending change.")
+        return PendingCommit(
+            previous = decodeConfig(json.opt("previous")),
+            next = decodeConfig(json.opt("next")),
+            previousKey = if (json.isNull("previousKey")) null else json.getString("previousKey"),
+            nextKey = if (json.isNull("nextKey")) null else json.getString("nextKey"),
+        )
+    }
+
+    private fun encodeConfig(config: FfiAssistantConfig?): Any = config?.let {
+        JSONObject()
+            .put("provider", it.provider.name)
+            .put("baseUrl", it.baseUrl)
+            .put("model", it.model)
+            .put("viaOrca", it.viaOrca)
+    } ?: JSONObject.NULL
+
+    private fun decodeConfig(value: Any?): FfiAssistantConfig? {
+        if (value == null || value == JSONObject.NULL) return null
+        val json = value as JSONObject
+        val provider = when (json.getString("provider")) {
+            FfiAssistantProvider.OPEN_AI_COMPATIBLE.name -> FfiAssistantProvider.OPEN_AI_COMPATIBLE
+            else -> throw IllegalStateException("Unsupported pending provider.")
+        }
+        return FfiAssistantConfig(
+            provider = provider,
+            baseUrl = json.getString("baseUrl"),
+            model = json.getString("model"),
+            command = null,
+            viaOrca = json.optBoolean("viaOrca"),
+        )
+    }
+
+    /** Completes or rolls back a configuration and credential change interrupted before it finished. */
+    internal suspend fun recoverPending(): Boolean {
+        val text = try {
+            keys.readPending()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            session.blockSends(AssistantSettingsProblem.KEY_RESTORE_FAILED, sanitizeDetail(error.message, null))
+            return false
+        } ?: return true
+        val pending = try {
+            decodePending(text)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            session.blockSends(AssistantSettingsProblem.KEY_RESTORE_FAILED, sanitizeDetail(error.message, null))
+            return false
+        }
+        val stored = try {
+            workspace.perform { vault -> vault.assistantConfig() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            session.blockSends(AssistantSettingsProblem.KEY_RESTORE_FAILED, sanitizeDetail(error.message, null))
+            return false
+        }
+        val forward = stored == pending.next
+        val rollback = stored == pending.previous
+        if (!forward && !rollback) {
+            session.blockSends(
+                AssistantSettingsProblem.KEY_RESTORE_FAILED,
+                "The assistant settings changed while a saved change was being applied.",
+            )
+            return false
+        }
+        return try {
+            withContext(NonCancellable) {
+                if (forward) {
+                    keys.writeRaw(pending.nextKey)
+                    if (pending.nextKey == null) keys.removeAlias()
+                } else {
+                    keys.writeRaw(pending.previousKey)
+                }
+                keys.clearPending()
+            }
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            session.blockSends(AssistantSettingsProblem.KEY_RESTORE_FAILED, sanitizeDetail(error.message, null))
+            false
+        }
+    }
+
     suspend fun commit(config: FfiAssistantConfig?, key: KeyChoice, saveFirst: Boolean) {
         commitGate.withLock {
+            if (!recoverPending()) {
+                throw AssistantSettingsException(
+                    AssistantSettingsProblem.KEY_RESTORE_FAILED,
+                    session.settingsProblemDetail,
+                )
+            }
             session.enterSaving()
             try {
                 val previous = session.config
@@ -197,93 +310,88 @@ class AssistantSettingsStore internal constructor(private val session: Assistant
                     }
                 }
 
-                val previousHadKey = if (previous == null) {
-                    false
-                } else {
-                    try {
-                        keys.inspect(previous.baseUrl) is AssistantKeyState.Present
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Throwable) {
-                        false
-                    }
-                }
-
-                try {
-                    workspace.perform { vault -> vault.assistantSetConfig(next) }
+                val previousKeyRaw = try {
+                    keys.readRaw()
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    throw AssistantSettingsException(AssistantSettingsProblem.FAILED, sanitizeDetail(error.message, null))
+                    throw AssistantSettingsException(
+                        (error as? AssistantSettingsException)?.problem ?: AssistantSettingsProblem.KEY_UNAVAILABLE,
+                        sanitizeDetail(error.message, null),
+                    )
                 }
-
-                try {
-                    val generation: String = when {
-                        next == null -> {
-                            keys.store("", null)
-                            "none"
-                        }
-                        key is KeyChoice.Keep -> when {
-                            existingState is AssistantKeyState.Present -> existingState.generation
-                            else -> {
-                                // Keys never travel to a different address.
-                                keys.store(next.baseUrl, null)
-                                "none"
-                            }
-                        }
-                        key is KeyChoice.Remove -> {
-                            keys.store(next.baseUrl, null)
-                            "none"
-                        }
-                        else -> {
-                            if (replacementKey == null) {
-                                keys.store(next.baseUrl, null)
-                                "none"
-                            } else {
-                                keys.store(next.baseUrl, replacementKey)
-                                    ?: throw AssistantSettingsException(AssistantSettingsProblem.KEY_UNAVAILABLE)
-                            }
-                        }
+                if (existingState is AssistantKeyState.Present && previousKeyRaw == null) {
+                    throw AssistantSettingsException(AssistantSettingsProblem.KEY_UNAVAILABLE)
+                }
+                val nextKeyRaw: String? = when {
+                    next == null -> null
+                    key is KeyChoice.Keep -> when {
+                        existingState is AssistantKeyState.Present -> previousKeyRaw
+                        else -> null
                     }
-                    session.clearSettingsProblem()
-                    session.applyConfig(next, generation)
+                    key is KeyChoice.Remove -> null
+                    else -> replacementKey?.let { keys.sealRaw(next.baseUrl, it) }
+                }
+                val pending = PendingCommit(previous, next, previousKeyRaw, nextKeyRaw)
+                try {
+                    keys.writePending(encodePending(pending))
                 } catch (error: CancellationException) {
                     throw error
-                } catch (credentialError: Throwable) {
-                    val keyDetail = when (credentialError) {
-                        is AssistantSettingsException -> sanitizeDetail(credentialError.detail, replacementKey)
-                        else -> sanitizeDetail(credentialError.message, replacementKey)
+                } catch (error: Throwable) {
+                    throw AssistantSettingsException(
+                        (error as? AssistantSettingsException)?.problem ?: AssistantSettingsProblem.FAILED,
+                        sanitizeDetail(error.message, replacementKey),
+                    )
+                }
+                var commitError: Throwable? = null
+                try {
+                    if (nextKeyRaw != previousKeyRaw) keys.writeRaw(nextKeyRaw)
+                    if (next != previous) {
+                        workspace.perform { vault -> vault.assistantSetConfig(next) }
                     }
-                    val restoreError = try {
-                        workspace.perform { vault -> vault.assistantSetConfig(previous) }
-                        null
+                } catch (error: CancellationException) {
+                    withContext(NonCancellable) { recoverPending() }
+                    throw error
+                } catch (error: Throwable) {
+                    commitError = error
+                }
+                if (commitError != null) {
+                    withContext(NonCancellable) { recoverPending() }
+                    val storedAfter = try {
+                        workspace.perform { vault -> vault.assistantConfig() }
                     } catch (error: CancellationException) {
                         throw error
-                    } catch (error: Throwable) {
-                        sanitizeDetail(error.message, null)
+                    } catch (_: Throwable) {
+                        null
                     }
-                    if (restoreError != null) {
-                        val combined = listOfNotNull(keyDetail, restoreError).joinToString(" · ")
+                    if (storedAfter != next || session.settingsProblem != null) {
+                        val detail = when (commitError) {
+                            is AssistantSettingsException -> sanitizeDetail(commitError.detail, replacementKey)
+                            else -> sanitizeDetail(commitError.message, replacementKey)
+                        }
+                        val combined = listOfNotNull(detail, session.settingsProblemDetail).joinToString(" · ")
                         session.blockSends(AssistantSettingsProblem.KEY_RESTORE_FAILED, combined)
-                        throw AssistantSettingsException(AssistantSettingsProblem.KEY_RESTORE_FAILED, combined)
+                        throw AssistantSettingsException(
+                            AssistantSettingsProblem.KEY_RESTORE_FAILED,
+                            combined,
+                        )
                     }
-                    if (previous != null && previousHadKey) {
-                        val stillPresent = try {
-                            keys.inspect(previous.baseUrl) is AssistantKeyState.Present
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (_: Throwable) {
-                            false
-                        }
-                        if (!stillPresent) {
-                            session.blockSends(AssistantSettingsProblem.KEY_RESTORE_FAILED, keyDetail)
-                            throw AssistantSettingsException(AssistantSettingsProblem.KEY_RESTORE_FAILED, keyDetail)
-                        }
-                    }
-                    val problem = (credentialError as? AssistantSettingsException)?.problem
-                        ?: AssistantSettingsProblem.KEY_UNAVAILABLE
-                    throw AssistantSettingsException(problem, keyDetail)
                 }
+                try {
+                    if (nextKeyRaw == null) keys.removeAlias()
+                    keys.clearPending()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Throwable) {
+                    val detail = sanitizeDetail(error.message, replacementKey)
+                    session.blockSends(AssistantSettingsProblem.KEY_RESTORE_FAILED, detail)
+                    throw AssistantSettingsException(AssistantSettingsProblem.KEY_RESTORE_FAILED, detail)
+                }
+                val generation = nextKeyRaw?.let { raw ->
+                    runCatching { JSONObject(raw).optString("generation") }.getOrNull()
+                }?.takeIf { it.isNotEmpty() } ?: "none"
+                session.clearSettingsProblem()
+                session.applyConfig(next, generation)
             } finally {
                 session.leaveSaving()
             }

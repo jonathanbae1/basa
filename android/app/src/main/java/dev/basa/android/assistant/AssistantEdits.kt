@@ -313,13 +313,24 @@ internal fun AssistantEditDetailContent(
         androidx.compose.ui.platform.LocalDensity.current.fontScale >= 2f
     var busy by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
-    var confirmUndo by remember { mutableStateOf(false) }
-    var confirmAccept by remember { mutableStateOf(false) }
+    var confirmUndo by remember { mutableStateOf<FfiAssistantEdit?>(null) }
+    var confirmAccept by remember { mutableStateOf<FfiAssistantEdit?>(null) }
     var failureMessage by remember { mutableStateOf<String?>(null) }
     val status = stringResource(editStatusLabel(current))
     val reviewFailure = assistantFailureMessage(context, review.failure)
     val problem = current.problem
 
+    LaunchedEffect(current) {
+        val changed = context.getString(R.string.assist_edit_changed)
+        if (confirmAccept != null && confirmAccept != current) {
+            confirmAccept = null
+            failureMessage = changed
+        }
+        if (confirmUndo != null && confirmUndo != current) {
+            confirmUndo = null
+            failureMessage = changed
+        }
+    }
     LaunchedEffect(current.diff) {
         loaded = false
         withFrameNanos { }
@@ -328,13 +339,13 @@ internal fun AssistantEditDetailContent(
     LaunchedEffect(busy) { onBusyChange(busy) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onBusyChange(false) } }
 
-    fun act(action: ReviewAction) {
+    fun act(edit: FfiAssistantEdit, action: ReviewAction) {
         if (busy || review.busy) return
         busy = true
         failureMessage = null
         scope.launch {
             try {
-                review.act(current, action)
+                review.act(edit, action)
                 val failed = review.failure
                 if (failed != null) {
                     failureMessage = assistantFailureMessage(context, failed) ?: context.getString(R.string.assist_error_generic)
@@ -420,12 +431,12 @@ internal fun AssistantEditDetailContent(
                     FfiAssistantEditState.PROPOSED -> if (cramped) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { confirmAccept = true },
+                                onClick = { confirmAccept = current },
                                 enabled = actionsEnabled && problem == null && !writesBlocked,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             ) { Text(stringResource(R.string.assist_edit_accept)) }
                             OutlinedButton(
-                                onClick = { act(ReviewAction.DISMISS) },
+                                onClick = { act(current, ReviewAction.DISMISS) },
                                 enabled = actionsEnabled,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             ) { Text(stringResource(R.string.assist_edit_dismiss), color = colors.danger) }
@@ -436,12 +447,12 @@ internal fun AssistantEditDetailContent(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             OutlinedButton(
-                                onClick = { act(ReviewAction.DISMISS) },
+                                onClick = { act(current, ReviewAction.DISMISS) },
                                 enabled = actionsEnabled,
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             ) { Text(stringResource(R.string.assist_edit_dismiss), color = colors.danger) }
                             Button(
-                                onClick = { confirmAccept = true },
+                                onClick = { confirmAccept = current },
                                 enabled = actionsEnabled && problem == null && !writesBlocked,
                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                             ) { Text(stringResource(R.string.assist_edit_accept)) }
@@ -450,7 +461,7 @@ internal fun AssistantEditDetailContent(
                     FfiAssistantEditState.APPLIED -> {
                         val undo: @Composable (Modifier) -> Unit = { modifier ->
                             OutlinedButton(
-                                onClick = { confirmUndo = true },
+                                onClick = { confirmUndo = current },
                                 enabled = actionsEnabled && problem == null && !writesBlocked,
                                 modifier = modifier,
                             ) { Text(stringResource(R.string.assist_edit_undo), color = colors.danger) }
@@ -458,13 +469,13 @@ internal fun AssistantEditDetailContent(
                         val secondary: @Composable (Modifier) -> Unit = { modifier ->
                             if (!current.seen) {
                                 Button(
-                                    onClick = { act(ReviewAction.MARK_SEEN) },
+                                    onClick = { act(current, ReviewAction.MARK_SEEN) },
                                     enabled = actionsEnabled,
                                     modifier = modifier,
                                 ) { Text(stringResource(R.string.assist_edit_mark_reviewed)) }
                             } else {
                                 OutlinedButton(
-                                    onClick = { act(ReviewAction.DISMISS) },
+                                    onClick = { act(current, ReviewAction.DISMISS) },
                                     enabled = actionsEnabled,
                                     modifier = modifier,
                                 ) { Text(stringResource(R.string.assist_edit_hide)) }
@@ -486,7 +497,7 @@ internal fun AssistantEditDetailContent(
                         }
                     }
                     FfiAssistantEditState.UNDONE -> OutlinedButton(
-                        onClick = { act(ReviewAction.DISMISS) },
+                        onClick = { act(current, ReviewAction.DISMISS) },
                         enabled = actionsEnabled,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
@@ -497,39 +508,47 @@ internal fun AssistantEditDetailContent(
         }
     }
 
-    if (confirmUndo) {
+    confirmUndo?.let { target ->
         AssistDialog(
             title = stringResource(R.string.assist_edit_undo_title),
             confirmLabel = stringResource(R.string.assist_edit_undo_confirm),
             onConfirm = {
-                confirmUndo = false
-                act(ReviewAction.UNDO)
+                confirmUndo = null
+                if (target != current) {
+                    failureMessage = context.getString(R.string.assist_edit_changed)
+                } else {
+                    act(target, ReviewAction.UNDO)
+                }
             },
-            onDismiss = { confirmUndo = false },
+            onDismiss = { confirmUndo = null },
             destructive = true,
         ) {
             DisclosureText(
                 stringResource(
-                    if (current.createsPage) R.string.assist_edit_undo_created_body else R.string.assist_edit_undo_edited_body,
+                    if (target.createsPage) R.string.assist_edit_undo_created_body else R.string.assist_edit_undo_edited_body,
                 ),
             )
             VaultWriteNotice(workspace)
         }
     }
 
-    if (confirmAccept) {
+    confirmAccept?.let { target ->
         AssistDialog(
             title = stringResource(R.string.assist_edit_accept_title),
             confirmLabel = stringResource(R.string.assist_edit_accept),
             onConfirm = {
-                confirmAccept = false
-                act(ReviewAction.ACCEPT)
+                confirmAccept = null
+                if (target != current) {
+                    failureMessage = context.getString(R.string.assist_edit_changed)
+                } else {
+                    act(target, ReviewAction.ACCEPT)
+                }
             },
-            onDismiss = { confirmAccept = false },
+            onDismiss = { confirmAccept = null },
         ) {
-            DisclosureText(current.title)
-            if (!current.summary.isBlank()) {
-                DisclosureText(current.summary)
+            DisclosureText(target.title)
+            if (!target.summary.isBlank()) {
+                DisclosureText(target.summary)
             }
             VaultWriteNotice(workspace)
         }

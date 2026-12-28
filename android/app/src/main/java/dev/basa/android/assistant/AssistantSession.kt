@@ -156,14 +156,8 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     }
 
     private fun reconcileForeign() {
-        for (conversation in earlier) {
-            conversation.foreign = conversationIsForeign(conversation, identityWho)
-            if (conversation.foreign) {
-                conversation.mode = AssistantEditMode.ANSWERS
-                conversation.nextMode = null
-            }
-        }
-        current.foreign = false
+        for (conversation in earlier) conversation.refreshForeign(identityWho)
+        current.refreshForeign(identityWho)
     }
 
     private fun archiveConversation(conversation: AssistantConversation) {
@@ -175,6 +169,7 @@ class AssistantSession internal constructor(val workspace: Workspace) {
         loadGate.withLock {
             loading = true
             try {
+                settings.recoverPending()
                 var raw: FfiAssistantConfig? = null
                 var rawProblem: AssistantSettingsException? = null
                 try {
@@ -246,10 +241,10 @@ class AssistantSession internal constructor(val workspace: Workspace) {
                 merged.sortWith(compareByDescending<AssistantConversation> { it.timestamp })
                 earlier = merged
                 for (conversation in earlier) {
-                    conversation.foreign = conversationIsForeign(conversation, identityWho)
+                    conversation.refreshForeign(identityWho)
                     conversation.readOnly = { workspace.readOnly }
                 }
-                current.foreign = false
+                current.refreshForeign(identityWho)
                 if (problem != null) {
                     blockSends(problem, problemDetail)
                 } else if (settingsProblem != AssistantSettingsProblem.KEY_RESTORE_FAILED) {
@@ -312,6 +307,7 @@ class AssistantSession internal constructor(val workspace: Workspace) {
 
     internal suspend fun prepareApprovedRun(approved: FfiAssistantConfig, expectedWho: String): String? {
         workspace.flushEditor()
+        settings.recoverPending()
         if (settingsProblem != null) {
             val kind = when (settingsProblem) {
                 AssistantSettingsProblem.KEY_MISMATCH -> AssistantFailureKind.KEY_MISMATCH
@@ -403,12 +399,8 @@ class AssistantSession internal constructor(val workspace: Workspace) {
         target.connections = emptyList()
         target.filing = false
         target.pageId = target.pageId?.takeIf { workspace.page(it) != null }
-        target.foreign = conversationIsForeign(target, identityWho)
+        target.refreshForeign(identityWho)
         target.readOnly = { workspace.readOnly }
-        if (target.foreign) {
-            target.mode = AssistantEditMode.ANSWERS
-            target.nextMode = null
-        }
         current = target
         returnTo = null
         failure = null
@@ -495,18 +487,24 @@ class AssistantSession internal constructor(val workspace: Workspace) {
         if (!canReplace()) return false
         if (current.draft.isNotBlank()) return false
         val last = current.exchanges.lastOrNull() ?: return false
-        current.draft = last.prompt
         val lastPage = last.context.pageId?.takeIf { workspace.page(it) != null }
-        current.pageId = lastPage
-        current.includePage = lastPage != null
-        current.selection = if (lastPage != null && last.context.selection != null) last.context.selection else null
-        current.includeSelection = true
+        if (lastPage == null || current.pageId != lastPage) current.includePage = false
+        if (lastPage == null || current.pageId != lastPage || last.context.selection == null ||
+            current.selection != last.context.selection
+        ) {
+            current.includeSelection = false
+        }
+        current.draft = last.prompt
         current.consumeNextMode()
         current.filing = false
         return true
     }
 
-    suspend fun preview(events: List<FfiAssistantEvent>, replaceLast: Boolean = false): Sent {
+    suspend fun preview(
+        events: List<FfiAssistantEvent>,
+        replaceLast: Boolean = false,
+        calendarGeneration: Long? = null,
+    ): Sent {
         if (!loadedOnce) load()
         validationFailure()?.let { throw AssistantInputException(it) }
         val activeConfig = provider ?: throw AssistantInputException(AssistantFailure(AssistantFailureKind.NO_MODEL))
@@ -526,16 +524,20 @@ class AssistantSession internal constructor(val workspace: Workspace) {
         val eventsSnapshot: List<FfiAssistantEvent>
         if (replaceLast && askAgain && last != null) {
             prompt = last.prompt
-            val lastContext = last.context
-            pageId = lastContext.pageId?.takeIf { workspace.page(it) != null }
-            selection = if (pageId != null) lastContext.selection else null
-            val live = current.connections.filter { workspace.page(it) != null }.toSet()
-            connections = lastContext.addedPageIds.filter { it in live }.distinct()
-            scope = if (lastContext.scope == FfiAssistantScope.WORKSPACE && current.searchWorkspace) {
-                FfiAssistantScope.WORKSPACE
-            } else {
-                FfiAssistantScope.PROVIDED
-            }
+            val retry = retryScope(
+                last = last.context,
+                currentPageId = current.pageId,
+                includePage = current.includePage,
+                currentSelection = current.selection,
+                includeSelection = current.includeSelection,
+                currentConnections = current.connections,
+                searchWorkspace = current.searchWorkspace,
+                exists = { workspace.page(it) != null },
+            )
+            pageId = retry.pageId
+            selection = retry.selection
+            connections = retry.connections
+            scope = retry.scope
             eventsSnapshot = emptyList()
         } else {
             prompt = current.draft
@@ -550,6 +552,8 @@ class AssistantSession internal constructor(val workspace: Workspace) {
                 emptyList()
             }
         }
+        val calendarIncluded = scope == FfiAssistantScope.WORKSPACE && current.includeCalendar &&
+            !(replaceLast && askAgain)
         if (prompt.isBlank()) throw AssistantInputException(AssistantFailure(AssistantFailureKind.GENERIC))
         if (selection != null && pageId == null) {
             throw AssistantInputException(AssistantFailure(AssistantFailureKind.GENERIC))
@@ -590,6 +594,9 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             calendarIncluded = eventsSnapshot.isNotEmpty(),
             pageIncluded = pageId != null,
             pageOrigin = current.pageOrigin,
+            controls = current.controlState(),
+            generation = workspace.generation,
+            calendarGeneration = if (calendarIncluded) calendarGeneration else null,
         )
     }
 
@@ -607,7 +614,7 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             failure = AssistantFailure(AssistantFailureKind.NO_MODEL)
             return
         }
-        if (current.foreign) {
+        if (current.foreign || conversationIsForeign(current, identityWho)) {
             failure = AssistantFailure(AssistantFailureKind.FOREIGN)
             return
         }
@@ -623,8 +630,14 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             failure = AssistantFailure(AssistantFailureKind.STALE_CONFIG)
             return
         }
-        current.consumeNextMode()
-        current.includeCalendar = false
+        if (sent.generation != workspace.generation) {
+            failure = AssistantFailure(AssistantFailureKind.STALE_CONFIG)
+            return
+        }
+        if (sent.calendarGeneration != null && workspace.calendar.generation != sent.calendarGeneration) {
+            failure = AssistantFailure(AssistantFailureKind.STALE_CONFIG)
+            return
+        }
         if (sent.prompt.isBlank()) {
             failure = AssistantFailure(AssistantFailureKind.GENERIC)
             return
@@ -647,6 +660,12 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             failure = AssistantFailure(AssistantFailureKind.REPLACE_NOT_ALLOWED)
             return
         }
+        val claimed = synchronized(current) { current.claimSend(sent.controls) }
+        if (!claimed) {
+            failure = AssistantFailure(AssistantFailureKind.STALE_CONFIG)
+            return
+        }
+        current.includeCalendar = false
 
         failure = null
 

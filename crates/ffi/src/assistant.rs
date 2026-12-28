@@ -1142,6 +1142,31 @@ impl VaultHandle {
         edit_out(&vault, edit)
     }
 
+    /// Saves a proposed edit only if its reviewed diff is still exactly what the person saw.
+    pub fn assistant_accept_reviewed(
+        &self,
+        edit_id: String,
+        reviewed: FfiPageDiff,
+    ) -> Result<FfiAssistantEdit> {
+        let mut vault = self.shared.settled()?;
+        let edit = vault.assistant_edit(&edit_id)?;
+        if edit.state == EditState::Proposed {
+            let review = vault.review_edit(&edit)?;
+            let current = versions::page_diff_record(diff::diff_pages(
+                review.before.as_bytes(),
+                review.after.as_bytes(),
+            ));
+            if current != reviewed {
+                return Err(FfiAssistantError::Stale {
+                    message: "The suggestion changed since you reviewed it.".to_owned(),
+                });
+            }
+        }
+        let (edit, wrote) = vault.apply_edit(&edit_id, true)?;
+        self.shared.tell(&vault, wrote);
+        edit_out(&vault, edit)
+    }
+
     /// Takes one saved edit back and keeps what was written after it. A page the edit made goes to the trash, unless
     /// it changed since.
     pub fn assistant_undo(&self, edit_id: String) -> Result<FfiAssistantEdit> {

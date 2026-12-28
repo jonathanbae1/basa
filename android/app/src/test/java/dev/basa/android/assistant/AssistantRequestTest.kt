@@ -183,6 +183,78 @@ class AssistantRequestTest {
     }
 
     @Test
+    fun reloadKeepsForeignConversationAnswersOnly() {
+        val conversation = AssistantConversation(id = "conversation-10", model = "m", who = "who-a")
+        conversation.mode = AssistantEditMode.SAVE_TEXT
+        assertEquals(AssistantEditMode.SAVE_TEXT, conversation.editMode)
+        conversation.refreshForeign("who-b")
+        assertTrue(conversation.foreign)
+        assertEquals(AssistantEditMode.ANSWERS, conversation.editMode)
+        assertNull(conversation.nextMode)
+        conversation.mode = AssistantEditMode.SAVE_TEXT
+        conversation.refreshForeign("who-a")
+        assertFalse(conversation.foreign)
+        assertEquals(AssistantEditMode.SAVE_TEXT, conversation.editMode)
+    }
+
+    @Test
+    fun oneTimeGrantIsConsumedOnceByItsIdentity() {
+        val conversation = AssistantConversation(id = "conversation-11", model = "m", who = "w")
+        conversation.mode = AssistantEditMode.REVIEW
+        conversation.chooseMode(AssistantEditMode.SAVE_TEXT, once = true)
+        val preview = conversation.controlState()
+        assertNotNull(preview.grantId)
+        assertEquals(AssistantEditMode.SAVE_TEXT, preview.editMode)
+        assertTrue(conversation.claimSend(preview))
+        assertEquals(AssistantEditMode.REVIEW, conversation.editMode)
+        assertFalse(conversation.claimSend(preview))
+
+        val persistent = AssistantConversation(id = "conversation-12", model = "m", who = "w")
+        persistent.mode = AssistantEditMode.SAVE_TEXT
+        val persistentControls = persistent.controlState()
+        assertNull(persistentControls.grantId)
+        assertTrue(persistent.claimSend(persistentControls))
+        assertEquals(AssistantEditMode.SAVE_TEXT, persistent.editMode)
+        assertTrue(persistent.claimSend(persistentControls))
+
+        val changed = AssistantConversation(id = "conversation-13", model = "m", who = "w")
+        changed.mode = AssistantEditMode.REVIEW
+        changed.chooseMode(AssistantEditMode.SAVE_TEXT, once = true)
+        val beforeScope = changed.controlState()
+        changed.connections = listOf("extra")
+        assertFalse(changed.claimSend(beforeScope))
+        assertEquals(AssistantEditMode.SAVE_TEXT, changed.editMode)
+    }
+
+    @Test
+    fun retryIntersectsRemovedPageSelectionAndConnections() {
+        val last = AssistantSentContext(
+            scope = FfiAssistantScope.WORKSPACE,
+            pageId = "page-1",
+            addedPageIds = listOf("page-1", "root-2"),
+            quoteFingerprint = selectionFingerprint("quote"),
+            calendar = false,
+            selection = "quote",
+        )
+        val kept = retryScope(last, "page-1", true, "quote", true, listOf("page-1", "root-2"), true) { true }
+        assertEquals("page-1", kept.pageId)
+        assertEquals("quote", kept.selection)
+        assertEquals(listOf("page-1", "root-2"), kept.connections)
+        assertEquals(FfiAssistantScope.WORKSPACE, kept.scope)
+
+        val removedPage = retryScope(last, "page-1", false, "quote", true, listOf("page-1", "root-2"), true) { true }
+        assertNull(removedPage.pageId)
+        assertNull(removedPage.selection)
+        assertEquals(listOf("page-1", "root-2"), removedPage.connections)
+
+        val narrowed = retryScope(last, "page-1", true, "quote", false, listOf("root-2"), false) { it != "page-1" }
+        assertNull(narrowed.pageId)
+        assertNull(narrowed.selection)
+        assertEquals(listOf("root-2"), narrowed.connections)
+        assertEquals(FfiAssistantScope.PROVIDED, narrowed.scope)
+    }
+
+    @Test
     fun foreignModelCannotInheritTurns() {
         val config = FfiAssistantConfig(FfiAssistantProvider.OPEN_AI_COMPATIBLE, "https://example.com/v1", "model-a")
         val whoA = assistantIdentityWho(config, "generation-a")
@@ -238,6 +310,21 @@ class AssistantRequestTest {
             calendarIncluded = true,
             pageIncluded = true,
             pageOrigin = false,
+            controls = AssistantControlState(
+                editMode = AssistantEditMode.SAVE_TEXT,
+                grantId = null,
+                pageId = "page-1",
+                includePage = true,
+                selection = "quote",
+                includeSelection = true,
+                connections = listOf("page-1", "root-2"),
+                searchWorkspace = true,
+                includeCalendar = false,
+                filing = false,
+                draft = "What is open?",
+            ),
+            generation = 0uL,
+            calendarGeneration = null,
         )
         val request = request("request-2", sent)
         events.clear()
@@ -562,6 +649,9 @@ class AssistantRequestTest {
         calendarIncluded = false,
         pageIncluded = false,
         pageOrigin = conversation.pageOrigin,
+        controls = conversation.controlState(),
+        generation = 0uL,
+        calendarGeneration = null,
     )
 
     private fun Sent.copyForTest(scope: FfiAssistantScope): Sent = Sent(
@@ -586,5 +676,8 @@ class AssistantRequestTest {
         calendarIncluded = calendarIncluded,
         pageIncluded = pageIncluded,
         pageOrigin = pageOrigin,
+        controls = controls,
+        generation = generation,
+        calendarGeneration = calendarGeneration,
     )
 }
