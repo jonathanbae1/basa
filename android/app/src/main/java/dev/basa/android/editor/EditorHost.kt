@@ -716,30 +716,35 @@ class EditorHost(
     }
 
     private suspend fun <T> withInputHeld(block: suspend () -> T): T {
-        val first = withContext(Dispatchers.Main.immediate) {
-            val entering = inputHolds == 0
-            inputHolds += 1
-            if (entering) {
-                inputHeld = true
-                view?.let { target ->
-                    target.clearFocus()
-                    target.isFocusable = false
-                    target.isFocusableInTouchMode = false
-                }
-            }
-            entering
-        }
-        if (first) finishComposition()
+        var acquired = false
+        var first = false
         try {
+            first = withContext(NonCancellable + Dispatchers.Main.immediate) {
+                val entering = inputHolds == 0
+                inputHolds += 1
+                acquired = true
+                if (entering) {
+                    inputHeld = true
+                    view?.let { target ->
+                        target.clearFocus()
+                        target.isFocusable = false
+                        target.isFocusableInTouchMode = false
+                    }
+                }
+                entering
+            }
+            if (first) finishComposition()
             return block()
         } finally {
-            withContext(Dispatchers.Main.immediate) {
-                if (inputHolds > 0) inputHolds -= 1
-                if (inputHolds == 0) {
-                    inputHeld = false
-                    view?.let { target ->
-                        target.isFocusable = true
-                        target.isFocusableInTouchMode = true
+            if (acquired) {
+                withContext(NonCancellable + Dispatchers.Main.immediate) {
+                    if (inputHolds > 0) inputHolds -= 1
+                    if (inputHolds == 0) {
+                        inputHeld = false
+                        view?.let { target ->
+                            target.isFocusable = true
+                            target.isFocusableInTouchMode = true
+                        }
                     }
                 }
             }
