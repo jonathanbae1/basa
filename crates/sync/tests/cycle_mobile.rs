@@ -124,6 +124,49 @@ fn upgrade_evict_reopen_and_download_again_preserves_other_devices() {
 }
 
 #[test]
+fn eviction_requires_a_completed_exchange_with_the_configured_hub() {
+    let rig = Rig::new(&["phone", "desktop"], &[]);
+    let phone = rig.dev("phone");
+    let desktop = rig.dev("desktop");
+    let data = vec![5; LIMIT + 1];
+    rig.hub.write(FILE, &data);
+    desktop.cycle();
+    sync(phone);
+    download(&phone.vault, &phone.link, FILE).unwrap();
+    assert!(phone.exists(FILE));
+
+    // A new hub that has not reconciled its manifest keeps the old catalogue, but cannot
+    // authorize removing the only local copy.
+    let elsewhere = basa_sync::state::HubConfig {
+        url: "https://other-hub.test".to_owned(),
+        device: "phone".to_owned(),
+    };
+    elsewhere.store(&phone.state_dir()).unwrap();
+    assert!(evict(&phone.vault, FILE).is_err());
+    assert!(phone.exists(FILE));
+    assert!(
+        State::load(&phone.state_dir())
+            .unwrap()
+            .base
+            .entries
+            .contains_key(FILE)
+    );
+
+    // Returning to the original URL is a new configuration too: a completed exchange is
+    // still required before the download can be removed.
+    basa_sync::state::HubConfig {
+        url: "https://hub.test".to_owned(),
+        device: "phone".to_owned(),
+    }
+    .store(&phone.state_dir())
+    .unwrap();
+    assert!(evict(&phone.vault, FILE).is_err());
+    sync(phone);
+    evict(&phone.vault, FILE).unwrap();
+    assert!(!phone.exists(FILE));
+}
+
+#[test]
 fn remote_replacement_invalidates_cached_bytes_without_an_eager_download() {
     let rig = Rig::new(&["phone"], &[(FILE, b"old")]);
     let phone = rig.dev("phone");
