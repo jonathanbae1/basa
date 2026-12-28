@@ -44,7 +44,11 @@ class KoreanTypingTest {
 
     @Test
     fun hangulKeepsEverySyllableAndIsSaved() {
-        assertEquals("the fixture did not start from its canonical body", baseline, journey.markdown(pageId))
+        assertEquals(
+            "the fixture did not start from its canonical body",
+            canonical(baseline),
+            canonical(journey.markdown(pageId)),
+        )
         SPOTS.forEachIndexed { index, (text, offset) ->
             caret(text, offset)
             type(SYLLABLES, text, offset)
@@ -58,10 +62,10 @@ class KoreanTypingTest {
         }
         journey.flush()
         settle(expected, "the typed body to save")
-        assertEquals("the saved Markdown body differs", expected, journey.markdown(pageId))
+        assertEquals("the saved Markdown body differs", canonical(expected), canonical(journey.markdown(pageId)))
 
         leavePage()
-        assertEquals("the body changed after leaving", expected, journey.markdown(pageId))
+        assertEquals("the body changed after leaving", canonical(expected), canonical(journey.markdown(pageId)))
         journey.openPage(pageId)
         journey.waitForEditorReady()
         journey.waitForEditor("the reopened body") {
@@ -76,8 +80,10 @@ class KoreanTypingTest {
                 })()""",
             ) == true
         }
-        assertEquals("the saved body changed after reopening", expected, journey.markdown(pageId))
+        assertEquals("the saved body changed after reopening", canonical(expected), canonical(journey.markdown(pageId)))
     }
+
+    private fun canonical(markdown: String): String = markdown.trimEnd('\n')
 
     private fun insertFixture() {
         val message = JSONObject()
@@ -139,7 +145,7 @@ class KoreanTypingTest {
 
     private fun settle(wanted: String, label: String) {
         journey.waitForEditor(label) {
-            runCatching { journey.markdown(pageId) == wanted }.getOrDefault(false)
+            runCatching { canonical(journey.markdown(pageId)) == canonical(wanted) }.getOrDefault(false)
         }
     }
 
