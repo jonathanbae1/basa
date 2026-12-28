@@ -1316,25 +1316,26 @@ impl Engine<'_> {
 
     /// The base moves without a transfer: local and hub agree (L = H ≠ B).
     fn advance(&mut self, fin: &mut Base, adv: &Advance) {
+        if let Some(entry) = &adv.to
+            && is_page_file(&entry.path)
+            && !self.synced.contains(&entry.rev)
+            && !self.retain.contains_key(&entry.rev)
+        {
+            match fs::read(self.root.join(&entry.path)) {
+                Ok(bytes) if sha256_bytes(&bytes) == entry.rev => {
+                    self.retain.insert(entry.rev.clone(), bytes);
+                }
+                _ => {
+                    self.defer(&entry.path, "the file changed while the cycle ran");
+                    return;
+                }
+            }
+        }
         if let Some(key) = &adv.old_key {
             fin.entries.remove(key);
         }
         match &adv.to {
             Some(entry) => {
-                if is_page_file(&entry.path)
-                    && !self.synced.contains(&entry.rev)
-                    && !self.retain.contains_key(&entry.rev)
-                {
-                    match fs::read(self.root.join(&entry.path)) {
-                        Ok(bytes) if sha256_bytes(&bytes) == entry.rev => {
-                            self.retain.insert(entry.rev.clone(), bytes);
-                        }
-                        _ => {
-                            self.defer(&entry.path, "the file changed while the cycle ran");
-                            return;
-                        }
-                    }
-                }
                 replace_item(fin, &adv.item, entry.clone());
             }
             None => {
