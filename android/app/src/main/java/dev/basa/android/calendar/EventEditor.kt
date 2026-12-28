@@ -71,6 +71,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.basa_ffi.FfiAssistantEvent
 
+internal fun allDayLastDate(start: Instant, end: Instant): LocalDate {
+    val first = utcDate(start.toEpochMilli())
+    return utcDate(end.toEpochMilli()).minusDays(1).let { if (it < first) first else it }
+}
+
 internal fun draftFromEvent(event: CalendarEvent): EventDraft = EventDraft(
     calendarID = event.calendarID,
     title = event.title,
@@ -417,7 +422,7 @@ fun EventEditor(
 
     fun endRequest(): DateRequest = if (draft.allDay) {
         val first = utcDate(draft.start.toEpochMilli())
-        val last = utcDate(draft.end.toEpochMilli()).minusDays(1).let { if (it < first) first else it }
+        val last = allDayLastDate(draft.start, draft.end)
         DateRequest(DateSlot.End, last.toString(), null, first.toString(), null, null, systemZone)
     } else {
         val startLocal = draft.start.atZone(zone).toLocalDateTime()
@@ -440,6 +445,10 @@ fun EventEditor(
     fun formatInstant(instant: Instant, allDay: Boolean, endpointZone: ZoneId): String =
         if (allDay) instant.atZone(ZoneOffset.UTC).toLocalDate().format(dateOnly)
         else instant.atZone(endpointZone).toLocalDateTime().format(dateTime)
+
+    fun formatEnd(): String =
+        if (draft.allDay) allDayLastDate(draft.start, draft.end).format(dateOnly)
+        else formatInstant(draft.end, false, endZone)
 
     val selectedCalendar = targets.firstOrNull { it.id == draft.calendarID }
     val destinationName = selectedCalendar?.let { source ->
@@ -579,7 +588,7 @@ fun EventEditor(
                         Text(stringResource(R.string.tasks_event_ends))
                         Spacer(Modifier.weight(1f))
                         EndpointTime(
-                            text = formatInstant(draft.end, draft.allDay, endZone),
+                            text = formatEnd(),
                             zoneLabel = if (!draft.allDay && endZone.id != systemZone.id) {
                                 stringResource(R.string.tasks_event_time_zone, endZone.id)
                             } else null,

@@ -298,6 +298,14 @@ class EventChangesTest {
     }
 
     @Test
+    fun allDayEndDisplaysItsInclusiveLastDate() {
+        val first = LocalDate.of(2026, 12, 28)
+        assertEquals(LocalDate.of(2026, 12, 28), allDayLastDate(utcMidnight(first), utcMidnight(first.plusDays(1))))
+        assertEquals(LocalDate.of(2026, 12, 29), allDayLastDate(utcMidnight(first), utcMidnight(first.plusDays(2))))
+        assertEquals(LocalDate.of(2026, 12, 28), allDayLastDate(utcMidnight(first), utcMidnight(first)))
+    }
+
+    @Test
     fun suggestionBuildsAllDayAndTimedDrafts() {
         val allDay = EventDraft.fromSuggestion(
             uniffi.basa_ffi.FfiAssistantEvent(title = "Trip", start = "2026-12-28", end = "2026-12-30", calendar = "Personal"),
