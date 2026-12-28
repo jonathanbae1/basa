@@ -1090,6 +1090,27 @@ impl VaultHandle {
             .ask(&config_in(config), &request, api_key.as_deref(), &running)
     }
 
+    /// Has the model write from `text` alone, after `rules`: it is told nothing about the vault or a conversation, and
+    /// nothing is saved. `config` is what the person agreed to: once another one is stored for this vault, nothing more
+    /// is sent and this ends as `Cancelled`, as it does when `assistant_cancel` stops it.
+    pub fn assistant_write_text(
+        &self,
+        config: FfiAssistantConfig,
+        api_key: Option<String>,
+        request_id: String,
+        rules: String,
+        text: String,
+    ) -> Result<String, FfiAssistantError> {
+        self.assistant_write(
+            config,
+            api_key.as_deref(),
+            &request_id,
+            &rules,
+            &text,
+            &|| false,
+        )
+    }
+
     /// One line about what a running request is doing; `None` when it is not running.
     pub fn assistant_progress(&self, request_id: String) -> Option<String> {
         let runs = self.shared.assistant.all();
