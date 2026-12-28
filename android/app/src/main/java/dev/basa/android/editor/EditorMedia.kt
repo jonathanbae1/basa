@@ -255,9 +255,10 @@ internal class MediaServices(
         fullscreen = FullscreenPlayer(embedId, view, callback)
     }
 
-    internal fun hideFullscreen() {
+    internal fun hideFullscreen(invokeCallback: Boolean = true) {
         val current = fullscreen ?: return
         fullscreen = null
+        if (!invokeCallback) return
         try {
             current.callback.onCustomViewHidden()
         } catch (_: Exception) {
@@ -318,7 +319,7 @@ internal class MediaServices(
             }
 
             override fun onHideCustomView() {
-                hideFullscreen()
+                hideFullscreen(invokeCallback = false)
             }
         }
         val html = """<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
