@@ -24,12 +24,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -306,6 +309,8 @@ private fun LinkDialog(
     onSend: (String) -> Unit,
 ) {
     val urlLabel = stringResource(R.string.foundation_format_link)
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.foundation_format_link)) },
@@ -314,7 +319,8 @@ private fun LinkDialog(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = urlLabel },
+                placeholder = { Text(stringResource(R.string.foundation_link_placeholder)) },
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).semantics { contentDescription = urlLabel },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
                     capitalization = KeyboardCapitalization.None,
