@@ -14,7 +14,7 @@ use crate::journal::{Change as JournalChange, Kind};
 use crate::lock::{LockError, LockGuard};
 use crate::rename::{files_below, move_one, move_steps};
 use crate::session::{Vault, save_path_index};
-use crate::write::{copy_belongs_to, is_writer_name, trash_name};
+use crate::write::{copy_belongs_to, is_writer_name, page_trash_stem, trash_name};
 use crate::{paths, read};
 use basa_core::model::{PageId, PageMeta};
 use basa_core::ops::{BaseStore, Outcome, RejectCode, Revision, revision_of};
@@ -443,7 +443,7 @@ fn trash_folder_locked(
         );
     }
     let root = vault.root.clone();
-    let destination = match trash_name(&root, basename(&folder), true) {
+    let destination = match page_trash_stem(&root, basename(&folder)) {
         Ok(name) => format!("{TRASH_DIR}/{name}"),
         Err(error) => return io_refusal("trash", error),
     };
@@ -635,7 +635,10 @@ fn restore_locked(vault: &mut Vault, guard: &LockGuard, id: &PageId, writer: &st
     if new_segment && vault.journal.prune(guard).is_err() {
         push_warning(&mut warnings, "cleanup");
     }
-    let mut index_moves = vec![(entry.folder.clone(), new_folder.clone())];
+    let mut index_moves = Vec::new();
+    if has_folder {
+        index_moves.push((entry.folder.clone(), new_folder.clone()));
+    }
     if let (Some(from), Some(to)) = (&entry.file, &new_file) {
         index_moves.push((from.clone(), to.clone()));
     }
@@ -1213,6 +1216,39 @@ mod tests {
         assert_eq!(back.paths, ["A.md"], "{back:?}");
         assert_eq!(id_at(&vault, "A/Kid.md"), id('K'));
         assert!(names(&vault, ".trash").is_empty());
+    }
+
+    #[test]
+    fn trashing_a_page_avoids_a_trash_folder_of_the_same_stem_so_the_pair_stays_together() {
+        let (_dir, mut vault) = fixture(&[
+            (".trash/A/Old.md", &page(&id('O'), "old\n")),
+            ("A.md", &page(&id('P'), "new\n")),
+        ]);
+        let out = trash(&mut vault, "A.md");
+        assert_eq!(out.path, ".trash/A 2.md");
+        assert!(exists(&vault, ".trash/A/Old.md"));
+        let back = vault.restore_page(&id('P'), "app");
+        assert_eq!(back.outcome, Outcome::Applied, "{back:?}");
+        assert_eq!(back.paths, ["A.md"]);
+        assert!(exists(&vault, ".trash/A/Old.md"));
+    }
+
+    #[test]
+    fn trashing_a_folder_page_avoids_a_trashed_page_with_the_same_name() {
+        let (_dir, mut vault) = fixture(&[
+            (".trash/A.md", &page(&id('P'), "p\n")),
+            ("A/Sub.md", &page(&id('S'), "sub\n")),
+        ]);
+        let area = id_at(&vault, "A");
+        let out = vault.trash_folder_page(&area, "app");
+        assert_eq!(out.outcome, Outcome::Applied, "{out:?}");
+        assert_eq!(out.paths, [".trash/A 2"]);
+        assert!(exists(&vault, ".trash/A 2/Sub.md"));
+        let back = vault.restore_page(&id('P'), "app");
+        assert_eq!(back.outcome, Outcome::Applied, "{back:?}");
+        assert_eq!(back.paths, ["A.md"]);
+        assert!(exists(&vault, ".trash/A 2/Sub.md"));
+        no_duplicate_ids(&vault);
     }
 
     #[test]
