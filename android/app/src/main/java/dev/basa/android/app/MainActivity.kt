@@ -140,6 +140,16 @@ class MainActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         window.decorView.requestLayout()
         window.decorView.invalidate()
+        app.processScope.launch {
+            val workspace = app.workspace ?: return@launch
+            try {
+                workspace.preferencesChanged()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                workspace.report(error)
+            }
+        }
     }
 
     override fun onDestroy() {
