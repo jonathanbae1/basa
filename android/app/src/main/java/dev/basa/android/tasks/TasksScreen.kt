@@ -148,7 +148,6 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
     var scheduling by remember { mutableStateOf<FfiTask?>(null) }
     var deleting by remember { mutableStateOf<FfiTodo?>(null) }
     var clearConfirm by remember { mutableStateOf<TaskItem?>(null) }
-    var movingListFor by remember { mutableStateOf<FfiTodo?>(null) }
     var creating by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
 
@@ -911,35 +910,6 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
         )
     }
 
-    movingListFor?.let { task ->
-        val options = listOf("") + workspace.personal.lists
-        AlertDialog(
-            onDismissRequest = { movingListFor = null },
-            title = { Text(stringResource(R.string.tasks_move_to_list)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    for (list in options) {
-                        val label = if (list.isEmpty()) stringResource(R.string.tasks_inbox) else list
-                        TextButton(
-                            onClick = {
-                                movingListFor = null
-                                scope.launch { workspace.taskActions.moveToList(task, list) }
-                            },
-                            enabled = list != task.list,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(label, modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { movingListFor = null }) {
-                    Text(stringResource(R.string.tasks_cancel))
-                }
-            },
-        )
-    }
 }
 
 @Composable
