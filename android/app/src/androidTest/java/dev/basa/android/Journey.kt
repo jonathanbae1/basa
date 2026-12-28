@@ -291,7 +291,7 @@ internal class Journey : AutoCloseable {
         }
     }
 
-    fun tapEditor() {
+    fun tapEditor(hideKeyboard: Boolean = false) {
         val view = editor()
         val location = IntArray(2)
         var width = 0
@@ -304,6 +304,11 @@ internal class Journey : AutoCloseable {
         check(width > 0 && height > 0) { "The editor has no laid-out size to tap" }
         device.click(location[0] + width / 2, location[1] + height * 3 / 4)
         waitForEditor("the editor to take focus after a tap") { view.hasFocus() }
+        if (hideKeyboard) hideKeyboard()
+    }
+
+    fun hideKeyboard() {
+        val view = editor()
         onMain { activity ->
             val imm = activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
             imm?.hideSoftInputFromWindow(view.windowToken, 0)

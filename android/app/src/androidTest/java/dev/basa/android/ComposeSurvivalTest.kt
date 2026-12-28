@@ -30,6 +30,7 @@ class ComposeSurvivalTest {
                     "!!document.querySelector('.ProseMirror')",
             ) == true
         }
+        journey.tapEditor(hideKeyboard = true)
         return pageId
     }
 
@@ -94,8 +95,7 @@ class ComposeSurvivalTest {
         try {
             Thread.sleep(600)
             journey.waitForEditor("the syllable after rotation") { bodyContains("ㅎ") }
-            val afterRotation = journey.inputConnection()
-            journey.onInput(afterRotation) { afterRotation.commitText("한", 1) }
+            journey.onInput(connection) { connection.commitText("한", 1) }
             journey.waitForEditor("the committed syllable") { bodyContains("한") }
             journey.flush()
             journey.waitForEditor("the saved syllable") {

@@ -38,7 +38,7 @@ class KoreanTypingTest {
         journey.flush()
         settle(baseline, "the inserted fixture to save")
         Thread.sleep(1500)
-        journey.tapEditor()
+        journey.tapEditor(hideKeyboard = true)
     }
 
     @After
@@ -52,8 +52,10 @@ class KoreanTypingTest {
             canonical(journey.markdown(pageId)),
         )
         SPOTS.forEachIndexed { index, (text, offset) ->
+            val connection = journey.inputConnection()
+            journey.hideKeyboard()
             caret(text, offset)
-            type(SYLLABLES, text, offset)
+            type(connection, SYLLABLES, text, offset)
             val want = expectedText(text, offset, "한글입력")
             val occurrences = index + 1
             journey.waitForEditor("a single 한글입력 at “$text”") {
@@ -162,6 +164,7 @@ class KoreanTypingTest {
     }
 
     private fun caret(text: String, offset: Int) {
+        journey.tapEditor(hideKeyboard = true)
         val placed = journey.js(
             """(() => {
               const root = document.querySelector('.ProseMirror');
@@ -220,8 +223,7 @@ class KoreanTypingTest {
         })()""",
     ) == true
 
-    private fun type(syllables: List<List<String>>, text: String, offset: Int) {
-        val connection = journey.inputConnection()
+    private fun type(connection: android.view.inputmethod.InputConnection, syllables: List<List<String>>, text: String, offset: Int) {
         var committed = ""
         for (steps in syllables) {
             for (step in steps) {
