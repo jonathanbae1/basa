@@ -1,0 +1,10 @@
+# Kotlin exceptions already have a `message`, so an error field of that name does not compile there.
+[bindings.kotlin.rename]
+"VaultError.Io.message" = "detail"
+"VaultError.InvalidArgument.message" = "detail"
+"VaultError.WriteRefused.message" = "detail"
+"VaultError.Internal.message" = "detail"
+"FfiAssistantError.NotSetUp.message" = "detail"
+"FfiAssistantError.Provider.message" = "detail"
+"FfiAssistantError.Stale.message" = "detail"
+"FfiAssistantError.Vault.message" = "detail"
