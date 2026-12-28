@@ -294,6 +294,19 @@ fun MeetingDetail(
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
                 }
+                IconButton(onClick = { close() }, enabled = !saving) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
+                        contentDescription = stringResource(R.string.meetings_close),
+                        tint = colors.ink,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (lastUndo != null) {
                     TextButton(onClick = { applyUndo() }, enabled = !saving) {
                         Text(stringResource(R.string.meetings_undo_edit))
@@ -307,13 +320,6 @@ fun MeetingDetail(
                     enabled = !saving,
                 ) {
                     Text(stringResource(R.string.meetings_open_page))
-                }
-                IconButton(onClick = { close() }, enabled = !saving) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                        contentDescription = stringResource(R.string.meetings_close),
-                        tint = colors.ink,
-                    )
                 }
             }
             val current = content

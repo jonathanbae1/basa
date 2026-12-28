@@ -1,6 +1,7 @@
 package dev.basa.android.meetings
 
 import android.text.format.Formatter
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -233,30 +235,27 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
         }
     }
 
-    Scaffold(
-        containerColor = colors.canvas,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.meetings_settings_title)) },
-                navigationIcon = {
-                    BasaIconButton(
-                        icon = androidx.compose.ui.graphics.vector.ImageVector.vectorResource(R.drawable.foundation_ic_back),
-                        label = stringResource(R.string.foundation_accessibility_back),
-                        onClick = onBack,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.canvas,
-                    titleContentColor = colors.ink,
-                    navigationIconContentColor = colors.ink,
-                ),
+    Column(modifier = Modifier.fillMaxSize().background(colors.canvas)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasaIconButton(
+                icon = ImageVector.vectorResource(R.drawable.foundation_ic_back),
+                label = stringResource(R.string.foundation_accessibility_back),
+                onClick = onBack,
             )
-        },
-    ) { padding ->
+            Text(
+                text = stringResource(R.string.meetings_settings_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.ink,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .fillMaxWidth()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -290,21 +289,16 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                 } else {
                     stringResource(R.string.meetings_settings_summary_provider_none)
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = stringResource(R.string.meetings_settings_summary_provider),
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.ink,
-                        modifier = Modifier.weight(1f),
                     )
                     Text(
                         text = providerValue,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.secondary,
-                        textAlign = TextAlign.End,
                     )
                 }
                 if (config == null || config.provider != FfiAssistantProvider.OPEN_AI_COMPATIBLE ||

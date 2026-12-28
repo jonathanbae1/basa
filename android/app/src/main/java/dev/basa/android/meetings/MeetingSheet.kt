@@ -68,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -729,6 +730,8 @@ private fun RecordingScreen(session: MeetingSession) {
             )
     }
     val finishing = recording.phase == CapturePhase.Finishing || recording.phase == CapturePhase.Starting
+    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val timeSize = (260f / (0.62f * time.length.coerceAtLeast(1) * fontScale)).coerceIn(22f, 56f)
 
     Column(
         modifier = Modifier
@@ -739,8 +742,8 @@ private fun RecordingScreen(session: MeetingSession) {
     ) {
         Text(
             text = time,
-            fontSize = 56.sp,
-            lineHeight = 64.sp,
+            fontSize = timeSize.sp,
+            lineHeight = (timeSize * 1.15f).sp,
             fontWeight = FontWeight.SemiBold,
             color = if (session.recordingPaused) colors.secondary else colors.ink,
             textAlign = TextAlign.Center,

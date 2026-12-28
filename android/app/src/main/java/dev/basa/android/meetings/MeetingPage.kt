@@ -177,6 +177,7 @@ internal fun matchesDraft(read: FfiPageRead, draft: Draft): Boolean {
     if (content.transcript.size != lines.size) return false
     return lines.withIndex().all { (index, line) ->
         val turn = content.transcript[index]
-        turn.clock == meetingClock(line.startFrame) && turn.text == line.text
+        val expected = SPACES.replace(line.text.replace("\u0000", ""), " ").trim()
+        turn.clock == meetingClock(line.startFrame) && turn.text == expected
     }
 }
