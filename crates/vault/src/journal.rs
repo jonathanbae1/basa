@@ -246,7 +246,37 @@ impl Journal {
     /// Read the bytes that arrived since the last look: the rest of each current segment and
     /// any newer one. A line that is incomplete, not valid JSON or not a `commit` is ignored.
     fn refresh(&self, inner: &mut Inner, now_ms: u64) -> io::Result<()> {
-        for (day, name) in segments(&self.dir)? {
+        let segments = segments(&self.dir)?;
+        // A segment that shrank, vanished or expired no longer holds what was read from it: start
+        // over from the segments that remain rather than keep records the files no longer carry.
+        let mut reset = inner
+            .offsets
+            .keys()
+            .any(|name| !segments.iter().any(|(_, present)| present == name));
+        if !reset {
+            for (day, name) in &segments {
+                let Some(offset) = inner.offsets.get(name).copied() else {
+                    continue;
+                };
+                if expired(*day, now_ms) {
+                    reset = true;
+                    break;
+                }
+                match fs::metadata(self.dir.join(name)) {
+                    Ok(meta) if meta.len() >= offset => {}
+                    _ => {
+                        reset = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if reset {
+            inner.committed.clear();
+            inner.deleted.clear();
+            inner.offsets.clear();
+        }
+        for (day, name) in segments {
             if expired(day, now_ms) {
                 continue;
             }
@@ -392,6 +422,11 @@ impl Journal {
                 Err(e) => return Err(e),
             }
             inner.offsets.remove(&name);
+        }
+        if removed > 0 {
+            inner.committed.clear();
+            inner.deleted.clear();
+            inner.offsets.clear();
         }
         Ok(removed)
     }
@@ -833,6 +868,31 @@ mod tests {
                 .unwrap(),
             Classification::Coordinated(_)
         ));
+    }
+
+    #[test]
+    fn a_truncated_segment_forgets_the_lines_it_lost() {
+        let (state, vault, journal) = setup("truncated-segment");
+        let guard = LockGuard::acquire(vault.path()).unwrap();
+        let now = unix_ms();
+        journal
+            .append_at(
+                &guard,
+                Phase::Commit,
+                now,
+                &change("a.md", None, Some("v1"), Kind::Created),
+            )
+            .unwrap();
+        let h = revision_of_str("v1");
+        assert!(matches!(
+            journal.classify("a.md", Some(&h)).unwrap(),
+            Classification::Coordinated(_)
+        ));
+        fs::write(segment_path(state.path(), now), b"").unwrap();
+        assert_eq!(
+            journal.classify("a.md", Some(&h)).unwrap(),
+            Classification::Unknown
+        );
     }
 
     #[test]
