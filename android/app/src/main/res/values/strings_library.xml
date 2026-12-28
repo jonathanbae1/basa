@@ -42,10 +42,9 @@
     <string name="library_files_remove_message">%1$s will stay on the hub. You can download it again.</string>
     <string name="library_files_import_title">Import files</string>
     <string name="library_files_import_page_title">Import as page?</string>
-    <string name="library_files_import_page_question">Import “%1$s” as a page instead of an attachment?</string>
+    <string name="library_files_import_page_question">Import “%1$s” as a page?</string>
     <string name="library_files_import_page_message">Basa copies the file into a new page. The original stays where it is.</string>
     <string name="library_files_import_page_action">Import as page</string>
-    <string name="library_files_import_attachment_action">Import as attachment</string>
     <string name="library_files_canvas_refused">“%1$s” is a canvas file. Canvas files can’t be attached here.</string>
     <string name="library_files_invalid_name">“%1$s” can’t be imported with that name.</string>
     <string name="library_files_too_large">“%1$s” is larger than 100 MiB.</string>
@@ -78,6 +77,7 @@
     <string name="library_export_failed">Couldn’t export the page.</string>
     <string name="library_export_share_failed">Couldn’t share the page.</string>
     <string name="library_export_nothing_to_save">There was nothing to save.</string>
+    <string name="library_export_missing">The exported copy is no longer available. Save the copy again.</string>
 
     <string name="library_starter_category_home">Home</string>
     <string name="library_starter_category_personal">Personal</string>

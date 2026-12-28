@@ -82,6 +82,8 @@
     <string name="foundation_share_text">Share text</string>
     <string name="foundation_open">Open</string>
     <string name="foundation_open_file">Open file</string>
+    <string name="foundation_preview_open_with">Open with…</string>
+    <string name="foundation_preview_external_hint">This file type can’t be shown here. Open it in another app or share it.</string>
     <string name="foundation_open_link_failed">Couldn’t open this link.</string>
     <string name="foundation_open_page_failed">Couldn’t open the page.</string>
 

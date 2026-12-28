@@ -82,6 +82,8 @@
     <string name="foundation_share_text">텍스트 공유</string>
     <string name="foundation_open">열기</string>
     <string name="foundation_open_file">파일 열기</string>
+    <string name="foundation_preview_open_with">다른 앱으로 열기…</string>
+    <string name="foundation_preview_external_hint">이 형식의 파일은 여기에서 미리 볼 수 없습니다. 다른 앱에서 열거나 공유할 수 있습니다.</string>
     <string name="foundation_open_link_failed">이 링크를 열지 못했습니다.</string>
     <string name="foundation_open_page_failed">페이지를 열지 못했습니다.</string>
 

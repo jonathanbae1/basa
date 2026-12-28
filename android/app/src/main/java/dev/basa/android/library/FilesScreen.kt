@@ -314,7 +314,7 @@ private fun generatedNameFor(context: Context, resolver: ContentResolver, uri: U
     return generatedImportName(extension)
 }
 
-private enum class MdChoice { Page, Attachment, Cancel }
+private enum class MdChoice { Page, Cancel }
 
 private data class MdPromptData(val name: String)
 
@@ -510,53 +510,50 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
                         continue
                     }
                     if (isMarkdownName(name)) {
-                        val choice = askMarkdown(name)
-                        if (choice == MdChoice.Cancel) continue
-                        if (choice == MdChoice.Page) {
-                            val text = try {
-                                decodeStrictUtf8(bytes)
-                            } catch (_: OutOfMemoryError) {
-                                failed.add(context.getString(R.string.library_files_memory_failed, name))
-                                continue
-                            }
-                            if (text == null) {
-                                failed.add(context.getString(R.string.library_files_utf8_failed, name))
-                                continue
-                            }
-                            try {
-                                val pageId = newPageId()
-                                val now = System.currentTimeMillis()
-                                val cmd = command(
-                                    "page.createFromFolder",
-                                    JSONObject()
-                                        .put("id", pageId)
-                                        .put("parentId", JSONObject.NULL)
-                                        .put(
-                                            "files",
-                                            JSONArray().put(
-                                                JSONObject()
-                                                    .put("path", pageImportPath(name))
-                                                    .put("text", text),
-                                            ),
-                                        )
-                                        .put("literal", true)
-                                        .put("tzOffsetMinutes", TimeZone.getDefault().getOffset(now) / 60_000),
-                                )
-                                workspace.execute(listOf(cmd))
-                                imported.add(name)
-                            } catch (error: CancellationException) {
-                                throw error
-                            } catch (error: Throwable) {
-                                failed.add(
-                                    context.getString(
-                                        R.string.library_files_import_page_failed,
-                                        name,
-                                        workspace.message(error),
-                                    ),
-                                )
-                            }
+                        if (askMarkdown(name) == MdChoice.Cancel) continue
+                        val text = try {
+                            decodeStrictUtf8(bytes)
+                        } catch (_: OutOfMemoryError) {
+                            failed.add(context.getString(R.string.library_files_memory_failed, name))
                             continue
                         }
+                        if (text == null) {
+                            failed.add(context.getString(R.string.library_files_utf8_failed, name))
+                            continue
+                        }
+                        try {
+                            val pageId = newPageId()
+                            val now = System.currentTimeMillis()
+                            val cmd = command(
+                                "page.createFromFolder",
+                                JSONObject()
+                                    .put("id", pageId)
+                                    .put("parentId", JSONObject.NULL)
+                                    .put(
+                                        "files",
+                                        JSONArray().put(
+                                            JSONObject()
+                                                .put("path", pageImportPath(name))
+                                                .put("text", text),
+                                        ),
+                                    )
+                                    .put("literal", true)
+                                    .put("tzOffsetMinutes", TimeZone.getDefault().getOffset(now) / 60_000),
+                            )
+                            workspace.execute(listOf(cmd))
+                            imported.add(name)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Throwable) {
+                            failed.add(
+                                context.getString(
+                                    R.string.library_files_import_page_failed,
+                                    name,
+                                    workspace.message(error),
+                                ),
+                            )
+                        }
+                        continue
                     }
                     try {
                         workspace.pageAction {
@@ -896,13 +893,8 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
                 }
             },
             dismissButton = {
-                Column(horizontalAlignment = Alignment.End) {
-                    TextButton(onClick = { finishMd(MdChoice.Attachment) }) {
-                        Text(stringResource(R.string.library_files_import_attachment_action))
-                    }
-                    TextButton(onClick = { finishMd(MdChoice.Cancel) }) {
-                        Text(stringResource(R.string.library_cancel))
-                    }
+                TextButton(onClick = { finishMd(MdChoice.Cancel) }) {
+                    Text(stringResource(R.string.library_cancel))
                 }
             },
         )

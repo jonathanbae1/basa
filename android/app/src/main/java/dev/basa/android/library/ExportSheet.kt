@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,13 +34,15 @@ import androidx.compose.ui.window.DialogProperties
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.editor.FileExchange
+import dev.basa.android.editor.exportFileIdentifier
+import dev.basa.android.editor.resolveExportFile
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Route
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
-import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,13 +59,25 @@ fun ExportSheet(workspace: Workspace, navigator: Navigator, pageId: String, onDi
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var oversize by remember { mutableStateOf(false) }
-    var pendingSave by remember { mutableStateOf<File?>(null) }
+    var pendingSaveId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingSaveMime by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun clearPendingSave() {
+        pendingSaveId = null
+        pendingSaveMime = null
+    }
 
     fun finishSave(destination: Uri?) {
-        val source = pendingSave
-        if (destination == null || source == null) {
-            pendingSave = null
+        val identifier = pendingSaveId
+        val source = identifier?.let { resolveExportFile(context, it) }
+        clearPendingSave()
+        if (destination == null) {
             busy = false
+            return
+        }
+        if (source == null) {
+            busy = false
+            workspace.report(IOException(context.getString(R.string.library_export_missing)))
             return
         }
         scope.launch {
@@ -71,14 +86,12 @@ fun ExportSheet(workspace: Workspace, navigator: Navigator, pageId: String, onDi
                 workspace.application.emitFeedback(Feedback.Success)
                 workspace.notice(context.getString(R.string.library_export_copy_saved))
                 busy = false
-                pendingSave = null
                 onDismiss()
             } catch (error: CancellationException) {
                 busy = false
                 throw error
             } catch (error: Throwable) {
                 busy = false
-                pendingSave = null
                 workspace.report(error)
             }
         }
@@ -137,11 +150,19 @@ fun ExportSheet(workspace: Workspace, navigator: Navigator, pageId: String, onDi
     fun saveMarkdownCopy() {
         run {
             val file = workspace.pageAction { FileExchange.exportMarkdown(workspace, pageId) }
+            val identifier = exportFileIdentifier(context, file)
+            if (identifier == null) {
+                workspace.report(IOException(context.getString(R.string.library_export_missing)))
+                busy = false
+                return@run
+            }
             withContext(Dispatchers.Main.immediate) {
-                pendingSave = file
+                pendingSaveId = identifier
                 if (file.name.endsWith(".zip", ignoreCase = true)) {
+                    pendingSaveMime = "application/zip"
                     zipLauncher.launch(file.name)
                 } else {
+                    pendingSaveMime = "text/markdown"
                     markdownLauncher.launch(file.name)
                 }
             }

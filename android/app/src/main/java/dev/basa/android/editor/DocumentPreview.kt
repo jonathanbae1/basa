@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -600,44 +601,52 @@ private fun createPreviewWebView(
 @Composable
 private fun ExternalPreview(workspace: Workspace, file: File, mime: String) {
     val context = LocalContext.current
+    val colors = LocalBasaColors.current
     val scope = rememberCoroutineScope()
-    var attempt by remember(file, mime) { mutableIntStateOf(0) }
-    var failure by remember(file, mime, attempt) { mutableStateOf<String?>(null) }
-    var launched by remember(file, mime, attempt) { mutableStateOf(false) }
-    LaunchedEffect(file, mime, attempt) {
-        failure = null
-        launched = false
-        try {
-            FileExchange.openExternalFile(context, file, mime)
-            launched = true
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Throwable) {
-            failure = context.getString(R.string.foundation_preview_failed)
+    var failure by remember(file, mime) { mutableStateOf<String?>(null) }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_doc),
+            contentDescription = null,
+            tint = colors.secondary,
+            modifier = Modifier.size(48.dp),
+        )
+        Text(
+            text = stringResource(R.string.foundation_preview_external_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.secondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        failure?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.danger,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
-    }
-    val error = failure
-    when {
-        error != null -> FailureState(error) { attempt++ }
-        launched -> Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        ) {
-            Button(onClick = {
+        Button(
+            onClick = {
                 scope.launch {
+                    failure = null
                     try {
                         FileExchange.openExternalFile(context, file, mime)
                     } catch (error: CancellationException) {
                         throw error
-                    } catch (error: Throwable) {
-                        workspace.report(error)
+                    } catch (_: Throwable) {
+                        failure = context.getString(R.string.foundation_preview_failed)
                     }
                 }
-            }) {
-                Text(stringResource(R.string.foundation_open_file))
-            }
+            },
+            modifier = Modifier.padding(top = 16.dp),
+        ) {
+            Text(stringResource(R.string.foundation_preview_open_with))
         }
-        else -> LoadingPreview()
     }
 }

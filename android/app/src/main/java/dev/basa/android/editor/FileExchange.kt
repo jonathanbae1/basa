@@ -135,6 +135,23 @@ internal suspend fun shareableCopy(context: Context, file: File, name: String? =
 internal fun fileProviderUri(context: Context, file: File): Uri =
     FileProvider.getUriForFile(context, "${context.applicationContext.packageName}.files", file)
 
+/** Relative identity of a private export inside the share folder, safe to keep through Activity recreation. */
+internal fun exportFileIdentifier(context: Context, file: File): String? {
+    val root = try { shareRoot(context).canonicalFile } catch (_: IOException) { shareRoot(context).absoluteFile }
+    val source = try { file.canonicalFile } catch (_: IOException) { file.absoluteFile }
+    if (!source.isFile || !source.path.startsWith(root.path + File.separator)) return null
+    return source.relativeTo(root).invariantSeparatorsPath
+}
+
+/** Resolves an identifier written by [exportFileIdentifier] back to the file, or null when it is gone. */
+internal fun resolveExportFile(context: Context, identifier: String): File? {
+    if (identifier.isEmpty() || identifier.startsWith("/") || identifier.split('/').any { it == ".." || it.isEmpty() }) return null
+    val root = try { shareRoot(context).canonicalFile } catch (_: IOException) { shareRoot(context).absoluteFile }
+    val candidate = try { File(shareRoot(context), identifier).canonicalFile } catch (_: IOException) { return null }
+    if (!candidate.isFile || !candidate.path.startsWith(root.path + File.separator)) return null
+    return candidate
+}
+
 internal fun clipForUri(name: String, mimeType: String, uri: Uri): ClipData =
     ClipData(ClipDescription(name, arrayOf(mimeType)), ClipData.Item(uri))
 
