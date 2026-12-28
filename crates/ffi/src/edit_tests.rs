@@ -818,9 +818,8 @@ fn kept_aside_restore_and_discard_refuse_a_changed_draft() {
     env.raw_write("---\nid: [\n---\n\nbody\n");
     let acks = edit(&first, &loaded_first, &loaded_first.revision, 0, "ONE");
     assert_rejected(&acks[0], "read_only", "read-only");
-    let t1 = acks[0]["keptAsideAt"]
-        .as_i64()
-        .expect("the ack names the kept draft");
+    let t1 = acks[0]["keptAsideAt"].as_i64().expect("the ack names the kept draft");
+    let d1 = acks[0]["keptAsideDigest"].as_str().expect("the ack names the draft digest").to_owned();
     assert_eq!(first.kept_aside(), Some(t1));
 
     env.raw_write(&page(&["one", "two"]));
@@ -830,14 +829,13 @@ fn kept_aside_restore_and_discard_refuse_a_changed_draft() {
     env.raw_write("---\nid: [\n---\n\nbody\n");
     let again = edit(&second, &loaded_second, &loaded_second.revision, 0, "TWO");
     assert_rejected(&again[0], "read_only", "read-only");
-    let t2 = again[0]["keptAsideAt"]
-        .as_i64()
-        .expect("the ack names the kept draft");
+    let t2 = again[0]["keptAsideAt"].as_i64().expect("the ack names the kept draft");
+    let d2 = again[0]["keptAsideDigest"].as_str().expect("the ack names the draft digest").to_owned();
     assert!(t2 > t1, "the second draft has its own identity");
 
-    let err = second.restore_kept_aside_at(t1).unwrap_err().to_string();
+    let err = second.restore_kept_aside_at(t1, d1.clone()).unwrap_err().to_string();
     assert!(err.contains("changed"), "{err}");
-    let err = second.discard_kept_aside_at(t1).unwrap_err().to_string();
+    let err = second.discard_kept_aside_at(t1, d1.clone()).unwrap_err().to_string();
     assert!(err.contains("changed"), "{err}");
     assert_eq!(
         second.kept_aside(),
@@ -846,14 +844,46 @@ fn kept_aside_restore_and_discard_refuse_a_changed_draft() {
     );
 
     env.raw_write(&page(&["one", "two"]));
-    let reloaded: Value = serde_json::from_str(&second.restore_kept_aside_at(t2).unwrap()).unwrap();
+    let reloaded: Value = serde_json::from_str(&second.restore_kept_aside_at(t2, d2).unwrap()).unwrap();
     assert_eq!(reloaded["type"], "loadPage");
     assert_eq!(env.paragraphs(), ["TWO", "two"]);
     assert_eq!(second.kept_aside(), Some(t1), "the older draft stays");
 
-    second.discard_kept_aside_at(t1).unwrap();
+    second.discard_kept_aside_at(t1, d1.clone()).unwrap();
     assert_eq!(second.kept_aside(), None);
-    assert!(second.discard_kept_aside_at(t1).is_err());
+    assert!(second.discard_kept_aside_at(t1, d1).is_err());
+}
+
+#[test]
+fn kept_aside_identity_changes_when_the_session_replaces_its_record() {
+    let env = Env::with_page(&["one", "two"]);
+    let session = env.session();
+    let loaded = Loaded::of(&session);
+    env.raw_write("---\nid: [\n---\n\nbody\n");
+    let first = edit(&session, &loaded, &loaded.revision, 0, "ONE");
+    assert_rejected(&first[0], "read_only", "read-only");
+    let at1 = first[0]["keptAsideAt"].as_i64().expect("the ack names the kept draft");
+    let d1 = first[0]["keptAsideDigest"].as_str().expect("the ack names the draft digest").to_owned();
+
+    let second = edit(&session, &loaded, &loaded.revision, 0, "TWO");
+    assert_rejected(&second[0], "read_only", "read-only");
+    let at2 = second[0]["keptAsideAt"].as_i64().expect("the ack names the kept draft");
+    let d2 = second[0]["keptAsideDigest"].as_str().expect("the ack names the draft digest").to_owned();
+    assert_eq!(at1, at2, "the session's file keeps its timestamp");
+    assert_ne!(d1, d2, "the replaced document has a new digest");
+    let draft = session.kept_aside_draft().expect("a draft is kept");
+    assert_eq!((draft.saved_at, draft.digest.as_str()), (at2, d2.as_str()));
+
+    let err = session.discard_kept_aside_at(at1, d1.clone()).unwrap_err().to_string();
+    assert!(err.contains("changed"), "{err}");
+    let err = session.restore_kept_aside_at(at1, d1).unwrap_err().to_string();
+    assert!(err.contains("changed"), "{err}");
+    assert_eq!(session.kept_aside(), Some(at2));
+
+    env.raw_write(&page(&["one", "two"]));
+    let _: Value = serde_json::from_str(&session.restore_kept_aside_at(at2, d2).unwrap()).unwrap();
+    assert_eq!(env.paragraphs(), ["TWO", "two"]);
+    assert_eq!(session.kept_aside(), None);
 }
 
 #[test]

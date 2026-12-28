@@ -12,6 +12,8 @@ import org.json.JSONObject
  */
 internal data class EditConflict(val file: String, val request: String, val saved: Boolean)
 
+internal data class DraftIdentity(val savedAt: Long, val digest: String)
+
 internal sealed interface FlushVerdict {
     data object Clean : FlushVerdict
     data object LeaveWithDraft : FlushVerdict
@@ -134,8 +136,9 @@ internal class EditState {
         private set
     var needsReload: Boolean = false
     var keptDraft: Boolean = false
+    var draftId: DraftIdentity? = null
     var verifiedDraft: String? = null
-    var verifiedDraftAt: Long? = null
+    var verifiedDraftId: DraftIdentity? = null
     var verifiedSerial: Long = 0L
         private set
     var saveFailure: String? = null
@@ -167,16 +170,20 @@ internal class EditState {
         val kept = ack.opt("keptAside") as? Boolean == true
         val updated = ack.opt("keptAsideUpdated") as? Boolean == false
         val keptAt = if (kept) ack.optLong("keptAsideAt", 0L).takeIf { it > 0L } else null
+        val digest = if (kept) (ack.opt("keptAsideDigest") as? String)?.takeIf { it.isNotEmpty() } else null
+        val identity = if (kept && keptAt != null && digest != null) DraftIdentity(keptAt, digest) else null
         keptDraft = kept
-        verifiedDraft = if (kept && updated) request else null
-        verifiedDraftAt = if (kept && updated) keptAt else null
+        draftId = if (kept) identity else null
+        verifiedDraft = if (kept && updated && identity != null) request else null
+        verifiedDraftId = if (kept && updated) identity else null
         verifiedSerial = if (kept && updated) serial else 0L
         when (outcome) {
             "applied", "merged" -> {
                 saveFailure = null
                 keptDraft = false
+                draftId = null
                 verifiedDraft = null
-                verifiedDraftAt = null
+                verifiedDraftId = null
                 verifiedSerial = 0L
             }
             "conflict" -> {
@@ -184,8 +191,9 @@ internal class EditState {
                 conflict = EditConflict(file, request, false)
                 saveFailure = null
                 keptDraft = false
+                draftId = null
                 verifiedDraft = null
-                verifiedDraftAt = null
+                verifiedDraftId = null
                 verifiedSerial = 0L
             }
             "rejected" -> saveFailure = ack.optString("error").ifEmpty { defaultError }

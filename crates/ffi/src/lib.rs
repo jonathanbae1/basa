@@ -233,6 +233,13 @@ pub struct FfiPageRead {
     pub read_only: Option<FfiReadOnly>,
 }
 
+/// The identity of a kept-aside draft: its timestamp and the SHA-256 revision of the stored record.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiKeptAside {
+    pub saved_at: i64,
+    pub digest: String,
+}
+
 /// The result of `revert_change`: the revision the revert wrote, and the one it was built on.
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct FfiRevertOutcome {

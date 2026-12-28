@@ -140,8 +140,9 @@ class EditorHost(
         private set
     internal var conflict by mutableStateOf<EditConflict?>(null)
         private set
-    internal var recoveryMs by mutableStateOf<Long?>(null)
+    internal var recoveryDraft by mutableStateOf<DraftIdentity?>(null)
         private set
+    internal val recoveryMs: Long? get() = recoveryDraft?.savedAt
     internal var toast by mutableStateOf<EditorToast?>(null)
         private set
     internal var dialog by mutableStateOf<EditorDialog?>(null)
@@ -284,7 +285,7 @@ class EditorHost(
                 nextSession = next
                 val loaded = editorObject(next.load())
                 val mirrored = vault.mirrorJson()
-                val keptAside = next.keptAside()
+                val keptAside = next.keptAsideDraft()?.let { DraftIdentity(it.savedAt, it.digest) }
                 Triple(loaded, mirrored, keptAside)
             }
             val opened = nextSession
@@ -348,14 +349,15 @@ class EditorHost(
                 openPage = pageId
                 state.needsReload = false
                 state.keptDraft = false
+                state.draftId = null
                 state.verifiedDraft = null
-                state.verifiedDraftAt = null
+                state.verifiedDraftId = null
                 state.saveFailure = null
                 state.conflict = null
                 state.commandFailure = null
                 publish()
                 failure = null
-                recoveryMs = kept
+                recoveryDraft = kept
                 titleDraft = null
                 lastScrollTop = 0.0
                 reportedTop = null
@@ -966,15 +968,17 @@ class EditorHost(
                 state.saveFailure == priorFailure && state.conflict == null && services.pendingImports == 0
         }
         if (!clean) throw EditorException(appString(R.string.foundation_save_confirm))
-        val kept = workspace.perform { active.keptAside() }
+        val kept = workspace.perform { active.keptAsideDraft() }
+            ?.let { DraftIdentity(it.savedAt, it.digest) }
         withContext(Dispatchers.Main.immediate) {
             state.saveFailure = null
             state.keptDraft = false
+            state.draftId = null
             state.verifiedDraft = null
-            state.verifiedDraftAt = null
+            state.verifiedDraftId = null
             state.needsReload = false
             publish()
-            recoveryMs = kept
+            recoveryDraft = kept
         }
         workspace.refresh()
     }
@@ -1007,38 +1011,42 @@ class EditorHost(
 
     fun recover(restore: Boolean) {
         if (released) return
-        val draft = recoveryMs ?: return
+        val draft = recoveryDraft ?: return
         queue.enqueue {
             if (released) return@enqueue
             val active = session ?: return@enqueue
-            if (openPage != pageId || recoveryMs != draft) return@enqueue
+            if (openPage != pageId || recoveryDraft != draft) return@enqueue
             try {
                 if (restore) {
-                    val load = workspace.perform { editorObject(active.restoreKeptAsideAt(draft)) }
+                    val load = workspace.perform {
+                        editorObject(active.restoreKeptAsideAt(draft.savedAt, draft.digest))
+                    }
                     validateLoad(load)
                     send(load)
                     withContext(Dispatchers.Main.immediate) {
-                        recoveryMs = null
+                        recoveryDraft = null
                         state.saveFailure = null
                         state.commandFailure = null
                         state.keptDraft = false
+                        state.draftId = null
                         state.verifiedDraft = null
-                        state.verifiedDraftAt = null
+                        state.verifiedDraftId = null
                         state.needsReload = false
                         publish()
                     }
                     workspace.refresh()
                 } else {
-                    workspace.perform { active.discardKeptAsideAt(draft) }
-                    withContext(Dispatchers.Main.immediate) { recoveryMs = null }
+                    workspace.perform { active.discardKeptAsideAt(draft.savedAt, draft.digest) }
+                    withContext(Dispatchers.Main.immediate) { recoveryDraft = null }
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
                 var refreshed = false
-                var latest: Long? = null
+                var latest: DraftIdentity? = null
                 try {
-                    latest = workspace.perform { active.keptAside() }
+                    latest = workspace.perform { active.keptAsideDraft() }
+                        ?.let { DraftIdentity(it.savedAt, it.digest) }
                     refreshed = true
                 } catch (refreshError: CancellationException) {
                     throw refreshError
@@ -1047,7 +1055,7 @@ class EditorHost(
                 }
                 if (refreshed) {
                     withContext(Dispatchers.Main.immediate) {
-                        if (!released && openPage == pageId && recoveryMs == draft) recoveryMs = latest
+                        if (!released && openPage == pageId && recoveryDraft == draft) recoveryDraft = latest
                     }
                 }
                 workspace.report(error)
@@ -1056,7 +1064,7 @@ class EditorHost(
     }
 
     fun dismissRecovery() {
-        recoveryMs = null
+        recoveryDraft = null
     }
 
     fun discardEdits() {
@@ -1066,19 +1074,19 @@ class EditorHost(
             if (released) return@enqueue
             val active = session ?: return@enqueue
             val proceed = withContext(Dispatchers.Main.immediate) {
-                page == openPage && recoveryMs == null &&
+                page == openPage && recoveryDraft == null &&
                     (state.saveFailure != null || state.commandFailure != null) && state.conflict == null
             }
             if (!proceed) return@enqueue
             val kept = withContext(Dispatchers.Main.immediate) { state.keptDraft }
-            val keptAt = withContext(Dispatchers.Main.immediate) { state.verifiedDraftAt }
+            val keptId = withContext(Dispatchers.Main.immediate) { state.verifiedDraftId }
             withInputHeld {
                 try {
                     val load = workspace.perform {
                         if (kept) {
-                            val expected = keptAt
+                            val expected = keptId
                                 ?: throw EditorException(appString(R.string.foundation_save_failed))
-                            active.discardKeptAsideAt(expected)
+                            active.discardKeptAsideAt(expected.savedAt, expected.digest)
                         }
                         editorObject(active.load())
                     }
@@ -1086,8 +1094,9 @@ class EditorHost(
                     send(load)
                     withContext(Dispatchers.Main.immediate) {
                         state.keptDraft = false
+                        state.draftId = null
                         state.verifiedDraft = null
-                        state.verifiedDraftAt = null
+                        state.verifiedDraftId = null
                         state.saveFailure = null
                         state.commandFailure = null
                         state.needsReload = false
@@ -1099,9 +1108,10 @@ class EditorHost(
                 } catch (error: Throwable) {
                     if (kept) {
                         var refreshed = false
-                        var latest: Long? = null
+                        var latest: DraftIdentity? = null
                         try {
-                            latest = workspace.perform { active.keptAside() }
+                            latest = workspace.perform { active.keptAsideDraft() }
+                                ?.let { DraftIdentity(it.savedAt, it.digest) }
                             refreshed = true
                         } catch (refreshError: CancellationException) {
                             throw refreshError
@@ -1111,10 +1121,11 @@ class EditorHost(
                         withContext(Dispatchers.Main.immediate) {
                             if (!released && openPage == page) {
                                 state.keptDraft = false
+                                state.draftId = null
                                 state.verifiedDraft = null
-                                state.verifiedDraftAt = null
+                                state.verifiedDraftId = null
                                 publish()
-                                if (refreshed && latest != null && recoveryMs == null) recoveryMs = latest
+                                if (refreshed && latest != null && recoveryDraft == null) recoveryDraft = latest
                             }
                         }
                     }
@@ -1248,8 +1259,9 @@ class EditorHost(
                             state.needsReload = false
                             state.saveFailure = null
                             state.keptDraft = false
+                            state.draftId = null
                             state.verifiedDraft = null
-                            state.verifiedDraftAt = null
+                            state.verifiedDraftId = null
                             state.commandFailure = null
                             publish()
                             failure = null

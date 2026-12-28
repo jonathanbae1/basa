@@ -31,7 +31,10 @@ class EditorQueueTest {
             if (error != null) put("error", error)
             if (keptAside != null) put("keptAside", keptAside)
             if (keptAsideUpdated != null) put("keptAsideUpdated", keptAsideUpdated)
-            if (keptAside == true) put("keptAsideAt", 42L)
+            if (keptAside == true) {
+                put("keptAsideAt", 42L)
+                put("keptAsideDigest", "draft-digest")
+            }
             if (outcome == "conflict") {
                 put("conflict", JSONObject().put("file", conflictFile ?: JSONObject.NULL))
             }
