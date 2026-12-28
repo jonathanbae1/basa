@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -285,13 +286,18 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                                     onLongClick = { menuPage = page.id },
                                     longClickLabel = stringResource(R.string.foundation_accessibility_more),
                                 )
-                                PageMenu(
-                                    workspace = workspace,
-                                    navigator = navigator,
-                                    pageId = page.id,
-                                    isOpen = menuPage == page.id,
-                                    onDismiss = { if (menuPage == page.id) menuPage = null },
-                                )
+                                DropdownMenu(
+                                    expanded = menuPage == page.id,
+                                    onDismissRequest = { if (menuPage == page.id) menuPage = null },
+                                ) {
+                                    PageMenu(
+                                        workspace = workspace,
+                                        navigator = navigator,
+                                        pageId = page.id,
+                                        isOpen = menuPage == page.id,
+                                        onDismiss = { if (menuPage == page.id) menuPage = null },
+                                    )
+                                }
                             }
                             if (index != recentPages.lastIndex) {
                                 HorizontalDivider(
