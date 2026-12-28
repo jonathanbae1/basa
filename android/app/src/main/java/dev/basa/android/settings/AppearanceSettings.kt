@@ -135,25 +135,27 @@ fun AppearanceSettings(workspace: Workspace) {
                     onSelect = { mode -> themeAction { workspace.deviceSettings.setAppearance(mode) } },
                 )
             } else {
-                Text(
-                    text = stringResource(R.string.settings_appearance_mode),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.secondary,
-                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    for ((value, label) in appearanceOptions) {
-                        AppearanceOption(
-                            mode = value,
-                            label = label,
-                            selected = look.mode == value,
-                            enabled = modeEnabled,
-                            onClick = { themeAction { workspace.deviceSettings.setAppearance(value) } },
-                            modifier = Modifier.weight(1f),
-                        )
+                Column {
+                    Text(
+                        text = stringResource(R.string.settings_appearance_mode),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.secondary,
+                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        for ((value, label) in appearanceOptions) {
+                            AppearanceOption(
+                                mode = value,
+                                label = label,
+                                selected = look.mode == value,
+                                enabled = modeEnabled,
+                                onClick = { themeAction { workspace.deviceSettings.setAppearance(value) } },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
