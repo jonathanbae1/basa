@@ -4,7 +4,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -28,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.capture.CaptureQueue
@@ -78,7 +78,7 @@ fun ShellTopBar(workspace: Workspace, navigator: Navigator) {
                         ),
                     )
                 }
-                DropdownMenu(expanded = leadingMenu, onDismissRequest = { leadingMenu = false }) {
+                BasaDropdownMenu(expanded = leadingMenu, onDismissRequest = { leadingMenu = false }) {
                     if (route != Route.Home) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.foundation_drawer_home)) },
@@ -161,7 +161,7 @@ fun ShellTopBar(workspace: Workspace, navigator: Navigator) {
                             contentDescription = stringResource(R.string.foundation_accessibility_more),
                         )
                     }
-                    DropdownMenu(expanded = pageMenu, onDismissRequest = { pageMenu = false }) {
+                    BasaDropdownMenu(expanded = pageMenu, onDismissRequest = { pageMenu = false }) {
                         PageMenu(
                             workspace = workspace,
                             navigator = navigator,
@@ -242,7 +242,7 @@ fun CaptureButton(workspace: Workspace, navigator: Navigator) {
                 contentDescription = stringResource(R.string.foundation_accessibility_capture),
             )
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.foundation_capture_new_page)) },
                 onClick = {

@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -67,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.library.PageMenu
@@ -361,7 +361,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                                     tint = colors.secondary,
                                 )
                             }
-                            DropdownMenu(expanded = pagesMenu, onDismissRequest = { pagesMenu = false }) {
+                            BasaDropdownMenu(expanded = pagesMenu, onDismissRequest = { pagesMenu = false }) {
                                 PagesMenuItem(R.string.home_drawer_new_page) {
                                     pagesMenu = false
                                     close()
@@ -855,7 +855,7 @@ private fun DrawerPageRow(
                 }
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             PageMenu(workspace, navigator, page.id, isOpen = menu, inDrawer = true, onDismiss = { menu = false })
             HorizontalDivider()
             DropdownMenuItem(
@@ -1032,7 +1032,7 @@ private fun DrawerBranchRow(
                 }
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             PageMenu(workspace, navigator, page.id, isOpen = menu, inDrawer = true, onDismiss = { menu = false })
             HorizontalDivider()
             DropdownMenuItem(

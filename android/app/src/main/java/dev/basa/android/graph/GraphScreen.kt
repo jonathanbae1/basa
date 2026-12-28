@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -62,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.home.HOME_GRAPH_DEPTH
@@ -345,7 +345,7 @@ private fun GraphToolbar(
         GraphIconButton(Glyph.Fit, stringResource(R.string.home_graph_fit), onClick = onFit)
         Box {
             GraphIconButton(Glyph.Filter, stringResource(R.string.home_graph_filter)) { filterOpen = true }
-            DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
+            BasaDropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
                 FilterToggle(stringResource(R.string.home_graph_orphans), orphans, onOrphans)
                 FilterToggle(stringResource(R.string.home_graph_tags), tags, onTags)
                 FilterToggle(stringResource(R.string.home_graph_hierarchy), hierarchy, onHierarchy)

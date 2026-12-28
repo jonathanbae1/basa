@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +50,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.library.PageMenu
@@ -238,7 +238,7 @@ internal fun FolderPageLink(
                 }
             }
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        BasaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             PageMenu(
                 workspace = workspace,
                 navigator = navigator,
@@ -403,7 +403,7 @@ internal fun FolderCardItem(
                 )
             }
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        BasaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             PageMenu(
                 workspace = workspace,
                 navigator = navigator,
