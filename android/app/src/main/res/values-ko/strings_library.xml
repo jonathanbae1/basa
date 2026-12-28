@@ -153,7 +153,7 @@
     <string name="library_starter_back_to_start">시작으로 돌아가기</string>
     <string name="library_starter_preview_subtitle">미리 보기</string>
     <string name="library_starter_create">만들기</string>
-    <string name="library_starter_create_hint">%1$s 사본을 모든 페이지와 함께 만듭니다.</string>
+    <string name="library_starter_create_copy_hint">%1$s 사본을 모든 페이지와 함께 만듭니다.</string>
     <string name="library_starter_creating">%1$s 만드는 중…</string>
     <string name="library_starter_preview_only">이 미리 보기는 읽기 전용입니다.</string>
     <string name="library_starter_preview_failure">미리 보기가 예기치 않게 중단되었습니다.</string>
@@ -299,6 +299,8 @@
     <string name="library_workspace_loading">작업 공간 설정 불러오는 중…</string>
 
     <string name="library_starter_not_found">이 버전의 Basa에 없는 기본 템플릿입니다.</string>
+    <string name="library_starter_catalog_error">기본 템플릿을 읽지 못했습니다.</string>
+    <string name="library_starter_no_matches">일치하는 페이지가 없습니다: “%1$s”</string>
 
     <string name="history_current_version">현재 버전</string>
     <string name="history_snapshot">스냅샷</string>

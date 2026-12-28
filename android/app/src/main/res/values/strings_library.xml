@@ -153,7 +153,7 @@
     <string name="library_starter_back_to_start">Back to start</string>
     <string name="library_starter_preview_subtitle">Preview</string>
     <string name="library_starter_create">Create</string>
-    <string name="library_starter_create_hint">Creates a copy of %1$s with all included pages.</string>
+    <string name="library_starter_create_copy_hint">Creates a copy of %1$s with all included pages.</string>
     <string name="library_starter_creating">Creating %1$s…</string>
     <string name="library_starter_preview_only">This preview is read only.</string>
     <string name="library_starter_preview_failure">The preview stopped unexpectedly.</string>
@@ -299,6 +299,8 @@
     <string name="library_workspace_loading">Loading workspace settings…</string>
 
     <string name="library_starter_not_found">This starter isn’t part of this version of Basa.</string>
+    <string name="library_starter_catalog_error">The starter collection couldn’t be read.</string>
+    <string name="library_starter_no_matches">No pages match “%1$s”</string>
 
     <string name="history_current_version">Current version</string>
     <string name="history_snapshot">Snapshot</string>
