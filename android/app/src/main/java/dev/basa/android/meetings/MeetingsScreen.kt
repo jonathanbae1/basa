@@ -49,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -75,6 +77,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -133,7 +136,7 @@ fun MeetingsScreen(workspace: Workspace, navigator: Navigator) {
 
     val today = LocalDate.now()
     val zone = ZoneId.systemDefault()
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val todayLabel = stringResource(R.string.meetings_today)
     val yesterdayLabel = stringResource(R.string.meetings_yesterday)
     val monthYear = remember(locale) { DateTimeFormatter.ofPattern("MMMM yyyy", locale) }
@@ -513,17 +516,16 @@ private fun SavedMeetingRow(
     onOpen: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now()
     val date = Instant.ofEpochMilli(note.dateMs).atZone(zone)
-    val timeFormat = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
     val dayFormat = remember(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }
     val facts = buildList {
         if (!date.toLocalDate().let { it == today || it == today.minusDays(1) }) {
             add(date.format(dayFormat))
         }
-        if (note.hasTime) add(date.format(timeFormat))
+        if (note.hasTime) add(formatMeetingTime(note.dateMs, locale))
         add(stringResource(R.string.meetings_about_min, note.minutes))
         if (note.openActions > 0) {
             add(

@@ -132,7 +132,7 @@
     <string name="meetings_speech_download">음성 모델 다운로드</string>
     <string name="meetings_speech_download_named">%1$s 다운로드</string>
     <string name="meetings_speech_download_progress">%2$s 중 %1$s 다운로드됨</string>
-    <string name="meetings_speech_cancel_download">%1$s 다운로드 취소</string>
+    <string name="meetings_speech_cancel_download">다운로드 취소</string>
     <string name="meetings_speech_download_failed">음성 모델을 다운로드하지 못했습니다. 인터넷 연결과 남은 공간을 확인한 뒤 다시 시도하세요.</string>
     <string name="meetings_speech_download_cancelled">다운로드를 취소했습니다.</string>
     <string name="meetings_speech_remove">삭제</string>
@@ -300,7 +300,7 @@
 
     <!-- Settings -->
     <string name="meetings_settings_title">회의 및 음성</string>
-    <string name="meetings_settings_speech_none">아직 언어 없음</string>
+    <string name="meetings_settings_speech_none">다운로드 전</string>
     <string name="meetings_settings_speech_one">언어 1개</string>
     <string name="meetings_settings_speech_many">언어 %1$d개</string>
     <string name="meetings_settings_section_assistant_meetings">어시스턴트 및 회의</string>

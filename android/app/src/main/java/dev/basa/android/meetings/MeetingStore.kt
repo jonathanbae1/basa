@@ -351,6 +351,22 @@ internal fun clampSeekFrame(frame: Long, totalFrames: Long): Long =
     frame.coerceIn(0L, totalFrames.coerceAtLeast(0L))
 
 /** Actual written audio, floored to whole seconds and whole frames. */
+/** Local wall-clock time for a meeting. Korean day periods stay Korean even on images with English time symbols. */
+internal fun formatMeetingTime(millis: Long, locale: Locale): String {
+    val at = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+    if (locale.language == "ko") {
+        val hour = at.hour
+        val twelve = when {
+            hour == 0 -> 12
+            hour > 12 -> hour - 12
+            else -> hour
+        }
+        val minute = at.minute.toString().padStart(2, '0')
+        return (if (hour < 12) "오전 " else "오후 ") + "$twelve:$minute"
+    }
+    return android.icu.text.DateFormat.getTimeInstance(android.icu.text.DateFormat.SHORT, locale).format(java.util.Date(millis))
+}
+
 fun meetingClock(frames: Long): String {
     val total = (if (frames > 0L) frames else 0L) / 16_000L
     val hours = total / 3600L

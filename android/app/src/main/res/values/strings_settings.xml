@@ -80,7 +80,7 @@
     <string name="settings_assistant">Assistant</string>
     <string name="settings_assistant_not_set_up">Not set up</string>
     <string name="settings_meetings">Meetings and speech</string>
-    <string name="settings_meetings_no_languages">No languages yet</string>
+    <string name="settings_meetings_no_languages">Speech model not downloaded</string>
     <plurals name="settings_meetings_language_count">
         <item quantity="one">%1$d language</item>
         <item quantity="other">%1$d languages</item>

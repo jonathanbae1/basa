@@ -69,6 +69,16 @@ android {
         testApplicationId = "dev.basa.android.test.runner"
         manifestPlaceholders["appLabel"] = "@string/foundation_app_name"
         ndk { abiFilters += "arm64-v8a" }
+        // Native speech engine runs optimized in every build type; the arm64 v8.2 kernels are guarded at runtime.
+        externalNativeBuild {
+            cmake {
+                arguments += listOf(
+                    "-DCMAKE_C_FLAGS=-O3 -DNDEBUG",
+                    "-DCMAKE_CXX_FLAGS=-O3 -DNDEBUG",
+                    "-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16",
+                )
+            }
+        }
     }
     buildTypes {
         debug { applicationIdSuffix = ".dev" }

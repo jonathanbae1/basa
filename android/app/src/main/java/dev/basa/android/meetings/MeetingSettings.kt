@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -53,6 +54,7 @@ import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.ui.BasaIconButton
 import dev.basa.android.ui.LocalBasaColors
+import java.util.Locale
 import dev.basa.android.ui.surfaceCard
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -82,7 +84,12 @@ internal fun languageLabel(tag: String): String = when (tag) {
     "hi" -> stringResource(R.string.meetings_language_hi)
     "ar" -> stringResource(R.string.meetings_language_ar)
     "tr" -> stringResource(R.string.meetings_language_tr)
-    else -> tag
+    else -> {
+        val locale = LocalConfiguration.current.locales[0]
+        val name = Locale.forLanguageTag(tag).getDisplayName(locale)
+        if (name.isBlank() || name.equals(tag, ignoreCase = true)) tag.uppercase(Locale.ROOT)
+        else name.replaceFirstChar { char -> if (char.isLowerCase()) char.titlecase(locale) else char.toString() }
+    }
 }
 
 @Composable
@@ -402,12 +409,7 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                             color = colors.secondary,
                         )
                         OutlinedButton(onClick = { job?.cancel() }) {
-                            Text(
-                                stringResource(
-                                    R.string.meetings_speech_cancel_download,
-                                    stringResource(R.string.meetings_speech_model),
-                                ),
-                            )
+                            Text(stringResource(R.string.meetings_speech_cancel_download))
                         }
                     }
                     is ModelState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -443,6 +445,43 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                         color = colors.danger,
                     )
                 }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SettingsHeading(stringResource(R.string.meetings_settings_storage))
+                val values = storage
+                if (values != null) {
+                    val pending = session.pending
+                    Text(
+                        text = stringResource(
+                            R.string.meetings_settings_storage_recording,
+                            meetingClock(pending.sumOf { it.frames }),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.ink,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.meetings_settings_storage_used,
+                            Formatter.formatShortFileSize(context, values.first),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.meetings_settings_storage_free,
+                            Formatter.formatShortFileSize(context, values.second),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.meetings_settings_storage_retention),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondary,
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -492,42 +531,6 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingsHeading(stringResource(R.string.meetings_settings_storage))
-                val values = storage
-                if (values != null) {
-                    val pending = session.pending
-                    Text(
-                        text = stringResource(
-                            R.string.meetings_settings_storage_recording,
-                            meetingClock(pending.sumOf { it.frames }),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.ink,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.meetings_settings_storage_used,
-                            Formatter.formatShortFileSize(context, values.first),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.meetings_settings_storage_free,
-                            Formatter.formatShortFileSize(context, values.second),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.meetings_settings_storage_retention),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-            }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -621,12 +624,33 @@ internal fun LanguageDialog(
     onChoose: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var query by remember { mutableStateOf("") }
+    val names = languages.map { it to languageLabel(it) }
+    val trimmed = query.trim()
+    val shown = if (trimmed.isEmpty()) names else names.filter { (tag, name) ->
+        name.contains(trimmed, ignoreCase = true) || tag.contains(trimmed, ignoreCase = true)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.meetings_setup_language)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                for (tag in languages) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.meetings_speech_search)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+                if (shown.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.meetings_speech_no_match),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+                for ((tag, name) in shown) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -636,7 +660,7 @@ internal fun LanguageDialog(
                     ) {
                         RadioButton(selected = tag == selected, onClick = null)
                         Spacer(Modifier.size(10.dp))
-                        Text(languageLabel(tag), style = MaterialTheme.typography.bodyLarge)
+                        Text(name, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

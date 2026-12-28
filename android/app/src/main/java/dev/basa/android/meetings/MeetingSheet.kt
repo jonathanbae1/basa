@@ -588,12 +588,7 @@ internal fun SpeechModelStatus(session: MeetingSession) {
                     color = colors.secondary,
                 )
                 OutlinedButton(onClick = { session.cancelDownload() }) {
-                    Text(
-                        stringResource(
-                            R.string.meetings_speech_cancel_download,
-                            stringResource(R.string.meetings_speech_model),
-                        ),
-                    )
+                    Text(stringResource(R.string.meetings_speech_cancel_download))
                 }
             }
             is ModelState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

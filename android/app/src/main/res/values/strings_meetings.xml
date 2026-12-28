@@ -132,7 +132,7 @@
     <string name="meetings_speech_download">Download speech model</string>
     <string name="meetings_speech_download_named">Download %1$s</string>
     <string name="meetings_speech_download_progress">%1$s of %2$s downloaded</string>
-    <string name="meetings_speech_cancel_download">Cancel download of %1$s</string>
+    <string name="meetings_speech_cancel_download">Cancel download</string>
     <string name="meetings_speech_download_failed">The speech model couldn’t be downloaded. Check the internet connection and the free space, then try again.</string>
     <string name="meetings_speech_download_cancelled">Download cancelled.</string>
     <string name="meetings_speech_remove">Remove</string>
@@ -300,7 +300,7 @@
 
     <!-- Settings -->
     <string name="meetings_settings_title">Meetings and speech</string>
-    <string name="meetings_settings_speech_none">No languages yet</string>
+    <string name="meetings_settings_speech_none">Not downloaded</string>
     <string name="meetings_settings_speech_one">1 language</string>
     <string name="meetings_settings_speech_many">%1$d languages</string>
     <string name="meetings_settings_section_assistant_meetings">Assistant and meetings</string>

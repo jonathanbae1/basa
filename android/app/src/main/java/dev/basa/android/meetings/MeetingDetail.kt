@@ -43,6 +43,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -64,6 +66,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -545,10 +548,9 @@ private fun DetailHeader(
     onTab: (DetailTab) -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val zone = ZoneId.systemDefault()
     val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
-    val timeFormat = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         if (info != null) {
             SelectionContainer {
@@ -561,7 +563,7 @@ private fun DetailHeader(
             }
             val dateText = info.dateMs?.let { millis ->
                 val at = Instant.ofEpochMilli(millis).atZone(zone)
-                at.format(dateFormat) + if (info.hasTime) " " + at.format(timeFormat) else ""
+                at.format(dateFormat) + if (info.hasTime) " " + formatMeetingTime(millis, locale) else ""
             }
             val parts = buildList {
                 if (dateText != null) add(dateText)

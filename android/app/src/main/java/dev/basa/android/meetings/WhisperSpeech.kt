@@ -1,6 +1,7 @@
 package dev.basa.android.meetings
 
 import android.content.Context
+import android.os.Build
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -37,6 +38,24 @@ private object Engine {
     private val lock = Mutex()
     private val guard = Any()
 
+    /** The arm64 build uses dot-product and fp16 vector kernels; refuse them on CPUs without those features. */
+    private val cpuSupported: Boolean by lazy {
+        if (Build.SUPPORTED_ABIS.firstOrNull() != "arm64-v8a") return@lazy false
+        val features = try {
+            File("/proc/cpuinfo").readLines()
+                .filter { it.startsWith("Features") }
+                .flatMap { it.substringAfter(':').trim().split(Regex("\\s+")) }
+                .toSet()
+        } catch (_: Throwable) {
+            return@lazy false
+        }
+        features.contains("asimddp") && features.contains("asimdhp")
+    }
+
+    private fun requireCpu() {
+        if (!cpuSupported) throw SpeechException(SpeechFailure.ENGINE)
+    }
+
     @Volatile
     private var libraryLoaded = false
 
@@ -67,6 +86,7 @@ private object Engine {
 
     fun languages(): List<String> {
         synchronized(guard) {
+            requireCpu()
             ensureLibrary()
             loadedLanguages?.let { return it }
             val raw = try {
@@ -82,6 +102,7 @@ private object Engine {
 
     suspend fun load(file: File): Long = lock.withLock {
         if (handle != 0L) return@withLock handle
+        requireCpu()
         ensureLibrary()
         if (!file.isFile) throw SpeechException(SpeechFailure.NOT_INSTALLED)
         val loaded = try {
