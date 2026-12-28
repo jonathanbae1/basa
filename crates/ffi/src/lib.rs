@@ -679,14 +679,16 @@ impl VaultHandle {
     }
 
     /// Task indices are positions, not identities. Bind each native checkbox
-    /// write to the same indexed snapshot used to match the visible rows.
+    /// write to the same indexed snapshot used to match the visible rows or a
+    /// reminder, including hidden pages.
     pub fn task_bases(&self, expected: &[FfiTask]) -> Option<serde_json::Value> {
         let vault = lock(&self.shared.vault);
         let state = &vault.index().state;
         let current = lists::tasks(state);
+        let reminders = lists::reminders(state);
         let mut bases = serde_json::Map::new();
         for task in expected {
-            if !current.contains(task) {
+            if !current.contains(task) && !reminders.contains(task) {
                 return None;
             }
             if !bases.contains_key(&task.page_id) {
@@ -1069,6 +1071,12 @@ impl VaultHandle {
     /// Unchecked tasks with a reminder time, including those hidden from Tasks (FORMAT TASK-8).
     pub fn reminders(&self) -> Vec<FfiTask> {
         lists::reminders(&lock(&self.shared.vault).index().state)
+    }
+
+    /// Every checkbox of every active non-template page, including rows hidden from Tasks
+    /// and completed rows. Reminder identity checks use this history.
+    pub fn task_history(&self) -> Vec<FfiTask> {
+        lists::task_history(&lock(&self.shared.vault).index().state)
     }
 
     /// The starred pages that are not in the trash, in favorite order (FORMAT FAV-2).

@@ -14,7 +14,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
-import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.basa_ffi.FfiPersonalTasks
 import uniffi.basa_ffi.FfiTask
@@ -192,26 +191,23 @@ class TaskActions(private val workspace: Workspace) {
             is ReminderSubject.Page -> {
                 workspace.pageAction {
                     workspace.perform { vault ->
-                        val fresh = vault.reminders()
-                        val matches = fresh.filter {
+                        val matches = vault.taskHistory().filter {
                             it.pageId == subject.pageId && it.text == subject.text &&
                                 it.due == subject.due && it.remindAt == subject.time
                         }
-                        val match = matches.firstOrNull { it.index == subject.index }
-                            ?: when (matches.size) {
-                                1 -> matches[0]
-                                0 -> null
-                                else -> throw VaultException.WriteRefused(
-                                    workspace.application.getString(R.string.tasks_reminder_ambiguous),
-                                )
+                        val atIndex = matches.firstOrNull { it.index == subject.index }
+                        val match = when {
+                            atIndex != null -> {
+                                if (atIndex.checked) return@perform
+                                atIndex
                             }
-                        if (match == null) {
-                            val done = vault.tasks().any {
-                                it.pageId == subject.pageId && it.text == subject.text &&
-                                    it.due == subject.due && it.remindAt == subject.time && it.checked
-                            }
-                            if (done) return@perform
-                            throw VaultException.WriteRefused(workspace.application.getString(R.string.tasks_reminder_stale))
+                            matches.isEmpty() ->
+                                throw VaultException.WriteRefused(workspace.application.getString(R.string.tasks_reminder_stale))
+                            matches.size == 1 && !matches[0].checked -> matches[0]
+                            matches.none { !it.checked } -> return@perform
+                            else -> throw VaultException.WriteRefused(
+                                workspace.application.getString(R.string.tasks_reminder_ambiguous),
+                            )
                         }
                         val checked = command(
                             "task.setChecked",
@@ -221,22 +217,8 @@ class TaskActions(private val workspace: Workspace) {
                                 .put("checked", true),
                         )
                         val revision = vault.taskRevision(match)
-                        if (revision != null) {
-                            vault.applyCommands(listOf(checked), mapOf(match.pageId to revision))
-                        } else {
-                            val generation = vault.indexGeneration()
-                            val mirror = vault.mirrorJson()
-                            if (vault.indexGeneration() != generation) {
-                                throw VaultException.WriteRefused(workspace.application.getString(R.string.tasks_reminder_stale))
-                            }
-                            val mirrorRevision = mirrorRevision(mirror, match.pageId)
-                                ?: throw VaultException.WriteRefused(workspace.application.getString(R.string.tasks_reminder_stale))
-                            val pageRevision = vault.readPage(match.pageId).revision
-                            if (pageRevision != mirrorRevision) {
-                                throw VaultException.WriteRefused(workspace.application.getString(R.string.tasks_reminder_stale))
-                            }
-                            vault.applyCommands(listOf(checked), mapOf(match.pageId to pageRevision))
-                        }
+                            ?: throw VaultException.WriteRefused(workspace.application.getString(R.string.tasks_reminder_stale))
+                        vault.applyCommands(listOf(checked), mapOf(match.pageId to revision))
                     }
                 }
             }
@@ -397,21 +379,6 @@ class TaskActions(private val workspace: Workspace) {
         } catch (error: Throwable) {
             workspace.report(error)
             false
-        }
-    }
-
-    private fun mirrorRevision(mirror: String, pageId: String): String? {
-        return try {
-            val array = JSONArray(mirror)
-            for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
-                if (item.optString("id") != pageId) continue
-                if (item.isNull("revision")) return null
-                return item.optString("revision").takeIf { it.isNotEmpty() }
-            }
-            null
-        } catch (_: Exception) {
-            null
         }
     }
 

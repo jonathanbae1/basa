@@ -3,10 +3,10 @@
 //! over the index, as in `convert`.
 
 use basa_core::favorites;
-use basa_core::model::{PageMeta, WorkspaceState};
+use basa_core::model::{PageKind, PageMeta, WorkspaceState};
 use basa_core::tags::{collect_tags, pages_with_tag};
-use basa_core::tasks::{TaskRef, collect_reminders, collect_tasks};
-use basa_core::tree::ancestors_of;
+use basa_core::tasks::{TaskRef, collect_reminders, collect_tasks, first_spellings, tasks_in_doc};
+use basa_core::tree::{active_pages, ancestors_of};
 
 use crate::{FfiPageRef, FfiTag, FfiTask};
 
@@ -58,6 +58,39 @@ pub(crate) fn tasks(state: &WorkspaceState) -> Vec<FfiTask> {
 
 pub(crate) fn reminders(state: &WorkspaceState) -> Vec<FfiTask> {
     task_rows(state, collect_reminders(state))
+}
+
+/// Every checkbox of every active non-template page, including rows hidden from Tasks and
+/// completed rows. Reminder identity uses this history so a finished row cannot redirect.
+pub(crate) fn task_history(state: &WorkspaceState) -> Vec<FfiTask> {
+    let mut rows = Vec::new();
+    for page in active_pages(&state.pages) {
+        let mut ancestor = Some(page.id.as_str());
+        let mut in_template = false;
+        while let Some(id) = ancestor {
+            let Some(node) = state.pages.get(id) else {
+                break;
+            };
+            if node.kind == PageKind::Templates {
+                in_template = true;
+                break;
+            }
+            ancestor = node.parent_id.as_deref();
+        }
+        if in_template {
+            continue;
+        }
+        let Some(doc) = state.docs.get(&page.id) else {
+            continue;
+        };
+        let page_tags = first_spellings(page.tags.clone());
+        let mut tasks = tasks_in_doc(&page.id, doc);
+        for task in &mut tasks {
+            task.page_tags.clone_from(&page_tags);
+        }
+        rows.extend(task_rows(state, tasks));
+    }
+    rows
 }
 
 fn task_rows(state: &WorkspaceState, tasks: Vec<TaskRef>) -> Vec<FfiTask> {

@@ -80,7 +80,7 @@ fn due_date(key: &str) -> Option<Date> {
 pub fn quick_due(input: &str, today: &str) -> Option<(String, String, Option<String>)> {
     static WHEN: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(concat!(
-            r"(?i)(?:^|\s)(today|오늘|tomorrow|내일|next\s+week|다음\s*주|[0-9]{4}-[0-9]{2}-[0-9]{2})",
+            r"(?i)(?:^|\s)(today|오늘|tomorrow|내일|next\s+week|(?:다음|이번|지난)\s*주(?:\s*[일월화수목금토](?:요일)?)?|next\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)|[일월화수목금토]요일|[0-9]{4}-[0-9]{2}-[0-9]{2})",
             r"(?:\s+(?:at\s+)?(?:(오전|오후)\s*)?([0-9]{1,2})",
             r"(?::([0-9]{2})(?:\s*([ap]m))?|\s*([ap]m)|시(?:\s*([0-9]{1,2})분)?))?",
             r"(?:\s|$)"

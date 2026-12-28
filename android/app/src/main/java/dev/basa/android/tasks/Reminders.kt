@@ -155,7 +155,7 @@ class Reminders(workspace: Workspace) {
         scope.launch {
             snapshotFlow { workspace.preferencesVersion }
                 .drop(1)
-                .collect { if (enabled) schedule() }
+                .collect { schedule() }
         }
     }
 
@@ -355,7 +355,7 @@ class Reminders(workspace: Workspace) {
         personalResult.exceptionOrNull()?.let { workspace.report(it); if (failure == null) failure = it }
         mentionResult.exceptionOrNull()?.let { workspace.report(it); if (failure == null) failure = it }
         if (workspace.generation != generation) {
-            schedule()
+            schedule(force = force)
             return failure
         }
         val plan = planReminders(
@@ -466,7 +466,8 @@ class Reminders(workspace: Workspace) {
                     }
                     return@withLock
                 }
-                if (!enabled || !notificationsAllowed) {
+                val needsTaskOptIn = record.target !is ReminderTarget.Mention
+                if (!notificationsAllowed || (needsTaskOptIn && !enabled)) {
                     try {
                         saveLedger(ledger.copy(pending = ledger.pending.filterNot { it.token == token }))
                     } catch (error: CancellationException) {
@@ -684,7 +685,7 @@ class Reminders(workspace: Workspace) {
 
     private suspend fun readPageOccurrences(): Result<List<LiveOccurrence>> = try {
         val occurrences = workspace.perform { vault ->
-            vault.reminders().mapNotNull { task ->
+            vault.taskHistory().mapNotNull { task ->
                 val due = task.due ?: return@mapNotNull null
                 val time = task.remindAt ?: return@mapNotNull null
                 val stamp = taskInstant(due, time, true) ?: return@mapNotNull null
@@ -693,6 +694,7 @@ class Reminders(workspace: Workspace) {
                     stamp = stamp,
                     title = task.pageTitle,
                     body = task.text,
+                    checked = task.checked,
                 )
             }
         }

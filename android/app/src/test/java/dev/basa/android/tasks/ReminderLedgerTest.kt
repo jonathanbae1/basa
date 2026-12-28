@@ -158,6 +158,71 @@ class ReminderLedgerTest {
     }
 
     @Test
+    fun completedReminderIsNotRetargetedToAnIdenticalCheckbox() {
+        val original = page("p", 1, "Pay rent", "2026-01-02", "09:00")
+        val surviving = page("p", 2, "Pay rent", "2026-01-02", "09:00")
+        val token = reminderToken("vault", original)
+        val done = occ(original, 10_000L).copy(checked = true)
+        val live = occ(surviving, 10_000L)
+
+        // The original index is a completed row: no match, never the unchecked duplicate.
+        assertEquals(TargetMatch.None, matchOccurrence(original, listOf(done, live)))
+
+        val pending = planReminders(
+            ReminderLedger(pending = listOf(LedgerEntry(token, original, 10_000L, AlarmMode.Exact))),
+            "vault",
+            page = SideRead.of(listOf(done, live)),
+            personal = SideRead.Unreadable, mentions = SideRead.Unreadable,
+            now = 20_000L, exactAllowed = true,
+        )
+        assertTrue(pending.deliveries.isEmpty())
+        assertEquals(listOf(token), pending.alarmsToCancel)
+        assertTrue(pending.ledger.pending.isEmpty())
+
+        val delivered = planReminders(
+            ReminderLedger(delivered = listOf(LedgerEntry(token, original, 10_000L, AlarmMode.Exact))),
+            "vault",
+            page = SideRead.of(listOf(done, live)),
+            personal = SideRead.Unreadable, mentions = SideRead.Unreadable,
+            now = 20_000L, exactAllowed = true,
+        )
+        assertEquals(listOf(token), delivered.notificationsToCancel)
+        assertTrue(delivered.ledger.delivered.isEmpty())
+        // The surviving duplicate is past due too, so it is not armed again or given the old token.
+        assertTrue(delivered.alarmsToSet.none { it.token == token })
+        assertTrue(delivered.alarmsToSet.none { it.target == surviving })
+
+        // A moved task with a completed or second identical row has an ambiguous history.
+        val moved = matchOccurrence(original, listOf(done.copy(target = page("p", 0, "Pay rent", "2026-01-02", "09:00")), live))
+        assertTrue(moved is TargetMatch.Ambiguous)
+        assertEquals(TargetMatch.None, matchOccurrence(original, listOf(live).map { it.copy(checked = true) }))
+    }
+
+    @Test
+    fun newOccurrenceNeverReusesATokenRetainedForAMovedTask() {
+        val movedFromZero = page("p", 0, "Buy milk", "2026-01-02", "09:00")
+        val retainedToken = reminderToken("vault", movedFromZero)
+        val movedToOne = page("p", 1, "Buy milk", "2026-01-02", "09:00")
+        val reusedZero = page("p", 0, "Buy milk", "2026-01-02", "09:00")
+        val ledger = ReminderLedger(
+            pending = listOf(LedgerEntry(retainedToken, movedToOne, 10_000L, AlarmMode.Exact)),
+        )
+        val plan = planReminders(
+            ledger, "vault",
+            page = SideRead.of(listOf(occ(reusedZero, 10_000L), occ(movedToOne, 10_000L))),
+            personal = SideRead.Unreadable, mentions = SideRead.Unreadable,
+            now = 1_000L, exactAllowed = true,
+        )
+        assertEquals(2, plan.ledger.pending.size)
+        assertEquals(2, plan.ledger.pending.map { it.token }.toSet().size)
+        assertTrue(plan.ledger.pending.any { it.token == retainedToken && it.target == movedToOne })
+        assertTrue(plan.ledger.pending.any { it.target == reusedZero && it.token != retainedToken })
+        assertEquals(1, plan.alarmsToSet.size)
+        assertTrue(plan.alarmsToSet.single().target == reusedZero)
+        assertTrue(plan.alarmsToSet.single().token != retainedToken)
+    }
+
+    @Test
     fun futureWindowSortsAndCapsAtSixty() {
         val targets = (0 until 61).map { own("t$it", null, 10_000L + it * 1_000L) }
         val side = SideRead.of(targets.map { occ(it, it.reminder) })

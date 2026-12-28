@@ -45,6 +45,7 @@ internal data class LiveOccurrence(
     val stamp: Long,
     val title: String = "",
     val body: String = "",
+    val checked: Boolean = false,
 )
 
 internal data class SideRead(
@@ -124,16 +125,25 @@ private fun compareDiscriminator(a: ReminderTarget, b: ReminderTarget): Int = wh
     else -> discriminator(a).compareTo(discriminator(b))
 }
 
-/** A moved page task matches by its words, day and time; the original position breaks ties only. */
+/**
+ * A moved page task matches by its words, day and time; the original position breaks ties only.
+ * Completed rows are part of the history: an already-finished row is not retargeted to an
+ * identical checkbox that took another position, and duplicates with no original row are refused.
+ */
 internal fun matchOccurrence(target: ReminderTarget, occurrences: List<LiveOccurrence>): TargetMatch {
     val key = contentKey(target)
     val candidates = occurrences.filter { contentKey(it.target) == key }
     if (candidates.isEmpty()) return TargetMatch.None
     if (target is ReminderTarget.Own) return TargetMatch.One(candidates.first())
     val sameSpot = candidates.filter { discriminator(it.target) == discriminator(target) }
-    if (sameSpot.size == 1) return TargetMatch.One(sameSpot.first())
+    if (sameSpot.size == 1) {
+        val only = sameSpot.first()
+        return if (only.checked) TargetMatch.None else TargetMatch.One(only)
+    }
     if (sameSpot.size > 1) return TargetMatch.Ambiguous(candidates)
-    return if (candidates.size == 1) TargetMatch.One(candidates.first()) else TargetMatch.Ambiguous(candidates)
+    if (candidates.size != 1) return TargetMatch.Ambiguous(candidates)
+    val only = candidates.first()
+    return if (only.checked) TargetMatch.None else TargetMatch.One(only)
 }
 
 internal fun planReminders(
@@ -226,9 +236,9 @@ internal fun planReminders(
 
     // The next future occurrences of the readable sides, sorted by stamp then stable key.
     val future = mutableListOf<LiveOccurrence>()
-    if (taskPage.readable) future.addAll(taskPage.occurrences.filter { it.stamp > now && it.target is ReminderTarget.Page })
-    if (taskPersonal.readable) future.addAll(taskPersonal.occurrences.filter { it.stamp > now && it.target is ReminderTarget.Own })
-    if (mentions.readable) future.addAll(mentions.occurrences.filter { it.stamp > now && it.target is ReminderTarget.Mention })
+    if (taskPage.readable) future.addAll(taskPage.occurrences.filter { !it.checked && it.stamp > now && it.target is ReminderTarget.Page })
+    if (taskPersonal.readable) future.addAll(taskPersonal.occurrences.filter { !it.checked && it.stamp > now && it.target is ReminderTarget.Own })
+    if (mentions.readable) future.addAll(mentions.occurrences.filter { !it.checked && it.stamp > now && it.target is ReminderTarget.Mention })
     future.sortWith(compareBy<LiveOccurrence> { it.stamp }.thenBy { stableKey(it.target) })
     val desired = if (future.size > cap) future.subList(0, cap).toList() else future
 
@@ -296,10 +306,20 @@ internal fun planReminders(
         }
     }
 
+    val usedTokens = (ledger.pending.map { it.token } + ledger.delivered.map { it.token }).toMutableSet()
     for (spot in desired.indices) {
         if (occurrenceTaken[spot]) continue
         val occurrence = desired[spot]
-        val entry = LedgerEntry(reminderToken(stateKey, occurrence.target), occurrence.target, occurrence.stamp, mode)
+        var token = reminderToken(stateKey, occurrence.target)
+        if (!usedTokens.add(token)) {
+            var salt = 1
+            while (true) {
+                token = reminderToken("$stateKey\u0000$salt", occurrence.target)
+                if (usedTokens.add(token)) break
+                salt++
+            }
+        }
+        val entry = LedgerEntry(token, occurrence.target, occurrence.stamp, mode)
         newPending.add(entry)
         alarmsToSet.add(entry)
     }
