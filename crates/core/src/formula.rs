@@ -58,7 +58,9 @@ impl Moment {
 
     /// Minutes since 1970-01-01 00:00, a day without a time counting as its midnight.
     fn total(self) -> i64 {
-        self.days * MINUTES_PER_DAY + i64::from(self.minute.unwrap_or(0))
+        self.days
+            .saturating_mul(MINUTES_PER_DAY)
+            .saturating_add(i64::from(self.minute.unwrap_or(0)))
     }
 
     fn from_total(total: i64) -> Self {
@@ -90,19 +92,44 @@ impl Moment {
         }
     }
 
-    pub(crate) fn add_months(self, months: i64) -> Moment {
-        let d = Date::from_days(self.days);
-        let total = i64::from(d.year) * 12 + i64::from(d.month) - 1 + months;
-        let (year, month) = (total.div_euclid(12) as i32, total.rem_euclid(12) as u32 + 1);
-        let day = d.day.min(days_in_month(year, month));
-        Moment {
-            days: Date::new(year, month, day).days(),
-            minute: self.minute,
-        }
+    fn in_calendar_range(days: i64) -> bool {
+        let first = Date::new(i32::MIN, 1, 1).days();
+        let last = Date::new(i32::MAX, 12, 31).days();
+        (first..=last).contains(&days)
     }
 
-    fn add_minutes(self, minutes: i64) -> Moment {
-        Moment::from_total(self.total() + minutes)
+    pub(crate) fn add_months(self, months: i64) -> Option<Moment> {
+        if !Self::in_calendar_range(self.days) {
+            return None;
+        }
+        let d = Date::from_days(self.days);
+        let total = (i64::from(d.year) * 12 + i64::from(d.month) - 1).checked_add(months)?;
+        let year = i32::try_from(total.div_euclid(12)).ok()?;
+        let month = total.rem_euclid(12) as u32 + 1;
+        let day = d.day.min(days_in_month(year, month));
+        Some(Moment {
+            days: Date::new(year, month, day).days(),
+            minute: self.minute,
+        })
+    }
+
+    fn add_days(self, days: i64) -> Option<Moment> {
+        if !Self::in_calendar_range(self.days) {
+            return None;
+        }
+        let days = self.days.checked_add(days)?;
+        Self::in_calendar_range(days).then_some(Moment {
+            days,
+            minute: self.minute,
+        })
+    }
+
+    fn add_minutes(self, minutes: i64) -> Option<Moment> {
+        if !Self::in_calendar_range(self.days) {
+            return None;
+        }
+        let moment = Moment::from_total(self.total().checked_add(minutes)?);
+        Self::in_calendar_range(moment.days).then_some(moment)
     }
 }
 
@@ -1560,20 +1587,14 @@ impl<'a> Formulas<'a> {
         })
     }
 
-    fn shift(m: Moment, amount: i64, unit: &Unit) -> Moment {
+    fn shift(m: Moment, amount: i64, unit: &Unit) -> Option<Moment> {
         match unit {
-            Unit::Years => m.add_months(amount * 12),
-            Unit::Quarters => m.add_months(amount * 3),
+            Unit::Years => amount.checked_mul(12).and_then(|n| m.add_months(n)),
+            Unit::Quarters => amount.checked_mul(3).and_then(|n| m.add_months(n)),
             Unit::Months => m.add_months(amount),
-            Unit::Weeks => Moment {
-                days: m.days + amount * 7,
-                minute: m.minute,
-            },
-            Unit::Days => Moment {
-                days: m.days + amount,
-                minute: m.minute,
-            },
-            Unit::Hours => m.add_minutes(amount * 60),
+            Unit::Weeks => amount.checked_mul(7).and_then(|n| m.add_days(n)),
+            Unit::Days => m.add_days(amount),
+            Unit::Hours => amount.checked_mul(60).and_then(|n| m.add_minutes(n)),
             Unit::Minutes => m.add_minutes(amount),
         }
     }
@@ -1759,17 +1780,28 @@ impl<'a> Formulas<'a> {
                 let amount = self.number(row, &args[1])?.trunc() as i64;
                 let unit = self.unit(row, &args[2])?;
                 let amount = if name == "dateSubtract" {
-                    -amount
+                    amount.checked_neg().ok_or(FormulaError {
+                        message: "The date is out of range".into(),
+                        at: args[1].at,
+                    })?
                 } else {
                     amount
                 };
-                Ok(match date {
-                    None => Value::Empty,
-                    Some(d) => Value::Date(DateValue {
-                        start: Self::shift(d.start, amount, &unit),
-                        end: d.end.map(|e| Self::shift(e, amount, &unit)),
-                    }),
-                })
+                match date {
+                    None => Ok(Value::Empty),
+                    Some(d) => {
+                        let out_of_range = || FormulaError {
+                            message: "The date is out of range".into(),
+                            at: args[1].at,
+                        };
+                        let start = Self::shift(d.start, amount, &unit).ok_or_else(out_of_range)?;
+                        let end = d
+                            .end
+                            .map(|e| Self::shift(e, amount, &unit).ok_or_else(out_of_range))
+                            .transpose()?;
+                        Ok(Value::Date(DateValue { start, end }))
+                    }
+                }
             }
             "dateBetween" => {
                 let (a, b) = (self.date(row, &args[0])?, self.date(row, &args[1])?);
@@ -2112,6 +2144,29 @@ mod tests {
         ] {
             assert_eq!(eval_on(&row, expr), Ok(expected), "{expr}");
         }
+    }
+
+    #[test]
+    fn date_arithmetic_that_cannot_fit_is_an_error() {
+        for expr in [
+            "dateAdd(today(), 9223372036854775807, \"days\")",
+            "dateAdd(today(), 9223372036854775807, \"weeks\")",
+            "dateAdd(today(), 9223372036854775807, \"hours\")",
+            "dateAdd(today(), 9223372036854775807, \"years\")",
+            "dateAdd(now(), 9223372036854775807, \"minutes\")",
+            "dateSubtract(today(), -9223372036854775808, \"days\")",
+        ] {
+            let error = eval_on(&full_row(), expr).unwrap_err();
+            assert!(
+                error.message.contains("out of range"),
+                "{expr}: {}",
+                error.message
+            );
+        }
+        assert_eq!(
+            eval_on(&full_row(), "dateAdd(today(), 10000, \"years\")"),
+            Ok(t("12026-11-15"))
+        );
     }
 
     #[test]

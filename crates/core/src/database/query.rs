@@ -73,8 +73,8 @@ fn relative_day(today: Option<Moment>, tag: &str) -> Option<String> {
         "tomorrow" => now.days + 1,
         "weekAgo" => now.days - 7,
         "weekAhead" => now.days + 7,
-        "monthAgo" => now.add_months(-1).days,
-        "monthAhead" => now.add_months(1).days,
+        "monthAgo" => now.add_months(-1)?.days,
+        "monthAhead" => now.add_months(1)?.days,
         _ => return None,
     };
     Some(Moment::day(adjusted).text())
