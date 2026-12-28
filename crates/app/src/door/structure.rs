@@ -159,17 +159,40 @@ impl Door {
         ) {
             return reply;
         }
-        let writer = self.writer.clone();
-        let outcome = self
-            .vault
-            .rename_page(&target.info.id, &normalize_title(title), &writer);
-        self.page_operation_reply(
+        self.rename_under_lock(
+            m,
             &target.info,
-            base.as_deref(),
             &target.path,
-            outcome,
-            Operation::Rename,
+            base.as_deref(),
+            &normalize_title(title),
         )
+    }
+
+    /// The vault's rename, which checks `base` itself under the vault lock: a writer of another
+    /// process can commit between `stale_base` and the lock, and the rename is not applied to a
+    /// page the caller never read.
+    fn rename_under_lock(
+        &mut self,
+        m: &Map<String, Value>,
+        info: &PageInfo,
+        path: &str,
+        base: Option<&str>,
+        title: &str,
+    ) -> Value {
+        let writer = self.writer.clone();
+        let outcome = match base {
+            Some(base) => {
+                self.vault
+                    .rename_page_expecting(&info.id, title, &writer, &base.to_string())
+            }
+            None => self.vault.rename_page(&info.id, title, &writer),
+        };
+        if outcome.code == Some(RejectCode::Conflict)
+            && let Some(current) = outcome.revisions.get(&info.id)
+        {
+            return self.conflict_reply(m, info, path, base, current, Operation::Rename);
+        }
+        self.page_operation_reply(info, base, path, outcome, Operation::Rename)
     }
 
     /// `duplicate_page`: the app's `page.duplicate`, a copy beside the page.
@@ -797,5 +820,78 @@ mod tests {
             fixture.root().join("Archive/Plan.md").exists()
                 && !fixture.root().join("Plan.md").exists()
         );
+    }
+
+    /// Another process commits to the page after the door's early check and before the vault
+    /// lock: the rename must refuse the stale base instead of renaming the newer page.
+    #[test]
+    fn a_write_between_the_early_check_and_the_lock_is_answered_as_a_stale_rename() {
+        for on_conflict in ["copy", "reject"] {
+            let fixture = Fixture::new(&format!("rename-{on_conflict}"));
+            let mut door = Door {
+                vault: fixture.vault(),
+                writer: "agent".into(),
+                hub: false,
+                schema_granted: false,
+            };
+            let mut args = Map::new();
+            args.insert("on_conflict".into(), json!(on_conflict));
+            let base = door
+                .vault
+                .read_page(&PageRef::Id("plan".into()))
+                .unwrap()
+                .revision;
+            let info = door.page_info_of("plan").unwrap();
+            assert!(
+                door.stale_base(&args, "plan", "Plan.md", Some(&base), Operation::Rename)
+                    .is_none(),
+                "the early check passes at the revision the caller read"
+            );
+
+            let mut other = fixture.vault();
+            let landed = other.write(WriteRequest {
+                path: "Plan.md".into(),
+                base: Some(base.clone()),
+                change: Change::Replace {
+                    bytes: b"---\nid: plan\n---\nChanged elsewhere.\n".to_vec(),
+                },
+                writer: "elsewhere".into(),
+                resolves: vec![],
+                snapshot: Snapshot::IfDue,
+                on_conflict: OnConflict::default(),
+                tag: None,
+                conflict_name: None,
+            });
+            assert_eq!(landed.outcome, Outcome::Applied, "{landed:?}");
+            let on_disk = std::fs::read(fixture.root().join("Plan.md")).unwrap();
+
+            let reply = door.rename_under_lock(&args, &info, "Plan.md", Some(&base), "Renamed");
+            let current = basa_core::ops::revision_of(&on_disk);
+            assert_eq!(reply["revision"], json!(current), "{reply}");
+            assert_eq!(
+                reply["renamed_from"],
+                Value::Null,
+                "nothing renamed: {reply}"
+            );
+            if on_conflict == "reject" {
+                assert_eq!(
+                    (reply["outcome"].as_str(), reply["code"].as_str()),
+                    (Some("rejected"), Some("conflict")),
+                    "{reply}"
+                );
+                assert_eq!(reply["detail"]["why"], json!("stale_rename"), "{reply}");
+            } else {
+                assert_eq!(reply["outcome"], json!("conflict"), "{reply}");
+                assert_eq!(reply["detail"]["reason"], json!("stale_rename"), "{reply}");
+            }
+            let early = door.stale_base(&args, "plan", "Plan.md", Some(&base), Operation::Rename);
+            assert_eq!(Some(&reply), early.as_ref());
+            assert_eq!(
+                std::fs::read(fixture.root().join("Plan.md")).unwrap(),
+                on_disk
+            );
+            assert!(!fixture.root().join("Renamed.md").exists());
+            assert_eq!(door.vault.index().state.pages["plan"].path, "Plan.md");
+        }
     }
 }
