@@ -97,7 +97,8 @@ export function App({ bridge }: { bridge: EditorBridge }) {
             pageId={loaded.pageId}
             doc={loaded.doc}
             editable={editable}
-            find={null}
+            find={loaded.find ?? null}
+            anchor={loaded.anchor ?? null}
             session={loaded.session}
             onExitTop={focusTitle}
             onFilled={(filled) => {

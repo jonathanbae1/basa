@@ -30,7 +30,7 @@ export interface ViewState { scrollTop: number; selection: { from: number; to: n
 // ids of the page's blocks are b<generation>-<index>, and the host mints h<generation>-<n> for blocks it inserts
 // `restore` is where the page was left, for a return by Back or Forward (see ViewState); without it the page opens at its top
 // `fresh` marks a page the host just made and nothing was written to: the shell shows "Start with a template" on it while it is empty
-export interface PageLoad { pageId: string; revision: Revision; doc: DocNode; readOnly: boolean; readOnlyReason?: string; conflictCopies?: string[]; generation: number; restore?: ViewState; fresh?: boolean }
+export interface PageLoad { pageId: string; revision: Revision; doc: DocNode; readOnly: boolean; readOnlyReason?: string; conflictCopies?: string[]; generation: number; restore?: ViewState; fresh?: boolean; find?: string; anchor?: string }
 export interface ResyncMessage { type: 'resync'; pageId: string }
 export interface ConflictStateMessage { type: 'conflictState'; pageId: string; requestId: string; doc: DocNode }
 export type ConflictStateReply = { ok: boolean; file?: string | null };

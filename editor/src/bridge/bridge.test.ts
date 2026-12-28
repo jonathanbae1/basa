@@ -69,6 +69,32 @@ describe('bridge v1', () => {
     expect(messages.at(-1)).toMatchObject({ type: 'log', level: 'error' });
   });
 
+  it('carries a first-load locator only on arrival, not on reloads or history restores', () => {
+    const messages: Record<string, unknown>[] = [];
+    const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
+    const doc = { type: 'doc', content: [{ type: 'paragraph' }] };
+    const load = (pageId: string, generation: number, extra: Record<string, unknown> = {}) =>
+      bridge.receive({ type: 'loadPage', pageId, revision: 'rev', doc, readOnly: false, generation, ...extra });
+    load('p', 1, { find: 'word', anchor: '^block' });
+    expect(bridge.snapshot()).toMatchObject({ pageId: 'p', find: 'word', anchor: '^block' });
+    load('p', 2, { find: 'again', anchor: '^other' });
+    expect(bridge.snapshot()?.find).toBeUndefined();
+    expect(bridge.snapshot()?.anchor).toBeUndefined();
+    load('q', 3, { find: 'word', anchor: '^block', restore: { scrollTop: 10, selection: null } });
+    expect(bridge.snapshot()).toMatchObject({ pageId: 'q' });
+    expect(bridge.snapshot()?.find).toBeUndefined();
+    expect(bridge.snapshot()?.anchor).toBeUndefined();
+    bridge.receive({ type: 'unloadPage', pageId: 'q' });
+    load('q', 4, { find: 'word', anchor: '^block' });
+    expect(bridge.snapshot()).toMatchObject({ find: 'word', anchor: '^block' });
+    load('r', 5, { find: 7 });
+    expect(bridge.snapshot()?.pageId).toBe('q');
+    expect(messages.at(-1)).toMatchObject({ type: 'log', level: 'error' });
+    load('r', 6, { anchor: ['bad'] });
+    expect(bridge.snapshot()?.pageId).toBe('q');
+    expect(messages.at(-1)).toMatchObject({ type: 'log', level: 'error' });
+  });
+
   it('opens run diffs only on request from a loaded page, preserving millisecond boundaries', () => {
     const messages: Record<string, unknown>[] = [];
     const bridge = new EditorBridge({ post: (message) => messages.push(message), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));

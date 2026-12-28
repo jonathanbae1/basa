@@ -281,6 +281,46 @@ describe('HTML file embed', () => {
   });
 });
 
+describe('PDF attachment under injected bases', () => {
+  it('offers Open instead of an iframe, gates it while unsynced, and keeps the row and Save a copy', async () => {
+    injectBases();
+    const path = 'attachments/my #1%한.pdf';
+    const there = new Set<string>();
+    const request = vi.fn((message: Record<string, unknown>) =>
+      Promise.resolve({ ok: message.type === 'fileExists' ? there.has(String(message.path)) : true }));
+    const openVaultLink = vi.fn().mockResolvedValue(true);
+    setEmbedTransport({ request });
+    setHost({
+      getPreferences: () => DEFAULT_PREFERENCES,
+      fileUrl: (id: string) => `${FILES_BASE}${id.split('/').map(encodeURIComponent).join('/')}`,
+      openVaultLink,
+      toast: vi.fn(),
+    } as unknown as EditorHost);
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [StarterKit, FileAttachment],
+      content: { type: 'doc', content: [{ type: 'fileAttachment', attrs: { fileId: path, name: 'my #1%한.pdf', size: 10 } }] },
+    });
+    await flushMicrotasks();
+    const row = editor.view.dom.querySelector('.file-block')!;
+    expect([...row.querySelectorAll<HTMLButtonElement>('button')].map((button) => button.textContent)).toEqual(['Open', 'Save a copy']);
+    const open = row.querySelector<HTMLButtonElement>('.file-open')!;
+    expect(open.disabled).toBe(true);
+    expect(editor.view.dom.querySelector('iframe')).toBeNull();
+    expect(editor.view.dom.querySelector('.file-unsynced')!.textContent).toBe('Not synced yet');
+    open.click();
+    await flushMicrotasks();
+    expect(openVaultLink).not.toHaveBeenCalled();
+    there.add(path);
+    notifyFilesChanged([path]);
+    await flushMicrotasks();
+    expect(editor.view.dom.querySelector('.file-unsynced')).toBeNull();
+    expect(open.disabled).toBe(false);
+    open.click();
+    expect(openVaultLink).toHaveBeenCalledWith('/attachments/my%20%231%25%ED%95%9C.pdf', null);
+  });
+});
+
 // A page can be adopted by sync before a file it links. The core then loads the link as the attachment it will be, with the
 // file's vault path as its id (`crates/ffi` `hub_sync` test: the `loadPage` doc of `[d](../attachments/d.html)` with no file).
 describe('an attachment whose file sync has not brought yet', () => {

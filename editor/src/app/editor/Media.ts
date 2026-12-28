@@ -6,8 +6,8 @@ import { mediaKind, resolveMediaPath, vaultFileUrl, youtubeId } from '../../core
 import type { FileMeta } from '../../core/model';
 import { downloadFile, fileUrlNow, formatBytes, getFile, onFilesChanged, storeFiles } from '../../host/attachments';
 import { copyRich, fetchImage } from '../../host/desktop';
+import { getHost, type StoredFile } from '../../host/EditorHost';
 import { resourceBase } from '../../host/resourceBases';
-import type { StoredFile } from '../../host/EditorHost';
 import { currentPagePath } from '../../host/workspace';
 import { t } from '../i18n';
 import { audioPlayer } from './AudioPlayer';
@@ -81,7 +81,7 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
   dom.className = `media-block media-${kind}`;
   const html = kind === 'html' ? createEmbedFrame(title) : undefined;
   const sound = kind === 'audio' ? audioPlayer() : undefined;
-  let surface: HTMLMediaElement | HTMLIFrameElement;
+  let surface: HTMLMediaElement | HTMLIFrameElement | undefined;
   let open: HTMLButtonElement | undefined;
   if (html) {
     surface = html.frame;
@@ -90,15 +90,31 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
     const save = row.querySelector('.file-save');
     row.insertBefore(open, save);
   } else if (kind === 'pdf') {
-    surface = document.createElement('iframe');
-    surface.title = title;
+    const host = typeof window !== 'undefined' && window.basaResourceBases ? getHost() : null;
+    if (host && typeof host.openVaultLink === 'function') {
+      open = button('file-open', t('editor.openHtmlFile'), () => {
+        const encoded = path.split('/').map(encodeURIComponent).join('/');
+        void host.openVaultLink(`/${encoded}`, null).then((opened) => {
+          if (!opened) host.toast(t('toasts.fileMissing'), { tone: 'error' });
+        }, (error: unknown) => {
+          console.error('Failed to open PDF', error);
+        });
+      });
+      open.disabled = true;
+      const save = row.querySelector('.file-save');
+      row.insertBefore(open, save);
+    } else {
+      surface = document.createElement('iframe');
+      surface.title = title;
+    }
   } else surface = sound?.audio ?? videoPlayer();
   // what stands in the block: an audio element sits inside its player
   const box = sound?.dom ?? surface;
   const note = document.createElement('div');
   note.className = 'file-unsynced';
   note.textContent = t('editor.fileNotSynced');
-  dom.append(row, box);
+  dom.append(row);
+  if (box) dom.append(box);
   let revision = 0;
   let disposed = false;
   let waiting = true;
@@ -112,16 +128,16 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
       if (!exists) {
         dom.classList.add('is-missing');
         if (open) open.disabled = true;
-        surface.removeAttribute('src');
-        dom.insertBefore(note, box);
+        surface?.removeAttribute('src');
+        dom.insertBefore(note, box ?? null);
         return;
       }
     } else waiting = false;
     note.remove();
     const url = kind === 'html' ? await embedFileSource(path) : fileUrlNow(path);
     if (disposed || token !== revision) return;
-    if (url !== null) surface.src = url;
-    else surface.removeAttribute('src');
+    if (url !== null) { if (surface) surface.src = url; }
+    else surface?.removeAttribute('src');
     dom.classList.toggle('is-missing', url === null);
     if (open) open.disabled = url === null;
   }
