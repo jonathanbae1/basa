@@ -34,6 +34,9 @@ fn check_url(url: &str) -> std::result::Result<(), String> {
     }
     if let Some(rest) = url.strip_prefix("http://") {
         let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+        if authority.contains('@') {
+            return Err(format!("{url}: the hub URL may not hold credentials"));
+        }
         let host = authority
             .rsplit_once(':')
             .map_or(authority, |(host, _)| host);
@@ -361,6 +364,17 @@ mod tests {
             "http://host",
         ] {
             assert!(origin(bad).is_err());
+        }
+    }
+
+    #[test]
+    fn a_loopback_url_cannot_hide_another_host_behind_userinfo() {
+        for bad in [
+            "http://127.0.0.1:80@evil.example",
+            "http://127.0.0.1:7420@evil.example/",
+        ] {
+            assert!(check_url(bad).is_err(), "{bad}");
+            assert!(HttpTransport::new(bad, "basa_token").is_err(), "{bad}");
         }
     }
 
