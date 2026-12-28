@@ -14,10 +14,12 @@ class MeetingPageTest {
 
     private fun transcriptDoc(vararg lines: Pair<String, String>): String {
         val paragraphs = JSONArray()
-        for ((clock, text) in lines) {
+        for ((index, pair) in lines.withIndex()) {
+            val (clock, text) = pair
             paragraphs.put(
                 JSONObject()
                     .put("type", "paragraph")
+                    .put("attrs", JSONObject().put("blockId", blockId(index, text)))
                     .put(
                         "content",
                         JSONArray()
@@ -145,6 +147,42 @@ class MeetingPageTest {
         assertFalse(duplicateText.contains("Source unavailable"))
     }
 
+    private fun textNode(text: String) = JSONObject().put("type", "text").put("text", text)
+
+    private fun heading(text: String) = JSONObject().put("type", "heading").put("content", JSONArray().put(textNode(text)))
+
+    private fun paragraph(text: String) = JSONObject().put("type", "paragraph").put("content", JSONArray().put(textNode(text)))
+
+    private fun listItem(text: String) = JSONObject().put("type", "listItem").put("content", JSONArray().put(paragraph(text)))
+
+    private fun taskItem(text: String) = JSONObject()
+        .put("type", "taskItem")
+        .put("attrs", JSONObject().put("checked", false))
+        .put("content", JSONArray().put(paragraph(text)))
+
+    private fun sectionDoc(
+        summary: String,
+        decisions: String,
+        actions: String,
+    ): String {
+        val blocks = JSONArray()
+        if (summary.isNotEmpty()) {
+            blocks.put(heading("Summary"))
+            for (row in summary.split('\n')) blocks.put(paragraph(row))
+        }
+        if (decisions.isNotEmpty()) {
+            blocks.put(heading("Decisions"))
+            blocks.put(JSONObject().put("type", "bulletList").put("content", JSONArray().put(listItem(decisions))))
+        }
+        if (actions.isNotEmpty()) {
+            blocks.put(heading("Actions"))
+            blocks.put(JSONObject().put("type", "taskList").put("content", JSONArray().put(taskItem(actions))))
+        }
+        val transcript = JSONObject(transcriptDoc("0:00" to "안녕하세요", "0:01" to "원문"))
+        val transcriptBlocks = transcript.getJSONArray("content")
+        for (index in 0 until transcriptBlocks.length()) blocks.put(transcriptBlocks.get(index))
+        return JSONObject().put("type", "doc").put("content", blocks).toString()
+    }
     @Test
     fun matchesDraftRequiresSameTitleAndTranscript() {
         val lines = listOf(Line(clock0, "안녕하세요"), Line(clock1, "원문"))
@@ -171,5 +209,30 @@ class MeetingPageTest {
                 meeting,
             ),
         )
+    }
+
+    @Test
+    fun matchesDraftRejectsSavedPageMissingEditedSections() {
+        val lines = listOf(Line(clock0, "안녕하세요"), Line(clock1, "원문"))
+        val digest = Digest(
+            summary = "요약",
+            decisions = "결정 하나",
+            actions = "할 일 하나",
+            questions = "",
+        )
+        val doc = sectionDoc(summary = "요약", decisions = "결정 하나", actions = "할 일 하나")
+        val read = FfiPageRead(
+            pageId = "page-id",
+            path = "Meeting.md",
+            title = "Meeting 2023-11-14 22:13",
+            revision = "rev",
+            docJson = doc,
+            readOnly = null,
+        )
+        assertTrue(matchesDraft(read, draft(lines, digest)))
+        assertFalse(matchesDraft(read, draft(lines, digest.copy(summary = "바뀐 요약"))))
+        assertFalse(matchesDraft(read, draft(lines, digest.copy(decisions = "결정 둘"))))
+        assertFalse(matchesDraft(read, draft(lines, digest.copy(actions = "할 일 둘"))))
+        assertFalse(matchesDraft(read, draft(lines, digest.copy(questions = "질문 하나"))))
     }
 }

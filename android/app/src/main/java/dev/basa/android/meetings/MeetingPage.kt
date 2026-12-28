@@ -164,20 +164,92 @@ private fun executeRequest(vault: VaultHandle, requestJson: String): JSONObject 
     } ?: throw VaultException.Internal("Unexpected response from the workspace.")
 }
 
-/** Whether a page read back from the vault holds the meeting this draft describes. */
+/** Whether a page read back from the vault holds the complete meeting note this draft describes. */
 internal fun matchesDraft(read: FfiPageRead, draft: Draft): Boolean {
     if (read.pageId != draft.id) return false
     if (read.title != draft.title) return false
-    val content = parseMeeting(read.docJson)
-    val lines = draft.lines
-    if (lines.isNullOrEmpty()) {
-        return content == null || content.transcript.isEmpty()
-    }
-    if (content == null) return false
+    val content = parseMeetingDocument(read.docJson) ?: return false
+    val lines = draft.lines.orEmpty()
     if (content.transcript.size != lines.size) return false
-    return lines.withIndex().all { (index, line) ->
+    if (content.turns.size != lines.size) return false
+    val transcriptMatches = lines.withIndex().all { (index, line) ->
         val turn = content.transcript[index]
         val expected = SPACES.replace(line.text.replace("\u0000", ""), " ").trim()
-        turn.clock == meetingClock(line.startFrame) && turn.text == expected
+        val expectedId = source(index, line).blockId
+        turn.clock == meetingClock(line.startFrame) &&
+            turn.text == expected &&
+            content.turns[index].id == expectedId
+    }
+    if (!transcriptMatches) return false
+    return sameSections(content.sections, expectedSections(draft, lines))
+}
+
+private fun expectedSections(draft: Draft, lines: List<Line>): List<MeetingContent.Section> {
+    val digest = draft.digest ?: return emptyList()
+    val available = mutableSetOf<Source>()
+    if (!draft.stale) {
+        for ((index, line) in lines.withIndex()) available.add(source(index, line))
+    }
+    val sections = mutableListOf<MeetingContent.Section>()
+    for ((section, mark) in SECTION_KEYS) {
+        val text = when (section) {
+            "Summary" -> digest.summary
+            "Decisions" -> digest.decisions
+            "Actions" -> digest.actions
+            else -> digest.questions
+        }
+        val rows = text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        if (rows.isEmpty()) continue
+        val points = digest.provenance[section].orEmpty()
+        val seen = mutableSetOf<String>()
+        val duplicates = mutableSetOf<String>()
+        for (row in rows) if (!seen.add(row)) duplicates.add(row)
+        val items = rows.map { row ->
+            val base = SPACES.replace(row.replace("\u0000", ""), " ").trim()
+            val sources = if (duplicates.contains(row)) null else points[row]
+            val links = mutableListOf<MeetingContent.Source>()
+            var unavailable = false
+            if (sources != null) {
+                for (point in sources) {
+                    if (available.contains(point)) {
+                        links += MeetingContent.Source(point.clock, "basa://page/${draft.id}#%5E${point.blockId}")
+                    } else {
+                        unavailable = true
+                    }
+                }
+            }
+            MeetingContent.Item(
+                text = if (unavailable) "$base Source unavailable" else base,
+                done = if (mark.startsWith("- [ ]")) false else null,
+                sources = links,
+            )
+        }
+        sections += MeetingContent.Section(section, items)
+    }
+    return sections
+}
+
+private fun sameSections(actual: List<MeetingContent.Section>, expected: List<MeetingContent.Section>): Boolean {
+    if (actual.size != expected.size) return false
+    return actual.zip(expected).all { (seen, wanted) ->
+        seen.title == wanted.title &&
+            seen.items.size == wanted.items.size &&
+            seen.items.zip(wanted.items).all { (left, right) ->
+                normalized(left.text) == normalized(right.text) &&
+                    left.done == right.done &&
+                    sameSources(left.sources, right.sources)
+            }
+    }
+}
+
+private fun normalized(text: String): String =
+    SPACES.replace(text.replace("\u0000", ""), " ").trim()
+
+private fun sameSources(actual: List<MeetingContent.Source>, expected: List<MeetingContent.Source>): Boolean {
+    if (actual.size != expected.size) return false
+    return actual.zip(expected).all { (left, right) ->
+        left.clock == right.clock &&
+            left.href.replace("%5e", "%5E", ignoreCase = true) ==
+            right.href.replace("%5e", "%5E", ignoreCase = true)
     }
 }

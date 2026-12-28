@@ -13,6 +13,8 @@ class MeetingContent internal constructor(
     val transcript: List<Line>,
     val turns: List<Turn>,
     private val uniqueTurns: Map<String, Int>,
+    internal val hasTranscriptToggle: Boolean = false,
+    internal val hasCitedSources: Boolean = false,
 ) {
     data class Item(val text: String, val done: Boolean?, val sources: List<Source>)
     data class Source(val clock: String, val href: String)
@@ -67,6 +69,13 @@ private val SOURCE_CLOCK = Regex("""^[0-9]+(?::[0-9]{2}){1,2}$""")
 
 /** Nil when the page is not a meeting. */
 fun parseMeeting(docJson: String): MeetingContent? {
+    val content = parseMeetingDocument(docJson) ?: return null
+    if (content.transcript.isEmpty() && !(content.hasCitedSources && content.hasTranscriptToggle)) return null
+    return content
+}
+
+/** The document parts of a meeting, even before it has a transcript or cited sources. */
+internal fun parseMeetingDocument(docJson: String): MeetingContent? {
     val root = try {
         val value = JSONTokener(docJson).nextValue()
         value as? JSONObject ?: return null
@@ -114,12 +123,13 @@ fun parseMeeting(docJson: String): MeetingContent? {
     sections.removeAll { it.items.isEmpty() }
     val hasTranscriptToggle = blocks.any { it.type == "details" && it.children.firstOrNull()?.plain == "Transcript" }
     val cited = sections.any { section -> section.items.any { it.sources.isNotEmpty() } }
-    if (transcript.isEmpty() && !(cited && hasTranscriptToggle)) return null
     return MeetingContent(
         sections = sections.map { MeetingContent.Section(it.title, it.items) },
         transcript = transcript,
         turns = turns,
         uniqueTurns = uniqueTurns,
+        hasTranscriptToggle = hasTranscriptToggle,
+        hasCitedSources = cited,
     )
 }
 

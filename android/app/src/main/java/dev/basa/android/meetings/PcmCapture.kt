@@ -28,7 +28,7 @@ import kotlin.math.sin
 
 internal enum class Interrupt { Call, Silenced, Mute, RouteLost }
 
-internal enum class GateMode { Idle, Running, PersonPaused, SystemPaused, Closed }
+internal enum class GateMode { Idle, Starting, Running, PersonPaused, SystemPaused, Closed }
 
 /**
  * Decides when samples may reach the file. Only the person's explicit resume, or a system pause that ends by
@@ -58,8 +58,35 @@ internal class CaptureGate {
             reason = CaptureReason.Agreement
             return false
         }
-        mode = GateMode.Running
+        mode = GateMode.Starting
         return true
+    }
+
+    /** Commits the hardware state observed while starting. The gate stays closed until this runs. */
+    fun started(): Boolean {
+        if (mode != GateMode.Starting) return false
+        if (!agreed) {
+            mode = GateMode.PersonPaused
+            reason = CaptureReason.Agreement
+            return false
+        }
+        if (active.isNotEmpty()) {
+            mode = GateMode.SystemPaused
+            autoResume = !active.contains(Interrupt.Mute) && !active.contains(Interrupt.RouteLost)
+            reason = reasonFor(active)
+            return false
+        }
+        mode = GateMode.Running
+        autoResume = false
+        reason = null
+        return true
+    }
+
+    private fun reasonFor(kinds: Set<Interrupt>): CaptureReason = when {
+        kinds.contains(Interrupt.Mute) -> CaptureReason.Mute
+        kinds.contains(Interrupt.RouteLost) -> CaptureReason.RouteLost
+        kinds.contains(Interrupt.Call) -> CaptureReason.Call
+        else -> CaptureReason.Silenced
     }
 
     /** Returns true when the write gate just closed. Reagreeing never resumes. */
@@ -69,6 +96,12 @@ internal class CaptureGate {
             return false
         }
         agreed = false
+        if (mode == GateMode.Starting) {
+            mode = GateMode.PersonPaused
+            autoResume = false
+            reason = CaptureReason.Agreement
+            return false
+        }
         if (mode == GateMode.Running || mode == GateMode.SystemPaused) {
             mode = GateMode.PersonPaused
             autoResume = false
@@ -92,6 +125,11 @@ internal class CaptureGate {
     fun interrupt(kind: Interrupt): Boolean {
         if (mode == GateMode.Closed || mode == GateMode.Idle) return false
         active.add(kind)
+        if (mode == GateMode.Starting) {
+            autoResume = !active.contains(Interrupt.Mute) && !active.contains(Interrupt.RouteLost)
+            reason = reasonFor(active)
+            return false
+        }
         if (mode == GateMode.PersonPaused) {
             if (kind == Interrupt.Mute) reason = CaptureReason.Mute
             else if (kind == Interrupt.RouteLost) reason = CaptureReason.RouteLost
@@ -116,6 +154,11 @@ internal class CaptureGate {
     /** An interruption ended. Returns true only if the gate re-opened by itself. */
     fun clear(kind: Interrupt, permission: Boolean, routeOk: Boolean): Boolean {
         active.remove(kind)
+        if (mode == GateMode.Starting) {
+            autoResume = active.isNotEmpty() && !active.contains(Interrupt.Mute) && !active.contains(Interrupt.RouteLost)
+            reason = if (active.isEmpty()) null else reasonFor(active)
+            return false
+        }
         if (mode != GateMode.SystemPaused) return false
         if (!autoResume || !agreed || !permission || !routeOk) {
             if (active.contains(Interrupt.Mute)) reason = CaptureReason.Mute
@@ -290,6 +333,15 @@ internal class PcmFileWriter(
     }
 
     /** Returns false only when the bounded queue is full: samples are never silently dropped. */
+    /** Stops accepting new samples and drains every sample already queued. */
+    fun beginDrain() {
+        synchronized(lock) {
+            if (stopping) return
+            stopping = true
+            lock.notifyAll()
+        }
+    }
+
     fun offer(samples: ShortArray, count: Int): Boolean {
         if (count <= 0) return true
         synchronized(lock) {
@@ -361,8 +413,8 @@ internal class PcmFileWriter(
                             shouldWrite = true
                         }
                     } else if (!gate.writeOpen) {
-                        if (gate.mode == GateMode.PersonPaused) {
-                            // A pause by the person keeps samples that were already read.
+                        if (gate.mode == GateMode.PersonPaused || gate.mode == GateMode.Closed || gate.mode == GateMode.Starting) {
+                            // A pause, start or intentional finish keeps samples that were already read.
                             if (size > 0) {
                                 toWrite = extractLocked(min(size, maxChunk))
                                 shouldWrite = true
@@ -402,7 +454,10 @@ internal class PcmFileWriter(
                 }
                 if (shouldWrite) {
                     val stillOpen = synchronized(lock) {
-                        stopping || gate.writeOpen || gate.mode == GateMode.PersonPaused
+                        stopping || gate.writeOpen ||
+                            gate.mode == GateMode.PersonPaused ||
+                            gate.mode == GateMode.Closed ||
+                            gate.mode == GateMode.Starting
                     }
                     if (!stillOpen) continue
                     if (!writeChunk(toWrite)) break
@@ -544,6 +599,7 @@ internal class PcmInput(
     private val gate: CaptureGate,
     private val writer: PcmFileWriter,
     private val onEvent: (CaptureEvent) -> Unit,
+    private val cancelled: () -> Boolean = { false },
 ) {
     private val manager: AudioManager? = context.getSystemService(AudioManager::class.java)
     private val lock = Any()
@@ -565,6 +621,7 @@ internal class PcmInput(
 
     @SuppressLint("MissingPermission")
     fun start(): InputStart {
+        if (cancelled()) return InputStart(false, CaptureReason.StartRejected)
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return InputStart(false, CaptureReason.Permission)
         }
@@ -585,6 +642,7 @@ internal class PcmInput(
             }
         }
         val bufferBytes = max(minBuffer, sampleRate * 2 * 200 / 1000)
+        if (cancelled()) return InputStart(false, CaptureReason.StartRejected)
         val built = try {
             AudioRecord.Builder()
                 .setAudioSource(MediaRecorder.AudioSource.MIC)
@@ -603,6 +661,10 @@ internal class PcmInput(
         if (built.state != AudioRecord.STATE_INITIALIZED) {
             built.release()
             return InputStart(false, CaptureReason.Microphone)
+        }
+        if (cancelled()) {
+            built.release()
+            return InputStart(false, CaptureReason.StartRejected)
         }
         val deviceManager = manager
         val builtin = deviceManager?.getDevices(AudioManager.GET_DEVICES_INPUTS)
@@ -631,6 +693,10 @@ internal class PcmInput(
         val mode = AudioManager.OnModeChangedListener { checkInterrupts() }
         modeListener = mode
         deviceManager?.addOnModeChangedListener(context.mainExecutor, mode)
+        if (cancelled()) {
+            releaseRecord(built)
+            return InputStart(false, CaptureReason.StartRejected)
+        }
         try {
             built.startRecording()
         } catch (_: SecurityException) {
@@ -639,6 +705,10 @@ internal class PcmInput(
         } catch (_: Exception) {
             releaseRecord(built)
             return InputStart(false, CaptureReason.Microphone)
+        }
+        if (cancelled()) {
+            releaseRecord(built)
+            return InputStart(false, CaptureReason.StartRejected)
         }
         if (built.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
             releaseRecord(built)
@@ -823,6 +893,7 @@ internal class PcmCapture(
     file: File,
     private val gate: CaptureGate,
     private val onEvent: (CaptureEvent) -> Unit,
+    private val cancelled: () -> Boolean = { false },
 ) {
     val meter = MeetingMeter()
     private val writer = PcmFileWriter(
@@ -854,10 +925,11 @@ internal class PcmCapture(
     val silentInput: Boolean get() = writer.silent
 
     fun start(): InputStart {
+        if (cancelled()) return InputStart(false, CaptureReason.StartRejected)
         val openFailure = writer.open()
         if (openFailure != null) return InputStart(false, openFailure)
         acquireWake()
-        val session = PcmInput(context, gate, writer, onEvent)
+        val session = PcmInput(context, gate, writer, onEvent, cancelled)
         val result = session.start()
         if (!result.started) {
             releaseWake()
@@ -875,7 +947,7 @@ internal class PcmCapture(
 
     fun resumeInput(): InputStart {
         stopInput()
-        val session = PcmInput(context, gate, writer, onEvent)
+        val session = PcmInput(context, gate, writer, onEvent, cancelled)
         val result = session.start()
         if (result.started) input = session
         return result
@@ -887,6 +959,10 @@ internal class PcmCapture(
 
     fun setActive(active: Boolean) {
         if (active) acquireWake() else releaseWake()
+    }
+
+    fun beginDrain() {
+        writer.beginDrain()
     }
 
     fun finish(): FinishResult {

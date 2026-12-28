@@ -71,6 +71,8 @@ object Recording {
         val serviceStartId: Int,
     ) {
         @Volatile var capture: PcmCapture? = null
+        @Volatile var cancelled = false
+        var startingFailure: CaptureReason? = null
     }
 
     fun start(context: Context, draft: Draft) = onMain { doStart(context, draft) }
@@ -182,21 +184,42 @@ object Recording {
             val session = Session(token, request.draft, request.workspaceId, store, gate, request.context, startId)
             currentSession = session
             ioScope.launch {
+                if (session.cancelled) {
+                    cancelStarted(session, capture = null)
+                    return@launch
+                }
                 try {
                     store.saveNow(request.draft)
                 } catch (_: Throwable) {
-                    onMain { handleStartFailure(session, CaptureReason.Storage) }
+                    if (session.cancelled) cancelStarted(session, capture = null)
+                    else onMain { handleStartFailure(session, CaptureReason.Storage) }
+                    return@launch
+                }
+                if (session.cancelled) {
+                    cancelStarted(session, capture = null)
                     return@launch
                 }
                 gate.begin(true)
-                val capture = PcmCapture(request.context, store.audio(request.draft.id), gate) { event ->
-                    onMain { handleEvent(session, event) }
+                if (session.cancelled) {
+                    cancelStarted(session, capture = null)
+                    return@launch
                 }
+                val capture = PcmCapture(
+                    request.context,
+                    store.audio(request.draft.id),
+                    gate,
+                    { event -> onMain { handleEvent(session, event) } },
+                    { session.cancelled },
+                )
                 session.capture = capture
                 val result = try {
                     capture.start()
                 } catch (_: Throwable) {
                     InputStart(false, CaptureReason.StartRejected)
+                }
+                if (session.cancelled) {
+                    cancelStarted(session, capture)
+                    return@launch
                 }
                 if (!result.started) {
                     var finalReason = result.reason ?: CaptureReason.Storage
@@ -245,7 +268,9 @@ object Recording {
                     if (current.phase == CapturePhase.Running || current.phase == CapturePhase.SystemPaused) doPause(current.draft.id)
                 }
                 RecorderService.Command.StopKeep -> {
-                    if (current.phase == CapturePhase.Running ||
+                    if (current.phase == CapturePhase.Starting) {
+                        session.cancelled = true
+                    } else if (current.phase == CapturePhase.Running ||
                         current.phase == CapturePhase.PersonPaused ||
                         current.phase == CapturePhase.SystemPaused
                     ) {
@@ -289,8 +314,58 @@ object Recording {
         RecorderService.current?.finishFromRecording()
     }
 
+    /** Finishes capture and removes metadata for a start cancelled before Running was published. */
+    private suspend fun cancelStarted(session: Session, capture: PcmCapture?) {
+        val result = try {
+            capture?.finish() ?: FinishResult(0L, null)
+        } catch (_: Throwable) {
+            FinishResult(capture?.committedFrames ?: 0L, CaptureReason.Storage)
+        }
+        val finalFrames = result.frames
+        var reason = result.failure
+        val draft = session.draft.copy(frames = finalFrames)
+        if (finalFrames == 0L) {
+            try {
+                session.store.delete(draft.id)
+            } catch (_: Throwable) {
+                if (reason == null) reason = CaptureReason.Storage
+            }
+        } else {
+            try {
+                session.store.saveNow(draft)
+            } catch (_: Throwable) {
+                if (reason == null) reason = CaptureReason.Storage
+            }
+        }
+        onMain {
+            if (currentSession !== session) return@onMain
+            currentSession = null
+            session.capture = null
+            session.gate.stop()
+            cancelPausedAlert()
+            publish(
+                CaptureState(
+                    phase = if (reason != null) CapturePhase.Error else CapturePhase.Finished,
+                    draft = draft,
+                    frames = finalFrames,
+                    agreed = false,
+                    reason = reason,
+                    makeNote = false,
+                    token = session.token,
+                    silentInput = false,
+                )
+            )
+            RecorderService.current?.finishFromRecording()
+            if (reason != null) showStoppedAlert(session)
+        }
+    }
+
     private fun handleStarted(session: Session, capture: PcmCapture, result: InputStart) {
         val current = _state.value
+        if (session.cancelled) {
+            ioScope.launch { cancelStarted(session, capture) }
+            return
+        }
         if (currentSession !== session || current.token != session.token || current.phase != CapturePhase.Starting) {
             ioScope.launch {
                 try {
@@ -304,9 +379,14 @@ object Recording {
             }
             return
         }
+        val failure = session.startingFailure
+        if (failure != null) {
+            beginFinish(session, makeNote = false, failureReason = failure, stoppedAlert = true)
+            return
+        }
         for (kind in result.initialKinds) session.gate.interrupt(kind)
         val frames = capture.committedFrames
-        if (session.gate.writeOpen) {
+        if (session.gate.started()) {
             cancelPausedAlert()
             publish(
                 CaptureState(
@@ -346,6 +426,15 @@ object Recording {
         val current = _state.value
         if (current.token != session.token) return
         val capture = session.capture ?: return
+        if (current.phase == CapturePhase.Starting) {
+            when (event) {
+                is CaptureEvent.Frames -> Unit
+                is CaptureEvent.Interrupted -> session.gate.interrupt(event.kind)
+                is CaptureEvent.Cleared -> session.gate.clear(event.kind, event.permissionOk, event.routeOk)
+                is CaptureEvent.Failure -> if (session.startingFailure == null) session.startingFailure = event.reason
+            }
+            return
+        }
         when (event) {
             is CaptureEvent.Frames -> {
                 if (current.phase == CapturePhase.Running ||
@@ -440,9 +529,10 @@ object Recording {
         if (current.phase == CapturePhase.Finishing || current.phase == CapturePhase.Finished || current.phase == CapturePhase.Error) return
         resumeGeneration += 1
         cancelPausedAlert()
-        session.gate.stop()
-        session.capture?.pauseSync()
         val capture = session.capture
+        capture?.beginDrain()
+        session.gate.stop()
+        capture?.pauseSync()
         val startFrames = maxOf(current.frames, capture?.committedFrames ?: current.frames)
         publish(
             current.copy(
@@ -536,6 +626,7 @@ object Recording {
         }
         if (current.phase == CapturePhase.Starting) {
             pendingStart = null
+            session.cancelled = true
             currentSession = null
             resumeGeneration += 1
             session.gate.stop()
@@ -694,8 +785,12 @@ object Recording {
         when (current.phase) {
             CapturePhase.Starting -> {
                 pendingStart = null
+                val session = currentSession?.takeIf { it.token == current.token }
+                if (session != null) {
+                    session.cancelled = true
+                    return
+                }
                 resumeGeneration += 1
-                currentSession?.let { if (it.token == current.token) currentSession = null }
                 cancelPausedAlert()
                 publish(
                     CaptureState(

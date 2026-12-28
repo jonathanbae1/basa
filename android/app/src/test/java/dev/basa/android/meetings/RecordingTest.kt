@@ -168,6 +168,8 @@ class RecordingTest {
     fun interruptionThenConsentWithdrawalLatchesPersonPauseAndLateUnsilenceDoesNotWriteOrResume() {
         val gate = CaptureGate()
         assertTrue(gate.begin(agreed = true))
+        assertFalse(gate.writeOpen)
+        assertTrue(gate.started())
         assertTrue(gate.writeOpen)
         assertTrue(gate.interrupt(Interrupt.Call))
         assertFalse(gate.writeOpen)
@@ -204,6 +206,7 @@ class RecordingTest {
     fun systemPauseResumesOnlyWhenAllConditionsClearAndManualReasonsNeedResume() {
         val gate = CaptureGate()
         gate.begin(agreed = true)
+        gate.started()
         assertTrue(gate.interrupt(Interrupt.Silenced))
         assertFalse(gate.clear(Interrupt.Silenced, permission = false, routeOk = true))
         assertFalse(gate.clear(Interrupt.Silenced, permission = true, routeOk = false))
@@ -232,6 +235,7 @@ class RecordingTest {
             val file = File(root, "draft.pcm")
             val gate = CaptureGate()
             assertTrue(gate.begin(agreed = true))
+            assertTrue(gate.started())
             val meter = MeetingMeter()
             var failures = 0
             val writer = PcmFileWriter(
@@ -260,6 +264,52 @@ class RecordingTest {
         } finally {
             root.deleteRecursively()
         }
+    }
+
+    @Test
+    fun writerKeepsEveryAcceptedSampleWhenStopClosesGateBeforeFinish() {
+        val root = Files.createTempDirectory("basa-meetings-drain").toFile()
+        try {
+            val file = File(root, "draft.pcm")
+            val gate = CaptureGate()
+            assertTrue(gate.begin(agreed = true))
+            assertTrue(gate.started())
+            val writer = PcmFileWriter(
+                file = file,
+                gate = gate,
+                meter = MeetingMeter(),
+                onProgress = { _, _ -> },
+                onFailure = { fail("Unexpected failure: $it") },
+            )
+            assertEquals(null, writer.open())
+            val samples = ShortArray(320) { 0x0102.toShort() }
+            repeat(5) { assertTrue(writer.offer(samples, samples.size)) }
+            gate.stop()
+            writer.requestSync()
+            Thread.sleep(80)
+            assertTrue(writer.offer(samples, samples.size))
+            val result = writer.stopAndClose()
+            assertNull(result.failure)
+            assertEquals(1_600L, result.frames)
+            assertEquals(3_200L, file.length())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun gateStaysClosedUntilStartedAndLatchesStartingInterruptions() {
+        val gate = CaptureGate()
+        assertTrue(gate.begin(agreed = true))
+        assertEquals(GateMode.Starting, gate.mode)
+        assertFalse(gate.writeOpen)
+        assertFalse(gate.interrupt(Interrupt.Call))
+        assertEquals(CaptureReason.Call, gate.reason)
+        assertFalse(gate.started())
+        assertEquals(GateMode.SystemPaused, gate.mode)
+        assertTrue(gate.autoResume)
+        assertTrue(gate.clear(Interrupt.Call, permission = true, routeOk = true))
+        assertTrue(gate.writeOpen)
     }
 
     @Test
