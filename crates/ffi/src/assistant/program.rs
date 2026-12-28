@@ -736,18 +736,22 @@ fn claude_models(program: &Program, folder: &Path) -> Result<Vec<String>, Failur
         "--verbose",
     ]));
     let done = program.run(&asked, folder, format!("{START}\n"), CHECK_LIMIT, &|| false)?;
+    // another request can be answered first
     let reply = done
         .out
         .lines()
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-        .find(|reply| reply["type"] == "control_response");
-    let listed = reply
-        .as_ref()
-        .and_then(|reply| reply["response"]["response"]["models"].as_array());
+        .find(|reply| {
+            reply["type"] == "control_response" && reply["response"]["request_id"] == "models"
+        })
+        .unwrap_or_default();
+    let reply = &reply["response"];
+    let listed = reply["response"]["models"].as_array();
     let mut models = names(listed.into_iter().flatten(), "value");
     // the same as no name, which Basa offers itself
     models.retain(|name| name != "default");
-    some_models(program, models, &done.err)
+    let said = reply["error"].as_str().unwrap_or(&done.err);
+    some_models(program, models, said)
 }
 
 /// The models Codex shows in its own picker.
@@ -960,7 +964,7 @@ pub(super) mod tests {
         assert_eq!(codex_models(&codex, dir.path()).ok().unwrap(), ["a"]);
         let claude = program(
             dir.path(),
-            r#"grep -q initialize && echo '{"type":"system"}' && echo '{"type":"control_response","response":{"response":{"models":[{"value":"default"},{"value":"opus"}]}}}'"#,
+            r#"grep -q initialize && echo '{"type":"system"}' && echo '{"type":"control_response","response":{"request_id":"models","response":{"models":[{"value":"default"},{"value":"opus"}]}}}'"#,
         );
         assert_eq!(claude_models(&claude, dir.path()).ok().unwrap(), ["opus"]);
     }
@@ -978,6 +982,26 @@ pub(super) mod tests {
             };
             assert!(message.ends_with("did not list its models. unrecognized subcommand"));
         }
+    }
+
+    #[test]
+    fn claude_models_reads_the_answer_to_its_own_request_and_says_why_an_error_gave_none() {
+        let dir = tempfile::tempdir().unwrap();
+        let claude = program(
+            dir.path(),
+            r#"grep -q initialize && echo '{"type":"control_response","response":{"subtype":"success","request_id":"other","response":{"models":[{"value":"wrong"}]}}}' && echo '{"type":"control_response","response":{"subtype":"success","request_id":"models","response":{"models":[{"value":"default"},{"value":"opus"}]}}}'"#,
+        );
+        assert_eq!(claude_models(&claude, dir.path()).ok().unwrap(), ["opus"]);
+
+        let failed = program(
+            dir.path(),
+            r#"grep -q initialize && echo '{"type":"control_response","response":{"subtype":"error","request_id":"models","error":"not signed in"}}'; exit 2"#,
+        );
+        let Err(Failure::Failed(State::Rejected, message)) = claude_models(&failed, dir.path())
+        else {
+            panic!("an error answer gave a list");
+        };
+        assert!(message.contains("not signed in"), "{message}");
     }
 
     #[test]
