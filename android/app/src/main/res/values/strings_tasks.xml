@@ -294,6 +294,9 @@
     <string name="tasks_reminder_footer">The next 60 upcoming reminders are scheduled ahead of time.</string>
     <string name="tasks_reminder_exact_missing">Exact alarms are not allowed</string>
     <string name="tasks_reminder_allow_exact">Allow exact timing</string>
+    <string name="tasks_reminder_exact_prompt_title">Allow exact timing?</string>
+    <string name="tasks_reminder_exact_prompt">Reminders can be a few minutes late without it.</string>
+    <string name="tasks_reminder_exact_not_now">Not now</string>
     <string name="tasks_reminder_private_text">Task reminder</string>
     <string name="tasks_reminder_stale">That task changed. It was reloaded.</string>
     <string name="tasks_reminder_ambiguous">More than one task matches. Open the page.</string>
@@ -395,6 +398,7 @@
     <string name="tasks_event_recurring">Repeating event</string>
     <string name="tasks_event_this_occurrence">This occurrence only</string>
     <string name="tasks_event_open_in_calendar">Open in Calendar</string>
+    <string name="tasks_event_series_unsafe">This calendar cannot change a single day safely.</string>
     <string name="tasks_event_transfer_title">Open in another calendar app</string>
     <string name="tasks_event_transfer_body">Basa can’t move an event between accounts. Open it in your calendar app to copy it there.</string>
     <string name="tasks_event_transfer_unavailable">No calendar app can open this event.</string>

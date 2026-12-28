@@ -247,7 +247,8 @@ fun EventEditor(
     var activeSlot by remember { mutableStateOf<DateSlot?>(null) }
     var calendarMenu by remember { mutableStateOf(false) }
 
-    val editable = original?.editable ?: true
+    val unsafeOccurrence = original?.rawSnapshot?.let { needsSeriesSyncId(it) } == true
+    val editable = (original?.editable ?: true) && !unsafeOccurrence
     val targets = store.calendars.filter { it.editable }
     val zone = draftZone(draft)
     val endZone = draftEndZone(draft)
@@ -521,7 +522,13 @@ fun EventEditor(
                     color = colors.secondary,
                 )
             }
-            if (!editable) {
+            if (unsafeOccurrence) {
+                Text(
+                    text = stringResource(R.string.tasks_event_series_unsafe),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
+                )
+            } else if (!editable) {
                 Text(
                     text = stringResource(R.string.tasks_event_read_only),
                     style = MaterialTheme.typography.bodyMedium,
@@ -680,7 +687,18 @@ fun EventEditor(
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.ink,
                     )
-                    if (editable) {
+                    if (unsafeOccurrence) {
+                        TextButton(
+                            onClick = {
+                                if (!openInCalendar(context, original, viewOnly = true)) {
+                                    failure = workspace.application.getString(R.string.tasks_event_transfer_unavailable)
+                                }
+                            },
+                            enabled = !saving,
+                        ) {
+                            Text(stringResource(R.string.tasks_event_open_in_calendar))
+                        }
+                    } else if (editable) {
                         Text(
                             text = stringResource(R.string.tasks_event_transfer_body),
                             style = MaterialTheme.typography.bodySmall,
@@ -798,9 +816,9 @@ private fun EndpointTime(text: String, zoneLabel: String?) {
     }
 }
 
-internal fun openInCalendar(context: Context, event: CalendarEvent): Boolean {
+internal fun openInCalendar(context: Context, event: CalendarEvent, viewOnly: Boolean = false): Boolean {
     val uri = CalendarContract.Events.CONTENT_URI.buildUpon().appendPath(event.eventID).build()
-    val intent = Intent(Intent.ACTION_EDIT)
+    val intent = Intent(if (viewOnly) Intent.ACTION_VIEW else Intent.ACTION_EDIT)
         .setData(uri)
         .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.start.toEpochMilli())
         .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end.toEpochMilli())

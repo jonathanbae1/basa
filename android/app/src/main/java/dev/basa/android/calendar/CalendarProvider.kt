@@ -47,6 +47,8 @@ internal data class CalendarOccurrence(
     val status: Int?,
     val organizer: String?,
     val guestsCanModify: Int?,
+    val syncId: String? = null,
+    val originalSyncId: String? = null,
 ) {
     val originalBegin: Long get() = originalInstanceTime ?: begin
     val recurring: Boolean get() = !rrule.isNullOrBlank() || !rdate.isNullOrBlank()
@@ -54,6 +56,10 @@ internal data class CalendarOccurrence(
     val hasOccurrence: Boolean get() = recurring || detached || originalInstanceTime != null
     val id: String get() = "$calendarId/$eventId@$originalBegin"
 }
+
+/** A series without a provider sync id loses its other occurrences when an exception is written. */
+internal fun needsSeriesSyncId(raw: CalendarOccurrence): Boolean =
+    raw.hasOccurrence && raw.syncId.isNullOrBlank() && raw.originalSyncId.isNullOrBlank()
 
 internal enum class ChangeKind { Insert, Update, Delete, InsertException, UpdateException, CancelException, CancelOccurrence }
 
@@ -470,6 +476,8 @@ internal class CalendarProvider(private val context: Context) {
             Instances.ORIGINAL_ID,
             Instances.ORIGINAL_INSTANCE_TIME,
             Instances.STATUS,
+            Events._SYNC_ID,
+            Events.ORIGINAL_SYNC_ID,
         )
         val selection = "${Instances.CALENDAR_ID} IN (${ids.joinToString(",") { "?" }})"
         val uri = Instances.CONTENT_URI.buildUpon()
@@ -517,6 +525,8 @@ internal class CalendarProvider(private val context: Context) {
             status = int(Instances.STATUS),
             organizer = null,
             guestsCanModify = null,
+            syncId = str(Events._SYNC_ID),
+            originalSyncId = str(Events.ORIGINAL_SYNC_ID),
         )
     }
 
@@ -556,6 +566,7 @@ internal class CalendarProvider(private val context: Context) {
         if (!sourceRow.source.editable) throw CalendarException(CalendarFailure.ReadOnly)
         val fresh = freshOccurrences(original.calendarID, original.start.toEpochMilli())
         val raw = fresh.firstOrNull { it == storedRaw } ?: throw CalendarException(CalendarFailure.Changed)
+        if (needsSeriesSyncId(raw)) throw CalendarException(CalendarFailure.SingleOccurrenceUnsupported)
         val guard = readEventGuard(raw.calendarId, raw.eventId) ?: throw CalendarException(CalendarFailure.Changed)
         if (!eventEditable(sourceRow, raw.copy(organizer = guard.organizer, guestsCanModify = guard.guestsCanModify), true)) {
             throw CalendarException(CalendarFailure.ReadOnly)
@@ -575,6 +586,7 @@ internal class CalendarProvider(private val context: Context) {
         if (storedRaw == null) throw CalendarException(CalendarFailure.Changed)
         val fresh = freshOccurrences(original.calendarID, original.start.toEpochMilli())
         val raw = fresh.firstOrNull { it == storedRaw } ?: throw CalendarException(CalendarFailure.Changed)
+        if (needsSeriesSyncId(raw)) throw CalendarException(CalendarFailure.SingleOccurrenceUnsupported)
         val guard = readEventGuard(raw.calendarId, raw.eventId) ?: throw CalendarException(CalendarFailure.Changed)
         if (!eventEditable(sourceRow, raw.copy(organizer = guard.organizer, guestsCanModify = guard.guestsCanModify), true)) {
             throw CalendarException(CalendarFailure.ReadOnly)

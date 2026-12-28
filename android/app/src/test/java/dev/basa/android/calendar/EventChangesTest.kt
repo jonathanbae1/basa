@@ -298,6 +298,20 @@ class EventChangesTest {
     }
 
     @Test
+    fun repeatingEventWithoutSyncIdRefusesSingleOccurrenceWrites() {
+        val masterNoSync = raw(rrule = "FREQ=WEEKLY")
+        assertTrue(needsSeriesSyncId(masterNoSync))
+        assertFalse(needsSeriesSyncId(masterNoSync.copy(syncId = "sync-1")))
+
+        val exception = raw(originalId = "42", originalInstanceTime = begin.toEpochMilli())
+        assertTrue(needsSeriesSyncId(exception))
+        assertFalse(needsSeriesSyncId(exception.copy(originalSyncId = "sync-1")))
+
+        assertFalse(needsSeriesSyncId(raw()))
+        assertFalse(needsSeriesSyncId(exception.copy(syncId = "exception-sync")))
+    }
+
+    @Test
     fun allDayEndDisplaysItsInclusiveLastDate() {
         val first = LocalDate.of(2026, 12, 28)
         assertEquals(LocalDate.of(2026, 12, 28), allDayLastDate(utcMidnight(first), utcMidnight(first.plusDays(1))))

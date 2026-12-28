@@ -148,6 +148,7 @@ enum class CalendarFailure(@StringRes val messageRes: Int, val inSettings: Boole
     AccessDenied(R.string.tasks_calendar_access_denied),
     Changed(R.string.tasks_event_stale),
     ReadOnly(R.string.tasks_event_read_only),
+    SingleOccurrenceUnsupported(R.string.tasks_event_series_unsafe),
     Dates(R.string.tasks_event_end_after_start),
     Title(R.string.tasks_event_title_required),
     Save(R.string.tasks_event_save_failed),

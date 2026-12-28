@@ -294,6 +294,9 @@
     <string name="tasks_reminder_footer">앞으로 60개의 알림을 미리 예약해요.</string>
     <string name="tasks_reminder_exact_missing">정시 알람이 허용되지 않았어요</string>
     <string name="tasks_reminder_allow_exact">정시 알림 허용</string>
+    <string name="tasks_reminder_exact_prompt_title">정시 알림을 허용할까요?</string>
+    <string name="tasks_reminder_exact_prompt">정시 알람을 허용하지 않으면 알림이 몇 분 늦게 올 수 있어요.</string>
+    <string name="tasks_reminder_exact_not_now">나중에</string>
     <string name="tasks_reminder_private_text">할 일 알림</string>
     <string name="tasks_reminder_stale">할 일이 바뀌어 다시 불러왔어요.</string>
     <string name="tasks_reminder_ambiguous">여러 할 일이 맞아요. 페이지를 여세요.</string>
@@ -395,6 +398,7 @@
     <string name="tasks_event_recurring">반복 일정</string>
     <string name="tasks_event_this_occurrence">이번 일정만</string>
     <string name="tasks_event_open_in_calendar">캘린더에서 열기</string>
+    <string name="tasks_event_series_unsafe">이 캘린더에서는 하루만 안전하게 변경할 수 없어요</string>
     <string name="tasks_event_transfer_title">다른 캘린더 앱에서 열기</string>
     <string name="tasks_event_transfer_body">Basa는 계정 사이로 일정을 옮길 수 없어요. 캘린더 앱에서 열어 복사하세요.</string>
     <string name="tasks_event_transfer_unavailable">이 일정을 열 수 있는 캘린더 앱이 없어요.</string>
