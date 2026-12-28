@@ -286,9 +286,30 @@ fn restore(moved: &Path, path: &Path) -> io::Result<()> {
     match fs::hard_link(moved, path) {
         Ok(()) => {}
         Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-        Err(e) => return Err(e),
+        Err(_) => restore_by_copy(moved, path)?,
     }
     fs::remove_file(moved)
+}
+
+/// Fallback for filesystems that refuse hard links: create `path` anew and copy `moved`'s bytes
+/// into it. `create_new` never replaces an entry created meanwhile; `AlreadyExists` leaves that
+/// entry as it is. An entry's name is the hash of its content, and `get` verifies that hash
+/// before returning bytes, so a reader that opens the partial file sees a corrupt entry and
+/// never a valid revision. A failed copy removes only the file this call created; `moved` is
+/// kept for a later attempt.
+fn restore_by_copy(moved: &Path, path: &Path) -> io::Result<()> {
+    let mut source = File::open(moved)?;
+    let mut target = match OpenOptions::new().write(true).create_new(true).open(path) {
+        Ok(target) => target,
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    if let Err(e) = io::copy(&mut source, &mut target) {
+        drop(target);
+        let _ = fs::remove_file(path);
+        return Err(e);
+    }
+    Ok(())
 }
 
 impl FileBaseStore {
@@ -975,6 +996,29 @@ mod tests {
         restore(&moved, &path).unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"moved");
         assert!(!moved.exists());
+    }
+
+    #[test]
+    fn restore_by_copy_restores_the_bytes() {
+        let (_dir, store) = store("restore-copy");
+        let path = store.dir().join("entry");
+        let moved = store.tmp_dir().join("moved");
+        fs::write(&moved, b"moved").unwrap();
+        restore_by_copy(&moved, &path).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"moved");
+        assert!(moved.exists());
+    }
+
+    #[test]
+    fn restore_by_copy_never_replaces_an_entry_created_meanwhile() {
+        let (_dir, store) = store("restore-copy-exists");
+        let path = store.dir().join("entry");
+        let moved = store.tmp_dir().join("moved");
+        fs::write(&path, b"new").unwrap();
+        fs::write(&moved, b"moved").unwrap();
+        restore_by_copy(&moved, &path).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
+        assert!(moved.exists());
     }
 
     // --- sync pins and durable put ---
