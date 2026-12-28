@@ -4,6 +4,58 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the workspace format, and its notes say how older workspaces and
 agents keep working.
 
+## [0.3.3]
+
+Load the models of Codex and Claude Code, keep typing after a click beside the text, and sync and edit with fewer ways to lose work.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.3.3.dmg` and drag **Basa**
+  to **Applications**. If you already use Basa, check **Settings → About** for the update.
+- **Windows 11 (x64):** Run `Basa-Setup-0.3.3.exe`. It upgrades your installation in place and downloads
+  Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen warns you, check that the file
+  came from this release and its SHA-256 matches `SHA256SUMS` before choosing **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Quit Basa before updating. Run `chmod +x Basa-Linux-0.3.3-x86_64.AppImage`
+  and launch the AppImage. For an application menu entry, extract `Basa-Linux-0.3.3-x86_64.tar.gz` and run
+  `./install.sh` inside the extracted folder.
+- **Command line:** The three `basa-v0.3.3-*.tar.gz` archives contain the CLI for Apple silicon, Intel Mac
+  and x86_64 Linux. `SHA256SUMS` covers all seven downloads.
+
+### New
+
+- **Model lists for Codex and Claude Code.** In **Settings → Assistant**, **Load Models** now lists the models your
+  installed Codex or Claude Code offers. If a list cannot be loaded, Basa says why, and you can still type a model name.
+
+### Better and fixed
+
+- **Typing.** What you type after clicking between the title and the text, or on the page under the text, is no longer lost.
+- **Input methods.** Pressing Escape while composing Korean or other text no longer closes the block form you are typing in.
+- **Editor menus.** The up arrow moves up in the paste menu, and slash search follows a language change.
+- **Sync.** A hub that is reset during a sync no longer causes pages on your device to be deleted. A hub address that
+  carries credentials to disguise another server is refused, and a file name that ends in an emoji no longer stops the hub.
+- **Attachments and imports.** A new file no longer replaces one whose name the disk treats as the same, such as another
+  spelling of an accented or Korean name.
+- **Trash.** A page and its subpages stay together in the trash, so restoring brings back both.
+- **Databases.** Changing only the capitalization of a property's name keeps its values. Formulas compare a date with a
+  time and a date without one by day, and report a date out of range.
+- **Charts.** Radar charts draw negative values to scale.
+- **Assistant.** The Claude API model list is no longer cut off after 20 models.
+- **iPhone, from source.** Native navigation and tab bar, and folder pages with drawn covers. A meeting stays open when its
+  file cannot be saved.
+
+### Format and compatibility
+
+- The page file format and sync are unchanged. Devices on 0.3.2 and this version work together.
+- The iPhone app is available **from source only** for iOS 26 or later. There is no iPhone installer in
+  this release.
+
+### For agents
+
+- `basa link` exits with code 4 when a page is not found, as documented. It returned 2 before, so check scripts that
+  test for 2.
+- A batch of `todays_note` calls whose notes already exist reports `noop: true`.
+- A rename checks its base revision while it holds the workspace lock, so a change made in between is refused, not overwritten.
+
 ## [0.3.2]
 
 Choose what the assistant may read and change, trace meeting notes to their source, and let agents read parts of a workspace.
