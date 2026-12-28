@@ -41,7 +41,7 @@ pub use inbox::{FfiInboxEntry, FfiInboxState};
 #[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 pub use notion_import::import_notion_vault;
 pub use personal::{FfiPersonalTasks, FfiQuickDue, FfiSubtask, FfiTodo};
-pub use workspace::FfiWorkspaceSettings;
+pub use workspace::{FfiFolderConnection, FfiFolderLayout, FfiWorkspaceSettings};
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
