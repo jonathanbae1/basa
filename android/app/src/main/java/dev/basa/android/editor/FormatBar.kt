@@ -1,15 +1,18 @@
 package dev.basa.android.editor
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
@@ -34,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -74,8 +78,10 @@ fun FormatBar(host: EditorHost) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (state.focused) {
+                val scrollState = rememberScrollState()
+                Box(modifier = Modifier.weight(1f)) {
                 Row(
-                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(scrollState),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ToolButton(stringResource(R.string.foundation_format_insert), enabled = state.block != "codeBlock") {
@@ -144,6 +150,21 @@ fun FormatBar(host: EditorHost) {
                     ToolButton(stringResource(R.string.foundation_format_indent), enabled = state.canIndent) {
                         submit("indent")
                     }
+                }
+                if (scrollState.canScrollBackward) {
+                    Box(
+                        Modifier.align(Alignment.CenterStart).width(24.dp).fillMaxHeight().background(
+                            Brush.horizontalGradient(listOf(colors.elevated, colors.elevated.copy(alpha = 0f))),
+                        ),
+                    )
+                }
+                if (scrollState.canScrollForward) {
+                    Box(
+                        Modifier.align(Alignment.CenterEnd).width(24.dp).fillMaxHeight().background(
+                            Brush.horizontalGradient(listOf(colors.elevated.copy(alpha = 0f), colors.elevated)),
+                        ),
+                    )
+                }
                 }
             } else {
                 Spacer(Modifier.weight(1f))
