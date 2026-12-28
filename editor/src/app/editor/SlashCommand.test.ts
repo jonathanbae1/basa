@@ -12,13 +12,14 @@ import { Column, Columns } from './Structure';
 import { openDialog, toast } from '../../host/ui';
 import { parseRich } from '../../core/loader';
 import { getHost, setHost } from '../../host/EditorHost';
+import { initLocale } from '../i18n';
 
 vi.mock('../../host/ui', () => ({ openDialog: vi.fn(), toast: vi.fn() }));
 const HtmlEmbed = Node.create({ name: 'htmlEmbed', group: 'block', atom: true, addAttributes: () => ({ html: { default: '' } }), renderHTML: () => ['div'] });
 const baseHost = getHost();
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let editor: Editor;
-afterEach(() => { act(() => editor?.destroy()); setHost(baseHost); vi.clearAllMocks(); });
+afterEach(async () => { act(() => editor?.destroy()); setHost(baseHost); vi.clearAllMocks(); await initLocale(['en']); });
 function make(content: object) {
   editor = new Editor({
     element: document.createElement('div'),
@@ -81,6 +82,15 @@ describe('layout and media menu commands', () => {
     expect(editor.state.selection.$from.parent.type.name).toBe('paragraph');
     expect(editor.state.selection.$from.parent.content.size).toBe(0);
   });
+  it('searches slash items in a language chosen after the menu was first opened', async () => {
+    make({ type: 'doc', content: [{ type: 'paragraph' }] });
+    await act(async () => { editor.commands.insertContent('/'); });
+    await act(async () => { await initLocale(['ko']); });
+    await act(async () => { editor.commands.insertContent('표'); });
+    const titles = Array.from(document.querySelectorAll('.suggestion-title')).map((node) => node.textContent);
+    expect(titles).toContain('표');
+  });
+
   it('inserts a status callout from /status', async () => {
     make({ type: 'doc', content: [{ type: 'paragraph' }] });
     await run('status', 'Status card');

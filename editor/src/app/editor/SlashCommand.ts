@@ -36,9 +36,8 @@ const icons: Readonly<Record<string, LucideIcon>> = {
 function slashCatalog() {
   const items = slashItems();
   return {
+    items,
     byId: new Map(items.map((item) => [item.id, item])),
-    titles: items.map((item) => t(item.titleKey)),
-    keywords: items.map((item) => t(item.keywordsKey)),
   };
 }
 
@@ -67,7 +66,10 @@ export const SlashCommand = Extension.create<SlashOptions>({
         return { text, query: text.slice(1), range: { from: $position.pos - text.length, to: $position.pos } };
       },
       items: ({ query }) => {
-        const { byId, titles, keywords } = catalog ??= slashCatalog();
+        const { items, byId } = catalog ??= slashCatalog();
+        // Translated per call: the shell can change the language while the editor stays mounted.
+        const titles = items.map((item) => t(item.titleKey));
+        const keywords = items.map((item) => t(item.keywordsKey));
         return slashSearch(query, titles, keywords).map(({ id, section }) => {
           const item = byId.get(id)!;
           return {
