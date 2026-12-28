@@ -513,7 +513,12 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
                         val choice = askMarkdown(name)
                         if (choice == MdChoice.Cancel) continue
                         if (choice == MdChoice.Page) {
-                            val text = decodeStrictUtf8(bytes)
+                            val text = try {
+                                decodeStrictUtf8(bytes)
+                            } catch (_: OutOfMemoryError) {
+                                failed.add(context.getString(R.string.library_files_memory_failed, name))
+                                continue
+                            }
                             if (text == null) {
                                 failed.add(context.getString(R.string.library_files_utf8_failed, name))
                                 continue

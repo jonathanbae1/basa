@@ -71,11 +71,6 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import uniffi.basa_ffi.FfiPageKind
 
-private sealed interface TemplateSheetRequest {
-    data object New : TemplateSheetRequest
-    data class Use(val template: PersonalTemplate) : TemplateSheetRequest
-}
-
 @Composable
 fun StarterGallery(workspace: Workspace, navigator: Navigator) {
     val context = LocalContext.current
@@ -90,7 +85,8 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
     var category by rememberSaveable { mutableStateOf<String?>(null) }
     var categoryMenu by remember { mutableStateOf(false) }
     var previewId by rememberSaveable { mutableStateOf<String?>(null) }
-    var sheet by remember { mutableStateOf<TemplateSheetRequest?>(null) }
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    var sheetTemplateId by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(starterRetry) {
         starterFailure = null
@@ -112,6 +108,15 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
             throw error
         } catch (error: Throwable) {
             templateFailure = workspace.message(error)
+        }
+    }
+
+    LaunchedEffect(sheetOpen, sheetTemplateId, templates) {
+        val id = sheetTemplateId
+        val loaded = templates
+        if (sheetOpen && id != null && loaded != null && loaded.none { it.id == id }) {
+            sheetOpen = false
+            sheetTemplateId = null
         }
     }
 
@@ -159,7 +164,10 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                                         .defaultMinSize(minHeight = 48.dp)
                                         .clickable(
                                             onClickLabel = context.getString(R.string.library_starter_create_hint),
-                                        ) { sheet = TemplateSheetRequest.Use(template) }
+                                        ) {
+                                            sheetTemplateId = template.id
+                                            sheetOpen = true
+                                        }
                                         .padding(vertical = 6.dp),
                                 ) {
                                     Icon(
@@ -216,7 +224,10 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
-                                .clickable { sheet = TemplateSheetRequest.New }
+                                .clickable {
+                                    sheetTemplateId = null
+                                    sheetOpen = true
+                                }
                                 .padding(vertical = 4.dp),
                         ) {
                             Icon(
@@ -401,12 +412,16 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
         )
     }
 
-    sheet?.let { request ->
+    val activeTemplate = sheetTemplateId?.let { id -> templates?.firstOrNull { it.id == id } }
+    if (sheetOpen && (sheetTemplateId == null || activeTemplate != null)) {
         TemplateSheet(
             workspace = workspace,
             navigator = navigator,
-            request = request,
-            onDismiss = { sheet = null },
+            template = activeTemplate,
+            onDismiss = {
+                sheetOpen = false
+                sheetTemplateId = null
+            },
         )
     }
 }
@@ -416,13 +431,12 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
 private fun TemplateSheet(
     workspace: Workspace,
     navigator: Navigator,
-    request: TemplateSheetRequest,
+    template: PersonalTemplate?,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = LocalBasaColors.current
     val scope = rememberCoroutineScope()
-    val template = (request as? TemplateSheetRequest.Use)?.template
     val databases = workspace.pages.filter { it.kind == FfiPageKind.DATABASE && it.hasFile }
     var databaseId by rememberSaveable { mutableStateOf<String?>(null) }
     var sourceId by rememberSaveable { mutableStateOf<String?>(null) }
