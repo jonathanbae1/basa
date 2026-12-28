@@ -52,6 +52,8 @@ import uniffi.basa_ffi.PageSession
 
 class EditorException(message: String) : IOException(message)
 
+private const val IMPORT_WAIT_MS = 15_000L
+
 internal data class EditorFormatState(
     val focused: Boolean = false,
     val marks: Set<String> = emptySet(),
@@ -749,16 +751,16 @@ class EditorHost(
             if (rendererLost) throw EditorException(failure ?: appString(R.string.foundation_editor_stopped))
             return
         }
-        if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
+        awaitPendingImports()
         withInputHeld {
             var checkedKeptDraft = false
             repeat(20) {
-                if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
+                awaitPendingImports()
                 withContext(Dispatchers.Main.immediate) { queue.awaitIdle() }
                 val before = withContext(Dispatchers.Main.immediate) { queue.snapshot() }
                 val reply = send(JSONObject().put("type", "flush").put("pageId", page), 5_000L) as? JSONObject
                 withContext(Dispatchers.Main.immediate) { queue.awaitIdle() }
-                if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
+                awaitPendingImports()
                 val step = withContext(Dispatchers.Main.immediate) {
                     val verdict = if (reply == null) {
                         FlushVerdict.Refuse(appString(R.string.foundation_save_confirm))
@@ -795,6 +797,20 @@ class EditorHost(
             }
             throw EditorException(appString(R.string.foundation_editor_pending))
         }
+    }
+
+    private suspend fun awaitPendingImports() {
+        if (services.pendingImports == 0) return
+        val drained = withTimeoutOrNull(IMPORT_WAIT_MS) {
+            while (services.pendingImports > 0) delay(20L)
+        }
+        if (drained == null || services.pendingImports > 0) {
+            throw EditorException(appString(R.string.foundation_editor_pending))
+        }
+    }
+
+    internal fun importDone() {
+        services.endImport()
     }
 
     private suspend fun finishComposition() {

@@ -158,7 +158,7 @@ internal class MediaServices(
         importCount.incrementAndGet()
     }
 
-    internal fun endImport() {
+    override fun endImport() {
         importCount.updateAndGet { current -> if (current > 0) current - 1 else 0 }
     }
 

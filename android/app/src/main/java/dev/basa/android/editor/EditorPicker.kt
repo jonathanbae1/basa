@@ -148,11 +148,14 @@ internal class EditorPicker(
         if (generation != myGeneration) return@withContext JSONArray()
         if (outcome is PickOutcome.Cancelled) return@withContext JSONArray()
         beginImport()
-        try {
+        val entries = try {
             withContext(Dispatchers.IO) { stage(context, outcome) }
-        } finally {
+        } catch (error: Throwable) {
             endImport()
+            throw error
         }
+        if (entries.length() == 0) endImport()
+        entries
     }
 
     fun cancel() {

@@ -88,6 +88,10 @@ internal class EditorBridge(private val host: EditorHost) {
                 host.requestBrowseTemplates(message)
                 guard.answer(null, null)
             }
+            "importDone" -> {
+                host.importDone()
+                guard.answer(null, null)
+            }
             "embedFrame" -> {
                 host.services.positionPlayer(message)
                 guard.answer(null, null)

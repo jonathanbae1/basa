@@ -327,6 +327,17 @@ class EditorWebView(
     if (error) message.error = error;
     post(message);
   }
+  var picks = [], storePicks = new Map();
+  function pickDone(pick) {
+    if (!pick || pick.done) return;
+    pick.done = true;
+    var index = picks.indexOf(pick);
+    if (index >= 0) picks.splice(index, 1);
+    try {
+      var settled = basa.postMessage({ type: 'importDone' });
+      if (settled && settled.catch) settled.catch(function () {});
+    } catch (_) {}
+  }
   host.onmessage = function (event) {
     var message;
     try { message = JSON.parse(event.data); } catch (_) { return; }
@@ -334,6 +345,11 @@ class EditorWebView(
     if (message.kind === 'answer') {
       var waiting = pending.get(message.id);
       pending.delete(message.id);
+      var pick = storePicks.get(message.id);
+      if (pick) {
+        storePicks.delete(message.id);
+        setTimeout(function () { pickDone(pick); }, 0);
+      }
       if (!waiting) return;
       if (message.error) waiting.reject(new Error(message.error)); else waiting.resolve(message.value);
       return;
@@ -351,6 +367,15 @@ class EditorWebView(
     return new Promise(function (resolve, reject) {
       var id = ++seq;
       pending.set(id, { resolve: resolve, reject: reject });
+      if (body && body.type === 'storeFiles') {
+        for (var index = 0; index < picks.length; index++) {
+          if (picks[index].stage === 'awaitingStore') {
+            picks[index].stage = 'storing';
+            storePicks.set(id, picks[index]);
+            break;
+          }
+        }
+      }
       post({ kind: 'message', id: id, body: body });
     });
   } };
@@ -384,6 +409,8 @@ class EditorWebView(
     basa.postMessage({ type: 'pickFiles', accept: accept, multiple: multiple, capture: capture === null ? false : capture }).then(function (picked) {
       var list = Array.isArray(picked) ? picked : [];
       if (!list.length) { input.dispatchEvent(new Event('cancel', { bubbles: true })); return; }
+      var pick = { stage: 'fetching', done: false };
+      picks.push(pick);
       Promise.all(list.map(function (entry) {
         return fetch(entry.url, { method: 'GET', credentials: 'omit' }).then(function (response) {
           if (!response.ok) throw new Error('pick failed');
@@ -394,9 +421,16 @@ class EditorWebView(
       })).then(function (files) {
         var transfer = new DataTransfer();
         files.forEach(function (file) { transfer.items.add(file); });
+        pick.stage = 'awaitingStore';
         input.files = transfer.files;
         input.dispatchEvent(new Event('change', { bubbles: true }));
-      }, function () { input.dispatchEvent(new Event('cancel', { bubbles: true })); });
+        setTimeout(function () {
+          if (pick.stage === 'awaitingStore') pickDone(pick);
+        }, 0);
+      }, function () {
+        pickDone(pick);
+        input.dispatchEvent(new Event('cancel', { bubbles: true }));
+      });
     }, function () { input.dispatchEvent(new Event('cancel', { bubbles: true })); });
   }, true);
 })();"""
