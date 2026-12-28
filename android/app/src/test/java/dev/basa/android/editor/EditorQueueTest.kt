@@ -145,6 +145,34 @@ class EditorQueueTest {
     }
 
     @Test
+    fun acceptedWritesKeepTheSessionOpenUntilTheySettle() {
+        var closed = 0
+        val writes = SessionWrites { closed += 1 }
+        assertTrue(writes.accept())
+        assertTrue(writes.accept())
+        writes.release()
+        assertFalse("a released session accepts no further writes", writes.accept())
+        assertEquals(0, closed)
+        writes.settled()
+        assertEquals("one accepted write is still running", 0, closed)
+        writes.settled()
+        assertEquals("the session closes after the last accepted write settles", 1, closed)
+        writes.settled()
+        assertEquals("the session closes once", 1, closed)
+    }
+
+    @Test
+    fun releasingASessionWithoutAcceptedWritesClosesItImmediately() {
+        var closed = 0
+        val writes = SessionWrites { closed += 1 }
+        writes.release()
+        assertEquals(1, closed)
+        assertFalse(writes.accept())
+        writes.release()
+        assertEquals(1, closed)
+    }
+
+    @Test
     fun failedCommandBlocksLeavingUntilCleared() {
         val state = EditState()
         state.commandFailure = "command refused"

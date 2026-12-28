@@ -21,6 +21,39 @@ internal sealed interface FlushVerdict {
 
 internal data class PatchDecision(val applied: Boolean, val reloadOwed: Boolean)
 
+/**
+ * Holds a page session open while writes the editor accepted may still be running. Releasing it stops new
+ * writes and closes the session once every accepted write has settled.
+ */
+internal class SessionWrites(private val close: () -> Unit) {
+    private var accepting = true
+    private var pending = 0
+    private var closed = false
+
+    fun accept(): Boolean {
+        if (!accepting || closed) return false
+        pending += 1
+        return true
+    }
+
+    fun settled() {
+        if (pending > 0) pending -= 1
+        closeWhenDrained()
+    }
+
+    fun release() {
+        accepting = false
+        closeWhenDrained()
+    }
+
+    private fun closeWhenDrained() {
+        if (!accepting && pending == 0 && !closed) {
+            closed = true
+            close()
+        }
+    }
+}
+
 internal fun patchDecision(reply: JSONObject?): PatchDecision {
     if (reply?.opt("applied") == true) return PatchDecision(true, false)
     val reason = reply?.opt("reason") as? String ?: return PatchDecision(false, true)

@@ -296,6 +296,11 @@ class Workspace internal constructor(
         application.maybeRetire(this)
     }
 
+    /** Keeps the vault open while a write the editor accepted is still on its way to Rust. */
+    internal fun enterEditorWrite(): Boolean = enterOperation()
+
+    internal fun leaveEditorWrite() = leaveOperation()
+
     internal fun beginRetireIfIdle(): Boolean = synchronized(lifecycleLock) {
         if (closed || activeOperations > 0 || editorAttached) false else {
             closed = true

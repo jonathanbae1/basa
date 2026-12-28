@@ -152,6 +152,7 @@ class EditorHost(
     private var openPage: String? = null
     private var openToken = 0L
     private var session: PageSession? = null
+    private var sessionWrites: SessionWrites? = null
     private var initialLocatorUsed = false
     private var rendererLost = false
     private var viewFailed = false
@@ -270,17 +271,31 @@ class EditorHost(
                 } else {
                     services.reset()
                     val old = session
+                    val oldWrites = sessionWrites
                     session = opened
-                    old
+                    sessionWrites = SessionWrites { closeSession(opened) }
+                    if (old != null && old !== opened) old to oldWrites else null
                 }
             }
             if (released || token != openToken) {
-                discardSession(opened)
+                if (previous != null) previous.second?.release() ?: closeSession(previous.first)
+                val assigned = withContext(Dispatchers.Main.immediate) {
+                    if (session === opened) {
+                        sessionWrites?.release()
+                        sessionWrites = null
+                        session = null
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (!assigned) discardSession(opened)
+                pendingSession = null
                 return
             }
             pendingSession = null
-            if (previous != null && previous !== opened) {
-                workspace.scope.launch(Dispatchers.IO) { runCatching { previous.close() } }
+            if (previous != null) {
+                previous.second?.release() ?: closeSession(previous.first)
             }
 
             if (released || token != openToken) {
@@ -350,9 +365,16 @@ class EditorHost(
     private suspend fun discardSession(target: PageSession?) {
         if (target == null) return
         withContext(NonCancellable + Dispatchers.Main.immediate) {
-            if (session === target) session = null
+            if (session === target) {
+                session = null
+                sessionWrites = null
+            }
         }
         withContext(NonCancellable + Dispatchers.IO) { runCatching { target.close() } }
+    }
+
+    private fun closeSession(target: PageSession) {
+        workspace.application.processScope.launch(Dispatchers.IO) { runCatching { target.close() } }
     }
 
     private fun restoreView(): JSONObject? {
@@ -417,18 +439,38 @@ class EditorHost(
     }
 
     internal fun enqueueWrite(message: JSONObject) {
-        queue.enqueue { writeMessage(message) }
+        val active = session
+        val writes = sessionWrites
+        val page = openPage
+        val requestId = message.opt("requestId") as? String ?: ""
+        val matches = active != null && writes != null && page == pageId && message.opt("pageId") == page &&
+            requestId.isNotEmpty()
+        var held = false
+        if (matches) {
+            if (workspace.enterEditorWrite()) {
+                held = writes!!.accept()
+                if (!held) workspace.leaveEditorWrite()
+            }
+        }
+        queue.enqueue {
+            if (!held) {
+                throw EditorException(
+                    appString(
+                        if (requestId.isEmpty()) R.string.foundation_editor_no_ack
+                        else R.string.foundation_editor_page_changed,
+                    ),
+                )
+            }
+            try {
+                writeMessage(message, active!!, page!!, requestId)
+            } finally {
+                writes!!.settled()
+                workspace.leaveEditorWrite()
+            }
+        }
     }
 
-    private suspend fun writeMessage(message: JSONObject) {
-        if (released) return
-        val active = session
-        val page = openPage
-        if (active == null || page != pageId || message.opt("pageId") != page) {
-            throw EditorException(appString(R.string.foundation_editor_page_changed))
-        }
-        val requestId = message.opt("requestId") as? String ?: ""
-        if (requestId.isEmpty()) throw EditorException(appString(R.string.foundation_editor_no_ack))
+    private suspend fun writeMessage(message: JSONObject, active: PageSession, page: String, requestId: String) {
         val replies = workspace.perform { active.write(message.toString()).map(::editorObject) }
         val ack = replies.firstOrNull() ?: throw EditorException(appString(R.string.foundation_editor_no_ack))
         if (!state.applyAck(ack, requestId, appString(R.string.foundation_editor_save_unknown))) {
@@ -436,13 +478,31 @@ class EditorHost(
         }
         if (ack.optString("outcome") == "applied" || ack.optString("outcome") == "merged") reloadRetries = 0
         withContext(Dispatchers.Main.immediate) { publish() }
-        send(ack)
-        var appliedPatch = false
-        for (reply in replies.drop(1)) {
-            if (accept(reply, active)) appliedPatch = true
+        var transport = withContext(Dispatchers.Main.immediate) { !released && openPage == page && view != null }
+        if (transport) {
+            try {
+                send(ack)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Throwable) {
+                transport = false
+            }
         }
-        if (appliedPatch && state.conflict == null) reconcileSession(recheck = false)
-        if (state.needsReload) reloadWhenClean(active)
+        var appliedPatch = false
+        if (transport) {
+            for (reply in replies.drop(1)) {
+                try {
+                    if (accept(reply, active)) appliedPatch = true
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Throwable) {
+                    transport = false
+                    break
+                }
+            }
+        }
+        if (transport && appliedPatch && state.conflict == null) reconcileSession(recheck = false)
+        if (transport && state.needsReload) reloadWhenClean(active)
         workspace.refresh()
     }
 
@@ -1178,10 +1238,10 @@ class EditorHost(
         services.reset()
         printAdapter = null
         val closing = session
+        val writes = sessionWrites
         session = null
-        if (closing != null) {
-            workspace.scope.launch(Dispatchers.IO) { runCatching { closing.close() } }
-        }
+        sessionWrites = null
+        if (writes != null) writes.release() else if (closing != null) closeSession(closing)
     }
 
     override fun started(error: String?) {
