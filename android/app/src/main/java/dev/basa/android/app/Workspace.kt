@@ -651,6 +651,7 @@ class Workspace internal constructor(
         }
         try {
             try {
+                sync.initialize()
                 CaptureQueue.activate(this, navigator)
             } catch (error: CancellationException) {
                 throw error

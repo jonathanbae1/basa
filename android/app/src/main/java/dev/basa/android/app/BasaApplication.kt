@@ -19,10 +19,13 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import uniffi.basa_ffi.VaultException
 import uniffi.basa_ffi.VaultHandle
@@ -90,6 +93,7 @@ class BasaApplication : Application() {
     private val opening = mutableMapOf<String, CompletableDeferred<Workspace>>()
     private val activeOpenLock = Any()
     private var activeOpen: Deferred<Workspace>? = null
+    private val switchLock = Mutex()
 
     override fun onCreate() {
         super.onCreate()
@@ -147,6 +151,7 @@ class BasaApplication : Application() {
                 _openingFailure = null
                 deliverPending(lease.workspace)
             }
+            activateForeground(lease.workspace)
             return lease.workspace
         } catch (error: CancellationException) {
             throw error
@@ -203,6 +208,12 @@ class BasaApplication : Application() {
     }
 
     suspend fun switchWorkspace(workspaceId: String) {
+        processScope.async {
+            switchLock.withLock { switchWorkspaceLocked(workspaceId) }
+        }.await()
+    }
+
+    private suspend fun switchWorkspaceLocked(workspaceId: String) {
         val currentRegistry = loadRegistry()
         val targetEntry = currentRegistry.entries.firstOrNull { it.id == workspaceId }
             ?: throw IllegalStateException(getString(R.string.foundation_workspace_unavailable))
@@ -236,14 +247,31 @@ class BasaApplication : Application() {
             deliverPending(target.workspace)
         }
         if (current != null) {
+            withContext(NonCancellable) {
+                try {
+                    current.sync.retire()
+                } catch (error: CancellationException) {
+                    // The switch is committed; finish releasing the old lease below.
+                } catch (error: Throwable) {
+                    current.report(error)
+                } finally {
+                    releaseLease(current.workspaceId, foreground = true)
+                }
+            }
+        }
+        activateForeground(target.workspace)
+    }
+
+    private fun activateForeground(workspace: Workspace) {
+        processScope.launch {
             try {
-                current.sync.retire()
+                workspace.sync.initialize()
+                workspace.activate()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                current.report(error)
+                workspace.report(error)
             }
-            releaseLease(current.workspaceId, foreground = true)
         }
     }
 

@@ -594,8 +594,11 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
         if (uris.isNotEmpty()) startImport(uris)
     }
 
-    val rows = remember(disk, large, query, largeOnly, bySize) {
-        val joined = joinFiles(large, disk.orEmpty(), largeOnly)
+    val canEvict = syncState.catalogueConfirmed
+    val rows = remember(disk, large, query, largeOnly, bySize, canEvict) {
+        val joined = joinFiles(large, disk.orEmpty(), largeOnly).map { row ->
+            if (row.removable && !canEvict) row.copy(removable = false) else row
+        }
         sortFiles(filterFiles(joined, query), bySize = largeOnly || bySize)
     }
 

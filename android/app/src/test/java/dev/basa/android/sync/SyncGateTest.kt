@@ -200,4 +200,43 @@ class SyncGateTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun meteredConsentDoesNotCarryToATrailingEdit() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        try {
+            val gate = SyncGate()
+            val runs = Collections.synchronizedList(mutableListOf<Pair<Trigger, Boolean>>())
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val queue = SyncQueue(
+                gate = gate,
+                scope = scope,
+                debounceMs = 60,
+                onError = { throw AssertionError(it) },
+                run = { trigger, allowMetered, _ ->
+                    runs.add(trigger to allowMetered)
+                    if (runs.size == 1) {
+                        entered.complete(Unit)
+                        release.await()
+                    }
+                    SyncResult.DONE
+                },
+            )
+            queue.open()
+            queue.setForeground(true)
+
+            val manual = async(Dispatchers.Default) { queue.request(Trigger.MANUAL, true) }
+            entered.await()
+            queue.edited()
+            release.complete(Unit)
+
+            assertEquals(SyncResult.DONE, manual.await())
+            assertEquals(2, runs.size)
+            assertEquals(Trigger.MANUAL to true, runs[0])
+            assertEquals(false, runs[1].second)
+        } finally {
+            scope.cancel()
+        }
+    }
 }

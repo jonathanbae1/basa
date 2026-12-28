@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import uniffi.basa_ffi.FfiHubConfig
 import uniffi.basa_ffi.FfiLargeFile
 import uniffi.basa_ffi.FfiSyncConflict
@@ -43,6 +45,7 @@ data class HubState(
     val hold: FfiSyncHold? = null,
     val conflicts: List<FfiSyncConflict> = emptyList(),
     val largeFiles: List<FfiLargeFile> = emptyList(),
+    val catalogueConfirmed: Boolean = false,
     val inboxGeneration: Long = 0L,
 )
 
@@ -120,6 +123,7 @@ class HubSync(private val workspace: Workspace) {
 
     suspend fun initialize() {
         initMutex.withLock {
+            if (initialized) return@withLock
             retired = false
             queue.open()
             loadLocal()
@@ -292,28 +296,34 @@ class HubSync(private val workspace: Workspace) {
                 disconnecting = false
                 networkWait = null
                 waitingForSync = true
-                mutate {
-                    it.copy(
-                        configuration = target,
-                        connected = true,
-                        problem = null,
-                        report = null,
-                        conflicts = emptyList(),
-                    )
+                // Launch the first exchange before publishing the new configuration: a setup surface
+                // observing it may leave composition and cancel this caller's coroutine.
+                val launchConsent = allowMetered
+                workspace.scope.launch {
+                    try {
+                        ensureInitialized(forWorker = false)
+                        if (!retired && !disconnecting) runRequest(Trigger.MANUAL, launchConsent)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Throwable) {
+                        reportUnexpected(error)
+                    }
                 }
-                refreshAccess()
-                storeProblem(null)
-                workDirty = true
-                if (reconcileWork()) workDirty = false
-            }
-            workspace.scope.launch {
-                try {
-                    ensureInitialized(forWorker = false)
-                    runRequest(Trigger.MANUAL, allowMetered)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Throwable) {
-                    reportUnexpected(error)
+                withContext(NonCancellable) {
+                    mutate {
+                        it.copy(
+                            configuration = target,
+                            connected = true,
+                            problem = null,
+                            report = null,
+                            conflicts = emptyList(),
+                            catalogueConfirmed = false,
+                        )
+                    }
+                    refreshAccess()
+                    storeProblem(null)
+                    workDirty = true
+                    if (reconcileWork()) workDirty = false
                 }
             }
         }
@@ -356,6 +366,7 @@ class HubSync(private val workspace: Workspace) {
                             problem = HubProblem.STORAGE,
                             report = null,
                             conflicts = emptyList(),
+                            catalogueConfirmed = false,
                         )
                     }
                     storeProblem(HubProblem.STORAGE)
@@ -371,6 +382,7 @@ class HubSync(private val workspace: Workspace) {
                         problem = null,
                         report = null,
                         conflicts = emptyList(),
+                        catalogueConfirmed = false,
                     )
                 }
                 storeProblem(null)
@@ -472,6 +484,7 @@ class HubSync(private val workspace: Workspace) {
                     val entry = files.firstOrNull { it.path == path }
                         ?: throw HubFailure(HubProblem.STALE_FILE)
                     if (!entry.downloaded) return@exclusive
+                    if (!_state.value.catalogueConfirmed) throw HubFailure(HubProblem.STALE_FILE)
                     val hold = try {
                         workspace.perform { it.syncHold() }
                     } catch (error: CancellationException) {
@@ -667,7 +680,12 @@ class HubSync(private val workspace: Workspace) {
                 return@busy failCycle(trigger, HubProblem.CONNECTION, SyncResult.RETRY, connected = true)
             }
 
-            mutate { it.copy(report = report) }
+            mutate {
+                it.copy(
+                    report = report,
+                    catalogueConfirmed = report.complete && report.errors.isEmpty(),
+                )
+            }
             accumulateConflicts(report.conflicts)
             report.held?.let { held -> mutate { it.copy(hold = held) } }
 
@@ -840,10 +858,24 @@ class HubSync(private val workspace: Workspace) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: HubFailure) {
-                mutate { it.copy(configuration = config, connected = false, problem = error.problem) }
+                mutate {
+                    it.copy(
+                        configuration = config,
+                        connected = false,
+                        problem = error.problem,
+                        catalogueConfirmed = false,
+                    )
+                }
                 return
             } catch (_: Throwable) {
-                mutate { it.copy(configuration = config, connected = false, problem = HubProblem.STORAGE) }
+                mutate {
+                    it.copy(
+                        configuration = config,
+                        connected = false,
+                        problem = HubProblem.STORAGE,
+                        catalogueConfirmed = false,
+                    )
+                }
                 return
             }
             mutate {
@@ -853,6 +885,7 @@ class HubSync(private val workspace: Workspace) {
                     problem = if (token != null) existingProblem?.takeIf { p ->
                         p == HubProblem.CONNECTION || p == HubProblem.INBOX
                     } else null,
+                    catalogueConfirmed = false,
                 )
             }
         } catch (error: CancellationException) {
@@ -925,6 +958,7 @@ class HubSync(private val workspace: Workspace) {
                 hold = hold,
                 conflicts = emptyList(),
                 largeFiles = files,
+                catalogueConfirmed = false,
                 busy = busyOps.get() > 0,
             )
         }
@@ -1131,7 +1165,7 @@ class HubSync(private val workspace: Workspace) {
             busy -> HubStatus.UPDATING
             problem != null -> HubStatus.ATTENTION
             !connected -> HubStatus.LOCAL
-            (hold ?: report?.held) != null -> HubStatus.HELD
+            hold != null -> HubStatus.HELD
             networkWait != null -> networkWait!!
             access == Access.OFFLINE -> HubStatus.OFFLINE
             access == Access.METERED && waitingForSync -> HubStatus.METERED

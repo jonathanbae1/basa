@@ -143,7 +143,7 @@ fun HubSettings(workspace: Workspace) {
 
         else -> {
             val config = state.configuration
-            val hold = state.hold ?: state.report?.held
+            val hold = state.hold
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

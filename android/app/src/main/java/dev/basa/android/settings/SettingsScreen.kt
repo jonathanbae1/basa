@@ -333,7 +333,7 @@ private fun RootSettings(
     }
     val statusLabel = stringResource(hubStatusLabel(state.status))
     val problemLabel = state.problem?.let { stringResource(hubProblemLabel(it)) }
-    val hold = state.hold ?: state.report?.held
+    val hold = state.hold
     val holdText = hold?.let { holdSummary(it, context) }
     val lastSync = state.report?.takeIf { !state.busy && state.status != HubStatus.LOADING && state.status != HubStatus.UPDATING }
         ?.let { context.getString(R.string.sync_last_completed, formatLocalDateTime(it.finishedMs, context)) }
@@ -753,7 +753,7 @@ private fun ConflictRow(conflict: FfiSyncConflict, workspace: Workspace, navigat
             val copy = conflict.conflictFile
             if (copy != null) {
                 navigator.dismiss()
-                navigator.show(Sheet.ConflictCopy(copy))
+                if (copy.endsWith(".md")) navigator.show(Sheet.ConflictCopy(copy)) else navigator.go(Route.Files)
             } else {
                 val page = workspace.pages.firstOrNull { it.path == conflict.path }
                 navigator.dismiss()
@@ -799,7 +799,7 @@ fun SyncStatus(state: HubState) {
     val busy = state.busy || state.status == HubStatus.UPDATING || state.status == HubStatus.LOADING
     val title = stringResource(hubStatusLabel(state.status))
     val problem = state.problem?.let { stringResource(hubProblemLabel(it)) }
-    val hold = state.hold ?: state.report?.held
+    val hold = state.hold
     val secondary = when {
         problem != null -> problem
         hold != null -> holdSummary(hold, context)

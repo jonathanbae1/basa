@@ -96,7 +96,7 @@ internal class SyncQueue(
     }
 
     suspend fun request(trigger: Trigger, allowMetered: Boolean): SyncResult {
-        val allow = trigger == Trigger.MANUAL && allowMetered
+        var allowPending = trigger == Trigger.MANUAL && allowMetered
         val requestEpoch = synchronized(lock) { epoch }
         var retries = 0
         while (true) {
@@ -112,9 +112,9 @@ internal class SyncQueue(
                 } else if (active != null) {
                     val dirty = cycleIsDirtyLocked(active)
                     if (dirty || trailing != null) {
-                        val t = if (trailing != null) trailing!! else newCycle(trigger, allow).also { trailing = it }
+                        val t = if (trailing != null) trailing!! else newCycle(trigger, allowPending).also { trailing = it }
                         if (trigger == Trigger.MANUAL) t.trigger = Trigger.MANUAL
-                        if (allow) t.allowMetered = true
+                        if (allowPending) t.allowMetered = true
                         cycle = t
                     } else {
                         cycle = active
@@ -123,7 +123,7 @@ internal class SyncQueue(
                     val existing = trailing
                     if (existing != null) {
                         if (trigger == Trigger.MANUAL) existing.trigger = Trigger.MANUAL
-                        if (allow) existing.allowMetered = true
+                        if (allowPending) existing.allowMetered = true
                         if (debounceJob == null) {
                             trailing = null
                             current = existing
@@ -132,7 +132,7 @@ internal class SyncQueue(
                         cycle = existing
                     } else {
                         if (trigger != Trigger.EDIT) cancelDebounceLocked()
-                        val created = newCycle(trigger, allow)
+                        val created = newCycle(trigger, allowPending)
                         current = created
                         startInline = true
                         cycle = created
@@ -155,6 +155,8 @@ internal class SyncQueue(
                 captured >= 0 && editGeneration > maxOf(captured, invalidatedGeneration)
             }
             if (dirtyAfter && (trigger == Trigger.WORKER || trigger == Trigger.MANUAL)) {
+                // The exchange this consent covered has started; newer edits follow normal network policy.
+                allowPending = false
                 continue
             }
             return outcome
@@ -226,8 +228,14 @@ internal class SyncQueue(
                         editGeneration
                     }
                 }
-                if (captured == null) SyncResult.LOCAL
-                else run(cycle.trigger, cycle.allowMetered, captured)
+                if (captured == null) {
+                    SyncResult.LOCAL
+                } else {
+                    val allowMetered = synchronized(lock) {
+                        cycle.allowMetered.also { cycle.allowMetered = false }
+                    }
+                    run(cycle.trigger, allowMetered, captured)
+                }
             }
         } catch (error: CancellationException) {
             abandon(cycle, error)
