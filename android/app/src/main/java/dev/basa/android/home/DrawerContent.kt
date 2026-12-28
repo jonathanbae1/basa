@@ -195,39 +195,65 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = stringResource(R.string.home_drawer_workspace_hint)) {
-                    close()
-                    navigator.show(Sheet.Appearance)
-                }
-                .padding(horizontal = 26.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             val icon = workspace.settings.icon?.takeIf { it.isNotEmpty() }
-            if (icon != null) {
-                val accent = workspaceAccent(workspace.settings.color)
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(accent.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(icon, style = MaterialTheme.typography.titleMedium)
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClickLabel = stringResource(R.string.home_drawer_workspace_hint)) {
+                        close()
+                        navigator.show(Sheet.Appearance)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (icon != null) {
+                    val accent = workspaceAccent(workspace.settings.color)
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(accent.copy(alpha = 0.18f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(icon, style = MaterialTheme.typography.titleMedium)
+                    }
+                } else {
+                    BasaMark(30.dp)
                 }
-            } else {
-                BasaMark(30.dp)
             }
-            Text(
-                text = workspace.settings.name?.takeIf { it.isNotEmpty() }
-                    ?: stringResource(R.string.foundation_workspace_default_name),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClickLabel = stringResource(R.string.foundation_workspace_switcher)) {
+                        close()
+                        navigator.show(Sheet.Workspaces)
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = workspace.settings.name?.takeIf { it.isNotEmpty() }
+                        ?: stringResource(R.string.foundation_workspace_default_name),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
+                    contentDescription = null,
+                    tint = colors.secondary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

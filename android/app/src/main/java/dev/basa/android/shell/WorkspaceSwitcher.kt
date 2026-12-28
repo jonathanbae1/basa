@@ -19,10 +19,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.ui.LocalBasaColors
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -41,13 +43,17 @@ fun WorkspaceSwitcher(workspace: Workspace, navigator: Navigator) {
     val application = workspace.application
     val colors = LocalBasaColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
     val workspaces = application.workspaces
     var busy by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
+    val draftKey = remember { UUID.randomUUID().toString() }
+    val draftDirty = creating && name.isNotBlank()
 
-    HoldArrival(navigator, dirty = creating && name.isNotBlank())
+    SideEffect { navigator.holdDraft(draftKey, draftDirty) }
+    DisposableEffect(draftKey) {
+        onDispose { navigator.releaseDraft(draftKey) }
+    }
 
     fun create(asHub: Boolean) {
         if (busy) return
@@ -57,8 +63,9 @@ fun WorkspaceSwitcher(workspace: Workspace, navigator: Navigator) {
             return
         }
         busy = true
-        scope.launch {
+        application.processScope.launch {
             try {
+                navigator.holdDraft(draftKey, false)
                 val id = application.createWorkspace(trimmed)
                 application.switchWorkspace(id)
                 val target = application.workspace
@@ -70,6 +77,7 @@ fun WorkspaceSwitcher(workspace: Workspace, navigator: Navigator) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
+                navigator.holdDraft(draftKey, creating && name.isNotBlank())
                 workspace.report(error)
             } finally {
                 busy = false
@@ -98,13 +106,15 @@ fun WorkspaceSwitcher(workspace: Workspace, navigator: Navigator) {
                         .fillMaxWidth()
                         .clickable(enabled = !busy && !current) {
                             busy = true
-                            scope.launch {
+                            application.processScope.launch {
                                 try {
+                                    navigator.holdDraft(draftKey, false)
                                     application.switchWorkspace(info.id)
                                     application.workspace?.navigator?.dismiss()
                                 } catch (error: CancellationException) {
                                     throw error
                                 } catch (error: Throwable) {
+                                    navigator.holdDraft(draftKey, creating && name.isNotBlank())
                                     workspace.report(error)
                                 } finally {
                                     busy = false
