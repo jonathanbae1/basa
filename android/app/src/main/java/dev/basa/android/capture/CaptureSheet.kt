@@ -457,7 +457,7 @@ fun CaptureSheet(workspace: Workspace, navigator: Navigator, id: String) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.assist_save_to, placeName))
-                    VaultWriteNotice(workspace, mentionPartialFiles = draft.slots.isNotEmpty() || draft.incoming)
+                    VaultWriteNotice(workspace, mentionPartialFiles = draft.slots.isNotEmpty())
                 }
             },
             confirmButton = {
