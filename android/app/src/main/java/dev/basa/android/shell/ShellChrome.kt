@@ -174,7 +174,7 @@ fun ShellTopBar(workspace: Workspace, navigator: Navigator) {
                 }
             } else {
                 val showCapture = when (route) {
-                    is Route.History, is Route.Run, is Route.Tag -> false
+                    Route.Tasks, is Route.History, is Route.Run, is Route.Tag -> false
                     is Route.Graph -> route.focus == null
                     else -> true
                 }

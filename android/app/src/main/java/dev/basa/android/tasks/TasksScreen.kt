@@ -614,24 +614,32 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
 
         if (quickAllowed) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = quick,
-                        onValueChange = {
-                            quick = it
-                            quickError = null
-                        },
-                        modifier = Modifier.weight(1f).focusRequester(quickFocus),
-                        placeholder = { Text(stringResource(R.string.tasks_quick_hint)) },
-                        singleLine = true,
-                        enabled = !quickSaving,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { addQuick() }),
-                    )
-                    TextButton(onClick = { addQuick() }, enabled = !quickSaving && quick.isNotBlank()) {
-                        Text(stringResource(R.string.tasks_quick_add))
-                    }
-                }
+                OutlinedTextField(
+                    value = quick,
+                    onValueChange = {
+                        quick = it
+                        quickError = null
+                    },
+                    modifier = Modifier.fillMaxWidth().focusRequester(quickFocus),
+                    placeholder = { Text(stringResource(R.string.tasks_quick_hint)) },
+                    trailingIcon = if (quick.isNotBlank()) {
+                        {
+                            IconButton(
+                                onClick = { addQuick() },
+                                enabled = !quickSaving,
+                            ) {
+                                Icon(
+                                    painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_add)),
+                                    contentDescription = stringResource(R.string.tasks_quick_add),
+                                )
+                            }
+                        }
+                    } else null,
+                    singleLine = true,
+                    enabled = !quickSaving,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { addQuick() }),
+                )
                 val preview = quickPreview
                 when {
                     quickError != null -> Text(
