@@ -93,6 +93,16 @@ fn day_of_millis_uses_the_offset_at_the_instant() {
 }
 
 #[test]
+fn day_of_millis_refuses_a_local_day_outside_the_calendar() {
+    let earliest = -(DATE_LIMIT as f64 * DAY_MS);
+    assert_eq!(day_of_millis(earliest, &FixedOffset(-840.0)), None);
+    assert_eq!(
+        span_of(&json!(earliest), &Value::Null, false, &FixedOffset(-840.0)),
+        None
+    );
+}
+
+#[test]
 fn span_of_is_one_day_for_a_day_and_both_days_of_a_range() {
     assert_eq!(
         read(json!("2026-11-10"), Value::Null, false),
