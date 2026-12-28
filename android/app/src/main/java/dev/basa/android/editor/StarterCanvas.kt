@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,14 +36,17 @@ fun StarterCanvas(
     val renderedState = rememberUpdatedState(onRendered)
     val failureState = rememberUpdatedState(onFailure)
     val reduceState = rememberUpdatedState(LocalReduceMotion.current)
-    val holder = androidx.compose.runtime.remember { StarterCanvasHolder() }
+    val holder = remember { StarterCanvasHolder() }
     DisposableEffect(holder) {
         onDispose { holder.detach() }
+    }
+    val malformed = context.getString(R.string.foundation_editor_malformed)
+    SideEffect {
+        if (holder.started) holder.show(selected, loads, onFailure, malformed)
     }
     AndroidView(
         modifier = Modifier.fillMaxSize().background(colors.canvas),
         factory = { viewContext ->
-            val malformed = viewContext.getString(R.string.foundation_editor_malformed)
             val readOnly = viewContext.getString(R.string.foundation_editor_refused)
             val stopped = viewContext.getString(R.string.foundation_editor_stopped)
             val listener = object : EditorWebView.Listener {
@@ -124,12 +129,6 @@ fun StarterCanvas(
                 }
             }
             EditorWebView(viewContext, listener, services = null, preview = true).also { holder.attach(it) }
-        },
-        update = {
-            if (holder.started) {
-                val malformed = context.getString(R.string.foundation_editor_malformed)
-                holder.show(selectedState.value, loadsState.value, failureState.value, malformed)
-            }
         },
         onRelease = { view ->
             holder.detach()
