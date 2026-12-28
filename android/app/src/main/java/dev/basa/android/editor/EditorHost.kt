@@ -742,7 +742,7 @@ class EditorHost(
 
     override suspend fun flush() = flushGate.withLock { flushLocked() }
 
-    private suspend fun flushLocked() {
+    private suspend fun flushLocked(allowDraftLeave: Boolean = false) {
         if (released) throw EditorException(appString(R.string.foundation_editor_unavailable))
         val page = openPage
         if (page == null) {
@@ -759,8 +759,8 @@ class EditorHost(
                 val reply = send(JSONObject().put("type", "flush").put("pageId", page), 5_000L) as? JSONObject
                 withContext(Dispatchers.Main.immediate) { queue.awaitIdle() }
                 if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
-                val verdict = withContext(Dispatchers.Main.immediate) {
-                    val value = if (reply == null) {
+                val step = withContext(Dispatchers.Main.immediate) {
+                    val verdict = if (reply == null) {
                         FlushVerdict.Refuse(appString(R.string.foundation_save_confirm))
                     } else {
                         state.flushVerdict(
@@ -773,19 +773,24 @@ class EditorHost(
                         )
                     }
                     publish()
-                    value
+                    flushStep(
+                        verdict,
+                        allowDraftLeave,
+                        state.saveFailure,
+                        appString(R.string.foundation_save_failed),
+                    )
                 }
-                when (verdict) {
-                    is FlushVerdict.Clean -> {
+                when (step) {
+                    is FlushStep.Saved -> {
                         withContext(Dispatchers.Main.immediate) { storeView(reply) }
                         return@withInputHeld
                     }
-                    is FlushVerdict.LeaveWithDraft -> {
+                    is FlushStep.LeaveWithLocalDraft -> {
                         withContext(Dispatchers.Main.immediate) { reloadSavedKeepingDraft(page) }
                         return@withInputHeld
                     }
-                    is FlushVerdict.Retry -> checkedKeptDraft = verdict.checkedKeptDraft
-                    is FlushVerdict.Refuse -> throw EditorException(verdict.message)
+                    is FlushStep.Retry -> checkedKeptDraft = step.checkedKeptDraft
+                    is FlushStep.Refuse -> throw EditorException(step.message)
                 }
             }
             throw EditorException(appString(R.string.foundation_editor_pending))
@@ -882,7 +887,7 @@ class EditorHost(
         if (released) return
         workspace.scope.launch {
             try {
-                workspace.flushEditor()
+                flushGate.withLock { flushLocked(allowDraftLeave = true) }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {

@@ -203,6 +203,47 @@ class EditorQueueTest {
     }
 
     @Test
+    fun leavingWithAVerifiedDraftNeedsTheExplicitAction() {
+        val state = EditState()
+        state.enqueued()
+        assertTrue(
+            state.applyAck(
+                ack("w9", "rejected", error = "read only", keptAside = true, keptAsideUpdated = false),
+                "w9",
+                "failed",
+            ),
+        )
+        state.settled()
+        val reply = flush(dirty = true, requestId = "w9")
+        val verdict = verdict(state, reply, state.snapshot())
+        assertEquals(FlushVerdict.LeaveWithDraft, verdict)
+        assertEquals(
+            FlushStep.Refuse("read only"),
+            flushStep(verdict, explicitLeave = false, failure = state.saveFailure, fallback = "failed"),
+        )
+        assertEquals(
+            FlushStep.Refuse("failed"),
+            flushStep(verdict, explicitLeave = false, failure = null, fallback = "failed"),
+        )
+        assertEquals(
+            FlushStep.LeaveWithLocalDraft,
+            flushStep(verdict, explicitLeave = true, failure = state.saveFailure, fallback = "failed"),
+        )
+        assertEquals(
+            FlushStep.Saved,
+            flushStep(FlushVerdict.Clean, explicitLeave = false, failure = null, fallback = "failed"),
+        )
+        assertEquals(
+            FlushStep.Refuse("command refused"),
+            flushStep(FlushVerdict.Refuse("command refused"), explicitLeave = true, failure = null, fallback = "failed"),
+        )
+        assertEquals(
+            FlushStep.Retry(true),
+            flushStep(FlushVerdict.Retry(true), explicitLeave = true, failure = null, fallback = "failed"),
+        )
+    }
+
+    @Test
     fun failedCommandBlocksLeavingUntilCleared() {
         val state = EditState()
         state.commandFailure = "command refused"

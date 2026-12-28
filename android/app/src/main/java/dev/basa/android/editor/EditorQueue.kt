@@ -19,6 +19,30 @@ internal sealed interface FlushVerdict {
     data class Refuse(val message: String) : FlushVerdict
 }
 
+internal sealed interface FlushStep {
+    data object Saved : FlushStep
+    data object LeaveWithLocalDraft : FlushStep
+    data class Retry(val checkedKeptDraft: Boolean) : FlushStep
+    data class Refuse(val message: String) : FlushStep
+}
+
+/**
+ * Leaving with a verified local draft is a choice the person makes with the explicit action; every
+ * ordinary flush (navigation, backgrounding, retry) refuses while the newest text lives only there.
+ */
+internal fun flushStep(
+    verdict: FlushVerdict,
+    explicitLeave: Boolean,
+    failure: String?,
+    fallback: String,
+): FlushStep = when (verdict) {
+    FlushVerdict.Clean -> FlushStep.Saved
+    FlushVerdict.LeaveWithDraft ->
+        if (explicitLeave) FlushStep.LeaveWithLocalDraft else FlushStep.Refuse(failure ?: fallback)
+    is FlushVerdict.Retry -> FlushStep.Retry(verdict.checkedKeptDraft)
+    is FlushVerdict.Refuse -> FlushStep.Refuse(verdict.message)
+}
+
 internal data class PatchDecision(val applied: Boolean, val reloadOwed: Boolean)
 
 /**
