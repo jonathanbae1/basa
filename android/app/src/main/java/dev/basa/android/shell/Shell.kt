@@ -231,10 +231,27 @@ private fun ScreenContent(workspace: Workspace, navigator: Navigator, visit: Vis
         is Route.Page -> {
             val page = workspace.page(route.pageId)
             val revealing = page?.isFolder == true && navigator.revealTask?.pageId == route.pageId
-            if (page?.isFolder == true && !navigator.editingFolderNote && !revealing) {
-                FolderOverview(workspace, navigator, route.pageId) { navigator.editFolderNote(true) }
-            } else {
+            // The page/folder choice belongs to this visit. A folder mark that arrives from sync must not
+            // replace a live editor, and revealing a folder's task must not fall back to the overview when
+            // the reveal completes. Only a guarded navigator transition changes the choice.
+            var noteMode by remember(visit.id) {
+                mutableStateOf(
+                    page?.isFolder != true ||
+                        navigator.editingFolderNote ||
+                        revealing,
+                )
+            }
+            var appliedEditing by remember(visit.id) { mutableStateOf(navigator.editingFolderNote) }
+            LaunchedEffect(visit.id, navigator.editingFolderNote) {
+                if (navigator.editingFolderNote != appliedEditing) {
+                    appliedEditing = navigator.editingFolderNote
+                    noteMode = navigator.editingFolderNote
+                }
+            }
+            if (noteMode) {
                 dev.basa.android.editor.PageScreen(workspace, navigator, visit, route.pageId)
+            } else {
+                FolderOverview(workspace, navigator, route.pageId) { navigator.editFolderNote(true) }
             }
         }
         is Route.History -> HistoryScreen(workspace, navigator, route.pageId)
