@@ -17,7 +17,7 @@ use crate::lock::{LockError, LockGuard};
 use crate::paths::{self, MAX_PATH_BYTES};
 use crate::read::sha256_hex;
 use crate::session::{FileMeta, Vault, VaultError};
-use crate::write::{Fault, fail_point};
+use crate::write::{Fault, fail_point, fold_name};
 use basa_core::vault_paths::{ATTACHMENTS_DIR, safe_file_name};
 use std::collections::HashSet;
 use std::fs;
@@ -95,14 +95,15 @@ fn refusal(name: &str, size: usize) -> Result<(String, Option<String>), &'static
     Ok((stem, extension))
 }
 
-/// The first free name among `stem.ext`, `stem 2.ext`, ... in `taken`, compared by lowercase.
+/// The first free name among `stem.ext`, `stem 2.ext`, ... in `taken`, compared as one filesystem
+/// name (Unicode-normalized, case-insensitive).
 fn free_name(stem: &str, extension: Option<&str>, taken: &HashSet<String>) -> String {
     let dotted = extension
         .map(|extension| format!(".{extension}"))
         .unwrap_or_default();
     std::iter::once(format!("{stem}{dotted}"))
         .chain((2..).map(|n| format!("{stem} {n}{dotted}")))
-        .find(|candidate| !taken.contains(&candidate.to_lowercase()))
+        .find(|candidate| !taken.contains(&fold_name(candidate)))
         .expect("an endless sequence has a free name")
 }
 
@@ -146,7 +147,7 @@ fn store(
     let taken: HashSet<String> = match fs::read_dir(&dir) {
         Ok(entries) => entries
             .flatten()
-            .map(|e| e.file_name().to_string_lossy().to_lowercase())
+            .map(|e| fold_name(&e.file_name().to_string_lossy()))
             .collect(),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             fs::create_dir_all(&dir).map_err(|e| io_error(&folder, e))?;
@@ -274,6 +275,27 @@ mod tests {
                 .unwrap()
                 .count(),
             1
+        );
+    }
+
+    #[test]
+    fn a_name_that_differs_only_in_unicode_normalization_does_not_replace_the_stored_file() {
+        let dir = TempDir::new("attach-unicode");
+        let mut vault = open(&dir);
+        let composed = "Caf\u{e9}.png";
+        let decomposed = "Cafe\u{301}.png";
+        let first = vault.store_attachment(composed, b"one", "tester").unwrap();
+        let second = vault
+            .store_attachment(decomposed, b"two", "tester")
+            .unwrap();
+        assert_ne!(first.id, second.id);
+        assert_eq!(
+            fs::read(dir.path().join("v").join(&first.id)).unwrap(),
+            b"one"
+        );
+        assert_eq!(
+            fs::read(dir.path().join("v").join(&second.id)).unwrap(),
+            b"two"
         );
     }
 

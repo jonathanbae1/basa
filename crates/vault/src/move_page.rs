@@ -555,7 +555,7 @@ pub(crate) fn free_name(vault: &Vault, dir: &str, name: &str) -> std::io::Result
     {
         for entry in listing {
             if let Some(entry) = entry?.file_name().to_str() {
-                entries.insert(entry.to_lowercase());
+                entries.insert(crate::write::fold_name(entry));
             }
         }
     }
@@ -563,11 +563,11 @@ pub(crate) fn free_name(vault: &Vault, dir: &str, name: &str) -> std::io::Result
         .index
         .reserved
         .iter()
-        .map(|path| path.to_lowercase())
+        .map(|path| crate::write::fold_name(path))
         .collect();
     let taken = |candidate: &str| {
-        let lower = candidate.to_lowercase();
-        let path = vault_paths::join_path(&[&dir.to_lowercase(), &lower]);
+        let lower = crate::write::fold_name(candidate);
+        let path = crate::write::fold_name(&vault_paths::join_path(&[dir, candidate]));
         entries.contains(&lower)
             || entries.contains(&format!("{lower}.md"))
             || entries.contains(&format!("{lower}.canvas"))

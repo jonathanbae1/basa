@@ -14,7 +14,7 @@ use crate::journal::{Change as JournalChange, Kind};
 use crate::lock::{LockError, LockGuard};
 use crate::rename::{files_below, move_one, move_steps};
 use crate::session::{Vault, save_path_index};
-use crate::write::{copy_belongs_to, is_writer_name, page_trash_stem, trash_name};
+use crate::write::{copy_belongs_to, fold_name, is_writer_name, page_trash_stem};
 use crate::{paths, read};
 use basa_core::model::{PageId, PageMeta};
 use basa_core::ops::{BaseStore, Outcome, RejectCode, Revision, revision_of};
@@ -223,11 +223,11 @@ fn is_dir(root: &Path, rel: &str) -> bool {
 /// A page whose folder is `dir` and that is not in the trash, with `dir` compared without regard
 /// to case as the layout compares names.
 fn live_page_at<'a>(vault: &'a Vault, dir: &str) -> Option<&'a PageMeta> {
-    let wanted = dir.to_lowercase();
+    let wanted = fold_name(dir);
     vault.index.state.pages.values().find(|page| {
         page.trashed_at.is_none()
             && !is_in_trash(&page.path)
-            && folder_of(vault, page).to_lowercase() == wanted
+            && fold_name(&folder_of(vault, page)) == wanted
     })
 }
 
@@ -295,8 +295,8 @@ fn free_name(root: &Path, dir: &str, wanted: &str) -> io::Result<String> {
     match fs::read_dir(&folder) {
         Ok(entries) => {
             for entry in entries.flatten() {
-                let name = entry.file_name().to_string_lossy().to_lowercase();
-                used.insert(strip_extension(&name).to_owned());
+                let name = fold_name(&entry.file_name().to_string_lossy());
+                used.insert(fold_name(strip_extension(&name)));
                 used.insert(name);
             }
         }
@@ -305,7 +305,7 @@ fn free_name(root: &Path, dir: &str, wanted: &str) -> io::Result<String> {
     }
     let mut name = wanted.to_owned();
     let mut number = 2;
-    while used.contains(&name.to_lowercase()) {
+    while used.contains(&fold_name(&name)) {
         name = format!("{wanted} {number}");
         number += 1;
     }
@@ -1248,6 +1248,26 @@ mod tests {
         assert_eq!(back.outcome, Outcome::Applied, "{back:?}");
         assert_eq!(back.paths, ["A.md"]);
         assert!(exists(&vault, ".trash/A 2/Sub.md"));
+        no_duplicate_ids(&vault);
+    }
+
+    #[test]
+    fn restoring_a_page_that_folds_to_a_live_page_gets_a_suffix() {
+        let composed = "Caf\u{e9}.md";
+        let decomposed = "Cafe\u{301}.md";
+        let (_dir, mut vault) = fixture(&[
+            (composed, &page(&id('L'), "live\n")),
+            (&format!(".trash/{decomposed}"), &page(&id('T'), "old\n")),
+        ]);
+        let back = vault.restore_page(&id('T'), "app");
+        assert_eq!(back.outcome, Outcome::Applied, "{back:?}");
+        assert_ne!(back.paths[0], composed);
+        assert_eq!(id_at(&vault, &back.paths[0]), id('T'));
+        assert_eq!(id_at(&vault, composed), id('L'));
+        assert_eq!(
+            bytes(&vault, composed),
+            page(&id('L'), "live\n").into_bytes()
+        );
         no_duplicate_ids(&vault);
     }
 

@@ -37,6 +37,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
+use unicode_normalization::UnicodeNormalization;
 
 use crate::journal::{self, Change as JournalChange, Kind};
 
@@ -371,6 +372,15 @@ fn reject_with(
     out.revision = revision.map(str::to_owned);
     out.detail = Some(detail);
     out
+}
+
+/// `name` folded the way one filesystem entry compares on macOS: Unicode-normalized to NFC and
+/// lowercased. Two names that fold alike are one file there, so collision checks compare folds.
+pub(crate) fn fold_name(name: &str) -> String {
+    if name.is_ascii() {
+        return name.to_ascii_lowercase();
+    }
+    name.nfc().collect::<String>().to_lowercase()
 }
 
 /// `[A-Za-z0-9_-]{1,32}`.
@@ -1682,7 +1692,7 @@ pub(crate) fn page_trash_stem(root: &Path, wanted: &str) -> io::Result<String> {
                 } else {
                     vault_paths::strip_extension(&name).to_owned()
                 };
-                used.insert(stem.to_lowercase());
+                used.insert(fold_name(&stem));
             }
         }
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
@@ -1690,7 +1700,7 @@ pub(crate) fn page_trash_stem(root: &Path, wanted: &str) -> io::Result<String> {
     }
     let mut candidate = wanted.to_owned();
     let mut number = 2;
-    while used.contains(&candidate.to_lowercase()) {
+    while used.contains(&fold_name(&candidate)) {
         candidate = format!("{wanted} {number}");
         number += 1;
     }
@@ -1703,7 +1713,7 @@ pub(crate) fn trash_name(root: &Path, name: &str, is_dir: bool) -> io::Result<St
     let used: HashSet<String> = match fs::read_dir(root.join(TRASH_DIR)) {
         Ok(entries) => entries
             .flatten()
-            .map(|e| e.file_name().to_string_lossy().to_lowercase())
+            .map(|e| fold_name(&e.file_name().to_string_lossy()))
             .collect(),
         Err(e) if e.kind() == io::ErrorKind::NotFound => HashSet::new(),
         Err(e) => return Err(e),
@@ -1714,7 +1724,7 @@ pub(crate) fn trash_name(root: &Path, name: &str, is_dir: bool) -> io::Result<St
     };
     let mut candidate = name.to_owned();
     let mut number = 2;
-    while used.contains(&candidate.to_lowercase()) {
+    while used.contains(&fold_name(&candidate)) {
         candidate = format!("{stem} {number}{extension}");
         number += 1;
     }

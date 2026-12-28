@@ -10,6 +10,7 @@
 use crate::lock::{LockError, LockGuard};
 use crate::ops::{write_atomic, write_new_in_staging};
 use crate::session::VaultError;
+use crate::write::fold_name;
 use basa_core::importer::notion_meta::NotionMeta;
 use basa_core::importer::plan::{Entry, ImportPlan, decode_zip_name, plan_import_with_meta};
 use basa_core::importer::report as finding;
@@ -204,10 +205,11 @@ fn apply(
         writes.push((&file.path, file.data.clone()));
     }
 
-    // Case-insensitive names: two destinations that differ only in case are one file on macOS.
+    // Case-insensitive names: two destinations that differ only in case or Unicode normalization
+    // are one file on macOS.
     let mut seen = HashSet::new();
     for (rel, _) in &writes {
-        if !seen.insert(rel.to_lowercase()) {
+        if !seen.insert(fold_name(rel)) {
             return Err(io_error(
                 root,
                 rel,
@@ -496,6 +498,36 @@ mod tests {
                 "# A\n\nCount: 1\n\nBody of A.\n",
             ),
         ]
+    }
+
+    #[test]
+    fn refuses_planned_paths_that_are_one_file_by_unicode_normalization() {
+        let root = temp("unicode");
+        let probe = root.join("p\u{e9}");
+        fs::write(&probe, b"").unwrap();
+        let one_file = root.join("pe\u{301}").exists();
+        let _ = fs::remove_file(&probe);
+        if !one_file {
+            let _ = fs::remove_dir_all(&root);
+            return; // a volume that keeps NFC and NFD names as two files has no collision
+        }
+        let composed = "Caf\u{e9}.md";
+        let decomposed = "Cafe\u{301}.md";
+        let pages = [composed, decomposed]
+            .into_iter()
+            .enumerate()
+            .map(|(i, path)| PageMeta::new(format!("page{i}"), None, path.into()))
+            .collect();
+        let plan = ImportPlan {
+            pages,
+            docs: BTreeMap::default(),
+            files: Vec::new(),
+            reports: Vec::new(),
+        };
+        assert!(apply_plan(&root, &plan).is_err());
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
