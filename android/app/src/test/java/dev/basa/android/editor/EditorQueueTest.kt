@@ -336,6 +336,33 @@ class EditorQueueTest {
     }
 
     @Test
+    fun importActivityMarksAFlushProbeStaleWhenAnImportStartsOrFinishes() {
+        val activity = ImportActivity()
+        val snapshot = activity.current
+        assertFalse(snapshot != activity.current)
+        activity.started()
+        assertTrue("an import starting after the probe makes the reply stale", snapshot != activity.current)
+        val second = activity.current
+        activity.finished()
+        assertTrue("an import finishing after the probe makes the reply stale", second != activity.current)
+        val third = activity.current
+        activity.cleared()
+        assertTrue("clearing pending imports makes the reply stale", third != activity.current)
+    }
+
+    @Test
+    fun anAcknowledgementBelongsToItsSessionGenerationAndRequest() {
+        val session = Any()
+        val other = Any()
+        val scope = AckScope(generation = 2, page = "p1", requestId = "w7")
+        assertTrue(ackScopeMatches(scope, session, session, 2, "p1", "w7"))
+        assertFalse("another session cannot receive the ack", ackScopeMatches(scope, session, other, 2, "p1", "w7"))
+        assertFalse("another generation cannot receive the ack", ackScopeMatches(scope, session, session, 3, "p1", "w7"))
+        assertFalse("another page cannot receive the ack", ackScopeMatches(scope, session, session, 2, "p2", "w7"))
+        assertFalse("another request cannot receive the ack", ackScopeMatches(scope, session, session, 2, "p1", "w8"))
+    }
+
+    @Test
     fun failedCommandBlocksLeavingUntilCleared() {
         val state = EditState()
         state.commandFailure = "command refused"
