@@ -16,12 +16,13 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::Arc;
 
+use basa_core::vault_paths::{dirname, is_conflict_copy, is_hidden_path, is_in_trash, join_path};
 use basa_sync::HttpTransport;
 use basa_sync::cycle::{self, CycleOptions, CycleReport, cycle, mobile_cycle};
 use basa_sync::hold::{self, HoldError, HoldStatus};
 use basa_sync::state::HubConfig;
 use basa_sync::transport::Transport;
-use basa_vault::session::Vault;
+use basa_vault::session::{PageRef, Vault};
 
 use crate::{FfiChangeOrigin, Shared, VaultError, VaultHandle, convert, lock};
 
@@ -99,6 +100,42 @@ impl VaultHandle {
         cycle::evict(&self.shared.vault, &path).map_err(|e| io_error(&path, &e))?;
         self.publish_transfer(path);
         Ok(())
+    }
+
+    /// The vault-relative paths of the conflict copies beside the page with `page_id`, in path order.
+    pub fn page_conflict_copies(&self, page_id: String) -> Result<Vec<String>, VaultError> {
+        let mut vault = lock(&self.shared.vault);
+        self.shared.settle_batches(&mut vault)?;
+        let read = vault
+            .read_page(&PageRef::Id(page_id.clone()))
+            .map_err(|error| convert::page_error(error, &page_id))?;
+        let folder = dirname(&read.path);
+        let mut copies: Vec<String> = read
+            .conflict_copies
+            .into_iter()
+            .map(|name| join_path(&[folder, &name]))
+            .collect();
+        copies.sort();
+        Ok(copies)
+    }
+
+    /// Reads the conflict copy at vault-relative `path` as decoded Markdown text, without writing.
+    pub fn read_conflict_copy(&self, path: String) -> Result<String, VaultError> {
+        let valid = basa_vault::paths::validate_relative(&path).is_ok()
+            && !is_hidden_path(&path)
+            && !is_in_trash(&path)
+            && is_conflict_copy(&path);
+        if !valid {
+            return Err(VaultError::InvalidArgument {
+                name: "path".into(),
+                message: "not a readable conflict copy".into(),
+            });
+        }
+        let vault = lock(&self.shared.vault);
+        let read = vault
+            .read_page(&PageRef::Path(path.clone()))
+            .map_err(|error| convert::page_error(error, &path))?;
+        Ok(basa_core::envelope::decode(&read.bytes).0.into_owned())
     }
 }
 
@@ -650,6 +687,40 @@ mod tests {
 
     fn no_event(events: &Receiver<FfiChangeEvent>) -> bool {
         events.recv_timeout(Duration::from_millis(300)).is_err()
+    }
+
+    #[test]
+    fn a_conflict_copy_is_listed_and_read_by_path() {
+        let copy = "Notes/Alpha (conflict cli 2026-11-12 093015).md";
+        let original = page("alpha", "original");
+        let conflict = page("alpha", "incoming");
+        let sibling = page("beta", "other");
+        let (handle, _events, _root) = device(&[
+            ("Notes/Alpha.md", &original),
+            (copy, &conflict),
+            ("Notes/Beta (conflict cli 2026-11-12 093015).md", &sibling),
+        ]);
+        assert_eq!(handle.page_conflict_copies("alpha".into()).unwrap(), [copy]);
+        let text = handle.read_conflict_copy(copy.into()).unwrap();
+        assert!(text.contains("incoming"), "{text}");
+        assert!(!text.contains("original"), "{text}");
+    }
+
+    #[test]
+    fn reading_a_conflict_copy_refuses_an_ordinary_path_and_traversal() {
+        let copy = "Notes/Alpha (conflict cli 2026-11-12 093015).md";
+        let original = page("alpha", "original");
+        let conflict = page("alpha", "incoming");
+        let (handle, _events, _root) = device(&[("Notes/Alpha.md", &original), (copy, &conflict)]);
+        for path in ["Notes/Alpha.md".to_owned(), format!("../{copy}")] {
+            assert!(
+                matches!(
+                    handle.read_conflict_copy(path.clone()),
+                    Err(VaultError::InvalidArgument { name, .. }) if name == "path"
+                ),
+                "{path}"
+            );
+        }
     }
 
     #[test]
