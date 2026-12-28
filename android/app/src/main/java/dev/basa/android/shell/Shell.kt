@@ -118,6 +118,7 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
     val imeVisible = WindowInsets.ime.getBottom(density) > 0
     val route = navigator.route
     val showNavigation = route !is Route.Page && !imeVisible
+    val meetingActive = workspace.meetings.phase.let { workspace.meetings.isActive }
 
     val stateHolder = rememberSaveableStateHolder()
     var knownKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -147,7 +148,7 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
                 containerColor = colors.canvas,
                 topBar = { ShellTopBar(workspace, navigator) },
                 bottomBar = {
-                    if (!imeVisible) {
+                    if (!imeVisible && (showNavigation || meetingActive)) {
                         Column {
                             MeetingBar(workspace, navigator)
                             if (showNavigation) BottomTabs(workspace, navigator)
