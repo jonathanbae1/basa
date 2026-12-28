@@ -37,6 +37,8 @@ class KoreanTypingTest {
         waitForFixtureDom()
         journey.flush()
         settle(baseline, "the inserted fixture to save")
+        Thread.sleep(1500)
+        journey.tapEditor()
     }
 
     @After
@@ -171,6 +173,16 @@ class KoreanTypingTest {
                 seen += 1;
                 if (seen > 1) return false;
                 root.focus();
+                const view = root.pmViewDesc && root.pmViewDesc.view;
+                if (view) {
+                  const pos = view.posAtDOM(node, $offset);
+                  const Selection = view.state.selection.constructor;
+                  if (Selection && typeof Selection.create === 'function') {
+                    view.dispatch(view.state.tr.setSelection(Selection.create(view.state.doc, pos)));
+                    view.focus();
+                    return true;
+                  }
+                }
                 const selection = window.getSelection();
                 if (!selection) return false;
                 selection.removeAllRanges();
@@ -184,7 +196,17 @@ class KoreanTypingTest {
             })()""",
         )
         assertTrue("no single text “$text” to place the caret in", placed == true)
-        journey.waitForEditor("the caret in “$text” at $offset") { selectionAt(text, offset) }
+        try {
+            journey.waitForEditor("the caret in “$text” at $offset") { selectionAt(text, offset) }
+        } catch (error: AssertionError) {
+            val state = journey.js(
+                "JSON.stringify({body: document.querySelector('.ProseMirror')?.textContent?.slice(0, 80), " +
+                    "active: document.activeElement?.className, sel: (() => { const s = window.getSelection(); " +
+                    "if (!s || !s.rangeCount) return null; const r = s.getRangeAt(0); " +
+                    "return {node: r.startContainer.nodeType === 3 ? r.startContainer.data : r.startContainer.textContent, offset: r.startOffset}; })()})",
+            )
+            throw AssertionError("$error; state=$state", error)
+        }
     }
 
     private fun selectionAt(text: String, offset: Int): Boolean = journey.js(
@@ -213,8 +235,17 @@ class KoreanTypingTest {
             journey.onInput(connection) { connection.commitText(syllable, 1) }
             committed += syllable
             val current = expectedText(text, offset, committed)
-            journey.waitForEditor("the committed syllable “$syllable” at “$text”") {
-                selectionAt(current, offset + committed.length)
+            try {
+                journey.waitForEditor("the committed syllable “$syllable” at “$text”") {
+                    selectionAt(current, offset + committed.length)
+                }
+            } catch (error: AssertionError) {
+                val state = journey.js(
+                    "JSON.stringify({body: document.querySelector('.ProseMirror')?.textContent?.slice(0, 80), " +
+                        "sel: (() => { const s = window.getSelection(); if (!s || !s.rangeCount) return null; " +
+                        "const r = s.getRangeAt(0); return {node: r.startContainer.nodeType === 3 ? r.startContainer.data : r.startContainer.textContent, offset: r.startOffset}; })()})",
+                )
+                throw AssertionError("$error; state=$state", error)
             }
         }
     }

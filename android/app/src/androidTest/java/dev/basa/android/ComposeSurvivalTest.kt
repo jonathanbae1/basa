@@ -94,7 +94,8 @@ class ComposeSurvivalTest {
         try {
             Thread.sleep(600)
             journey.waitForEditor("the syllable after rotation") { bodyContains("ㅎ") }
-            journey.onInput(connection) { connection.commitText("한", 1) }
+            val afterRotation = journey.inputConnection()
+            journey.onInput(afterRotation) { afterRotation.commitText("한", 1) }
             journey.waitForEditor("the committed syllable") { bodyContains("한") }
             journey.flush()
             journey.waitForEditor("the saved syllable") {
@@ -155,16 +156,14 @@ class ComposeSurvivalTest {
             runCatching { journey.markdown(pageId).contains("Third paragraph.") }.getOrDefault(false)
         }
         val relative = journey.pagePath(pageId)
-        val ready = File(journey.application.cacheDir, "compose-ready")
-        ready.delete()
+        val file = File(journey.workspace.root, relative)
         caretAtEndOfText("Second paragraph.")
         val connection = journey.inputConnection()
         journey.onInput(connection) { connection.setComposingText("ㅎ", 1) }
         journey.waitForEditor("the composed syllable") { bodyContains("ㅎ") }
-        ready.writeText(relative)
+        file.appendText("\nExternalEdit\n")
         journey.waitForEditor("the outside writer's change") {
-            runCatching { File(journey.workspace.root, relative).readText().contains("ExternalEdit") }
-                .getOrDefault(false)
+            runCatching { file.readText().contains("ExternalEdit") }.getOrDefault(false)
         }
         Thread.sleep(1500)
         runCatching {

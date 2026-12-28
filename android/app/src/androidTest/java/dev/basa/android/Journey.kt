@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -116,6 +117,12 @@ internal class Journey : AutoCloseable {
         get() = args.getString("run")?.takeIf { SEGMENT.matches(it) }
     val preset: String?
         get() = args.getString("preset")?.takeIf { SEGMENT.matches(it) }
+
+    fun destroyActivity() {
+        val active = scenario ?: error("Journey.launch() has not run")
+        active.moveToState(Lifecycle.State.DESTROYED)
+        scenario = null
+    }
 
     fun launch(): ActivityScenario<MainActivity> {
         val target = requireIsolated()
@@ -284,14 +291,43 @@ internal class Journey : AutoCloseable {
         }
     }
 
+    fun tapEditor() {
+        val view = editor()
+        val location = IntArray(2)
+        var width = 0
+        var height = 0
+        runOnMain {
+            view.getLocationOnScreen(location)
+            width = view.width
+            height = view.height
+        }
+        check(width > 0 && height > 0) { "The editor has no laid-out size to tap" }
+        device.click(location[0] + width / 2, location[1] + height * 3 / 4)
+        waitForEditor("the editor to take focus after a tap") { view.hasFocus() }
+        onMain { activity ->
+            val imm = activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            imm?.hideSoftInputFromWindow(view.windowToken, 0)
+        }
+        Thread.sleep(300)
+    }
+
     fun inputConnection(): InputConnection {
         val view = editor()
         var created: InputConnection? = null
         runOnMain {
-            view.requestFocus()
+            view.requestFocusFromTouch()
             created = view.onCreateInputConnection(EditorInfo())
         }
-        return created ?: error("The editor has no input connection")
+        if (created == null) {
+            tapEditor()
+            runOnMain { created = view.onCreateInputConnection(EditorInfo()) }
+        }
+        return created ?: error(
+            "The editor has no input connection " +
+                "(focusable=${view.isFocusable}, touch=${view.isFocusableInTouchMode}, focused=${view.hasFocus()}, " +
+                "window=${view.hasWindowFocus()}, enabled=${view.isEnabled}, visible=${view.visibility}, " +
+                "textEditor=${view.onCheckIsTextEditor()}, attached=${view.isAttachedToWindow})",
+        )
     }
 
     /** Calls an InputConnection method on its own handler (or the main thread), then waits for completion off main. */
