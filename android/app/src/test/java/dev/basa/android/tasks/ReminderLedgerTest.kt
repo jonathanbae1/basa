@@ -224,6 +224,39 @@ class ReminderLedgerTest {
     }
 
     @Test
+    fun dateMentionsFireWithoutTaskOptInWhileTasksAreCancelled() {
+        val mentionTarget = mention("daily", "2026-01-02", 50_000L, "m1")
+        val ownTarget = own("task", null, 60_000L)
+        val pageTarget = page("p", 0, "Task", "2026-01-02", "09:00")
+        val ledger = ReminderLedger(
+            pending = listOf(LedgerEntry(reminderToken("vault", ownTarget), ownTarget, 60_000L, AlarmMode.Exact)),
+            delivered = listOf(LedgerEntry("page-shown", pageTarget, 10_000L, AlarmMode.Exact)),
+        )
+        val plan = planReminders(
+            ledger, "vault",
+            page = SideRead.of(listOf(occ(pageTarget, 70_000L))),
+            personal = SideRead.of(listOf(occ(ownTarget, 60_000L))),
+            mentions = SideRead.of(listOf(occ(mentionTarget, 50_000L))),
+            now = 10_000L, exactAllowed = true, enabled = false,
+        )
+        assertTrue(plan.ledger.pending.any { it.target == mentionTarget })
+        assertTrue(plan.alarmsToSet.any { it.target == mentionTarget })
+        assertTrue(plan.ledger.pending.none { it.target == ownTarget || it.target == pageTarget })
+        assertEquals(listOf(reminderToken("vault", ownTarget)), plan.alarmsToCancel)
+        assertEquals(listOf("page-shown"), plan.notificationsToCancel)
+
+        val blocked = planReminders(
+            ledger, "vault",
+            page = SideRead.of(listOf(occ(pageTarget, 70_000L))),
+            personal = SideRead.of(listOf(occ(ownTarget, 60_000L))),
+            mentions = SideRead.of(listOf(occ(mentionTarget, 50_000L))),
+            now = 10_000L, exactAllowed = true, enabled = true, allowed = false,
+        )
+        assertTrue(blocked.ledger.pending.isEmpty())
+        assertTrue(blocked.ledger.delivered.isEmpty())
+    }
+
+    @Test
     fun ledgerCodecRoundTripsAndTokensStayOpaque() {
         val targets = listOf(
             own("own", null, 123_456L),

@@ -172,7 +172,6 @@ class Reminders(workspace: Workspace) {
     }
 
     fun schedule(force: Boolean = false) {
-        if (!enabled && !force) return
         scope.launch {
             requestedSerial += 1
             if (force) pendingForce = true
@@ -188,7 +187,6 @@ class Reminders(workspace: Workspace) {
     }
 
     suspend fun settle() {
-        if (!enabled) return
         withContext(Dispatchers.Main.immediate) {
             requestedSerial += 1
             debounce?.cancel()
@@ -333,7 +331,7 @@ class Reminders(workspace: Workspace) {
             failure = error
             ReminderLedger()
         }
-        if (!enabled || !notificationsAllowed) {
+        if (!notificationsAllowed) {
             val plan = planReminders(
                 ledger = ledger,
                 stateKey = stateKey,
@@ -345,12 +343,13 @@ class Reminders(workspace: Workspace) {
                 force = force,
                 cap = MAX_SCHEDULED,
                 enabled = false,
+                allowed = false,
             )
             val applyFailure = applyPlan(plan)
             return failure ?: applyFailure
         }
-        val pageResult = readPageOccurrences()
-        val personalResult = readPersonalOccurrences()
+        val pageResult = if (enabled) readPageOccurrences() else Result.success(emptyList())
+        val personalResult = if (enabled) readPersonalOccurrences() else Result.success(emptyList())
         val mentionResult = readMentionOccurrences()
         pageResult.exceptionOrNull()?.let { workspace.report(it); if (failure == null) failure = it }
         personalResult.exceptionOrNull()?.let { workspace.report(it); if (failure == null) failure = it }
@@ -369,6 +368,7 @@ class Reminders(workspace: Workspace) {
             exactAllowed = exactAllowed(),
             force = force,
             cap = MAX_SCHEDULED,
+            enabled = enabled,
         )
         val applyFailure = applyPlan(plan)
         return failure ?: applyFailure

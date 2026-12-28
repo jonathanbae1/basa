@@ -202,7 +202,7 @@ fun TaskReminderSettings(workspace: Workspace) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        val showBlocked = (enabled && !allowed) || (denied && !permissionGranted)
+        val showBlocked = !allowed || (denied && !permissionGranted)
         if (showBlocked) {
             Text(
                 stringResource(R.string.tasks_reminder_permission_title),

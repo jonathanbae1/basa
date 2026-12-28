@@ -149,7 +149,7 @@ internal fun planReminders(
     enabled: Boolean = true,
     allowed: Boolean = true,
 ): ReminderPlan {
-    if (!enabled || !allowed) {
+    if (!allowed) {
         return ReminderPlan(
             ledger = ReminderLedger(),
             alarmsToCancel = ledger.pending.map { it.token },
@@ -158,9 +158,12 @@ internal fun planReminders(
             deliveries = emptyList(),
         )
     }
+    // Task and personal reminders follow the opt-in; date mentions in editor preferences only need notifications.
+    val taskPage = if (enabled) page else SideRead.of(emptyList())
+    val taskPersonal = if (enabled) personal else SideRead.of(emptyList())
     fun sideFor(target: ReminderTarget): SideRead = when (target) {
-        is ReminderTarget.Own -> personal
-        is ReminderTarget.Page -> page
+        is ReminderTarget.Own -> taskPersonal
+        is ReminderTarget.Page -> taskPage
         is ReminderTarget.Mention -> mentions
     }
 
@@ -223,8 +226,8 @@ internal fun planReminders(
 
     // The next future occurrences of the readable sides, sorted by stamp then stable key.
     val future = mutableListOf<LiveOccurrence>()
-    if (page.readable) future.addAll(page.occurrences.filter { it.stamp > now && it.target is ReminderTarget.Page })
-    if (personal.readable) future.addAll(personal.occurrences.filter { it.stamp > now && it.target is ReminderTarget.Own })
+    if (taskPage.readable) future.addAll(taskPage.occurrences.filter { it.stamp > now && it.target is ReminderTarget.Page })
+    if (taskPersonal.readable) future.addAll(taskPersonal.occurrences.filter { it.stamp > now && it.target is ReminderTarget.Own })
     if (mentions.readable) future.addAll(mentions.occurrences.filter { it.stamp > now && it.target is ReminderTarget.Mention })
     future.sortWith(compareBy<LiveOccurrence> { it.stamp }.thenBy { stableKey(it.target) })
     val desired = if (future.size > cap) future.subList(0, cap).toList() else future
