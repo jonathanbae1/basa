@@ -134,6 +134,28 @@ describe('layout and media menu commands', () => {
     expect(parseRich('source', 'Notes on removing the shell.', attrs.meta, attrs.title))
       .toMatchObject({ block: { kind: 'source', url: 'https://example.org/post', sourceKind: 'link' } });
   });
+  it('inserts a bookmark where the command was when the caret moves during the preview fetch', async () => {
+    let settle: ((preview: { title: string | null; description: string | null } | null) => void) | undefined;
+    const preview = vi.fn(() => new Promise<{ title: string | null; description: string | null } | null>((resolve) => { settle = resolve; }));
+    setHost(Object.assign(Object.create(baseHost), { fetchLinkPreview: preview }));
+    make({ type: 'doc', content: [{ type: 'paragraph' }, { type: 'paragraph', content: [{ type: 'text', text: 'Second' }] }] });
+    await run('bookmark', 'Bookmark');
+    const dialog = vi.mocked(openDialog).mock.calls[0]![0];
+    if (dialog.kind !== 'source') throw new Error('Expected source dialog');
+    await act(async () => { dialog.onSave('https://example.org/post'); });
+    expect(preview).toHaveBeenCalledOnce();
+    const second = editor.state.doc.child(0).nodeSize + 1;
+    await act(async () => { editor.commands.setTextSelection(second); });
+    await act(async () => {
+      settle!({ title: 'How we cut the app', description: null });
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    });
+    const content = editor.getJSON().content!;
+    expect(content.map((node) => node.type)).toEqual(['callout', 'paragraph', 'paragraph']);
+    expect(content[1]?.content).toBeUndefined();
+    expect(editor.state.doc.lastChild?.textContent).toBe('Second');
+  });
+
   it('aligns an image and edits its caption through block menu entries', () => {
     make({ type: 'doc', content: [{ type: 'image', attrs: { src: 'https://example.com/a.png' } }] });
     for (const align of ['left', 'center', 'right']) {

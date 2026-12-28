@@ -1,6 +1,6 @@
 import { Extension, type Editor, type Range } from '@tiptap/core';
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
-import { NodeSelection, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state';
 import Suggestion from '@tiptap/suggestion';
 import {
   Activity, Bookmark, CalendarDays, CalendarRange, ChartArea, ChartColumn, ChartLine, ChartNetwork, ChartPie,
@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { slashItems, slashSearch, youtubeId, type InsertNode, type SlashAction } from '../../core/loader';
 import { fetchLinkPreview } from '../../host/desktop';
+import type { LinkPreview } from '../../host/EditorHost';
 import { pickFiles } from '../../host/files';
 import { openDialog, toast } from '../../host/ui';
 import { getState } from '../../host/workspace';
@@ -135,10 +136,18 @@ function runAction(editor: Editor, action: SlashAction, options: SlashOptions) {
             const src = value.trim();
             if (editor.isDestroyed) return;
             if (!bookmarkableUrl(src)) { toast(t('editor.bookmarkUrlInvalid'), { tone: 'error' }); return; }
-            void fetchLinkPreview(src).catch(() => null).then((preview) => {
-              if (editor.isDestroyed) return;
-              placeBlock(editor, bookmarkCallout(editor.schema, src, preview), 'after');
-            });
+            let at = editor.state.selection.from;
+            const follow = ({ transaction }: { transaction: Transaction }) => {
+              if (transaction.docChanged) at = transaction.mapping.map(at, -1);
+            };
+            editor.on('transaction', follow);
+            void (async () => {
+              let preview: LinkPreview | null = null;
+              try { preview = await fetchLinkPreview(src); } catch { preview = null; }
+              editor.off('transaction', follow);
+              if (editor.isDestroyed || !editor.isEditable) return;
+              placeBlock(editor, bookmarkCallout(editor.schema, src, preview), 'after', at);
+            })();
           },
         });
       }
@@ -203,9 +212,11 @@ function makeBlock(editor: Editor, spec: Exclude<InsertNode, { type: 'table' }>)
   }
 }
 
-function placeBlock(editor: Editor, block: PMNode, select: 'node' | 'after' | 'firstCell' | 'firstColumn' | 'endOfText'): number | null {
+function placeBlock(editor: Editor, block: PMNode, select: 'node' | 'after' | 'firstCell' | 'firstColumn' | 'endOfText', position?: number): number | null {
   const { state } = editor;
-  const { $from } = state.selection;
+  const start = position ?? state.selection.from;
+  if (start < 0 || start > state.doc.content.size) return null;
+  const $from = state.doc.resolve(start);
   if (!$from.parent.isTextblock) return null;
   const depth = $from.depth;
   const parent = $from.node(depth - 1);
