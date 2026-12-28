@@ -1634,11 +1634,7 @@ impl Engine<'_> {
         if clean {
             self.state.seq = hub.seq;
         }
-        self.state.confirmed_hub = if clean {
-            self.hub_url.clone()
-        } else {
-            None
-        };
+        self.state.confirmed_hub = if clean { self.hub_url.clone() } else { None };
         self.report.complete = clean;
         self.save("settled")?;
         self.retain.clear();

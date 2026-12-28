@@ -180,10 +180,10 @@ impl HubConfig {
         // A new configuration has not completed an exchange yet. Clear any confirmation the
         // previous hub left before naming the new one, so an interrupted hand-off cannot evict
         // content against a hub that never confirmed it.
-        if let Ok(mut state) = State::load(state_dir) {
-            if state.confirmed_hub.take().is_some() {
-                state.store(state_dir)?;
-            }
+        if let Ok(mut state) = State::load(state_dir)
+            && state.confirmed_hub.take().is_some()
+        {
+            state.store(state_dir)?;
         }
         let bytes = serde_json::to_vec_pretty(self).map_err(io::Error::other)?;
         write_atomic(&hub_file(state_dir), &bytes)

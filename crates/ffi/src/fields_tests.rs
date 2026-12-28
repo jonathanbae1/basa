@@ -632,7 +632,11 @@ fn hidden_reminder_revision_binds_only_the_current_indexed_row() {
 
     // A row inserted above shifts the index; the old snapshot can no longer bind.
     let inserted = "- [ ] New 📅 2027-06-01 08:00\n- [ ] Call 📅 2027-06-01 09:00\n- [x] Done 📅 2027-06-01 10:00\n";
-    fs::write(folder.vault().join("A.md"), page("pa", "hideTasks: true\n", inserted)).unwrap();
+    fs::write(
+        folder.vault().join("A.md"),
+        page("pa", "hideTasks: true\n", inserted),
+    )
+    .unwrap();
     let reopened = folder.open();
     assert!(reopened.task_revision(reminder).is_none());
 }

@@ -657,7 +657,7 @@ impl Rig {
                     url: "https://hub.test".to_owned(),
                     device: (*name).to_owned(),
                 }
-                .store(&lock(&vault).state_dir().to_path_buf())
+                .store(lock(&vault).state_dir())
                 .unwrap();
                 Device {
                     name: (*name).to_owned(),

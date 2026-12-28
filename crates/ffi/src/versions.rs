@@ -527,11 +527,9 @@ mod tests {
         let reviewed = write_as(&handle, "agent-x", "two\n");
         let unseen = write_as(&handle, "agent-y", "three\n");
         let before = fs::read(root.join("vault/Notes.md")).unwrap();
-        let Err(VaultError::WriteRefused { message }) = handle.restore_version_if_current(
-            ID.into(),
-            first.clone(),
-            reviewed,
-        ) else {
+        let Err(VaultError::WriteRefused { message }) =
+            handle.restore_version_if_current(ID.into(), first.clone(), reviewed)
+        else {
             panic!("a restore of a page that changed after review must be refused");
         };
         assert!(message.contains("changed"), "{message}");

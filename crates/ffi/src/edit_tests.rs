@@ -818,7 +818,9 @@ fn kept_aside_restore_and_discard_refuse_a_changed_draft() {
     env.raw_write("---\nid: [\n---\n\nbody\n");
     let acks = edit(&first, &loaded_first, &loaded_first.revision, 0, "ONE");
     assert_rejected(&acks[0], "read_only", "read-only");
-    let t1 = acks[0]["keptAsideAt"].as_i64().expect("the ack names the kept draft");
+    let t1 = acks[0]["keptAsideAt"]
+        .as_i64()
+        .expect("the ack names the kept draft");
     assert_eq!(first.kept_aside(), Some(t1));
 
     env.raw_write(&page(&["one", "two"]));
@@ -828,14 +830,20 @@ fn kept_aside_restore_and_discard_refuse_a_changed_draft() {
     env.raw_write("---\nid: [\n---\n\nbody\n");
     let again = edit(&second, &loaded_second, &loaded_second.revision, 0, "TWO");
     assert_rejected(&again[0], "read_only", "read-only");
-    let t2 = again[0]["keptAsideAt"].as_i64().expect("the ack names the kept draft");
+    let t2 = again[0]["keptAsideAt"]
+        .as_i64()
+        .expect("the ack names the kept draft");
     assert!(t2 > t1, "the second draft has its own identity");
 
     let err = second.restore_kept_aside_at(t1).unwrap_err().to_string();
     assert!(err.contains("changed"), "{err}");
     let err = second.discard_kept_aside_at(t1).unwrap_err().to_string();
     assert!(err.contains("changed"), "{err}");
-    assert_eq!(second.kept_aside(), Some(t2), "the newer draft is still there");
+    assert_eq!(
+        second.kept_aside(),
+        Some(t2),
+        "the newer draft is still there"
+    );
 
     env.raw_write(&page(&["one", "two"]));
     let reloaded: Value = serde_json::from_str(&second.restore_kept_aside_at(t2).unwrap()).unwrap();
