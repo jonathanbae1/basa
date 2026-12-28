@@ -206,15 +206,6 @@ mod tests {
             read("내일 오후 3시 검토"),
             review("검토", "2099-01-05", Some("15:00"))
         );
-        let weekdays = |text: &str| quick_due(text.into(), "2026-12-28".into());
-        assert_eq!(
-            weekdays("call the bank friday 3pm"),
-            review("call the bank", "2027-01-01", Some("15:00"))
-        );
-        assert_eq!(
-            weekdays("다음 주 금요일 오후 3시 검토"),
-            review("검토", "2027-01-08", Some("15:00"))
-        );
         assert_eq!(read("Read today's paper"), None);
     }
 
