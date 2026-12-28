@@ -1285,9 +1285,8 @@ impl PageSession {
         let mut slot = lock(&self.state);
         let vault = lock(&self.shared.vault);
         let state_dir = vault.state_dir().to_path_buf();
-        let (name, saved_at, _, digest) =
-            newest_kept_aside_with_digest(&state_dir, &self.page_id)
-                .ok_or_else(|| refused("nothing was kept aside for this page"))?;
+        let (name, saved_at, _, digest) = newest_kept_aside_with_digest(&state_dir, &self.page_id)
+            .ok_or_else(|| refused("nothing was kept aside for this page"))?;
         if saved_at != expected_ms || digest != expected_digest {
             return Err(refused(format!(
                 "the kept-aside document changed: expected {expected_ms}:{expected_digest}, newest is {saved_at}:{digest}"
