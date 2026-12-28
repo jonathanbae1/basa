@@ -27,11 +27,17 @@ unicode-normalization.workspace = true
 [target.'cfg(windows)'.dependencies]
 winapi-util = "0.1"
 
+[target.'cfg(target_os = "android")'.dependencies]
+rustix = { version = "1.1.6", features = ["fs"] }
+
 [dev-dependencies]
 # its own test-only fault hook (`batch::stop_settling_after`), for the unit tests of this crate
 basa-vault = { path = ".", features = ["fault-injection"] }
 criterion = "0.8"
 tempfile = "3"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dev-dependencies]
+rustix = { version = "1.1.6", features = ["fs"] }
 
 [[bench]]
 name = "baseline"

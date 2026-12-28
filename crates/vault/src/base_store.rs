@@ -283,33 +283,56 @@ fn pinned_revisions(state_dir: &Path) -> io::Result<HashSet<String>> {
 /// moved copy is deleted. A hard link fails on an existing target, which a rename would
 /// silently replace.
 fn restore(moved: &Path, path: &Path) -> io::Result<()> {
-    match fs::hard_link(moved, path) {
-        Ok(()) => {}
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-        Err(_) => restore_by_copy(moved, path)?,
-    }
-    fs::remove_file(moved)
+    restore_with(moved, path, |moved, path| fs::hard_link(moved, path))
 }
 
-/// Fallback for filesystems that refuse hard links: create `path` anew and copy `moved`'s bytes
-/// into it. `create_new` never replaces an entry created meanwhile; `AlreadyExists` leaves that
-/// entry as it is. An entry's name is the hash of its content, and `get` verifies that hash
-/// before returning bytes, so a reader that opens the partial file sees a corrupt entry and
-/// never a valid revision. A failed copy removes only the file this call created; `moved` is
-/// kept for a later attempt.
-fn restore_by_copy(moved: &Path, path: &Path) -> io::Result<()> {
-    let mut source = File::open(moved)?;
-    let mut target = match OpenOptions::new().write(true).create_new(true).open(path) {
-        Ok(target) => target,
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => return Ok(()),
-        Err(e) => return Err(e),
-    };
-    if let Err(e) = io::copy(&mut source, &mut target) {
-        drop(target);
-        let _ = fs::remove_file(path);
-        return Err(e);
+/// `restore` with the link attempt injectable so tests can force the Android refusal. A hard
+/// link or an existing destination removes only `moved`. On Android a refused link falls back
+/// to a same-filesystem rename that never replaces, so a reader never sees a partial entry.
+fn restore_with(
+    moved: &Path,
+    path: &Path,
+    link: impl FnOnce(&Path, &Path) -> io::Result<()>,
+) -> io::Result<()> {
+    match link(moved, path) {
+        Ok(()) => fs::remove_file(moved),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => fs::remove_file(moved),
+        Err(e) => {
+            #[cfg(any(
+                target_os = "android",
+                all(test, any(target_os = "macos", target_os = "linux"))
+            ))]
+            if matches!(
+                e.kind(),
+                io::ErrorKind::PermissionDenied | io::ErrorKind::Unsupported
+            ) {
+                return restore_by_rename(moved, path);
+            }
+            Err(e)
+        }
     }
-    Ok(())
+}
+
+/// Android refuses hard links to app storage. `renameat2`/`renameatx_np` with `RENAME_NOREPLACE`
+/// moves `moved` atomically only when `path` does not exist; an existing destination keeps its
+/// bytes and only `moved` is removed.
+#[cfg(any(
+    target_os = "android",
+    all(test, any(target_os = "macos", target_os = "linux"))
+))]
+fn restore_by_rename(moved: &Path, path: &Path) -> io::Result<()> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    match renameat_with(CWD, moved, CWD, path, RenameFlags::NOREPLACE) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            let error = io::Error::from(error);
+            if error.kind() == io::ErrorKind::AlreadyExists {
+                fs::remove_file(moved)
+            } else {
+                Err(error)
+            }
+        }
+    }
 }
 
 impl FileBaseStore {
@@ -998,27 +1021,36 @@ mod tests {
         assert!(!moved.exists());
     }
 
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
-    fn restore_by_copy_restores_the_bytes() {
-        let (_dir, store) = store("restore-copy");
+    fn restore_uses_a_noreplace_rename_when_linking_is_refused() {
+        let (_dir, store) = store("restore-rename-race");
         let path = store.dir().join("entry");
         let moved = store.tmp_dir().join("moved");
         fs::write(&moved, b"moved").unwrap();
-        restore_by_copy(&moved, &path).unwrap();
-        assert_eq!(fs::read(&path).unwrap(), b"moved");
-        assert!(moved.exists());
+        restore_with(&moved, &path, |_, path| {
+            fs::write(path, b"new").unwrap();
+            Err(io::Error::from(io::ErrorKind::PermissionDenied))
+        })
+        .unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
+        assert!(!moved.exists());
     }
 
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
-    fn restore_by_copy_never_replaces_an_entry_created_meanwhile() {
-        let (_dir, store) = store("restore-copy-exists");
+    fn restore_renames_into_an_absent_entry_when_linking_is_refused() {
+        let (_dir, store) = store("restore-rename");
         let path = store.dir().join("entry");
         let moved = store.tmp_dir().join("moved");
-        fs::write(&path, b"new").unwrap();
-        fs::write(&moved, b"moved").unwrap();
-        restore_by_copy(&moved, &path).unwrap();
-        assert_eq!(fs::read(&path).unwrap(), b"new");
-        assert!(moved.exists());
+        let bytes = b"\xef\xbb\xbf---\r\nid: a\r\n---\r\n\xff not utf8";
+        fs::write(&moved, bytes).unwrap();
+        restore_with(&moved, &path, |_, _| {
+            Err(io::Error::from(io::ErrorKind::PermissionDenied))
+        })
+        .unwrap();
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+        assert!(!moved.exists());
     }
 
     // --- sync pins and durable put ---
