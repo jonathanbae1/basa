@@ -44,6 +44,7 @@ function tablePlugin(onMenu: (request: TableMenuRequest) => void) {
     key: new PluginKey('tableControls'),
     view(view) {
       const host = view.dom.parentElement;
+      const win = view.dom.ownerDocument.defaultView!;
       // Plugin views are recreated during page setup, even for documents without a table.
       let controls: TableButtons | undefined;
 
@@ -189,6 +190,10 @@ function tablePlugin(onMenu: (request: TableMenuRequest) => void) {
         const menu = (axis: 'row' | 'column', grip: HTMLButtonElement) => {
           if (placed) onMenu({ axis, tablePos: placed.tablePos, index: placed[axis], rect: grip.getBoundingClientRect() });
         };
+        const keepFocus = (event: MouseEvent) => {
+          if (event.button === 0 && !win.matchMedia('(hover: hover)').matches) event.preventDefault();
+        };
+        for (const button of buttons) button.addEventListener('mousedown', keepFocus);
         rowGrip.addEventListener('click', () => menu('row', rowGrip));
         columnGrip.addEventListener('click', () => menu('column', columnGrip));
         const append = (axis: 'row' | 'column') => {
