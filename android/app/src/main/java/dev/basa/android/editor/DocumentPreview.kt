@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.VerticalPager
@@ -173,7 +174,7 @@ fun DocumentPreview(workspace: Workspace, path: String, onDismiss: () -> Unit) {
                     }
                 },
             )
-            Box(Modifier.fillMaxWidth().weight(1f)) {
+            Box(Modifier.fillMaxWidth().weight(1f).navigationBarsPadding()) {
                 when (val current = state) {
                     PreviewState.Loading -> LoadingPreview()
                     is PreviewState.Failed -> FailureState(current.message) { attempt++ }
