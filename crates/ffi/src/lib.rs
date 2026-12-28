@@ -1099,6 +1099,18 @@ impl VaultHandle {
         versions::restore_version(&self.shared, page_id, revision)
     }
 
+    /// Puts a version back as the app's write only when the page is still at
+    /// `expected_current`, the revision that was reviewed; a changed page is `WriteRefused`
+    /// and nothing is overwritten.
+    pub fn restore_version_if_current(
+        &self,
+        page_id: String,
+        revision: String,
+        expected_current: String,
+    ) -> Result<String, VaultError> {
+        versions::restore_version_if_current(&self.shared, page_id, revision, expected_current)
+    }
+
     /// Undoes the change `old_revision` to `new_revision` on the file as it is now, keeping
     /// later edits; returns the new revision and the revision the revert was built on. A creation
     /// (`old_revision` is `None`) and an edit in the same place since are `WriteRefused`, and

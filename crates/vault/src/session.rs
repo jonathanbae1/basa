@@ -993,6 +993,26 @@ impl Vault {
         crate::versions::restore_version(self, page, revision, writer, on_conflict)
     }
 
+    /// Put the bytes of `revision` back only when the page is still at `expected_current`, the
+    /// revision that was reviewed; otherwise refuse with `conflict` and change nothing.
+    pub fn restore_version_if_current(
+        &mut self,
+        page: &PageId,
+        revision: &str,
+        expected_current: &str,
+        writer: &str,
+        on_conflict: OnConflict,
+    ) -> WriteOutcome {
+        crate::versions::restore_version_if_current(
+            self,
+            page,
+            revision,
+            expected_current,
+            writer,
+            on_conflict,
+        )
+    }
+
     /// Undo the change `old` to `new` on the file as it is now, by a three-way merge with
     /// `new` as the base. A creation (`old` is `None`) and a conflict are refused and
     /// change nothing.

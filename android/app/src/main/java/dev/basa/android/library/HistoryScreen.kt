@@ -351,8 +351,9 @@ private fun VersionReader(
             try {
                 val latest = workspace.perform { it.pageVersions(pageId) }
                 val latestCurrent = latest.firstOrNull { it.source == FfiVersionSource.CURRENT }?.revision
-                if (latestCurrent != null && knownCurrent != null && latestCurrent != knownCurrent) {
-                    knownCurrent = latestCurrent
+                val reviewed = knownCurrent
+                if (reviewed == null || (latestCurrent != null && latestCurrent != reviewed)) {
+                    if (latestCurrent != null) knownCurrent = latestCurrent
                     loaded = false
                     rereview++
                     restoring = false
@@ -360,7 +361,9 @@ private fun VersionReader(
                     onStale()
                     return@launch
                 }
-                workspace.pageAction { workspace.perform { it.restoreVersion(pageId, version.revision) } }
+                workspace.pageAction {
+                    workspace.perform { it.restoreVersionIfCurrent(pageId, version.revision, reviewed) }
+                }
                 view.feedback(Feedback.Success)
                 workspace.refresh()
                 restoring = false

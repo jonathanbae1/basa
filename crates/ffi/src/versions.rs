@@ -123,13 +123,38 @@ pub(crate) fn restore_version(
     page_id: String,
     revision: String,
 ) -> Result<String, VaultError> {
+    restore_version_checked(shared, page_id, revision, None)
+}
+
+pub(crate) fn restore_version_if_current(
+    shared: &Arc<Shared>,
+    page_id: String,
+    revision: String,
+    expected_current: String,
+) -> Result<String, VaultError> {
+    restore_version_checked(shared, page_id, revision, Some(expected_current))
+}
+
+fn restore_version_checked(
+    shared: &Arc<Shared>,
+    page_id: String,
+    revision: String,
+    expected_current: Option<String>,
+) -> Result<String, VaultError> {
     let mut vault = lock(&shared.vault);
     require_page(&vault, &page_id)?;
     // the app's restore: a person is there to see a conflict copy
-    let revision = written(
-        vault.restore_version(&page_id, &revision, WRITER, OnConflict::Copy),
-        "the restore",
-    )?;
+    let outcome = match expected_current {
+        Some(expected) => vault.restore_version_if_current(
+            &page_id,
+            &revision,
+            &expected,
+            WRITER,
+            OnConflict::Copy,
+        ),
+        None => vault.restore_version(&page_id, &revision, WRITER, OnConflict::Copy),
+    };
+    let revision = written(outcome, "the restore")?;
     shared.publish(
         &vault,
         vec![page_id],
@@ -492,6 +517,33 @@ mod tests {
             Err(VaultError::PageNotFound { .. })
         ));
         assert_eq!(fs::read(root.join("vault/Notes.md")).unwrap(), before);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_restore_refuses_when_the_page_moved_after_review() {
+        let (handle, root) = fixture("one\n");
+        let first = handle.read_page(ID.into()).unwrap().revision;
+        let reviewed = write_as(&handle, "agent-x", "two\n");
+        let unseen = write_as(&handle, "agent-y", "three\n");
+        let before = fs::read(root.join("vault/Notes.md")).unwrap();
+        let Err(VaultError::WriteRefused { message }) = handle.restore_version_if_current(
+            ID.into(),
+            first.clone(),
+            reviewed,
+        ) else {
+            panic!("a restore of a page that changed after review must be refused");
+        };
+        assert!(message.contains("changed"), "{message}");
+        assert_eq!(fs::read(root.join("vault/Notes.md")).unwrap(), before);
+        let restored = handle
+            .restore_version_if_current(ID.into(), first.clone(), unseen)
+            .unwrap();
+        assert_eq!(restored, first);
+        assert_eq!(
+            fs::read_to_string(root.join("vault/Notes.md")).unwrap(),
+            page("one\n")
+        );
         fs::remove_dir_all(root).unwrap();
     }
 

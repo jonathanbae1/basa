@@ -372,11 +372,43 @@ impl Vault {
         page: &PageId,
         revision: &str,
     ) -> Result<Rewrite, Box<WriteOutcome>> {
+        self.plan_restore_checked(page, revision, None)
+    }
+
+    /// Plans `restore_version` only when the current file is still at `expected_current`, the
+    /// revision the person reviewed. The check and the base both use the same read.
+    pub fn plan_restore_if_current(
+        &self,
+        page: &PageId,
+        revision: &str,
+        expected_current: &str,
+    ) -> Result<Rewrite, Box<WriteOutcome>> {
+        self.plan_restore_checked(page, revision, Some(expected_current))
+    }
+
+    fn plan_restore_checked(
+        &self,
+        page: &PageId,
+        revision: &str,
+        expected_current: Option<&str>,
+    ) -> Result<Rewrite, Box<WriteOutcome>> {
         let path = self.page_file_path(page).unwrap_or_default();
         let fail = |error| Box::new(refusal(&path, error));
-        let bytes = version_bytes(self, page, revision).map_err(fail)?;
-        // `read_page` stores the current bytes, which the write loads as its base.
+        // `read_page` gives the current bytes, which the write uses as its base.
         let current = self.read_page(&PageRef::Id(page.clone())).map_err(fail)?;
+        if let Some(expected) = expected_current
+            && current.revision != expected
+        {
+            return Err(Box::new(rejected(
+                &current.path,
+                RejectCode::Conflict,
+                format!(
+                    "the page changed since revision {expected} was reviewed; its current revision is {}",
+                    current.revision
+                ),
+            )));
+        }
+        let bytes = version_bytes(self, page, revision).map_err(fail)?;
         Ok(Rewrite {
             changes_schema: schema_of(&current.bytes) != schema_of(&bytes),
             path: current.path,
@@ -446,6 +478,20 @@ pub(crate) fn restore_version(
     on_conflict: OnConflict,
 ) -> WriteOutcome {
     match vault.plan_restore(page, revision) {
+        Ok(rewrite) => vault.write_rewrite(rewrite, writer, on_conflict),
+        Err(refused) => *refused,
+    }
+}
+
+pub(crate) fn restore_version_if_current(
+    vault: &mut Vault,
+    page: &PageId,
+    revision: &str,
+    expected_current: &str,
+    writer: &str,
+    on_conflict: OnConflict,
+) -> WriteOutcome {
+    match vault.plan_restore_if_current(page, revision, expected_current) {
         Ok(rewrite) => vault.write_rewrite(rewrite, writer, on_conflict),
         Err(refused) => *refused,
     }
