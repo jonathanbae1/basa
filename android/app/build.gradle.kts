@@ -53,3 +53,31 @@ dependencies {
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
+
+// Starter catalog assets: copy the Starters folder into the APK as assets/Starters/.
+abstract class SyncStarterAssets : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun sync() {
+        val source = sourceDir.get().asFile
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        source.copyRecursively(out.resolve("Starters"), overwrite = true)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val taskName = "sync${variant.name.replaceFirstChar { it.uppercase() }}Starters"
+        val syncStarters = tasks.register<SyncStarterAssets>(taskName) {
+            sourceDir.set(layout.projectDirectory.dir("../../resources/Starters"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(syncStarters, SyncStarterAssets::outputDir)
+    }
+}

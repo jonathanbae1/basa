@@ -40,6 +40,7 @@
     <string name="library_files_remove_title">이 다운로드를 제거할까요?</string>
     <string name="library_files_remove">다운로드 제거</string>
     <string name="library_files_remove_message">%1$s 파일은 허브에 남습니다. 다시 다운로드할 수 있습니다.</string>
+    <string name="library_files_import_title">파일 가져오기</string>
     <string name="library_files_import_page_title">페이지로 가져올까요?</string>
     <string name="library_files_import_page_question">“%1$s” 파일을 첨부 파일 대신 페이지로 가져올까요?</string>
     <string name="library_files_import_page_message">Basa가 파일을 새 페이지로 복사합니다. 원본 파일은 그대로 남습니다.</string>
@@ -242,6 +243,7 @@
     <string name="library_move_title_many">페이지 %1$d개 이동</string>
     <string name="library_move_find">상위 페이지 찾기</string>
     <string name="library_move_top_level">최상위</string>
+    <string name="library_move_row_locked">데이터베이스 행은 데이터베이스 안에 남습니다.</string>
 
     <string name="library_icon_title">아이콘</string>
     <string name="library_icon_current">현재 아이콘 %1$s</string>

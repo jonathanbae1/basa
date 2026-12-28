@@ -40,6 +40,7 @@
     <string name="library_files_remove_title">Remove this download?</string>
     <string name="library_files_remove">Remove download</string>
     <string name="library_files_remove_message">%1$s will stay on the hub. You can download it again.</string>
+    <string name="library_files_import_title">Import files</string>
     <string name="library_files_import_page_title">Import as page?</string>
     <string name="library_files_import_page_question">Import “%1$s” as a page instead of an attachment?</string>
     <string name="library_files_import_page_message">Basa copies the file into a new page. The original stays where it is.</string>
@@ -242,6 +243,7 @@
     <string name="library_move_title_many">Move %1$d pages to</string>
     <string name="library_move_find">Find a parent page</string>
     <string name="library_move_top_level">Top level</string>
+    <string name="library_move_row_locked">A database row stays in its database.</string>
 
     <string name="library_icon_title">Icon</string>
     <string name="library_icon_current">Current icon %1$s</string>
