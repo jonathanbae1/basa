@@ -50,7 +50,10 @@
     <string name="library_files_too_large">“%1$s” 파일이 100 MiB보다 큽니다.</string>
     <string name="library_files_import_failed">파일을 가져오지 못했습니다: “%1$s” — %2$s</string>
     <string name="library_files_import_partial">파일 %1$d개 중 %2$d개를 가져왔습니다. 실패: %3$s</string>
-    <string name="library_files_import_done">파일 %1$d개를 가져왔습니다</string>
+    <plurals name="library_files_import_done">
+        <item quantity="one">파일 %1$d개를 가져왔습니다</item>
+        <item quantity="other">파일 %1$d개를 가져왔습니다</item>
+    </plurals>
     <string name="library_files_import_page_done">페이지로 가져왔습니다</string>
     <string name="library_files_import_page_failed">페이지로 가져오지 못했습니다: “%1$s” — %2$s</string>
     <string name="library_files_import_none">가져온 파일이 없습니다.</string>

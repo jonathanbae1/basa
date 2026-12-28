@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
@@ -911,7 +912,7 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     if (result.imported.isNotEmpty()) {
                         Text(
-                            text = stringResource(R.string.library_files_import_done, result.imported.size),
+                            text = pluralStringResource(R.plurals.library_files_import_done, result.imported.size, result.imported.size),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
                             color = colors.ink,

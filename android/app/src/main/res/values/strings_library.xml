@@ -50,7 +50,10 @@
     <string name="library_files_too_large">“%1$s” is larger than 100 MiB.</string>
     <string name="library_files_import_failed">Couldn’t import “%1$s”: %2$s</string>
     <string name="library_files_import_partial">Imported %1$d of %2$d files. Failed: %3$s</string>
-    <string name="library_files_import_done">Imported %1$d files</string>
+    <plurals name="library_files_import_done">
+        <item quantity="one">Imported %1$d file</item>
+        <item quantity="other">Imported %1$d files</item>
+    </plurals>
     <string name="library_files_import_page_done">Imported as a page</string>
     <string name="library_files_import_page_failed">Couldn’t import “%1$s” as a page: %2$s</string>
     <string name="library_files_import_none">Nothing was imported.</string>
