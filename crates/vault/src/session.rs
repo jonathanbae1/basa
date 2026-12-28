@@ -1097,6 +1097,18 @@ impl Vault {
         crate::attach::store_attachment(self, name, bytes, writer)
     }
 
+    /// Store the files of a capture under `attachments/`, named from the capture receipt and each
+    /// file's slot so a replay reuses them. Preflights every source before any write and never
+    /// overwrites an existing different file (`attach::store_capture_files`).
+    pub fn store_capture_files(
+        &mut self,
+        receipt: &str,
+        files: &[crate::attach::CaptureFile],
+        writer: &str,
+    ) -> Result<Vec<FileMeta>, VaultError> {
+        crate::attach::store_capture_files(self, receipt, files, writer)
+    }
+
     /// A page id (ID-2) that no indexed page has, for the write path's lazy and daily-note ids, and for the pages
     /// `templates.runDue` makes (the ffi draws them, the core command names none).
     pub fn next_page_id(&mut self) -> PageId {

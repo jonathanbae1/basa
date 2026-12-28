@@ -2,14 +2,16 @@
 //! and metadata together: a replay must never replace subsequent edits to that ID.
 
 use basa_core::commands::{self, Command, PageFiles, Planned};
-use basa_core::markdown::{self, NoNamer};
+use basa_core::markdown::{self, Namer};
 use basa_core::model::{DocMark, DocNode};
 use basa_core::ops::{Change, OnConflict, Outcome};
-use basa_core::vault_paths::is_in_trash;
+use basa_core::vault_paths::{dirname, is_image_path, is_in_trash, relative_path};
+use basa_vault::attach::CaptureFile;
+use serde_json::{Map, Value};
 
-use crate::{FfiChangeOrigin, VaultError, VaultHandle, lock};
+use crate::{FfiChangeOrigin, VaultError, VaultHandle, convert, lock};
 
-fn body(text: &str, task: bool) -> String {
+fn text_node(text: &str, task: bool) -> DocNode {
     let mut content = Vec::new();
     for (index, line) in text.split('\n').enumerate() {
         if index != 0 {
@@ -35,7 +37,48 @@ fn body(text: &str, task: bool) -> String {
         let item = DocNode::new("taskItem").with_content(vec![block]);
         block = DocNode::new("taskList").with_content(vec![item]);
     }
-    markdown::serialize(&DocNode::new("doc").with_content(vec![block]), &NoNamer)
+    block
+}
+
+fn file_node(file_id: &str, name: &str) -> DocNode {
+    let mut attrs = Map::new();
+    attrs.insert("fileId".into(), Value::String(file_id.into()));
+    if is_image_path(name) {
+        attrs.insert("alt".into(), Value::String(name.into()));
+        DocNode::new("image").with_attrs(attrs)
+    } else {
+        attrs.insert("name".into(), Value::String(name.into()));
+        DocNode::new("fileAttachment").with_attrs(attrs)
+    }
+}
+
+fn capture_doc(text: &str, task: bool, files: &[(String, String)]) -> DocNode {
+    let mut blocks = Vec::new();
+    if !text.trim().is_empty() {
+        blocks.push(text_node(text, task));
+    }
+    for (file_id, name) in files {
+        blocks.push(file_node(file_id, name));
+    }
+    DocNode::new("doc").with_content(blocks)
+}
+
+/// Names stored files relative to the planned page's folder, as the page's own links do.
+struct CaptureNamer<'a> {
+    dir: &'a str,
+}
+
+impl Namer for CaptureNamer<'_> {
+    fn file_path(&self, file_id: &str) -> Option<String> {
+        Some(relative_path(self.dir, file_id))
+    }
+}
+
+/// A staged file attached to a capture: its path on disk and its display name.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiCaptureFile {
+    pub path: String,
+    pub name: String,
 }
 
 #[uniffi::export]
@@ -53,7 +96,42 @@ impl VaultHandle {
         now: f64,
         parent_id: Option<String>,
     ) -> Result<bool, VaultError> {
-        if text.trim().is_empty() || text.contains('\0') {
+        self.capture_page(id, title, text, task, now, parent_id, Vec::new())
+    }
+
+    /// Creates a note or task page with `files` stored under `attachments/` and shown in its body.
+    /// Returns false on redelivery. `id` is the immutable receipt ID and becomes the page's ID and
+    /// prefixes its attachments; every file is stored before the page is written, and a replay
+    /// reuses an attachment whose bytes match. A parent that is missing or in the trash is
+    /// `PageNotFound` and nothing is written.
+    #[allow(clippy::too_many_arguments)]
+    pub fn capture_with_files(
+        &self,
+        id: String,
+        title: String,
+        text: String,
+        task: bool,
+        now: f64,
+        parent_id: Option<String>,
+        files: Vec<FfiCaptureFile>,
+    ) -> Result<bool, VaultError> {
+        self.capture_page(id, title, text, task, now, parent_id, files)
+    }
+}
+
+impl VaultHandle {
+    #[allow(clippy::too_many_arguments)]
+    fn capture_page(
+        &self,
+        id: String,
+        title: String,
+        text: String,
+        task: bool,
+        now: f64,
+        parent_id: Option<String>,
+        files: Vec<FfiCaptureFile>,
+    ) -> Result<bool, VaultError> {
+        if text.contains('\0') || (text.trim().is_empty() && files.is_empty()) {
             return Err(VaultError::InvalidArgument {
                 name: "text".into(),
                 message: "Enter text without null characters.".into(),
@@ -93,12 +171,34 @@ impl VaultHandle {
                 message: "Missing page creation write".into(),
             });
         };
+        let page_dir = dirname(&write.path).to_owned();
+        let mut references = Vec::with_capacity(files.len());
+        if !files.is_empty() {
+            let inputs: Vec<CaptureFile> = files
+                .iter()
+                .map(|file| CaptureFile {
+                    path: std::path::PathBuf::from(&file.path),
+                    name: file.name.clone(),
+                })
+                .collect();
+            let metas = vault
+                .store_capture_files(&id, &inputs, "app")
+                .map_err(|error| convert::page_error(error, &id))?;
+            references.extend(
+                metas
+                    .into_iter()
+                    .zip(files.iter())
+                    .map(|(meta, file)| (meta.id, file.name.clone())),
+            );
+        }
+        let doc = capture_doc(&text, task, &references);
+        let body = markdown::serialize(&doc, &CaptureNamer { dir: &page_dir });
         let Change::Replace { bytes } = &mut write.change else {
             return Err(VaultError::Internal {
                 message: "Missing new page contents".into(),
             });
         };
-        bytes.extend_from_slice(body(&text, task).as_bytes());
+        bytes.extend_from_slice(body.as_bytes());
         write.on_conflict = OnConflict::Reject;
         let result = vault.write(write);
         if !matches!(result.outcome, Outcome::Applied) {
@@ -236,6 +336,127 @@ mod tests {
             Err(VaultError::PageNotFound { page_id }) if page_id == parent
         ));
         assert!(handle.read_page(note).is_err());
+    }
+
+    #[test]
+    fn an_interrupted_capture_with_files_replays_once_and_keeps_later_edits() {
+        let root = tempfile::tempdir().unwrap();
+        let handle = open_in(root.path());
+        let staged = root.path().join("staged");
+        std::fs::create_dir_all(&staged).unwrap();
+        let photo = staged.join("photo.png");
+        let report = staged.join("report.pdf");
+        std::fs::write(&photo, b"\x89PNG photo bytes").unwrap();
+        std::fs::write(&report, b"%PDF report bytes").unwrap();
+        let id = "AZ-9_NrQhv5w2fq4".to_string();
+        let files = vec![
+            FfiCaptureFile {
+                path: photo.to_str().unwrap().into(),
+                name: "photo.png".into(),
+            },
+            FfiCaptureFile {
+                path: report.to_str().unwrap().into(),
+                name: "report.pdf".into(),
+            },
+        ];
+        // The process stopped after storing the first file and before writing the page.
+        lock(&handle.shared.vault)
+            .store_capture_files(
+                &id,
+                &[CaptureFile {
+                    path: photo.clone(),
+                    name: "photo.png".into(),
+                }],
+                "app",
+            )
+            .unwrap();
+
+        assert!(
+            handle
+                .capture_with_files(
+                    id.clone(),
+                    "Trip".into(),
+                    "Shots".into(),
+                    false,
+                    NOW,
+                    None,
+                    files.clone(),
+                )
+                .unwrap()
+        );
+        let attachments = root.path().join("vault/attachments");
+        let mut names: Vec<String> = std::fs::read_dir(&attachments)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        assert_eq!(names.len(), 2, "{names:?}");
+        assert!(
+            names[0].contains("photo") || names[1].contains("photo"),
+            "{names:?}"
+        );
+        assert!(
+            names[0].contains("report") || names[1].contains("report"),
+            "{names:?}"
+        );
+        let saved = handle.read_page(id.clone()).unwrap();
+        let doc: DocNode = serde_json::from_str(&saved.doc_json).unwrap();
+        let mut referenced = basa_core::doc::file_ids_in_doc(&doc);
+        referenced.sort();
+        let expected: Vec<String> = names
+            .iter()
+            .map(|name| format!("attachments/{name}"))
+            .collect();
+        assert_eq!(referenced, expected);
+        for name in &names {
+            let stored = std::fs::read(attachments.join(name)).unwrap();
+            let source = if name.contains("photo") {
+                std::fs::read(&photo).unwrap()
+            } else {
+                std::fs::read(&report).unwrap()
+            };
+            assert_eq!(stored, source, "{name}");
+        }
+        assert_eq!(handle.page_tree().len(), 1);
+
+        assert!(
+            !handle
+                .capture_with_files(
+                    id.clone(),
+                    "Trip".into(),
+                    "Shots".into(),
+                    false,
+                    NOW,
+                    None,
+                    files.clone(),
+                )
+                .unwrap()
+        );
+        assert_eq!(
+            handle.read_page(id.clone()).unwrap().revision,
+            saved.revision
+        );
+        assert_eq!(std::fs::read_dir(&attachments).unwrap().count(), 2);
+
+        let page_file = root.path().join("vault").join(&saved.path);
+        let mut edited_text = std::fs::read_to_string(&page_file).unwrap();
+        edited_text.push_str("\nAn edit after the capture.\n");
+        std::fs::write(&page_file, &edited_text).unwrap();
+        assert!(
+            !handle
+                .capture_with_files(
+                    id.clone(),
+                    "Trip".into(),
+                    "Shots".into(),
+                    false,
+                    NOW,
+                    None,
+                    files,
+                )
+                .unwrap()
+        );
+        assert_eq!(std::fs::read_to_string(&page_file).unwrap(), edited_text);
+        assert_eq!(std::fs::read_dir(&attachments).unwrap().count(), 2);
     }
 
     #[test]

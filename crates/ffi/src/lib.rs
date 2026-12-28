@@ -33,6 +33,7 @@ pub use assistant::{
     FfiAssistantRole, FfiAssistantScope, FfiAssistantTurn, FfiUpkeepReport, FfiUpkeepRule,
     FfiUpkeepScope, assistant_agents, assistant_orca_agents,
 };
+pub use capture::FfiCaptureFile;
 pub use edit::PageSession;
 pub use hub_sync::{
     FfiHubConfig, FfiSyncConflict, FfiSyncCounts, FfiSyncDeferred, FfiSyncExcluded, FfiSyncHold,
