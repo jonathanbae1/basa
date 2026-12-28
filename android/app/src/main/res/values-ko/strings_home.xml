@@ -15,10 +15,10 @@
     <string name="home_welcome_title">Basa에 오신 것을 환영합니다</string>
     <string name="home_welcome_body">페이지는 이 휴대전화에 저장됩니다. 오프라인에서도 읽고 편집할 수 있습니다.</string>
     <string name="home_create_page">페이지 만들기</string>
-    <string name="home_browse_starters">둘러보기</string>
+    <string name="home_browse_starters">템플릿 둘러보기</string>
     <string name="home_browse_starters_subtitle">일기, 예산, 플래너를 사용해 보세요</string>
     <string name="home_today_note">오늘의 노트</string>
-    <string name="home_today_note_subtitle">오늘의 일기를 엽니다</string>
+    <string name="home_today_note_subtitle">오늘의 노트를 엽니다</string>
     <string name="home_connect_hub">허브에 연결</string>
     <string name="home_connect_hub_subtitle">기존 워크스페이스 동기화</string>
     <string name="home_actions">홈 작업</string>
@@ -218,7 +218,7 @@
     <string name="home_drawer_meetings">회의</string>
     <string name="home_drawer_assistant">어시스턴트에게 묻기</string>
     <string name="home_drawer_templates">템플릿</string>
-    <string name="home_drawer_favorites">즐겨찾기</string>
+    <string name="home_drawer_favorites">고정됨</string>
     <string name="home_drawer_pages">페이지</string>
     <string name="home_drawer_library">보관함</string>
     <string name="home_drawer_tags">태그</string>
@@ -535,7 +535,7 @@
     <string name="home_recent_empty">페이지를 열면 여기에 표시됩니다.</string>
     <string name="home_recent_new_page">새 페이지</string>
     <string name="home_recent_starters">템플릿 둘러보기</string>
-    <string name="home_daily_empty">오늘의 노트를 열어 계속 작성하세요.</string>
+    <string name="home_daily_empty">오늘의 노트를 만들어 작성을 시작하세요.</string>
     <string name="home_daily_open">오늘의 노트 열기</string>
     <string name="home_daily_create">오늘의 노트 만들기</string>
     <string name="home_daily_started">작성 중</string>
@@ -568,7 +568,7 @@
     <string name="home_calendar_connect_hint">캘린더에서 캘린더를 연결하면 여기에 일정이 표시됩니다.</string>
     <string name="home_calendar_check_hint">캘린더에서 접근 권한을 확인하면 여기에 일정이 표시됩니다.</string>
     <string name="home_pages_today_note">오늘의 노트</string>
-    <string name="home_pages_today_note_subtitle">오늘의 일기를 엽니다</string>
+    <string name="home_pages_today_note_subtitle">오늘의 노트를 엽니다</string>
     <string name="home_agenda_page">페이지</string>
     <string name="home_overflow_more">더 보기</string>
     <string name="home_overflow_less">접기</string>

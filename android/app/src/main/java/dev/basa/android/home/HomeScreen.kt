@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.calendar.Agenda
@@ -552,7 +553,7 @@ private fun HomeHeader(ui: HomeUi) {
                     tint = colors.secondary,
                 )
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.home_customize_home)) },
                     onClick = {
@@ -595,26 +596,26 @@ private fun HomeShortcuts(ui: HomeUi) {
     } else null
     val unread = if (ui.workspace.inboxReady) ui.workspace.unreadInbox else null
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ShortcutTile(
             label = stringResource(R.string.home_recent_new_page),
             count = null,
             icon = R.drawable.foundation_ic_add,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         ) { ui.workspace.newPage(null) }
         ShortcutTile(
             label = stringResource(R.string.home_tasks),
             count = openTasks,
             icon = R.drawable.foundation_ic_tasks,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         ) { ui.navigator.showTasks(TaskFilter()) }
         ShortcutTile(
             label = stringResource(R.string.home_inbox),
             count = unread,
             icon = R.drawable.foundation_ic_inbox,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         ) { ui.navigator.select(Tab.Inbox) }
     }
     if (colors.dark) Spacer(Modifier.size(0.dp))
@@ -811,7 +812,7 @@ fun HomePageRow(workspace: Workspace, navigator: Navigator, page: FfiPageNode, d
                 )
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             PageMenu(workspace, navigator, page.id, isOpen = menu, inDrawer = false, onDismiss = { menu = false })
         }
     }
@@ -880,7 +881,7 @@ private fun ShelfRow(
                 Text(text = editLabel, style = MaterialTheme.typography.labelSmall, color = colors.muted)
             }
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             PageMenu(ui.workspace, ui.navigator, page.id, isOpen = menu, inDrawer = false, onDismiss = { menu = false })
         }
     }

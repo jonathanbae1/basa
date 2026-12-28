@@ -329,22 +329,30 @@ private fun basaTypography(): Typography {
     }
     val default = Typography()
     fun style(source: TextStyle, family: FontFamily = bodyFamily) = source.copy(fontFamily = family)
+    fun heading(source: TextStyle, em: Float = -0.02f) = style(source).copy(
+        letterSpacing = (source.fontSize.value * em).sp,
+    )
+    fun body(source: TextStyle) = style(source).copy(letterSpacing = 0.sp)
     return Typography(
-        displayLarge = style(default.displayLarge),
-        displayMedium = style(default.displayMedium),
-        displaySmall = style(default.displaySmall),
-        headlineLarge = style(default.headlineLarge),
-        headlineMedium = style(default.headlineMedium),
-        headlineSmall = style(default.headlineSmall),
-        titleLarge = style(default.titleLarge).copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
-        titleMedium = style(default.titleMedium).copy(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-        titleSmall = style(default.titleSmall),
-        bodyLarge = style(default.bodyLarge).copy(fontSize = 16.sp, lineHeight = 24.sp),
-        bodyMedium = style(default.bodyMedium).copy(fontSize = 14.sp, lineHeight = 20.sp),
-        bodySmall = style(default.bodySmall).copy(fontSize = 12.sp, lineHeight = 16.sp),
-        labelLarge = style(default.labelLarge).copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-        labelMedium = style(default.labelMedium),
-        labelSmall = style(default.labelSmall),
+        displayLarge = heading(default.displayLarge),
+        displayMedium = heading(default.displayMedium),
+        displaySmall = heading(default.displaySmall),
+        headlineLarge = heading(default.headlineLarge),
+        headlineMedium = heading(default.headlineMedium),
+        headlineSmall = heading(default.headlineSmall),
+        titleLarge = style(default.titleLarge).copy(
+            fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.44).sp,
+        ),
+        titleMedium = style(default.titleMedium).copy(
+            fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.32).sp,
+        ),
+        titleSmall = heading(default.titleSmall),
+        bodyLarge = body(default.bodyLarge).copy(fontSize = 16.sp, lineHeight = 24.sp),
+        bodyMedium = body(default.bodyMedium).copy(fontSize = 14.sp, lineHeight = 20.sp),
+        bodySmall = body(default.bodySmall).copy(fontSize = 12.sp, lineHeight = 16.sp),
+        labelLarge = body(default.labelLarge).copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+        labelMedium = body(default.labelMedium),
+        labelSmall = body(default.labelSmall),
     )
 }
 

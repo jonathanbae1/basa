@@ -539,7 +539,7 @@
     <string name="home_recent_empty">Open a page to see it here.</string>
     <string name="home_recent_new_page">New page</string>
     <string name="home_recent_starters">Browse starters</string>
-    <string name="home_daily_empty">Open today’s note to keep writing.</string>
+    <string name="home_daily_empty">Create today’s note to start writing.</string>
     <string name="home_daily_open">Open today’s note</string>
     <string name="home_daily_create">Create today’s note</string>
     <string name="home_daily_started">Started</string>
