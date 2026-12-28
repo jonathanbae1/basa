@@ -137,9 +137,9 @@
     <string name="meetings_speech_download_cancelled">다운로드를 취소했습니다.</string>
     <string name="meetings_speech_remove">삭제</string>
     <string name="meetings_speech_remove_named">%1$s 삭제</string>
-    <string name="meetings_speech_remove_title">음성 모델을 삭제할까요?</string>
-    <string name="meetings_speech_remove_message">한국어 및 영어 받아쓰기에는 다시 다운로드가 필요합니다. 이미 만든 녹음은 이 기기에 남습니다.</string>
-    <string name="meetings_speech_one_pack">하나의 모델로 모든 언어를 받아쓰며 오프라인에서 작동합니다.</string>
+    <string name="meetings_speech_remove_title">%1$s 음성 모델을 삭제할까요?</string>
+    <string name="meetings_speech_remove_message">%1$s 받아쓰기에는 다시 다운로드가 필요합니다. 이미 만든 녹음은 이 기기에 남습니다.</string>
+    <string name="meetings_speech_one_pack">언어마다 모델을 따로 다운로드하며 오프라인에서 작동합니다.</string>
     <string name="meetings_speech_languages">언어</string>
     <string name="meetings_speech_on_device">이 기기에 있음</string>
     <string name="meetings_speech_available">다운로드 가능</string>

@@ -106,13 +106,13 @@ class MeetingSession(val workspace: Workspace) {
     private val app: Application = workspace.application
     private val prefs = app.getSharedPreferences("meetings", Context.MODE_PRIVATE)
     private val store = MeetingStore(app, workspace.stateKey)
-    private val speech: MeetingSpeech = WhisperSpeech(app)
+    private val speech: MeetingSpeech = TinySpeech(app)
     private val assets = SpeechModel(app)
 
     val player = MeetingPlayer(app)
     val history = MeetingHistory()
 
-    val modelState: StateFlow<ModelState> get() = assets.state
+    fun modelState(language: String?): StateFlow<ModelState> = assets.state(language.orEmpty())
     var languages by mutableStateOf<List<String>>(emptyList())
         private set
     var languagesLoaded by mutableStateOf(false)
@@ -194,7 +194,7 @@ class MeetingSession(val workspace: Workspace) {
     private var workJob: Job? = null
     private var captionsJob: Job? = null
     private var persistJob: Job? = null
-    private var downloadJob: Job? = null
+    private val downloadJobs = mutableMapOf<String, Job>()
     private var approval: SummaryApproval? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope get() = workspace.scope
@@ -211,17 +211,17 @@ class MeetingSession(val workspace: Workspace) {
     fun hasAudio(id: String): Boolean = store.audio(id).isFile
 
     val storeDirectory: java.io.File get() = store.directory
-    val speechBytes: Long get() = assets.bytes
+    fun speechBytes(language: String?): Long = assets.bytes(language.orEmpty())
     val speechHost: String get() = assets.host
 
-    suspend fun downloadSpeech() = assets.download()
-    suspend fun removeSpeech() = assets.remove()
+    suspend fun downloadSpeech(language: String) = assets.download(language)
+    suspend fun removeSpeech(language: String) = assets.remove(language)
 
-    fun startDownload() {
-        if (downloadJob?.isActive == true) return
-        downloadJob = scope.launch(Dispatchers.Main.immediate) {
+    fun startDownload(language: String) {
+        if (downloadJobs[language]?.isActive == true) return
+        downloadJobs[language] = scope.launch(Dispatchers.Main.immediate) {
             try {
-                assets.download()
+                assets.download(language)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: SpeechException) {
@@ -232,8 +232,8 @@ class MeetingSession(val workspace: Workspace) {
         }
     }
 
-    fun cancelDownload() {
-        downloadJob?.cancel()
+    fun cancelDownload(language: String) {
+        downloadJobs[language]?.cancel()
     }
 
     fun clearSaveProblem() {
@@ -865,9 +865,10 @@ class MeetingSession(val workspace: Workspace) {
         player.close()
         val job = scope.launch(Dispatchers.Main.immediate, start = CoroutineStart.LAZY) {
             try {
-                val model = assets.state.value
+                val state = assets.state(tag)
+                val model = state.value
                 val settled = if (model is ModelState.Checking) {
-                    assets.state.first { it !is ModelState.Checking }
+                    state.first { it !is ModelState.Checking }
                 } else {
                     model
                 }
@@ -1406,9 +1407,10 @@ class MeetingSession(val workspace: Workspace) {
 
     private fun updateCaptions() {
         val state = Recording.state.value
+        val draft = current
         val canRun = captionsOn && !captionsFailed && phase == MeetingPhase.Recording &&
             state.phase == CapturePhase.Running && !recordingPaused && !recordingInterrupted &&
-            visible && assets.state.value is ModelState.Ready
+            visible && draft != null && assets.state(draft.language).value is ModelState.Ready
         if (!canRun) {
             if (captionsJob != null || captionsText.isNotEmpty()) {
                 captionsJob?.cancel()
@@ -1418,14 +1420,14 @@ class MeetingSession(val workspace: Workspace) {
             return
         }
         if (captionsJob?.isActive == true) return
-        val draft = current ?: return
+        val activeDraft = draft ?: return
         val job = scope.launch(Dispatchers.Main.immediate, start = CoroutineStart.LAZY) {
             var lastEnd = -1L
             try {
                 while (isActive) {
                     val latest = Recording.state.value
                     if (!captionsOn || !visible || phase != MeetingPhase.Recording ||
-                        latest.phase != CapturePhase.Running || latest.draft?.id != draft.id
+                        latest.phase != CapturePhase.Running || latest.draft?.id != activeDraft.id
                     ) {
                         break
                     }
@@ -1434,9 +1436,9 @@ class MeetingSession(val workspace: Workspace) {
                         lastEnd = end
                         try {
                             val text = withContext(Dispatchers.IO) {
-                                speech.preview(store.audio(draft.id), draft.language, end)
+                                speech.preview(store.audio(activeDraft.id), activeDraft.language, end)
                             }
-                            if (captionsOn && visible && latest.draft?.id == draft.id) {
+                            if (captionsOn && visible && latest.draft?.id == activeDraft.id) {
                                 captionsFailed = false
                                 captionsText = text.takeLast(CAPTION_CHARS)
                             }

@@ -137,9 +137,9 @@
     <string name="meetings_speech_download_cancelled">Download cancelled.</string>
     <string name="meetings_speech_remove">Remove</string>
     <string name="meetings_speech_remove_named">Remove %1$s</string>
-    <string name="meetings_speech_remove_title">Remove the speech model?</string>
-    <string name="meetings_speech_remove_message">Korean and English transcription will need downloading it again. Recordings already made stay on this device.</string>
-    <string name="meetings_speech_one_pack">One model covers all languages and works offline.</string>
+    <string name="meetings_speech_remove_title">Remove the %1$s speech model?</string>
+    <string name="meetings_speech_remove_message">%1$s transcription will need downloading again. Recordings already made stay on this device.</string>
+    <string name="meetings_speech_one_pack">Each language downloads its own model and works offline.</string>
     <string name="meetings_speech_languages">Languages</string>
     <string name="meetings_speech_on_device">On this device</string>
     <string name="meetings_speech_available">Available to download</string>

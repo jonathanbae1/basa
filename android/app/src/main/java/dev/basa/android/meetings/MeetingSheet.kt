@@ -328,7 +328,6 @@ private fun meetingPlaceName(workspace: Workspace, id: String?): String {
 private fun SetupScreen(session: MeetingSession, workspace: Workspace) {
     val colors = LocalBasaColors.current
     val context = LocalContext.current
-    val modelState by session.modelState.collectAsState()
     var choosingLanguage by remember { mutableStateOf(false) }
     var choosingPlace by remember { mutableStateOf(false) }
     val chosen = workspace.meetingNotesParent
@@ -336,6 +335,8 @@ private fun SetupScreen(session: MeetingSession, workspace: Workspace) {
     val place = if (gone) null else chosen
     val languages = session.languages
     val language = session.language
+    val modelFlow = remember(language) { session.modelState(language) }
+    val modelState by modelFlow.collectAsState()
 
     Column(
         modifier = Modifier
@@ -374,7 +375,7 @@ private fun SetupScreen(session: MeetingSession, workspace: Workspace) {
                         color = colors.accent,
                     )
                 }
-                SpeechModelStatus(session)
+                SpeechModelStatus(session, language)
                 if (modelState is ModelState.Absent) {
                     Text(
                         text = stringResource(R.string.meetings_setup_language_hint),
@@ -535,10 +536,11 @@ private fun ConsentRow(session: MeetingSession, enabled: Boolean = true) {
 }
 
 @Composable
-internal fun SpeechModelStatus(session: MeetingSession) {
+internal fun SpeechModelStatus(session: MeetingSession, language: String) {
     val colors = LocalBasaColors.current
     val context = LocalContext.current
-    val state by session.modelState.collectAsState()
+    val flow = remember(language) { session.modelState(language) }
+    val state by flow.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (val current = state) {
             ModelState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -564,17 +566,17 @@ internal fun SpeechModelStatus(session: MeetingSession) {
                     text = stringResource(
                         R.string.meetings_speech_download_host,
                         session.speechHost,
-                        Formatter.formatShortFileSize(context, session.speechBytes),
+                        Formatter.formatShortFileSize(context, session.speechBytes(language)),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )
-                Button(onClick = { session.startDownload() }) {
+                Button(onClick = { session.startDownload(language) }) {
                     Text(stringResource(R.string.meetings_speech_download))
                 }
             }
             is ModelState.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val total = if (current.total > 0) current.total else session.speechBytes
+                val total = if (current.total > 0) current.total else session.speechBytes(language)
                 val fraction = if (total > 0) (current.bytes.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
                 Text(stringResource(R.string.meetings_speech_downloading), color = colors.ink)
                 LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
@@ -587,7 +589,7 @@ internal fun SpeechModelStatus(session: MeetingSession) {
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.secondary,
                 )
-                OutlinedButton(onClick = { session.cancelDownload() }) {
+                OutlinedButton(onClick = { session.cancelDownload(language) }) {
                     Text(stringResource(R.string.meetings_speech_cancel_download))
                 }
             }
@@ -597,7 +599,7 @@ internal fun SpeechModelStatus(session: MeetingSession) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.danger,
                 )
-                Button(onClick = { session.startDownload() }) {
+                Button(onClick = { session.startDownload(language) }) {
                     Text(stringResource(R.string.foundation_retry))
                 }
             }
@@ -704,7 +706,9 @@ private fun SavedScreen(session: MeetingSession, workspace: Workspace, navigator
 private fun RecordingScreen(session: MeetingSession) {
     val colors = LocalBasaColors.current
     val recording by Recording.state.collectAsState()
-    val modelState by session.modelState.collectAsState()
+    val recordingLanguage = session.current?.language ?: session.language ?: ""
+    val modelFlow = remember(recordingLanguage) { session.modelState(recordingLanguage) }
+    val modelState by modelFlow.collectAsState()
     val time = meetingClock(session.recordingFrames)
     val timeLabel = stringResource(R.string.meetings_recording_time)
     val reason = session.recordingReason
@@ -984,7 +988,6 @@ private fun ReviewScreen(session: MeetingSession, workspace: Workspace, navigato
     val colors = LocalBasaColors.current
     val draft = session.current ?: return
     val digest = draft.digest
-    val modelState by session.modelState.collectAsState()
     var prompt by remember { mutableStateOf<SummaryPrompt?>(null) }
     var preparing by remember { mutableStateOf(false) }
     var transcriptOpen by remember { mutableStateOf(false) }
@@ -1184,7 +1187,9 @@ private fun ReviewScreen(session: MeetingSession, workspace: Workspace, navigato
             }
             val wanted = session.wanted
             if (wanted != null) {
-                if (modelState is ModelState.Ready) {
+                val wantedFlow = remember(wanted) { session.modelState(wanted) }
+                val wantedState by wantedFlow.collectAsState()
+                if (wantedState is ModelState.Ready) {
                     Button(onClick = { session.transcribeAgain(wanted) }) {
                         Text(stringResource(R.string.meetings_review_again_named, languageLabel(wanted)))
                     }
@@ -1194,7 +1199,7 @@ private fun ReviewScreen(session: MeetingSession, workspace: Workspace, navigato
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.secondary,
                     )
-                    SpeechModelStatus(session)
+                    SpeechModelStatus(session, wanted)
                 }
             }
         }
@@ -1340,7 +1345,8 @@ private fun DigestField(label: String, value: String, onChange: (String) -> Unit
 private fun PendingScreen(session: MeetingSession, scope: CoroutineScope) {
     val colors = LocalBasaColors.current
     val draft = session.current ?: return
-    val modelState by session.modelState.collectAsState()
+    val modelFlow = remember(draft.language) { session.modelState(draft.language) }
+    val modelState by modelFlow.collectAsState()
     var choosingLanguage by remember { mutableStateOf(false) }
     val languages = session.languages
 
@@ -1403,7 +1409,7 @@ private fun PendingScreen(session: MeetingSession, scope: CoroutineScope) {
             modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SpeechModelStatus(session)
+            SpeechModelStatus(session, draft.language)
         }
         Button(
             onClick = { session.makeNote(draft.id, draft.language) },
@@ -1439,7 +1445,8 @@ private fun StuckScreen(session: MeetingSession, scope: CoroutineScope) {
     val colors = LocalBasaColors.current
     val phase = session.phase as? MeetingPhase.Stuck ?: return
     val draft = session.current ?: return
-    val modelState by session.modelState.collectAsState()
+    val modelFlow = remember(draft.language) { session.modelState(draft.language) }
+    val modelState by modelFlow.collectAsState()
     var choosingLanguage by remember { mutableStateOf(false) }
     val languages = session.languages
     val problem = phase.problem
@@ -1519,7 +1526,7 @@ private fun StuckScreen(session: MeetingSession, scope: CoroutineScope) {
                     color = colors.secondary,
                 )
                 if (draft.language.isNotBlank()) {
-                    SpeechModelStatus(session)
+                    SpeechModelStatus(session, draft.language)
                 }
             }
         }

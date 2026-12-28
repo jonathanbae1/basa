@@ -37,9 +37,9 @@ sealed interface ModelState {
 
 interface MeetingSpeech {
     val languages: List<String>
-    val model: StateFlow<ModelState>
-    suspend fun download()
-    suspend fun remove()
+    fun model(language: String): StateFlow<ModelState>
+    suspend fun download(language: String)
+    suspend fun remove(language: String)
     suspend fun preview(file: File, language: String, endFrame: Long): String
     suspend fun transcribe(file: File, language: String, checkpoint: File, progress: (Float) -> Unit): List<Line>
 }
@@ -59,7 +59,8 @@ internal const val CHECKPOINT_VERSION = 1
 // -66 dBFS: below this the window is digital silence or a muted microphone, not speech.
 internal const val SILENCE_MEAN_SQUARE = 2.5e-7
 
-internal val SPEECH_MODEL_ID: String = "ggml-small-q5_1@" + MODEL_SHA256.take(16)
+internal fun speechModelId(language: String): String = "tinyasr-0.1.0-$language"
+internal val SPEECH_MODEL_ID: String = speechModelId("ko")
 
 internal fun isSpeechWhitespace(codePoint: Int): Boolean =
     Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)
@@ -166,22 +167,34 @@ internal class TranscriptAccumulator(
             val end = segment.endFrame.coerceIn(start, totalFrames)
             val midpoint = start + (end - start) / 2
             if (midpoint < coreStart || midpoint >= coreEnd) continue
-            val monotonicStart = maxOf(start, lastStartFrame)
-            val monotonicEnd = maxOf(end, monotonicStart)
-            val priorEnd = lastEndFrame
-            val phrase = trimSpeech(segment.text)
-            if (phrase.isNotEmpty()) {
-                val last = items.lastOrNull()
-                if (last != null && monotonicStart - priorEnd < JOIN_GAP_FRAMES && graphemeCount(last.text) < MAX_LINE_GRAPHEMES) {
-                    items[items.size - 1] = Line(last.startFrame, joinPhrase(last.text, segment.text, phrase))
-                } else {
-                    items.add(Line(monotonicStart, phrase))
-                    lastStartFrame = monotonicStart
-                }
-            }
-            lastEndFrame = maxOf(lastEndFrame, monotonicEnd)
+            append(segment)
         }
         complete(coreEnd)
+    }
+
+    /** Appends one finished piece from a streaming decoder and advances the resume boundary. */
+    fun appendStreamed(segment: DecodedSegment, positionFrame: Long) {
+        append(segment)
+        complete(positionFrame)
+    }
+
+    private fun append(segment: DecodedSegment) {
+        val start = segment.startFrame.coerceIn(0L, totalFrames)
+        val end = segment.endFrame.coerceIn(start, totalFrames)
+        val monotonicStart = maxOf(start, lastStartFrame)
+        val monotonicEnd = maxOf(end, monotonicStart)
+        val priorEnd = lastEndFrame
+        val phrase = trimSpeech(segment.text)
+        if (phrase.isNotEmpty()) {
+            val last = items.lastOrNull()
+            if (last != null && monotonicStart - priorEnd < JOIN_GAP_FRAMES && graphemeCount(last.text) < MAX_LINE_GRAPHEMES) {
+                items[items.size - 1] = Line(last.startFrame, joinPhrase(last.text, segment.text, phrase))
+            } else {
+                items.add(Line(monotonicStart, phrase))
+                lastStartFrame = monotonicStart
+            }
+        }
+        lastEndFrame = maxOf(lastEndFrame, monotonicEnd)
     }
 
     fun complete(coreEnd: Long) {

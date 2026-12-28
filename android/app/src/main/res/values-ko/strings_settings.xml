@@ -144,6 +144,7 @@
     <string name="settings_notices">라이선스 및 고지 사항</string>
     <string name="settings_notices_failed">라이선스 및 고지 사항을 불러오지 못했습니다.</string>
     <string name="settings_notices_empty">파일이 비어 있습니다.</string>
+    <string name="settings_notices_gpl">Android 앱은 TinyASR을 포함하므로 GPL-3.0-or-later로 배포됩니다. 소스 코드: https://github.com/jonathanbae1/basa.</string>
     <string name="settings_choice_description">%1$s: %2$s</string>
     <string name="settings_hold_summary">%1$s · %2$s</string>
     <string name="settings_theme_summary">%1$s · %2$s</string>

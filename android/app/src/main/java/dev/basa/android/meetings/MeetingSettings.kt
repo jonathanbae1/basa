@@ -156,13 +156,17 @@ internal fun noticeLabel(notice: MeetingNotice): String = when (notice) {
 
 suspend fun installedSpeechCount(workspace: Workspace): Int {
     val session = workspace.meetings
-    val state = session.modelState
-    val settled = if (state.value is ModelState.Checking) {
-        withTimeoutOrNull(3_000L) { state.first { it !is ModelState.Checking } } ?: state.value
-    } else {
-        state.value
+    var count = 0
+    for (language in session.languages) {
+        val state = session.modelState(language)
+        val settled = if (state.value is ModelState.Checking) {
+            withTimeoutOrNull(3_000L) { state.first { it !is ModelState.Checking } } ?: state.value
+        } else {
+            state.value
+        }
+        if (settled is ModelState.Ready) count++
     }
-    return if (settled is ModelState.Ready) session.languages.size else 0
+    return count
 }
 
 @Composable
@@ -220,20 +224,18 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val session = workspace.meetings
-    val modelState by session.modelState.collectAsState()
     val languages = session.languages
     var query by remember { mutableStateOf("") }
     var choosingLanguage by remember { mutableStateOf(false) }
-    var confirmingRemove by remember { mutableStateOf(false) }
-    var actionFailure by remember { mutableStateOf<SpeechFailure?>(null) }
-    var job by remember { mutableStateOf<Job?>(null) }
+    var confirmingRemove by remember { mutableStateOf<String?>(null) }
+    var removeFailure by remember { mutableStateOf<SpeechFailure?>(null) }
     var storage by remember { mutableStateOf<Triple<Long, Long, Long>?>(null) }
 
     LaunchedEffect(session) {
         session.prepare()
         session.refreshModel()
     }
-    LaunchedEffect(workspace.generation, session.pending, modelState) {
+    LaunchedEffect(workspace.generation, session.pending) {
         val directory = session.storeDirectory
         val frames = session.pending.sumOf { it.frames }
         storage = withContext(Dispatchers.IO) {
@@ -331,114 +333,17 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.secondary,
                 )
-                when (val state = modelState) {
-                    is ModelState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                        )
-                        Spacer(Modifier.size(10.dp))
-                        Text(stringResource(R.string.meetings_speech_checking), color = colors.secondary)
-                    }
-                    is ModelState.Ready -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.meetings_speech_ready),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.ink,
-                        )
-                        OutlinedButton(
-                            onClick = { confirmingRemove = true },
-                            enabled = job?.isActive != true,
-                        ) {
-                            Text(stringResource(R.string.meetings_speech_remove))
-                        }
-                    }
-                    is ModelState.Absent -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(
-                                R.string.meetings_speech_download_host,
-                                session.speechHost,
-                                Formatter.formatShortFileSize(context, session.speechBytes),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.secondary,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.meetings_speech_download_size,
-                                Formatter.formatShortFileSize(context, session.speechBytes),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.muted,
-                        )
-                        Button(
-                            onClick = {
-                                actionFailure = null
-                                job = scope.launch {
-                                    try {
-                                        session.downloadSpeech()
-                                    } catch (error: CancellationException) {
-                                        throw error
-                                    } catch (error: SpeechException) {
-                                        actionFailure = error.failure
-                                    } catch (_: Throwable) {
-                                        actionFailure = SpeechFailure.STORAGE
-                                    }
-                                }
-                            },
-                            enabled = job?.isActive != true,
-                        ) {
-                            Text(stringResource(R.string.meetings_speech_download))
-                        }
-                    }
-                    is ModelState.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val total = if (state.total > 0) state.total else session.speechBytes
-                        val fraction = if (total > 0) (state.bytes.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-                        Text(stringResource(R.string.meetings_speech_downloading), color = colors.ink)
-                        LinearProgressIndicator(
-                            progress = { fraction },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.meetings_speech_download_progress,
-                                Formatter.formatShortFileSize(context, state.bytes),
-                                Formatter.formatShortFileSize(context, total),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.secondary,
-                        )
-                        OutlinedButton(onClick = { job?.cancel() }) {
-                            Text(stringResource(R.string.meetings_speech_cancel_download))
-                        }
-                    }
-                    is ModelState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = speechFailureLabel(state.reason),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.danger,
-                        )
-                        Button(
-                            onClick = {
-                                actionFailure = null
-                                job = scope.launch {
-                                    try {
-                                        session.downloadSpeech()
-                                    } catch (error: CancellationException) {
-                                        throw error
-                                    } catch (error: SpeechException) {
-                                        actionFailure = error.failure
-                                    } catch (_: Throwable) {
-                                        actionFailure = SpeechFailure.STORAGE
-                                    }
-                                }
-                            },
-                        ) {
-                            Text(stringResource(R.string.foundation_retry))
-                        }
-                    }
+                for (language in languages) {
+                    val flow = remember(language) { session.modelState(language) }
+                    val state by flow.collectAsState()
+                    ModelLanguageCard(
+                        session = session,
+                        language = language,
+                        state = state,
+                        onRemove = { confirmingRemove = language },
+                    )
                 }
-                actionFailure?.let { failure ->
+                removeFailure?.let { failure ->
                     Text(
                         text = speechFailureLabel(failure),
                         style = MaterialTheme.typography.bodySmall,
@@ -505,23 +410,37 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
-                    val installed = modelState is ModelState.Ready
-                    Text(
-                        text = stringResource(
-                            if (installed) R.string.meetings_speech_on_device else R.string.meetings_speech_available,
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.secondary,
-                    )
-                    for ((_, name) in shown) {
+                    for ((tag, name) in shown) {
+                        val flow = remember(tag) { session.modelState(tag) }
+                        val state by flow.collectAsState()
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(name, color = colors.ink, modifier = Modifier.weight(1f))
-                            if (installed) {
-                                Text(
+                            when (val current = state) {
+                                is ModelState.Ready -> Text(
                                     text = stringResource(R.string.meetings_speech_ready),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.secondary,
+                                )
+                                is ModelState.Absent -> Text(
+                                    text = stringResource(R.string.meetings_speech_available),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.secondary,
+                                )
+                                is ModelState.Failed -> Text(
+                                    text = speechFailureLabel(current.reason),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.danger,
+                                )
+                                is ModelState.Checking -> Text(
+                                    text = stringResource(R.string.meetings_speech_checking),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.secondary,
+                                )
+                                is ModelState.Downloading -> Text(
+                                    text = stringResource(R.string.meetings_speech_downloading),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.secondary,
                                 )
@@ -546,25 +465,25 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
             onDismiss = { choosingLanguage = false },
         )
     }
-    if (confirmingRemove) {
+    confirmingRemove?.let { language ->
         AlertDialog(
-            onDismissRequest = { confirmingRemove = false },
-            title = { Text(stringResource(R.string.meetings_speech_remove_title)) },
-            text = { Text(stringResource(R.string.meetings_speech_remove_message)) },
+            onDismissRequest = { confirmingRemove = null },
+            title = { Text(stringResource(R.string.meetings_speech_remove_title, languageLabel(language))) },
+            text = { Text(stringResource(R.string.meetings_speech_remove_message, languageLabel(language))) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        confirmingRemove = false
-                        actionFailure = null
-                        job = scope.launch {
+                        confirmingRemove = null
+                        removeFailure = null
+                        scope.launch {
                             try {
-                                session.removeSpeech()
+                                session.removeSpeech(language)
                             } catch (error: CancellationException) {
                                 throw error
                             } catch (error: SpeechException) {
-                                actionFailure = error.failure
+                                removeFailure = error.failure
                             } catch (_: Throwable) {
-                                actionFailure = SpeechFailure.ENGINE
+                                removeFailure = SpeechFailure.ENGINE
                             }
                         }
                     },
@@ -573,11 +492,119 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmingRemove = false }) {
+                TextButton(onClick = { confirmingRemove = null }) {
                     Text(stringResource(R.string.foundation_cancel))
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun ModelLanguageCard(
+    session: MeetingSession,
+    language: String,
+    state: ModelState,
+    onRemove: () -> Unit,
+) {
+    val colors = LocalBasaColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var actionFailure by remember(language) { mutableStateOf<SpeechFailure?>(null) }
+    var job by remember(language) { mutableStateOf<Job?>(null) }
+    fun startDownload() {
+        actionFailure = null
+        job = scope.launch {
+            try {
+                session.downloadSpeech(language)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: SpeechException) {
+                actionFailure = error.failure
+            } catch (_: Throwable) {
+                actionFailure = SpeechFailure.STORAGE
+            }
+        }
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = languageLabel(language),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.ink,
+        )
+        when (state) {
+            is ModelState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                )
+                Spacer(Modifier.size(10.dp))
+                Text(stringResource(R.string.meetings_speech_checking), color = colors.secondary)
+            }
+            is ModelState.Ready -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.meetings_speech_ready),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.ink,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(onClick = onRemove, enabled = job?.isActive != true) {
+                    Text(stringResource(R.string.meetings_speech_remove))
+                }
+            }
+            is ModelState.Absent -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(
+                        R.string.meetings_speech_download_host,
+                        session.speechHost,
+                        Formatter.formatShortFileSize(context, session.speechBytes(language)),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
+                )
+                Button(onClick = { startDownload() }, enabled = job?.isActive != true) {
+                    Text(stringResource(R.string.meetings_speech_download_named, languageLabel(language)))
+                }
+            }
+            is ModelState.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val total = if (state.total > 0) state.total else session.speechBytes(language)
+                val fraction = if (total > 0) (state.bytes.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+                Text(stringResource(R.string.meetings_speech_downloading), color = colors.ink)
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = stringResource(
+                        R.string.meetings_speech_download_progress,
+                        Formatter.formatShortFileSize(context, state.bytes),
+                        Formatter.formatShortFileSize(context, total),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondary,
+                )
+                OutlinedButton(onClick = { job?.cancel() }) {
+                    Text(stringResource(R.string.meetings_speech_cancel_download))
+                }
+            }
+            is ModelState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = speechFailureLabel(state.reason),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.danger,
+                )
+                Button(onClick = { startDownload() }) {
+                    Text(stringResource(R.string.foundation_retry))
+                }
+            }
+        }
+        actionFailure?.let { failure ->
+            Text(
+                text = speechFailureLabel(failure),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.danger,
+            )
+        }
     }
 }
 

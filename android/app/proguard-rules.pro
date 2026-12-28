@@ -16,6 +16,6 @@
 -keep class androidx.work.impl.WorkDatabase_Impl { public <init>(); }
 
 # The speech engine's JNI symbols bind to this Kotlin file class and its native method names.
--keep class dev.basa.android.meetings.WhisperSpeechKt {
+-keep class dev.basa.android.meetings.TinySpeechKt {
     native <methods>;
 }

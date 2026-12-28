@@ -122,7 +122,15 @@ fun LicenseNotices(onBack: () -> Unit) {
                         )
                     } else {
                         val contentScroll = rememberScrollState()
-                        Box(Modifier.fillMaxWidth().verticalScroll(contentScroll).padding(start = 4.dp, end = 4.dp, bottom = 16.dp)) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().verticalScroll(contentScroll).padding(start = 4.dp, end = 4.dp, bottom = 16.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_notices_gpl),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.ink,
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                            )
                             SelectionContainer {
                                 Text(
                                     text = current.text,

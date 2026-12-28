@@ -56,7 +56,6 @@ android {
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
-    ndkVersion = "27.1.12297006"
     testBuildType = "isolated"
     testNamespace = "dev.basa.android.instrumentation"
     defaultConfig {
@@ -69,16 +68,6 @@ android {
         testApplicationId = "dev.basa.android.test.runner"
         manifestPlaceholders["appLabel"] = "@string/foundation_app_name"
         ndk { abiFilters += "arm64-v8a" }
-        // Native speech engine runs optimized in every build type; the arm64 v8.2 kernels are guarded at runtime.
-        externalNativeBuild {
-            cmake {
-                arguments += listOf(
-                    "-DCMAKE_C_FLAGS=-O3 -DNDEBUG",
-                    "-DCMAKE_CXX_FLAGS=-O3 -DNDEBUG",
-                    "-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16",
-                )
-            }
-        }
     }
     buildTypes {
         debug { applicationIdSuffix = ".dev" }
@@ -135,13 +124,6 @@ android {
         // Theme JSON files sit at the asset root for the theme library.
         assets.directories.add("../../resources/Themes")
     }
-    // Meetings speech engine: static whisper.cpp and ggml linked into one arm64 JNI library.
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
-    }
 }
 
 dependencies {
@@ -179,6 +161,7 @@ val generateAndroidNotices = tasks.register<GenerateNotices>("generateAndroidNot
     sources.from(
         repoRoot.file("LICENSE"),
         repoRoot.file("NOTICE"),
+        repoRoot.file("android/speech/LICENSE"),
         repoRoot.file("Cargo.toml"),
         repoRoot.file("Cargo.lock"),
         repoRoot.file("editor/package-lock.json"),

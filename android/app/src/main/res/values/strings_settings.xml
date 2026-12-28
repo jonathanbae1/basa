@@ -144,6 +144,7 @@
     <string name="settings_notices">License and notices</string>
     <string name="settings_notices_failed">Couldn’t load the license and notices.</string>
     <string name="settings_notices_empty">This file is empty.</string>
+    <string name="settings_notices_gpl">The Android app is distributed under GPL-3.0-or-later because it includes TinyASR. Source code: https://github.com/jonathanbae1/basa.</string>
     <string name="settings_choice_description">%1$s: %2$s</string>
     <string name="settings_hold_summary">%1$s · %2$s</string>
     <string name="settings_theme_summary">%1$s · %2$s</string>
