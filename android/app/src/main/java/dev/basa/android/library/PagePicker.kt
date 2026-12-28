@@ -338,6 +338,7 @@ fun MovePages(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .clickable(enabled = !busy && !atRoot) { choose(null) }
                                 .padding(vertical = 12.dp)
                                 .semantics { selected = atRoot },
@@ -408,6 +409,7 @@ private fun PickerRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(enabled = !disabled, onClick = onClick)
             .padding(vertical = 10.dp)
             .padding(start = if (searching) 0.dp else (minOf(node.depth, 4) * 12).dp)
