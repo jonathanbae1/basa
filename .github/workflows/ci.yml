@@ -175,6 +175,7 @@ jobs:
       # Rust files a change writes are rustfmt-clean; the files it does not touch are not checked. When there is no
       # usable base commit (a nightly or manual run), every tracked Rust file is checked instead. rustfmt also reads
       # the modules a file declares, so only the reports about the checked files count.
+      # Vendored code keeps its upstream formatting.
       - name: rustfmt (changed files)
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -182,10 +183,10 @@ jobs:
           set -eo pipefail
           if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] \
               && git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
-            files_text="$(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.rs')"
+            files_text="$(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.rs' ':!android/speech/vendor')"
           else
             echo "no usable base commit; checking every tracked Rust file"
-            files_text="$(git ls-files -- '*.rs')"
+            files_text="$(git ls-files -- '*.rs' ':!android/speech/vendor')"
           fi
           if [ -z "$files_text" ]; then echo "no Rust files changed"; exit 0; fi
           mapfile -t files <<<"$files_text"

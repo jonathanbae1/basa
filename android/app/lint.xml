@@ -4,4 +4,11 @@
     <issue id="NewApi">
         <ignore path="**/generated/kotlin/uniffi/basa_ffi/basa_ffi.kt" />
     </issue>
+    <!-- A language change recreates the activity, so text and formats read outside composition are read again. -->
+    <issue id="LocalContextGetResourceValueCall" severity="warning" />
+    <issue id="NonObservableLocale" severity="warning" />
+    <!-- Widget layouts are RemoteViews, which support only the platform attribute. -->
+    <issue id="UseAppTint">
+        <ignore path="src/main/res/layout/assist_capture_widget.xml" />
+    </issue>
 </lint>

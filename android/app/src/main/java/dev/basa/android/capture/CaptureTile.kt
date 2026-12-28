@@ -26,7 +26,8 @@ class CaptureTile : TileService() {
                 startActivityAndCollapse(capturePendingIntent(this, task = false, requestCode = TILE_REQUEST_CODE))
             } else {
                 val intent = captureIntent(this, task = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                @Suppress("DEPRECATION")
+                // Android 13 and earlier have only the Intent overload.
+                @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
                 startActivityAndCollapse(intent)
             }
         }

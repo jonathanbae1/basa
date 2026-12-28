@@ -222,6 +222,8 @@ class NoticeBuilder:
                 CARGO
                 + [
                     "tree",
+                    "--color",
+                    "never",
                     "--locked",
                     "--offline",
                     "--target",

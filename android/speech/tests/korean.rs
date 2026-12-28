@@ -17,7 +17,8 @@ fn pcm16(pair: &[u8]) -> f32 {
 
 /// Reads a 16 kHz mono PCM16 WAV and returns its samples as f32 in [-1, 1].
 fn read_wav(path: &Path) -> Vec<f32> {
-    let bytes = fs::read(path).unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
+    let bytes =
+        fs::read(path).unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
     assert!(
         bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE",
         "not a WAV: {}",
@@ -30,7 +31,10 @@ fn read_wav(path: &Path) -> Vec<f32> {
         let body_start = offset + 8;
         let body_end = body_start.saturating_add(length).min(bytes.len());
         if id == b"data" {
-            return bytes[body_start..body_end].chunks_exact(2).map(pcm16).collect();
+            return bytes[body_start..body_end]
+                .chunks_exact(2)
+                .map(pcm16)
+                .collect();
         }
         offset = body_end + (length & 1);
     }
@@ -53,7 +57,12 @@ fn transcribe_whole(engine: &Engine, language: &str, samples: &[f32]) -> Vec<Pie
 }
 
 /// Reads the recording in pieces of `chunk` samples, exactly as the app does.
-fn transcribe_in_pieces(engine: &Engine, language: &str, samples: &[f32], chunk: usize) -> Vec<Piece> {
+fn transcribe_in_pieces(
+    engine: &Engine,
+    language: &str,
+    samples: &[f32],
+    chunk: usize,
+) -> Vec<Piece> {
     let mut stream = engine.start(language, 4).expect("start stream");
     let mut out = Vec::new();
     for piece in samples.chunks(chunk) {
@@ -66,7 +75,11 @@ fn transcribe_in_pieces(engine: &Engine, language: &str, samples: &[f32], chunk:
 }
 
 fn joined(pieces: &[Piece]) -> String {
-    pieces.iter().map(|piece| piece.text.as_str()).collect::<Vec<_>>().join(" ")
+    pieces
+        .iter()
+        .map(|piece| piece.text.as_str())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 #[test]
@@ -91,17 +104,25 @@ fn korean_clip_and_long_pieces_match_whole() {
         assert!(!pieces.is_empty(), "the Korean clip produced no words");
         let text = joined(&pieces);
         assert!(
-            text.chars().any(|character| ('\u{AC00}'..='\u{D7A3}').contains(&character)),
+            text.chars()
+                .any(|character| ('\u{AC00}'..='\u{D7A3}').contains(&character)),
             "expected Hangul in the Korean transcript, got: {text}"
         );
-        assert!(pieces.iter().all(|piece| piece.end_frame >= piece.start_frame));
+        assert!(
+            pieces
+                .iter()
+                .all(|piece| piece.end_frame >= piece.start_frame)
+        );
     }
 
     let mut clips: Vec<PathBuf> = fs::read_dir("/tmp")
         .expect("read /tmp")
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
         .filter(|path| {
-            let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("");
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("");
             name.starts_with('h') && name.ends_with(".wav")
         })
         .collect();
@@ -129,7 +150,9 @@ fn korean_clip_and_long_pieces_match_whole() {
         let bytes: Vec<u8> = long
             .iter()
             .flat_map(|sample| {
-                let value = (sample.clamp(-1.0, 1.0) * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
+                let value = (sample.clamp(-1.0, 1.0) * 32768.0)
+                    .round()
+                    .clamp(-32768.0, 32767.0) as i16;
                 value.to_le_bytes()
             })
             .collect();
@@ -142,7 +165,11 @@ fn korean_clip_and_long_pieces_match_whole() {
     assert!(!whole.is_empty());
     for chunk in [SECOND, SECOND / 3, SECOND * 2 + 160, 4096] {
         let pieces = transcribe_in_pieces(&engine, "ko", &from_file, chunk);
-        assert_eq!(joined(&whole), joined(&pieces), "chunk size {chunk} changed the text");
+        assert_eq!(
+            joined(&whole),
+            joined(&pieces),
+            "chunk size {chunk} changed the text"
+        );
         assert_eq!(whole, pieces, "chunk size {chunk} changed the pieces");
     }
 

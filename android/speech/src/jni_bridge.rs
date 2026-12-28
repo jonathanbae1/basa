@@ -2,12 +2,12 @@
 //!
 //! Every exported function catches panics so none can cross the JNI boundary.
 
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
-use jni::objects::{JClass, JFloatArray, JString};
-use jni::sys::{jboolean, jint, jlong, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
+use jni::objects::{JClass, JFloatArray, JString};
+use jni::sys::{JNI_FALSE, JNI_TRUE, jboolean, jint, jlong};
 
 use crate::{Engine, Stream};
 
@@ -116,7 +116,10 @@ pub extern "system" fn Java_dev_basa_android_meetings_TinySpeechKt_nativePush<'l
             Err(_) => return JNI_FALSE,
         };
         let mut buffer = vec![0.0f32; length];
-        if env.get_float_array_region(&samples, 0, &mut buffer).is_err() {
+        if env
+            .get_float_array_region(&samples, 0, &mut buffer)
+            .is_err()
+        {
             return JNI_FALSE;
         }
         // SAFETY: stream is a live pointer created by nativeStart and closed after use.

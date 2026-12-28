@@ -50,9 +50,9 @@ impl Engine {
         // before the last `Arc` reference this stream holds. The engine may keep its own reference too.
         let transcription = unsafe {
             let borrowed: &'static Models = &*pointer;
-            std::mem::transmute::<Transcription<'_>, Transcription<'static>>(
-                Transcription::new(borrowed, language, beam)?,
-            )
+            std::mem::transmute::<Transcription<'_>, Transcription<'static>>(Transcription::new(
+                borrowed, language, beam,
+            )?)
         };
         Ok(Stream {
             transcription,
