@@ -81,7 +81,7 @@ pub fn diff_pages(old: &[u8], new: &[u8]) -> PageDiff {
 fn normalized(bytes: &[u8]) -> String {
     let (text, _, _) = decode(bytes);
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    text.replace("\r\n", "\n")
+    text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -554,6 +554,22 @@ mod tests {
         let mut crlf = b"\xef\xbb\xbf".to_vec();
         crlf.extend_from_slice(b"---\r\nid: a\r\n---\r\none\r\ntwo\r\n");
         assert!(diff_pages(&lf, &crlf).identical);
+    }
+
+    #[test]
+    fn lone_carriage_return_line_endings_are_not_a_difference() {
+        let lf = page("id: a\n", "one\ntwo\n");
+        let cr = page("id: a\n", "one\rtwo\r");
+        assert!(diff_pages(&lf, &cr).identical);
+        let changed = diff_pages(&page("", "a\rb\r"), &page("", "a\nc\n"));
+        assert_eq!(
+            kinds(&changed.hunks[0]),
+            [
+                (DiffKind::Context, "a"),
+                (DiffKind::Removed, "b"),
+                (DiffKind::Added, "c"),
+            ]
+        );
     }
 
     #[test]
