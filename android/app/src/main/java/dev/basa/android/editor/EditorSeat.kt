@@ -4,11 +4,12 @@ import dev.basa.android.app.EditorPort
 import dev.basa.android.app.Workspace
 import dev.basa.android.shell.Visit
 import dev.basa.android.ui.ScrollChrome
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import uniffi.basa_ffi.FfiChangeEvent
@@ -42,24 +43,6 @@ internal class EditorSeat(
         host.mount(next)
     }
 
-    private inner class Hold {
-        private val released = AtomicBoolean(false)
-
-        fun release() {
-            if (!released.compareAndSet(false, true)) return
-            releaseHold()
-        }
-    }
-
-    private fun retain(): Hold? {
-        if (!gate.hold()) return null
-        return Hold()
-    }
-
-    private fun releaseHold() {
-        if (gate.releaseHold()) finish()
-    }
-
     override fun release() {
         releaseRequested = true
         if (gate.release()) finish()
@@ -84,53 +67,57 @@ internal class EditorSeat(
     }
 
     override suspend fun flush() {
-        var join: CompletableDeferred<Unit>? = null
-        var release: (() -> Unit)? = null
-        var operation: CompletableDeferred<Unit>? = null
-        var page = ""
+        var waiting: CompletableDeferred<Unit>? = null
         withContext(Dispatchers.Main.immediate) {
             val current = flushInProgress
             if (current != null) {
-                join = current
+                waiting = current
                 return@withContext
             }
-            val hold = gate.hold()
-            if (!hold) return@withContext
+            if (!gate.hold()) {
+                val failed = CompletableDeferred<Unit>()
+                failed.completeExceptionally(
+                    IllegalStateException(
+                        workspace.application.getString(dev.basa.android.R.string.foundation_workspace_unavailable),
+                    ),
+                )
+                waiting = failed
+                return@withContext
+            }
             val done = CompletableDeferred<Unit>()
             flushInProgress = done
-            operation = done
-            release = { if (gate.releaseHold()) finish() }
-            page = pageId
+            waiting = done
+            val page = pageId
             workspace.beginPageFlush(host, page)
-        }
-        val waiting = join
-        if (waiting != null) {
-            waiting.await()
-            return
-        }
-        val done = operation
-        val finishHold = release
-        if (done == null || finishHold == null) {
-            host.flush()
-            return
-        }
-        var failure: Throwable? = null
-        try {
-            host.flush()
-        } catch (error: CancellationException) {
-            failure = error
-            throw error
-        } catch (error: Throwable) {
-            failure = error
-            throw error
-        } finally {
-            withContext(NonCancellable + Dispatchers.Main.immediate) {
-                workspace.endPageFlush(host, page)
-                if (flushInProgress === done) flushInProgress = null
-                finishHold()
-                if (failure == null) done.complete(Unit) else done.completeExceptionally(failure)
+            workspace.application.processScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                var failure: Throwable? = null
+                try {
+                    if (!workspace.enterEditorWrite()) {
+                        throw IllegalStateException(
+                            workspace.application.getString(dev.basa.android.R.string.foundation_workspace_unavailable),
+                        )
+                    }
+                    try {
+                        host.flush()
+                    } finally {
+                        workspace.leaveEditorWrite()
+                    }
+                } catch (error: CancellationException) {
+                    failure = error
+                    throw error
+                } catch (error: Throwable) {
+                    failure = error
+                } finally {
+                    withContext(NonCancellable + Dispatchers.Main.immediate) {
+                        workspace.endPageFlush(host, page)
+                        if (flushInProgress === done) flushInProgress = null
+                        if (gate.releaseHold()) finish()
+                        if (failure == null) done.complete(Unit) else done.completeExceptionally(failure)
+                    }
+                }
             }
         }
+        waiting?.await()
     }
 
     override suspend fun selectedText(): String? = host.selectedText()

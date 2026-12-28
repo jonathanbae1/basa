@@ -898,18 +898,7 @@ class Workspace internal constructor(
         if (seats.isEmpty()) return@withContext
         supervisorScope {
             val jobs = seats.map { seat ->
-                async(start = CoroutineStart.UNDISPATCHED) {
-                    if (!enterOperation()) {
-                        throw IllegalStateException(
-                            application.getString(dev.basa.android.R.string.foundation_workspace_unavailable),
-                        )
-                    }
-                    try {
-                        seat.flush()
-                    } finally {
-                        leaveOperation()
-                    }
-                }
+                async(start = CoroutineStart.UNDISPATCHED) { seat.flush() }
             }
             val results = jobs.map { runCatching { it.await() } }
             results.firstOrNull { it.isFailure }?.getOrThrow()

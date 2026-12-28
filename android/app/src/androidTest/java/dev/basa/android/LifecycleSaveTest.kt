@@ -12,6 +12,11 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -605,6 +610,64 @@ class LifecycleSaveTest {
             Thread.sleep(50)
         }
         assertTrue("Retry did not save text typed after the lost ack: $saved", saved.contains(first + second))
+    }
+
+    @Test(timeout = 40_000)
+    fun cancellingTheFirstFlushCallerDoesNotCancelThePauseFlush() {
+        val pageId = openBlank("CancelFlush")
+        journey.js(
+            """(() => {
+              const original = window.setTimeout;
+              window.__heldCommit = null;
+              window.setTimeout = function (fn, delay) {
+                if (delay === 250) {
+                  window.__heldCommit = fn;
+                  return 0;
+                }
+                return original.apply(this, arguments);
+              };
+              return true;
+            })()""",
+        )
+        journey.tapEditor(hideKeyboard = true)
+        val connection = journey.inputConnection()
+        journey.hideKeyboard()
+        val marker = "CancelSafe${journey.token.take(6)}"
+        journey.onInput(connection) { connection.commitText(marker, 1) }
+        journey.waitForEditor("the typed text in the editor") { bodyContains(marker) }
+        lateinit var seat: dev.basa.android.editor.EditorSeat
+        lateinit var services: dev.basa.android.editor.MediaServices
+        var importId = ""
+        journey.runOnMain {
+            seat = journey.workspace.editor as dev.basa.android.editor.EditorSeat
+            services = seat.services as dev.basa.android.editor.MediaServices
+            importId = services.beginImport(seat.host.viewGeneration)
+        }
+        val callerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        callerScope.launch {
+            try {
+                journey.workspace.flushEditor()
+            } catch (_: Throwable) {
+            }
+        }
+        journey.runOnMain { }
+        Thread.sleep(400)
+        journey.pauseActivity()
+        Thread.sleep(300)
+        callerScope.cancel()
+        Thread.sleep(200)
+        journey.destroyActivity()
+        Thread.sleep(200)
+        journey.runOnMain { services.endImport(importId) }
+        val file = File(journey.workspace.root, journey.pagePath(pageId))
+        var saved = ""
+        val deadline = System.currentTimeMillis() + 15_000L
+        while (System.currentTimeMillis() < deadline) {
+            saved = runCatching { file.readText() }.getOrDefault("")
+            if (saved.contains(marker)) break
+            Thread.sleep(50)
+        }
+        assertTrue("the pause flush was cancelled with the first caller: $saved", saved.contains(marker))
     }
 
     @Test
