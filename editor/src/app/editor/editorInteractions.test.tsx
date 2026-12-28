@@ -729,6 +729,27 @@ describe('editor interactions', () => {
     await vi.waitFor(() => expect(copyRich).toHaveBeenCalledWith('Before', expect.stringContaining('src="data:image/png;base64,QUJD"')));
     expect(getFile).toHaveBeenCalledExactlyOnceWith('attachments/a.png');
   });
+
+  it('copies selected blocks with managed image bytes in the rich flavor without changing the page', async () => {
+    const copyRich = vi.fn(async () => true);
+    const getFile = vi.fn(async () => ({
+      data: new Uint8Array([65, 66, 67]).buffer,
+      meta: { id: 'attachments/a.png', name: 'a.png', type: 'image/png', size: 3, createdAt: 0 },
+    }));
+    setHost(Object.assign(Object.create(baseHost), { copyRich, getFile, currentPageId: () => null, fileUrl: () => null }));
+    const editor = mount([Image, FileDrop, BlockSelect], { type: 'doc', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Before' }] },
+      { type: 'image', attrs: { fileId: 'attachments/a.png', alt: 'A' } },
+    ] });
+    selectBlockRange(editor.view, { from: 0, to: editor.state.doc.content.size });
+    const clipboard = new DataTransfer();
+    editor.view.dom.dispatchEvent(new ClipboardEvent('copy', { clipboardData: clipboard, bubbles: true, cancelable: true }));
+    expect(clipboard.getData('text/plain')).toBe('Before');
+    expect(clipboard.getData('text/html')).toContain('data-file-id="attachments/a.png"');
+    expect(editor.getHTML()).toContain('data-file-id="attachments/a.png"');
+    await vi.waitFor(() => expect(copyRich).toHaveBeenCalledWith('Before', expect.stringContaining('src="data:image/png;base64,QUJD"')));
+    expect(getFile).toHaveBeenCalledExactlyOnceWith('attachments/a.png');
+  });
 });
 
 describe('FindBar', () => {
