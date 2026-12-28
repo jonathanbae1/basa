@@ -973,8 +973,6 @@ class EditorHost(
                 state.saveFailure == priorFailure && state.conflict == null && services.pendingImports == 0
         }
         if (!clean) throw EditorException(appString(R.string.foundation_save_confirm))
-        val kept = workspace.perform { active.keptAsideDraft() }
-            ?.let { DraftIdentity(it.savedAt, it.digest) }
         withContext(Dispatchers.Main.immediate) {
             state.saveFailure = null
             state.keptDraft = false
@@ -983,7 +981,6 @@ class EditorHost(
             state.verifiedDraftId = null
             state.needsReload = false
             publish()
-            recoveryDraft = kept
         }
         workspace.refresh()
     }
@@ -1006,6 +1003,7 @@ class EditorHost(
         workspace.scope.launch {
             try {
                 flushGate.withLock { flushLocked(allowDraftLeave = true) }
+                workspace.navigator.resumePendingDeparture()
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {

@@ -118,23 +118,38 @@ class Navigator internal constructor(private val workspace: Workspace) {
         if (currentRoute is Route.Page) workspace.recordRecent(currentRoute.pageId)
     }
 
+    private data class PendingDeparture(val afterNavigation: Boolean, val commit: () -> Unit)
+
+    private var pendingDeparture: PendingDeparture? = null
+
     private fun transition(afterNavigation: Boolean = true, commit: () -> Unit) {
         if (!core.beginTransition()) return
         workspace.scope.launch {
             var changed = false
+            var flushed = false
             try {
                 workspace.flushEditor()
+                flushed = true
+                pendingDeparture = null
                 commit()
                 changed = afterNavigation
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
+                if (!flushed) pendingDeparture = PendingDeparture(afterNavigation, commit)
                 workspace.report(error)
             } finally {
                 if (changed) onNavigated()
                 core.endTransition()
             }
         }
+    }
+
+    internal fun resumePendingDeparture(): Boolean {
+        val pending = pendingDeparture ?: return false
+        pendingDeparture = null
+        transition(pending.afterNavigation, pending.commit)
+        return true
     }
 
     fun select(tab: Tab) {
