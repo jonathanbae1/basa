@@ -182,7 +182,9 @@ class Workspace internal constructor(
     private val noticeIds = AtomicLong(0)
 
     private val mutationGate = Mutex()
-    private val flushTask = mutableStateOf<CompletableDeferred<Unit>?>(null)
+    private data class FlushOperation(val port: EditorPort, val done: CompletableDeferred<Unit>)
+
+    private val flushTask = mutableStateOf<FlushOperation?>(null)
     private var activationTask: CompletableDeferred<Unit>? = null
     private val refreshGate = Mutex()
     private val refreshRequested = AtomicLong(0)
@@ -864,40 +866,62 @@ class Workspace internal constructor(
     }
 
     suspend fun flushEditor() {
-        val pair = withContext(Dispatchers.Main.immediate) {
-            val active = _editor ?: return@withContext null to null
-            val existing = flushTask.value
-            if (existing != null) return@withContext existing to null
-            val started = CompletableDeferred<Unit>()
-            flushTask.value = started
-            started to active
-        }
-        val job = pair.first ?: return
-        val port = pair.second
-        if (port != null) {
+        while (true) {
+            var join: CompletableDeferred<Unit>? = null
+            var waitFor: CompletableDeferred<Unit>? = null
+            var started: CompletableDeferred<Unit>? = null
+            var port: EditorPort? = null
+            withContext(Dispatchers.Main.immediate) {
+                val active = _editor ?: return@withContext
+                val existing = flushTask.value
+                if (existing != null) {
+                    if (existing.port === active) join = existing.done else waitFor = existing.done
+                    return@withContext
+                }
+                val done = CompletableDeferred<Unit>()
+                flushTask.value = FlushOperation(active, done)
+                started = done
+                port = active
+            }
+            val joined = join
+            if (joined != null) {
+                joined.await()
+                return
+            }
+            val other = waitFor
+            if (other != null) {
+                runCatching { other.await() }
+                continue
+            }
+            val job = started ?: return
+            val target = port ?: return
             if (!enterOperation()) {
-                withContext(Dispatchers.Main.immediate) { if (flushTask.value === job) flushTask.value = null }
-                job.completeExceptionally(IllegalStateException(application.getString(dev.basa.android.R.string.foundation_workspace_unavailable)))
-            } else {
-                application.processScope.launch {
-                    try {
-                        port.flush()
-                        job.complete(Unit)
-                    } catch (error: CancellationException) {
-                        job.completeExceptionally(error)
-                        throw error
-                    } catch (error: Throwable) {
-                        job.completeExceptionally(error)
-                    } finally {
-                        leaveOperation()
-                        withContext(NonCancellable + Dispatchers.Main.immediate) {
-                            if (flushTask.value === job) flushTask.value = null
-                        }
+                withContext(Dispatchers.Main.immediate) { if (flushTask.value?.done === job) flushTask.value = null }
+                job.completeExceptionally(
+                    IllegalStateException(application.getString(dev.basa.android.R.string.foundation_workspace_unavailable)),
+                )
+                job.await()
+                return
+            }
+            application.processScope.launch {
+                try {
+                    target.flush()
+                    job.complete(Unit)
+                } catch (error: CancellationException) {
+                    job.completeExceptionally(error)
+                    throw error
+                } catch (error: Throwable) {
+                    job.completeExceptionally(error)
+                } finally {
+                    leaveOperation()
+                    withContext(NonCancellable + Dispatchers.Main.immediate) {
+                        if (flushTask.value?.done === job) flushTask.value = null
                     }
                 }
             }
+            job.await()
+            return
         }
-        job.await()
     }
 
     suspend fun selectedText(pageId: String): String? {
