@@ -723,7 +723,7 @@ private fun RecordingScreen(session: MeetingSession) {
         session.recordingPaused && reason == CaptureReason.Agreement ->
             stringResource(R.string.meetings_recording_interrupted_agreement)
         session.recordingPaused -> stringResource(R.string.meetings_recording_nothing)
-        else -> stringResource(R.string.meetings_recording_keeps) +
+        else -> stringResource(R.string.meetings_recording_keeps) + " " +
             stringResource(
                 if (session.alertsAllowed) R.string.meetings_recording_keeps_alerts
                 else R.string.meetings_recording_keeps_no_alerts,

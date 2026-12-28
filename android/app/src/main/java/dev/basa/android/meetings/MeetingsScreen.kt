@@ -387,7 +387,14 @@ private fun RecordCard(unavailable: Boolean, onClick: () -> Unit) {
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MeetingWave(meter = null, paused = true, compact = true, modifier = Modifier.width(32.dp).height(28.dp))
+        Box(Modifier.width(32.dp).height(28.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.meetings_ic_waveform),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(28.dp),
+            )
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -404,6 +411,13 @@ private fun RecordCard(unavailable: Boolean, onClick: () -> Unit) {
                 color = colors.secondary,
             )
         }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.library_ic_chevron_right),
+            contentDescription = null,
+            tint = colors.muted,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 

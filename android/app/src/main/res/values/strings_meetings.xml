@@ -43,7 +43,7 @@
     <string name="meetings_status_recording">Recording</string>
     <string name="meetings_status_paused">Paused</string>
     <string name="meetings_status_listening">Listening…</string>
-    <string name="meetings_recording_keeps">Keeps recording when the screen is locked or you use the rest of Basa. A call can pause it: </string>
+    <string name="meetings_recording_keeps">Keeps recording when the screen is locked or you use the rest of Basa. A call can pause it:</string>
     <string name="meetings_recording_keeps_alerts">you get a notification if it stays paused.</string>
     <string name="meetings_recording_keeps_no_alerts">notifications are off, so check here afterwards.</string>
     <string name="meetings_recording_interrupted">A call or another app took the microphone. Recording continues when it is free, or tap Resume.</string>
