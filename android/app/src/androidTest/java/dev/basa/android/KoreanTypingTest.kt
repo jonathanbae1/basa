@@ -90,7 +90,7 @@ class KoreanTypingTest {
             """(() => {
               if (typeof window.basa !== 'object' || !window.basa.receive) return false;
               window.__basaInsert = null;
-              window.basa.receive($message).then(
+              Promise.resolve(window.basa.receive($message)).then(
                 value => { window.__basaInsert = { ok: value }; },
                 error => { window.__basaInsert = { error: String((error && error.message) || error) }; },
               );
