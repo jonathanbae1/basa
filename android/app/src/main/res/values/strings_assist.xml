@@ -427,4 +427,6 @@
     <string name="assist_progress_searching">Searching for %1$s…</string>
     <string name="assist_progress_reading">Reading %1$s…</string>
     <string name="assist_progress_checking">Checking %1$s…</string>
+    <string name="assist_replace_pending">Replaces the last answer</string>
+    <string name="assist_keep_new_message">Send as a new message</string>
 </resources>

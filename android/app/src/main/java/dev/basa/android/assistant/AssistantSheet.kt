@@ -192,6 +192,9 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
     LaunchedEffect(current.editMode) {
         if (current.editMode != AssistantEditMode.SAVE_TEXT) onceMode = false
     }
+    LaunchedEffect(current.draft) {
+        if (current.draft.isEmpty()) replaceNext = false
+    }
     LaunchedEffect(current.includeCalendar, current.searchWorkspace) {
         if (!current.includeCalendar || !current.searchWorkspace) calendar.clear()
     }
@@ -267,7 +270,6 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
         }
         pendingSend = null
         session.send(sent)
-        replaceNext = false
         insertFailure = null
     }
 
@@ -653,6 +655,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                         },
                                         onSend = { startPreview(replaceNext) },
                                         onStop = { session.stop() },
+                                        onKeepAsNew = { replaceNext = false },
                                         onOpenContext = { contextOpen = true },
                                     )
                                 }
@@ -1268,6 +1271,7 @@ private fun Composer(
     onDraftChange: (String) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
+    onKeepAsNew: () -> Unit,
     onOpenContext: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
@@ -1343,6 +1347,26 @@ private fun Composer(
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
                         Text(stringResource(R.string.assist_remove_page))
+                    }
+                }
+            }
+            if (replaceNext) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.assist_replace_pending),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.secondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = onKeepAsNew,
+                        enabled = canEdit,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.assist_keep_new_message))
                     }
                 }
             }

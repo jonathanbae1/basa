@@ -426,4 +426,6 @@
     <string name="assist_progress_searching">%1$s 검색 중…</string>
     <string name="assist_progress_reading">%1$s 읽는 중…</string>
     <string name="assist_progress_checking">%1$s 확인 중…</string>
+    <string name="assist_replace_pending">마지막 답변을 바꿉니다</string>
+    <string name="assist_keep_new_message">새 메시지로 보내기</string>
 </resources>
