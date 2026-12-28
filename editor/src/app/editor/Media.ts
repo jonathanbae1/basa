@@ -6,6 +6,7 @@ import { mediaKind, resolveMediaPath, vaultFileUrl, youtubeId } from '../../core
 import type { FileMeta } from '../../core/model';
 import { downloadFile, fileUrlNow, formatBytes, getFile, onFilesChanged, storeFiles } from '../../host/attachments';
 import { copyRich, fetchImage } from '../../host/desktop';
+import { resourceBase } from '../../host/resourceBases';
 import type { StoredFile } from '../../host/EditorHost';
 import { currentPagePath } from '../../host/workspace';
 import { t } from '../i18n';
@@ -383,7 +384,7 @@ export const FileAttachment = Node.create({
       if (size > 0 || !fileId) meta.textContent = formatBytes(size);
       else {
         const url = fileUrlNow(fileId);
-        if (url?.startsWith('basa://files/')) {
+        if (url?.startsWith(resourceBase('files'))) {
           void fetch(url, { method: 'HEAD' }).then(response => {
             const bytes = response.headers.get('Content-Length');
             if (response.ok && bytes !== null) meta.textContent = formatBytes(Number(bytes));

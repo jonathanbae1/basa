@@ -11,6 +11,13 @@ JavaScript in the web view. Host messages go to `window.basa.receive`; editor me
 `basa://editor`; it rejects other origins, frames and malformed envelopes. The
 JavaScript transport does not await the WebKit reply; `ack` is a separate host message.
 
+The editor reads optional `window.basaResourceBases?: {files: string, embed: string}` at every use,
+defaulting to `basa://files/` and `basa://embed/` when it is absent (or there is no `window`). Only a native
+host's document-start shim sets it, as a non-configurable frozen pair whose values end in `/`, before the
+editor scripts run; there is no URL query or preference override. File URLs and their size `HEAD` requests
+use the `files` prefix; embedded page frames and `embedContent`/`embedFolder` iframe sources use the `embed`
+prefix (`editor/src/host/resourceBases.ts`). No stored Markdown or attachment IDs change.
+
 Navigation can finish before the editor's module has run or while it loads the WebAssembly core and chunks.
 When neither `window.basa` nor `window.basaStartup` exists, a host can listen for the `basa-started` event.
 Await `window.basaStartup` and check `window.basa` before sending the first message. On startup failure the
@@ -306,8 +313,8 @@ Back or Forward return to a page where it was left.
 | Editor → host | `openVaultLink`: `href: string`, `pagePath: string \| null`. | `boolean` | `{"type":"openVaultLink","href":"./a.pdf","pagePath":"P.md"}` |
 | Editor → host | `preferences`: `operation: "get" \| "set"`, `patch?: Partial<Preferences>`; `patch` is required for `set`. | `Preferences` for `get`, `null` for `set` | `{"type":"preferences","operation":"set","patch":{"readingMode":true}}` |
 | Editor → host | `propertyTypes`: `operation: "read" \| "write"`, `types?: Record<string, string>`; `types` is required for `write`. | `Record<string, string>` for `read`, `null` for `write` | `{"type":"propertyTypes","operation":"write","types":{"Status":"select"}}` |
-| Editor → host | `embedContent`: `embedId: string`, `html: string`. | `{ok: boolean}`; set iframe `src` after the reply | `{"type":"embedContent","embedId":"e1","html":"<p>Hello</p>"}` |
-| Editor → host | `embedFolder`: `embedId: string`, `folder: string` (workspace-relative, `""` is the workspace). | `{ok: boolean}`; set iframe `src` to `basa://embed/<embedId>/<file name>` after the reply | `{"type":"embedFolder","embedId":"f1","folder":"attachments"}` |
+| Editor → host | `embedContent`: `embedId: string`, `html: string`. | `{ok: boolean}`; set iframe `src` to `<embed base><embedId>` (default `basa://embed/<embedId>`) after the reply | `{"type":"embedContent","embedId":"e1","html":"<p>Hello</p>"}` |
+| Editor → host | `embedFolder`: `embedId: string`, `folder: string` (workspace-relative, `""` is the workspace). | `{ok: boolean}`; set iframe `src` to `<embed base><embedId>/<file name>` (default `basa://embed/<embedId>/<file name>`) after the reply | `{"type":"embedFolder","embedId":"f1","folder":"attachments"}` |
 | Editor → host | `openHtmlFile`: `path: string` (workspace-relative path of an `.html` or `.htm` file). The **Open** button of an HTML file's frame sends it, for an attachment and for a file linked like a picture alike. | `{ok: boolean}`; `true` once the host shows the file in a preview over the window, a web view nearly as large as the window; the page with the frame stays under it. Esc, a click outside the preview or its close button ends it, and its **Open in Tab** opens a new tab, after the current one and selected, on `Route.htmlFile(path)`, which shows the file in a web view that fills the page area. `false` when the host cannot open it; the editor then toasts that the file is missing. Open is disabled while the file is not synced yet (see `fileExists`), so it sends nothing then. | `{"type":"openHtmlFile","path":"attachments/Sankey.html"}` |
 | Editor → host | `fileExists`: `path: string` (workspace-relative). Asked by a `fileAttachment` that plays or frames its file (an `.html` file, sound, video, a PDF) when the block is made and again when `filesChanged` names its path. | `{ok: boolean}`; `true` when the workspace holds a file at `path`. `false` is a link to a file that sync has not brought yet: sync can adopt a page before a file it links, and the core loads that link as a `fileAttachment` with the file's workspace path as `fileId`. The block then shows the text "Not synced yet" in place of the frame or player, disables **Open** and loads nothing, until a `filesChanged` that names its path finds the file. | `{"type":"fileExists","path":"attachments/d.html"}` |
 | Editor → host | `embedFrame`: `embedId: string`, `kind: "youtube"`, `videoId: string`, `rect: Rect \| null`, `playing: boolean`. | – | `{"type":"embedFrame","embedId":"e1","kind":"youtube","videoId":"abc","rect":{"x":0,"y":0,"width":320,"height":180},"playing":true}` |
@@ -340,8 +347,8 @@ when the page is filled. Each entry shows the page and its snippet, and **Link**
 locator, then asks again; a refusal is toasted like any command's.
 
 The viewer of `openHtmlFile`, in the preview and in its tab, is a web view of its own with the isolation of an
-embedded `.html` file: it is served `basa://embed/<id>/<file name>` from the file's own folder with the embed policy
-(scripts run; no `basa` bridge handler exists in it; `basa://files/` and every other workspace file are refused; the page
+embedded `.html` file: it is served `<embed base><id>/<file name>` (default `basa://embed/<id>/<file name>`) from the file's own folder with the embed policy
+(scripts run; no `basa` bridge handler exists in it; the files base (`basa://files/` by default) and every other workspace file are refused; the page
 cannot navigate the app, and a link out of the file's folder or to the web goes to the system opener or nowhere). The
 workspace window's trackpad scroll-swipe does not start Back or Forward on the viewer's route or while the preview is
 shown, as on the graph; ⌘[, ⌘], the side buttons and the three-finger swipe still do.

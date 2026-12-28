@@ -1,6 +1,7 @@
 import type { FileMeta } from '../core/model';
 import type { LinkPreview, Result, StoredFile } from './EditorHost';
 import type { HostContext } from './hostContext';
+import { resourceBase } from './resourceBases';
 
 function encodeBytes(data: ArrayBuffer): string {
   const bytes = new Uint8Array(data);
@@ -22,7 +23,7 @@ export class HostFiles {
   constructor(private readonly ctx: HostContext) {}
 
   fileUrl(fileId: string): string | null {
-    return `basa://files/${fileId.split('/').map(encodeURIComponent).join('/')}`;
+    return `${resourceBase('files')}${fileId.split('/').map(encodeURIComponent).join('/')}`;
   }
 
   copyText(text: string): Promise<boolean> {
