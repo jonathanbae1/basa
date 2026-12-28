@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assist_quick_capture">빠른 기록</string>
+    <string name="assist_new_task">새 할 일</string>
+    <string name="assist_widget_description">앱을 열지 않고 메모나 할 일을 기록합니다</string>
+    <string name="assist_attachment">첨부 파일</string>
+</resources>

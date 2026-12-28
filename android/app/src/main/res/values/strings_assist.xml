@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assist_quick_capture">Quick capture</string>
+    <string name="assist_new_task">New task</string>
+    <string name="assist_widget_description">Catch a note or task without opening the app</string>
+    <string name="assist_attachment">Attachment</string>
+</resources>
