@@ -70,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.library.PageMenu
-import dev.basa.android.settings.SyncStatus
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Route
 import dev.basa.android.shell.Sheet
@@ -241,7 +240,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 item(key = "today") {
                     DrawerNavRow(
                         title = stringResource(R.string.home_drawer_today),
-                        icon = R.drawable.foundation_ic_journal,
+                        icon = R.drawable.foundation_ic_sun,
                         selected = false,
                     ) {
                         close()
@@ -252,14 +251,14 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 item(key = "calendar") {
                     DrawerNavRow(
                         title = stringResource(R.string.home_drawer_calendar),
-                        icon = R.drawable.foundation_ic_journal,
+                        icon = R.drawable.foundation_ic_calendar,
                         selected = workspace.navigator.route == Route.Calendar,
                     ) { navigate(Route.Calendar) }
                 }
                 item(key = "meetings") {
                     DrawerNavRow(
                         title = stringResource(R.string.home_drawer_meetings),
-                        icon = R.drawable.foundation_ic_assistant,
+                        icon = R.drawable.foundation_ic_meetings,
                         selected = workspace.navigator.route == Route.Meetings,
                     ) { navigate(Route.Meetings) }
                 }
@@ -277,7 +276,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 item(key = "templates") {
                     DrawerNavRow(
                         title = stringResource(R.string.home_drawer_templates),
-                        icon = R.drawable.foundation_ic_templates,
+                        icon = R.drawable.foundation_ic_starters,
                         selected = workspace.navigator.route == Route.Templates,
                     ) { navigate(Route.Templates) }
                 }
@@ -529,14 +528,14 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 item(key = "tags") {
                     DrawerNavRow(
                         title = stringResource(R.string.home_drawer_tags),
-                        icon = R.drawable.foundation_ic_templates,
+                        icon = R.drawable.foundation_ic_tag,
                         selected = workspace.navigator.route == Route.Tags,
                     ) { navigate(Route.Tags) }
                 }
                 item(key = "graph") {
                     DrawerNavRow(
                         title = stringResource(R.string.home_drawer_graph),
-                        icon = R.drawable.foundation_ic_canvas,
+                        icon = R.drawable.foundation_ic_graph,
                         selected = workspace.navigator.route == Route.Graph(null),
                     ) { navigate(Route.Graph(null)) }
                 }
@@ -550,7 +549,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 item(key = "trash") {
                     DrawerNavRow(
                         title = stringResource(R.string.home_drawer_trash),
-                        icon = R.drawable.foundation_ic_close,
+                        icon = R.drawable.foundation_ic_trash,
                         selected = workspace.navigator.route == Route.Trash,
                     ) { navigate(Route.Trash) }
                 }
@@ -623,6 +622,9 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 }
             }
         } else {
+            val statusTitle = stringResource(dev.basa.android.sync.hubStatusLabel(syncState.status))
+            val attention = syncState.problem != null ||
+                syncState.status == dev.basa.android.sync.HubStatus.ATTENTION
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -631,30 +633,34 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                         workspace.application.emitFeedback(Feedback.Selection)
                         navigator.show(Sheet.Settings())
                     }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(start = 22.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).padding(start = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_settings),
-                        contentDescription = null,
-                        tint = colors.secondary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.home_drawer_settings),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.ink,
-                    )
-                }
-                Box(modifier = Modifier.padding(end = 12.dp)) {
-                    SyncStatus(syncState)
-                }
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_settings),
+                    contentDescription = null,
+                    tint = colors.secondary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    text = stringResource(R.string.home_drawer_settings),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = statusTitle,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (attention) colors.danger else colors.secondary,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
