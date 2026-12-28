@@ -103,11 +103,32 @@ internal object TreeAccess {
     fun hasGit(resolver: ContentResolver, treeUri: Uri): Boolean =
         children(resolver, treeUri).any { it.name == ".git" }
 
-    fun rootName(treeUri: Uri): String {
+    fun rootName(resolver: ContentResolver, treeUri: Uri): String {
         val documentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+        val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        val displayName = try {
+            resolver.query(documentUri, projection, null, null, null)?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use null
+                val column = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                if (column >= 0) cursor.getString(column) else null
+            }
+        } catch (error: SecurityException) {
+            throw TreeUnavailableException(error.message)
+        } catch (error: IllegalArgumentException) {
+            throw TreeUnavailableException(error.message)
+        } catch (error: IOException) {
+            throw TreeUnavailableException(error.message)
+        }
+        displayName?.trim()?.takeIf(::validName)?.let { return it }
         val tail = documentId.substringAfterLast(':').ifEmpty { documentId.substringAfterLast('/') }
-        return tail.ifBlank { "Folder" }
+        tail.substringAfterLast('/').substringAfterLast('\\').trim().takeIf(::validName)?.let { return it }
+        throw TreeUnavailableException("The folder name is unavailable.")
     }
+
+    private fun validName(name: String): Boolean =
+        name.isNotEmpty() && !name.contains('/') && !name.contains('\\') &&
+            name.none { it.isISOControl() } && name != "." && name != ".."
 
     fun accessible(resolver: ContentResolver, treeUri: Uri): Boolean = try {
         children(resolver, treeUri)

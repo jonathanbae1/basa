@@ -678,7 +678,7 @@ internal fun ConnectSheet(
             }
             val inspected = withContext(Dispatchers.IO) {
                 try {
-                    Triple(true, TreeAccess.hasGit(resolver, uri), TreeAccess.rootName(uri))
+                    Triple(true, TreeAccess.hasGit(resolver, uri), TreeAccess.rootName(resolver, uri))
                 } catch (error: TreeUnavailableException) {
                     Triple(false, false, "")
                 } catch (error: SecurityException) {
