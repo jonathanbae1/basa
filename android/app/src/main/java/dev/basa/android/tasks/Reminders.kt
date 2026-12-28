@@ -345,7 +345,7 @@ class Reminders(workspace: Workspace) {
                 enabled = false,
                 allowed = false,
             )
-            val applyFailure = applyPlan(plan)
+            val applyFailure = applyPlan(plan, ledger)
             return failure ?: applyFailure
         }
         val pageResult = if (enabled) readPageOccurrences() else Result.success(emptyList())
@@ -370,11 +370,11 @@ class Reminders(workspace: Workspace) {
             cap = MAX_SCHEDULED,
             enabled = enabled,
         )
-        val applyFailure = applyPlan(plan)
+        val applyFailure = applyPlan(plan, ledger)
         return failure ?: applyFailure
     }
 
-    private suspend fun applyPlan(plan: ReminderPlan): Throwable? {
+    private suspend fun applyPlan(plan: ReminderPlan, previous: ReminderLedger): Throwable? {
         var failure: Throwable? = null
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         for (token in plan.alarmsToCancel) cancelAlarm(alarmManager, token)
@@ -407,13 +407,15 @@ class Reminders(workspace: Workspace) {
             cancelFailureNotification(token)
         }
         for (token in plan.alarmsToCancel) cancelFailureNotification(token)
-        try {
-            saveLedger(ledger)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Throwable) {
-            workspace.report(error)
-            return failure ?: error
+        if (ledger != previous) {
+            try {
+                saveLedger(ledger)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                workspace.report(error)
+                return failure ?: error
+            }
         }
         for (delivery in plan.deliveries) {
             try {
