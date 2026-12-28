@@ -110,7 +110,7 @@ class EditorBoundaryTest {
             focusBodyAtEnd()
             type(" Refused $token")
             awaitBody(refusedBody)
-            val retry = journey.string(R.string.foundation_retry)
+            val retry = journey.string(R.string.foundation_save_retry)
             journey.waitForEditor("the refused save error") { journey.hasText(retry) }
             assertEquals("a refused save must not change the stored body", "Body $token\n", journey.markdown(pageId))
 
@@ -129,7 +129,7 @@ class EditorBoundaryTest {
         }
 
         // Retry with writability restored, then leave with one Back and reopen to the final edit once.
-        val retry = journey.string(R.string.foundation_retry)
+        val retry = journey.string(R.string.foundation_save_retry)
         journey.tapText(retry)
         journey.waitForEditor("the retried save") {
             runCatching { journey.markdown(pageId) == "$refusedBody\n" }.getOrDefault(false)
