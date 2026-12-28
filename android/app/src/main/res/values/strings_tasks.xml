@@ -37,6 +37,15 @@
     <string name="tasks_empty_hint">Add a task above, or write one in a note.</string>
     <string name="tasks_open_today">Open today’s note</string>
     <string name="tasks_empty_filter">No tasks match this view</string>
+    <string name="tasks_empty_query">No matching tasks</string>
+    <string name="tasks_empty_tag">No tasks with this tag</string>
+    <string name="tasks_empty_completed">Nothing completed yet</string>
+    <string name="tasks_empty_today">Nothing due today</string>
+    <string name="tasks_empty_open">All caught up</string>
+    <string name="tasks_empty_here">No tasks here</string>
+    <string name="tasks_tag_label">#%1$s</string>
+    <string name="tasks_section_count">%1$s · %2$d</string>
+    <string name="tasks_edit_task">Edit task</string>
     <string name="tasks_show_all_open">Show all open tasks</string>
     <string name="tasks_untagged">Untagged</string>
 
@@ -90,6 +99,7 @@
     <string name="tasks_reminder_in10">In 10 minutes</string>
     <string name="tasks_reminder_in60">In 1 hour</string>
     <string name="tasks_reminder_remove">Remove reminder</string>
+    <string name="tasks_reminder_due">At due time</string>
     <string name="tasks_reminder_hint">Set a time when reminders are turned on in Settings.</string>
     <string name="tasks_reminder_past">Choose a future time for a new reminder.</string>
     <string name="tasks_reminder_scope_all_day">All day</string>
@@ -125,6 +135,7 @@
     <string name="tasks_quick_add">Add</string>
     <string name="tasks_quick_date_only">Add a name for the date</string>
     <string name="tasks_quick_preview">%1$s</string>
+    <string name="tasks_quick_named">%1$s · %2$s</string>
     <string name="tasks_added_to">Added to %1$s</string>
     <string name="tasks_show_destination">Show</string>
     <string name="tasks_expand_editor">Open full editor</string>
@@ -170,6 +181,9 @@
     <string name="tasks_list_name_required">Enter a list name</string>
     <string name="tasks_list_open_count">%1$d open</string>
     <string name="tasks_list_handle">Reorder %1$s</string>
+    <string name="tasks_lists_empty">No lists yet</string>
+    <string name="tasks_list_remove_move">Move tasks to Inbox and remove list</string>
+    <string name="tasks_lists_save_failed">Couldn’t save lists</string>
 
     <!-- Pages -->
     <string name="tasks_pages_title">Show tasks on pages</string>
