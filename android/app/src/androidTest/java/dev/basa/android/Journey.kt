@@ -320,15 +320,6 @@ internal class Journey : AutoCloseable {
         if (hideKeyboard) hideKeyboard()
     }
 
-    fun hideKeyboard() {
-        val view = editor()
-        onMain { activity ->
-            val imm = activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-            imm?.hideSoftInputFromWindow(view.windowToken, 0)
-        }
-        Thread.sleep(300)
-    }
-
     fun inputConnection(): InputConnection {
         val view = editor()
         val deadline = SystemClock.elapsedRealtime() + 5_000L
