@@ -132,8 +132,11 @@ internal class MediaServices(
 
     private val importSeq = AtomicInteger(0)
     private val imports: MutableMap<String, Int> = Collections.synchronizedMap(LinkedHashMap())
+    private val importActivity = ImportActivity()
     override val pendingImports: Int get() = imports.size
+    override val importRevision: Long get() = importActivity.current
     private val isClosed = AtomicBoolean(false)
+    internal val closed: Boolean get() = isClosed.get()
     private val fetchJobs: MutableSet<Job> = Collections.synchronizedSet(mutableSetOf())
     private val parser = LinkPreviewParser()
     private var picker: EditorPicker? = null
@@ -159,11 +162,12 @@ internal class MediaServices(
     internal fun beginImport(generation: Int): String {
         val id = "import-${importSeq.incrementAndGet()}"
         imports[id] = generation
+        importActivity.started()
         return id
     }
 
     override fun endImport(importId: String) {
-        imports.remove(importId)
+        if (imports.remove(importId) != null) importActivity.finished()
     }
 
     internal fun notifyNotice(message: String) {
@@ -366,6 +370,7 @@ internal class MediaServices(
 
     override fun reset() {
         imports.clear()
+        importActivity.cleared()
         val work: () -> Unit = {
             players.clear()
             if (fullscreen != null) hideFullscreen()
@@ -377,8 +382,14 @@ internal class MediaServices(
         if (Looper.myLooper() == Looper.getMainLooper()) work() else Handler(Looper.getMainLooper()).post(work)
     }
 
+    override fun detachActivity() {
+        picker?.detach()
+    }
+
     override fun close() {
         if (!isClosed.compareAndSet(false, true)) return
+        imports.clear()
+        importActivity.cleared()
         val work: () -> Unit = {
             players.clear()
             if (fullscreen != null) hideFullscreen()
@@ -740,7 +751,7 @@ fun rememberEditorServices(workspace: Workspace, visitId: String, onNotice: (Str
         picker.attach({ intent -> pickLauncher.launch(intent) }, { permission -> permissionLauncher.launch(permission) })
     }
     DisposableEffect(services) {
-        onDispose { services.close() }
+        onDispose { services.detachActivity() }
     }
     return services
 }

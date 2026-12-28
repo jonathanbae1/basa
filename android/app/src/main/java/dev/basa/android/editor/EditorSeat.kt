@@ -76,7 +76,7 @@ internal class EditorSeat(
         view = null
         workspace.detachEditor(this)
         host.release()
-        services.reset()
+        services.close()
         if (target != null) destroyOnce(target)
     }
 

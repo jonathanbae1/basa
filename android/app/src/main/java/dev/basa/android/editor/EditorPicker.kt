@@ -66,6 +66,11 @@ internal class EditorPicker(
         permissionLauncher = requestPermission
     }
 
+    fun detach() {
+        activityLauncher = null
+        permissionLauncher = null
+    }
+
     fun onActivityResult(resultCode: Int, data: Intent?) {
         if (awaitingResult) awaitingResult = false else if (pending == null) return
         val deferred = pending ?: return
