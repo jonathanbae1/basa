@@ -5,9 +5,11 @@ import android.content.Context
 import android.net.Uri
 import android.security.NetworkSecurityPolicy
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -22,6 +24,7 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -171,7 +174,16 @@ internal class LinkPreviewParser {
     suspend fun parse(context: Context, html: String): JSONObject? = withContext(Dispatchers.Main.immediate) {
         lock.withLock {
             val target = ensureView(context) ?: return@withLock null
-            if (!loaded) withTimeoutOrNull(4_000L) { loading?.await() }
+            if (!loaded) {
+                val ready = try {
+                    withTimeoutOrNull(4_000L) { loading?.await() }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Throwable) {
+                    return@withLock null
+                }
+                if (ready == null || view !== target) return@withLock null
+            }
             val script = EditorFetchJs.previewScript(html)
             val result = withTimeoutOrNull(2_000L) {
                 suspendCancellableCoroutine<String?> { continuation ->
@@ -184,6 +196,7 @@ internal class LinkPreviewParser {
                     }
                 }
             } ?: return@withLock null
+            if (view !== target) return@withLock null
             val parsed = try {
                 JSONTokener(result).nextValue() as? JSONObject
             } catch (_: Exception) {
@@ -227,6 +240,21 @@ internal class LinkPreviewParser {
                 loaded = true
                 loading?.complete(Unit)
             }
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (this@LinkPreviewParser.view === view) {
+                    this@LinkPreviewParser.view = null
+                    loaded = false
+                    val pending = loading
+                    loading = null
+                    if (pending?.isActive == true) {
+                        pending.completeExceptionally(IOException("the preview renderer stopped"))
+                    }
+                }
+                (view.parent as? ViewGroup)?.removeView(view)
+                dispose(view)
+                return true
+            }
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
@@ -247,6 +275,7 @@ internal class LinkPreviewParser {
         }
         loading = CompletableDeferred()
         loaded = false
+        view = webView
         webView.loadDataWithBaseURL(
             null,
             "<!doctype html><html><head><meta charset=\"utf-8\"><title></title></head><body></body></html>",
@@ -254,19 +283,34 @@ internal class LinkPreviewParser {
             "utf-8",
             null,
         )
-        view = webView
         return webView
+    }
+
+    private fun dispose(target: WebView) {
+        try {
+            target.stopLoading()
+        } catch (_: Throwable) {
+            // The renderer is already gone.
+        }
+        try {
+            target.webViewClient = WebViewClient()
+            target.webChromeClient = null
+            target.destroy()
+        } catch (_: Throwable) {
+            // A dead WebView takes no further calls.
+        }
     }
 
     fun destroy() {
         val target = view ?: return
         view = null
         loaded = false
+        val pending = loading
         loading = null
-        target.stopLoading()
-        target.webViewClient = WebViewClient()
-        target.webChromeClient = null
-        target.destroy()
+        if (pending?.isActive == true) {
+            pending.completeExceptionally(IOException("the preview was closed"))
+        }
+        dispose(target)
     }
 }
 

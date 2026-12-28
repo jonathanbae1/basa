@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -70,6 +71,27 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val DOWNLOAD_WAIT_MS = 15_000L
+
+@SuppressLint("ViewConstructor")
+internal class PlayerWebView(context: Context) : WebView(context) {
+    private val disposed = AtomicBoolean(false)
+
+    fun disposeOnce() {
+        if (!disposed.compareAndSet(false, true)) return
+        try {
+            stopLoading()
+        } catch (_: Throwable) {
+            // The renderer is already gone.
+        }
+        try {
+            webViewClient = WebViewClient()
+            webChromeClient = null
+            destroy()
+        } catch (_: Throwable) {
+            // A dead WebView takes no further calls.
+        }
+    }
+}
 private val YOUTUBE_ID = Regex("^[A-Za-z0-9_-]{11}$")
 private val EMBED_FRAME_ID = Regex("^[A-Za-z0-9_.-]{1,128}$")
 
@@ -267,8 +289,8 @@ internal class MediaServices(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    internal fun createYouTubeView(context: Context, embedId: String, videoId: String): WebView {
-        val view = WebView(context)
+    internal fun createYouTubeView(context: Context, embedId: String, videoId: String): PlayerWebView {
+        val view = PlayerWebView(context)
         view.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = false
@@ -295,6 +317,14 @@ internal class MediaServices(
                 return !(uri.scheme.equals("https", true) &&
                     (host == "www.youtube-nocookie.com" || host == "youtube-nocookie.com" ||
                         host == "www.youtube.com" || host == "youtube.com"))
+            }
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (fullscreen?.embedId == embedId) hideFullscreen()
+                (view.parent as? ViewGroup)?.removeView(view)
+                players.remove(embedId)
+                (view as? PlayerWebView)?.disposeOnce()
+                return true
             }
         }
         view.webChromeClient = object : WebChromeClient() {
@@ -731,12 +761,7 @@ fun EditorMediaLayer(services: EditorServices, modifier: Modifier = Modifier) {
                 ) {
                     AndroidView(
                         factory = { viewContext -> media.createYouTubeView(viewContext, player.embedId, player.videoId) },
-                        onRelease = { view ->
-                            view.stopLoading()
-                            view.webViewClient = WebViewClient()
-                            view.webChromeClient = null
-                            view.destroy()
-                        },
+                        onRelease = { view -> view.disposeOnce() },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
