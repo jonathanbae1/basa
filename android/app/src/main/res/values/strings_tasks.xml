@@ -131,7 +131,7 @@
     <string name="tasks_done">Done</string>
 
     <!-- Quick entry -->
-    <string name="tasks_quick_hint">Add a task, e.g. tomorrow 3pm review</string>
+    <string name="tasks_quick_hint">Add a task</string>
     <string name="tasks_quick_add">Add</string>
     <string name="tasks_quick_date_only">Add a name for the date</string>
     <string name="tasks_quick_preview">%1$s</string>

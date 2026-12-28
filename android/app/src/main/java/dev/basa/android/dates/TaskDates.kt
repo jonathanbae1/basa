@@ -24,6 +24,7 @@ data class DateRequest(
     val anchorTime: String?,
     val reminderMs: Long?,
     val zone: ZoneId,
+    val anchorZone: ZoneId = zone,
 )
 data class DatePick(
     val day: String?,
@@ -116,7 +117,7 @@ suspend fun readPick(workspace: Workspace, request: DateRequest, text: String, n
                         }
                     } else {
                         if (startDay != null && startTime != null) {
-                            val startMs = resolveWall(startDay, startTime, request.zone)
+                            val startMs = resolveWall(startDay, startTime, request.anchorZone)
                             if (startMs is Wall.At && wall.ms <= startMs.ms) return@perform null
                         }
                         DatePick(day, time, wall.ms, null)
@@ -179,7 +180,7 @@ internal suspend fun selectionPick(
         if (request.slot != DateSlot.End) return null
         val startDay = request.anchorDay ?: request.day ?: return null
         val startTime = request.anchorTime ?: return null
-        if (resolveWall(startDay, startTime, request.zone) !is Wall.At) return null
+        if (resolveWall(startDay, startTime, request.anchorZone) !is Wall.At) return null
         if (durationMinutes <= 0) return null
         return DatePick(null, null, null, durationMinutes)
     }

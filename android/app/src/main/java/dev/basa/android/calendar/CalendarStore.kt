@@ -108,6 +108,7 @@ data class EventDraft(
                         start = startInstant,
                         end = if (endInstant > startInstant) endInstant else startInstant.plusSeconds(3600),
                         timeZone = zone.id,
+                        endTimeZone = zone.id,
                         wallIssue = issue,
                     )
                 }
@@ -118,6 +119,7 @@ data class EventDraft(
                 start = now.toInstant(),
                 end = now.plusHours(1).toInstant(),
                 timeZone = zone.id,
+                endTimeZone = zone.id,
             )
         }
 
@@ -363,8 +365,9 @@ class CalendarStore(workspace: Workspace) {
         }
         val stored = original?.let { it.rawSnapshot ?: originals[it.id] }
         val zone = draftZone(normalized)
+        val endZone = draftEndZone(normalized)
         try {
-            withContext(Dispatchers.IO) { provider.saveEvent(original, stored, normalized, zone) }
+            withContext(Dispatchers.IO) { provider.saveEvent(original, stored, normalized, zone, endZone) }
             invalidate()
         } catch (error: CancellationException) {
             throw error
@@ -567,3 +570,8 @@ internal fun draftZone(draft: EventDraft): ZoneId = draft.timeZone
     ?.takeIf { it.isNotBlank() }
     ?.let { runCatching { ZoneId.of(it) }.getOrNull() }
     ?: ZoneId.systemDefault()
+
+internal fun draftEndZone(draft: EventDraft): ZoneId = draft.endTimeZone
+    ?.takeIf { it.isNotBlank() }
+    ?.let { runCatching { ZoneId.of(it) }.getOrNull() }
+    ?: draftZone(draft)

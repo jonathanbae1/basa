@@ -195,7 +195,47 @@ class EventChangesTest {
         assertEquals(newEnd.toEpochMilli(), edit.values["dtend"])
         assertTrue(edit.values.containsKey("duration"))
         assertNull(edit.values["duration"])
-        assertEquals("UTC", edit.values["eventTimezone"])
+        assertFalse(edit.values.containsKey("eventTimezone"))
+        assertFalse(edit.values.containsKey("eventEndTimezone"))
+    }
+
+    @Test
+    fun separateEventEndZoneIsPreservedAndUsedForExceptions() {
+        val startZone = "America/New_York"
+        val endZone = "Europe/London"
+        val occurrence = raw(rrule = "FREQ=WEEKLY").copy(
+            eventTimezone = startZone,
+            eventEndTimezone = endZone,
+        )
+        val event = projected(occurrence)
+        assertEquals(startZone, event.timeZone)
+        assertEquals(endZone, event.endTimeZone)
+        val draft = draftFromEvent(event)
+        assertEquals(ZoneId.of(startZone), draftZone(draft))
+        assertEquals(ZoneId.of(endZone), draftEndZone(draft))
+
+        // Moving both endpoints in their own zones keeps the stored zone columns untouched.
+        val movedStart = event.start.plusSeconds(3_600)
+        val movedEnd = event.end.plusSeconds(3_600)
+        val moved = draft.copy(start = movedStart, end = movedEnd)
+        val change = planEventChange(event, occurrence, moved, draftZone(moved), draftEndZone(moved))
+        assertEquals(ChangeKind.InsertException, change.kind)
+        assertEquals(startZone, change.values["eventTimezone"])
+        assertEquals(endZone, change.values["eventEndTimezone"])
+        assertEquals(movedEnd.toEpochMilli(), movedStart.toEpochMilli() + 3_600_000L)
+
+        // An ordinary event update does not rewrite zones that did not change.
+        val single = raw().copy(eventTimezone = startZone, eventEndTimezone = endZone)
+        val singleEvent = projected(single)
+        val edited = draftFromEvent(singleEvent).copy(end = singleEvent.end.plusSeconds(1_800))
+        val update = planEventChange(singleEvent, single, edited, draftZone(edited), draftEndZone(edited))
+        assertEquals(ChangeKind.Update, update.kind)
+        assertFalse(update.values.containsKey("eventTimezone"))
+        assertFalse(update.values.containsKey("eventEndTimezone"))
+
+        // A missing end zone falls back to the start zone.
+        val fallback = draftFromEvent(singleEvent.copy(endTimeZone = null))
+        assertEquals(ZoneId.of(startZone), draftEndZone(fallback))
     }
 
     @Test

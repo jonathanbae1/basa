@@ -86,13 +86,19 @@ internal fun layoutTimed(
 ): Pair<List<TimedBlock>, List<List<DayItem.Event>>> {
     val dayStart = day.atStartOfDay(zone).toInstant().toEpochMilli()
     val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    fun wallMinutes(ms: Long): Float {
+        val time = Instant.ofEpochMilli(ms).atZone(zone).toLocalTime()
+        return time.hour * 60f + time.minute + time.second / 60f
+    }
     val intervals = events.mapIndexedNotNull { index, event ->
-        val startMs = maxOf(event.start.toEpochMilli(), dayStart)
-        val rawEnd = maxOf(event.end.toEpochMilli(), startMs)
-        val endMs = minOf(dayEnd, maxOf(rawEnd, startMs + 30L * 60_000L))
-        if (startMs >= dayEnd || startMs < dayStart && endMs <= dayStart) return@mapIndexedNotNull null
-        val startMinutes = ((startMs - dayStart) / 60_000f).coerceIn(0f, 24f * 60f)
-        val endMinutes = ((endMs - dayStart) / 60_000f).coerceIn(startMinutes + 15f, 24f * 60f)
+        val eventStart = event.start.toEpochMilli()
+        val eventEnd = maxOf(event.end.toEpochMilli(), eventStart)
+        if (eventStart >= dayEnd) return@mapIndexedNotNull null
+        if (eventStart < dayStart && eventEnd <= dayStart) return@mapIndexedNotNull null
+        val startMinutes = (if (eventStart <= dayStart) 0f else wallMinutes(eventStart)).coerceIn(0f, 24f * 60f)
+        val rawEndMinutes = if (eventEnd >= dayEnd) 24f * 60f else wallMinutes(eventEnd)
+        val minEnd = minOf(startMinutes + 30f, 24f * 60f)
+        val endMinutes = maxOf(rawEndMinutes, minEnd).coerceAtMost(24f * 60f)
         Triple(index, event, startMinutes to endMinutes)
     }.sortedWith(compareBy<Triple<Int, DayItem.Event, Pair<Float, Float>>> { it.third.first }.thenBy { it.third.second }.thenBy { it.first })
 
@@ -343,8 +349,11 @@ internal fun Timeline(
                             val visibleLanes = if (block.lanes > maxVisibleLanes) 3 else block.lanes.coerceAtLeast(1)
                             if (block.lanes > maxVisibleLanes && block.lane >= maxVisibleLanes) continue
                             val laneWidth = colWidth / visibleLanes
-                            val top = (halfHour * (block.startMinutes / 30f)).coerceAtLeast(0.dp)
-                            val height = (halfHour * ((block.endMinutes - block.startMinutes) / 30f)).coerceAtLeast(22.dp)
+                            val height = (halfHour * ((block.endMinutes - block.startMinutes) / 30f))
+                                .coerceAtLeast(22.dp)
+                                .coerceAtMost(totalHeight)
+                            val top = (halfHour * (block.startMinutes / 30f))
+                                .coerceIn(0.dp, totalHeight - height)
                             val original = store.original(block.event.id)
                             val rgb = if (original != null) {
                                 Color(0xFF000000L or (store.colorOf(original.calendarID).toLong() and 0xFFFFFFL))

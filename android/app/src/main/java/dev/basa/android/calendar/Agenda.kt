@@ -56,7 +56,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.WeekFields
@@ -550,7 +549,7 @@ private fun moveRequest(item: DayItem, zone: ZoneId): DateRequest = when (item) 
                 anchorDay = null,
                 anchorTime = null,
                 reminderMs = null,
-                zone = ZoneOffset.UTC,
+                zone = zone,
             )
         } else {
             val local = item.start.atZone(zone).toLocalDateTime()

@@ -131,7 +131,7 @@
     <string name="tasks_done">완료</string>
 
     <!-- Quick entry -->
-    <string name="tasks_quick_hint">할 일 추가, 예: 내일 오후 3시 검토</string>
+    <string name="tasks_quick_hint">할 일 추가</string>
     <string name="tasks_quick_add">추가</string>
     <string name="tasks_quick_date_only">날짜에 이름을 붙여 주세요</string>
     <string name="tasks_quick_preview">%1$s</string>

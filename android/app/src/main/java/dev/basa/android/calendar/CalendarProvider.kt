@@ -181,7 +181,12 @@ internal fun eventsForWindow(
     )
 }
 
-internal fun newEventValues(calendarId: String, draft: EventDraft, zone: ZoneId): Map<String, Any?> {
+internal fun newEventValues(
+    calendarId: String,
+    draft: EventDraft,
+    zone: ZoneId,
+    endZone: ZoneId = zone,
+): Map<String, Any?> {
     val values = LinkedHashMap<String, Any?>()
     values[Events.CALENDAR_ID] = calendarId
     values[Events.TITLE] = draft.title.trim()
@@ -198,7 +203,7 @@ internal fun newEventValues(calendarId: String, draft: EventDraft, zone: ZoneId)
         values[Events.DTEND] = draft.end.toEpochMilli()
         values[Events.ALL_DAY] = 0
         values[Events.EVENT_TIMEZONE] = zone.id
-        values[Events.EVENT_END_TIMEZONE] = zone.id
+        values[Events.EVENT_END_TIMEZONE] = endZone.id
     }
     return values
 }
@@ -207,7 +212,8 @@ internal fun changedEventValues(
     original: CalendarEvent,
     draft: EventDraft,
     zone: ZoneId,
-    useDuration: Boolean,
+    endZone: ZoneId = zone,
+    useDuration: Boolean = false,
 ): Map<String, Any?> {
     val values = LinkedHashMap<String, Any?>()
     val title = draft.title.trim()
@@ -240,15 +246,27 @@ internal fun changedEventValues(
                 values[Events.DURATION] = null
             }
             values[Events.ALL_DAY] = 0
-            values[Events.EVENT_TIMEZONE] = zone.id
-            values[Events.EVENT_END_TIMEZONE] = zone.id
+            val allDayChanged = draft.allDay != original.allDay
+            val startChanged = allDayChanged || draft.start != original.start
+            val endChanged = allDayChanged || draft.end != original.end
+            if (startChanged && (allDayChanged || draft.timeZone != original.timeZone || original.timeZone.isNullOrBlank())) {
+                values[Events.EVENT_TIMEZONE] = zone.id
+            }
+            if (endChanged && (allDayChanged || draft.endTimeZone != original.endTimeZone || original.endTimeZone.isNullOrBlank())) {
+                values[Events.EVENT_END_TIMEZONE] = endZone.id
+            }
         }
     }
     return values
 }
 
 /** Values for a single-occurrence exception: no DTEND, calendar or recurrence fields. */
-internal fun exceptionInsertValues(raw: CalendarOccurrence, draft: EventDraft, zone: ZoneId): Map<String, Any?> {
+internal fun exceptionInsertValues(
+    raw: CalendarOccurrence,
+    draft: EventDraft,
+    zone: ZoneId,
+    endZone: ZoneId = zone,
+): Map<String, Any?> {
     val values = LinkedHashMap<String, Any?>()
     values[Events.ORIGINAL_INSTANCE_TIME] = raw.originalBegin
     values[Events.TITLE] = draft.title.trim()
@@ -269,7 +287,7 @@ internal fun exceptionInsertValues(raw: CalendarOccurrence, draft: EventDraft, z
         values[Events.DURATION] = "PT${seconds}S"
         values[Events.ALL_DAY] = 0
         values[Events.EVENT_TIMEZONE] = zone.id
-        values[Events.EVENT_END_TIMEZONE] = zone.id
+        values[Events.EVENT_END_TIMEZONE] = endZone.id
     }
     return values
 }
@@ -303,25 +321,26 @@ internal fun planEventChange(
     raw: CalendarOccurrence,
     draft: EventDraft,
     zone: ZoneId,
+    endZone: ZoneId = zone,
 ): ProviderChange = when {
     raw.detached -> ProviderChange(
         kind = ChangeKind.UpdateException,
         eventId = raw.eventId,
         calendarId = raw.calendarId,
-        values = changedEventValues(original, draft, zone, useDuration = true),
+        values = changedEventValues(original, draft, zone, endZone, useDuration = true),
     )
     raw.recurring -> ProviderChange(
         kind = ChangeKind.InsertException,
         eventId = raw.eventId,
         calendarId = raw.calendarId,
         originalInstanceTime = raw.originalBegin,
-        values = exceptionInsertValues(raw, draft, zone),
+        values = exceptionInsertValues(raw, draft, zone, endZone),
     )
     else -> ProviderChange(
         kind = ChangeKind.Update,
         eventId = raw.eventId,
         calendarId = raw.calendarId,
-        values = changedEventValues(original, draft, zone, useDuration = false),
+        values = changedEventValues(original, draft, zone, endZone, useDuration = false),
     )
 }
 
@@ -501,7 +520,20 @@ internal class CalendarProvider(private val context: Context) {
         )
     }
 
-    fun saveEvent(original: CalendarEvent?, storedRaw: CalendarOccurrence?, draft: EventDraft, zone: ZoneId) {
+    private class EventRowGuard(
+        val selection: String,
+        val args: Array<String>,
+        val organizer: String?,
+        val guestsCanModify: Int?,
+    )
+
+    fun saveEvent(
+        original: CalendarEvent?,
+        storedRaw: CalendarOccurrence?,
+        draft: EventDraft,
+        zone: ZoneId,
+        endZone: ZoneId = zone,
+    ) {
         if (!hasWritePermission()) throw CalendarException(CalendarFailure.AccessDenied)
         val rows = readSources() ?: throw CalendarException(
             if (hasReadPermission()) CalendarFailure.NoProvider else CalendarFailure.AccessDenied,
@@ -510,7 +542,7 @@ internal class CalendarProvider(private val context: Context) {
         if (!targetRow.source.editable) throw CalendarException(CalendarFailure.ReadOnly)
         if (original == null) {
             val inserted = try {
-                resolver.insert(Events.CONTENT_URI, newEventValues(draft.calendarID, draft, zone).toContentValues())
+                resolver.insert(Events.CONTENT_URI, newEventValues(draft.calendarID, draft, zone, endZone).toContentValues())
             } catch (_: SecurityException) {
                 throw CalendarException(CalendarFailure.AccessDenied)
             } ?: throw CalendarException(CalendarFailure.Save)
@@ -524,13 +556,13 @@ internal class CalendarProvider(private val context: Context) {
         if (!sourceRow.source.editable) throw CalendarException(CalendarFailure.ReadOnly)
         val fresh = freshOccurrences(original.calendarID, original.start.toEpochMilli())
         val raw = fresh.firstOrNull { it == storedRaw } ?: throw CalendarException(CalendarFailure.Changed)
-        val rights = readEventRights(raw.calendarId, raw.eventId) ?: throw CalendarException(CalendarFailure.Changed)
-        if (!eventEditable(sourceRow, raw.copy(organizer = rights.first, guestsCanModify = rights.second), true)) {
+        val guard = readEventGuard(raw.calendarId, raw.eventId) ?: throw CalendarException(CalendarFailure.Changed)
+        if (!eventEditable(sourceRow, raw.copy(organizer = guard.organizer, guestsCanModify = guard.guestsCanModify), true)) {
             throw CalendarException(CalendarFailure.ReadOnly)
         }
-        val change = planEventChange(original, raw, draft, zone)
+        val change = planEventChange(original, raw, draft, zone, endZone)
         if (change.values.isEmpty()) return
-        executeChange(change, draft)
+        executeChange(change, draft, guard)
     }
 
     fun removeEvent(original: CalendarEvent, storedRaw: CalendarOccurrence?) {
@@ -543,26 +575,61 @@ internal class CalendarProvider(private val context: Context) {
         if (storedRaw == null) throw CalendarException(CalendarFailure.Changed)
         val fresh = freshOccurrences(original.calendarID, original.start.toEpochMilli())
         val raw = fresh.firstOrNull { it == storedRaw } ?: throw CalendarException(CalendarFailure.Changed)
-        val rights = readEventRights(raw.calendarId, raw.eventId) ?: throw CalendarException(CalendarFailure.Changed)
-        if (!eventEditable(sourceRow, raw.copy(organizer = rights.first, guestsCanModify = rights.second), true)) {
+        val guard = readEventGuard(raw.calendarId, raw.eventId) ?: throw CalendarException(CalendarFailure.Changed)
+        if (!eventEditable(sourceRow, raw.copy(organizer = guard.organizer, guestsCanModify = guard.guestsCanModify), true)) {
             throw CalendarException(CalendarFailure.ReadOnly)
         }
-        executeChange(planEventRemoval(raw), null)
+        executeChange(planEventRemoval(raw), null, guard)
     }
 
-    private fun readEventRights(calendarId: String, eventId: String): Pair<String?, Int?>? {
+    private fun readEventGuard(calendarId: String, eventId: String): EventRowGuard? {
+        val columns = arrayOf(
+            Events._ID,
+            Events.CALENDAR_ID,
+            Events.DTSTART,
+            Events.DTEND,
+            Events.DURATION,
+            Events.ALL_DAY,
+            Events.TITLE,
+            Events.EVENT_LOCATION,
+            Events.DESCRIPTION,
+            Events.EVENT_TIMEZONE,
+            Events.EVENT_END_TIMEZONE,
+            Events.RRULE,
+            Events.RDATE,
+            Events.ORIGINAL_ID,
+            Events.ORIGINAL_INSTANCE_TIME,
+            Events.STATUS,
+            Events.ORGANIZER,
+            Events.GUESTS_CAN_MODIFY,
+        )
         val cursor = resolver.query(
             Events.CONTENT_URI,
-            arrayOf(Events._ID, Events.ORGANIZER, Events.GUESTS_CAN_MODIFY),
+            columns,
             "${Events._ID}=? AND ${Events.CALENDAR_ID}=?",
             arrayOf(eventId, calendarId),
             null,
         ) ?: return null
         return cursor.use { c ->
-            if (!c.moveToFirst()) return@use null
-            val organizer = if (c.isNull(1)) null else c.getString(1)
-            val guests = if (c.isNull(2)) null else c.getInt(2)
-            organizer to guests
+            if (c.count != 1 || !c.moveToFirst()) return@use null
+            val clauses = ArrayList<String>(columns.size)
+            val args = ArrayList<String>(columns.size)
+            for (i in columns.indices) {
+                if (c.isNull(i)) {
+                    clauses.add("${columns[i]} IS NULL")
+                } else {
+                    clauses.add("${columns[i]} = ?")
+                    args.add(c.getString(i))
+                }
+            }
+            val organizerIndex = c.getColumnIndexOrThrow(Events.ORGANIZER)
+            val guestsIndex = c.getColumnIndexOrThrow(Events.GUESTS_CAN_MODIFY)
+            EventRowGuard(
+                selection = clauses.joinToString(" AND "),
+                args = args.toTypedArray(),
+                organizer = if (c.isNull(organizerIndex)) null else c.getString(organizerIndex),
+                guestsCanModify = if (c.isNull(guestsIndex)) null else c.getInt(guestsIndex),
+            )
         }
     }
 
@@ -570,21 +637,21 @@ internal class CalendarProvider(private val context: Context) {
         readOccurrences(setOf(calendarId), aroundMs - DAY_MS, aroundMs + DAY_MS)
             ?: throw CalendarException(CalendarFailure.Reload)
 
-    private fun executeChange(change: ProviderChange, draft: EventDraft?) {
+    private fun executeChange(change: ProviderChange, draft: EventDraft?, guard: EventRowGuard) {
         when (change.kind) {
             ChangeKind.Update -> {
-                updateRow(change)
+                updateRow(change, guard)
                 val current = draft ?: throw CalendarException(CalendarFailure.Save)
                 verifyOccurrence(change.calendarId!!, change.eventId!!, current.start.toEpochMilli(), current.end.toEpochMilli())
             }
             ChangeKind.UpdateException -> {
-                updateRow(change)
+                updateRow(change, guard)
                 val current = draft ?: throw CalendarException(CalendarFailure.Save)
                 verifyOccurrence(change.calendarId!!, change.eventId!!, current.start.toEpochMilli(), current.end.toEpochMilli())
             }
             ChangeKind.Delete -> {
                 val op = ContentProviderOperation.newDelete(Events.CONTENT_URI)
-                    .withSelection("${Events._ID}=? AND ${Events.CALENDAR_ID}=?", arrayOf(change.eventId!!, change.calendarId!!))
+                    .withSelection(guard.selection, guard.args)
                     .withExpectedCount(1)
                     .build()
                 applyBatch(listOf(op), CalendarFailure.Delete)
@@ -593,7 +660,7 @@ internal class CalendarProvider(private val context: Context) {
                 }
             }
             ChangeKind.CancelException -> {
-                updateRow(change)
+                updateRow(change, guard)
                 ensureOccurrenceGone(
                     change.calendarId!!,
                     change.eventId!!,
@@ -604,7 +671,7 @@ internal class CalendarProvider(private val context: Context) {
                 val calendarId = change.calendarId!!
                 val masterId = change.eventId!!
                 val current = draft ?: throw CalendarException(CalendarFailure.Save)
-                val inserted = insertException(calendarId, masterId, change.values, CalendarFailure.Save)
+                val inserted = insertException(calendarId, masterId, change.values, guard, CalendarFailure.Save)
                 verifyExceptionInserted(
                     calendarId = calendarId,
                     masterId = masterId,
@@ -618,7 +685,7 @@ internal class CalendarProvider(private val context: Context) {
                 val calendarId = change.calendarId!!
                 val masterId = change.eventId!!
                 val originalBegin = change.originalInstanceTime ?: throw CalendarException(CalendarFailure.Changed)
-                val inserted = insertException(calendarId, masterId, change.values, CalendarFailure.Delete)
+                val inserted = insertException(calendarId, masterId, change.values, guard, CalendarFailure.Delete)
                 verifyOccurrenceGone(calendarId, masterId, inserted.lastPathSegment, originalBegin)
             }
             ChangeKind.Insert -> Unit
@@ -629,10 +696,11 @@ internal class CalendarProvider(private val context: Context) {
         calendarId: String,
         masterId: String,
         values: Map<String, Any?>,
+        guard: EventRowGuard,
         failure: CalendarFailure,
     ): Uri {
         val asserted = ContentProviderOperation.newAssertQuery(Events.CONTENT_URI)
-            .withSelection("${Events._ID}=? AND ${Events.CALENDAR_ID}=?", arrayOf(masterId, calendarId))
+            .withSelection(guard.selection, guard.args)
             .withExpectedCount(1)
             .build()
         val inserted = ContentProviderOperation.newInsert(
@@ -648,10 +716,10 @@ internal class CalendarProvider(private val context: Context) {
         return results.getOrNull(1)?.uri ?: throw CalendarException(failure)
     }
 
-    private fun updateRow(change: ProviderChange) {
+    private fun updateRow(change: ProviderChange, guard: EventRowGuard) {
         val op = ContentProviderOperation.newUpdate(Events.CONTENT_URI)
             .withValues(change.values.toContentValues())
-            .withSelection("${Events._ID}=? AND ${Events.CALENDAR_ID}=?", arrayOf(change.eventId!!, change.calendarId!!))
+            .withSelection(guard.selection, guard.args)
             .withExpectedCount(1)
             .build()
         applyBatch(listOf(op), CalendarFailure.Save)

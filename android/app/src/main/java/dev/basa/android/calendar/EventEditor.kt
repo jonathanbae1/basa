@@ -102,6 +102,7 @@ internal fun newEventDraft(
         end = start.plusSeconds(3_600),
         allDay = false,
         timeZone = zone.id,
+        endTimeZone = zone.id,
     )
 }
 
@@ -244,10 +245,12 @@ fun EventEditor(
     val editable = original?.editable ?: true
     val targets = store.calendars.filter { it.editable }
     val zone = draftZone(draft)
+    val endZone = draftEndZone(draft)
     val systemZone = ZoneId.systemDefault()
     val dirty = draft.title != initial.title || draft.location != initial.location ||
         draft.notes != initial.notes || draft.start != initial.start || draft.end != initial.end ||
-        draft.allDay != initial.allDay || draft.wallIssue != initial.wallIssue || draft.timeZone != initial.timeZone
+        draft.allDay != initial.allDay || draft.wallIssue != initial.wallIssue ||
+        draft.timeZone != initial.timeZone || draft.endTimeZone != initial.endTimeZone
 
     LaunchedEffect(store.calendars, original) {
         if (original == null && draft.calendarID.isEmpty()) {
@@ -389,8 +392,8 @@ fun EventEditor(
             )
             return
         }
-        val existingDay = draft.end.atZone(zone).toLocalDate()
-        val existingTime = draft.end.atZone(zone).toLocalTime()
+        val existingDay = draft.end.atZone(endZone).toLocalDate()
+        val existingTime = draft.end.atZone(endZone).toLocalTime()
         val time = parseClock(pick.time) ?: existingTime
         val instant = resolvePick(pick, day, time, draft.end, existingDay, existingTime) ?: return
         draft = draft.copy(end = instant, wallIssue = null)
@@ -398,7 +401,7 @@ fun EventEditor(
 
     fun startRequest(): DateRequest = if (draft.allDay) {
         val day = utcDate(draft.start.toEpochMilli())
-        DateRequest(DateSlot.Start, day.toString(), null, null, null, null, ZoneOffset.UTC)
+        DateRequest(DateSlot.Start, day.toString(), null, null, null, null, systemZone)
     } else {
         val local = draft.start.atZone(zone).toLocalDateTime()
         DateRequest(
@@ -415,10 +418,10 @@ fun EventEditor(
     fun endRequest(): DateRequest = if (draft.allDay) {
         val first = utcDate(draft.start.toEpochMilli())
         val last = utcDate(draft.end.toEpochMilli()).minusDays(1).let { if (it < first) first else it }
-        DateRequest(DateSlot.End, last.toString(), null, first.toString(), null, null, ZoneOffset.UTC)
+        DateRequest(DateSlot.End, last.toString(), null, first.toString(), null, null, systemZone)
     } else {
         val startLocal = draft.start.atZone(zone).toLocalDateTime()
-        val endLocal = draft.end.atZone(zone).toLocalDateTime()
+        val endLocal = draft.end.atZone(endZone).toLocalDateTime()
         DateRequest(
             DateSlot.End,
             endLocal.toLocalDate().toString(),
@@ -426,6 +429,7 @@ fun EventEditor(
             startLocal.toLocalDate().toString(),
             "%02d:%02d".format(startLocal.hour, startLocal.minute),
             null,
+            endZone,
             zone,
         )
     }
@@ -433,9 +437,9 @@ fun EventEditor(
     val locale = Locale.getDefault()
     val dateOnly = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     val dateTime = remember(locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale) }
-    fun formatInstant(instant: Instant, allDay: Boolean): String =
+    fun formatInstant(instant: Instant, allDay: Boolean, endpointZone: ZoneId): String =
         if (allDay) instant.atZone(ZoneOffset.UTC).toLocalDate().format(dateOnly)
-        else instant.atZone(zone).toLocalDateTime().format(dateTime)
+        else instant.atZone(endpointZone).toLocalDateTime().format(dateTime)
 
     val selectedCalendar = targets.firstOrNull { it.id == draft.calendarID }
     val destinationName = selectedCalendar?.let { source ->
@@ -552,7 +556,12 @@ fun EventEditor(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.tasks_event_starts))
                         Spacer(Modifier.weight(1f))
-                        Text(formatInstant(draft.start, draft.allDay))
+                        EndpointTime(
+                            text = formatInstant(draft.start, draft.allDay, zone),
+                            zoneLabel = if (!draft.allDay && zone.id != systemZone.id) {
+                                stringResource(R.string.tasks_event_time_zone, zone.id)
+                            } else null,
+                        )
                     }
                 }
                 if (activeSlot == DateSlot.Start) {
@@ -569,7 +578,12 @@ fun EventEditor(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.tasks_event_ends))
                         Spacer(Modifier.weight(1f))
-                        Text(formatInstant(draft.end, draft.allDay))
+                        EndpointTime(
+                            text = formatInstant(draft.end, draft.allDay, endZone),
+                            zoneLabel = if (!draft.allDay && endZone.id != systemZone.id) {
+                                stringResource(R.string.tasks_event_time_zone, endZone.id)
+                            } else null,
+                        )
                     }
                 }
                 if (activeSlot == DateSlot.End) {
@@ -597,14 +611,6 @@ fun EventEditor(
                 )
                 null -> Unit
             }
-            if (!draft.allDay && zone.id != systemZone.id) {
-                Text(
-                    text = stringResource(R.string.tasks_event_time_zone, zone.id),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-            }
-
             OutlinedTextField(
                 value = draft.location,
                 onValueChange = { draft = draft.copy(location = it) },
@@ -766,6 +772,20 @@ fun EventEditor(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun EndpointTime(text: String, zoneLabel: String?) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(text)
+        if (zoneLabel != null) {
+            Text(
+                text = zoneLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = LocalBasaColors.current.secondary,
+            )
+        }
     }
 }
 
