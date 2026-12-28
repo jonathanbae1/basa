@@ -3,7 +3,6 @@ package dev.basa.android
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -35,7 +34,10 @@ class EmptyPageFocusTest {
                     "document.querySelector('.ProseMirror')?.classList.contains('ProseMirror-focused') === true",
             ) == true
         }
-        assertTrue("the formatting bar is not showing", journey.hasText("Insert"))
+        journey.awaitText(
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+                .getString(R.string.foundation_format_insert),
+        )
         val connection = journey.inputConnection()
         journey.onInput(connection) { connection.commitText("Typed into the empty page", 1) }
         journey.waitForEditor("the typed text to appear in the empty page") {
