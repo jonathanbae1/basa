@@ -21,6 +21,7 @@ class EditorQueueTest {
         error: String? = null,
         keptAside: Boolean? = null,
         keptAsideUpdated: Boolean? = null,
+        keptAsideDigest: String = "draft-digest",
         conflictFile: String? = null,
     ): JSONObject = JSONObject()
         .put("type", "ack")
@@ -33,7 +34,7 @@ class EditorQueueTest {
             if (keptAsideUpdated != null) put("keptAsideUpdated", keptAsideUpdated)
             if (keptAside == true) {
                 put("keptAsideAt", 42L)
-                put("keptAsideDigest", "draft-digest")
+                put("keptAsideDigest", keptAsideDigest)
             }
             if (outcome == "conflict") {
                 put("conflict", JSONObject().put("file", conflictFile ?: JSONObject.NULL))
@@ -287,6 +288,28 @@ class EditorQueueTest {
         assertEquals(
             FlushStep.Retry(true),
             flushStep(FlushVerdict.Retry(true), explicitLeave = true, failure = null, fallback = "failed"),
+        )
+    }
+
+    @Test
+    fun aFirstRejectionKeepsItsIdentityForConfirmedDiscard() {
+        val state = EditState()
+        state.enqueued()
+        assertTrue(
+            state.applyAck(
+                ack("w1", "rejected", error = "read only", keptAside = true, keptAsideUpdated = true),
+                "w1",
+                "failed",
+            ),
+        )
+        state.settled()
+        assertEquals(DraftIdentity(42L, "draft-digest"), state.draftId)
+        assertNull("the first rejection is not yet verified for leaving", state.verifiedDraft)
+        assertNull(state.verifiedDraftId)
+        assertTrue(state.keptDraft)
+        assertEquals(
+            FlushStep.Refuse("read only"),
+            flushStep(FlushVerdict.Refuse("read only"), explicitLeave = false, failure = state.saveFailure, fallback = "failed"),
         )
     }
 

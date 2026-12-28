@@ -1084,7 +1084,7 @@ class EditorHost(
             }
             if (!proceed) return@enqueue
             val kept = withContext(Dispatchers.Main.immediate) { state.keptDraft }
-            val keptId = withContext(Dispatchers.Main.immediate) { state.verifiedDraftId }
+            val keptId = withContext(Dispatchers.Main.immediate) { state.draftId }
             withInputHeld {
                 try {
                     val load = workspace.perform {
