@@ -3,36 +3,45 @@ package dev.basa.android.editor
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
 import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.basa.android.BuildConfig
 import dev.basa.android.R
 import dev.basa.android.app.EditorPort
 import dev.basa.android.app.Workspace
 import dev.basa.android.app.applyCommands
 import dev.basa.android.app.copyJsonObject
 import dev.basa.android.shell.Route
-import dev.basa.android.shell.Sheet
-import dev.basa.android.shell.TaskTarget
 import dev.basa.android.shell.Visit
+import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.ScrollChrome
+import dev.basa.android.ui.feedback
 import java.io.IOException
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -40,6 +49,19 @@ import uniffi.basa_ffi.FfiChangeEvent
 import uniffi.basa_ffi.PageSession
 
 class EditorException(message: String) : IOException(message)
+
+internal data class EditorFormatState(
+    val focused: Boolean = false,
+    val marks: Set<String> = emptySet(),
+    val href: String? = null,
+    val block: String = "other",
+    val canIndent: Boolean = false,
+    val canOutdent: Boolean = false,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
+)
+
+internal data class EditorToast(val message: String, val actionLabel: String?, val error: Boolean)
 
 private fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -51,152 +73,851 @@ private fun Context.findActivity(): Activity? = when (this) {
  * the Rust core runs on a thread of its own.
  */
 class EditorHost(
-    private val workspace: Workspace,
+    internal val workspace: Workspace,
     visit: Visit,
-    private val services: EditorServices,
+    internal val services: EditorServices,
 ) : EditorPort, EditorMetrics, EditorWebView.Listener {
     override val visitId: String = visit.id
-    override val pageId: String = (visit.route as Route.Page).pageId
+    private val route: Route.Page = visit.route as Route.Page
+    override val pageId: String = route.pageId
     override val scroll = ScrollChrome()
 
-    internal var failure by mutableStateOf<String?>(null)
-        private set
-    internal var openPageId by mutableStateOf<String?>(null)
-        private set
+    internal inner class ReplyGuard(private val reply: (Any?, String?) -> Unit) {
+        private val done = AtomicBoolean(false)
 
-    private var view: EditorWebView? = null
-    private var released = false
-    private var mounted = false
-    private var startReady = false
-    private var workerJob: Job? = null
-    private val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
-    private val answers = HashMap<Int, CompletableDeferred<Any?>>()
-    private var nextId = 0
-    @Volatile private var session: PageSession? = null
-    private var openPage: String? = null
-    private var needsReload = false
-    private var outstanding = 0
-    private var serial = 0L
-    private var draftTimestamp: Long? = null
-    private var conflictCopy: String? = null
-    private var lastScrollTop = 0f
+        init {
+            guards.add(this)
+        }
 
-    init {
-        workerJob = workspace.scope.launch {
-            for (work in queue) {
-                try {
-                    work()
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Throwable) {
-                    fail(error)
-                } finally {
-                    outstanding--
-                }
+        fun answer(value: Any?, error: String? = null) {
+            if (!done.compareAndSet(false, true)) return
+            guards.remove(this)
+            try {
+                reply(value, error)
+            } catch (_: Throwable) {
+                // The transport is gone; the request has still been resolved exactly once.
             }
         }
     }
 
-    private fun appString(id: Int, vararg args: Any): String =
+    internal class EditorDialog(val token: Long, val request: JSONObject, val guard: ReplyGuard)
+
+    internal var failure by mutableStateOf<String?>(null)
+        private set
+    internal var saveFailure by mutableStateOf<String?>(null)
+        private set
+    internal var commandFailure by mutableStateOf<String?>(null)
+        private set
+    internal var conflict by mutableStateOf<EditConflict?>(null)
+        private set
+    internal var recoveryMs by mutableStateOf<Long?>(null)
+        private set
+    internal var toast by mutableStateOf<EditorToast?>(null)
+        private set
+    internal var dialog by mutableStateOf<EditorDialog?>(null)
+        private set
+    internal var formatState by mutableStateOf(EditorFormatState())
+        private set
+    internal var titleDraft by mutableStateOf<String?>(null)
+        private set
+    internal var keptDraft by mutableStateOf(false)
+        private set
+    internal var verifiedDraft by mutableStateOf<String?>(null)
+        private set
+    internal var inputHeld by mutableStateOf(false)
+        private set
+    internal var viewGeneration by mutableStateOf(0)
+        private set
+    internal var renderedPageId by mutableStateOf<String?>(null)
+        private set
+
+    val loading: Boolean get() = renderedPageId != pageId
+    val draftLeaveReady: Boolean get() = keptDraft && verifiedDraft != null
+
+    private val state = EditState()
+    private val bridge = EditorBridge(this)
+    private val queue = EditorQueue(workspace.scope, state, ::handleQueueFailure)
+    private val guards = HashSet<ReplyGuard>()
+    private val answers = HashMap<Int, CompletableDeferred<Any?>>()
+    private var nextId = 0
+    private var view: EditorWebView? = null
+    private var released = false
+    private var mounted = false
+    private var startReady = false
+    private var readyReceived = false
+    private var openPending = false
+    private var openPage: String? = null
+    private var openToken = 0L
+    private var session: PageSession? = null
+    private var initialLocatorUsed = false
+    private var rendererLost = false
+    private var viewFailed = false
+    private var draggingBlock = false
+    private var lastScrollTop = 0.0
+    private var reportedTop: Double? = null
+    private var toastGuard: ReplyGuard? = null
+    private var toastTimer: Job? = null
+    private var dialogToken = 0L
+    private var metricsWaiter: CompletableDeferred<JSONObject>? = null
+    private var reloadRetryScheduled = false
+    private var reloadRetries = 0
+    private var printAdapter: PrintDocumentAdapter? = null
+    private val earlyPages = LinkedHashSet<String>()
+    private val earlyFiles = LinkedHashSet<String>()
+    private var recheckQueued = false
+
+    internal fun appString(id: Int, vararg args: Any): String =
         if (args.isEmpty()) workspace.application.getString(id) else workspace.application.getString(id, *args)
 
-    private fun fail(error: Throwable) {
-        if (error is CancellationException) throw error
-        failure = workspace.message(error)
+    internal fun publish() {
+        saveFailure = state.saveFailure
+        commandFailure = state.commandFailure
+        conflict = state.conflict
+        keptDraft = state.keptDraft
+        verifiedDraft = state.verifiedDraft
     }
 
-    private fun enqueue(work: suspend () -> Unit) {
+    private fun handleQueueFailure(error: Throwable) {
+        if (error is CancellationException) throw error
         if (released) return
-        outstanding++
-        serial++
-        queue.trySend(work)
+        state.saveFailure = workspace.message(error)
+        publish()
     }
 
     fun mount(view: EditorWebView) {
         if (released) return
+        openToken += 1
+        abortAnswers(appString(R.string.foundation_editor_unavailable))
         this.view = view
         mounted = true
+        startReady = false
+        readyReceived = false
+        rendererLost = false
+        viewFailed = false
+        openPending = false
+        openPage = null
+        renderedPageId = null
+        failure = null
+        draggingBlock = false
         openWhenReady()
     }
 
     private fun openWhenReady() {
-        if (released || !mounted || openPage != null || !startReady) return
-        workspace.scope.launch {
+        if (released || !mounted || !startReady || openPage != null || openPending) return
+        openPending = true
+        queue.enqueue {
             try {
-                if (openPage != null) flush()
-                enqueue { openCurrentPage() }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                fail(error)
+                openCurrentPage()
+            } finally {
+                openPending = false
             }
         }
     }
 
     private suspend fun openCurrentPage() {
-        val (load, mirror, kept) = workspace.perform { vault ->
-            val next = vault.openPage(pageId)
-            val loaded = editorObject(next.load())
-            val mirrored = vault.mirrorJson()
-            val keptAside = next.keptAside()
-            session = next
-            Triple(loaded, mirrored, keptAside)
+        val canOpen = withContext(Dispatchers.Main.immediate) {
+            !released && startReady && view != null
         }
-        send(JSONObject().put("type", "mirror").put("pages", JSONArray(mirror)))
-        send(load)
-        openPage = pageId
-        openPageId = pageId
-        needsReload = false
-        failure = null
-        draftTimestamp = kept
-        val target = workspace.navigator.revealTask
-        if (target != null && target.pageId == pageId) {
-            val answer = send(
-                JSONObject().put("type", "revealTask").put("pageId", pageId).put("index", target.index.toInt()),
-                5_000L,
-            )
-            if (answer == true) workspace.navigator.consumeTask(target)
+        if (!canOpen) return
+        val token = withContext(Dispatchers.Main.immediate) { ++openToken }
+        var pendingSession: PageSession? = null
+        try {
+            val prefs = workspace.editorPreferences()
+            val alive = withContext(Dispatchers.Main.immediate) {
+                if (released || !startReady || view == null || token != openToken) {
+                    false
+                } else {
+                    applyTextZoom()
+                    send(JSONObject().put("type", "preferencesChanged").put("values", prefs))
+                    send(JSONObject().put("type", "formatBar").put("enabled", true))
+                    send(JSONObject().put("type", "chrome").put("top", 0.0).put("bottom", 0.0))
+                    true
+                }
+            }
+            if (!alive) return
+            val fresh = withContext(Dispatchers.Main.immediate) {
+                !initialLocatorUsed && workspace.navigator.consumeFresh(visitId)
+            }
+            val revealTarget = withContext(Dispatchers.Main.immediate) {
+                workspace.navigator.revealTask?.takeIf { it.pageId == pageId }
+            }
+            val find = if (!initialLocatorUsed) route.find else null
+            val anchor = if (!initialLocatorUsed) route.anchor else null
+            val restore = if (find == null && anchor == null && revealTarget == null && !fresh) restoreView() else null
+
+            var nextSession: PageSession? = null
+            val (load, mirror, kept) = workspace.perform { vault ->
+                val next = vault.openPage(pageId)
+                nextSession = next
+                val loaded = editorObject(next.load())
+                val mirrored = vault.mirrorJson()
+                val keptAside = next.keptAside()
+                Triple(loaded, mirrored, keptAside)
+            }
+            val opened = nextSession
+            pendingSession = opened
+            if (opened == null || released || token != openToken) {
+                discardSession(opened)
+                return
+            }
+            validateLoad(load)
+            val previous = withContext(Dispatchers.Main.immediate) {
+                if (released || token != openToken) {
+                    null
+                } else {
+                    services.reset()
+                    val old = session
+                    session = opened
+                    old
+                }
+            }
+            if (released || token != openToken) {
+                discardSession(opened)
+                return
+            }
+            pendingSession = null
+            if (previous != null && previous !== opened) {
+                workspace.scope.launch(Dispatchers.IO) { runCatching { previous.close() } }
+            }
+
+            if (released || token != openToken) {
+                discardSession(opened)
+                return
+            }
+            withContext(Dispatchers.Main.immediate) {
+                renderedPageId = null
+                sendMirror(mirror)
+                val message = copyJsonObject(load)
+                if (fresh) message.put("fresh", true)
+                if (find != null) message.put("find", find)
+                if (anchor != null) message.put("anchor", anchor)
+                if (restore != null) message.put("restore", restore)
+                send(message)
+                initialLocatorUsed = true
+                openPage = pageId
+                state.needsReload = false
+                state.keptDraft = false
+                state.verifiedDraft = null
+                state.saveFailure = null
+                state.conflict = null
+                state.commandFailure = null
+                publish()
+                failure = null
+                recoveryMs = kept
+                titleDraft = null
+                lastScrollTop = 0.0
+                reportedTop = null
+                draggingBlock = false
+                scroll.reset()
+                scroll.setInsets(0f, 0f)
+                reloadRetries = 0
+                formatState = EditorFormatState()
+                val pages = earlyPages.toList()
+                earlyPages.clear()
+                val files = earlyFiles.toList()
+                earlyFiles.clear()
+                if (pages.isNotEmpty()) {
+                    send(JSONObject().put("type", "pageHtmlChanged").put("pageIds", JSONArray(pages)))
+                }
+                if (files.isNotEmpty()) {
+                    send(JSONObject().put("type", "filesChanged").put("paths", JSONArray(files)))
+                }
+                if (pages.isNotEmpty() || files.isNotEmpty()) reconcileSession(recheck = true)
+                if (revealTarget != null) {
+                    val answer = send(
+                        JSONObject().put("type", "revealTask").put("pageId", pageId).put("index", revealTarget.index.toInt()),
+                    )
+                    if (answer == true) workspace.navigator.consumeTask(revealTarget)
+                }
+            }
+        } catch (error: CancellationException) {
+            discardSession(pendingSession)
+            throw error
+        } catch (error: Throwable) {
+            discardSession(pendingSession)
+            withContext(Dispatchers.Main.immediate) {
+                if (!released && token == openToken) {
+                    openPage = null
+                    failure = workspace.message(error)
+                }
+            }
+        }
+    }
+
+    private suspend fun discardSession(target: PageSession?) {
+        if (target == null) return
+        withContext(NonCancellable + Dispatchers.Main.immediate) {
+            if (session === target) session = null
+        }
+        withContext(NonCancellable + Dispatchers.IO) { runCatching { target.close() } }
+    }
+
+    private fun restoreView(): JSONObject? {
+        val saved = workspace.navigator.viewFor(visitId) ?: return null
+        val result = JSONObject().put("scrollTop", saved.scrollTop.toDouble())
+        val from = saved.selectionFrom
+        val to = saved.selectionTo
+        if (from != null && to != null) {
+            result.put("selection", JSONObject().put("from", from).put("to", to))
+        }
+        return result
+    }
+
+    private fun validateLoad(load: JSONObject) {
+        if (load.optString("type") != "loadPage" || load.optString("pageId") != pageId ||
+            load.opt("revision") !is String || load.opt("doc") !is JSONObject || load.opt("readOnly") !is Boolean
+        ) {
+            throw EditorException(appString(R.string.foundation_editor_malformed))
+        }
+        val generation = load.opt("generation") as? Number
+            ?: throw EditorException(appString(R.string.foundation_editor_malformed))
+        val value = generation.toDouble()
+        if (!value.isFinite() || value < 0.0 || value != value.toLong().toDouble()) {
+            throw EditorException(appString(R.string.foundation_editor_malformed))
+        }
+    }
+
+    private fun applyTextZoom() {
+        val zoom = (workspace.application.resources.configuration.fontScale * 100f).roundToInt().coerceAtLeast(50)
+        view?.settings?.textZoom = zoom
+    }
+
+    private suspend fun sendMirror(raw: String) {
+        val pages = try {
+            JSONTokener(raw).nextValue() as? JSONArray
+        } catch (_: Exception) {
+            null
+        } ?: throw EditorException(appString(R.string.foundation_editor_malformed))
+        sendMirror(pages)
+    }
+
+    private suspend fun sendMirror(pages: JSONArray) {
+        send(JSONObject().put("type", "mirror").put("pages", pages))
+        val draft = titleDraft
+        if (draft != null) {
+            var found = false
+            var matched = false
+            for (index in 0 until pages.length()) {
+                val item = pages.optJSONObject(index) ?: continue
+                if (item.optString("id") == pageId) {
+                    found = true
+                    if (item.opt("title") is String && item.optString("title") == draft) matched = true
+                }
+            }
+            if (!found || matched) titleDraft = null
+        }
+    }
+
+    private suspend fun sendCurrentMirror() {
+        val raw = workspace.perform { it.mirrorJson() }
+        sendMirror(raw)
+    }
+
+    internal fun enqueueWrite(message: JSONObject) {
+        queue.enqueue { writeMessage(message) }
+    }
+
+    private suspend fun writeMessage(message: JSONObject) {
+        if (released) return
+        val active = session
+        val page = openPage
+        if (active == null || page != pageId || message.opt("pageId") != page) {
+            throw EditorException(appString(R.string.foundation_editor_page_changed))
+        }
+        val requestId = message.opt("requestId") as? String ?: ""
+        if (requestId.isEmpty()) throw EditorException(appString(R.string.foundation_editor_no_ack))
+        val replies = workspace.perform { active.write(message.toString()).map(::editorObject) }
+        val ack = replies.firstOrNull() ?: throw EditorException(appString(R.string.foundation_editor_no_ack))
+        if (!state.applyAck(ack, requestId, appString(R.string.foundation_editor_save_unknown))) {
+            throw EditorException(appString(R.string.foundation_editor_no_ack))
+        }
+        if (ack.optString("outcome") == "applied" || ack.optString("outcome") == "merged") reloadRetries = 0
+        withContext(Dispatchers.Main.immediate) { publish() }
+        send(ack)
+        var appliedPatch = false
+        for (reply in replies.drop(1)) {
+            if (accept(reply, active)) appliedPatch = true
+        }
+        if (appliedPatch && state.conflict == null) reconcileSession(recheck = false)
+        if (state.needsReload) reloadWhenClean(active)
+        workspace.refresh()
+    }
+
+    internal fun enqueueExecute(message: JSONObject) {
+        queue.enqueue { executeMessage(message) }
+    }
+
+    private suspend fun executeMessage(message: JSONObject) {
+        if (released) return
+        val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
+        val original = message.toString()
+        val (resultJson, mirror) = workspace.perform { vault ->
+            vault.execute(original) to vault.mirrorJson()
+        }
+        val result = editorObject(resultJson)
+        if (result.optString("type") != "commandResult") {
+            throw EditorException(appString(R.string.foundation_editor_malformed))
+        }
+        val commandId = message.opt("commandId") as? String
+        if (commandId != null && result.opt("commandId") is String && result.optString("commandId") != commandId) {
+            throw EditorException(appString(R.string.foundation_editor_malformed))
+        }
+        if (result.opt("ok") != true) {
+            state.commandFailure = result.optString("error").ifEmpty { appString(R.string.foundation_editor_refused) }
+        } else {
+            state.commandFailure = null
+        }
+        withContext(Dispatchers.Main.immediate) { publish() }
+        send(result)
+        sendMirror(mirror)
+        if (!released) reconcileSession(recheck = false)
+        workspace.refresh()
+    }
+
+    internal fun enqueueResync(resyncPageId: String) {
+        if (resyncPageId != pageId) return
+        queue.enqueue {
+            if (released || openPage == null) return@enqueue
+            sendCurrentMirror()
+            reconcileSession(recheck = true)
+        }
+    }
+
+    private suspend fun accept(message: JSONObject, active: PageSession): Boolean {
+        return when (val type = message.opt("type") as? String) {
+            "patch" -> {
+                val to = message.opt("toRevision") as? String
+                    ?: throw EditorException(appString(R.string.foundation_editor_malformed))
+                var decision = PatchDecision(false, true)
+                var failure: Throwable? = null
+                try {
+                    val reply = send(message, 5_000L) as? JSONObject
+                    decision = patchDecision(reply)
+                } catch (error: CancellationException) {
+                    failure = error
+                } catch (error: Throwable) {
+                    failure = error
+                }
+                try {
+                    withContext(NonCancellable) {
+                        workspace.perform { active.patchResult(to, decision.applied) }
+                    }
+                } catch (error: CancellationException) {
+                    if (failure == null) failure = error
+                } catch (error: Throwable) {
+                    workspace.report(error)
+                }
+                if (decision.reloadOwed) state.needsReload = true
+                failure?.let { throw it }
+                decision.applied
+            }
+            "reload" -> {
+                state.needsReload = true
+                false
+            }
+            "conflictCopies" -> {
+                val copies = message.optJSONArray("copies")
+                val names = ArrayList<String>()
+                if (copies != null) {
+                    for (index in 0 until copies.length()) {
+                        (copies.opt(index) as? String)?.takeIf { it.isNotEmpty() }?.let { names.add(it) }
+                    }
+                }
+                if (names.isNotEmpty()) {
+                    workspace.notice(appString(R.string.foundation_conflict_file) + ": " + names.joinToString(", "))
+                }
+                false
+            }
+            null -> throw EditorException(appString(R.string.foundation_editor_malformed))
+            else -> throw EditorException(appString(R.string.foundation_editor_malformed))
+        }
+    }
+
+    private suspend fun reconcileSession(recheck: Boolean = true) {
+        if (released) return
+        val active = session ?: return
+        if (openPage == null || state.conflict != null) return
+        var remaining = if (recheck) 2 else 1
+        while (remaining > 0) {
+            remaining -= 1
+            if (released || state.conflict != null) break
+            val raw = workspace.perform { active.externalChange() } ?: break
+            val applied = accept(editorObject(raw), active)
+            if (!applied) break
+        }
+        if (state.needsReload && state.conflict == null) reloadWhenClean(active)
+    }
+
+    private suspend fun reloadWhenClean(active: PageSession) {
+        if (released || state.conflict != null || openPage != pageId) return
+        val previousHeld = withContext(Dispatchers.Main.immediate) {
+            val previous = inputHeld
+            inputHeld = true
+            previous
+        }
+        try {
+            reloadWhenCleanLocked(active)
+        } finally {
+            withContext(Dispatchers.Main.immediate) { inputHeld = previousHeld }
+        }
+    }
+
+    private suspend fun reloadWhenCleanLocked(active: PageSession) {
+        val before = withContext(Dispatchers.Main.immediate) { queue.snapshot() }
+        val reply = try {
+            send(JSONObject().put("type", "flush").put("pageId", pageId), 5_000L) as? JSONObject
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            workspace.report(error)
+            return
+        }
+        val dirty = reply?.opt("dirty") as? Boolean ?: true
+        val requestId = if (reply == null || !reply.has("requestId") || reply.isNull("requestId")) {
+            null
+        } else {
+            reply.opt("requestId") as? String
+        }
+        val clean = withContext(Dispatchers.Main.immediate) {
+            !dirty && requestId == null && queue.snapshot() == before && queue.pending == 1 &&
+                state.saveFailure == null && state.commandFailure == null && state.conflict == null &&
+                services.pendingImports == 0
+        }
+        if (!clean) {
+            val worthRetry = !dirty && requestId == null && withContext(Dispatchers.Main.immediate) {
+                state.saveFailure == null && state.commandFailure == null && state.conflict == null &&
+                    (queue.snapshot() != before || queue.pending > 1)
+            }
+            if (worthRetry || dirty || requestId != null) {
+                val blocked = withContext(Dispatchers.Main.immediate) {
+                    state.saveFailure != null || state.commandFailure != null || state.conflict != null
+                }
+                if (!blocked) scheduleReloadRetry()
+            }
+            return
+        }
+        try {
+            val load = workspace.perform { editorObject(active.load()) }
+            validateLoad(load)
+            send(load)
+            withContext(Dispatchers.Main.immediate) {
+                state.needsReload = false
+                reloadRetries = 0
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            workspace.report(error)
+        }
+    }
+
+    private fun scheduleReloadRetry() {
+        if (released || reloadRetryScheduled || reloadRetries >= 20) return
+        reloadRetryScheduled = true
+        reloadRetries += 1
+        queue.enqueue {
+            reloadRetryScheduled = false
+            if (released || !state.needsReload || state.conflict != null || state.saveFailure != null || state.commandFailure != null) {
+                return@enqueue
+            }
+            val active = session ?: return@enqueue
+            reloadWhenClean(active)
         }
     }
 
     override suspend fun flush() {
-        val page = openPage ?: return
-        if (services.pendingImports > 0) {
-            throw EditorException(appString(R.string.foundation_editor_pending))
+        if (released) throw EditorException(appString(R.string.foundation_editor_unavailable))
+        val page = openPage
+        if (page == null) {
+            if (rendererLost) throw EditorException(failure ?: appString(R.string.foundation_editor_stopped))
+            return
         }
-        repeat(20) {
-            val before = serial
-            val reply = send(JSONObject().put("type", "flush").put("pageId", page), 5_000L) as? JSONObject
-                ?: throw EditorException(appString(R.string.foundation_save_confirm))
-            val dirty = reply.opt("dirty") as? Boolean
-                ?: throw EditorException(appString(R.string.foundation_editor_malformed))
-            val settled = CompletableDeferred<Unit>()
-            if (outstanding > 0) {
-                enqueue { settled.complete(Unit) }
-                settled.await()
+        if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
+        withContext(Dispatchers.Main.immediate) { inputHeld = true }
+        try {
+            finishComposition()
+            var checkedKeptDraft = false
+            repeat(20) {
+                if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
+                withContext(Dispatchers.Main.immediate) { queue.awaitIdle() }
+                val before = withContext(Dispatchers.Main.immediate) { queue.snapshot() }
+                val reply = send(JSONObject().put("type", "flush").put("pageId", page), 5_000L) as? JSONObject
+                withContext(Dispatchers.Main.immediate) { queue.awaitIdle() }
+                if (services.pendingImports > 0) throw EditorException(appString(R.string.foundation_editor_pending))
+                val verdict = withContext(Dispatchers.Main.immediate) {
+                    val value = if (reply == null) {
+                        FlushVerdict.Refuse(appString(R.string.foundation_save_confirm))
+                    } else {
+                        state.flushVerdict(
+                            reply,
+                            before,
+                            checkedKeptDraft,
+                            appString(R.string.foundation_editor_malformed),
+                            appString(R.string.foundation_conflict_title),
+                            appString(R.string.foundation_save_confirm),
+                        )
+                    }
+                    publish()
+                    value
+                }
+                when (verdict) {
+                    is FlushVerdict.Clean -> {
+                        withContext(Dispatchers.Main.immediate) { storeView(reply) }
+                        return
+                    }
+                    is FlushVerdict.LeaveWithDraft -> {
+                        withContext(Dispatchers.Main.immediate) { reloadSavedKeepingDraft(page) }
+                        return
+                    }
+                    is FlushVerdict.Retry -> checkedKeptDraft = verdict.checkedKeptDraft
+                    is FlushVerdict.Refuse -> throw EditorException(verdict.message)
+                }
             }
-            if (!dirty && serial == before) {
-                reply.optJSONObject("view")?.let { viewState ->
-                    val top = viewState.optDouble("scrollTop", 0.0)
-                    if (top.isFinite()) {
-                        lastScrollTop = top.toFloat().coerceAtLeast(0f)
-                        workspace.navigator.updateView(visitId, lastScrollTop)
+            throw EditorException(appString(R.string.foundation_editor_pending))
+        } finally {
+            withContext(Dispatchers.Main.immediate) { inputHeld = false }
+        }
+    }
+
+    private suspend fun finishComposition() {
+        val target = withContext(Dispatchers.Main.immediate) { view } ?: return
+        withContext(Dispatchers.Main.immediate) {
+            withTimeoutOrNull(1_000L) {
+                suspendCancellableCoroutine<Unit> { continuation ->
+                    try {
+                        target.evaluateJavascript(
+                            "(function(){var a=document.activeElement;if(a&&a.blur)a.blur();})()",
+                        ) {
+                            if (continuation.isActive) continuation.resume(Unit)
+                        }
+                    } catch (_: Throwable) {
+                        if (continuation.isActive) continuation.resume(Unit)
                     }
                 }
-                failure?.let { throw EditorException(it) }
-                return
             }
         }
-        throw EditorException(appString(R.string.foundation_editor_pending))
+    }
+
+    private fun storeView(reply: JSONObject?) {
+        val viewState = reply?.optJSONObject("view") ?: return
+        val top = (viewState.opt("scrollTop") as? Number)?.toDouble() ?: return
+        if (!top.isFinite()) return
+        lastScrollTop = top.coerceAtLeast(0.0)
+        val selection = viewState.optJSONObject("selection")
+        val from = (selection?.opt("from") as? Number)?.toInt()
+        val to = (selection?.opt("to") as? Number)?.toInt()
+        val pair = if (from != null && to != null) from to to else null
+        workspace.navigator.updateView(visitId, lastScrollTop.toFloat(), pair)
+    }
+
+    private suspend fun reloadSavedKeepingDraft(page: String) {
+        val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
+        if (openPage != page) throw EditorException(appString(R.string.foundation_editor_page_changed))
+        val priorFailure = withContext(Dispatchers.Main.immediate) { state.saveFailure }
+            ?: throw EditorException(appString(R.string.foundation_save_confirm))
+        val load = workspace.perform { editorObject(active.load()) }
+        validateLoad(load)
+        send(load)
+        val before = withContext(Dispatchers.Main.immediate) { queue.snapshot() }
+        val reply = send(JSONObject().put("type", "flush").put("pageId", page), 5_000L) as? JSONObject
+            ?: throw EditorException(appString(R.string.foundation_save_confirm))
+        withContext(Dispatchers.Main.immediate) { queue.awaitIdle() }
+        val dirty = reply.opt("dirty") as? Boolean
+            ?: throw EditorException(appString(R.string.foundation_editor_malformed))
+        val requestId = if (!reply.has("requestId") || reply.isNull("requestId")) {
+            null
+        } else {
+            reply.opt("requestId") as? String ?: throw EditorException(appString(R.string.foundation_editor_malformed))
+        }
+        val clean = withContext(Dispatchers.Main.immediate) {
+            !dirty && requestId == null && queue.snapshot() == before && queue.pending == 0 &&
+                state.saveFailure == priorFailure && state.conflict == null && services.pendingImports == 0
+        }
+        if (!clean) throw EditorException(appString(R.string.foundation_save_confirm))
+        val kept = workspace.perform { active.keptAside() }
+        withContext(Dispatchers.Main.immediate) {
+            state.saveFailure = null
+            state.keptDraft = false
+            state.verifiedDraft = null
+            state.needsReload = false
+            publish()
+            recoveryMs = kept
+        }
+        workspace.refresh()
+    }
+
+    fun retrySave() {
+        if (released) return
+        workspace.scope.launch {
+            try {
+                flush()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                workspace.report(error)
+            }
+        }
+    }
+
+    fun leaveWithDraft() {
+        if (released) return
+        workspace.scope.launch {
+            try {
+                flush()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                workspace.report(error)
+            }
+        }
+    }
+
+    fun recover(restore: Boolean) {
+        if (released) return
+        val draft = recoveryMs ?: return
+        queue.enqueue {
+            if (released) return@enqueue
+            val active = session ?: return@enqueue
+            if (openPage != pageId || recoveryMs != draft) return@enqueue
+            try {
+                if (restore) {
+                    val load = workspace.perform { editorObject(active.restoreKeptAside()) }
+                    validateLoad(load)
+                    send(load)
+                    withContext(Dispatchers.Main.immediate) {
+                        recoveryMs = null
+                        state.saveFailure = null
+                        state.commandFailure = null
+                        state.keptDraft = false
+                        state.verifiedDraft = null
+                        state.needsReload = false
+                        publish()
+                    }
+                    workspace.refresh()
+                } else {
+                    workspace.perform { active.discardKeptAside() }
+                    withContext(Dispatchers.Main.immediate) { recoveryMs = null }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                workspace.report(error)
+            }
+        }
+    }
+
+    fun dismissRecovery() {
+        recoveryMs = null
+    }
+
+    fun discardEdits() {
+        if (released) return
+        val page = openPage ?: return
+        queue.enqueue {
+            if (released) return@enqueue
+            val active = session ?: return@enqueue
+            val proceed = withContext(Dispatchers.Main.immediate) {
+                page == openPage && recoveryMs == null &&
+                    (state.saveFailure != null || state.commandFailure != null) && state.conflict == null
+            }
+            if (!proceed) return@enqueue
+            val kept = withContext(Dispatchers.Main.immediate) { state.keptDraft }
+            withContext(Dispatchers.Main.immediate) { inputHeld = true }
+            try {
+                val load = workspace.perform {
+                    if (kept) active.discardKeptAside()
+                    editorObject(active.load())
+                }
+                validateLoad(load)
+                send(load)
+                withContext(Dispatchers.Main.immediate) {
+                    state.keptDraft = false
+                    state.verifiedDraft = null
+                    state.saveFailure = null
+                    state.commandFailure = null
+                    state.needsReload = false
+                    publish()
+                }
+                workspace.refresh()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                workspace.report(error)
+            } finally {
+                withContext(Dispatchers.Main.immediate) { inputHeld = false }
+            }
+        }
+    }
+
+    fun resolve(keepMine: Boolean) {
+        if (released) return
+        val current = state.conflict ?: return
+        if (!current.saved || current.file.isEmpty() || current.request.isEmpty()) return
+        queue.enqueue {
+            if (released) return@enqueue
+            val active = session ?: return@enqueue
+            if (openPage != pageId) return@enqueue
+            val live = withContext(Dispatchers.Main.immediate) { state.conflict } ?: return@enqueue
+            if (!live.saved || live.request != current.request || live.file != current.file) return@enqueue
+            try {
+                val load = workspace.perform {
+                    editorObject(if (keepMine) active.keepMine(live.file) else active.load())
+                }
+                validateLoad(load)
+                send(load)
+                withContext(Dispatchers.Main.immediate) {
+                    if (state.conflict?.request == current.request) {
+                        state.conflict = null
+                        state.saveFailure = null
+                        state.commandFailure = null
+                        state.needsReload = false
+                        publish()
+                    }
+                }
+                workspace.refresh()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                workspace.report(error)
+            }
+        }
+    }
+
+    fun retry() {
+        if (released) return
+        failure = null
+        if (rendererLost || viewFailed) {
+            abortAnswers(appString(R.string.foundation_editor_unavailable))
+            finishToastInternal(false)
+            dialog?.let { it.guard.answer(null, null) }
+            dialog = null
+            metricsWaiter?.let { it.completeExceptionally(EditorException(appString(R.string.foundation_editor_unavailable))) }
+            metricsWaiter = null
+            guards.toList().forEach { it.answer(null, appString(R.string.foundation_editor_unavailable)) }
+            rendererLost = false
+            viewFailed = false
+            startReady = false
+            openPage = null
+            renderedPageId = null
+            view = null
+            viewGeneration += 1
+            return
+        }
+        if (openPage == null) openWhenReady()
     }
 
     override suspend fun selectedText(): String? {
-        val target = view ?: return null
-        if (openPage == null || failure != null) return null
+        val target = withContext(Dispatchers.Main.immediate) {
+            if (released || !startReady || loading || failure != null || openPage != pageId) null else view
+        } ?: return null
         val raw = withContext(Dispatchers.Main.immediate) {
             suspendCancellableCoroutine<String?> { continuation ->
-                target.evaluateJavascript("String(window.getSelection() ?? '')") { result ->
-                    if (continuation.isActive) continuation.resume(result)
+                try {
+                    target.evaluateJavascript("String(window.getSelection() ?? '')") { result ->
+                        if (continuation.isActive) continuation.resume(result)
+                    }
+                } catch (_: Throwable) {
+                    if (continuation.isActive) continuation.resume(null)
                 }
             }
         }
@@ -209,39 +930,56 @@ class EditorHost(
     }
 
     override suspend fun insertMarkdown(markdown: String): Boolean {
-        if (openPage != pageId) return false
+        if (released || openPage != pageId || failure != null) return false
         val reply = send(
             JSONObject().put("type", "insertMarkdown").put("pageId", pageId).put("markdown", markdown),
-            5_000L,
         )
         return reply == true
     }
 
     override suspend fun fill(fields: JSONObject) {
+        if (released || openPage != pageId) throw EditorException(appString(R.string.foundation_editor_page_changed))
+        flush()
         val command = copyJsonObject(fields)
         command.put("type", "page.applyTemplate")
         command.put("id", pageId)
         val now = System.currentTimeMillis()
         command.put("now", now)
         command.put("tzOffsetMinutes", TimeZone.getDefault().getOffset(now) / 60_000)
-        val (load, mirror) = workspace.perform { vault ->
-            vault.applyCommands(listOf(command))
-            val active = session ?: vault.openPage(pageId).also { session = it }
-            editorObject(active.load()) to vault.mirrorJson()
+        queue.submit {
+            if (released || openPage != pageId) throw EditorException(appString(R.string.foundation_editor_page_changed))
+            val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
+            val (load, mirror) = workspace.perform { vault ->
+                vault.applyCommands(listOf(command))
+                editorObject(active.load()) to vault.mirrorJson()
+            }
+            validateLoad(load)
+            withContext(Dispatchers.Main.immediate) {
+                sendMirror(mirror)
+                val withFocus = copyJsonObject(load).put("focus", "start")
+                send(withFocus)
+                state.needsReload = false
+                state.saveFailure = null
+                state.keptDraft = false
+                state.verifiedDraft = null
+                state.commandFailure = null
+                publish()
+                failure = null
+                renderedPageId = pageId
+            }
+            workspace.refresh()
         }
-        send(JSONObject().put("type", "mirror").put("pages", JSONArray(mirror)))
-        val withFocus = copyJsonObject(load).put("focus", "start")
-        send(withFocus)
-        openPage = pageId
-        openPageId = pageId
-        needsReload = false
-        failure = null
-        workspace.refresh()
     }
 
     override suspend fun print(title: String) {
-        val target = view ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
-        val activity = target.context.findActivity() ?: throw EditorException(appString(R.string.foundation_editor_not_ready))
+        if (released || openPage != pageId || !startReady || failure != null || loading) {
+            throw EditorException(appString(R.string.foundation_print_unavailable))
+        }
+        flush()
+        val target = withContext(Dispatchers.Main.immediate) { view }
+            ?: throw EditorException(appString(R.string.foundation_editor_not_ready))
+        val activity = target.context.findActivity()
+            ?: throw EditorException(appString(R.string.foundation_editor_not_ready))
         val manager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager
             ?: throw EditorException(appString(R.string.foundation_print_failed))
         val sanitized = title
@@ -258,16 +996,52 @@ class EditorHost(
         }
         val attributes = PrintAttributes.Builder().setMediaSize(paper).build()
         withContext(Dispatchers.Main.immediate) {
-            val adapter = target.createPrintDocumentAdapter(sanitized)
-            manager.print(sanitized, adapter, attributes)
+            if (printAdapter != null) throw EditorException(appString(R.string.foundation_print_failed))
+            val inner = target.createPrintDocumentAdapter(sanitized)
+            val tracked = object : PrintDocumentAdapter() {
+                override fun onStart() = inner.onStart()
+                override fun onLayout(
+                    oldAttributes: PrintAttributes?,
+                    newAttributes: PrintAttributes?,
+                    cancellationSignal: CancellationSignal?,
+                    callback: LayoutResultCallback?,
+                    extras: Bundle?,
+                ) {
+                    inner.onLayout(oldAttributes, newAttributes, cancellationSignal, callback, extras)
+                }
+                override fun onWrite(
+                    pages: Array<out PageRange>?,
+                    destination: ParcelFileDescriptor?,
+                    cancellationSignal: CancellationSignal?,
+                    callback: WriteResultCallback?,
+                ) {
+                    inner.onWrite(pages, destination, cancellationSignal, callback)
+                }
+                override fun onFinish() {
+                    try {
+                        inner.onFinish()
+                    } finally {
+                        if (printAdapter === this) printAdapter = null
+                    }
+                }
+            }
+            printAdapter = tracked
+            try {
+                manager.print(sanitized, tracked, attributes)
+            } catch (error: Throwable) {
+                if (printAdapter === tracked) printAdapter = null
+                throw error
+            }
         }
     }
 
     override fun scrollToTop() {
-        if (openPage == null) return
+        if (released || !mounted) return
+        val page = openPage ?: return
+        if (page != pageId || loading || failure != null || draggingBlock) return
         workspace.scope.launch {
             try {
-                send(JSONObject().put("type", "scrollToTop").put("pageId", pageId), 5_000L)
+                send(JSONObject().put("type", "scrollToTop").put("pageId", page))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -277,14 +1051,14 @@ class EditorHost(
     }
 
     override fun revealTask(index: UInt) {
-        if (openPage == null) return
+        if (released) return
+        val page = openPage ?: return
         workspace.scope.launch {
             try {
                 val reply = send(
-                    JSONObject().put("type", "revealTask").put("pageId", pageId).put("index", index.toInt()),
-                    5_000L,
+                    JSONObject().put("type", "revealTask").put("pageId", page).put("index", index.toInt()),
                 )
-                if (reply == true) workspace.navigator.consumeTask(TaskTarget(pageId, index))
+                if (reply == true) workspace.navigator.consumeTask(dev.basa.android.shell.TaskTarget(pageId, index))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -294,28 +1068,63 @@ class EditorHost(
     }
 
     override fun changed(event: FfiChangeEvent) {
-        if (released || openPage != pageId) return
-        if (event.changed.contains(pageId) || event.removed.contains(pageId)) {
-            enqueue { reconcileSession() }
+        if (released) return
+        if (openPage == null) {
+            earlyPages.addAll(event.changed)
+            earlyPages.addAll(event.removed)
+            earlyFiles.addAll(event.files)
+            return
+        }
+        queue.enqueue {
+            if (released || openPage == null) return@enqueue
+            val pages = event.changed + event.removed
+            if (pages.isNotEmpty()) {
+                send(JSONObject().put("type", "pageHtmlChanged").put("pageIds", JSONArray(pages)))
+            }
+            if (event.files.isNotEmpty()) {
+                send(JSONObject().put("type", "filesChanged").put("paths", JSONArray(event.files)))
+            }
+            sendCurrentMirror()
+            scheduleRecheck()
         }
     }
 
     override fun reconcile() {
         if (released || openPage == null) return
-        enqueue { reconcileSession() }
+        queue.enqueue {
+            if (released || openPage == null) return@enqueue
+            sendCurrentMirror()
+            scheduleRecheck()
+        }
+    }
+
+    private fun scheduleRecheck() {
+        if (released || recheckQueued) return
+        recheckQueued = true
+        queue.enqueue {
+            recheckQueued = false
+            if (released || openPage == null) return@enqueue
+            reconcileSession(recheck = true)
+        }
     }
 
     override fun updateAppearance() {
-        val target = view ?: return
+        if (released) return
         workspace.scope.launch {
             try {
                 val values = workspace.editorPreferences()
-                val zoom = (workspace.application.resources.configuration.fontScale * 100f).roundToInt()
                 withContext(Dispatchers.Main.immediate) {
-                    target.settings.textZoom = zoom.coerceAtLeast(50)
-                }
-                if (openPage != null) {
-                    send(JSONObject().put("type", "preferencesChanged").put("values", values))
+                    if (released) return@withContext
+                    applyTextZoom()
+                    if (startReady && view != null) {
+                        try {
+                            send(JSONObject().put("type", "preferencesChanged").put("values", values))
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Throwable) {
+                            workspace.report(error)
+                        }
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -328,278 +1137,378 @@ class EditorHost(
     override fun release() {
         if (released) return
         released = true
-        workerJob?.cancel()
-        workerJob = null
-        val pending = answers.values.toList()
-        answers.clear()
-        val error = EditorException(appString(R.string.foundation_editor_stopped))
-        for (answer in pending) answer.completeExceptionally(error)
-        view = null
+        openToken += 1
         mounted = false
+        earlyPages.clear()
+        earlyFiles.clear()
+        formatState = EditorFormatState()
+        val page = openPage
+        openPage = null
+        val target = view
+        view = null
         startReady = false
+        inputHeld = false
+        draggingBlock = false
+        reloadRetryScheduled = false
+        toastTimer?.cancel()
+        toastTimer = null
+        finishToastInternal(false)
+        dialog?.let { it.guard.answer(null, null) }
+        dialog = null
+        metricsWaiter?.let { it.completeExceptionally(EditorException(appString(R.string.foundation_editor_unavailable))) }
+        metricsWaiter = null
+        abortAnswers(appString(R.string.foundation_editor_unavailable))
+        guards.toList().forEach { it.answer(null, appString(R.string.foundation_editor_unavailable)) }
+        guards.clear()
         workspace.detachEditor(this)
+        if (target != null && page != null) {
+            try {
+                target.send(++nextId, JSONObject().put("type", "unloadPage").put("pageId", page))
+            } catch (_: Throwable) {
+                // The view is going away with this page.
+            }
+        }
+        services.reset()
+        printAdapter = null
         val closing = session
         session = null
-        workspace.application.processScope.launch {
-            try {
-                withContext(Dispatchers.IO) { closing?.close() }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                android.util.Log.e("Basa", "Closing the page session failed", error)
-            }
+        if (closing != null) {
+            workspace.scope.launch(Dispatchers.IO) { runCatching { closing.close() } }
         }
     }
-
-    fun retry() {
-        if (released) return
-        failure = null
-        if (!startReady) {
-            view?.reload()
-            return
-        }
-        if (openPage == null) {
-            openWhenReady()
-        } else {
-            workspace.scope.launch {
-                try {
-                    flush()
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Throwable) {
-                    fail(error)
-                }
-            }
-        }
-    }
-
-    fun retrySave() {
-        workspace.scope.launch {
-            try {
-                flush()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                fail(error)
-            }
-        }
-    }
-
-    fun recover(restore: Boolean) {
-        val draft = draftTimestamp ?: return
-        enqueue {
-            val active = session ?: return@enqueue
-            try {
-                if (restore) {
-                    val (load, mirror) = workspace.perform { vault ->
-                        editorObject(active.restoreKeptAside()) to vault.mirrorJson()
-                    }
-                    send(JSONObject().put("type", "mirror").put("pages", JSONArray(mirror)))
-                    send(load)
-                    workspace.refresh()
-                } else {
-                    workspace.perform { active.discardKeptAside() }
-                }
-                draftTimestamp = null
-                failure = null
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                workspace.report(error)
-            }
-        }
-    }
-
-    fun discardEdits() {
-        enqueue {
-            val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
-            try {
-                val load = workspace.perform {
-                    active.discardKeptAside()
-                    editorObject(active.load())
-                }
-                send(load)
-                failure = null
-                draftTimestamp = null
-                workspace.refresh()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                workspace.report(error)
-            }
-        }
-    }
-
-    fun resolve(keepMine: Boolean) {
-        val copy = conflictCopy ?: return
-        enqueue {
-            val active = session ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
-            try {
-                val load = workspace.perform {
-                    editorObject(if (keepMine) active.keepMine(copy) else active.load())
-                }
-                send(load)
-                conflictCopy = null
-                failure = null
-                workspace.refresh()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                workspace.report(error)
-            }
-        }
-    }
-
-    override suspend fun getMetrics(): JSONObject = error("Unavailable")
 
     override fun started(error: String?) {
         if (released) return
         if (error == null) {
+            if (startReady) return
             startReady = true
+            viewFailed = false
+            failure = null
             openWhenReady()
         } else {
-            fail(EditorException(error))
+            startReady = false
+            viewFailed = true
+            failure = error
         }
     }
 
+    override fun received(message: JSONObject, reply: (Any?, String?) -> Unit) {
+        val guard = ReplyGuard(reply)
+        if (released) {
+            guard.answer(null, appString(R.string.foundation_editor_unavailable))
+            return
+        }
+        bridge.dispatch(message, guard)
+    }
+
     override fun answered(id: Int, value: Any?, error: String?) {
-        val answer = answers.remove(id) ?: return
-        if (error == null) answer.complete(value) else answer.completeExceptionally(EditorException(error))
+        val pending = answers.remove(id) ?: return
+        if (error == null) pending.complete(value) else pending.completeExceptionally(EditorException(error))
     }
 
     override fun processLost() {
         if (released) return
-        val error = EditorException(appString(R.string.foundation_editor_stopped))
-        fail(error)
+        openToken += 1
+        rendererLost = true
         startReady = false
-        val pending = answers.values.toList()
-        answers.clear()
-        for (answer in pending) answer.completeExceptionally(error)
+        formatState = EditorFormatState()
+        openPage = null
+        view = null
+        renderedPageId = null
+        draggingBlock = false
+        val stopped = appString(R.string.foundation_editor_stopped)
+        failure = stopped
+        abortAnswers(stopped)
+        finishToastInternal(false)
+        dialog?.let { it.guard.answer(null, null) }
+        dialog = null
+        metricsWaiter?.let { it.completeExceptionally(EditorException(stopped)) }
+        metricsWaiter = null
+        guards.toList().forEach { it.answer(null, stopped) }
+        guards.clear()
+        services.reset()
+        printAdapter = null
     }
 
-    override fun received(message: JSONObject, reply: (Any?, String?) -> Unit) {
-        if (released) {
-            reply(null, appString(R.string.foundation_editor_unavailable))
+    internal suspend fun send(message: JSONObject, timeoutMs: Long = 30_000L): Any? {
+        val (id, answer) = withContext(Dispatchers.Main.immediate) {
+            if (released) throw EditorException(appString(R.string.foundation_editor_unavailable))
+            val target = view ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
+            val requestId = ++nextId
+            val deferred = CompletableDeferred<Any?>()
+            answers[requestId] = deferred
+            try {
+                target.send(requestId, message)
+            } catch (error: Throwable) {
+                answers.remove(requestId)
+                throw error
+            }
+            requestId to deferred
+        }
+        try {
+            return withTimeout(timeoutMs) { answer.await() }
+        } catch (_: TimeoutCancellationException) {
+            throw EditorException(appString(R.string.foundation_editor_timeout))
+        } finally {
+            withContext(Dispatchers.Main.immediate) { answers.remove(id) }
+        }
+    }
+
+    private fun abortAnswers(error: String) {
+        val pending = answers.values.toList()
+        answers.clear()
+        val exception = EditorException(error)
+        for (answer in pending) answer.completeExceptionally(exception)
+    }
+
+    internal suspend fun formatAction(action: String, fields: JSONObject? = null): Boolean {
+        if (released) return false
+        val page = withContext(Dispatchers.Main.immediate) {
+            if (openPage != pageId || failure != null || loading) null else pageId
+        } ?: return false
+        val message = JSONObject()
+        if (fields != null) {
+            val keys = fields.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                message.put(key, fields.get(key))
+            }
+        }
+        message.put("type", "format")
+        message.put("action", action)
+        return try {
+            if (page != pageId) return false
+            val reply = send(message) as? JSONObject
+            reply?.opt("ok") == true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            workspace.report(error)
+            false
+        }
+    }
+
+    internal fun askAssistantForPage() {
+        if (released) return
+        if (openPage != pageId || loading || failure != null) return
+        workspace.askAssistant(pageId)
+    }
+
+    internal fun finishDialog(value: Any?) {
+        val active = dialog ?: return
+        dialog = null
+        active.guard.answer(value, null)
+    }
+
+    internal fun finishToast(pressed: Boolean) = finishToastInternal(pressed)
+
+    private fun finishToastInternal(pressed: Boolean) {
+        toastTimer?.cancel()
+        toastTimer = null
+        val guard = toastGuard
+        toastGuard = null
+        toast = null
+        guard?.answer(JSONObject().put("action", pressed), null)
+    }
+
+    internal fun requestDialog(body: JSONObject, guard: ReplyGuard) {
+        if (dialog != null) {
+            guard.answer(null, null)
             return
         }
-        val type = message.optString("type")
-        when (type) {
-            "write" -> {
-                enqueue { write(message) }
-                reply(null, null)
+        val request = body.optJSONObject("dialog")
+        val kind = request?.opt("kind") as? String
+        if (request == null || kind !in setOf("emoji", "source", "math", "confirm")) {
+            guard.answer(null, appString(R.string.foundation_editor_malformed))
+            return
+        }
+        dialogToken += 1
+        dialog = EditorDialog(dialogToken, request, guard)
+    }
+
+    internal fun requestToast(body: JSONObject, guard: ReplyGuard) {
+        val message = body.opt("message") as? String
+        if (message == null || message.isEmpty()) {
+            guard.answer(JSONObject().put("action", false), null)
+            return
+        }
+        finishToastInternal(false)
+        val label = body.opt("actionLabel") as? String
+        val error = body.optString("tone") == "error"
+        toast = EditorToast(message, label, error)
+        toastGuard = guard
+        view?.announceForAccessibility(message)
+        toastTimer = workspace.scope.launch {
+            try {
+                delay(if (label != null) 8_000L else 4_000L)
+            } catch (error: CancellationException) {
+                throw error
             }
-            "execute" -> {
-                enqueue { execute(message) }
-                reply(null, null)
-            }
-            "resync" -> {
-                enqueue { reconcileSession() }
-                reply(null, null)
-            }
-            "scroll" -> {
-                handleScroll(message)
-                reply(null, null)
-            }
-            "state" -> {
-                handleState(message)
-                reply(null, null)
-            }
-            "log" -> {
-                val text = message.optString("text")
-                android.util.Log.println(
-                    if (message.optString("level") == "error") android.util.Log.ERROR else android.util.Log.INFO,
-                    "BasaEditor",
-                    text,
-                )
-                if (message.optString("level") == "error" && text.startsWith("host message failed:")) failure = text
-                reply(null, null)
-            }
-            "openPage" -> {
-                message.optString("pageId").takeIf { it.isNotEmpty() }?.let { workspace.navigator.open(it) }
-                reply(null, null)
-            }
-            "openTag" -> {
-                val tag = message.optString("tag")
-                if (tag.isNotEmpty()) workspace.navigator.go(Route.Tag(tag))
-                reply(null, null)
-            }
-            "openToday" -> {
-                val date = message.optString("date")
-                if (date.isNotEmpty()) workspace.dailyNote(date)
-                reply(null, null)
-            }
-            "openRunDiffs" -> {
-                val agent = message.optString("agent")
-                val start = message.optDouble("start", Double.NaN)
-                val finish = message.optDouble("finish", Double.NaN)
-                if (agent.isNotEmpty() && start.isFinite() && finish.isFinite()) {
-                    val route = dev.basa.android.inbox.runRoute(agent, start, finish)
-                    if (route != null) workspace.navigator.go(Route.Run(route))
-                }
-                reply(null, null)
-            }
-            "openLink" -> {
-                val href = message.optString("href")
-                if (!FileExchange.openLink(workspace.application, href)) {
-                    workspace.notice(appString(R.string.foundation_open_link_failed))
-                }
-                reply(null, null)
-            }
-            "askAgent" -> {
-                val id = message.optString("pageId")
-                val prompt = message.opt("prompt") as? String
-                if (id == pageId && prompt != null) {
-                    workspace.askAssistant(id, prompt, message.optJSONObject("context") ?: JSONObject())
-                }
-                reply(null, null)
-            }
-            "browseTemplates" -> {
-                val id = message.optString("pageId")
-                if (id == pageId) workspace.navigator.show(Sheet.Fill(id))
-                reply(null, null)
-            }
-            "embedFrame" -> {
-                services.positionPlayer(message)
-                reply(null, null)
-            }
-            "preferences" -> launchReply(reply) {
-                if (message.optString("operation") == "set") {
-                    val patch = message.optJSONObject("patch")
-                        ?: throw EditorException(appString(R.string.foundation_editor_malformed))
-                    workspace.setEditorPreferences(patch)
-                    JSONObject.NULL
-                } else {
-                    workspace.editorPreferences()
-                }
-            }
-            "propertyTypes" -> launchReply(reply) {
-                if (message.optString("operation") == "write") {
-                    val objectValue = message.optJSONObject("types")
-                        ?: throw EditorException(appString(R.string.foundation_editor_malformed))
-                    val map = mutableMapOf<String, String>()
-                    val keys = objectValue.keys()
-                    while (keys.hasNext()) {
-                        val key = keys.next()
-                        val value = objectValue.opt(key)
-                        if (value !is String) throw EditorException(appString(R.string.foundation_editor_malformed))
-                        map[key] = value
+            withContext(Dispatchers.Main.immediate) { finishToastInternal(false) }
+        }
+    }
+
+    internal fun requestConflictState(body: JSONObject, guard: ReplyGuard) {
+        val active = session
+        val request = body.opt("requestId") as? String
+        val doc = body.optJSONObject("doc")
+        val pageMatches = body.optString("pageId") == pageId && openPage == pageId
+        val live = state.conflict
+        val matches = active != null && live != null && pageMatches && request != null &&
+            state.conflictCopyMatches(request, live.file) && doc != null
+        if (!matches || active == null || request == null || live == null || doc == null) {
+            workspace.report(EditorException(appString(R.string.foundation_save_failed)))
+            guard.answer(JSONObject().put("ok", false), null)
+            return
+        }
+        val checked = active
+        val requestId = request
+        val copy = live.file
+        val docJson = doc.toString()
+        workspace.scope.launch {
+            try {
+                val marked = queue.submit {
+                    if (released) {
+                        false
+                    } else {
+                        workspace.perform { checked.refreshConflictCopy(copy, docJson) }
+                        withContext(Dispatchers.Main.immediate) {
+                            if (state.conflict?.request == requestId && state.markConflictSaved(requestId)) {
+                                publish()
+                                true
+                            } else {
+                                false
+                            }
+                        }
                     }
-                    workspace.writePropertyTypes(map)
-                    JSONObject.NULL
-                } else {
-                    val result = JSONObject()
-                    for ((key, value) in workspace.propertyTypes()) result.put(key, value)
-                    result
                 }
+                if (marked) {
+                    guard.answer(JSONObject().put("ok", true).put("file", copy), null)
+                } else {
+                    workspace.report(EditorException(appString(R.string.foundation_save_failed)))
+                    guard.answer(JSONObject().put("ok", false), null)
+                }
+            } catch (error: CancellationException) {
+                guard.answer(JSONObject().put("ok", false), null)
+                throw error
+            } catch (error: Throwable) {
+                if (!released) workspace.report(error)
+                guard.answer(JSONObject().put("ok", false), null)
             }
-            "pageHtml" -> launchReply(reply) {
-                val id = message.optString("pageId", pageId)
-                val anchor = message.opt("anchor") as? String
+        }
+    }
+
+    internal fun handleFormatState(body: JSONObject) {
+        val marks = HashSet<String>()
+        body.optJSONObject("marks")?.let { objectValue ->
+            val keys = objectValue.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                if (objectValue.opt(key) == true) marks.add(key)
+            }
+        }
+        formatState = EditorFormatState(
+            focused = body.opt("focused") == true,
+            marks = marks,
+            href = body.opt("href") as? String,
+            block = (body.opt("block") as? String)?.ifEmpty { "other" } ?: "other",
+            canIndent = body.opt("canIndent") == true,
+            canOutdent = body.opt("canOutdent") == true,
+            canUndo = body.opt("canUndo") == true,
+            canRedo = body.opt("canRedo") == true,
+        )
+    }
+
+    internal fun handleScroll(body: JSONObject) {
+        if (released || body.opt("pageId") != pageId || openPage != pageId) return
+        val top = (body.opt("top") as? Number)?.toDouble() ?: return
+        if (!top.isFinite()) return
+        val value = top.coerceAtLeast(0.0)
+        if (reportedTop == value) return
+        reportedTop = value
+        lastScrollTop = value
+        scroll.scrolled(value.toFloat())
+        workspace.navigator.updateView(visitId, value.toFloat())
+    }
+
+    internal fun handleBlockDrag(body: JSONObject) {
+        if (released || body.opt("pageId") != pageId || openPage != pageId || !startReady || loading || failure != null) {
+            return
+        }
+        when (body.opt("phase") as? String) {
+            "lift" -> if (!draggingBlock) {
+                draggingBlock = true
+                view?.feedback(Feedback.Lift)
+            }
+            "drop" -> if (draggingBlock) {
+                draggingBlock = false
+                view?.feedback(Feedback.Drop)
+            }
+            "cancel" -> draggingBlock = false
+        }
+    }
+
+    internal fun handleLog(body: JSONObject) {
+        if (body.opt("level") == "error") {
+            val text = body.opt("text") as? String
+            if (text != null && text.startsWith("host message failed:")) {
+                state.saveFailure = text
+                publish()
+            }
+        }
+    }
+
+    internal fun handleTitleDraft(body: JSONObject) {
+        if (released || body.opt("pageId") != pageId || openPage != pageId) return
+        val title = body.opt("title") as? String ?: return
+        titleDraft = title
+    }
+
+    internal fun handleReady() {
+        if (!readyReceived) readyReceived = true
+    }
+
+    internal fun handlePageRendered(body: JSONObject) {
+        if (released) return
+        val id = body.opt("pageId") as? String ?: return
+        if (id == pageId && openPage == pageId) renderedPageId = id
+    }
+
+    internal fun handleMetrics(body: JSONObject) {
+        val waiter = metricsWaiter ?: return
+        val detail = body.optJSONObject("keystrokeDetail")
+        metricsWaiter = null
+        if (detail == null) {
+            waiter.completeExceptionally(EditorException(appString(R.string.foundation_editor_malformed)))
+        } else {
+            waiter.complete(detail)
+        }
+    }
+
+    internal fun handleState() {
+        // Debug state is never logged or stored.
+    }
+
+    internal fun requestPageHtml(body: JSONObject, guard: ReplyGuard) {
+        val id = (body.opt("pageId") as? String) ?: pageId
+        val anchor = body.opt("anchor") as? String
+        workspace.scope.launch {
+            try {
                 val html = workspace.perform { it.embedHtml(id, anchor) }
-                JSONObject().put("html", html ?: JSONObject.NULL)
+                guard.answer(JSONObject().put("html", html ?: JSONObject.NULL), null)
+            } catch (error: CancellationException) {
+                guard.answer(null, appString(R.string.foundation_editor_unavailable))
+                throw error
+            } catch (error: Throwable) {
+                guard.answer(null, workspace.message(error))
             }
-            "backlinks" -> launchReply(reply) {
-                val id = message.optString("pageId", pageId)
+        }
+    }
+
+    internal fun requestBacklinks(body: JSONObject, guard: ReplyGuard) {
+        val id = (body.opt("pageId") as? String) ?: pageId
+        workspace.scope.launch {
+            try {
                 val links = workspace.perform { it.backlinks(id) }
                 val items = JSONArray()
                 for (link in links) {
@@ -611,10 +1520,20 @@ class EditorHost(
                             .put("contexts", JSONArray(link.contexts)),
                     )
                 }
-                JSONObject().put("items", items)
+                guard.answer(JSONObject().put("items", items), null)
+            } catch (error: CancellationException) {
+                guard.answer(null, appString(R.string.foundation_editor_unavailable))
+                throw error
+            } catch (error: Throwable) {
+                guard.answer(null, workspace.message(error))
             }
-            "unlinkedMentions" -> launchReply(reply) {
-                val id = message.optString("pageId", pageId)
+        }
+    }
+
+    internal fun requestUnlinkedMentions(body: JSONObject, guard: ReplyGuard) {
+        val id = (body.opt("pageId") as? String) ?: pageId
+        workspace.scope.launch {
+            try {
                 val mentions = workspace.perform { it.unlinkedMentions(id, 100u) }
                 val items = JSONArray()
                 for (mention in mentions) {
@@ -630,138 +1549,208 @@ class EditorHost(
                             .put("text", mention.text),
                     )
                 }
-                JSONObject().put("items", items)
-            }
-            "applyStarter" -> {
-                workspace.scope.launch {
-                    try {
-                        val starter = message.optString("starter")
-                        if (starter.isEmpty()) throw EditorException(appString(R.string.foundation_editor_malformed))
-                        val fields = dev.basa.android.library.starterFields(workspace.application, starter)
-                        workspace.fillPage(pageId, fields)
-                        reply(JSONObject().put("ok", true), null)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Throwable) {
-                        reply(JSONObject().put("ok", false).put("error", workspace.message(error)), null)
-                    }
-                }
-            }
-            "ready", "pageRendered", "metrics", "titleDraft", "formatState", "blockDrag", "pageDrag" -> reply(null, null)
-            else -> reply(null, appString(R.string.foundation_editor_unknown_message, type))
-        }
-    }
-
-    private fun launchReply(reply: (Any?, String?) -> Unit, work: suspend () -> Any?) {
-        workspace.scope.launch {
-            try {
-                val value = work()
-                reply(value, null)
+                guard.answer(JSONObject().put("items", items), null)
             } catch (error: CancellationException) {
+                guard.answer(null, appString(R.string.foundation_editor_unavailable))
                 throw error
             } catch (error: Throwable) {
-                reply(null, workspace.message(error))
+                guard.answer(null, workspace.message(error))
             }
         }
     }
 
-    private fun handleScroll(message: JSONObject) {
-        if (message.optString("pageId") != pageId) return
-        val top = message.optDouble("top", Double.NaN)
-        if (!top.isFinite()) return
-        lastScrollTop = top.toFloat().coerceAtLeast(0f)
-        scroll.scrolled(lastScrollTop)
-        workspace.navigator.updateView(visitId, lastScrollTop)
-    }
-
-    private fun handleState(message: JSONObject) {
-        if (message.optString("pageId").let { it.isNotEmpty() && it != pageId }) return
-        val from = message.optInt("selectionFrom", Int.MIN_VALUE)
-        val to = message.optInt("selectionTo", Int.MIN_VALUE)
-        if (from != Int.MIN_VALUE && to != Int.MIN_VALUE) {
-            workspace.navigator.updateView(visitId, lastScrollTop, from to to)
+    internal fun requestPreferences(body: JSONObject, guard: ReplyGuard) {
+        workspace.scope.launch {
+            try {
+                if (body.opt("operation") == "set") {
+                    val patch = body.optJSONObject("patch")
+                        ?: throw EditorException(appString(R.string.foundation_editor_malformed))
+                    workspace.setEditorPreferences(patch)
+                    guard.answer(JSONObject.NULL, null)
+                } else {
+                    guard.answer(workspace.editorPreferences(), null)
+                }
+            } catch (error: CancellationException) {
+                guard.answer(null, appString(R.string.foundation_editor_unavailable))
+                throw error
+            } catch (error: Throwable) {
+                guard.answer(null, workspace.message(error))
+            }
         }
     }
 
-    private suspend fun send(message: JSONObject, timeoutMs: Long = 30_000L): Any? {
-        val target = view ?: throw EditorException(appString(R.string.foundation_editor_not_mounted))
-        val id = withContext(Dispatchers.Main.immediate) { ++nextId }
-        val answer = CompletableDeferred<Any?>()
-        answers[id] = answer
-        withContext(Dispatchers.Main.immediate) { target.send(id, message) }
+    internal fun requestPropertyTypes(body: JSONObject, guard: ReplyGuard) {
+        workspace.scope.launch {
+            try {
+                if (body.opt("operation") == "write") {
+                    val types = body.optJSONObject("types")
+                        ?: throw EditorException(appString(R.string.foundation_editor_malformed))
+                    val map = LinkedHashMap<String, String>()
+                    val keys = types.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        val value = types.opt(key) as? String
+                            ?: throw EditorException(appString(R.string.foundation_editor_malformed))
+                        map[key] = value
+                    }
+                    workspace.writePropertyTypes(map)
+                    guard.answer(JSONObject.NULL, null)
+                } else {
+                    val result = JSONObject()
+                    for ((key, value) in workspace.propertyTypes()) result.put(key, value)
+                    guard.answer(result, null)
+                }
+            } catch (error: CancellationException) {
+                guard.answer(null, appString(R.string.foundation_editor_unavailable))
+                throw error
+            } catch (error: Throwable) {
+                guard.answer(null, workspace.message(error))
+            }
+        }
+    }
+
+    internal fun requestApplyStarter(body: JSONObject, guard: ReplyGuard) {
+        val id = body.opt("pageId") as? String
+        val starter = body.opt("starter") as? String
+        if (id == null || id != pageId || starter.isNullOrEmpty()) {
+            guard.answer(JSONObject().put("ok", false).put("error", appString(R.string.foundation_editor_malformed)), null)
+            return
+        }
+        workspace.scope.launch {
+            try {
+                val fields = dev.basa.android.library.starterFields(workspace.application, starter)
+                workspace.fillPage(id, fields)
+                guard.answer(JSONObject().put("ok", true), null)
+            } catch (error: CancellationException) {
+                guard.answer(JSONObject().put("ok", false).put("error", appString(R.string.foundation_editor_unavailable)), null)
+                throw error
+            } catch (error: Throwable) {
+                guard.answer(JSONObject().put("ok", false).put("error", workspace.message(error)), null)
+            }
+        }
+    }
+
+    internal fun requestOpenExternal(href: String?) {
+        val target = href?.takeIf { isExternalLink(it) }
+        val opened = target != null && try {
+            FileExchange.openLink(workspace.application, target)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            false
+        }
+        if (!opened) workspace.notice(appString(R.string.foundation_open_link_failed))
+    }
+
+    private fun isExternalLink(href: String): Boolean {
+        val parsed = try {
+            android.net.Uri.parse(href)
+        } catch (_: Exception) {
+            return false
+        }
+        val scheme = parsed.scheme?.lowercase(Locale.ROOT)
+        return when (scheme) {
+            "http", "https" -> !parsed.host.isNullOrBlank()
+            "mailto" -> !parsed.schemeSpecificPart.isNullOrBlank()
+            else -> false
+        }
+    }
+
+    internal fun requestOpenPage(body: JSONObject) {
+        val id = body.opt("pageId") as? String
+        if (id.isNullOrEmpty()) return
+        val find = nullableString(body, "find") ?: return
+        val anchor = nullableString(body, "anchor") ?: return
+        workspace.navigator.open(id, find.value, anchor.value)
+    }
+
+    private data class OptionalString(val value: String?)
+
+    private fun nullableString(body: JSONObject, key: String): OptionalString? {
+        if (!body.has(key) || body.isNull(key)) return OptionalString(null)
+        val value = body.opt(key) as? String ?: return null
+        return OptionalString(value)
+    }
+
+    internal fun requestOpenRunDiffs(body: JSONObject) {
+        if (body.opt("pageId") != pageId || openPage != pageId) return
+        val agent = body.opt("agent") as? String ?: return
+        val start = (body.opt("start") as? Number)?.toDouble() ?: return
+        val finish = (body.opt("finish") as? Number)?.toDouble() ?: return
+        if (agent.isEmpty() || !start.isFinite() || !finish.isFinite() || start > finish) return
+        val route = dev.basa.android.inbox.runRoute(agent, start, finish) ?: return
+        workspace.navigator.go(Route.Run(route))
+    }
+
+    internal fun requestAskAgent(body: JSONObject) {
+        val id = body.opt("pageId") as? String
+        if (id == null || id != pageId || openPage != pageId) return
+        val prompt = body.opt("prompt") as? String ?: return
+        if (body.has("context") && !body.isNull("context") && body.opt("context") !is JSONObject) return
+        val context = body.optJSONObject("context") ?: JSONObject()
+        workspace.askAssistant(id, prompt, context)
+    }
+
+    internal fun requestBrowseTemplates(body: JSONObject) {
+        val id = body.opt("pageId") as? String
+        if (id == null || id != pageId || openPage != pageId) return
+        workspace.navigator.show(dev.basa.android.shell.Sheet.Fill(id))
+    }
+
+    internal fun requestOpenToday(body: JSONObject) {
+        val date = body.opt("date") as? String
+        if (date.isNullOrEmpty()) return
+        workspace.dailyNote(date)
+    }
+
+    internal fun requestOpenTag(body: JSONObject) {
+        val tag = body.opt("tag") as? String
+        if (tag.isNullOrEmpty()) return
+        workspace.navigator.go(Route.Tag(tag))
+    }
+
+    internal fun requestFile(type: String, body: JSONObject, guard: ReplyGuard) {
+        val accepted = setOf(
+            "storeFiles", "getFile", "saveFile", "copyImage", "fetchImage", "fetchLinkPreview",
+            "openVaultLink", "openHtmlFile", "fileExists", "pickFiles", "embedContent", "embedFolder",
+        )
+        if (type !in accepted) {
+            guard.answer(null, appString(R.string.foundation_editor_unknown_message, type))
+            return
+        }
+        workspace.scope.launch {
+            try {
+                guard.answer(services.request(type, body), null)
+            } catch (error: CancellationException) {
+                guard.answer(null, appString(R.string.foundation_editor_unavailable))
+                throw error
+            } catch (error: Throwable) {
+                guard.answer(null, workspace.message(error))
+            }
+        }
+    }
+
+    override suspend fun getMetrics(): JSONObject {
+        val appId = BuildConfig.APPLICATION_ID
+        if (appId != "dev.basa.android.test" && appId != "dev.basa.android.test.benchmark") {
+            throw EditorException(appString(R.string.foundation_editor_unavailable))
+        }
+        if (released) throw EditorException(appString(R.string.foundation_editor_unavailable))
+        val waiter = CompletableDeferred<JSONObject>()
+        withContext(Dispatchers.Main.immediate) {
+            if (metricsWaiter != null) throw EditorException(appString(R.string.foundation_editor_not_ready))
+            metricsWaiter = waiter
+        }
         try {
-            return withTimeout(timeoutMs) { answer.await() }
+            send(JSONObject().put("type", "getMetrics"))
+            return withTimeout(10_000L) { waiter.await() }
         } catch (_: TimeoutCancellationException) {
             throw EditorException(appString(R.string.foundation_editor_timeout))
         } finally {
-            answers.remove(id)
-        }
-    }
-
-    private suspend fun write(message: JSONObject) {
-        val active = session
-        if (active == null || message.optString("pageId") != openPage) {
-            throw EditorException(appString(R.string.foundation_editor_page_changed))
-        }
-        val replies = workspace.perform { active.write(message.toString()).map(::editorObject) }
-        val ack = replies.firstOrNull() ?: throw EditorException(appString(R.string.foundation_editor_no_ack))
-        failure = when (ack.optString("outcome")) {
-            "applied", "merged" -> null
-            "conflict" -> appString(R.string.foundation_conflict_message)
-            else -> ack.optString("error").ifEmpty { appString(R.string.foundation_editor_save_unknown) }
-        }
-        send(ack)
-        for (reply in replies.drop(1)) accept(reply, active)
-        if (needsReload) reloadWhenClean(active)
-    }
-
-    private suspend fun execute(message: JSONObject) {
-        val (result, mirror) = workspace.perform { vault ->
-            editorObject(vault.execute(message.toString())) to vault.mirrorJson()
-        }
-        if (!result.optBoolean("ok")) {
-            failure = result.optString("error").ifEmpty { appString(R.string.foundation_editor_refused) }
-        }
-        send(result)
-        send(JSONObject().put("type", "mirror").put("pages", JSONArray(mirror)))
-        reconcileSession()
-    }
-
-    private suspend fun reconcileSession() {
-        val active = session ?: return
-        workspace.perform { active.externalChange() }?.let { accept(editorObject(it), active) }
-        if (needsReload) reloadWhenClean(active)
-    }
-
-    private suspend fun accept(message: JSONObject, active: PageSession) {
-        when (val type = message.optString("type")) {
-            "patch" -> {
-                val revision = message.optString("toRevision")
-                var reply: JSONObject? = null
-                try {
-                    reply = send(message, 5_000L) as? JSONObject
-                } catch (error: EditorException) {
-                    needsReload = true
-                    throw error
-                } finally {
-                    val applied = reply?.optBoolean("applied") == true
-                    workspace.perform { active.patchResult(revision, applied) }
-                }
-                if (reply?.optBoolean("applied") != true && (reply?.optString("reason", "stale") ?: "stale") == "stale") {
-                    needsReload = true
-                }
+            withContext(Dispatchers.Main.immediate) {
+                if (metricsWaiter === waiter) metricsWaiter = null
             }
-            "reload" -> needsReload = true
-            "conflictCopies" -> conflictCopy = message.optJSONArray("copies")?.optString(0)?.takeIf { it.isNotEmpty() }
-            else -> throw EditorException(appString(R.string.foundation_editor_malformed))
         }
     }
 
-    private suspend fun reloadWhenClean(active: PageSession) {
-        val page = openPage ?: return
-        val reply = send(JSONObject().put("type", "flush").put("pageId", page), 5_000L) as? JSONObject
-        if (reply?.optBoolean("dirty", true) != false) return
-        send(workspace.perform { editorObject(active.load()) })
-        needsReload = false
-    }
 }

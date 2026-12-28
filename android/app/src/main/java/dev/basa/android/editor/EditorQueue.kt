@@ -1,0 +1,210 @@
+package dev.basa.android.editor
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+/**
+ * Snapshot of one page session's write state. Kept free of Android and native types so the leave,
+ * conflict and rejected-draft rules can be exercised as plain JSON messages.
+ */
+internal data class EditConflict(val file: String, val request: String, val saved: Boolean)
+
+internal sealed interface FlushVerdict {
+    data object Clean : FlushVerdict
+    data object LeaveWithDraft : FlushVerdict
+    data class Retry(val checkedKeptDraft: Boolean) : FlushVerdict
+    data class Refuse(val message: String) : FlushVerdict
+}
+
+internal data class PatchDecision(val applied: Boolean, val reloadOwed: Boolean)
+
+internal fun patchDecision(reply: JSONObject?): PatchDecision {
+    if (reply?.opt("applied") == true) return PatchDecision(true, false)
+    val reason = reply?.opt("reason") as? String ?: return PatchDecision(false, true)
+    return when (reason) {
+        "inflight", "dirty_target", "composing" -> PatchDecision(false, false)
+        "stale" -> PatchDecision(false, true)
+        else -> PatchDecision(false, true)
+    }
+}
+
+internal class EditState {
+    var serial: Long = 0L
+        private set
+    var pending: Int = 0
+        private set
+    var needsReload: Boolean = false
+    var keptDraft: Boolean = false
+    var verifiedDraft: String? = null
+    var verifiedSerial: Long = 0L
+        private set
+    var saveFailure: String? = null
+    var conflict: EditConflict? = null
+    var commandFailure: String? = null
+
+    fun enqueued(): Long {
+        serial += 1
+        pending += 1
+        return serial
+    }
+
+    fun settled() {
+        if (pending > 0) pending -= 1
+    }
+
+    fun snapshot(): Long = serial
+
+    fun isIdle(): Boolean = pending == 0
+
+    /** Applies an ack. Returns false when the reply is not an ack for this write. */
+    fun applyAck(ack: JSONObject, expectedRequest: String, defaultError: String): Boolean {
+        if (ack.optString("type") != "ack") return false
+        val request = ack.opt("requestId") as? String ?: return false
+        if (request.isEmpty()) return false
+        if (expectedRequest.isNotEmpty() && request != expectedRequest) return false
+        val kept = ack.opt("keptAside") as? Boolean == true
+        val updated = ack.opt("keptAsideUpdated") as? Boolean == false
+        keptDraft = kept
+        verifiedDraft = if (kept && updated) request else null
+        verifiedSerial = if (kept && updated) serial else 0L
+        when (ack.optString("outcome")) {
+            "applied", "merged" -> {
+                saveFailure = null
+                keptDraft = false
+                verifiedDraft = null
+                verifiedSerial = 0L
+            }
+            "conflict" -> {
+                val file = (ack.optJSONObject("conflict")?.opt("file") as? String).orEmpty()
+                conflict = EditConflict(file, request, false)
+                saveFailure = null
+                keptDraft = false
+                verifiedDraft = null
+                verifiedSerial = 0L
+            }
+            else -> saveFailure = ack.optString("error").ifEmpty { defaultError }
+        }
+        return true
+    }
+
+    fun conflictCopyMatches(requestId: String, file: String? = null): Boolean {
+        val live = conflict ?: return false
+        if (live.file.isEmpty() || live.request.isEmpty() || live.request != requestId) return false
+        return file == null || live.file == file
+    }
+
+    fun markConflictSaved(requestId: String): Boolean {
+        val live = conflict ?: return false
+        if (live.file.isEmpty() || live.request != requestId) return false
+        conflict = live.copy(saved = true)
+        return true
+    }
+
+    fun resolveAllowed(requestId: String): Boolean {
+        val live = conflict ?: return false
+        return live.saved && live.file.isNotEmpty() && live.request.isNotEmpty() && live.request == requestId
+    }
+
+    fun flushVerdict(
+        reply: JSONObject,
+        beforeSerial: Long,
+        checkedKeptDraft: Boolean,
+        malformed: String,
+        conflictSaved: String,
+        conflictPending: String,
+    ): FlushVerdict {
+        val dirty = reply.opt("dirty") as? Boolean ?: return FlushVerdict.Refuse(malformed)
+        val requestId = if (!reply.has("requestId") || reply.isNull("requestId")) {
+            null
+        } else {
+            reply.opt("requestId") as? String ?: return FlushVerdict.Refuse(malformed)
+        }
+        commandFailure?.let { message ->
+            return FlushVerdict.Refuse(message)
+        }
+        saveFailure?.let { failure ->
+            if (keptDraft && requestId != null) {
+                if (verifiedDraft == requestId && pending == 0 && serial == verifiedSerial) {
+                    return FlushVerdict.LeaveWithDraft
+                }
+                if (checkedKeptDraft) return FlushVerdict.Refuse(failure)
+                return FlushVerdict.Retry(true)
+            }
+            return FlushVerdict.Refuse(failure)
+        }
+        conflict?.let { live ->
+            return FlushVerdict.Refuse(if (live.saved) conflictSaved else conflictPending)
+        }
+        if (!dirty && requestId == null && serial == beforeSerial && pending == 0) return FlushVerdict.Clean
+        return FlushVerdict.Retry(checkedKeptDraft)
+    }
+}
+
+/** Main-thread FIFO: sequence and pending count are assigned before any suspension. */
+internal class EditorQueue(
+    private val scope: CoroutineScope,
+    private val state: EditState,
+    private val onFailure: (Throwable) -> Unit,
+) {
+    private var tail: CompletableDeferred<Unit>? = null
+
+    fun snapshot(): Long = state.snapshot()
+
+    val pending: Int get() = state.pending
+
+    fun enqueue(work: suspend () -> Unit) {
+        state.enqueued()
+        val previous = tail
+        val done = CompletableDeferred<Unit>()
+        tail = done
+        scope.launch {
+            previous?.await()
+            try {
+                work()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                onFailure(error)
+            } finally {
+                state.settled()
+                done.complete(Unit)
+                if (tail === done) tail = null
+            }
+        }
+    }
+
+    suspend fun <T> submit(work: suspend () -> T): T {
+        state.enqueued()
+        val previous = tail
+        val done = CompletableDeferred<Unit>()
+        val result = CompletableDeferred<T>()
+        tail = done
+        scope.launch {
+            previous?.await()
+            try {
+                result.complete(work())
+            } catch (error: CancellationException) {
+                result.completeExceptionally(error)
+                throw error
+            } catch (error: Throwable) {
+                result.completeExceptionally(error)
+            } finally {
+                state.settled()
+                done.complete(Unit)
+                if (tail === done) tail = null
+            }
+        }
+        return result.await()
+    }
+
+    suspend fun awaitIdle() {
+        while (true) {
+            val current = tail ?: return
+            current.await()
+            if (tail == null) return
+        }
+    }
+}
