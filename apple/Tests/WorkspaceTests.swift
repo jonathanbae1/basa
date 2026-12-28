@@ -162,6 +162,19 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.taskFilter, TaskFilter())
     }
 
+    func testReschedulingInTheEditorKeepsACompletedTaskDone() {
+        var task = personalNew(title: "Done")
+        task.done = true
+        task.due = "2026-01-02"
+        let cleared = personalRescheduledKeepingDone(task, due: nil)
+        XCTAssertTrue(cleared.done)
+        XCTAssertNil(cleared.due)
+        let moved = personalRescheduledKeepingDone(task, due: "2026-01-03", minutes: 600)
+        XCTAssertTrue(moved.done)
+        XCTAssertEqual(moved.due, "2026-01-03")
+        XCTAssertEqual(moved.time, "10:00")
+    }
+
     func testUndoRestoresAPageTaskAndEveryDetailOfARepeatingTask() async throws {
         let (root, state) = try paths()
         let workspace = try await Workspace.load(root: root, state: state)
