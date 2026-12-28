@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -222,6 +223,43 @@ class RecordingTest {
         gate.agree(false)
         assertEquals(GateMode.PersonPaused, gate.mode)
         assertFalse(gate.writeOpen)
+    }
+
+    @Test
+    fun writerDrainsAcceptedSamplesAndIgnoresSamplesAfterPersonPause() {
+        val root = Files.createTempDirectory("basa-meetings-writer").toFile()
+        try {
+            val file = File(root, "draft.pcm")
+            val gate = CaptureGate()
+            assertTrue(gate.begin(agreed = true))
+            val meter = MeetingMeter()
+            var failures = 0
+            val writer = PcmFileWriter(
+                file = file,
+                gate = gate,
+                meter = meter,
+                onProgress = { _, _ -> },
+                onFailure = { failures += 1 },
+            )
+            assertEquals(null, writer.open())
+            val samples = ShortArray(320) { 0x0102.toShort() }
+            repeat(5) { assertTrue(writer.offer(samples, samples.size)) }
+            gate.personPause()
+            // Samples arriving after the gate closes are discarded, not queued.
+            repeat(3) { assertTrue(writer.offer(samples, samples.size)) }
+            val result = writer.stopAndClose()
+            assertNull(result.failure)
+            assertEquals(0, failures)
+            assertEquals(1_600L, result.frames)
+            assertEquals(3_200L, file.length())
+            val bytes = file.readBytes()
+            assertEquals(0x02, bytes[0].toInt() and 0xFF)
+            assertEquals(0x01, bytes[1].toInt() and 0xFF)
+            val values = Array(MeetingMeter.CAPACITY) { MeetingMeter.Bands(0f, 0f, 0f) }
+            assertEquals(5, meter.read(values))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test
