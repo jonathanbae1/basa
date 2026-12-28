@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_status_loading">확인 중…</string>
+    <string name="sync_status_local">이 기기에만 있음</string>
+    <string name="sync_status_updating">동기화 중…</string>
+    <string name="sync_status_attention">동기화 확인 필요</string>
+    <string name="sync_status_held">동기화 일시 중지됨</string>
+    <string name="sync_status_offline">오프라인</string>
+    <string name="sync_status_metered">Wi‑Fi 연결 대기 중</string>
+    <string name="sync_status_connected">연결됨</string>
+    <string name="sync_status_pending">일부 변경 사항 대기 중</string>
+    <string name="sync_status_synced">동기화됨</string>
+
+    <string name="sync_problem_credential">HTTPS 허브 주소, 연결 및 기기 토큰을 확인하세요. 에이전트 토큰이 아닌 기기 토큰을 사용하세요.</string>
+    <string name="sync_problem_address">사용자 이름, 비밀번호, 쿼리 또는 조각이 없는 보안 허브 주소를 입력하세요.</string>
+    <string name="sync_problem_unlock">Basa가 기기 토큰에 접근할 수 없습니다. 이 기기의 잠금을 해제하고 다시 시도하세요.</string>
+    <string name="sync_problem_configuration">Basa가 허브 설정을 읽거나 저장할 수 없습니다. 저장 공간을 확인하세요.</string>
+    <string name="sync_problem_connection">동기화를 마치지 못했습니다. 로컬 편집은 저장되었습니다. 연결, 기기 토큰 및 저장 공간을 확인한 뒤 다시 시도하세요.</string>
+    <string name="sync_problem_storage">Basa가 이 기기에 동기화 데이터를 저장할 수 없습니다. 저장 공간을 확인한 뒤 다시 시도하세요.</string>
+    <string name="sync_problem_inbox">받은 편지함 변경 사항은 로컬에 저장되었습니다. 허브와 주고받으려면 다시 동기화하세요.</string>
+    <string name="sync_problem_stale_hold">동기화 보류가 변경되었습니다. 해제하기 전에 현재 보류를 확인하세요.</string>
+    <string name="sync_problem_stale_file">이 파일이 변경되었습니다. 동기화를 마친 뒤 다시 여세요.</string>
+    <string name="sync_problem_transfer">다운로드를 마치지 못했습니다. 연결을 확인하고 동기화한 뒤 파일을 다시 여세요.</string>
+    <string name="sync_problem_metered">무제한 네트워크 연결이 필요합니다. 계속하려면 모바일 데이터 사용을 허용하세요.</string>
+    <string name="sync_problem_offline">인터넷에 연결한 뒤 다시 시도하세요.</string>
+
+    <string name="sync_hold_detail">%1$s: %2$s</string>
+    <string name="sync_hold_expires">%1$s에 만료</string>
+    <string name="sync_hold_expired">만료됨</string>
+    <string name="sync_hold_release_warning">%1$s이(가) 아직 작업 중일 수 있습니다. 지금 동기화하면 끝나지 않은 변경 사항이 게시될 수 있습니다.</string>
+    <string name="sync_hold_expired_release_warning">보류가 만료되었지만 직접 해제할 때까지 유지됩니다. %1$s이(가) 아직 작업 중일 수 있습니다.</string>
+    <string name="sync_last_completed">마지막 동기화: %1$s</string>
+    <string name="sync_retry">다시 시도</string>
+</resources>

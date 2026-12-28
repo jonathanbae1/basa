@@ -113,6 +113,8 @@ android {
         jniLibs.directories.add("../generated/jniLibs")
         assets.directories.add("../generated/assets")
         assets.directories.add("../../resources/Fonts")
+        // Theme JSON files sit at the asset root for the theme library.
+        assets.directories.add("../../resources/Themes")
     }
 }
 
