@@ -14,7 +14,8 @@
     "OFL-1.1": "licenses/OFL-1.1.txt",
     "Unicode-3.0": "licenses/Unicode-3.0.txt",
     "Unlicense": "licenses/Unlicense.txt",
-    "Zlib": "licenses/Zlib.txt"
+    "Zlib": "licenses/Zlib.txt",
+    "GPL-3.0-or-later": "../speech/LICENSE"
   },
   "extraNotices": {
     "jna": {
@@ -62,7 +63,10 @@
       "prefix": "net.java.dev.jna:jna",
       "license": "Apache-2.0",
       "copyright": "Copyright (c) 2007-2026 Timothy Wall and contributors",
-      "extras": ["jna", "libffi"]
+      "extras": [
+        "jna",
+        "libffi"
+      ]
     },
     {
       "prefix": "org.jetbrains.kotlin:",
@@ -83,6 +87,27 @@
       "prefix": "org.jspecify:",
       "license": "Apache-2.0",
       "copyright": "Copyright The JSpecify Authors"
+    }
+  ],
+  "bundledComponents": [
+    {
+      "section": "Bundled speech engine (Android)",
+      "name": "TinyASR",
+      "version": "0.1.0",
+      "license": "GPL-3.0-or-later",
+      "copyrights": [
+        "Copyright the TinyASR authors"
+      ],
+      "note": "The Korean and English speech models downloaded on request are also part of TinyASR under GPL-3.0-or-later."
+    },
+    {
+      "section": "Bundled speech engine (Android)",
+      "name": "Silero VAD",
+      "license": "MIT",
+      "copyrights": [
+        "Copyright (c) 2020-present Silero Team"
+      ],
+      "note": "Voice-activity model silero_vad.onnx, downloaded on request with each speech model."
     }
   ]
 }

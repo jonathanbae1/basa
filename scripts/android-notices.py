@@ -202,6 +202,17 @@ class NoticeBuilder:
             title = text.splitlines()[0].strip()
             self.named_extras.setdefault(norm(text), {"title": title, "body": text})
 
+    def bundled(self):
+        for item in self.overrides.get("bundledComponents", []):
+            self.add_component(
+                item["section"],
+                item["name"],
+                item.get("version"),
+                item["license"],
+                item["copyrights"],
+                item.get("note"),
+            )
+
     def cargo(self):
         metadata = json.loads(run(CARGO + ["metadata", "--locked", "--offline", "--format-version", "1"], ROOT))
         packages = {(p["name"], p["version"]): p for p in metadata["packages"]}
@@ -428,12 +439,14 @@ class NoticeBuilder:
             "Third-party software, fonts and license notices",
             "",
             "Basa is licensed under the Apache License, Version 2.0 (the root LICENSE).",
+            "The Android app is distributed under GPL-3.0-or-later because it includes TinyASR;",
+            "its source code is at https://github.com/jonathanbae1/basa.",
             "This file lists every bundled component, its version and copyright notices, and",
             "reproduces the license texts and notices that apply. All texts are read from the",
             "repository and locked dependencies at build time.",
             "",
         ]
-        section_order = ["Android runtime", "Rust crates (Android arm64 and WebAssembly)", "Editor packages", "Fonts"]
+        section_order = ["Android runtime", "Bundled speech engine (Android)", "Rust crates (Android arm64 and WebAssembly)", "Editor packages", "Fonts"]
         for section in section_order:
             entries = self.components.get(section, {})
             if not entries:
@@ -521,6 +534,7 @@ def main():
     builder.android(args.android_artifact)
     builder.cargo()
     builder.editor()
+    builder.bundled()
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(builder.render(), encoding="utf-8")

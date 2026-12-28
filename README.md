@@ -371,4 +371,4 @@ it has to pass the same checks. See [CONTRIBUTING.md](CONTRIBUTING.md) and, for 
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Security issues: [SECURITY.md](SECURITY.md).
+Basa is licensed under Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The Android app is distributed under GPL-3.0-or-later because it includes TinyASR. Security issues: [SECURITY.md](SECURITY.md).

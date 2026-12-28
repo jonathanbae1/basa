@@ -253,4 +253,4 @@ AI 도구를 사용한 기여도 환영합니다. 같은 규칙에 따라 제출
 
 ## 라이선스
 
-Apache-2.0 라이선스를 사용합니다. [LICENSE](LICENSE)와 [NOTICE](NOTICE)를 참고하세요. 보안 문제는 [SECURITY.md](SECURITY.md)를 참고하세요.
+Basa는 Apache-2.0 라이선스를 사용합니다. [LICENSE](LICENSE)와 [NOTICE](NOTICE)를 참고하세요. Android 앱은 TinyASR을 포함하므로 GPL-3.0-or-later로 배포됩니다. 보안 문제는 [SECURITY.md](SECURITY.md)를 참고하세요.
