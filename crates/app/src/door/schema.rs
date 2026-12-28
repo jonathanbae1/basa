@@ -493,6 +493,12 @@ impl Door {
                 let Some(key) = &old_key else {
                     return Ok(false);
                 };
+                // The row already stores the value under the new spelling (a hand-edited key
+                // that differs only in case): clearing the old key after setting the new one
+                // would erase the value.
+                if key == new_name {
+                    return Ok(false);
+                }
                 set.insert(new_name.to_string(), front[key.as_str()].clone());
                 set.insert(key.clone(), Value::Null);
             }
