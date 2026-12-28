@@ -630,6 +630,10 @@ class EditorHost(
                 throw error
             } catch (error: Throwable) {
                 if (withContext(Dispatchers.Main.immediate) { transportLive(hold.generation, hold.page) }) {
+                    withContext(Dispatchers.Main.immediate) {
+                        state.needsReload = true
+                        publish()
+                    }
                     workspace.refresh()
                     throw EditorException(workspace.message(error))
                 }
