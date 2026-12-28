@@ -295,6 +295,10 @@ pub(crate) fn configure(
     }
     // The transport owns the URL rule; a placeholder token is enough to ask it.
     HttpTransport::new(url, "-").map_err(|message| invalid("hub_url", message))?;
+    if url.contains(['?', '#']) {
+        return Err(invalid("hub_url", "Invalid hub address."));
+    }
+    HttpTransport::origin(url).map_err(|message| invalid("hub_url", message))?;
     HubConfig {
         url: url.to_owned(),
         device: device.to_owned(),
@@ -694,6 +698,26 @@ mod tests {
             }),
             "a refused configuration leaves the stored one alone"
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn configure_refuses_a_hub_address_that_other_calls_cannot_use_and_writes_nothing() {
+        let (handle, _events, root) = device(&[]);
+        for url in [
+            "https://hub.example.com/?token=synthetic-secret",
+            "https://hub.example.com/#synthetic-secret",
+            "https://user:synthetic-secret@hub.example.com",
+            "https:///vault",
+        ] {
+            let error = handle.sync_configure(url.into(), "mac".into()).unwrap_err();
+            assert!(
+                matches!(error, VaultError::InvalidArgument { ref name, .. } if name == "hub_url"),
+                "{url}: {error:?}"
+            );
+            assert!(!format!("{error:?}").contains("synthetic-secret"), "{url}");
+        }
+        assert_eq!(handle.sync_config().unwrap(), None);
         fs::remove_dir_all(root).unwrap();
     }
 
