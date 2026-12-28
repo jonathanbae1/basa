@@ -316,7 +316,7 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
                                 submit(SettingsAction.Save)
                             }
                         },
-                        enabled = (!keyUnavailable || key.trim().isNotEmpty()) &&
+                        enabled = !locked && (!keyUnavailable || key.trim().isNotEmpty()) &&
                             endpoint.isNotEmpty() && config.model.isNotEmpty() &&
                             !missingKey && endpointProblem == null,
                         modifier = Modifier.heightIn(min = 48.dp),

@@ -360,21 +360,24 @@ internal fun AssistantSendConsent(
                 },
             ),
         )
-        val roots = (listOfNotNull(sent.pageId) + sent.addedPageIds).distinct()
+        val connected = sent.addedPageIds
+        val roots = (listOfNotNull(sent.pageId) + connected).distinct()
         if (roots.isNotEmpty()) {
             DisclosureHeading(stringResource(R.string.assist_confirm_pages))
             for (rootId in roots) {
                 val root = workspace.page(rootId)
                 DisclosureText(root?.title ?: rootId)
-                val descendants = workspace.descendants(rootId).filter { it.id != rootId }
-                if (descendants.isNotEmpty()) {
-                    val names = descendants.take(12).joinToString(", ") { it.title }
-                    val suffix = if (descendants.size > 12) {
-                        " " + stringResource(R.string.assist_confirm_more_pages, descendants.size - 12)
-                    } else {
-                        ""
+                if (rootId in connected) {
+                    val descendants = workspace.descendants(rootId).filter { it.id != rootId }
+                    if (descendants.isNotEmpty()) {
+                        val names = descendants.take(12).joinToString(", ") { it.title }
+                        val suffix = if (descendants.size > 12) {
+                            " " + stringResource(R.string.assist_confirm_more_pages, descendants.size - 12)
+                        } else {
+                            ""
+                        }
+                        DisclosureText("↳ $names$suffix")
                     }
-                    DisclosureText("↳ $names$suffix")
                 }
             }
         }

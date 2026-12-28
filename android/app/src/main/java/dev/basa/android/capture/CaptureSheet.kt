@@ -242,7 +242,8 @@ fun CaptureSheet(workspace: Workspace, navigator: Navigator, id: String) {
         }
     }
 
-    BackHandler(enabled = !saving) {
+    BackHandler(enabled = true) {
+        if (saving) return@BackHandler
         if (showPicker) showPicker = false else requestClose()
     }
 
@@ -267,17 +268,6 @@ fun CaptureSheet(workspace: Workspace, navigator: Navigator, id: String) {
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding(),
         ) {
-            CaptureTopBar(
-                title = stringResource(
-                    if (draft.incoming) R.string.assist_capture_share_title else R.string.assist_quick_capture,
-                ),
-                saving = saving,
-                cancelLabel = stringResource(if (isQueued || delivered) R.string.assist_close else R.string.assist_cancel),
-                saveEnabled = canSave,
-                showSave = !isQueued && !delivered && !unavailable && showPicker.not(),
-                onCancel = { if (showPicker) showPicker = false else if (isQueued || delivered) navigator.dismiss() else requestClose() },
-                onSave = { if (canSave) confirmSave = true },
-            )
             if (showPicker) {
                 DestinationPicker(
                     workspace = workspace,
@@ -292,6 +282,17 @@ fun CaptureSheet(workspace: Workspace, navigator: Navigator, id: String) {
                     },
                 )
             } else {
+                CaptureTopBar(
+                    title = stringResource(
+                        if (draft.incoming) R.string.assist_capture_share_title else R.string.assist_quick_capture,
+                    ),
+                    saving = saving,
+                    cancelLabel = stringResource(if (isQueued || delivered) R.string.assist_close else R.string.assist_cancel),
+                    saveEnabled = canSave,
+                    showSave = !isQueued && !delivered && !unavailable,
+                    onCancel = { if (isQueued || delivered) navigator.dismiss() else requestClose() },
+                    onSave = { if (canSave) confirmSave = true },
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()

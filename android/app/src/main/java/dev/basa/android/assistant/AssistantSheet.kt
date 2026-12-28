@@ -195,6 +195,13 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
     LaunchedEffect(current.includeCalendar, current.searchWorkspace) {
         if (!current.includeCalendar || !current.searchWorkspace) calendar.clear()
     }
+    LaunchedEffect(current.includeCalendar, current.searchWorkspace, panel, calendar.loading) {
+        if (panel == AssistPanel.Chat && current.searchWorkspace && current.includeCalendar &&
+            !calendar.loaded && !calendar.loading && calendar.problem == null
+        ) {
+            calendar.load()
+        }
+    }
     LaunchedEffect(pendingSend) {
         val sent = pendingSend ?: return@LaunchedEffect
         hasSavedKey = try {
@@ -232,7 +239,8 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
         }
         val events = if (calendarOn) calendar.events else emptyList()
         val once = onceMode
-        val hadCalendar = calendarOn
+        val askAgain = replaceLast && current.draft.isBlank()
+        val hadCalendar = calendarOn && !askAgain
         scope.launch {
             try {
                 val sent = session.preview(events, replaceLast)
@@ -326,6 +334,18 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                     )
                                 }
                                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                if (workspace.readOnly) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.assist_mode_read_only_device),
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                        },
+                                        enabled = false,
+                                        onClick = {},
+                                    )
+                                }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.assist_new_conversation)) },
                                     enabled = current.worthKeeping || current.pageOrigin,
@@ -345,7 +365,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                 }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.assist_save_conversation)) },
-                                    enabled = current.unsaved && !foreign,
+                                    enabled = current.unsaved && !foreign && !workspace.readOnly,
                                     onClick = {
                                         menuOpen = false
                                         saveTarget = SaveTarget.Current
@@ -741,6 +761,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                 saveTarget = null
                 scope.launch {
                     session.save(all = target == SaveTarget.All)
+                    if (session.failure == null) view.feedback(Feedback.Success)
                 }
             },
             onDismiss = { saveTarget = null },
