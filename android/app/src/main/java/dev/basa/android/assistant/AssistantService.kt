@@ -6,6 +6,11 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import uniffi.basa_ffi.FfiAssistantConfig
 import uniffi.basa_ffi.FfiAssistantException
 import uniffi.basa_ffi.FfiAssistantProvider
@@ -246,5 +251,24 @@ suspend fun Workspace.writeAssistantText(
     if (service.isHosted && secret == null) {
         throw FfiAssistantException.NotSetUp("The API key is missing. Add it in Assistant settings.")
     }
-    return perform { vault -> vault.assistantWriteText(config, secret, requestId, rules, text) }
+    // The provider call blocks on a core thread, so cancellation must reach assistantCancel on its
+    // own lane; waiting for the caller's coroutine to unwind would leave the request running.
+    val job = scope.async(Dispatchers.IO) {
+        perform { vault -> vault.assistantWriteText(config, secret, requestId, rules, text) }
+    }
+    try {
+        return job.await()
+    } catch (error: CancellationException) {
+        withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                perform { vault -> vault.assistantCancel(requestId) }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (other: Throwable) {
+                report(other)
+            }
+        }
+        job.cancel()
+        throw error
+    }
 }
