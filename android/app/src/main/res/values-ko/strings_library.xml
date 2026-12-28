@@ -55,6 +55,10 @@
     <string name="library_files_import_page_failed">페이지로 가져오지 못했습니다: “%1$s” — %2$s</string>
     <string name="library_files_import_none">가져온 파일이 없습니다.</string>
     <string name="library_files_sync_needed">파일이 저장되었습니다. 허브에 연결되면 동기화됩니다.</string>
+    <string name="library_files_utf8_failed">“%1$s” 파일은 올바른 UTF-8 텍스트가 아닙니다.</string>
+    <string name="library_files_memory_failed">메모리가 부족해 파일을 가져올 수 없습니다: “%1$s”</string>
+    <string name="library_files_unreadable">파일을 읽지 못했습니다: “%1$s”</string>
+    <string name="library_page_missing">이 페이지는 더 이상 사용할 수 없습니다.</string>
 
     <string name="library_export_title">내보내기</string>
     <string name="library_export_share_text">텍스트 공유</string>
@@ -278,6 +282,7 @@
     <string name="library_properties_yes">예</string>
     <string name="library_properties_no">아니요</string>
     <string name="library_properties_missing">이 페이지는 더 이상 사용할 수 없습니다.</string>
+    <string name="library_properties_edit">속성 편집</string>
 
     <string name="library_workspace_title">작업 공간</string>
     <string name="library_workspace_name">이름</string>

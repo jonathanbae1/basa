@@ -55,6 +55,10 @@
     <string name="library_files_import_page_failed">Couldn’t import “%1$s” as a page: %2$s</string>
     <string name="library_files_import_none">Nothing was imported.</string>
     <string name="library_files_sync_needed">The file is saved. It will sync with the hub when it is available.</string>
+    <string name="library_files_utf8_failed">“%1$s” isn’t valid UTF-8 text.</string>
+    <string name="library_files_memory_failed">Not enough memory to import “%1$s”.</string>
+    <string name="library_files_unreadable">Couldn’t read “%1$s”.</string>
+    <string name="library_page_missing">This page is no longer available.</string>
 
     <string name="library_export_title">Export</string>
     <string name="library_export_share_text">Share text</string>
@@ -278,6 +282,7 @@
     <string name="library_properties_yes">Yes</string>
     <string name="library_properties_no">No</string>
     <string name="library_properties_missing">This page is no longer available.</string>
+    <string name="library_properties_edit">Edit properties</string>
 
     <string name="library_workspace_title">Workspace</string>
     <string name="library_workspace_name">Name</string>
