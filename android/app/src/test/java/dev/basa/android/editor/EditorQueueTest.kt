@@ -193,6 +193,22 @@ class EditorQueueTest {
     }
 
     @Test
+    fun aSeatReleaseWaitsForItsHolds() {
+        val gate = ReleaseGate()
+        assertTrue(gate.hold())
+        assertTrue(gate.hold())
+        assertFalse(gate.release())
+        assertFalse(gate.releaseHold())
+        assertTrue(gate.releaseHold())
+        assertFalse(gate.releaseHold())
+        assertFalse("a closed seat accepts no further holds", gate.hold())
+
+        val immediate = ReleaseGate()
+        assertTrue(immediate.release())
+        assertFalse(immediate.hold())
+    }
+
+    @Test
     fun anAcceptedMutationRefusesWhenTheWorkspaceCannotBeHeld() {
         var closed = 0
         var held = 0

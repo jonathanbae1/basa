@@ -1451,7 +1451,6 @@ class EditorHost(
         abortAnswers(appString(R.string.foundation_editor_unavailable))
         guards.toList().forEach { it.answer(null, appString(R.string.foundation_editor_unavailable)) }
         guards.clear()
-        workspace.detachEditor(this)
         if (target != null && page != null) {
             try {
                 target.send(++nextId, JSONObject().put("type", "unloadPage").put("pageId", page))

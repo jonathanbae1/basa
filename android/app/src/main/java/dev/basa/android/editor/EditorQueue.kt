@@ -86,6 +86,37 @@ internal class EditorLifetime(
     }
 }
 
+/** Delays a screen or view teardown until every hold on it has been released. */
+internal class ReleaseGate {
+    private var holds = 0
+    private var released = false
+    private var closed = false
+
+    fun hold(): Boolean {
+        if (closed) return false
+        holds += 1
+        return true
+    }
+
+    /** Returns true when this was the last hold after release was requested. */
+    fun releaseHold(): Boolean {
+        if (holds > 0) holds -= 1
+        return finish()
+    }
+
+    /** Returns true when nothing holds the resource and the close can run now. */
+    fun release(): Boolean {
+        released = true
+        return finish()
+    }
+
+    private fun finish(): Boolean {
+        if (closed || !released || holds > 0) return false
+        closed = true
+        return true
+    }
+}
+
 internal fun patchDecision(reply: JSONObject?): PatchDecision {
     if (reply?.opt("applied") == true) return PatchDecision(true, false)
     val reason = reply?.opt("reason") as? String ?: return PatchDecision(false, true)

@@ -81,7 +81,7 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
     var confirmDraft by remember { mutableStateOf(false) }
 
     DisposableEffect(seat) {
-        workspace.attachEditor(host)
+        workspace.attachEditor(seat)
         onDispose { seat.release() }
     }
     LaunchedEffect(fontScale, localeTag, colors.dark) {
@@ -117,8 +117,7 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
                         }
                     },
                     onRelease = { view ->
-                        if (host.viewGeneration == attachedGeneration) seat.release()
-                        view.destroy()
+                        if (host.viewGeneration == attachedGeneration) seat.releaseView(view) else view.destroy()
                     },
                 )
             }
