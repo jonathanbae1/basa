@@ -16,3 +16,4 @@ __pycache__/
 /android/app/build/
 /android/local.properties
 /android/.kotlin/
+/android/app/.cxx/
