@@ -72,6 +72,7 @@ internal class EditState {
     var needsReload: Boolean = false
     var keptDraft: Boolean = false
     var verifiedDraft: String? = null
+    var verifiedDraftAt: Long? = null
     var verifiedSerial: Long = 0L
         private set
     var saveFailure: String? = null
@@ -102,14 +103,17 @@ internal class EditState {
         if (outcome !in KNOWN_OUTCOMES) return false
         val kept = ack.opt("keptAside") as? Boolean == true
         val updated = ack.opt("keptAsideUpdated") as? Boolean == false
+        val keptAt = if (kept) ack.optLong("keptAsideAt", 0L).takeIf { it > 0L } else null
         keptDraft = kept
         verifiedDraft = if (kept && updated) request else null
+        verifiedDraftAt = if (kept && updated) keptAt else null
         verifiedSerial = if (kept && updated) serial else 0L
         when (outcome) {
             "applied", "merged" -> {
                 saveFailure = null
                 keptDraft = false
                 verifiedDraft = null
+                verifiedDraftAt = null
                 verifiedSerial = 0L
             }
             "conflict" -> {
@@ -118,6 +122,7 @@ internal class EditState {
                 saveFailure = null
                 keptDraft = false
                 verifiedDraft = null
+                verifiedDraftAt = null
                 verifiedSerial = 0L
             }
             "rejected" -> saveFailure = ack.optString("error").ifEmpty { defaultError }

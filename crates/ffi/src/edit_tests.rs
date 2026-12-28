@@ -811,6 +811,44 @@ fn a_refused_write_is_kept_aside_and_restored_into_the_page() {
 }
 
 #[test]
+fn kept_aside_restore_and_discard_refuse_a_changed_draft() {
+    let env = Env::with_page(&["one", "two"]);
+    let first = env.session();
+    let loaded_first = Loaded::of(&first);
+    env.raw_write("---\nid: [\n---\n\nbody\n");
+    let acks = edit(&first, &loaded_first, &loaded_first.revision, 0, "ONE");
+    assert_rejected(&acks[0], "read_only", "read-only");
+    let t1 = acks[0]["keptAsideAt"].as_i64().expect("the ack names the kept draft");
+    assert_eq!(first.kept_aside(), Some(t1));
+
+    env.raw_write(&page(&["one", "two"]));
+    let second = env.session();
+    let loaded_second = Loaded::of(&second);
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    env.raw_write("---\nid: [\n---\n\nbody\n");
+    let again = edit(&second, &loaded_second, &loaded_second.revision, 0, "TWO");
+    assert_rejected(&again[0], "read_only", "read-only");
+    let t2 = again[0]["keptAsideAt"].as_i64().expect("the ack names the kept draft");
+    assert!(t2 > t1, "the second draft has its own identity");
+
+    let err = second.restore_kept_aside_at(t1).unwrap_err().to_string();
+    assert!(err.contains("changed"), "{err}");
+    let err = second.discard_kept_aside_at(t1).unwrap_err().to_string();
+    assert!(err.contains("changed"), "{err}");
+    assert_eq!(second.kept_aside(), Some(t2), "the newer draft is still there");
+
+    env.raw_write(&page(&["one", "two"]));
+    let reloaded: Value = serde_json::from_str(&second.restore_kept_aside_at(t2).unwrap()).unwrap();
+    assert_eq!(reloaded["type"], "loadPage");
+    assert_eq!(env.paragraphs(), ["TWO", "two"]);
+    assert_eq!(second.kept_aside(), Some(t1), "the older draft stays");
+
+    second.discard_kept_aside_at(t1).unwrap();
+    assert_eq!(second.kept_aside(), None);
+    assert!(second.discard_kept_aside_at(t1).is_err());
+}
+
+#[test]
 fn a_saved_write_removes_what_its_session_kept_aside() {
     let env = Env::with_page(&["one", "two"]);
     let session = env.session();

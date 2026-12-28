@@ -515,7 +515,9 @@ impl PageSession {
     pub fn keep_mine(&self, copy: String) -> Result<String, VaultError>;
     pub fn kept_aside(&self) -> Option<i64>;
     pub fn restore_kept_aside(&self) -> Result<String, VaultError>;
+    pub fn restore_kept_aside_at(&self, expected_ms: i64) -> Result<String, VaultError>;
     pub fn discard_kept_aside(&self) -> Result<(), VaultError>;
+    pub fn discard_kept_aside_at(&self, expected_ms: i64) -> Result<(), VaultError>;
 }
 ```
 
@@ -540,13 +542,15 @@ failure in their specified return channel, not as a thrown `VaultError`.
 | `watching` | No arguments. Returns a boolean, not JSON: true when the filesystem watcher is running. `subscribe` still returns its token if watcher startup fails; `watching()` reports false so the shell can show that live refresh is off. Before subscription it is false. Coordinated local events may still be delivered. The watcher failure is logged, not returned. |
 | `reorder` | `page_id` identifies the moved page; `new_index` is the zero-based index among its siblings. Returns a JSON object `{"revisions":{[pageId]:string}}` for pages changed by the reorder, or `VaultError`. The operation follows FORMAT KEY-10 under the workspace lock. |
 | `load` | No arguments. Returns bridge `loadPage` JSON: `{"type":"loadPage","pageId":string,"revision":string,"doc":DocNode,"readOnly":boolean,"readOnlyReason"?:string,"conflictCopies"?:string[],"generation":number}`, or `VaultError`. The revision identifies file bytes, not the serialized tree. |
-| `write` | `write_json` is bridge `write` JSON: `{"type":"write","requestId":string,"pageId":string,"baseRevision":string,"blocks":[{"id":string,"node":DocNode}],"order"?:string[],"docAttrs"?:object}`. Returns an array of JSON strings: first an `ack` with `requestId`, `ok`, `outcome` (`applied`, `merged`, `conflict`, or `rejected`), and applicable `revision`, `error`, `code`, and `conflict: {"file":string|null}`; a merged result is followed by a `patch` or a `reload` instruction (below) if no patch can be built. Errors and refusals are reported by the false ack. Only one write is in flight per page. |
+| `write` | `write_json` is bridge `write` JSON: `{"type":"write","requestId":string,"pageId":string,"baseRevision":string,"blocks":[{"id":string,"node":DocNode}],"order"?:string[],"docAttrs"?:object}`. Returns an array of JSON strings: first an `ack` with `requestId`, `ok`, `outcome` (`applied`, `merged`, `conflict`, or `rejected`), and applicable `revision`, `error`, `code`, `conflict: {"file":string|null}`, and on a kept-aside refusal `keptAside: true`, `keptAsideUpdated`, and `keptAsideAt` (the kept draft's identity); a merged result is followed by a `patch` or a `reload` instruction (below) if no patch can be built. Errors and refusals are reported by the false ack. Only one write is in flight per page. |
 | `external_change` | No arguments. Returns a bridge `patch` JSON string `{"type":"patch","pageId":string,"fromRevision":string,"toRevision":string,"ops":PatchOp[],"docAttrs"?:object}`, a `reload` instruction if a patch cannot express the change, a `conflictCopies` update `{"type":"conflictCopies","copies":string[]}` when only the copies changed, or `None` when there is no message. `PatchOp` is `{"op":"replace","id":string,"node":DocNode}`, `{"op":"insert","id":string,"after":string|null,"node":DocNode}`, or `{"op":"delete","id":string}`. |
 | `patch_result` | `to_revision` is the revision of the offered patch and `applied` is the editor's boolean `patch` reply. Returns unit, not JSON. Advance the session baseline only when the editor applied the matching patch. |
 | `refresh_conflict_copy` | `copy` is the conflict-copy path from the conflict ack; `doc_json` is the whole current `DocNode` JSON from bridge `conflictState.doc`, including edits made after submission. Returns unit or `VaultError`; the host replies to `conflictState` with `{"ok":boolean,"file":string|null}`. |
 | `kept_aside` | When the newest document kept aside for this page was written, in milliseconds since the epoch, or `None` when there is none (EDIT-PROTOCOL 3.2, `keptAside`). |
 | `restore_kept_aside` | Writes the newest kept-aside document as the page on the revision it was built on, so the workspace merges it with what the file got since or keeps it as a conflict copy; removes the document once the workspace holds it, and returns a fresh bridge `loadPage` JSON. A `write_back` refusal or a workspace rejection is a `VaultError`, and the document stays. |
+| `restore_kept_aside_at` | Same as `restore_kept_aside`, but only when `expected_ms` is still the newest draft's identity; a newer draft is refused without reading or writing it. |
 | `discard_kept_aside` | Deletes the newest kept-aside document of this page. |
+| `discard_kept_aside_at` | Deletes the kept-aside document only when `expected_ms` is still the newest draft's identity; a changed draft is refused and left in place. |
 | `keep_mine` | `copy` is the conflict-copy path. Writes that copy as the page through the coordinated write path and returns a fresh bridge `loadPage` JSON for the resulting page, or `VaultError`; the host delivers that load. |
 
 `external_change` has no error return: its `None` is not a diagnostic error channel. The `reload` instruction is

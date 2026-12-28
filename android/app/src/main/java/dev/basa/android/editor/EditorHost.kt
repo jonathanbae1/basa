@@ -317,6 +317,7 @@ class EditorHost(
                 state.needsReload = false
                 state.keptDraft = false
                 state.verifiedDraft = null
+                state.verifiedDraftAt = null
                 state.saveFailure = null
                 state.conflict = null
                 state.commandFailure = null
@@ -856,6 +857,7 @@ class EditorHost(
             state.saveFailure = null
             state.keptDraft = false
             state.verifiedDraft = null
+            state.verifiedDraftAt = null
             state.needsReload = false
             publish()
             recoveryMs = kept
@@ -898,7 +900,7 @@ class EditorHost(
             if (openPage != pageId || recoveryMs != draft) return@enqueue
             try {
                 if (restore) {
-                    val load = workspace.perform { editorObject(active.restoreKeptAside()) }
+                    val load = workspace.perform { editorObject(active.restoreKeptAsideAt(draft)) }
                     validateLoad(load)
                     send(load)
                     withContext(Dispatchers.Main.immediate) {
@@ -907,17 +909,33 @@ class EditorHost(
                         state.commandFailure = null
                         state.keptDraft = false
                         state.verifiedDraft = null
+                        state.verifiedDraftAt = null
                         state.needsReload = false
                         publish()
                     }
                     workspace.refresh()
                 } else {
-                    workspace.perform { active.discardKeptAside() }
+                    workspace.perform { active.discardKeptAsideAt(draft) }
                     withContext(Dispatchers.Main.immediate) { recoveryMs = null }
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
+                var refreshed = false
+                var latest: Long? = null
+                try {
+                    latest = workspace.perform { active.keptAside() }
+                    refreshed = true
+                } catch (refreshError: CancellationException) {
+                    throw refreshError
+                } catch (_: Throwable) {
+                    // Keep the current prompt when the draft list cannot be read.
+                }
+                if (refreshed) {
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!released && openPage == pageId && recoveryMs == draft) recoveryMs = latest
+                    }
+                }
                 workspace.report(error)
             }
         }
@@ -939,10 +957,15 @@ class EditorHost(
             }
             if (!proceed) return@enqueue
             val kept = withContext(Dispatchers.Main.immediate) { state.keptDraft }
+            val keptAt = withContext(Dispatchers.Main.immediate) { state.verifiedDraftAt }
             withInputHeld {
                 try {
                     val load = workspace.perform {
-                        if (kept) active.discardKeptAside()
+                        if (kept) {
+                            val expected = keptAt
+                                ?: throw EditorException(appString(R.string.foundation_save_failed))
+                            active.discardKeptAsideAt(expected)
+                        }
                         editorObject(active.load())
                     }
                     validateLoad(load)
@@ -950,6 +973,7 @@ class EditorHost(
                     withContext(Dispatchers.Main.immediate) {
                         state.keptDraft = false
                         state.verifiedDraft = null
+                        state.verifiedDraftAt = null
                         state.saveFailure = null
                         state.commandFailure = null
                         state.needsReload = false
@@ -959,6 +983,27 @@ class EditorHost(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
+                    if (kept) {
+                        var refreshed = false
+                        var latest: Long? = null
+                        try {
+                            latest = workspace.perform { active.keptAside() }
+                            refreshed = true
+                        } catch (refreshError: CancellationException) {
+                            throw refreshError
+                        } catch (_: Throwable) {
+                            // Keep the failed save state when the draft list cannot be read.
+                        }
+                        withContext(Dispatchers.Main.immediate) {
+                            if (!released && openPage == page) {
+                                state.keptDraft = false
+                                state.verifiedDraft = null
+                                state.verifiedDraftAt = null
+                                publish()
+                                if (refreshed && latest != null && recoveryMs == null) recoveryMs = latest
+                            }
+                        }
+                    }
                     workspace.report(error)
                 }
             }
@@ -1090,6 +1135,7 @@ class EditorHost(
                             state.saveFailure = null
                             state.keptDraft = false
                             state.verifiedDraft = null
+                            state.verifiedDraftAt = null
                             state.commandFailure = null
                             publish()
                             failure = null
