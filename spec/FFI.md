@@ -869,7 +869,10 @@ its own app, with their tools. Basa asks a running Orca which agents it offers (
 `orca-ide` on Linux), and starts the chosen one itself in the way above, without tools. Of Orca's answer it uses only the
 ids it knows and names of models, never a path or an argument. With `via_orca`, the check and every question first ask
 Orca again, and fail when it is closed or no longer offers the agent. Basa never opens Orca or sends it a prompt. The
-check of Codex or Claude Code also runs `orca agent models`, for which Orca may start the agent to list its models.
+check of Codex or Claude Code then lists the models with `orca agent models`, for which Orca may start the agent.
+
+Without Orca, the check asks the program itself: `codex debug models`, or the reply of Claude Code to `initialize`, which
+comes before any prompt. One that does not answer with a list is still `Ready`, and the message says why there is none.
 
 A choice that cannot be used is an error; Basa never answers with another model or program instead.
 Codex is not asked at all when its list of features cannot be read, as its tools could then not be switched off.

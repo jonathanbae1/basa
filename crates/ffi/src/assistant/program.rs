@@ -486,8 +486,8 @@ pub(super) fn scratch() -> Result<tempfile::TempDir, Failure> {
     })
 }
 
-/// The models the program offers, once it is there and signed in; empty for one that does not say. Asks nothing of a
-/// model.
+/// The models the program offers, once it is there and signed in; empty for one that does not say, and for Codex and
+/// Claude Code, which `models` asks. Asks nothing of a model.
 pub(super) fn check(config: &Config) -> Result<Vec<String>, Failure> {
     let program = Program::find(config)?;
     if config.provider == Provider::CustomCli {
@@ -533,6 +533,31 @@ pub(super) fn check(config: &Config) -> Result<Vec<String>, Failure> {
             }
         }
     }
+}
+
+/// The models Codex or Claude Code offers. Asks nothing of a model.
+pub(super) fn models(config: &Config) -> Result<Vec<String>, Failure> {
+    let program = Program::find(config)?;
+    let folder = scratch()?;
+    if config.provider == Provider::ClaudeCode {
+        claude_models(&program, folder.path())
+    } else {
+        codex_models(&program, folder.path())
+    }
+}
+
+/// The names under `key`. A name goes to the program as an argument, so one that reads as a switch is left out.
+pub(super) fn names<'a>(models: impl IntoIterator<Item = &'a Value>, key: &str) -> Vec<String> {
+    models
+        .into_iter()
+        .filter_map(|model| model[key].as_str())
+        .filter(|name| {
+            !name.is_empty()
+                && !name.starts_with('-')
+                && !name.contains(|c: char| c.is_whitespace() || c.is_control())
+        })
+        .map(str::to_owned)
+        .collect()
 }
 
 pub(super) fn complete(
@@ -648,6 +673,18 @@ pub(super) fn last_words(text: &str) -> String {
     )
 }
 
+/// How Claude Code runs without tools, without the person's settings, commands and MCP servers, and saves nothing.
+const CLAUDE: [&str; 8] = [
+    "-p",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--setting-sources",
+    "",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+];
+
 fn claude(
     program: &Program,
     folder: &Path,
@@ -656,19 +693,8 @@ fn claude(
     stop: &dyn Fn() -> bool,
 ) -> Result<String, Failure> {
     let instructions = instructions(program, folder, &rules(messages))?;
-    let mut asked = args(&[
-        "-p",
-        "--output-format",
-        "json",
-        "--tools",
-        "",
-        "--strict-mcp-config",
-        "--setting-sources",
-        "",
-        "--disable-slash-commands",
-        "--no-session-persistence",
-        "--system-prompt-file",
-    ]);
+    let mut asked = args(&CLAUDE);
+    asked.extend(args(&["--output-format", "json", "--system-prompt-file"]));
     asked.push(instructions.into());
     if !model.is_empty() {
         asked.extend(args(&["--model", model]));
@@ -694,6 +720,51 @@ fn claude(
             result["result"].as_str().unwrap_or(done.err.as_str()),
         ))),
         None => Err(program.failed(&last_words(&done.err))),
+    }
+}
+
+/// The models Claude Code names when a session starts, before anything is asked in it.
+fn claude_models(program: &Program, folder: &Path) -> Result<Vec<String>, Failure> {
+    const START: &str =
+        r#"{"type":"control_request","request_id":"models","request":{"subtype":"initialize"}}"#;
+    let mut asked = args(&CLAUDE);
+    asked.extend(args(&[
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+    ]));
+    let done = program.run(&asked, folder, format!("{START}\n"), CHECK_LIMIT, &|| false)?;
+    let reply = done
+        .out
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .find(|reply| reply["type"] == "control_response");
+    let listed = reply
+        .as_ref()
+        .and_then(|reply| reply["response"]["response"]["models"].as_array());
+    let mut models = names(listed.into_iter().flatten(), "value");
+    // the same as no name, which Basa offers itself
+    models.retain(|name| name != "default");
+    some_models(program, models, &done.err)
+}
+
+/// The models Codex shows in its own picker.
+fn codex_models(program: &Program, folder: &Path) -> Result<Vec<String>, Failure> {
+    let asked = args(&["debug", "models"]);
+    let done = program.run(&asked, folder, String::new(), CHECK_LIMIT, &|| false)?;
+    let reply = serde_json::from_str::<Value>(&done.out).unwrap_or_default();
+    let listed = reply["models"].as_array().into_iter().flatten();
+    let models = names(listed.filter(|model| model["visibility"] == "list"), "slug");
+    some_models(program, models, &done.err)
+}
+
+fn some_models(program: &Program, models: Vec<String>, err: &str) -> Result<Vec<String>, Failure> {
+    if models.is_empty() {
+        Err(program.failed(&format!("did not list its models. {}", clip(err))))
+    } else {
+        Ok(models)
     }
 }
 
@@ -877,6 +948,36 @@ pub(super) mod tests {
             seen.contains("question") && !seen.contains("rules"),
             "{seen}"
         );
+    }
+
+    #[test]
+    fn codex_and_claude_say_which_models_they_offer() {
+        let dir = tempfile::tempdir().unwrap();
+        let codex = program(
+            dir.path(),
+            r#"[ "$*" = "debug models" ] && echo '{"models":[{"slug":"a","visibility":"list"},{"slug":"b","visibility":"hide"},{"slug":"--c","visibility":"list"}]}'"#,
+        );
+        assert_eq!(codex_models(&codex, dir.path()).ok().unwrap(), ["a"]);
+        let claude = program(
+            dir.path(),
+            r#"grep -q initialize && echo '{"type":"system"}' && echo '{"type":"control_response","response":{"response":{"models":[{"value":"default"},{"value":"opus"}]}}}'"#,
+        );
+        assert_eq!(claude_models(&claude, dir.path()).ok().unwrap(), ["opus"]);
+    }
+
+    #[test]
+    fn a_program_too_old_to_list_its_models_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = program(dir.path(), "echo 'unrecognized subcommand' >&2; exit 2");
+        for listed in [
+            codex_models(&old, dir.path()),
+            claude_models(&old, dir.path()),
+        ] {
+            let Err(Failure::Failed(State::Rejected, message)) = listed else {
+                panic!("a list out of nothing");
+            };
+            assert!(message.ends_with("did not list its models. unrecognized subcommand"));
+        }
     }
 
     #[test]

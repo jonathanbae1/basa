@@ -152,7 +152,7 @@ fn judge(config: &Config, models: Vec<String>) -> (FfiAssistantCheck, bool) {
             let message = "The program is there. The first question shows whether it answers.";
             return ready(message.to_owned(), models, true);
         }
-        Provider::Codex | Provider::ClaudeCode => return unlisted(model, orca_models(config)),
+        Provider::Codex | Provider::ClaudeCode => return signed_in(model, agent_models(config)),
         _ => {}
     }
     let server = config.provider == Provider::OpenAiCompatible;
@@ -210,24 +210,25 @@ fn ready(message: String, models: Vec<String>, unverified: bool) -> (FfiAssistan
     (check, unverified)
 }
 
-/// Codex and Claude Code do not say which models they have, but Orca may. `None`: Orca is not used.
-fn orca_models(config: &Config) -> Option<Result<Vec<String>, String>> {
-    if !config.via_orca {
-        return None;
-    }
+/// The models of Codex or Claude Code, from Orca when the agent is chosen there. The error is why there is no list.
+fn agent_models(config: &Config) -> Result<Vec<String>, String> {
     #[cfg(any(target_os = "macos", target_os = "linux", windows))]
-    let listed = super::orca::models(config);
+    let listed = if config.via_orca {
+        super::orca::models(config)
+    } else {
+        super::program::models(config)
+    };
     #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
     let listed = Err(not_on_this_device());
-    Some(listed.map_err(|problem| FfiAssistantError::from(problem).to_string()))
+    listed.map_err(|problem| FfiAssistantError::from(problem).to_string())
 }
 
-/// The verdict on a signed-in program that does not list its models. Without a name it uses its own default.
-fn unlisted(model: &str, listed: Option<Result<Vec<String>, String>>) -> (FfiAssistantCheck, bool) {
+/// The verdict on a signed-in program, which works without a list of its models too. Without a name it uses its own
+/// default.
+fn signed_in(model: &str, listed: Result<Vec<String>, String>) -> (FfiAssistantCheck, bool) {
     let (models, problem) = match listed {
-        None => (Vec::new(), None),
-        Some(Ok(models)) => (models, None),
-        Some(Err(problem)) => (Vec::new(), Some(problem)),
+        Ok(models) => (models, None),
+        Err(problem) => (Vec::new(), Some(problem)),
     };
     let unverified = !model.is_empty() && !models.iter().any(|name| name == model);
     let message = match (unverified, problem) {
@@ -417,7 +418,13 @@ impl Server {
     }
 
     fn models(&self) -> Result<Vec<String>, Failure> {
-        let reply = self.call("/models", None, CHECK_LIMIT, &|| false)?;
+        // Claude's API lists 20 models unless asked for more
+        let route = if self.claude {
+            "/models?limit=1000"
+        } else {
+            "/models"
+        };
+        let reply = self.call(route, None, CHECK_LIMIT, &|| false)?;
         let mut models: Vec<String> = reply["data"]
             .as_array()
             .into_iter()
@@ -550,17 +557,18 @@ mod tests {
 
     #[test]
     fn only_a_model_somebody_listed_is_called_ready() {
-        let listed = || Some(Ok(vec!["known".to_owned()]));
+        let listed = || Ok(vec!["known".to_owned()]);
         let verdict = |model, listed| {
-            let (check, unverified) = unlisted(model, listed);
+            let (check, unverified) = signed_in(model, listed);
             assert_eq!(check.state, State::Ready);
             (check.message, unverified)
         };
         assert_eq!(verdict("known", listed()), (READY.to_owned(), false));
         assert_eq!(verdict("typed", listed()), (UNVERIFIED.to_owned(), true));
-        assert_eq!(verdict("typed", None), (UNVERIFIED.to_owned(), true));
-        assert_eq!(verdict("", None), (READY.to_owned(), false));
-        let (message, unverified) = verdict("", Some(Err("Why.".to_owned())));
+        assert_eq!(verdict("", listed()), (READY.to_owned(), false));
+        let (message, unverified) = verdict("typed", Err("Why.".to_owned()));
+        assert!(message.ends_with("Why.") && unverified);
+        let (message, unverified) = verdict("", Err("Why.".to_owned()));
         assert!(message.ends_with("Why.") && !unverified);
     }
 
