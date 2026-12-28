@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EditorBridge } from './bridge';
 import { KeystrokeMeter } from './metrics';
 import { clampSelection, parseViewState, readViewState, restoreViewState } from './viewState';
-import { makeKit } from './testkit';
+import { insideBlock, makeKit } from './testkit';
 
 const doc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello world' }] }] };
 const load = (pageId: string, extra: Record<string, unknown> = {}) =>
@@ -13,6 +13,7 @@ const newBridge = (posted: unknown[] = []) =>
   new EditorBridge({ post: (m) => posted.push(m), request: () => Promise.reject(new Error('No host')) }, new KeystrokeMeter(new EventTarget()));
 
 let scroller: HTMLElement | null = null;
+
 const mountScroller = (scrollTop = 0) => {
   scroller = document.createElement('div');
   scroller.className = 'page-scroll';
@@ -164,6 +165,32 @@ describe('view state', () => {
       expect(page.scrollTop).toBe(0);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('waits for a parked reload to apply its focus: start instead of moving the caret during composition', () => {
+    const bridge = newBridge();
+    bridge.receive({ type: 'mirror', pages: [] });
+    const two = { type: 'doc', content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'First' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Second' }] },
+    ] };
+    bridge.receive(load('p', { doc: two }));
+    const kit = makeKit('First\n\nSecond\n');
+    const session = bridge.snapshot()!.session;
+    try {
+      session.attach(kit.editor);
+      bridge.filled(kit.editor);
+      kit.editor.commands.setTextSelection(insideBlock(kit.editor, 1, 3));
+      const before = kit.editor.state.selection.from;
+      kit.composition('start');
+      bridge.receive(load('p', { revision: 'r2', doc: two, generation: 2, focus: 'start' }));
+      expect(kit.editor.state.selection.from).toBe(before);
+      kit.composition('end');
+      expect(kit.editor.state.selection.$from.parent.textContent).toBe('First');
+    } finally {
+      session.discard();
+      kit.destroy();
     }
   });
 
