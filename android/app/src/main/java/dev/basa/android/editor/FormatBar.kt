@@ -1,18 +1,16 @@
 package dev.basa.android.editor
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
@@ -37,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -79,7 +79,34 @@ fun FormatBar(host: EditorHost) {
         ) {
             if (state.focused) {
                 val scrollState = rememberScrollState()
-                Box(modifier = Modifier.weight(1f)) {
+                // Draw the edge fades in the draw phase: reading the scroll state during composition recomposes the
+                // bar right after it appears, and that recomposition clears the web view's native focus on Android.
+                Box(modifier = Modifier.weight(1f).drawWithContent {
+                    drawContent()
+                    val fade = 24.dp.toPx()
+                    if (scrollState.canScrollBackward) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                listOf(colors.elevated, colors.elevated.copy(alpha = 0f)),
+                                startX = 0f,
+                                endX = fade,
+                            ),
+                            topLeft = Offset.Zero,
+                            size = Size(fade, size.height),
+                        )
+                    }
+                    if (scrollState.canScrollForward) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                listOf(colors.elevated.copy(alpha = 0f), colors.elevated),
+                                startX = size.width - fade,
+                                endX = size.width,
+                            ),
+                            topLeft = Offset(size.width - fade, 0f),
+                            size = Size(fade, size.height),
+                        )
+                    }
+                }) {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(scrollState),
                     verticalAlignment = Alignment.CenterVertically,
@@ -150,20 +177,6 @@ fun FormatBar(host: EditorHost) {
                     ToolButton(stringResource(R.string.foundation_format_indent), enabled = state.canIndent) {
                         submit("indent")
                     }
-                }
-                if (scrollState.canScrollBackward) {
-                    Box(
-                        Modifier.align(Alignment.CenterStart).width(24.dp).fillMaxHeight().background(
-                            Brush.horizontalGradient(listOf(colors.elevated, colors.elevated.copy(alpha = 0f))),
-                        ),
-                    )
-                }
-                if (scrollState.canScrollForward) {
-                    Box(
-                        Modifier.align(Alignment.CenterEnd).width(24.dp).fillMaxHeight().background(
-                            Brush.horizontalGradient(listOf(colors.elevated.copy(alpha = 0f), colors.elevated)),
-                        ),
-                    )
                 }
                 }
             } else {
