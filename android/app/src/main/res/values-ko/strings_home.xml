@@ -171,8 +171,8 @@
     <string name="home_rhythm_summary_notes">최근 7일 동안 일일 노트 %1$d개 · %3$d주 동안 %2$d개</string>
 
     <string name="home_customize_title">홈 사용자 지정</string>
-    <string name="home_customize_summary">표시할 섹션과 순서를 정합니다. 이 워크스페이스의 모든 기기가 같은 홈을 사용합니다.</string>
-    <string name="home_customize_hint">길게 눌러 섹션을 옮길 수 있습니다. 이 워크스페이스의 모든 기기가 같은 홈을 사용합니다.</string>
+    <string name="home_customize_summary">표시할 섹션과 순서를 정합니다.</string>
+    <string name="home_customize_hint">길게 눌러 섹션을 옮길 수 있습니다.</string>
     <string name="home_customize_show_section">%1$s 표시</string>
     <string name="home_customize_hide_section">%1$s 숨기기</string>
     <string name="home_customize_move_up">%1$s 위로 이동</string>

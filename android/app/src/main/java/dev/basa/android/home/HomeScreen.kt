@@ -316,7 +316,7 @@ fun HomeScreen(workspace: Workspace, navigator: Navigator) {
                 ActionLink(
                     title = stringResource(R.string.home_browse_starters),
                     subtitle = stringResource(R.string.home_browse_starters_subtitle),
-                    icon = R.drawable.foundation_ic_templates,
+                    icon = R.drawable.foundation_ic_starters,
                 ) {
                     navigator.go(Route.Templates)
                 }
@@ -423,7 +423,7 @@ private fun BandView(ui: HomeUi, band: HomeBand, twoColumns: Boolean, threeColum
 
 @Composable
 private fun SectionBlock(ui: HomeUi, item: HomeBandItem) {
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         HomeSectionContent(ui, item.section, item.options)
     }
 }
@@ -492,18 +492,18 @@ private fun WelcomeHome(ui: HomeUi) {
         ActionLink(
             title = stringResource(R.string.home_browse_starters),
             subtitle = stringResource(R.string.home_browse_starters_subtitle),
-            icon = R.drawable.foundation_ic_templates,
+            icon = R.drawable.foundation_ic_starters,
         ) { ui.navigator.go(Route.Templates) }
         ActionLink(
             title = stringResource(R.string.home_today_note),
             subtitle = stringResource(R.string.home_today_note_subtitle),
-            icon = R.drawable.foundation_ic_journal,
+            icon = R.drawable.foundation_ic_calendar,
         ) { ui.workspace.dailyNote(ui.today.toString()) }
         if (ui.unpaired) {
             ActionLink(
                 title = stringResource(R.string.home_connect_hub),
                 subtitle = stringResource(R.string.home_connect_hub_subtitle),
-                icon = R.drawable.foundation_ic_settings,
+                icon = R.drawable.foundation_ic_sync,
             ) { ui.navigator.show(Sheet.Settings(SettingsSection.Hub)) }
         }
         Spacer(Modifier.height(4.dp))

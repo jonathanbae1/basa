@@ -171,8 +171,8 @@
     <string name="home_rhythm_summary_notes">%1$d daily notes in the last 7 days · %2$d in %3$d weeks</string>
 
     <string name="home_customize_title">Customize Home</string>
-    <string name="home_customize_summary">Show or hide sections and set their order. Every device with this workspace uses the same Home.</string>
-    <string name="home_customize_hint">Touch and hold a section to move it. Every device with this workspace uses the same Home.</string>
+    <string name="home_customize_summary">Show or hide sections and set their order.</string>
+    <string name="home_customize_hint">Touch and hold a section to move it.</string>
     <string name="home_customize_show_section">Show %1$s</string>
     <string name="home_customize_hide_section">Hide %1$s</string>
     <string name="home_customize_move_up">Move %1$s up</string>
@@ -520,8 +520,8 @@
 
     <string name="home_date_pattern">EEEE, MMMM d</string>
     <string name="home_short_date_pattern">MMM d</string>
-    <string name="home_month_day_pattern">M월 d일</string>
-    <string name="home_full_day_pattern">M월 d일 EEEE</string>
+    <string name="home_month_day_pattern">MMM d</string>
+    <string name="home_full_day_pattern">EEEE, MMMM d</string>
     <string name="home_weekday_short_pattern">EEE</string>
     <string name="home_weekday_pattern">EEE</string>
     <string name="home_relative_now">just now</string>
