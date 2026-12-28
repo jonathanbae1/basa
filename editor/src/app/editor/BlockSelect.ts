@@ -5,6 +5,7 @@ import { NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@tip
 import type { EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { EditorView } from '@tiptap/pm/view';
+import { typeAtEnd } from './ClickBelow';
 
 export type BlockRange = { from: number; to: number };
 type Picked = { range: BlockRange; decorations: DecorationSet };
@@ -144,12 +145,30 @@ function marginDrag(view: EditorView): () => void {
     win.removeEventListener('blur', end);
   }
 
+  /** A press on the bare page under the title or under the text would take the focus, and typing with it. */
+  function blankPress(event: MouseEvent, lane: DOMRect): void {
+    const target = event.target as Element;
+    // A database page has no text of its own to type in.
+    if (target === root || !target.contains(root) || root.closest('.page-database')) return;
+    if (event.clientY > lane.bottom) {
+      event.preventDefault();
+      typeAtEnd(view);
+      return;
+    }
+    const title = host.querySelector('.page-title-heading');
+    if (!title || event.clientY < title.getBoundingClientRect().bottom || event.clientY > lane.top) return;
+    event.preventDefault();
+    view.dispatch(view.state.tr.setSelection(Selection.atStart(view.state.doc)));
+    view.focus();
+  }
+
   function begin(event: MouseEvent): void {
     if (event.button !== 0 || event.defaultPrevented || !view.editable || drag) return;
     if (!(event.target instanceof Element) || event.target.closest('button, a, input, textarea, select, [role="button"]')) return;
     const lane = root.getBoundingClientRect();
     if (event.clientX >= lane.left && event.clientX <= lane.right) {
       selectBlockRange(view, null);
+      blankPress(event, lane);
       return;
     }
     event.preventDefault();

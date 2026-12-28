@@ -69,7 +69,9 @@ The core that the apps and the CLI share is written in Rust. On an Apple M4 Pro,
 open a 5,000-page workspace in about 130 ms. These are measurements of the engine, not of the screen.
 
 Notion does things Basa does not: real-time editing with other people, comments, sharing and permissions, a web
-app, and an Android app. The hub keeps your own devices in step; it is not a shared workspace.
+app, and an Android app. An Android app with editing and sync is planned; it has no date yet
+([#156](https://github.com/jonathanbae1/basa/issues/156)). The hub keeps your own devices in step; it is not a shared
+workspace.
 
 ## What it aims to be
 
