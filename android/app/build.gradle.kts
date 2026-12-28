@@ -1,7 +1,55 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+abstract class GenerateNotices : DefaultTask() {
+    @get:Input abstract val coordinates: ListProperty<String>
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: ConfigurableFileCollection
+    @get:OutputFile abstract val outputFile: RegularFileProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) abstract val scriptFile: RegularFileProperty
+    @get:Inject abstract val execOperations: ExecOperations
+
+    @TaskAction fun generate() {
+        val args = mutableListOf(scriptFile.get().asFile.absolutePath, "--output", outputFile.get().asFile.absolutePath)
+        coordinates.get().forEach {
+            args += "--android-artifact"
+            args += it
+        }
+        execOperations.exec { commandLine(args) }
+    }
+}
+
+// The app version follows the workspace package version in the root Cargo.toml.
+val repoRoot = rootProject.layout.projectDirectory.dir("..")
+val workspaceVersion = providers.fileContents(repoRoot.file("Cargo.toml")).asText.map { toml ->
+    var inPackage = false
+    var found: String? = null
+    for (raw in toml.lineSequence()) {
+        val line = raw.substringBefore('#').trim()
+        if (line.startsWith("[") && line.endsWith("]")) {
+            inPackage = line == "[workspace.package]"
+        } else if (inPackage && line.startsWith("version")) {
+            found = Regex("""version\s*=\s*"([^"]+)"""").find(line)?.groupValues?.get(1)
+            if (found != null) break
+        }
+    }
+    found ?: error("Cargo.toml has no [workspace.package] version")
+}.get()
 
 android {
     namespace = "dev.basa.android"
@@ -9,21 +57,55 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
     ndkVersion = "27.1.12297006"
+    testBuildType = "isolated"
+    testNamespace = "dev.basa.android.instrumentation"
     defaultConfig {
         applicationId = "dev.basa.android"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 2 // Independent and monotonic; increment for each published build.
+        versionName = workspaceVersion
+        testInstrumentationRunner = "dev.basa.android.IsolatedRunner"
+        testApplicationId = "dev.basa.android.test.runner"
+        manifestPlaceholders["appLabel"] = "@string/foundation_app_name"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes {
         debug { applicationIdSuffix = ".dev" }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // Test applications install beside the daily packages and never share their data.
+        create("isolated") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".test"
+            manifestPlaceholders["appLabel"] = "@string/finish_test_app"
+        }
+        create("collect") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".test.collect"
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
+            manifestPlaceholders["appLabel"] = "@string/finish_collect_app"
+        }
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".test.benchmark"
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
+            manifestPlaceholders["appLabel"] = "@string/finish_benchmark_app"
+        }
     }
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    lint {
+        lintConfig = file("lint.xml")
     }
     // Everything scripts/build-android.sh makes: the Rust library, its Kotlin bindings and the editor bundle.
     sourceSets["main"].apply {
@@ -52,6 +134,36 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.4.0")
+}
+
+// Generates the bundled license notices from the locked dependencies before assets merge.
+val releaseRuntimeArtifacts = providers.provider {
+    configurations.getByName("releaseRuntimeClasspath").resolvedConfiguration.resolvedArtifacts
+        .map { "${it.moduleVersion.id.group}:${it.moduleVersion.id.name}:${it.moduleVersion.id.version}" }
+        .distinct()
+        .sorted()
+}
+val generateAndroidNotices = tasks.register<GenerateNotices>("generateAndroidNotices") {
+    coordinates.set(releaseRuntimeArtifacts)
+    scriptFile.set(rootProject.layout.projectDirectory.file("../scripts/android-notices.py"))
+    outputFile.set(layout.projectDirectory.file("../generated/assets/legal/NOTICE.txt"))
+    sources.from(
+        repoRoot.file("LICENSE"),
+        repoRoot.file("NOTICE"),
+        repoRoot.file("Cargo.toml"),
+        repoRoot.file("Cargo.lock"),
+        repoRoot.file("editor/package-lock.json"),
+        repoRoot.dir("editor/public/licenses"),
+        repoRoot.dir("android/notices"),
+        repoRoot.dir("resources/Fonts"),
+        repoRoot.dir("resources/Themes"),
+    )
+}
+tasks.configureEach {
+    if (name == "preBuild" || (name.startsWith("merge") && name.endsWith("Assets"))) {
+        dependsOn(generateAndroidNotices)
+    }
 }
 
 // Starter catalog assets: copy the Starters folder into the APK as assets/Starters/.

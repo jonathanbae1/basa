@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- UniFFI's generated cleaner probes java.lang.ref.Cleaner at runtime and falls back to JNA on API 31-32. -->
+    <issue id="NewApi">
+        <ignore path="**/generated/kotlin/uniffi/basa_ffi/basa_ffi.kt" />
+    </issue>
+</lint>

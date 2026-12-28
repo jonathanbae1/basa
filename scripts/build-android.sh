@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Builds what the Android app takes from the rest of the repository into android/generated/: the basa-ffi shared library,
-# its Kotlin bindings and the editor bundle (run `npm run build` in editor/ first). Then builds the debug APK.
-# Extra arguments replace the Gradle task, for example `scripts/build-android.sh installDebug`.
+# its Kotlin bindings and the editor bundle, then builds the debug APK. Run `npm ci` in editor/ first.
+# With no arguments this builds the debug APK. Explicit Gradle tasks are forwarded, for example
+# `scripts/build-android.sh installDebug`. `--check` runs the verification tasks; `--candidate` also builds the
+# profile and benchmark APKs (final benchmark approval still needs the collected profile).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,26 +18,70 @@ fi
 case "$(uname -s)" in Darwin) HOST=darwin-x86_64 ;; *) HOST=linux-x86_64 ;; esac
 BIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/$HOST/bin"
 [ -x "$BIN/llvm-ar" ] || { echo "Install Android NDK $NDK_VERSION first." >&2; exit 1; }
-[ -f editor/dist/index.html ] || { echo "Run 'npm run build' in editor/ first." >&2; exit 1; }
+[ -x "$BIN/llvm-strip" ] || { echo "Android NDK $NDK_VERSION has no llvm-strip." >&2; exit 1; }
+command -v npm >/dev/null || { echo "npm is required to build the editor bundle." >&2; exit 1; }
+[ -d editor/node_modules ] || { echo "Run 'npm ci' in editor/ first." >&2; exit 1; }
 
 export CC_aarch64_linux_android="$BIN/$TARGET$API-clang"
 export AR_aarch64_linux_android="$BIN/llvm-ar"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
-# Android devices may use 16 KB memory pages, and a library aligned to 4 KB does not load on them.
-export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+# Android devices may use 16 KB memory pages; keep both ELF segment alignment flags at 16 KB.
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
 TARGET_DIR="${CARGO_TARGET_DIR:-target}"
+
+# Fetch every locked target dependency so the notice generator and offline builds see wasm and Android crates alike.
+cargo fetch --locked
+
+# BASA_WASM names a module built already (CI passes one); otherwise the editor script builds it.
+npm --prefix editor run build
+[ -f editor/dist/index.html ] || { echo "editor build did not produce editor/dist/index.html." >&2; exit 1; }
 
 cargo rustc --release --locked -p basa-ffi --lib --crate-type cdylib --target "$TARGET"
 LIB="$TARGET_DIR/$TARGET/release/libbasa_ffi.so"
 
 GEN=android/generated
-rm -rf "$GEN"
-mkdir -p "$GEN/kotlin" "$GEN/jniLibs/arm64-v8a" "$GEN/assets"
-cargo run --release -q --locked -p basa-ffi --features bindgen --bin uniffi-bindgen -- generate \
+mkdir -p "$GEN/jniLibs/arm64-v8a" "$GEN/assets/editor"
+# Replace only the paths this script produces; other asset producers keep their files beside them.
+rm -rf "$GEN/kotlin" "$GEN/assets/editor"
+mkdir -p "$GEN/kotlin" "$GEN/assets/editor"
+# Bindings come from the same unstripped cdylib; only the packaged copy is stripped.
+cargo run --release --locked -q -p basa-ffi --features bindgen --bin uniffi-bindgen -- generate \
   --library "$LIB" --language kotlin --no-format --out-dir "$GEN/kotlin"
-cp "$LIB" "$GEN/jniLibs/arm64-v8a/"
-cp -R editor/dist "$GEN/assets/editor"
+cp "$LIB" "$GEN/jniLibs/arm64-v8a/libbasa_ffi.so"
+"$BIN/llvm-strip" --strip-unneeded "$GEN/jniLibs/arm64-v8a/libbasa_ffi.so"
+cp -R editor/dist/. "$GEN/assets/editor/"
+
+CHECK_TASKS=(
+  :app:compileDebugKotlin
+  :app:testDebugUnitTest
+  :app:assembleIsolated
+  :app:assembleIsolatedAndroidTest
+  :app:lintRelease
+  :app:assembleRelease
+)
+check=0
+candidate=0
+forward=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) check=1; shift ;;
+    --candidate) check=1; candidate=1; shift ;;
+    --) shift; forward+=("$@"); break ;;
+    -*) echo "Unknown option: $1" >&2; exit 2 ;;
+    *) forward+=("$@"); break ;;
+  esac
+done
+if [ ${#forward[@]} -gt 0 ]; then
+  set -- "${forward[@]}"
+elif [ "$check" -eq 1 ]; then
+  set -- "${CHECK_TASKS[@]}"
+  if [ "$candidate" -eq 1 ]; then
+    set -- "$@" :app:assembleCollect :app:assembleBenchmark
+  fi
+else
+  set -- assembleDebug
+fi
 
 cd android
-if [ $# -eq 0 ]; then set -- assembleDebug; fi
+# Builds never install, upload or sign a release.
 ./gradlew --console=plain "$@"
