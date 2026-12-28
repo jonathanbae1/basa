@@ -327,42 +327,34 @@ object CaptureQueue {
         val flow = flows[id] ?: throw localized(application, R.string.assist_capture_unavailable)
         val key = slotKey(id, slot)
         opLock(id).withLock {
-            var record: CaptureReceipt? = null
-            synchronized(stateLock(id)) {
-                val current = flow.value
-                if (current.stage == CaptureStage.Ready || current.stage == CaptureStage.Delivered) {
-                    throw localized(application, R.string.assist_capture_unavailable)
-                }
-                if (current.slots.none { it.index == slot }) throw IllegalArgumentException("Unknown slot")
-                copyTokens[key]?.set(tokenSource.incrementAndGet())
-                val nextSlots = current.slots.filterNot { it.index == slot }
-                val running = nextSlots.any { it.stage == CaptureSlotStage.Waiting || it.stage == CaptureSlotStage.Copying }
-                val next = current.copy(
-                    slots = nextSlots,
-                    stage = when {
-                        running -> CaptureStage.Receiving
-                        current.stage == CaptureStage.Receiving -> CaptureStage.Draft
-                        else -> current.stage
-                    },
-                )
-                flow.value = next
-                records[id] = receiptFor(next, records[id])
-                if (id in persistedDrafts) record = records[id]
-            }
-            copyJobs.remove(key)?.cancel()
             withContext(Dispatchers.IO) {
+                var failure: Throwable? = null
+                synchronized(stateLock(id)) {
+                    val current = flow.value
+                    if (current.stage == CaptureStage.Ready || current.stage == CaptureStage.Delivered) {
+                        throw localized(application, R.string.assist_capture_unavailable)
+                    }
+                    if (current.slots.none { it.index == slot }) throw IllegalArgumentException("Unknown slot")
+                    copyTokens[key]?.set(tokenSource.incrementAndGet())
+                    val nextSlots = current.slots.filterNot { it.index == slot }
+                    val running = nextSlots.any { it.stage == CaptureSlotStage.Waiting || it.stage == CaptureSlotStage.Copying }
+                    val next = current.copy(
+                        slots = nextSlots,
+                        stage = when {
+                            running -> CaptureStage.Receiving
+                            current.stage == CaptureStage.Receiving -> CaptureStage.Draft
+                            else -> current.stage
+                        },
+                    )
+                    val record = receiptFor(next, records[id])
+                    flow.value = next
+                    records[id] = record
+                    failure = writeDraftLocked(id, record)
+                }
+                copyJobs.remove(key)?.cancel()
                 store.slotFile(id, slot).delete()
                 for (part in store.listPartFiles(id, slot)) part.delete()
-                val snapshot = record
-                if (snapshot != null) {
-                    try {
-                        store.writeDraft(snapshot)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Throwable) {
-                        reportError(application, localized(application, R.string.assist_capture_storage_failed, error))
-                    }
-                }
+                failure?.let { reportError(application, localized(application, R.string.assist_capture_storage_failed, it)) }
             }
         }
     }
@@ -606,30 +598,22 @@ object CaptureQueue {
     }
 
     private suspend fun finishReceiving(id: String) {
+        val application = app ?: return
         val flow = flows[id] ?: return
-        val next: CaptureDraft = synchronized(stateLock(id)) {
+        var failure: Throwable? = null
+        synchronized(stateLock(id)) {
             val current = flow.value
             if (current.stage != CaptureStage.Receiving) return
             val running = current.slots.any { it.stage == CaptureSlotStage.Waiting || it.stage == CaptureSlotStage.Copying }
             val updated = current.copy(stage = if (running) CaptureStage.Receiving else CaptureStage.Draft)
             if (updated != current) {
+                val record = receiptFor(updated, records[id])
                 flow.value = updated
-                records[id] = receiptFor(updated, records[id])
-            }
-            updated
-        }
-        if (next.stage == CaptureStage.Draft && id in persistedDrafts) {
-            val application = app ?: return
-            val captureStore = store ?: return
-            val record = records[id] ?: return
-            try {
-                withContext(Dispatchers.IO) { captureStore.writeDraft(record) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                reportError(application, localized(application, R.string.assist_capture_storage_failed, error))
+                records[id] = record
+                failure = writeDraftLocked(id, record)
             }
         }
+        failure?.let { reportError(application, localized(application, R.string.assist_capture_storage_failed, it)) }
     }
 
     private suspend fun copySlot(application: BasaApplication, id: String, slotIndex: Int, uri: Uri) {
@@ -762,6 +746,7 @@ object CaptureQueue {
             publishProgress(id, slotIndex, token, bytes, knownTotal)
             val bin = store.slotFile(id, slotIndex)
             var committed = false
+            var storageError: Throwable? = null
             synchronized(stateLock(id)) {
                 if (tokenMatches(key, token)) {
                     val current = flow.value
@@ -790,7 +775,7 @@ object CaptureQueue {
                             }
                         }
                         val running = nextSlots.any { it.stage == CaptureSlotStage.Waiting || it.stage == CaptureSlotStage.Copying }
-                        val next = current.copy(
+                        var next = current.copy(
                             slots = nextSlots,
                             stage = when {
                                 running -> CaptureStage.Receiving
@@ -798,31 +783,21 @@ object CaptureQueue {
                                 else -> current.stage
                             },
                         )
+                        var record = receiptFor(next, records[id])
+                        val failure = writeDraftLocked(id, record)
+                        if (failure != null) {
+                            next = next.copy(problem = next.problem ?: CaptureProblem.StorageFailed)
+                            record = record.copy(problem = record.problem ?: CaptureProblem.StorageFailed)
+                            storageError = failure
+                        }
                         flow.value = next
-                        records[id] = receiptFor(next, records[id])
+                        records[id] = record
                         committed = true
                     }
                 }
             }
             if (!committed) return
-            if (id in persistedDrafts) {
-                val record = records[id]
-                if (record != null) {
-                    try {
-                        withContext(Dispatchers.IO) { store.writeDraft(record) }
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Throwable) {
-                        synchronized(stateLock(id)) {
-                            val current = flow.value
-                            val next = current.copy(problem = current.problem ?: CaptureProblem.StorageFailed)
-                            flow.value = next
-                            records[id] = receiptFor(next, records[id])
-                        }
-                        reportError(application, localized(application, R.string.assist_capture_storage_failed, error))
-                    }
-                }
-            }
+            storageError?.let { reportError(application, localized(application, R.string.assist_capture_storage_failed, it)) }
         } catch (error: CancellationException) {
             part?.delete()
             throw error
@@ -861,8 +836,8 @@ object CaptureQueue {
         }
     }
 
-    private suspend fun failSlot(application: BasaApplication, id: String, slotIndex: Int, token: Long, problem: CaptureProblem) {
-        var record: CaptureReceipt? = null
+    private fun failSlot(application: BasaApplication, id: String, slotIndex: Int, token: Long, problem: CaptureProblem) {
+        var failure: Throwable? = null
         synchronized(stateLock(id)) {
             val flow = flows[id] ?: return
             if (!tokenMatches(slotKey(id, slotIndex), token)) return
@@ -893,18 +868,12 @@ object CaptureQueue {
                     else -> current.stage
                 },
             )
+            val record = receiptFor(next, records[id])
             flow.value = next
-            records[id] = receiptFor(next, records[id])
-            if (id in persistedDrafts) record = records[id]
+            records[id] = record
+            failure = writeDraftLocked(id, record)
         }
-        val snapshot = record ?: return
-        try {
-            withContext(Dispatchers.IO) { store?.writeDraft(snapshot) }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Throwable) {
-            reportError(application, localized(application, R.string.assist_capture_storage_failed, error))
-        }
+        failure?.let { reportError(application, localized(application, R.string.assist_capture_storage_failed, it)) }
     }
 
     private suspend fun drain(
@@ -1353,6 +1322,18 @@ object CaptureQueue {
             application.getString(R.string.assist_capture_unavailable)
         }
         return CaptureException(message, cause)
+    }
+
+    private fun writeDraftLocked(id: String, record: CaptureReceipt): Throwable? {
+        if (id !in persistedDrafts) return null
+        val captureStore = store ?: return null
+        return try {
+            captureStore.writeDraft(record)
+            null
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
+            error
+        }
     }
 
     private fun stateLock(id: String): Any = stateLocks.getOrPut(id) { Any() }
