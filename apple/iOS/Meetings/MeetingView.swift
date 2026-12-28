@@ -60,7 +60,7 @@ struct MeetingView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
             Button(runs ? "Minimize" : "Close", systemImage: runs ? "chevron.down" : "xmark") {
-                if !runs { session.putAside() }
+                if !runs, !session.putAside() { return }
                 dismiss()
             }
             .disabled(session.saving).accessibilityIdentifier("meeting.close")
@@ -80,8 +80,7 @@ struct MeetingView: View {
                         }
                     } else if runs {
                         Button("Continue later", systemImage: "clock") {
-                            session.putAside()
-                            dismiss()
+                            if session.putAside() { dismiss() }
                         }
                     }
                     Button("Delete recording", systemImage: "trash", role: .destructive) { deleting = true }
