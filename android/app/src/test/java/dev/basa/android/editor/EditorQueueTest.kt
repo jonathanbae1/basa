@@ -1,5 +1,11 @@
 package dev.basa.android.editor
 
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -171,6 +177,29 @@ class EditorQueueTest {
         assertFalse(writes.accept())
         writes.release()
         assertEquals(1, closed)
+    }
+
+    @Test(timeout = 5_000)
+    fun queueClearsTailBeforeWakingIdleWaiters() {
+        val inline = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+        }
+        val scope = CoroutineScope(SupervisorJob() + inline)
+        val state = EditState()
+        val failures = ArrayList<Throwable>()
+        val queue = EditorQueue(scope, state) { failures.add(it) }
+        val gate = CompletableDeferred<Unit>()
+        queue.enqueue { gate.await() }
+        var parked = true
+        scope.launch {
+            queue.awaitIdle()
+            parked = false
+        }
+        assertTrue("awaitIdle waits for the running item", parked)
+        gate.complete(Unit)
+        assertFalse("awaitIdle must wake after the tail is cleared", parked)
+        assertTrue(state.isIdle())
+        assertTrue(failures.isEmpty())
     }
 
     @Test

@@ -214,8 +214,8 @@ internal class EditorQueue(
                 onFailure(error)
             } finally {
                 state.settled()
-                done.complete(Unit)
                 if (tail === done) tail = null
+                done.complete(Unit)
             }
         }
     }
@@ -237,8 +237,8 @@ internal class EditorQueue(
                 result.completeExceptionally(error)
             } finally {
                 state.settled()
-                done.complete(Unit)
                 if (tail === done) tail = null
+                done.complete(Unit)
             }
         }
         return result.await()
