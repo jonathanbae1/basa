@@ -1,6 +1,6 @@
 //! The request, never the model, defines the read boundary. Calendar input is a snapshot;
 //! nothing in the assistant can access a calendar service or deliver a draft.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use basa_core::{
     database,
@@ -8,6 +8,7 @@ use basa_core::{
     markdown::NoResolver,
     model::PageKind,
     ops::Revision,
+    rich_blocks,
     search::fold_text,
     tasks,
     vault_paths::{basename, extension, strip_extension},
@@ -25,22 +26,83 @@ use basa_vault::{
 use serde_json::{Map, Value, json};
 
 use super::{
-    FfiAssistantEvent, FfiAssistantRequest, FfiAssistantScope, convert, lock,
-    talk::{Planned, Talk},
+    AssistantTurnEventKind, FfiAssistantEvent, FfiAssistantRequest, FfiAssistantScope, context,
+    convert, lock,
+    protocol::Call,
+    provider,
+    registry::Tool,
+    talk::{PAGE_LIMIT, Planned, Talk},
 };
 
 const LIMIT: usize = 100;
 pub(super) const ROW_SCOPE: &str = "Only included pages were available. Connect the database or its parent, or enable workspace search to check all records.";
 
+/// What this turn gave the model, which is all it may cite.
+#[derive(Default)]
+pub(super) struct Seen {
+    /// The pages it can cite, at the revision they had when it got them.
+    citable: BTreeMap<String, Option<Revision>>,
+    /// Pages whose title or text went out since the sources were last recorded.
+    pub unrecorded: Vec<String>,
+    /// The model saw only a prefix or an excerpt, not the full write base.
+    pub excerpted: BTreeSet<String>,
+    /// A lookup succeeded.
+    pub looked: bool,
+    /// A search succeeded, and whether any search or read gave something.
+    pub searched: bool,
+    pub hits: bool,
+    /// Something without a page was read: tasks, events or earlier conversations.
+    pub unpaged: bool,
+    /// Something a search or count covered was left out.
+    gaps: bool,
+    /// Databases whose word search was cut short, and those counted completely.
+    cut: BTreeSet<String>,
+    counted: BTreeSet<String>,
+}
+
+impl Seen {
+    /// Whether something a search or count covered is still missing.
+    pub fn incomplete(&self) -> bool {
+        self.gaps || !self.cut.is_subset(&self.counted)
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Access<'a> {
-    request: Option<&'a FfiAssistantRequest>,
+    pub(super) request: Option<&'a FfiAssistantRequest>,
     pub scope: Scope<'a>,
     queried_databases: Vec<String>,
     pub lookups: Vec<String>,
     pub rows_limited: bool,
     pub tasks: BTreeMap<String, Todo>,
     pub fields: BTreeMap<String, Option<Revision>>,
+    pub seen: Seen,
+}
+
+fn revision(vault: &Vault, id: &str) -> Option<Revision> {
+    let page = vault.index().state.pages.get(id)?;
+    vault.scanned_revision(&page.path).cloned()
+}
+
+/// Every page named by an id in a result, which is what went to the model.
+fn named<'v>(vault: &Vault, value: &'v Value, into: &mut Vec<&'v str>) {
+    match value {
+        Value::Object(object) => {
+            for (key, value) in object {
+                match value.as_str() {
+                    Some(id)
+                        if matches!(key.as_str(), "id" | "page")
+                            && vault.index().state.pages.contains_key(id) =>
+                    {
+                        into.push(id);
+                    }
+                    _ => named(vault, value, into),
+                }
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|item| named(vault, item, into)),
+        _ => {}
+    }
 }
 
 impl<'a> Access<'a> {
@@ -72,6 +134,31 @@ impl<'a> Access<'a> {
             .is_some_and(|r| r.scope == FfiAssistantScope::Workspace)
     }
 
+    /// Records that a page's title or text goes to the model; a `citable` one may support the answer.
+    pub fn sent(&mut self, vault: &Vault, id: &str, citable: bool) {
+        if !self.seen.unrecorded.iter().any(|seen| seen == id) {
+            self.seen.unrecorded.push(id.to_owned());
+        }
+        if citable {
+            self.seen
+                .citable
+                .entry(id.to_owned())
+                .or_insert_with(|| revision(vault, id));
+        }
+    }
+
+    /// Whether the page was given to the model, is still granted, and has not changed since.
+    pub fn can_cite(&self, vault: &Vault, id: &str) -> bool {
+        self.seen.citable.get(id).is_some_and(|given| {
+            self.scope.view(vault).permits_indexed(id) && *given == revision(vault, id)
+        })
+    }
+
+    /// Nothing of the person's was given to the model and nothing may be looked up.
+    pub fn nothing_given(&self) -> bool {
+        !self.workspace() && self.seen.citable.is_empty()
+    }
+
     pub fn can_propose(&self, vault: &Vault, planned: &Planned) -> bool {
         let view = self.scope.view(vault);
         let allowed = |place: &Place| match place {
@@ -81,7 +168,9 @@ impl<'a> Access<'a> {
             Place::Top => true,
         };
         match planned {
-            Planned::Change { page, .. } | Planned::Fields { page, .. } => view.permits(page),
+            Planned::Change { page, .. }
+            | Planned::Fields { page, .. }
+            | Planned::Trash { page, .. } => view.permits(page),
             Planned::Tree { page, place, .. } => view.permits(page) && allowed(place),
             Planned::Create { place, .. } => allowed(place),
             Planned::Task { .. } => self.workspace(),
@@ -139,20 +228,6 @@ impl<'a> Access<'a> {
             }
         }
         result
-    }
-
-    pub fn quoted(&self, answer: &Value) -> bool {
-        self.request.is_some_and(|r| {
-            std::iter::once(r.prompt.as_str())
-                .chain(r.selection.as_deref())
-                .chain(
-                    r.history
-                        .iter()
-                        .filter(|turn| turn.role == super::FfiAssistantRole::Person)
-                        .map(|turn| turn.text.as_str()),
-                )
-                .any(|text| super::protocol::quoted(text, answer))
-        })
     }
 
     /// The databases a page embeds, under the key the model is told them by.
@@ -328,21 +403,53 @@ impl<'a> Access<'a> {
     }
 }
 
+/// The one page `wanted` names, by id or else by its exact title, among the granted ones.
+fn resolve(vault: &Vault, access: &Access<'_>, wanted: &str) -> Result<String, &'static str> {
+    let view = access.scope.view(vault);
+    if view.permits(wanted) {
+        return Ok(wanted.to_owned());
+    }
+    let mut matches = vault
+        .index()
+        .state
+        .pages
+        .values()
+        .filter(|page| page.display_title() == wanted && view.permits(&page.id));
+    let first = matches.next();
+    if matches.next().is_some() {
+        return Err("Ambiguous title; use the page id");
+    }
+    first
+        .map(|page| page.id.clone())
+        .ok_or("No accessible page with that id or title")
+}
+
 impl Talk<'_> {
-    pub(super) fn shown(&self, vault: &Vault, id: &str, limit: usize) -> Value {
+    pub(super) fn shown(&mut self, vault: &Vault, id: &str, limit: usize) -> Value {
         let folder = vault.index().folder_only.contains(id);
         let mut shown = if folder {
             json!({"id":id, "title":vault.index().state.pages[id].display_title(), "kind":"folder"})
         } else {
             self.pages[id].shown(id, limit)
         };
+        if shown["cut"] == true {
+            self.access.seen.excerpted.insert(id.to_owned());
+        } else {
+            self.access.seen.excerpted.remove(id);
+        }
         let embeds = self.access.embeds(vault, id);
         let embeds_found = embeds.is_some();
         if let Some((key, found)) = embeds {
             shown[key] = found.into();
         }
-        let view = self.access.scope.view(vault);
         let pages = &vault.index().state.pages;
+        if pages[id].kind == PageKind::Database
+            && let Ok(mut fields) = vault.assistant_fields(id)
+            && let Some(schema) = fields.get_mut("schema")
+        {
+            shown["schema"] = schema.take();
+        }
+        let view = self.access.scope.view(vault);
         if (folder || !self.access.workspace()) && view.subtree(id) {
             if pages[id].kind != PageKind::Database {
                 let children = basa_core::tree::children_of(pages, Some(id), false);
@@ -372,129 +479,372 @@ impl Talk<'_> {
         {
             shown["scope"] = json!(ROW_SCOPE);
         }
+        let mut ids = Vec::new();
+        named(vault, &shown, &mut ids);
+        for id in ids {
+            self.access.sent(vault, id, true);
+        }
         shown
     }
 
-    pub(super) fn structured(
-        &mut self,
-        properties: &[&str],
-        rows: &[(&str, &str)],
-        tasks: bool,
-        events: bool,
-        found: &mut Vec<Value>,
-    ) {
-        if events {
-            self.access.lookups.push("Calendar events".into());
-            found.push(self.access.events());
+    /// Runs one read the model asked for, showing it as it goes. A refused or failed call is a result it is told.
+    pub(super) fn execute(&mut self, call: &Call) -> Value {
+        let label = self.label(call);
+        (self.emit)(AssistantTurnEventKind::ToolStarted, label.clone());
+        let (mut result, count) = self.dispatch(call);
+        if let Some(error) = result.get("error") {
+            let reason = error
+                .as_str()
+                .or_else(|| error["message"].as_str())
+                .unwrap_or("failed");
+            (self.emit)(
+                AssistantTurnEventKind::ToolError,
+                format!("{label} · {}", provider::clip(reason)),
+            );
+        } else {
+            let text = match count {
+                Some(1) => format!("{label} · 1 result"),
+                Some(count) => format!("{label} · {count} results"),
+                None => label,
+            };
+            (self.emit)(AssistantTurnEventKind::ToolFinished, text);
         }
-        if properties.is_empty() && rows.is_empty() && !tasks {
-            return;
-        }
+        result["id"] = call.id.as_str().into();
+        result["tool"] = call.tool.name.into();
+        result
+    }
+
+    /// What the call is shown as. It names only pages the person granted.
+    fn label(&self, call: &Call) -> String {
         let vault = lock(&self.shared.vault);
-        for &id in properties {
+        let title = |key: &str| {
+            let wanted = call.arguments.get(key)?.as_str()?;
+            let id = resolve(&vault, &self.access, wanted).ok()?;
             let view = self.access.scope.view(&vault);
-            if !view.permits(id)
-                || vault
-                    .index()
-                    .state
-                    .pages
-                    .get(id)
-                    .and_then(|p| database::find_database_of(&vault.index().state, p))
-                    .is_some_and(|db| !view.permits(&db.id))
-            {
-                found.push(json!({"error":"Page not included"}));
-                continue;
+            view.permits_indexed(&id)
+                .then(|| vault.index().state.pages[&id].display_title().to_owned())
+        };
+        let query = || {
+            let query = call.arguments.get("query").and_then(Value::as_str);
+            provider::clip(query.unwrap_or_default())
+        };
+        match call.tool.tool {
+            Tool::FindPassages => format!("Searching for {}", query()),
+            Tool::SearchConversations => format!("Searching earlier chats for {}", query()),
+            Tool::ReadPage => {
+                format!("Reading {}", title("page").as_deref().unwrap_or("a page"))
             }
-            self.access.lookups.push(format!("Properties: {id}"));
-            let result = vault.assistant_fields(id).and_then(|fields| {
-                let schema = vault.assistant_schema_revision(id)?;
-                self.access.fields.entry(id.to_owned()).or_insert(schema);
-                Ok(fields)
-            });
-            found.push(match result {
-                Ok(fields) => json!({"page":id,"properties":fields}),
-                Err(error) => json!({"error":error.to_string()}),
-            });
+            Tool::QueryRows | Tool::QueryDatabase => format!(
+                "Querying {}",
+                title("database").as_deref().unwrap_or("a database")
+            ),
+            Tool::OutlinePage => {
+                format!("Outlining {}", title("page").as_deref().unwrap_or("a page"))
+            }
+            Tool::ReadParts => {
+                let view = self.access.scope.view(&vault);
+                let mut titles: Vec<&str> = call
+                    .arguments
+                    .get("parts")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|part| part["page"].as_str())
+                    .filter(|id| view.permits_indexed(id))
+                    .map(|id| vault.index().state.pages[id].display_title())
+                    .collect();
+                titles.dedup();
+                titles.truncate(3);
+                if titles.is_empty() {
+                    "Reading a page".into()
+                } else {
+                    format!("Reading {}", titles.join(", "))
+                }
+            }
+            Tool::WorkspaceMap => "Browsing the workspace".into(),
+            Tool::PageProperties => format!(
+                "Checking properties of {}",
+                title("page").as_deref().unwrap_or("a page")
+            ),
+            Tool::ListTasks => "Checking tasks".into(),
+            Tool::CalendarEvents => "Checking calendar events".into(),
+            Tool::WidgetSchema => "Loading block catalog".into(),
         }
-        for &(id, query) in rows {
-            let result = self.access.rows(&vault, id, query);
-            if let Some(matches) = result["rows"].as_array() {
-                self.access
-                    .lookups
-                    .push(format!("Rows: {id} ({})", matches.len()));
+    }
+
+    /// The result of one call, and how many things a search found.
+    fn dispatch(&mut self, call: &Call) -> (Value, Option<usize>) {
+        let text = |key: &str| {
+            call.arguments
+                .get(key)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+        };
+        match call.tool.tool {
+            Tool::ReadPage => (self.read(text("page")), None),
+            Tool::FindPassages
+            | Tool::QueryDatabase
+            | Tool::OutlinePage
+            | Tool::ReadParts
+            | Tool::WorkspaceMap => self.retrieve(call),
+            Tool::QueryRows => {
+                let shared = self.shared;
+                let vault = lock(&shared.vault);
+                let id = resolve(&vault, &self.access, text("database"))
+                    .unwrap_or_else(|_| text("database").to_owned());
+                let result = self.access.rows(&vault, &id, text("query"));
+                let Some(count) = result["rows"].as_array().map(Vec::len) else {
+                    return (result, None);
+                };
+                self.access.lookups.push(format!("Rows: {id} ({count})"));
                 // A row projection is a source, not authorization to edit its unread body.
-                for row in matches {
+                for row in result["rows"].as_array().into_iter().flatten() {
                     if let Some(id) = row["id"].as_str()
                         && !self.order.iter().any(|seen| seen == id)
                     {
                         self.order.push(id.to_owned());
                     }
                 }
+                let mut ids = vec![id.as_str()];
+                named(&vault, &result, &mut ids);
+                for id in ids {
+                    self.access.sent(&vault, id, true);
+                }
+                self.access.seen.looked = true;
+                self.access.seen.searched = true;
+                self.access.seen.hits |= count > 0;
+                self.access.seen.gaps |= result["unavailable"] == true;
+                if result["cut"] == true {
+                    self.access.seen.cut.insert(id.clone());
+                }
+                (result, Some(count))
             }
-            found.push(result);
-        }
-        if tasks {
-            self.access.lookups.push("Tasks".into());
-            found.push(self.access.task_list(&vault));
+            Tool::PageProperties => (self.properties(text("page")), None),
+            Tool::ListTasks => {
+                let shared = self.shared;
+                let vault = lock(&shared.vault);
+                self.access.lookups.push("Tasks".into());
+                let result = self.access.task_list(&vault);
+                let mut ids = Vec::new();
+                named(&vault, &result, &mut ids);
+                for id in ids {
+                    self.access.sent(&vault, id, true);
+                }
+                let count = ["page_tasks", "personal"]
+                    .iter()
+                    .filter_map(|key| result[*key].as_array())
+                    .map(Vec::len)
+                    .sum();
+                self.note_unpaged(count);
+                (result, None)
+            }
+            Tool::CalendarEvents => {
+                self.access.lookups.push("Calendar events".into());
+                let result = self.access.events();
+                if let Some(events) = result["events"].as_array() {
+                    let count = events.len();
+                    self.note_unpaged(count);
+                }
+                (result, None)
+            }
+            Tool::SearchConversations => {
+                let Some(request) = self.access.request.filter(|r| r.use_earlier) else {
+                    return (
+                        json!({"error":"Earlier conversations were not allowed"}),
+                        None,
+                    );
+                };
+                let result = context::recall(self.shared, self.config, request, text("query"));
+                if result.get("error").is_none() {
+                    self.access.lookups.push("Earlier conversations".into());
+                    let count = result
+                        .as_object()
+                        .and_then(|object| object.values().find_map(Value::as_array))
+                        .map_or(0, Vec::len);
+                    self.note_unpaged(count);
+                }
+                (result, None)
+            }
+            Tool::WidgetSchema => {
+                if !self.allow_edits {
+                    return (json!({"error":"Editing is off"}), None);
+                }
+                (
+                    json!({"widget_schema": rich_blocks::schema()["blocks"]["ui"].take()}),
+                    None,
+                )
+            }
         }
     }
-}
 
-impl Talk<'_> {
-    /// Answers retrieval calls over what this question may read. What they return is a source to cite; only `read`
-    /// makes a page one that can be edited.
-    pub(super) fn retrieve(
-        &mut self,
-        calls: &[(&str, &Map<String, Value>)],
-        found: &mut Vec<Value>,
-    ) {
-        let Some(request) = self.access.request.filter(|_| !calls.is_empty()) else {
-            return;
+    fn note_unpaged(&mut self, count: usize) {
+        self.access.seen.looked = true;
+        self.access.seen.searched = true;
+        self.access.seen.unpaged = true;
+        self.access.seen.hits |= count > 0;
+    }
+
+    fn read(&mut self, wanted: &str) -> Value {
+        let shared = self.shared;
+        let vault = lock(&shared.vault);
+        let id = match resolve(&vault, &self.access, wanted) {
+            Ok(id) => id,
+            Err(error) => return json!({"error":error}),
+        };
+        if let Err(error) = self.give(&vault, &id) {
+            return json!({"error":error});
+        }
+        let title = vault.index().state.pages[&id].display_title();
+        self.access.lookups.push(format!("Read: {title}"));
+        self.access.seen.looked = true;
+        self.access.seen.hits = true;
+        let limit = PAGE_LIMIT.min(context::tool_result_bytes(self.config).max(4_000));
+        json!({"read": self.shown(&vault, &id, limit)})
+    }
+
+    fn properties(&mut self, id: &str) -> Value {
+        let shared = self.shared;
+        let vault = lock(&shared.vault);
+        let view = self.access.scope.view(&vault);
+        if !view.permits(id)
+            || vault
+                .index()
+                .state
+                .pages
+                .get(id)
+                .and_then(|p| database::find_database_of(&vault.index().state, p))
+                .is_some_and(|db| !view.permits(&db.id))
+        {
+            return json!({"error":"Page not included"});
+        }
+        drop(view);
+        self.access.lookups.push(format!("Properties: {id}"));
+        let result = vault.assistant_fields(id).and_then(|fields| {
+            let schema = vault.assistant_schema_revision(id)?;
+            self.access.fields.entry(id.to_owned()).or_insert(schema);
+            Ok(fields)
+        });
+        match result {
+            Ok(fields) => {
+                self.access.sent(&vault, id, true);
+                self.access.seen.looked = true;
+                self.access.seen.hits = true;
+                json!({"page":id,"properties":fields})
+            }
+            Err(error) => json!({"error":error.to_string()}),
+        }
+    }
+
+    /// Answers a retrieval call over what this question may read. What it returns is a source to cite; only
+    /// `read_page` makes a page one that can be edited.
+    fn retrieve(&mut self, call: &Call) -> (Value, Option<usize>) {
+        let Some(request) = self.access.request else {
+            return (json!({"error":"Lookups are not available"}), None);
         };
         let clock = Clock {
             today: request.local_date.clone(),
             now: convert::now_ms(),
         };
+        let mut arguments: Map<String, Value> = call.arguments.clone();
+        if call.tool.tool == Tool::FindPassages {
+            arguments
+                .entry("ranking")
+                .or_insert_with(|| "relevance".into());
+        }
+        // A short context takes a smaller result than the usual one.
+        if !arguments.contains_key("max_bytes") {
+            let room = context::tool_result_bytes(self.config) / 2;
+            arguments
+                .entry("max_tokens")
+                .or_insert_with(|| room.clamp(2_000, 4_000).into());
+        }
         let shared = self.shared;
         let vault = lock(&shared.vault);
-        for &(tool, arguments) in calls {
-            let view = self.access.scope.view(&vault);
-            let result = call::call(&Reader::new(&view), tool, arguments.clone(), &clock);
-            drop(view);
-            let reply = match result {
-                Ok(reply) => reply,
-                Err(error) => {
-                    found.push(json!({"tool":tool,"error":{
-                        "reason":error.reason,"message":error.message,"detail":error.detail}}));
-                    continue;
-                }
-            };
-            self.access.lookups.push(format!("Retrieve: {tool}"));
-            if tool == call::QUERY_DATABASE {
-                if let Some(id) = reply["database"]["id"].as_str()
-                    && !self.access.queried_databases.iter().any(|db| db == id)
-                {
-                    self.access.queried_databases.push(id.to_owned());
-                }
-                self.access.rows_limited |= reply["gaps"]
+        let view = self.access.scope.view(&vault);
+        let reply = call::call(&Reader::new(&view), call.tool.name, arguments, &clock);
+        drop(view);
+        let reply = match reply {
+            Ok(reply) => reply,
+            Err(error) => {
+                let error =
+                    json!({"reason":error.reason,"message":error.message,"detail":error.detail});
+                return (json!({"error":error}), None);
+            }
+        };
+        let mut count = None;
+        let evidence = call.tool.evidence
+            && !(call.tool.tool == Tool::ReadParts
+                && reply["items"]
                     .as_array()
-                    .is_some_and(|gaps| gaps.iter().any(|gap| gap["reason"] == "scope"));
+                    .is_some_and(|items| items.iter().all(|item| item.get("error").is_some())));
+        match call.tool.tool {
+            Tool::FindPassages => {
+                let query = call.arguments.get("query").and_then(Value::as_str);
+                self.access
+                    .lookups
+                    .push(format!("Search: {}", query.unwrap_or_default()));
             }
-            // A map says where to look; it is no evidence for an answer.
-            if tool != call::WORKSPACE_MAP {
-                let items = reply["items"].as_array().into_iter().flatten();
-                let sources = items
-                    .map(|item| &item["source"])
-                    .chain([&reply["database"], &reply["page"]["source"]]);
-                for id in sources.filter_map(|source| source["id"].as_str()) {
-                    if !self.order.iter().any(|seen| seen == id) {
-                        self.order.push(id.to_owned());
-                    }
+            _ => self
+                .access
+                .lookups
+                .push(format!("Retrieve: {}", call.tool.name)),
+        }
+        if call.tool.tool == Tool::QueryDatabase {
+            if let Some(id) = reply["database"]["id"].as_str()
+                && !self.access.queried_databases.iter().any(|db| db == id)
+            {
+                self.access.queried_databases.push(id.to_owned());
+            }
+            self.access.rows_limited |= gap(&reply, |reason| reason == "scope");
+        }
+        if matches!(call.tool.tool, Tool::FindPassages | Tool::QueryDatabase) {
+            let items = reply["items"].as_array().map_or(0, Vec::len);
+            let total = reply["total"]
+                .as_u64()
+                .map_or(items, |total| usize::try_from(total).unwrap_or(usize::MAX));
+            count = Some(total);
+            self.access.seen.searched = true;
+            self.access.seen.hits |= total > 0;
+            // "scope" has its own notice, and "budget" only pages the items; the counts stay whole.
+            let gaps = gap(&reply, |reason| !matches!(reason, "scope" | "budget"))
+                || reply["counts_complete"] == false;
+            self.access.seen.gaps |= gaps;
+            if !gaps
+                && call.tool.tool == Tool::QueryDatabase
+                && let Some(id) = reply["database"]["id"].as_str()
+            {
+                self.access.seen.counted.insert(id.to_owned());
+            }
+        }
+        let mut ids = Vec::new();
+        named(&vault, &reply, &mut ids);
+        for id in ids {
+            self.access.sent(&vault, id, evidence);
+        }
+        if evidence {
+            self.access.seen.looked = true;
+            self.access.seen.hits |=
+                call.tool.tool != Tool::QueryDatabase && call.tool.tool != Tool::FindPassages;
+            let items = reply["items"].as_array().into_iter().flatten();
+            let sources = items
+                .map(|item| &item["source"])
+                .chain([&reply["database"], &reply["page"]["source"]]);
+            for id in sources.filter_map(|source| source["id"].as_str()) {
+                if !self.order.iter().any(|seen| seen == id) {
+                    self.order.push(id.to_owned());
                 }
             }
-            found.push(json!({"tool":tool,"result":reply}));
         }
+        (json!({"result":reply}), count)
     }
+}
+
+fn gap(reply: &Value, wanted: impl Fn(&str) -> bool) -> bool {
+    reply["gaps"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|gap| gap["reason"].as_str().is_some_and(&wanted))
 }
 
 fn valid_endpoint(text: &str) -> bool {
@@ -525,41 +875,30 @@ fn valid_event(event: &FfiAssistantEvent) -> bool {
         && event.start < event.end
 }
 
-pub(super) fn drafts(value: Option<&Value>, problems: &mut Vec<String>) -> Vec<FfiAssistantEvent> {
-    let Some(value) = value else {
-        return Vec::new();
+/// An unsent calendar draft from a proposed action.
+pub(super) fn draft(action: &Map<String, Value>) -> Option<FfiAssistantEvent> {
+    let text = |key: &str| {
+        action
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
     };
-    let Some(items) = value.as_array() else {
-        problems.push("Calendar drafts must be a list".into());
-        return Vec::new();
+    let event = FfiAssistantEvent {
+        title: text("title"),
+        start: text("start"),
+        end: text("end"),
+        calendar: text("calendar"),
     };
-    items
-        .iter()
-        .filter_map(|item| {
-            let text = |key: &str| item[key].as_str().unwrap_or_default().to_owned();
-            let event = FfiAssistantEvent {
-                title: text("title"),
-                start: text("start"),
-                end: text("end"),
-                calendar: text("calendar"),
-            };
-            if item.as_object().is_some_and(|map| {
-                map.keys()
-                    .all(|key| matches!(key.as_str(), "title" | "start" | "end" | "calendar"))
-            }) && valid_event(&event)
-            {
-                Some(event)
-            } else {
-                problems.push("Invalid calendar draft. No event was sent".into());
-                None
-            }
-        })
-        .collect()
+    valid_event(&event).then_some(event)
 }
 
 pub(super) fn effects(vault: &Vault, edit: &Edit) -> Vec<String> {
     let mut effects = Vec::new();
     match edit.action {
+        Some(Action::Trash { .. }) => effects.push(
+            "Moves the page and its subpages to Trash. You can restore it from Inbox.".into(),
+        ),
         Some(Action::Rename { .. } | Action::Move { .. }) => {
             effects.push("Subpages move with this page. Links and ordering may be updated.".into());
         }

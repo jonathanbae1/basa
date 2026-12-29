@@ -239,18 +239,69 @@ final class WorkspaceTests: XCTestCase {
         let session = workspace.assistantSession
         session.adopt(FfiAssistantConfig(provider: .openAiCompatible, baseUrl: "http://localhost", model: "local"), in: workspace)
         workspace.flushEditor = { throw VaultError.WriteRefused(message: "Not saved") }
-        session.open(pageID: "one", selection: nil, prompt: "Review the agenda")
+        await session.open(pageID: "one", selection: nil, prompt: "Review the agenda", in: workspace)
         let first = session.current.id
         session.ask(in: workspace)
         XCTAssertTrue(session.chat.busy)
-        session.open(pageID: "one", selection: nil, prompt: nil)
+        await session.open(pageID: "one", selection: nil, prompt: nil, in: workspace)
         XCTAssertEqual(session.current.id, first)
-        session.open(pageID: "two", selection: nil, prompt: "Make a list")
+        await session.open(pageID: "two", selection: nil, prompt: "Make a list", in: workspace)
         try await until { !session.chat.busy }
-        session.showPrevious()
+        try await session.select(first, in: workspace)
         XCTAssertEqual(session.current.id, first)
         XCTAssertEqual(session.current.draft, "Review the agenda")
-        XCTAssertTrue(session.current.proposeOnly)
+        XCTAssertTrue(session.current.pageAuthored)
+        XCTAssertNil(session.request.pageId)
+        XCTAssertFalse(session.request.allowEdits)
+    }
+
+    func testAssistantDraftRestoresTextAndCaretWithoutRestoringAccess() async throws {
+        let (root, state) = try paths()
+        let workspace = try await Workspace.load(root: root, state: state)
+        let config = FfiAssistantConfig(provider: .openAiCompatible, baseUrl: "http://localhost", model: "local")
+        let id = newPageID()
+        XCTAssertTrue(try workspace.vault.capture(id: id, title: "Research", text: "Notes", task: false, now: 1, parentId: nil))
+        let session = workspace.assistantSession
+        session.adopt(config, in: workspace)
+        session.current.connections = [id]
+        session.current.allowEdits = true
+        session.current.searchWorkspace = true
+        session.current.useEarlier = true
+        session.current.compose("첫째 줄\n다음 질문", range: NSRange(location: 5, length: 2))
+        try await session.flush(in: workspace)
+        let earlier = session.current.input
+        session.current.compose("첫째 줄\n다음 질문을 기억해", range: NSRange(location: 5, length: 2))
+        try await session.flush(in: workspace)
+        XCTAssertFalse(try workspace.vault.assistantSaveDraft(draft: earlier, config: config, accountGeneration: 0))
+        let reopened = AssistantSession()
+        reopened.adopt(config, in: workspace)
+        try await reopened.select(session.current.id, in: workspace)
+        XCTAssertEqual(reopened.current.draft, "첫째 줄\n다음 질문을 기억해")
+        XCTAssertEqual(reopened.current.caret, NSRange(location: 5, length: 2))
+        XCTAssertEqual(reopened.current.unconfirmed, [id])
+        XCTAssertTrue(reopened.request.addedPageIds.isEmpty)
+        XCTAssertFalse(reopened.request.allowEdits)
+        XCTAssertFalse(reopened.request.useEarlier)
+        XCTAssertEqual(reopened.request.scope, .provided)
+        let other = AssistantSession()
+        other.adopt(config, generation: 1, in: workspace)
+        try await other.select(session.current.id, in: workspace)
+        XCTAssertTrue(other.current.otherProvider)
+        XCTAssertFalse(other.current.canSend)
+    }
+
+    func testAssistantReceiptSeparatesCallsFromResultsAndProseFromEdits() {
+        let source = FfiPageRef(id: "one", title: "Schedule", icon: nil, path: [], updatedAt: 10)
+        let reply = FfiAssistantReply(text: "Two dates.", pagesRead: [source], edits: [], notices: ["Two dates."], outcome: .answered,
+                                      steps: [.init(seq: 1, kind: .toolStarted, text: "Searching for dates"),
+                                              .init(seq: 2, kind: .toolFinished, text: "Searching for dates · 12 results"),
+                                              .init(seq: 3, kind: .toolFinished, text: "Reading Schedule"),
+                                              .init(seq: 4, kind: .toolError, text: "Reading Archive · unavailable")],
+                                      citations: [source, source], lookups: [], calendarDrafts: [])
+        let proof = AssistantProof(reply)
+        XCTAssertEqual(proof.summary, "1 search · 1 read · 1 failed step · 1 source")
+        XCTAssertTrue(proof.supplied.isEmpty)
+        XCTAssertTrue(reply.displayNotices.isEmpty)
     }
 
     func testChromeReversesOnlyOnDeliberateScroll() {

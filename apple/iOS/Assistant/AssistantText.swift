@@ -1,5 +1,15 @@
 import SwiftUI
 
+extension FfiAssistantReply {
+    var displayNotices: [String] {
+        var seen: Set<String> = [text.trimmingCharacters(in: .whitespacesAndNewlines)]
+        return notices.filter { notice in
+            let value = notice.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !value.isEmpty && seen.insert(value).inserted
+        }
+    }
+}
+
 /// A model's answer as it is shown: headings, lists, emphasis and code. A link is written out and can't be tapped,
 /// because pages the model read may have told it where to point.
 func assistantText(_ source: String) -> AttributedString {

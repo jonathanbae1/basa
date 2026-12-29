@@ -80,8 +80,7 @@ impl Vault {
         self.check_tree(&edit, false)?;
         edit.after
             .push_str("\nSubpages follow the page. Links to it may be updated.");
-        self.save_edit(&edit)?;
-        Ok(edit)
+        self.save_proposal(edit)
     }
 
     fn move_destination<'a>(&'a self, meta: &PageMeta, parent: Option<&PageId>) -> Result<&'a str> {
@@ -135,8 +134,8 @@ impl Vault {
 
     fn check_tree(&self, edit: &Edit, undo: bool) -> Result<Revision> {
         let expected = match (edit.state, undo) {
-            (EditState::Proposed, false) => &edit.old_revision,
-            (EditState::Applied, true) => &edit.new_revision,
+            (EditState::Proposed | EditState::Applying, false) => &edit.old_revision,
+            (EditState::Applied | EditState::Undoing, true) => &edit.new_revision,
             _ => return Err(stale()),
         };
         let meta = self.editable(&edit.page_id)?;
@@ -329,6 +328,7 @@ mod tests {
             place,
             title.map(str::to_owned),
             Source {
+                turn: None,
                 origin: Origin::Conversation,
                 model: "test".into(),
                 summary: "Organize".into(),

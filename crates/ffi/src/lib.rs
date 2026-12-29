@@ -24,20 +24,16 @@ mod tree_ops;
 mod versions;
 mod workspace;
 
-pub use assistant::{
-    AssistantCheckDetail, FfiAssistantAgent, FfiAssistantCheck, FfiAssistantCheckState,
-    FfiAssistantCommand, FfiAssistantConfig, FfiAssistantEdit, FfiAssistantEditState,
-    FfiAssistantError, FfiAssistantEvent, FfiAssistantHostCheck, FfiAssistantOperation,
-    FfiAssistantOrigin, FfiAssistantProvider, FfiAssistantReply, FfiAssistantRequest,
-    FfiAssistantRole, FfiAssistantScope, FfiAssistantTurn, FfiUpkeepReport, FfiUpkeepRule,
-    FfiUpkeepScope, assistant_agents, assistant_orca_agents,
-};
+pub use assistant::*;
 pub use edit::PageSession;
 pub use hub_sync::{
     FfiHubConfig, FfiSyncConflict, FfiSyncCounts, FfiSyncDeferred, FfiSyncExcluded, FfiSyncHold,
     FfiSyncRejected, FfiSyncReport,
 };
-pub use inbox::{FfiInboxEntry, FfiInboxState};
+pub use inbox::{
+    FfiInboxEntry, FfiInboxState, FfiReviewAction, FfiReviewDetail, FfiReviewId, FfiReviewItem,
+    FfiReviewMarkResult,
+};
 #[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 pub use notion_import::import_notion_vault;
 pub use personal::{FfiPersonalTasks, FfiQuickDue, FfiSubtask, FfiTodo};
@@ -739,7 +735,7 @@ impl VaultHandle {
                 message: format!("cannot start the event thread: {error}"),
             }
         })?;
-        Ok(Arc::new(VaultHandle {
+        let handle = Arc::new(VaultHandle {
             watcher: Mutex::new(None),
             registry,
             shared: Arc::new(Shared {
@@ -750,7 +746,14 @@ impl VaultHandle {
                 inbox,
                 assistant: assistant::Runs::default(),
             }),
-        }))
+        });
+        handle
+            .shared
+            .recover_assistant_actions()
+            .map_err(|error| VaultError::Internal {
+                message: format!("Could not reconcile assistant changes: {error}"),
+            })?;
+        Ok(handle)
     }
 }
 

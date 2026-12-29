@@ -40,11 +40,15 @@ struct BasaShell: View {
                 Tab("Tasks", systemImage: "checkmark.circle", value: ShellTab.tasks) { stack(.tasks) }
                     .accessibilityIdentifier("tab.tasks")
                 Tab("Inbox", systemImage: "tray", value: ShellTab.inbox) { stack(.inbox) }
+                    .badge(workspace.assistantSession.edits.unread)
                     .accessibilityIdentifier("tab.inbox")
                 Tab(value: ShellTab.search, role: .search) { stack(.search) }
                     .accessibilityIdentifier("tab.search")
             }
             .tabBarMinimizeBehavior(.onScrollDown)
+        }
+        .task(id: [workspace.generation, workspace.sync.inboxGeneration]) {
+            await workspace.assistantSession.edits.load(in: workspace)
         }
         .onChange(of: workspace.path, initial: true) { follow() }
         .onChange(of: workspace.tab) { follow() }
@@ -52,6 +56,15 @@ struct BasaShell: View {
         .onChange(of: workspace.route) { drawerOpen = false }
         // Again at each return: the system may have ended the waiting editor in the background.
         .onChange(of: phase, initial: true) { if phase == .active { editors.warm(for: workspace) } }
+        .onChange(of: workspace.events.generation) {
+            let session = workspace.assistantSession
+            if session.submitted?.events.isEmpty == false { session.chat.stop(in: workspace) }
+            session.current.events = []
+        }
+        .onDisappear {
+            workspace.assistantSession.stop(in: workspace)
+            Task { await workspace.assistantSession.persist(in: workspace) }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             editors.drain()
         }

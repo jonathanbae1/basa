@@ -1,9 +1,11 @@
 //! Version history and the agent inbox for the Mac app: the page's versions, the diff
 //! between two of them, restore and revert as the app's own writes, and the changes agents made.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use basa_core::diff::{self, DiffKind, PageDiff};
+use basa_core::model::{PageId, PageMeta};
 use basa_core::ops::{OnConflict, Outcome, WriteOutcome};
 use basa_vault::session::PageRef;
 use basa_vault::versions::{AgentChange, Version, VersionSource};
@@ -195,19 +197,26 @@ pub(crate) fn agent_changes(
         .map_err(|error| convert::page_error(error, ""))?;
     Ok(changes
         .into_iter()
-        .map(|change: AgentChange| FfiAgentChange {
-            title: pages
-                .get(&change.page_id)
-                .map_or_else(String::new, |meta| meta.display_title().to_owned()),
-            page_id: change.page_id,
-            path: change.path,
-            t_ms: change.t_ms,
-            writer: change.writer,
-            kind: change.kind,
-            old_revision: change.old,
-            new_revision: change.new,
-        })
+        .map(|change| agent_change_record(pages, change))
         .collect())
+}
+
+pub(crate) fn agent_change_record(
+    pages: &BTreeMap<PageId, PageMeta>,
+    change: AgentChange,
+) -> FfiAgentChange {
+    FfiAgentChange {
+        title: pages
+            .get(&change.page_id)
+            .map_or_else(String::new, |meta| meta.display_title().to_owned()),
+        page_id: change.page_id,
+        path: change.path,
+        t_ms: change.t_ms,
+        writer: change.writer,
+        kind: change.kind,
+        old_revision: change.old,
+        new_revision: change.new,
+    }
 }
 
 #[cfg(test)]

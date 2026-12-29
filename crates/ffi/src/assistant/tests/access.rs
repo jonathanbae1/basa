@@ -36,10 +36,16 @@ fn a_page_that_leaves_the_connection_during_the_question_is_not_told_or_changed(
             let (dir, shared) = (root.path().join("vault"), Arc::clone(&handle));
             let (config, asked) = model(
                 vec![
-                    json!({"read":["leaf","Leaf"],"search":["seek"],"tasks":true,"properties":["leaf"]}),
-                    json!({"read":["hub"]}),
-                    json!({"reply":"Done","edits":[{"page":"leaf","append":"unsafe"}]}),
-                    json!({"reply":"Done"}),
+                    read_calls([
+                        ("read_page", json!({"page":"leaf"})),
+                        ("read_page", json!({"page":"Leaf"})),
+                        ("find_passages", json!({"query":"seek"})),
+                        ("list_tasks", json!({})),
+                        ("page_properties", json!({"page":"leaf"})),
+                    ]),
+                    read_calls([("read_page", json!({"page":"hub"}))]),
+                    json!({"type":"propose","actions":[{"kind":"append","page_id":"leaf","text":"unsafe"}]}),
+                    found("hub", "The entry is unavailable."),
                 ],
                 move |round| {
                     if round == leaves_at {
@@ -70,13 +76,19 @@ fn a_page_out_of_scope_answers_like_one_that_does_not_exist() {
     for wanted in ["secret", "Secret", "no-such-page"] {
         let (config, asked) = model(
             vec![
-                json!({"read":[wanted],"search":["Secret body"],"properties":[wanted],
-                    "rows":{"id":wanted,"query":"x"}}),
-                json!({"reply":"Not found."}),
+                read_calls([
+                    ("read_page", json!({"page":wanted})),
+                    ("find_passages", json!({"query":"Secret body"})),
+                    ("page_properties", json!({"page":wanted})),
+                    ("query_rows", json!({"database":wanted,"query":"x"})),
+                ]),
+                found("hub", "Not in the included pages."),
             ],
             |_| {},
         );
-        handle.assistant_ask(config, provided(), None).unwrap();
+        let mut question = provided();
+        question.conversation_id = format!("example-{}", answers.len());
+        handle.assistant_ask(config, question, None).unwrap();
         answers.push(told(&asked.lock().unwrap()[1]));
     }
     assert!(!answers[0].to_string().contains("ecret body\",\"title"));
@@ -89,25 +101,27 @@ fn a_connection_that_was_removed_is_not_remembered() {
     let (_root, handle) = vault(&files());
     let mut q = provided();
     q.added_page_ids.clear();
-    q.history = vec![
-        FfiAssistantTurn {
-            role: FfiAssistantRole::Person,
-            text: "Read the leaf".into(),
-        },
-        FfiAssistantTurn {
-            role: FfiAssistantRole::Assistant,
-            text: "[[Leaf]] is connected (id leaf).".into(),
-        },
-    ];
     let (config, asked) = model(
         vec![
-            json!({"read":["leaf"],"tasks":true}),
-            json!({"reply":"Not available."}),
+            read_calls([("read_page", json!({"page":"leaf"}))]),
+            found("leaf", "The leaf contains hidden text."),
+            read_calls([
+                ("read_page", json!({"page":"leaf"})),
+                ("list_tasks", json!({})),
+            ]),
+            found("hub", "Not available in the current page."),
         ],
         |_| {},
     );
+    let mut initial = provided();
+    initial.prompt = "Read the leaf".into();
+    let previous = handle.assistant_ask(config.clone(), initial, None).unwrap();
+    assert!(previous.pages_read.iter().any(|page| page.id == "leaf"));
+    q.request_id = "disconnected".into();
     handle.assistant_ask(config, q, None).unwrap();
-    let answer = told(&asked.lock().unwrap()[1]).to_string();
+    let sent = asked.lock().unwrap();
+    assert!(!sent[2].to_string().contains("hidden text"));
+    let answer = told(&sent[3]).to_string();
     assert!(
         !answer.contains("hidden text") && !answer.contains("\"leaf\""),
         "{answer}"
@@ -117,12 +131,15 @@ fn a_connection_that_was_removed_is_not_remembered() {
 #[test]
 fn a_question_cancelled_while_the_model_answers_looks_nothing_up_and_changes_nothing() {
     for answer in [
-        json!({"read":["leaf"],"tasks":true}),
-        json!({"reply":"Done","edits":[{"page":"hub","append":"unsafe"}]}),
+        read_calls([
+            ("read_page", json!({"page":"leaf"})),
+            ("list_tasks", json!({})),
+        ]),
+        json!({"type":"propose","actions":[{"kind":"append","page_id":"hub","text":"unsafe"}]}),
     ] {
         let (root, handle) = vault(&files());
         let shared = Arc::clone(&handle);
-        let (config, asked) = model(vec![answer, json!({"reply":"Done"})], move |_| {
+        let (config, asked) = model(vec![answer, found("hub", "Available.")], move |_| {
             assert!(shared.assistant_cancel("r".into()));
         });
         let result = handle.assistant_ask(config, provided(), None);
@@ -143,8 +160,8 @@ fn a_missing_database_in_the_whole_workspace_is_not_called_a_scope_limit() {
     q.scope = FfiAssistantScope::Workspace;
     let (config, asked) = model(
         vec![
-            json!({"rows":{"id":"no-such-page","query":"x"}}),
-            json!({"reply":"There is none."}),
+            read_calls([("query_rows", json!({"database":"no-such-page","query":"x"}))]),
+            found("hub", "There is none."),
         ],
         |_| {},
     );
@@ -183,9 +200,12 @@ fn an_embed_names_every_included_database_of_that_name_and_nothing_tells_of_a_hi
         let (_root, handle) = vault(&files);
         let (config, asked) = model(
             vec![
-                json!({"read":["hub"],"rows":{"id":"hub","query":"row"}}),
-                json!({"reply":"Done","edits":[{"page":"row","append":"unsafe"}]}),
-                json!({"reply":"Done"}),
+                read_calls([
+                    ("read_page", json!({"page":"hub"})),
+                    ("query_rows", json!({"database":"hub","query":"row"})),
+                ]),
+                json!({"type":"propose","actions":[{"kind":"append","page_id":"row","text":"unsafe"}]}),
+                found("hub", "The row was not read."),
             ],
             |_| {},
         );

@@ -156,7 +156,12 @@ struct ShellHome: View {
     @State private var undated: [TaskItem] = []
     @State private var showAllUndated = false
     @State private var showAllOverdue = false
-    @State private var changes: [FfiAgentChange] = []
+    private var changes: [FfiReviewItem] {
+        let since = UInt64(max(0, Date.now.addingTimeInterval(-7 * 86_400).timeIntervalSince1970 * 1_000))
+        return Array(workspace.assistantSession.edits.rows.lazy.filter {
+            $0.mark != .cleared && ($0.tMs >= since || $0.action?.state == .proposed || $0.action?.needsAttention == true)
+        }.prefix(3))
+    }
     @State private var sheet: CalendarSheet?
 
     private struct Reload: Equatable {
@@ -256,14 +261,12 @@ struct ShellHome: View {
 
     private func load() async {
         do {
-            let (next, open, recent) = try await workspace.perform { vault in
-                let since = UInt64(max(0, Date.now.addingTimeInterval(-7 * 86_400).timeIntervalSince1970 * 1_000))
-                return (try CalendarAgenda(vault), vault.tasks().filter { !$0.checked && $0.due == nil }.map(TaskItem.page), try vault.agentChanges(sinceMs: since))
+            let (next, open) = try await workspace.perform { vault in
+                (try CalendarAgenda(vault), vault.tasks().filter { !$0.checked && $0.due == nil }.map(TaskItem.page))
             }
             guard !Task.isCancelled else { return }
             agenda = next
             undated = open
-            changes = Array(recent.sorted { $0.tMs > $1.tMs }.prefix(3))
         } catch { workspace.report(error) }
         let start = Calendar.current.startOfDay(for: .now)
         guard let end = Calendar.current.date(byAdding: .day, value: 8, to: start) else { return }
@@ -333,13 +336,15 @@ struct ShellHome: View {
                 }
             }
         case .activity:
+            let changes = self.changes
             if !changes.isEmpty {
                 heading(section.title, action: "Inbox") { workspace.go(.inbox) }
                 card {
                     ForEach(changes.enumerated(), id: \.offset) { index, change in
                         Button { workspace.go(.inbox) } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(change.title.isEmpty ? change.path : change.title).lineLimit(1)
+                                Text(change.pageTitle).lineLimit(1).fontWeight(change.needsReview ? .semibold : .regular)
+                                Text(change.descriptionLine).font(.footnote).foregroundStyle(.secondary)
                                 Text("\(change.writer) · \(Date(timeIntervalSince1970: Double(change.tMs) / 1_000), format: .relative(presentation: .named))")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }

@@ -1,137 +1,297 @@
 import SwiftUI
 
+/// A display projection, never a transcript to send to a provider.
 struct AssistantConversation {
     struct Exchange: Identifiable {
-        let id = UUID()
+        let id: String
         let prompt: String
-        let answer: String
-        /// `answer` as it is shown, made once.
+        let asked: Date
+        let scope: String
+        let workspaceGranted: Bool
+        let openPage: String?
+        let connections: [String]
+        let selection: String?
+        let exclusions: [String]
+        let factIDs: [String]?
+        let reply: FfiAssistantReply?
         let styled: AttributedString
-        let pages: [FfiPageRef]
-        let editIDs: [String]
+        let proof: AssistantProof?
         let notices: [String]
+        let shownOnly: Bool
+        let interrupted: Bool
+
+        init(_ exchange: FfiAssistantExchange) {
+            id = exchange.requestId
+            prompt = exchange.prompt
+            asked = Date(timeIntervalSince1970: Double(exchange.askedMs) / 1_000)
+            scope = AssistantConversation.caption(exchange.scope, page: exchange.openPageId, connections: exchange.addedPageIds.count)
+            workspaceGranted = exchange.scope == .workspace
+            openPage = exchange.openPageId
+            connections = exchange.addedPageIds
+            selection = exchange.selection
+            exclusions = []
+            factIDs = exchange.factIds
+            reply = exchange.reply
+            styled = assistantText(exchange.reply?.text ?? "")
+            proof = exchange.reply.map(AssistantProof.init)
+            notices = exchange.reply?.displayNotices ?? []
+            shownOnly = exchange.shownOnly
+            interrupted = exchange.state == .interrupted || exchange.state == .running
+        }
+
+        init(request: FfiAssistantRequest, reply: FfiAssistantReply) {
+            id = request.requestId
+            prompt = request.prompt
+            asked = .now
+            scope = AssistantConversation.caption(request.scope, page: request.pageId, connections: request.addedPageIds.count)
+            workspaceGranted = request.scope == .workspace
+            openPage = request.pageId
+            connections = request.addedPageIds
+            selection = request.selection
+            exclusions = request.excludedFactIds
+            factIDs = nil
+            self.reply = reply
+            styled = assistantText(reply.text)
+            proof = AssistantProof(reply)
+            notices = reply.displayNotices
+            shownOnly = false
+            interrupted = false
+        }
     }
 
-    private(set) var id = UUID().uuidString
-    private(set) var exchanges: [Exchange] = []
-    private(set) var savedPage: String?
-    private var savedCount = 0
+    var id = UUID().uuidString
+    var exchanges: [Exchange] = []
+    var savedPage: String?
     var pageID: String?
     var selection: String?
+    var selectionRevision: String?
     var draft = ""
-    /// What the page wrote, to tell it from a draft the person changed.
-    private let pagePrompt: String?
+    var caret = NSRange(location: 0, length: 0)
+    var generation = UInt64(Date.now.timeIntervalSince1970 * 1_000_000)
+    var pageAuthored = false
+    var otherProvider = false
     var allowEdits = false
     var searchWorkspace = false
     var includePage = true
     var includeSelection = true
+    var connections: [String] = []
+    var unconfirmed: [String] = []
+    var useEarlier = false
+    var excluded: Set<String> = []
+    var events: [FfiAssistantEvent] = []
+    var replyTo: String?
+    var pending: String?
+    var pendingGoal: String?
+    var dirty = false
 
-    init(pageID: String? = nil, selection: String? = nil, pagePrompt: String? = nil) {
-        self.pageID = pageID
-        self.selection = selection
-        self.pagePrompt = pagePrompt
-        draft = pagePrompt ?? ""
+    static func caption(_ scope: FfiAssistantScope, page: String?, connections: Int) -> String {
+        let base = scope == .workspace ? "Workspace" : page == nil ? "Message only" : "Current page"
+        return connections == 0 ? base : "\(scope == .provided && page == nil ? "Pages" : base) · \(connections) connected"
     }
 
-    /// A page's words stay in the history, so the whole conversation can only suggest changes.
-    var proposeOnly: Bool { pagePrompt != nil }
-    var unsaved: Bool { exchanges.count > savedCount }
-    var worthKeeping: Bool {
-        !exchanges.isEmpty || (draft != pagePrompt && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    var openPage: String? { includePage ? pageID : nil }
+    var scope: String { Self.caption(searchWorkspace ? .workspace : .provided, page: openPage, connections: connections.count) }
+    var canSend: Bool { !otherProvider && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    /// An explicit Retry is read-only. A new send can include newly granted sources.
+    mutating func retry(_ exchange: Exchange) {
+        compose(exchange.prompt)
+        replyTo = exchange.id
+        searchWorkspace = searchWorkspace && exchange.workspaceGranted
+        includePage = includePage && pageID == exchange.openPage
+        includeSelection = includeSelection && selection == exchange.selection
+        connections.removeAll { !exchange.connections.contains($0) }
+        allowEdits = false
+        useEarlier = false
+        events = []
+        excluded.formUnion(exchange.exclusions)
     }
 
-    var history: [FfiAssistantTurn] {
-        exchanges.flatMap { [FfiAssistantTurn(role: .person, text: $0.prompt), FfiAssistantTurn(role: .assistant, text: $0.answer)] }
+    mutating func compose(_ text: String, range: NSRange? = nil) {
+        draft = text
+        caret = range ?? NSRange(location: text.utf16.count, length: 0)
     }
 
-    mutating func answered(_ prompt: String, with reply: FfiAssistantReply) {
-        var notices = reply.notices
-        if reply.plainText && allowEdits { notices.append("No changes were proposed.") }
-        for event in reply.calendarDrafts {
-            notices.append("Unsent calendar draft: \(event.title) · \(event.start) – \(event.end) · \(event.calendar)")
+    var input: FfiAssistantDraftInput {
+        .init(conversationId: id, generation: generation, text: draft,
+              selectionStart: UInt32(clamping: caret.location), selectionEnd: UInt32(clamping: NSMaxRange(caret)),
+              replyTo: replyTo, openPageId: draft.isEmpty ? nil : openPage,
+              attachedPageIds: connections + unconfirmed, pageAuthored: pageAuthored)
+    }
+
+    func request(account: UInt64, date: String) -> FfiAssistantRequest {
+        FfiAssistantRequest(requestId: UUID().uuidString, conversationId: id, replyTo: replyTo,
+                            useEarlier: useEarlier, accountGeneration: account, pageAuthored: pageAuthored,
+                            scope: searchWorkspace ? .workspace : .provided, events: searchWorkspace ? events : [],
+                            localDate: date, prompt: draft, pageId: openPage, addedPageIds: connections,
+                            selection: openPage != nil && includeSelection ? selection : nil,
+                            allowEdits: allowEdits, proposeOnly: true, excludedFactIds: excluded.sorted(), draftGeneration: generation)
+    }
+
+    mutating func restore(_ record: FfiAssistantConversation?, draft stored: FfiAssistantDraft?) {
+        if let record {
+            exchanges = record.exchanges.map(Exchange.init)
+            savedPage = record.summary.filedPageId
+            pageAuthored = record.summary.proposeOnly
+            otherProvider = !record.summary.sameProvider
+            pending = record.summary.pendingRequestId
+            pendingGoal = record.summary.pendingGoal
         }
-        exchanges.append(Exchange(prompt: prompt, answer: reply.text, styled: assistantText(reply.text), pages: reply.pagesRead,
-                                  editIDs: reply.edits.map(\.id), notices: notices))
-        draft = ""
-        selection = nil
-    }
-
-    mutating func saved(as page: String, count: Int) {
-        savedPage = page
-        savedCount = count
-    }
-
-    /// Drops the messages and keeps what was not sent.
-    mutating func restart() {
-        id = UUID().uuidString
-        exchanges = []
-        savedPage = nil
-        savedCount = 0
+        includePage = false
+        if let stored {
+            otherProvider = otherProvider || stored.otherProvider
+            pageAuthored = pageAuthored || stored.pageAuthored
+            let start = min(Int(stored.selectionStart), stored.text.utf16.count)
+            let end = min(Int(stored.selectionEnd), stored.text.utf16.count)
+            compose(stored.text, range: NSRange(location: start, length: max(0, end - start)))
+            generation = stored.generation
+            replyTo = stored.replyTo
+            unconfirmed = stored.attachedPageIds
+            if let open = stored.openPageId, !unconfirmed.contains(open) { unconfirmed.insert(open, at: 0) }
+        }
     }
 }
 
-/// The assistant of one vault. It outlives the sheet, so closing it or opening a page loses nothing.
 @MainActor @Observable
 final class AssistantSession {
     private(set) var config: FfiAssistantConfig?
-    var current = AssistantConversation()
-    private(set) var earlier: [AssistantConversation] = []
+    private(set) var account: UInt64 = 0
+    private var active = AssistantConversation()
+    // Bump the generation in the same mutation as the text or attachment change.
+    var current: AssistantConversation {
+        get { active }
+        set {
+            var next = newValue
+            if !installing, active.id == next.id, !next.otherProvider, active.input != next.input {
+                next.generation &+= 1
+                next.dirty = true
+            }
+            active = next
+        }
+    }
     let edits = AssistantEdits()
     let chat = AssistantActivity()
     let upkeep = AssistantActivity()
     private(set) var report: FfiUpkeepReport?
     private(set) var saving = false
+    private(set) var submitted: FfiAssistantRequest?
+    private(set) var preparing = false
+    private(set) var draftFailure: String?
+    @ObservationIgnored private var installing = false
+    @ObservationIgnored private var restored = false
+    @ObservationIgnored private var write: Task<Void, Error>?
+    @ObservationIgnored private var writing: FfiAssistantDraftInput?
 
-    /// Command-line providers don't run on iPhone.
     var provider: FfiAssistantConfig? { config?.provider == .openAiCompatible ? config : nil }
-    var unsaved: Bool { current.unsaved || earlier.contains(where: \.unsaved) }
+    var request: FfiAssistantRequest { current.request(account: account, date: localDate()) }
 
-    /// Continues the conversation. A request a page wrote starts its own, so it can't inherit direct edits.
-    func open(pageID: String?, selection: String?, prompt: String?) {
-        // An unchanged prompt can still have an answer in flight. Its ID must
-        // remain reachable by the completion handler after the sheet reopens.
-        let retain = current.worthKeeping || chat.busy
-        if let prompt {
-            if retain { earlier.append(current) }
-            current = AssistantConversation(pageID: pageID, selection: selection, pagePrompt: prompt)
-            return
-        }
-        // An unsent request belongs to the page that wrote it. Return to what it interrupted.
-        if current.proposeOnly && !retain { current = earlier.popLast() ?? AssistantConversation() }
-        if selection != nil || current.pageID != pageID {
-            current.selection = selection
-            current.includeSelection = true
-        }
-        current.pageID = pageID
-    }
-
-    func startNew() {
-        current = AssistantConversation(pageID: current.pageID)
-        chat.failure = nil
-    }
-
-    /// Goes through the earlier conversations in turn.
-    func showPrevious() {
-        guard let previous = earlier.popLast() else { return }
-        if current.worthKeeping { earlier.insert(current, at: 0) }
-        current = previous
-        chat.failure = nil
-    }
-
-    /// Another server or model never receives messages written for the last one.
-    func adopt(_ next: FfiAssistantConfig?, in workspace: Workspace) {
-        guard next != config else { return }
+    func adopt(_ next: FfiAssistantConfig?, generation: UInt64 = 0, in workspace: Workspace) {
+        guard next != config || generation != account else { return }
         stop(in: workspace)
         config = next
-        current.restart()
-        for index in earlier.indices { earlier[index].restart() }
-        earlier.removeAll { !$0.worthKeeping }
+        account = generation
+        current = AssistantConversation(pageID: current.pageID)
+        chat.failure = nil
         report = nil
     }
 
     func load(in workspace: Workspace) async {
-        do { adopt(try await workspace.perform { try $0.assistantConfig() }, in: workspace) }
-        catch { chat.failure = assistantMessage(error) }
+        do {
+            let store = AssistantKeychain(root: workspace.root)
+            let (next, generation) = try await workspace.perform { vault in
+                let next = try vault.assistantConfig()
+                return (next, try next.map { try store.identity(for: $0.baseUrl).generation } ?? 0)
+            }
+            adopt(next, generation: generation, in: workspace)
+        } catch { chat.failure = assistantMessage(error) }
+    }
+
+    func open(pageID: String?, selection: String?, prompt: String?, in workspace: Workspace) async {
+        do {
+            try await flush(in: workspace)
+            if !restored && prompt == nil && !chat.busy {
+                let history = try await history(in: workspace)
+                let latest = history.conversations.first { $0.sameProvider }
+                let draft = history.drafts.filter { !$0.otherProvider }.max { $0.updatedMs < $1.updatedMs }
+                let resumeID = (draft?.updatedMs ?? 0) >= (latest?.updatedMs ?? 0) ? draft?.conversationId : latest?.id
+                if let id = resumeID {
+                    try await select(id, in: workspace)
+                }
+                if !history.problems.isEmpty { chat.failure = history.problems.joined(separator: "\n") }
+            }
+            restored = true
+            if let prompt {
+                if chat.busy { chat.stop(in: workspace) }
+                current = AssistantConversation(pageID: pageID, pageAuthored: true)
+                current.compose(prompt)
+            } else if current.pageID != pageID {
+                if chat.busy { chat.stop(in: workspace) }
+                current.includePage = current.draft.isEmpty && current.unconfirmed.isEmpty
+                current.pageID = pageID
+                current.selection = nil
+            }
+            if let pageID, let selection, !selection.isEmpty {
+                try await workspace.flushEditor?()
+                let revision = try await workspace.perform { try $0.readPage(pageId: pageID).revision }
+                current.selectionRevision = revision
+                current.selection = selection
+                current.includeSelection = true
+                current.includePage = true
+            }
+        } catch { chat.failure = assistantMessage(error) }
+    }
+
+    func history(in workspace: Workspace) async throws -> FfiAssistantHistory {
+        try await workspace.perform { [config, account] in try $0.assistantHistory(config: config, accountGeneration: account) }
+    }
+
+    func select(_ id: String?, in workspace: Workspace) async throws {
+        try await flush(in: workspace)
+        var next = AssistantConversation(pageID: current.pageID)
+        if let id {
+            let (record, draft) = try await workspace.perform { [config, account] vault in
+                (try vault.assistantConversation(conversationId: id, config: config, accountGeneration: account),
+                 try vault.assistantDraft(conversationId: id, config: config, accountGeneration: account))
+            }
+            next.id = id
+            next.restore(record, draft: draft)
+        }
+        installing = true
+        current = next
+        installing = false
+        chat.failure = nil
+        draftFailure = nil
+    }
+
+    func forget(_ id: String, in workspace: Workspace) async throws {
+        try await flush(in: workspace)
+        try await workspace.perform { try $0.assistantDeleteConversation(conversationId: id) }
+        if current.id == id { try await select(nil, in: workspace) }
+    }
+
+    func persist(in workspace: Workspace) async {
+        do { try await flush(in: workspace) }
+        catch { draftFailure = "Draft not saved. \(assistantMessage(error))" }
+    }
+
+    func flush(in workspace: Workspace) async throws {
+        guard current.dirty, !current.otherProvider else { return }
+        let input = current.input
+        if writing != input {
+            writing = input
+            let previous = write
+            write = Task { [config, account] in
+                // Even an empty draft must finish after any older write. Its caller reports a failed write.
+                if let previous { _ = await previous.result }
+                let saved = try await workspace.perform {
+                    try $0.assistantSaveDraft(draft: input, config: config, accountGeneration: account)
+                }
+                if !saved { throw VaultError.WriteRefused(message: "A newer draft already exists. Open History to review it.") }
+            }
+        }
+        defer { if writing == input { writing = nil; write = nil } }
+        do { try await write?.value }
+        catch { if current.input == input { throw error }; return }
+        if current.input == input { current.dirty = false; draftFailure = nil }
     }
 
     func stop(in workspace: Workspace) {
@@ -140,62 +300,76 @@ final class AssistantSession {
     }
 
     func ask(in workspace: Workspace) {
-        guard let config = provider, !saving else { return }
-        let asked = current
-        let date = localDate()
-        chat.start(in: workspace, config: config, edits: edits) { vault, id, key in
-            let request = FfiAssistantRequest(requestId: id, scope: asked.searchWorkspace ? .workspace : .provided,
-                                              events: [], localDate: date,
-                                              prompt: asked.draft, pageId: asked.includePage ? asked.pageID : nil,
-                                              selection: asked.includePage && asked.includeSelection ? asked.selection : nil,
-                                              history: asked.history, allowEdits: asked.allowEdits,
-                                              proposeOnly: true)
-            return try vault.assistantAsk(config: config, request: request, apiKey: key)
+        guard let config = provider, current.canSend, !saving, !chat.busy else { return }
+        let attempt = request
+        let revision = current.selectionRevision
+        submitted = attempt
+        preparing = true
+        chat.start(in: workspace, config: config, generation: account, id: attempt.requestId, prepare: { [self] in
+            try await flush(in: workspace)
+            guard current.id == attempt.conversationId, current.generation == attempt.draftGeneration else { throw CancellationError() }
+            if attempt.selection != nil, let page = attempt.pageId {
+                let latest = try await workspace.perform { try $0.readPage(pageId: page).revision }
+                guard latest == revision else { throw VaultError.WriteRefused(message: "The page changed. Remove the selection or select it again.") }
+            }
+            guard !chat.stopping else { throw CancellationError() }
+            installing = true
+            current.compose("")
+            current.replyTo = nil
+            current.selection = nil
+            current.excluded = []
+            current.events = []
+            installing = false
+            preparing = false
+        }) { vault, _, key in
+            try vault.assistantAsk(config: config, request: attempt, apiKey: key)
         } finished: { [self] reply in
-            for edit in reply.edits.reversed() { edits.update(edit) }
-            change(asked.id) { $0.answered(asked.draft, with: reply) }
+            defer { preparing = false; submitted = nil }
+            guard current.id == attempt.conversationId else { return }
+            if let reply {
+                current.exchanges.append(.init(request: attempt, reply: reply))
+                current.pending = [.needsScope, .needsClarification, .incomplete, .failed].contains(reply.outcome) ? attempt.requestId : nil
+                if current.pending == nil { current.pendingGoal = nil }
+                else if current.pendingGoal == nil || attempt.replyTo == "" { current.pendingGoal = attempt.prompt }
+            } else if !preparing {
+                do {
+                    let record = try await workspace.perform { [account] in
+                        try $0.assistantConversation(conversationId: attempt.conversationId, config: config, accountGeneration: account)
+                    }
+                    guard current.id == attempt.conversationId else { return }
+                    if let landed = record?.exchanges.first(where: { $0.requestId == attempt.requestId }) {
+                        current.exchanges.append(.init(landed))
+                        current.pending = record?.summary.pendingRequestId
+                        current.pendingGoal = record?.summary.pendingGoal
+                        if landed.reply != nil { chat.failure = nil }
+                    } else if current.generation == attempt.draftGeneration { current.compose(attempt.prompt) }
+                } catch { chat.failure = assistantMessage(error) }
+            }
         }
     }
 
     func checkPages(in workspace: Workspace) {
         guard let config = provider else { return }
         report = nil
-        upkeep.start(in: workspace, config: config, edits: edits) { vault, id, key in
+        upkeep.start(in: workspace, config: config, generation: account) { vault, id, key in
             try vault.assistantUpkeepRun(config: config, requestId: id, apiKey: key)
-        } finished: { [self] result in
-            for proposal in result.proposed.reversed() { edits.update(proposal) }
-            report = result
-        }
+        } finished: { [self] result in report = result }
     }
 
-    func save(in workspace: Workspace) async throws {
-        try await save([current], in: workspace)
-    }
-
-    func saveAll(in workspace: Workspace) async throws {
-        try await save((earlier + [current]).filter(\.unsaved), in: workspace)
-    }
-
-    private func save(_ conversations: [AssistantConversation], in workspace: Workspace) async throws {
-        guard let config, !saving else { return }
+    func save(_ preview: FfiAssistantFiling, in workspace: Workspace) async throws {
+        guard !saving else { return }
         saving = true
         defer { saving = false }
-        let date = localDate()
+        let date = localDate(), id = current.id
         try await workspace.flushEditor?()
-        for conversation in conversations {
-            let page = try await workspace.perform { vault in
-                try vault.assistantSaveConversation(conversationId: conversation.id, localDate: date,
-                                                    model: config.model, turns: conversation.history)
+        let page = try await workspace.perform { vault in
+            guard try vault.assistantFilingPreview(conversationId: id) == preview else {
+                throw VaultError.WriteRefused(message: "This conversation changed. Review the page again.")
             }
-            change(conversation.id) { $0.saved(as: page, count: conversation.exchanges.count) }
+            return try vault.assistantSaveConversation(conversationId: id, localDate: date)
         }
+        if current.id == id { current.savedPage = page }
         workspace.refresh()
-    }
-
-    /// The conversation may have been set aside, or restarted, while the vault worked.
-    private func change(_ id: String, _ body: (inout AssistantConversation) -> Void) {
-        if current.id == id { body(&current) }
-        else if let index = earlier.firstIndex(where: { $0.id == id }) { body(&earlier[index]) }
     }
 
     private func localDate() -> String {
