@@ -15,6 +15,8 @@
 //! - OP-8 trash names: the base name, else `stem 2.ext`, `stem 3.ext`, compared case-insensitively
 //!   (`write::trash_name`, which the write path uses to predict it).
 //! - OP-9 `OpError` reads `operation <index> (<op> <path>): <cause>`.
+//! - OP-11 `write_private`, `read_private`: for files only this account may read. Folders are `0700` and files `0600`
+//!   from the moment they exist, wider old rights are narrowed, and a symlink anywhere on the path is refused.
 
 use crate::paths;
 use crate::scan::BASA_TEMP;
@@ -156,10 +158,14 @@ pub(crate) fn sync_dir(_dir: &Path) -> io::Result<()> {
 
 /// A new empty write-only file `.basa-tmp-<12 hex>` in `parent` (OP-2).
 pub(crate) fn create_temp(parent: &Path) -> io::Result<(PathBuf, File)> {
+    create_temp_with(parent, &mut OpenOptions::new())
+}
+
+fn create_temp_with(parent: &Path, options: &mut OpenOptions) -> io::Result<(PathBuf, File)> {
     let mut taken = 0;
     loop {
         let path = parent.join(format!("{BASA_TEMP}{}", random_hex12()));
-        match OpenOptions::new().write(true).create_new(true).open(&path) {
+        match options.write(true).create_new(true).open(&path) {
             Ok(file) => return Ok((path, file)),
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists && taken < TEMP_ATTEMPTS => {
                 taken += 1;
@@ -222,6 +228,101 @@ fn confine_io(root: &Path, rel: &str) -> io::Result<PathBuf> {
 /// Replaces or creates `root/rel` with exactly `bytes`, so a reader or a crash sees the old file or the new one (OP-1).
 pub fn write_atomic(root: &Path, rel: &str, bytes: &[u8]) -> io::Result<()> {
     write_confined(&confine_io(root, rel)?, bytes)
+}
+
+/// Replaces or creates `path` with exactly `bytes`, readable by this account alone (OP-11). Durable like
+/// `write_atomic`: a reader or a crash sees the old file or the new one.
+pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let parent = private_parent(path)?;
+    let (temp, mut file) = create_temp_with(parent, &mut private_options())?;
+    // A restrictive umask takes rights away at creation; the mode is exact from here.
+    let staged = narrow(&temp, 0o600)
+        .and_then(|()| file.write_all(bytes))
+        .and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(error) = staged.and_then(|()| fs::rename(&temp, path)) {
+        let _ = fs::remove_file(&temp);
+        return Err(error);
+    }
+    sync_dir(parent)
+}
+
+/// Opens `path` for reading and writing, creating it private, without truncating or replacing it: for a lock file,
+/// whose identity has to stay (OP-11).
+pub(crate) fn private_file(path: &Path) -> io::Result<File> {
+    private_parent(path)?;
+    let file = private_options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)?;
+    narrow(path, 0o600)?;
+    Ok(file)
+}
+
+/// The private folder of `path`, made or narrowed.
+fn private_parent(path: &Path) -> io::Result<&Path> {
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid private path"))?;
+    refuse_links(path)?;
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(parent)?;
+    narrow(parent, 0o700)?;
+    Ok(parent)
+}
+
+fn private_options() -> OpenOptions {
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options
+}
+
+/// The bytes of a file `write_private` made, or of an older one, whose rights are narrowed first (OP-11).
+pub fn read_private(path: &Path) -> io::Result<Vec<u8>> {
+    refuse_links(path)?;
+    if exists(path)? {
+        narrow(path, 0o600)?;
+    }
+    fs::read(path)
+}
+
+fn refuse_links(path: &Path) -> io::Result<()> {
+    for part in path.ancestors().filter(|part| part.file_name().is_some()) {
+        match fs::symlink_metadata(part) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "a private path goes through a link",
+                ));
+            }
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn narrow(path: &Path, mode: u32) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    if fs::metadata(path)?.permissions().mode() & 0o7777 == mode {
+        return Ok(());
+    }
+    fs::set_permissions(path, fs::Permissions::from_mode(mode))
+}
+
+/// Elsewhere the state folder lies in the account's own profile.
+#[cfg(not(unix))]
+fn narrow(_path: &Path, _mode: u32) -> io::Result<()> {
+    Ok(())
 }
 
 /// Creates a file exclusively in a private tree that the caller publishes only after all writes succeed.

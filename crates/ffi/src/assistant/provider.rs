@@ -3,23 +3,33 @@
 //! A server is reached over HTTP from here on every platform, never through a proxy or a redirect to somewhere the
 //! person did not type. Plain HTTP is for a model on this computer or the local network, and never carries a key.
 
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+use std::borrow::Cow;
 use std::net::IpAddr;
-use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Duration;
 
 use basa_vault::assistant::{Config, Provider};
-use serde_json::{Value, json};
+use serde_json::{Map, Value};
 use ureq::http::Uri;
 
 use super::{
     AssistantCheckDetail, FfiAssistantCheck, FfiAssistantCheckState as State, FfiAssistantError,
 };
 
+mod http;
+mod preview;
+mod wire;
+
+#[cfg(test)]
+mod stream_tests;
+
+pub(super) use preview::{protocol_text, strict_object};
+
 /// A local model on a slow machine can take minutes to answer.
-const ANSWER_LIMIT: Duration = Duration::from_mins(10);
+pub(super) const ANSWER_LIMIT: Duration = Duration::from_mins(10);
 const CHECK_LIMIT: Duration = Duration::from_secs(20);
-/// The longest answer asked of Claude's API, which wants a number.
-const ANSWER_TOKENS: u32 = 8192;
+/// The tool whose arguments are a native route's answer, shown as they arrive.
+const FINISH_TOOL: &str = "finish_turn";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Role {
@@ -32,6 +42,81 @@ pub(super) enum Role {
 pub(super) struct Message {
     pub role: Role,
     pub text: String,
+}
+
+impl Message {
+    pub fn new(role: Role, text: impl Into<String>) -> Message {
+        Message {
+            role,
+            text: text.into(),
+        }
+    }
+}
+
+/// A tool a model with native calls is offered.
+#[derive(Clone)]
+pub(super) struct ToolSpec {
+    pub name: String,
+    pub description: String,
+    /// The JSON schema of its argument object.
+    pub schema: Value,
+}
+
+#[derive(Clone)]
+pub(super) struct ToolCall {
+    pub id: String,
+    pub name: String,
+    pub arguments: Map<String, Value>,
+}
+
+/// The calls of one native reply, with what the provider wants sent back along with their results.
+#[derive(Clone)]
+pub(super) struct Batch {
+    pub calls: Vec<ToolCall>,
+    text: String,
+    /// The content of Claude's reply, whose thoughts have to come back unchanged.
+    blocks: Vec<Value>,
+}
+
+/// What this turn added after the conversation.
+#[derive(Clone)]
+pub(super) enum Step {
+    Message(Message),
+    /// A batch of calls and, in the same order, the result of each.
+    Tools {
+        batch: Batch,
+        results: Vec<String>,
+    },
+}
+
+pub(super) struct Ask<'a> {
+    pub messages: &'a [Message],
+    pub steps: &'a [Step],
+    /// Empty unless the model has native calls; its reply is then a text frame.
+    pub tools: &'a [ToolSpec],
+}
+
+pub(super) enum Output {
+    /// The text of the reply. Empty for native calls that cannot be run as they came.
+    Frame(String),
+    /// Calls of offered tools, each with one argument object and an id of its own.
+    Calls(Batch),
+}
+
+pub(super) enum Preview<'a> {
+    /// More of the answer's text.
+    Delta(&'a str),
+    /// What was shown of this reply does not count.
+    Reset,
+    /// The tokens the provider says one reply took; not given when it does not say.
+    Usage { input: u64, output: u64 },
+}
+
+/// Where the answer is shown while it arrives.
+pub(super) struct Live<'a> {
+    /// Given the fields that came before an answer's `"text"`; true lets the text show as it arrives.
+    pub admit: &'a dyn Fn(&Map<String, Value>) -> bool,
+    pub emit: &'a dyn Fn(Preview<'_>),
 }
 
 /// Why there is no answer. `Failed` says which state the settings screen shows for it.
@@ -67,29 +152,132 @@ pub(super) fn admit(config: &Config, stop: &dyn Fn() -> bool) -> Result<(), Fail
     }
 }
 
-/// The model's answer to `messages`. `stop` is asked several times a second.
+/// The model's answer to `messages` as text, without tools. `stop` is asked several times a second.
 pub(super) fn complete(
     config: &Config,
     key: Option<&str>,
     messages: &[Message],
     stop: &dyn Fn() -> bool,
 ) -> Result<String, Failure> {
-    match config.provider {
+    let plain = Ask {
+        messages,
+        steps: &[],
+        tools: &[],
+    };
+    match ask(config, key, &plain, None, stop)? {
+        Output::Frame(text) if !text.trim().is_empty() => Ok(text),
+        _ => Err(wire::rejected("The model gave no answer.")),
+    }
+}
+
+/// Whether the model takes tools and returns calls of them. Only for providers known to; an address or a list of
+/// models proves nothing.
+pub(super) fn native(config: &Config) -> bool {
+    if config.provider != Provider::OpenAiCompatible {
+        return false;
+    }
+    let model = config.model.trim();
+    let Ok(uri) = config.base_url.trim().parse::<Uri>() else {
+        return false;
+    };
+    uri.scheme_str() == Some("https")
+        && match uri.host().map(str::to_ascii_lowercase).as_deref() {
+            Some("api.anthropic.com") => model.starts_with("claude-"),
+            Some("api.openai.com") => {
+                ["gpt-4", "gpt-5", "o3", "o4"]
+                    .iter()
+                    .any(|family| model.starts_with(family))
+                    && !["audio", "realtime", "search", "instruct"]
+                        .iter()
+                        .any(|other| model.contains(other))
+            }
+            _ => false,
+        }
+}
+
+/// A local Ollama model advertises capabilities individually. Ask the selected loopback
+/// installation about that exact model before choosing the turn's grammar. No prompt,
+/// credentials or page data go to discovery, and custom endpoints are never probed.
+pub(super) fn profile(
+    config: &Config,
+    key: Option<&str>,
+    stop: &dyn Fn() -> bool,
+) -> Result<(bool, Option<usize>), Failure> {
+    if native(config) {
+        return Ok((true, None));
+    }
+    let base = config.base_url.trim().trim_end_matches('/');
+    if config.provider != Provider::OpenAiCompatible
+        || key.is_some_and(|s| !s.trim().is_empty())
+        || !matches!(
+            base,
+            "http://localhost:11434/v1" | "http://127.0.0.1:11434/v1" | "http://[::1]:11434/v1"
+        )
+    {
+        return Ok((false, None));
+    }
+    let server = Server::new(base.trim_end_matches("/v1"), None)?;
+    let model = config.model.trim();
+    if !server.model_tools(model, stop)? {
+        return Ok((false, None));
+    }
+    Ok((true, Some(server.running_window(model, stop)?)))
+}
+
+/// The model's next reply in a turn. The reply's answer text is shown through `live` while it arrives, where the
+/// transport can separate it. Nothing is shown after `stop` says so.
+pub(super) fn ask(
+    config: &Config,
+    key: Option<&str>,
+    ask: &Ask<'_>,
+    live: Option<&Live<'_>>,
+    stop: &dyn Fn() -> bool,
+) -> Result<Output, Failure> {
+    let mut shown = preview::Shown::new(live);
+    let reply = match config.provider {
         Provider::OpenAiCompatible => {
             let server = Server::new(&config.base_url, key)?;
-            if config.model.trim().is_empty() {
+            let model = config.model.trim();
+            if model.is_empty() {
                 return Err(Failure::NotSetUp("Choose a model first.".to_owned()));
             }
-            server.complete(config.model.trim(), messages, stop)
+            server.turn(model, ask, &mut shown, stop)
         }
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
-        _ => super::program::complete(config, messages, stop),
+        _ => super::program::complete(config, &flat(ask), &mut |piece| shown.push(piece), stop)
+            .map(Output::Frame),
         #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
-        _ => {
-            let _ = messages;
-            Err(not_on_this_device())
-        }
+        _ => Err(not_on_this_device()),
+    };
+    match &reply {
+        Ok(Output::Frame(text)) if !text.is_empty() => {}
+        Ok(Output::Calls(_)) => {}
+        // the person stopped it: no more events
+        Err(Failure::Cancelled) => {}
+        _ => shown.reset(),
     }
+    reply
+}
+
+/// The conversation as messages only, for a program, which has no native calls.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
+fn flat<'a>(ask: &Ask<'a>) -> Cow<'a, [Message]> {
+    if ask.steps.is_empty() {
+        return Cow::Borrowed(ask.messages);
+    }
+    let later = ask.steps.iter().map(|step| match step {
+        Step::Message(message) => message.clone(),
+        Step::Tools { batch, results } => {
+            let results: Vec<String> = batch
+                .calls
+                .iter()
+                .zip(results)
+                .map(|(call, result)| format!("Result of {}: {result}", call.name))
+                .collect();
+            Message::new(Role::Person, results.join("\n"))
+        }
+    });
+    Cow::Owned(ask.messages.iter().cloned().chain(later).collect())
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
@@ -240,31 +428,6 @@ fn signed_in(model: &str, listed: Result<Vec<String>, String>) -> (FfiAssistantC
     ready(message, models, unverified)
 }
 
-/// Runs `job` on its own thread and waits for it, or for `stop`. A stopped job ends by its own time limit; its result
-/// goes nowhere.
-fn interruptible<T: Send + 'static>(
-    stop: &dyn Fn() -> bool,
-    job: impl FnOnce() -> T + Send + 'static,
-) -> Result<T, Failure> {
-    let (send, receive) = mpsc::channel();
-    std::thread::spawn(move || {
-        let _ = send.send(job());
-    });
-    loop {
-        match receive.recv_timeout(Duration::from_millis(100)) {
-            Ok(result) => return Ok(result),
-            Err(RecvTimeoutError::Timeout) if stop() => return Err(Failure::Cancelled),
-            Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) => {
-                return Err(Failure::Failed(
-                    State::Unreachable,
-                    "The request to the model ended unexpectedly.".to_owned(),
-                ));
-            }
-        }
-    }
-}
-
 struct Server {
     base: String,
     key: Option<String>,
@@ -324,24 +487,25 @@ impl Server {
         })
     }
 
-    /// Sends one request and returns the reply's JSON.
+    /// Sends one request and gives each piece of a successful reply to `read`.
     fn call(
         &self,
         route: &str,
-        body: Option<&Value>,
+        body: Option<String>,
         limit: Duration,
         stop: &dyn Fn() -> bool,
-    ) -> Result<Value, Failure> {
+        read: &mut dyn FnMut(&[u8]) -> Result<(), Failure>,
+    ) -> Result<(), Failure> {
         let mut settings = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .max_redirects(0)
+            .timeout_resolve(Some(Duration::from_secs(15)))
             .timeout_connect(Some(Duration::from_secs(15)))
             .timeout_global(Some(limit));
         if self.plain {
             settings = settings.proxy(None);
         }
         let agent: ureq::Agent = settings.build().into();
-        let url = format!("{}{route}", self.base);
         let mut headers = vec![("content-type", "application/json".to_owned())];
         if self.claude {
             headers.push(("anthropic-version", "2023-06-01".to_owned()));
@@ -353,50 +517,44 @@ impl Server {
                 ("authorization", format!("Bearer {key}"))
             });
         }
-        let body = body.map(Value::to_string);
-        let sent = interruptible(stop, move || {
-            let reply = if let Some(body) = body {
-                let mut request = agent.post(&url);
-                for (name, value) in headers {
-                    request = request.header(name, value);
-                }
-                request.send(body.as_bytes())
-            } else {
-                let mut request = agent.get(&url);
-                for (name, value) in headers {
-                    request = request.header(name, value);
-                }
-                request.call()
-            }?;
-            let status = reply.status().as_u16();
-            Ok::<_, ureq::Error>((status, reply.into_body().read_to_string()?))
+        // only the settings check, which sends no body, quotes the server; a question's errors never do
+        let quote = body.is_none();
+        let request = http::Request {
+            url: format!("{}{route}", self.base),
+            headers,
+            body,
+        };
+        // what an error reply says
+        let mut refusal = Vec::new();
+        let status = http::exchange(agent, request, stop, |status, bytes| {
+            if (200..300).contains(&status) {
+                return read(bytes);
+            }
+            if refusal.len() < 64 << 10 {
+                refusal.extend_from_slice(bytes);
+            }
+            Ok(())
+        })
+        .map_err(|broken| match broken {
+            http::Broken::Stopped => Failure::Cancelled,
+            http::Broken::Refused(failure) => failure,
+            http::Broken::TooLong => wire::rejected("The model answered with too much text."),
+            http::Broken::Cut => Failure::Failed(
+                State::Unreachable,
+                "The connection to the model ended before its answer was complete.".to_owned(),
+            ),
+            http::Broken::Late => Failure::Failed(
+                State::Unreachable,
+                "The model took too long to answer.".to_owned(),
+            ),
+            http::Broken::Unreached(error) => self.unreached(error),
         })?;
-        let (status, text) = sent.map_err(|error| {
-            let message = match error {
-                ureq::Error::Timeout(ureq::Timeout::Connect | ureq::Timeout::Resolve)
-                | ureq::Error::Io(_)
-                | ureq::Error::HostNotFound
-                | ureq::Error::ConnectionFailed => format!(
-                    "Nothing answers at {}. Check the address and that the model is running.",
-                    self.origin
-                ),
-                ureq::Error::Timeout(_) => "The model took too long to answer.".to_owned(),
-                error => format!("The model's server could not be reached: {error}"),
-            };
-            Failure::Failed(State::Unreachable, message)
-        })?;
-        let reply = serde_json::from_str::<Value>(&text);
         if (200..300).contains(&status) {
-            return reply.map_err(|_| {
-                Failure::Failed(
-                    State::Rejected,
-                    "The server's reply is not one a model gives. Check the address; it usually ends in /v1."
-                        .to_owned(),
-                )
-            });
+            return Ok(());
         }
-        let detail = reply
+        let detail = serde_json::from_slice::<Value>(&refusal)
             .ok()
+            .filter(|_| quote)
             .and_then(|reply| {
                 let error = &reply["error"];
                 error["message"]
@@ -412,9 +570,76 @@ impl Server {
                 "The address leads to another one. Enter the final address itself.".to_owned()
             }
             429 => format!("The provider's limit is reached. Try again later.{detail}"),
-            _ => format!("The server answered with error {status}.{detail}"),
+            _ if quote => format!("The server answered with error {status}.{detail}"),
+            _ => format!(
+                "The server answered with error {status}. Check the model's name and limits, or try again later."
+            ),
         };
         Err(Failure::Failed(State::Rejected, message))
+    }
+
+    fn unreached(&self, error: ureq::Error) -> Failure {
+        let message = match error {
+            ureq::Error::Timeout(ureq::Timeout::Connect | ureq::Timeout::Resolve)
+            | ureq::Error::Io(_)
+            | ureq::Error::HostNotFound
+            | ureq::Error::ConnectionFailed => format!(
+                "Nothing answers at {}. Check the address and that the model is running.",
+                self.origin
+            ),
+            ureq::Error::Timeout(_) => "The model took too long to answer.".to_owned(),
+            error => format!("The model's server could not be reached: {error}"),
+        };
+        Failure::Failed(State::Unreachable, message)
+    }
+
+    fn model_tools(&self, model: &str, stop: &dyn Fn() -> bool) -> Result<bool, Failure> {
+        let mut body = Vec::new();
+        let request = serde_json::json!({"model":model}).to_string();
+        let result = self.call(
+            "/api/show",
+            Some(request),
+            CHECK_LIMIT,
+            stop,
+            &mut |bytes| {
+                body.extend_from_slice(bytes);
+                Ok(())
+            },
+        );
+        match result {
+            Ok(()) => {
+                let info: Value = serde_json::from_slice(&body).map_err(|_| {
+                    wire::rejected("Could not read the local model's capabilities.")
+                })?;
+                Ok(info["capabilities"]
+                    .as_array()
+                    .is_some_and(|capabilities| capabilities.iter().any(|c| c == "tools")))
+            }
+            // A compatible server need not implement the Ollama metadata endpoint.
+            Err(Failure::Failed(State::Rejected, _)) => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// The checkpoint's theoretical maximum is often much larger than the
+    /// context actually allocated by the local server. A cold model isn't in ps.
+    fn running_window(&self, model: &str, stop: &dyn Fn() -> bool) -> Result<usize, Failure> {
+        let mut body = Vec::new();
+        self.call("/api/ps", None, CHECK_LIMIT, stop, &mut |bytes| {
+            body.extend_from_slice(bytes);
+            Ok(())
+        })?;
+        let reply: Value = serde_json::from_slice(&body)
+            .map_err(|_| wire::rejected("Could not read the active model's context size."))?;
+        Ok(reply["models"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|entry| entry["name"] == model || entry["model"] == model)
+            .and_then(|entry| entry["context_length"].as_u64())
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|n| *n > 0)
+            .unwrap_or(4096))
     }
 
     fn models(&self) -> Result<Vec<String>, Failure> {
@@ -424,7 +649,16 @@ impl Server {
         } else {
             "/models"
         };
-        let reply = self.call(route, None, CHECK_LIMIT, &|| false)?;
+        let mut body = Vec::new();
+        self.call(route, None, CHECK_LIMIT, &|| false, &mut |bytes| {
+            body.extend_from_slice(bytes);
+            Ok(())
+        })?;
+        let reply: Value = serde_json::from_slice(&body).map_err(|_| {
+            wire::rejected(
+                "The server's reply is not one a model gives. Check the address; it usually ends in /v1.",
+            )
+        })?;
         let mut models: Vec<String> = reply["data"]
             .as_array()
             .into_iter()
@@ -450,69 +684,48 @@ impl Server {
         Ok(models)
     }
 
-    fn complete(
+    /// One request for the model's next reply. A framed reply is its text; a native one its `finish_turn` arguments.
+    fn turn(
         &self,
         model: &str,
-        messages: &[Message],
+        ask: &Ask<'_>,
+        shown: &mut preview::Shown<'_>,
         stop: &dyn Fn() -> bool,
-    ) -> Result<String, Failure> {
-        let turn = |message: &Message| {
-            json!({
-                "role": match message.role {
-                    Role::System => "system",
-                    Role::Person => "user",
-                    Role::Assistant => "assistant",
-                },
-                "content": message.text,
-            })
-        };
-        let (answer, cut) = if self.claude {
-            let system: Vec<&str> = messages
-                .iter()
-                .filter(|message| message.role == Role::System)
-                .map(|message| message.text.as_str())
-                .collect();
-            let turns: Vec<Value> = messages
-                .iter()
-                .filter(|message| message.role != Role::System)
-                .map(turn)
-                .collect();
-            let body = json!({"model": model, "max_tokens": ANSWER_TOKENS, "system": system.join("\n\n"),
-                "messages": turns});
-            let reply = self.call("/messages", Some(&body), ANSWER_LIMIT, stop)?;
-            let text: String = reply["content"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|block| block["text"].as_str())
-                .collect();
-            (text, reply["stop_reason"] == "max_tokens")
+    ) -> Result<Output, Failure> {
+        let framed = ask.tools.is_empty();
+        let mut body = wire::request(self.claude, model, ask);
+        if self.plain && !framed {
+            // Local tools use the same validated terminal call, without a forced choice.
+            body.as_object_mut()
+                .expect("chat request")
+                .remove("tool_choice");
+            body["max_completion_tokens"] = Value::from(1024);
+        }
+        // counted only when asked for; other servers may refuse the parameter
+        if self.origin.eq_ignore_ascii_case("https://api.openai.com") {
+            body["stream_options"] = serde_json::json!({"include_usage": true});
+        }
+        let body = body.to_string();
+        let route = if self.claude {
+            "/messages"
         } else {
-            let turns: Vec<Value> = messages.iter().map(turn).collect();
-            let body = json!({"model": model, "stream": false, "messages": turns});
-            let reply = self.call("/chat/completions", Some(&body), ANSWER_LIMIT, stop)?;
-            let choice = &reply["choices"][0];
-            (
-                choice["message"]["content"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .to_owned(),
-                choice["finish_reason"] == "length",
-            )
+            "/chat/completions"
         };
-        if cut {
-            return Err(Failure::Failed(
-                State::Rejected,
-                "The answer was cut off because it was too long. Ask for less at once.".to_owned(),
-            ));
-        }
-        if answer.trim().is_empty() {
-            return Err(Failure::Failed(
-                State::Rejected,
-                "The model gave no answer.".to_owned(),
-            ));
-        }
-        Ok(answer)
+        let mut reading = wire::Reading::new(self.claude);
+        self.call(route, Some(body), ANSWER_LIMIT, stop, &mut |bytes| {
+            reading.push(bytes, &mut |heard| match heard {
+                wire::Heard::Text(text) if framed => shown.push(text),
+                wire::Heard::Call {
+                    index: 0,
+                    name: FINISH_TOOL,
+                    arguments,
+                } if !framed => shown.push(arguments),
+                // other calls beside the answer: it does not count
+                wire::Heard::Call { .. } if !framed => shown.reset(),
+                _ => {}
+            })
+        })?;
+        reading.finish(ask, &mut |input, output| shown.usage(input, output))
     }
 }
 

@@ -1696,6 +1696,7 @@ never guessed: unless counts_complete is true, say what gaps names.",
             positional: Some("query"),
             args: &[
                 arg("query", Kind::Text, true, "As in search_pages."),
+                arg("ranking", Kind::Choice(&["relevance"]), false, "Use relevance to favor distinctive terms and passages covering more of the query. Omit for search_pages ordering. Keep the same choice with a cursor."),
                 arg("within", Kind::TextList, false, "Only these pages and the pages below them, by id or path."),
                 arg("modified_after", Kind::Text, false, "Only pages changed after this UTC day (YYYY-MM-DD), not on it."),
                 arg("modified_before", Kind::Text, false, "Only pages changed before this UTC day, not on it."),

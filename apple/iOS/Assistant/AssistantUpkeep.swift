@@ -52,10 +52,9 @@ struct AssistantUpkeep: View {
             }
             Section {
                 if loading { ActivityMark(.checking) }
-                if activity.busy { AssistantProgress(activity: activity) }
-                else if let config = session.provider {
+                if let config = session.provider {
                     Button("Check enabled pages", systemImage: "doc.text.magnifyingglass") { confirm = true }
-                        .disabled(!ready || loading || !rules.contains { $0.on })
+                        .disabled(!ready || busy || !rules.contains { $0.on })
                         .confirmationDialog("Send enabled pages for review?", isPresented: $confirm, titleVisibility: .visible) {
                             Button("Send for review") { session.checkPages(in: workspace) }
                         } message: {
@@ -69,10 +68,10 @@ struct AssistantUpkeep: View {
                     if !ready { Button("Reload rules") { reload() } }
                 }
             }
-            let suggestions = edits.items.filter { $0.origin == .upkeep && $0.state == .proposed }
+            let suggestions = edits.items.filter { $0.action?.origin == .upkeep && $0.action?.state == .proposed }
             if !suggestions.isEmpty {
                 Section("Suggestions") {
-                    ForEach(suggestions, id: \.id) { AssistantEditLink(edit: $0, edits: edits) }
+                    ForEach(suggestions) { AssistantEditLink(item: $0) }
                 }.disabled(activity.busy)
             }
             if let report = session.report {
@@ -84,7 +83,9 @@ struct AssistantUpkeep: View {
             }
         }
         .navigationTitle("Upkeep").navigationBarTitleDisplayMode(.inline)
-        .task(id: activity.requestID) { await activity.observe(in: workspace) }
+        .safeAreaBar(edge: .bottom) {
+            if activity.busy { AssistantProgress(activity: activity).padding() }
+        }
         .task { if !ready { await load() } }
     }
 

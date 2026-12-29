@@ -71,6 +71,9 @@ struct Line {
     /// Absent from a line that belongs to no sync op.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     op: Option<String>,
+    /// The local reversible action whose write this is, `<edit id>:apply` or `<edit id>:undo`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    act: Option<String>,
 }
 
 /// What a committed record says about a change.
@@ -109,6 +112,8 @@ pub struct Commit {
     pub new: Option<Revision>,
     pub kind: Kind,
     pub writer: String,
+    /// The local action tag the line carries, if any.
+    pub action: Option<String>,
 }
 
 /// One journal line of a tagged write, either phase, as `Journal::commits_with_op` and
@@ -153,6 +158,8 @@ pub struct Appended {
 pub struct Journal {
     dir: PathBuf,
     inner: Mutex<Inner>,
+    /// Stamped on every line appended while set; see `set_action`.
+    action: Mutex<Option<String>>,
 }
 
 // --- UTC dates (no calendar dependency): days since 1970-01-01 <-> civil date ---
@@ -238,6 +245,7 @@ impl Journal {
         let journal = Journal {
             dir: state_dir.join("journal"),
             inner: Mutex::new(Inner::default()),
+            action: Mutex::new(None),
         };
         journal.refresh(&mut lock_inner(&journal.inner), unix_ms())?;
         Ok(journal)
@@ -386,11 +394,58 @@ impl Journal {
             kind: change.kind,
             writer: change.writer.clone(),
             op: change.op.clone(),
+            act: self
+                .action
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone(),
         };
         serde_json::to_writer(&mut buf, &line).map_err(io::Error::other)?;
         buf.push(b'\n');
         file.write_all(&buf)?;
         Ok(Appended { new_segment })
+    }
+
+    /// Correlates the lines of the following writes with a local action, until called with `None`.
+    /// The tag is local provenance only and never reaches the sync protocol.
+    pub(crate) fn set_action(&self, tag: Option<String>) {
+        *self.action.lock().unwrap_or_else(PoisonError::into_inner) = tag;
+    }
+
+    /// Both phases of every retained line that carries the action `tag`, in appended order.
+    pub(crate) fn action_lines(&self, tag: &str) -> io::Result<Vec<(Phase, Commit)>> {
+        let mut out = Vec::new();
+        self.each_line(0, |line| {
+            if line.act.as_deref() == Some(tag) {
+                out.push((line.phase, line.into()));
+            }
+        })?;
+        Ok(out)
+    }
+
+    /// Every retained, complete and valid line of the segments from the day of `since_ms` on.
+    fn each_line(&self, since_ms: u64, mut see: impl FnMut(Line)) -> io::Result<()> {
+        let now_ms = unix_ms();
+        let first_day = (since_ms / DAY_MS) as i64;
+        for (day, name) in segments(&self.dir)? {
+            if day < first_day || expired(day, now_ms) {
+                continue;
+            }
+            let bytes = match fs::read(self.dir.join(&name)) {
+                Ok(bytes) => bytes,
+                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+                Err(e) => return Err(e),
+            };
+            let Some(last_newline) = bytes.iter().rposition(|&b| b == b'\n') else {
+                continue;
+            };
+            for raw in bytes[..last_newline].split(|&b| b == b'\n') {
+                if let Ok(line) = serde_json::from_slice::<Line>(raw) {
+                    see(line);
+                }
+            }
+        }
+        Ok(())
     }
 
     /// The `intent` line, before the rename.
@@ -570,39 +625,27 @@ impl Journal {
     }
 
     pub fn commits(&self, since_ms: u64) -> io::Result<Vec<Commit>> {
-        let now_ms = unix_ms();
-        let first_day = (since_ms / DAY_MS) as i64;
         let mut out = Vec::new();
-        for (day, name) in segments(&self.dir)? {
-            if day < first_day || expired(day, now_ms) {
-                continue;
+        self.each_line(since_ms, |line| {
+            if line.phase == Phase::Commit && line.t >= since_ms {
+                out.push(line.into());
             }
-            let bytes = match fs::read(self.dir.join(&name)) {
-                Ok(bytes) => bytes,
-                Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
-                Err(e) => return Err(e),
-            };
-            let Some(last_newline) = bytes.iter().rposition(|&b| b == b'\n') else {
-                continue;
-            };
-            for raw in bytes[..last_newline].split(|&b| b == b'\n') {
-                let Ok(line) = serde_json::from_slice::<Line>(raw) else {
-                    continue;
-                };
-                if line.phase != Phase::Commit || line.t < since_ms {
-                    continue;
-                }
-                out.push(Commit {
-                    t: line.t,
-                    path: line.path,
-                    old: line.old,
-                    new: line.new,
-                    kind: line.kind,
-                    writer: line.writer,
-                });
-            }
-        }
+        })?;
         Ok(out)
+    }
+}
+
+impl From<Line> for Commit {
+    fn from(line: Line) -> Commit {
+        Commit {
+            t: line.t,
+            path: line.path,
+            old: line.old,
+            new: line.new,
+            kind: line.kind,
+            writer: line.writer,
+            action: line.act,
+        }
     }
 }
 

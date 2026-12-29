@@ -1,10 +1,11 @@
 //! A proposal freezes the entire native task, including the result of advancing a recurrence.
 //! Applying it later must not recompute that result or overwrite intervening changes.
+use super::actions::Probe;
 use super::{Action, AssistantError, Edit, EditState, Result, Source};
 use crate::personal::{self, Data, Todo};
 use crate::session::Vault;
 use basa_core::model::MAX_TITLE_LENGTH;
-use basa_core::ops::revision_of;
+use basa_core::ops::{Revision, revision_of};
 use jiff::civil::{Date, Time};
 use serde_json::Map;
 use serde_json::Value;
@@ -195,14 +196,49 @@ impl Vault {
         edit.action = Some(Action::PersonalTask);
         if let Some(old) = before {
             edit.before = preview(old)?;
-            edit.old_revision = Some(revision_of(edit.before.as_bytes()));
+            // The exact file: the task's generation for accepting, recovery and undo.
+            edit.old_revision =
+                personal::task_revision(self.root(), &old.id).map_err(AssistantError::Refused)?;
         }
         edit.after = preview(&task)?;
-        self.save_edit(&edit)?;
-        Ok(edit)
+        self.save_proposal(edit)
     }
 
-    fn task_change(&self, edit: &Edit, undo: bool) -> Result<(Data, Data)> {
+    /// Judges an interrupted task change by the task as it is now.
+    pub(super) fn probe_task(&self, edit: &mut Edit, undo: bool) -> Result<Probe> {
+        let parse = |snapshot: &str| -> Result<Todo> {
+            serde_json::from_str(snapshot).map_err(|e| invalid(&e.to_string()))
+        };
+        let before = (!edit.before.is_empty())
+            .then(|| parse(&edit.before))
+            .transpose()?;
+        let after = Some(parse(&edit.after)?);
+        let now =
+            personal::task_revision(self.root(), &edit.page_id).map_err(AssistantError::Refused)?;
+        // A file Basa writes holds exactly the preview's bytes.
+        let written = |task: &Option<Todo>, snapshot: &str| {
+            task.as_ref().map(|_| revision_of(snapshot.as_bytes()))
+        };
+        let made = written(&after, &edit.after);
+        let (from, to) = if undo {
+            (made, written(&before, &edit.before))
+        } else {
+            (edit.old_revision.clone(), made)
+        };
+        Ok(if now == to {
+            if !undo {
+                edit.new_revision = to;
+            }
+            Probe::Done
+        } else if now == from {
+            Probe::Untouched
+        } else {
+            Probe::Unknown("The task changed while this was interrupted. Check the task.".into())
+        })
+    }
+
+    /// The task delta to save, and the file revision it has to be saved over.
+    fn task_change(&self, edit: &Edit, undo: bool) -> Result<(Data, Data, Option<Revision>)> {
         let decode = |snapshot: &str| -> Result<Todo> {
             let task: Todo = serde_json::from_str(snapshot).map_err(|e| invalid(&e.to_string()))?;
             if task.id != edit.page_id {
@@ -214,18 +250,27 @@ impl Vault {
             .then(|| decode(&edit.before))
             .transpose()?;
         let after = Some(decode(&edit.after)?);
-        if edit.old_revision != before.as_ref().map(|_| revision_of(edit.before.as_bytes()))
+        if edit.old_revision.is_some() != before.is_some()
             || (undo && edit.new_revision != Some(revision_of(edit.after.as_bytes())))
         {
             return Err(invalid("The task preview has changed."));
         }
+        let expected = if undo {
+            edit.new_revision.clone()
+        } else {
+            edit.old_revision.clone()
+        };
+        let current =
+            personal::task_revision(self.root(), &edit.page_id).map_err(AssistantError::Refused)?;
         let (from, to) = if undo {
             (after, before)
         } else {
             (before, after)
         };
         let data = personal::load(self.root()).map_err(AssistantError::Refused)?;
-        if data.tasks.iter().find(|task| task.id == edit.page_id) != from.as_ref() {
+        if current != expected
+            || data.tasks.iter().find(|task| task.id == edit.page_id) != from.as_ref()
+        {
             return Err(AssistantError::Stale(
                 "The task changed since this preview.".into(),
             ));
@@ -239,12 +284,12 @@ impl Vault {
                 "The task list no longer exists.".into(),
             ));
         }
-        // Only this delta goes to save, which compares the full task again under the vault lock.
+        // Only this delta goes to save, which compares the task and its revision again under the vault lock.
         let delta = |task: Option<Todo>| Data {
             tasks: task.into_iter().collect(),
             lists: Vec::new(),
         };
-        Ok((delta(from), delta(to)))
+        Ok((delta(from), delta(to), expected))
     }
 
     pub(super) fn task_problem(&self, edit: &Edit) -> Result<Option<String>> {
@@ -256,8 +301,10 @@ impl Vault {
     }
 
     pub(super) fn apply_task(&mut self, edit: &mut Edit, undo: bool) -> Result<()> {
-        let (from, to) = self.task_change(edit, undo)?;
-        personal::save(self.root(), &from, &to).map_err(AssistantError::Refused)?;
+        let (from, to, expected) = self.task_change(edit, undo)?;
+        let expected = Some((edit.page_id.as_str(), expected.as_deref()));
+        personal::save_expecting(self.root(), &from, &to, expected)
+            .map_err(AssistantError::Refused)?;
         if !undo {
             edit.new_revision = Some(revision_of(edit.after.as_bytes()));
         }
@@ -274,6 +321,7 @@ mod tests {
 
     fn source() -> Source {
         Source {
+            turn: None,
             origin: Origin::Conversation,
             model: "test".into(),
             summary: "Task".into(),

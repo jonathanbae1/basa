@@ -5,7 +5,8 @@ import SwiftUI
 struct AssistantKeychain {
     private struct Credential: Codable {
         let endpoint: String
-        let key: String
+        let key: String?
+        let generation: UInt64?
     }
 
     private let account: String
@@ -24,26 +25,27 @@ struct AssistantKeychain {
     }
 
     func read(for endpoint: String) throws -> String? {
-        guard URL(string: endpoint)?.scheme?.lowercased() == "https" else { return nil }
+        try identity(for: endpoint).key
+    }
+
+    func identity(for endpoint: String) throws -> (key: String?, generation: UInt64) {
         var request = query
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &result)
-        if status == errSecItemNotFound { return nil }
+        if status == errSecItemNotFound { return (nil, 0) }
         guard status == errSecSuccess, let data = result as? Data else { throw SettingsError.keychain }
         let credential = try JSONDecoder().decode(Credential.self, from: data)
-        return credential.endpoint.utf8.elementsEqual(endpoint.utf8) ? credential.key : nil
+        let matches = URL(string: endpoint)?.scheme?.lowercased() == "https" && credential.endpoint.utf8.elementsEqual(endpoint.utf8)
+        return (matches ? credential.key : nil, credential.generation ?? 0)
     }
 
     func store(_ key: String?, for endpoint: String) throws {
-        guard let key else {
-            let status = SecItemDelete(query as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else { throw SettingsError.keychain }
-            return
-        }
-        guard URL(string: endpoint)?.scheme?.lowercased() == "https" else { throw SettingsError.address }
-        let data = try JSONEncoder().encode(Credential(endpoint: endpoint, key: key))
+        if key != nil, URL(string: endpoint)?.scheme?.lowercased() != "https" { throw SettingsError.address }
+        // Replace the secret and account generation atomically, including when forgetting the key.
+        let data = try JSONEncoder().encode(Credential(endpoint: key == nil ? "" : endpoint, key: key,
+                                                       generation: UInt64.random(in: 1...UInt64.max)))
         let attributes: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
@@ -81,8 +83,8 @@ struct AssistantSettings: View {
     @State private var busy = false
     @State private var failure: String?
     @State private var confirmOff = false
-    @State private var confirmSwitch = false
     @State private var confirmForget = false
+    @State private var memory = false
     @State private var keyUnavailable = false
 
     private var endpoint: String { service?.endpoint(for: entry) ?? "" }
@@ -120,7 +122,7 @@ struct AssistantSettings: View {
         }
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .scrollDismissesKeyboard(.interactively)
-        .disabled(busy || session.saving)
+        .disabled(busy || session.saving || session.chat.busy || session.upkeep.busy)
         .holdsArrival(when: busy || !key.isEmpty || changed)
         .onChange(of: endpoint) {
             key = ""
@@ -128,19 +130,14 @@ struct AssistantSettings: View {
             keepKey = savedKey
         }
         .navigationTitle(choosing ? "Choose a service" : "Assistant settings").navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $memory) { AssistantContext(session: session, memoryOnly: true) }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if busy { HStack(spacing: 4) { ActivityMark(.checking); Text("Checking…").font(.footnote) } }
                 else if !choosing {
-                    Button("Save") {
-                        if session.unsaved && config != session.config { confirmSwitch = true } else { submit(.save) }
-                    }
-                    .disabled(keyUnavailable || endpoint.isEmpty || config.model.isEmpty || missingKey)
+                    Button("Save") { submit(.save) }
+                    .disabled(keyUnavailable || endpoint.isEmpty || config.model.isEmpty || missingKey || session.chat.busy || session.upkeep.busy)
                     .accessibilityIdentifier("assistant.save")
-                    .confirmationDialog("Start a new conversation?", isPresented: $confirmSwitch, titleVisibility: .visible) {
-                        Button("Save conversation and switch") { submit(.save, keeping: true) }
-                        Button("Switch without saving", role: .destructive) { submit(.save) }
-                    } message: { Text("Your messages won’t be sent to the new server or model.") }
                 }
             }
         }
@@ -270,7 +267,9 @@ struct AssistantSettings: View {
         Task {
             defer { busy = false }
             do {
+                try await session.flush(in: workspace)
                 try await workspace.perform { _ in try store.store(nil, for: endpoint) }
+                await session.load(in: workspace)
                 hasKey = false
                 keepKey = false
                 check = nil
@@ -324,6 +323,8 @@ struct AssistantSettings: View {
 
     private var privacy: some View {
         Section("Privacy") {
+            Button("Saved facts", systemImage: "brain") { memory = true }.disabled(session.chat.busy)
+            Label("Chats, drafts and saved facts stay on this iPhone unless you file a conversation as a page. Switching models or keys starts a separate conversation.", systemImage: "lock.doc")
             if !host.isEmpty {
                 Label("When you send a message, \(host) receives it with this conversation, the context you include and the pages the assistant reads.",
                       systemImage: "arrow.up.forward")
@@ -342,17 +343,16 @@ struct AssistantSettings: View {
             Button("Turn off assistant and forget key", role: .destructive) { confirmOff = true }
                 .accessibilityIdentifier("assistant.off")
                 .confirmationDialog("Turn off the assistant?", isPresented: $confirmOff, titleVisibility: .visible) {
-                    if session.unsaved { Button("Save conversation and turn off") { submit(.disable, keeping: true) } }
                     Button("Turn off and forget key", role: .destructive) { submit(.disable) }
                 } message: {
-                    Text(session.unsaved ? "Messages that aren’t saved will be lost." : "Changes already made to pages will stay.")
+                    Text("Local conversations and changes already made to pages will stay.")
                 }
         }
     }
 
     private enum Action { case check, save, disable }
 
-    private func submit(_ action: Action, keeping: Bool = false) {
+    private func submit(_ action: Action) {
         let config = config
         if action != .disable {
             guard let url = URLComponents(string: endpoint), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
@@ -365,19 +365,20 @@ struct AssistantSettings: View {
         let previous = original
         let entered = key.trimmingCharacters(in: .whitespacesAndNewlines)
         let reuse = keepKey && secure && savedKey
+        let replacing = hasKey || !entered.isEmpty
         busy = true
         failure = nil
         Task {
             defer { busy = false }
             do {
-                if keeping { try await session.saveAll(in: workspace) }
+                if action != .check { try await session.flush(in: workspace) }
                 let result: FfiAssistantCheck? = try await workspace.perform { vault in
                     let secret = try reuse && action != .disable ? store.read(for: config.baseUrl) : (entered.isEmpty ? nil : entered)
                     if action == .check { return vault.assistantCheck(config: config, apiKey: secret) }
                     try vault.assistantSetConfig(config: action == .disable ? nil : config)
                     do {
                         if action == .disable { try store.store(nil, for: config.baseUrl) }
-                        else if !reuse { try store.store(secret, for: config.baseUrl) }
+                        else if !reuse && replacing { try store.store(secret, for: config.baseUrl) }
                     } catch {
                         try vault.assistantSetConfig(config: previous)
                         throw error
@@ -387,7 +388,7 @@ struct AssistantSettings: View {
                 if let result { check = result }
                 else {
                     key = ""
-                    session.adopt(action == .save ? config : nil, in: workspace)
+                    await session.load(in: workspace)
                     dismiss()
                 }
             } catch { failure = assistantMessage(error) }

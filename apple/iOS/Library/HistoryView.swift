@@ -151,6 +151,8 @@ struct RevisionDiff: View {
     var detail: String?
     /// A diff that is not between two stored versions, shown instead of reading one.
     var suppliedDiff: FfiPageDiff? = nil
+    var effects: [String] = []
+    var warnings: [String] = []
     @Binding var loaded: Bool
     @State private var retry = 0
     @Environment(Workspace.self) private var workspace
@@ -166,8 +168,18 @@ struct RevisionDiff: View {
                 if let detail {
                     Text(detail).font(.subheadline).foregroundStyle(.secondary).padding(.horizontal).padding(.vertical, 6)
                 }
+                ForEach(warnings.enumerated(), id: \.offset) { _, warning in
+                    Label(warning, systemImage: "exclamationmark.triangle").font(.callout).padding(.horizontal)
+                }
+                if !effects.isEmpty {
+                    DisclosureGroup("Review affected items (\(effects.count))") {
+                        ForEach(effects.enumerated(), id: \.offset) { _, effect in
+                            Text(verbatim: effect).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+                        }
+                    }.padding()
+                }
                 if let diff {
-                    if diff.identical {
+                    if diff.identical && suppliedDiff == nil {
                         ContentUnavailableView(snapshot ? "Empty version" : "No differences", systemImage: "doc.on.doc")
                     }
                     ForEach(diff.frontmatter.enumerated(), id: \.offset) { _, property in

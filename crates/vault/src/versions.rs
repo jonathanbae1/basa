@@ -60,6 +60,8 @@ pub struct AgentChange {
     /// The revision before; `None` when the change created the page.
     pub old: Option<Revision>,
     pub new: Option<Revision>,
+    /// The local action tag (`<edit id>:apply`) of the write, when a reversible action made it.
+    pub action: Option<String>,
 }
 
 /// The writer the Mac app writes under; every other writer is an agent for the inbox.
@@ -619,6 +621,7 @@ pub(crate) fn agent_changes(vault: &Vault, since_ms: u64) -> Result<Vec<AgentCha
             kind: kind_name(commit.kind).to_owned(),
             old: commit.old.clone(),
             new: commit.new.clone(),
+            action: commit.action.clone(),
         });
     }
     Ok(out)
@@ -757,6 +760,7 @@ mod tests {
                 kind: "applied".into(),
                 old: Some(first),
                 new: Some(by_agent),
+                action: None,
             }]
         );
         assert!(

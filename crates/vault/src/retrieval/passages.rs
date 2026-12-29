@@ -4,8 +4,8 @@
 //! `Passage`, and `Extent::text` for a caller that asked for a part or for the whole page.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
-use std::fmt;
+use std::collections::BTreeSet;
+use std::fmt::{self, Write as _};
 use std::ops::Range;
 use std::str::FromStr;
 
@@ -26,6 +26,7 @@ use super::error::{Result, RetrievalError};
 use super::listing::{Fingerprint, Gap, Listing, PageRequest, Skipped};
 use super::reader::{PageText, Reader};
 use super::source::{SourceRef, Spot};
+use super::{index, rank};
 use crate::session::PageRef;
 
 /// The most characters of a block that a passage quotes, and how many of them come before the match.
@@ -305,10 +306,10 @@ fn line_text(node: &DocNode) -> String {
 type Line<'a> = (Option<&'a str>, &'a DocNode);
 
 /// A page's top-level blocks and sections.
-struct Body<'a> {
+pub(super) struct Body<'a> {
     page: Option<&'a Page>,
     doc: Option<&'a DocNode>,
-    blocks: &'a [DocNode],
+    pub(super) blocks: &'a [DocNode],
     sections: Vec<Section>,
 }
 
@@ -320,7 +321,7 @@ impl<'a> Body<'a> {
         }
     }
 
-    fn of_doc(doc: Option<&'a DocNode>) -> Self {
+    pub(super) fn of_doc(doc: Option<&'a DocNode>) -> Self {
         let blocks = doc.map_or(&[][..], DocNode::children);
         Self {
             page: None,
@@ -638,16 +639,12 @@ fn is_default<T: Default + PartialEq>(value: &T) -> bool {
     *value == T::default()
 }
 
-/// Every page that matches, best first, each with its best passages. The total counts pages.
-pub fn search(reader: &Reader, request: &SearchRequest) -> Result<Listing<PageHit>> {
-    let query = parse_query(&request.query);
-    if query.terms.is_empty() && query.tags.is_empty() {
-        return Err(RetrievalError::bad_argument(
-            "query",
-            "give at least one word or #tag to look for",
-        ));
-    }
-    let mut roots = HashSet::new();
+/// The `within` pages of a request, and what the reply must say when the caller cannot read all below them.
+fn roots<'v>(
+    reader: &Reader<'_, 'v>,
+    request: &SearchRequest,
+) -> Result<(BTreeSet<&'v str>, Option<Gap>)> {
+    let mut roots = BTreeSet::new();
     for page in &request.within {
         roots.insert(reader.page(page)?.id.as_str());
     }
@@ -656,31 +653,64 @@ pub fn search(reader: &Reader, request: &SearchRequest) -> Result<Listing<PageHi
     } else {
         roots.iter().find_map(|root| reader.scope_gap(Some(root)))
     };
+    Ok((roots, scope))
+}
+
+/// Whether a page is one of those a request looks in, is read by the caller and was modified in the range.
+fn eligible(
+    reader: &Reader,
+    request: &SearchRequest,
+    roots: &BTreeSet<&str>,
+    skipped: &RefCell<Skipped>,
+    id: &str,
+) -> bool {
+    let inside = roots.is_empty()
+        || roots.contains(id)
+        || tree::ancestors_of(&reader.unchecked_state().pages, id)
+            .iter()
+            .any(|above| roots.contains(above.id.as_str()));
+    // checked before its date is looked at: a file that changed has another date than the indexed one
+    inside
+        && reader
+            .check(id)
+            .map_err(|skip| skipped.borrow_mut().note(skip))
+            .is_ok_and(|page| in_range(reader, request, page))
+}
+
+/// What shapes a result besides its records.
+fn question(kind: &[&str], request: &SearchRequest, roots: &BTreeSet<&str>) -> Fingerprint {
+    let [from, before] = [request.modified_from, request.modified_before]
+        .map(|bound| bound.map_or_else(String::new, |ms| ms.to_string()));
+    let mut question = kind.to_vec();
+    question.extend([request.query.as_str(), &from, &before]);
+    question.extend(roots.iter().copied());
+    Fingerprint::new(&question)
+}
+
+fn parse(query: &str) -> Result<ParsedQuery> {
+    let query = parse_query(query);
+    if query.terms.is_empty() && query.tags.is_empty() {
+        return Err(RetrievalError::bad_argument(
+            "query",
+            "give at least one word or #tag to look for",
+        ));
+    }
+    Ok(query)
+}
+
+/// Every page that matches, best first, each with its best passages. The total counts pages.
+pub fn search(reader: &Reader, request: &SearchRequest) -> Result<Listing<PageHit>> {
+    let query = parse(&request.query)?;
+    let (roots, scope) = roots(reader, request)?;
 
     let state = reader.unchecked_state();
     let skipped = RefCell::new(Skipped::default());
     let now = (request.now / DAY_MS).floor() * DAY_MS;
     let ranked = rank_workspace(state, &query, now, |id| {
-        let inside = roots.is_empty()
-            || roots.contains(id)
-            || tree::ancestors_of(&state.pages, id)
-                .iter()
-                .any(|above| roots.contains(above.id.as_str()));
-        // checked before its date is looked at: a file that changed has another date than the indexed one
-        inside
-            && reader
-                .check(id)
-                .map_err(|skip| skipped.borrow_mut().note(skip))
-                .is_ok_and(|page| in_range(reader, request, page))
+        eligible(reader, request, &roots, &skipped, id)
     });
 
-    let [from, before] = [request.modified_from, request.modified_before]
-        .map(|bound| bound.map_or_else(String::new, |ms| ms.to_string()));
-    let mut question = vec!["search", request.query.as_str(), &from, &before];
-    let mut within: Vec<_> = roots.into_iter().collect();
-    within.sort_unstable();
-    question.extend(within);
-    let mut result = Fingerprint::new(&question);
+    let mut result = question(&["search"], request, &roots);
     for hit in &ranked {
         result.record(
             &hit.page.id,
@@ -694,6 +724,86 @@ pub fn search(reader: &Reader, request: &SearchRequest) -> Result<Listing<PageHi
         .map(|hit| page_hit(reader, &query, hit, request.per_page))
         .collect();
     Ok(Listing::new(window, hits, skipped.into_inner().gaps(scope)))
+}
+
+/// `search` with the matching of multilingual text and BM25 ranking of `rank`, over the pages the caller may read. The
+/// statistics, ties and relations never look at another page, so nothing outside the scope changes the result.
+pub fn search_relevance(reader: &Reader, request: &SearchRequest) -> Result<Listing<PageHit>> {
+    let query = rank::Query::new(&parse(&request.query)?);
+    let (roots, scope) = roots(reader, request)?;
+    if index::is_stale(reader) {
+        return Err(RetrievalError::new(
+            RejectCode::Io,
+            "workspace_not_scanned",
+            "the workspace could not be read again, so a search could miss recent changes; try again",
+        ));
+    }
+
+    let skipped = RefCell::new(Skipped::default());
+    let corpus: Vec<&PageMeta> = tree::live_pages(&reader.unchecked_state().pages)
+        .into_iter()
+        .filter(|page| eligible(reader, request, &roots, &skipped, &page.id))
+        .collect();
+    let entries = index::entries(reader, &corpus);
+    let anchors: Vec<&PageMeta> = roots
+        .iter()
+        .filter_map(|root| reader.check(root).ok())
+        .collect();
+    let now = (request.now / DAY_MS).floor() * DAY_MS;
+    let ranked = rank::rank(reader, &query, &corpus, &entries, &anchors, now);
+
+    let kind = ["search-relevance", index::version()];
+    let mut result = question(&kind, request, &roots);
+    let mut key = String::new();
+    for hit in &ranked {
+        key.clear();
+        for (unit, _) in hit.units.iter().take(request.per_page) {
+            let _ = write!(key, "{unit},");
+        }
+        result.record(
+            &hit.page.id,
+            reader.revision(hit.page).map(String::as_str),
+            &key,
+        );
+    }
+    let window = request.paging.window(ranked.len(), result)?;
+    let hits = ranked[window.range()]
+        .iter()
+        .map(|hit| relevance_hit(reader, hit, request.per_page))
+        .collect();
+    Ok(Listing::new(window, hits, skipped.into_inner().gaps(scope)))
+}
+
+fn relevance_hit(reader: &Reader, hit: &rank::Hit, per_page: usize) -> PageHit {
+    let body = Body::of_doc(reader.doc(&hit.page.id));
+    let mut chosen = hit.units[..hit.units.len().min(per_page)].to_vec();
+    chosen.sort_unstable();
+    let mut all = Vec::new();
+    if !chosen.is_empty() {
+        units(&body, |block, line, text| all.push((block, line, text)));
+    }
+    let passages: Vec<_> = chosen
+        .into_iter()
+        .filter_map(|(unit, start)| {
+            let (block, line, text) = all.get(unit as usize)?;
+            Some(passage(&body, *block, *line, text, || {
+                word_at(text, start as usize)
+            }))
+        })
+        .collect();
+    PageHit {
+        source: reader.source(hit.page),
+        title_match: hit.title_match,
+        more_passages: hit.units.len() - passages.len(),
+        passages,
+    }
+}
+
+/// The word of `text` that starts at byte `start`.
+fn word_at(text: &str, start: usize) -> Range<usize> {
+    text.get(start..).map_or(0..0, |rest| {
+        start..start + rest.find(char::is_whitespace).unwrap_or(rest.len())
+    })
 }
 
 /// Whether a page was modified in the range asked for. A folder without a page file has no time of its own, so it is in
@@ -727,7 +837,17 @@ fn page_hit(reader: &Reader, query: &ParsedQuery, hit: &Ranked, per_page: usize)
     found.sort_by_key(|c| (c.block, c.line.map(|(line, _)| line)));
     let passages: Vec<_> = found
         .into_iter()
-        .map(|candidate| passage(&body, query, &phrase, candidate))
+        .map(|c| {
+            let needle = if c.phrase {
+                Some(phrase.as_str())
+            } else {
+                let mut terms = query.terms.iter().map(String::as_str);
+                terms.find(|term| c.folded.contains(term))
+            };
+            passage(&body, c.block, c.line, &c.text, || {
+                find_folded(&c.text, &c.folded, needle.unwrap_or("")).unwrap_or(0..0)
+            })
+        })
         .collect();
     PageHit {
         source: reader.source(hit.page),
@@ -737,9 +857,29 @@ fn page_hit(reader: &Reader, query: &ParsedQuery, hit: &Ranked, per_page: usize)
     }
 }
 
+/// Every piece of a page that a query can match, in page order: each block, and of a transcript its toggle's title and
+/// then each line by itself. The search index numbers them in this order.
+pub(super) fn units<'a>(
+    body: &Body<'a>,
+    mut add: impl FnMut(BlockIdx, Option<(usize, Option<&'a str>)>, String),
+) {
+    let transcript = body.transcript();
+    for (block, node) in body.blocks.iter().enumerate() {
+        match &transcript {
+            Some((at, lines)) if *at == block => {
+                add(block, None, meetings::TRANSCRIPT.to_owned());
+                for (line, (time, node)) in lines.iter().enumerate() {
+                    add(block, Some((line, *time)), line_text(node));
+                }
+            }
+            _ => add(block, None, doc_to_plain_text(node)),
+        }
+    }
+}
+
 fn candidates<'a>(body: &Body<'a>, query: &ParsedQuery, phrase: &str) -> Vec<Candidate<'a>> {
     let mut found = Vec::new();
-    let mut add = |block, line, text: String| {
+    units(body, |block, line, text| {
         let folded = fold_text(&text);
         let words = query.terms.iter().filter(|t| folded.contains(*t)).count();
         if words > 0 {
@@ -752,29 +892,21 @@ fn candidates<'a>(body: &Body<'a>, query: &ParsedQuery, phrase: &str) -> Vec<Can
                 folded,
             });
         }
-    };
-    let transcript = body.transcript();
-    for (block, node) in body.blocks.iter().enumerate() {
-        match &transcript {
-            Some((at, lines)) if *at == block => {
-                // the toggle's own title, then each line by itself
-                add(block, None, meetings::TRANSCRIPT.to_owned());
-                for (line, (time, node)) in lines.iter().enumerate() {
-                    add(block, Some((line, *time)), line_text(node));
-                }
-            }
-            _ => add(block, None, doc_to_plain_text(node)),
-        }
-    }
+    });
     found
 }
 
-fn passage(body: &Body, query: &ParsedQuery, phrase: &str, candidate: Candidate) -> Passage {
-    let address = body.address(candidate.block);
-    let is_transcript = body
-        .transcript()
-        .is_some_and(|(at, _)| at == candidate.block);
-    let (spot, summary) = match candidate.line {
+/// The passage of one unit of `units`; `found` gives the bytes of `text` to quote around.
+fn passage(
+    body: &Body,
+    block: BlockIdx,
+    line: Option<(usize, Option<&str>)>,
+    text: &str,
+    found: impl FnOnce() -> Range<usize>,
+) -> Passage {
+    let address = body.address(block);
+    let is_transcript = body.transcript().is_some_and(|(at, _)| at == block);
+    let (spot, summary) = match line {
         Some((line, time)) => (
             Spot::Transcript {
                 block: address,
@@ -785,31 +917,25 @@ fn passage(body: &Body, query: &ParsedQuery, phrase: &str, candidate: Candidate)
         ),
         None => (
             Spot::Block { block: address },
-            rich_blocks::node_summary(&body.blocks[candidate.block]),
+            rich_blocks::node_summary(&body.blocks[block]),
         ),
     };
     // a display block is shown by its summary, as in the app's own search
     let (text, cut) = if let Some(summary) = summary {
         (summary, true)
     } else {
-        let needle = if candidate.phrase {
-            Some(phrase)
-        } else {
-            let mut terms = query.terms.iter().map(String::as_str);
-            terms.find(|term| candidate.folded.contains(term))
-        };
-        let (text, cut) = excerpt(&candidate.text, &candidate.folded, needle.unwrap_or(""));
-        (text, cut || is_transcript && candidate.line.is_none())
+        let (quoted, cut) = excerpt(text, found);
+        (quoted, cut || is_transcript && line.is_none())
     };
     Passage { spot, text, cut }
 }
 
 /// `text`, or the part of it around the first match when it is long.
-fn excerpt(text: &str, folded: &str, needle: &str) -> (String, bool) {
+fn excerpt(text: &str, found: impl FnOnce() -> Range<usize>) -> (String, bool) {
     if text.char_indices().nth(EXCERPT_CHARS).is_none() {
         return (text.to_owned(), false);
     }
-    let found = find_folded(text, folded, needle).unwrap_or(0..0);
+    let found = found();
     let start = text[..found.start]
         .char_indices()
         .rev()

@@ -24,8 +24,11 @@ fn a_directory_connection_can_reach_a_note_below_another_directory() {
     q.added_page_ids.push(folder.id);
     let (config, asked) = model(
         vec![
-            json!({"read":["nested","private"]}),
-            json!({"reply":"[[Entry]]"}),
+            read_calls([
+                ("read_page", json!({"page":"nested"})),
+                ("read_page", json!({"page":"private"})),
+            ]),
+            found("nested", "[[Entry]]"),
         ],
         |_| {},
     );
@@ -59,9 +62,17 @@ fn connecting_the_open_page_allows_a_reviewed_grandchild_update_not_a_proxy_note
     q.added_page_ids.push("hub".into());
     let (config, asked) = model(
         vec![
-            json!({"rows":{"id":"db","query":"scheduled"},"search":["private records"]}),
-            json!({"read":["record","unrelated","sibling"],"properties":["record"]}),
-            json!({"reply":"Review the change to [[면접]].","edits":[{"page":"record","properties":{"property:stage":"Held"}}]}),
+            read_calls([
+                ("query_rows", json!({"database":"db","query":"scheduled"})),
+                ("find_passages", json!({"query":"private records"})),
+            ]),
+            read_calls([
+                ("read_page", json!({"page":"record"})),
+                ("read_page", json!({"page":"unrelated"})),
+                ("read_page", json!({"page":"sibling"})),
+                ("page_properties", json!({"page":"record"})),
+            ]),
+            json!({"type":"propose","actions":[{"kind":"properties","page_id":"record","values":{"property:stage":"Held"}}]}),
         ],
         |_| {},
     );
@@ -94,10 +105,16 @@ fn connecting_the_open_page_allows_a_reviewed_grandchild_update_not_a_proxy_note
     // Same vault and same open page, but the explicit connection was removed.
     q.added_page_ids.clear();
     q.prompt = "Check the record again".into();
+    q.request_id = "disconnected".into();
+    q.conversation_id = "other-server".into();
     let (config, asked) = model(
         vec![
-            json!({"read":["record"],"properties":["record"],"search":["proposal"]}),
-            json!({"reply":"No access."}),
+            read_calls([
+                ("read_page", json!({"page":"record"})),
+                ("page_properties", json!({"page":"record"})),
+                ("find_passages", json!({"query":"proposal"})),
+            ]),
+            found("hub", "No access."),
         ],
         |_| {},
     );

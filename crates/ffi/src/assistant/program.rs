@@ -252,6 +252,9 @@ pub(super) struct Program {
     label: String,
     /// The command that signs in, for a program Basa knows.
     login: Option<&'static str>,
+    /// A question is being put to it, not its settings checked: its errors then carry none of its words, which can
+    /// quote what was sent.
+    asking: bool,
 }
 
 impl Program {
@@ -312,6 +315,7 @@ impl Program {
             folders: std::env::join_paths(&folders).unwrap_or_default(),
             label,
             login,
+            asking: false,
         }
     }
 
@@ -324,6 +328,10 @@ impl Program {
         let message = match self.login {
             Some(login) => format!(
                 "{} is not signed in. Run `{login}` in a terminal.",
+                self.label
+            ),
+            None if self.asking => format!(
+                "{} needs you to sign in first. Sign in to it in a terminal.",
                 self.label
             ),
             None => format!("{} needs you to sign in first: {}", self.label, clip(said)),
@@ -340,8 +348,23 @@ impl Program {
         ];
         if self.login.is_some() && signed_out.iter().any(|words| said.contains(words)) {
             self.signed_out(said)
+        } else if self.asking {
+            self.failed(
+                "stopped with an error. Run it in a terminal to see why, and check its sign-in, model and limit.",
+            )
         } else {
             self.failed(&last_words(said))
+        }
+    }
+
+    /// The program wrote something that is not the protocol.
+    pub(super) fn unreadable(&self, line: &[u8]) -> Failure {
+        const WHAT: &str = "does not speak the Agent Client Protocol.";
+        if self.asking {
+            self.failed(WHAT)
+        } else {
+            let line = clip(&String::from_utf8_lossy(line));
+            self.failed(&format!("{WHAT} It wrote: {line}"))
         }
     }
 
@@ -560,12 +583,16 @@ pub(super) fn names<'a>(models: impl IntoIterator<Item = &'a Value>, key: &str) 
         .collect()
 }
 
+/// The program's answer. `heard` gets it in pieces as it arrives from a program that says it that way, which only the
+/// protocol ones do.
 pub(super) fn complete(
     config: &Config,
     messages: &[Message],
+    heard: &mut dyn FnMut(&str),
     stop: &dyn Fn() -> bool,
 ) -> Result<String, Failure> {
-    let program = Program::find(config)?;
+    let mut program = Program::find(config)?;
+    program.asking = true;
     let folder = scratch()?;
     let folder = folder.path();
     let model = config.model.trim();
@@ -574,12 +601,13 @@ pub(super) fn complete(
         Provider::Omp => {
             let asked = omp_args(&program, folder, &rules(messages))?;
             let prompt = transcript(messages, false);
-            acp::complete(&program, &asked, folder, model, &prompt, stop)
+            acp::complete(&program, &asked, folder, model, &prompt, heard, stop)
         }
         Provider::Pi => pi(&program, folder, model, messages, stop),
         Provider::CustomAcp => {
             let prompt = transcript(messages, true);
-            acp::complete(&program, &custom_args(config), folder, model, &prompt, stop)
+            let args = custom_args(config);
+            acp::complete(&program, &args, folder, model, &prompt, heard, stop)
         }
         Provider::CustomCli => cli(&program, folder, config, messages, stop),
         _ => codex(&program, folder, model, messages, stop),
@@ -716,10 +744,10 @@ fn claude(
         Some(result) if done.success && result["is_error"] != true => {
             Ok(result["result"].as_str().unwrap_or_default().to_owned())
         }
-        Some(result) => Err(program.failed(&last_words(
-            result["result"].as_str().unwrap_or(done.err.as_str()),
-        ))),
-        None => Err(program.failed(&last_words(&done.err))),
+        Some(result) => {
+            Err(program.refused(result["result"].as_str().unwrap_or(done.err.as_str())))
+        }
+        None => Err(program.refused(&done.err)),
     }
 }
 
@@ -845,7 +873,7 @@ fn codex(
         stop,
     )?;
     if !done.success {
-        return Err(program.failed(&last_words(&done.err)));
+        return Err(program.refused(&done.err));
     }
     fs::read_to_string(&answer).map_err(|error| program.failed(&format!("left no answer: {error}")))
 }
@@ -899,9 +927,9 @@ fn cli(
     if done.success {
         Ok(done.out)
     } else if done.err.trim().is_empty() {
-        Err(program.failed(&last_words(&done.out)))
+        Err(program.refused(&done.out))
     } else {
-        Err(program.failed(&last_words(&done.err)))
+        Err(program.refused(&done.err))
     }
 }
 
@@ -920,6 +948,7 @@ pub(super) mod tests {
             folders: "/usr/bin:/bin".into(),
             label: "Test".into(),
             login: None,
+            asking: false,
         }
     }
 
@@ -1063,6 +1092,31 @@ pub(super) mod tests {
         );
         config.model.clear();
         assert!(matches!(cli_args(&config), Err(Failure::NotSetUp(_))));
+    }
+
+    #[test]
+    fn a_questions_error_carries_none_of_the_programs_words() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = program(dir.path(), "cat >/dev/null; echo PRIVATE >&2; exit 1").path;
+        let config = Config {
+            provider: Provider::CustomCli,
+            base_url: String::new(),
+            model: String::new(),
+            via_orca: false,
+            command: Some(basa_vault::assistant::CustomProgram {
+                name: "Mine".into(),
+                program: path.to_string_lossy().into_owned(),
+                args: Vec::new(),
+            }),
+        };
+        let answer = complete(&config, &messages(), &mut |_| {}, &|| false);
+        let Err(Failure::Failed(_, message)) = answer else {
+            panic!("answered");
+        };
+        assert!(
+            message.starts_with("Mine") && !message.contains("PRIVATE"),
+            "{message}"
+        );
     }
 
     #[test]

@@ -80,16 +80,28 @@ fn rows_find_by_words_and_only_a_query_counts() {
         let (_root, handle) = open(&files());
         let (config, asked) = model(
             vec![
-                json!({"rows":{"id":"visits","query":"walk-in"},"retrieve":[
-                    {"tool":"query_database","arguments":{"database":"Visits","filter":{"property":"State","op":"is","value":"Walk-in"}}},
-                    {"tool":"query_database","arguments":{"database":"visits","group_by":"State"}},
-                    {"tool":"query_database","arguments":{"database":"visits","filter":{"property":"Courier","op":"is","value":"pigeon"}}}]}),
-                json!({"rows":{"id":"visits","query":"pigeon"}}),
-                json!({"reply":"Fourteen."}),
+                read_calls([
+                    ("query_rows", json!({"database":"visits","query":"walk-in"})),
+                    (
+                        "query_database",
+                        json!({"database":"Visits","filter":{"property":"State","op":"is","value":"Walk-in"}}),
+                    ),
+                    (
+                        "query_database",
+                        json!({"database":"visits","group_by":"State"}),
+                    ),
+                    (
+                        "query_database",
+                        json!({"database":"visits","filter":{"property":"Courier","op":"is","value":"pigeon"}}),
+                    ),
+                ]),
+                read_calls([("query_rows", json!({"database":"visits","query":"pigeon"}))]),
+                found("visits", "Fourteen."),
             ],
             |_| {},
         );
         let reply = handle.assistant_ask(config, question(scope), None).unwrap();
+        assert_eq!(reply.outcome, FfiAssistantOutcome::Answered);
         let sent = asked.lock().unwrap();
         let told = results(&sent[1]);
         assert_eq!(told[0]["rows"].as_array().unwrap().len(), 12);
@@ -152,18 +164,30 @@ fn a_year_is_counted_from_the_stored_day() {
         {"property":"Day","op":"lte","value":"2025-12-31"}]});
     let (config, asked) = model(
         vec![
-            json!({"rows":{"id":"trips","query":"2025"},"retrieve":[
-                {"tool":"query_database","arguments":{"database":"trips","filter":year,"select":["Day"]}},
-                {"tool":"query_database","arguments":{"database":"trips","group_by":"Day","date_unit":"year"}}]}),
-            json!({"rows":{"id":"trips","query":"jul 15"}}),
-            json!({"rows":{"id":"trips","query":"albatross"}}),
-            json!({"reply":"Fifteen."}),
+            read_calls([
+                ("query_rows", json!({"database":"trips","query":"2025"})),
+                (
+                    "query_database",
+                    json!({"database":"trips","filter":year,"select":["Day"]}),
+                ),
+                (
+                    "query_database",
+                    json!({"database":"trips","group_by":"Day","date_unit":"year"}),
+                ),
+            ]),
+            read_calls([("query_rows", json!({"database":"trips","query":"jul 15"}))]),
+            read_calls([(
+                "query_rows",
+                json!({"database":"trips","query":"albatross"}),
+            )]),
+            found("trips", "Fifteen."),
         ],
         |_| {},
     );
-    handle
+    let reply = handle
         .assistant_ask(config, question(FfiAssistantScope::Provided), None)
         .unwrap();
+    assert_eq!(reply.outcome, FfiAssistantOutcome::Answered);
     let sent = asked.lock().unwrap();
     let told = results(&sent[1]);
     let found = told[0]["rows"].as_array().unwrap();
@@ -209,15 +233,16 @@ fn passages_are_limited_to_the_days_a_page_was_changed() {
             .as_object_mut()
             .unwrap()
             .extend(limit.as_object().unwrap().clone());
-        json!({"tool":"find_passages","arguments":arguments})
+        ("find_passages", arguments)
     };
     let (config, asked) = model(
         vec![
-            json!({"retrieve":[
+            read_calls([
                 find(json!({"modified_after":"2001-01-01"})),
                 find(json!({"modified_before":"2001-01-01"})),
-                find(json!({"modified_after":"2026-02-30"}))]}),
-            json!({"reply":"Done"}),
+                find(json!({"modified_after":"2026-02-30"})),
+            ]),
+            found("plan", "Done"),
         ],
         |_| {},
     );
@@ -235,8 +260,11 @@ fn a_batch_can_be_complete_and_hold_an_error() {
     let (_root, handle) = open(&files());
     let (config, asked) = model(
         vec![
-            json!({"retrieve":[{"tool":"read_parts","arguments":{"parts":[{"page":"plan"},{"page":"gone"}]}}]}),
-            json!({"reply":"One was not found."}),
+            read_calls([(
+                "read_parts",
+                json!({"parts":[{"page":"plan"},{"page":"gone"}]}),
+            )]),
+            found("plan", "One was not found."),
         ],
         |_| {},
     );
@@ -258,24 +286,40 @@ fn what_included_pages_are_told_does_not_depend_on_hidden_ones() {
         let (_root, handle) = open(&files);
         let (config, asked) = model(
             vec![
-                json!({"rows":{"id":"visits","query":"pigeon"},"retrieve":[
-                    {"tool":"query_database","arguments":{"database":"Visits","group_by":"State"}},
-                    {"tool":"query_database","arguments":{"database":"visits2"}},
-                    {"tool":"find_passages","arguments":{"query":"harbour"}},
-                    {"tool":"find_passages","arguments":{"query":"harbour","within":["private"]}},
-                    {"tool":"outline_page","arguments":{"page":"secret"}},
-                    {"tool":"read_parts","arguments":{"parts":[{"page":"plan"},{"page":"secret"},{"page":"Private/Visits/Secret.md"}]}},
-                    {"tool":"workspace_map","arguments":{"part":"databases"}},
-                    {"tool":"workspace_map","arguments":{"part":"backlinks","page":"plan"}},
-                    {"tool":"workspace_map","arguments":{"page":"private"}}]}),
-                json!({"reply":"Done"}),
+                read_calls([
+                    ("query_rows", json!({"database":"visits","query":"pigeon"})),
+                    (
+                        "query_database",
+                        json!({"database":"Visits","group_by":"State"}),
+                    ),
+                    ("query_database", json!({"database":"visits2"})),
+                    ("find_passages", json!({"query":"harbour"})),
+                    (
+                        "find_passages",
+                        json!({"query":"harbour","within":["private"]}),
+                    ),
+                    ("outline_page", json!({"page":"secret"})),
+                    (
+                        "read_parts",
+                        json!({"parts":[{"page":"plan"},{"page":"secret"},{"page":"Private/Visits/Secret.md"}]}),
+                    ),
+                    ("workspace_map", json!({"part":"databases"})),
+                ]),
+                read_calls([
+                    ("workspace_map", json!({"part":"backlinks","page":"plan"})),
+                    ("workspace_map", json!({"page":"private"})),
+                ]),
+                found("plan", "Done"),
             ],
             |_| {},
         );
         handle
             .assistant_ask(config, question(FfiAssistantScope::Provided), None)
             .unwrap();
-        let mut told = Value::Array(results(&asked.lock().unwrap()[1]));
+        let sent = asked.lock().unwrap();
+        let mut told = results(&sent[1]);
+        told.extend(results(&sent[2]));
+        let mut told = Value::Array(told);
         without_times(&mut told);
         answers.push(told);
     }
@@ -290,20 +334,26 @@ fn what_included_pages_are_told_does_not_depend_on_hidden_ones() {
 #[test]
 fn a_retrieved_page_is_no_page_to_edit() {
     let (root, handle) = open(&files());
-    let edit = json!({"reply":"Done","edits":[{"page":"plan","append":"unsafe"}]});
     let (config, _) = model(
         vec![
-            json!({"retrieve":[{"tool":"read_parts","arguments":{"parts":[{"page":"plan"}]}},
-                {"tool":"workspace_map","arguments":{"page":"hub"}}]}),
-            edit.clone(),
-            edit,
+            read_calls([
+                ("read_parts", json!({"parts":[{"page":"plan"}]})),
+                ("workspace_map", json!({"page":"hub"})),
+            ]),
+            json!({"type":"propose","actions":[{"kind":"append","page_id":"plan","text":"unsafe"}]}),
         ],
         |_| {},
     );
     let reply = handle
         .assistant_ask(config, question(FfiAssistantScope::Workspace), None)
         .unwrap();
+    assert_eq!(reply.outcome, FfiAssistantOutcome::Incomplete);
     assert!(reply.edits.is_empty());
+    assert!(
+        reply.notices.iter().any(|n| n.contains("read it first")),
+        "{:?}",
+        reply.notices
+    );
     assert_eq!(
         fs::read_to_string(root.path().join("vault/Hub/Plan.md")).unwrap(),
         PLAN
