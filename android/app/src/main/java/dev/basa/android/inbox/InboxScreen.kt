@@ -72,6 +72,8 @@ import dev.basa.android.ui.surfaceCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiInboxState
+import uniffi.basa_ffi.FfiReviewId
+import dev.basa.android.assistant.operationLabel
 
 @Composable
 fun InboxScreen(workspace: Workspace, navigator: Navigator) {
@@ -103,8 +105,8 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
         workspace.reloadInbox()
     }
 
-    val items = remember(workspace.agentChanges, workspace.inboxState, route, localGeneration) {
-        buildFeed(workspace.agentChanges, workspace.inboxState, route)
+    val items = remember(workspace.reviewFeed, route, localGeneration) {
+        buildFeed(workspace.reviewFeed, route)
     }
     val reviewScope = remember(route) { parseScope(route) }
     val currentFilter = if (route == null) filter else when (reviewScope) {
@@ -112,11 +114,11 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
         else -> filter
     }
     val visible = if (route == null) items.filter { currentFilter.includes(it) } else items
-    val unreadKeys = visible.filter { it.needsReview }.map { it.key }
+    val unreadKeys = visible.filter { it.needsReview }.map { it.id }
     val failed = workspace.inboxFailure
     val ready = workspace.inboxReady
 
-    fun mark(keys: List<String>, state: FfiInboxState) {
+    fun mark(keys: List<FfiReviewId>, state: FfiInboxState) {
         if (busy || keys.isEmpty()) return
         busy = true
         scope.launch {
@@ -185,7 +187,7 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                     }
                     is ReviewScope.Page -> item(key = "page-header") {
                         val page = workspace.page(reviewScope.pageId)
-                        val title = visible.firstOrNull()?.let { pageTitle(it.change) }
+                        val title = visible.firstOrNull()?.let { it.title }
                             ?: page?.title?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.inbox_page_unavailable)
                         Row(
@@ -282,7 +284,7 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                     }
                     if (route == null) {
                         val groups = groupByPage(visible)
-                        items(groups, key = { it.pageId }) { group ->
+                        items(groups, key = { it.first.key }) { group ->
                             val single = group.items.size == 1
                             val detail = if (single) {
                                 actionBy(group.first)
@@ -290,9 +292,9 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                                 pluralStringResource(R.plurals.inbox_changes, group.items.size, group.items.size)
                             }
                             ReviewRow(
-                                title = pageTitle(group.first.change),
+                                title = group.first.title,
                                 detail = detail,
-                                date = libraryDate(group.first.change.tMs),
+                                date = libraryDate(group.first.row.tMs),
                                 unread = group.unreadKeys.isNotEmpty(),
                                 clearedBadge = false,
                                 busy = busy,
@@ -313,7 +315,7 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                                         },
                                         onOpenPage = {
                                             close()
-                                            navigator.open(group.pageId)
+                                            group.pageId?.let { navigator.open(it) }
                                         },
                                         close = close,
                                     )
@@ -324,24 +326,24 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                         val pageRoute = reviewScope is ReviewScope.Page
                         val runRoute = reviewScope is ReviewScope.Run
                         items(visible, key = { it.key }) { item ->
-                            val title = if (pageRoute) actionBy(item) else pageTitle(item.change)
-                            val detail = if (pageRoute) null else inboxActionLabel(item.action)
+                            val title = if (pageRoute) actionBy(item) else item.title
+                            val detail = if (pageRoute) null else itemLabel(item)
                             ReviewRow(
                                 title = title,
                                 detail = detail,
-                                date = libraryDate(item.change.tMs),
+                                date = libraryDate(item.row.tMs),
                                 unread = item.needsReview,
                                 clearedBadge = runRoute && item.state == FfiInboxState.CLEARED,
                                 busy = busy,
                                 onClick = { selectedKey = item.key },
                                 actions = { close ->
-                                    val pageAvailable = workspace.page(item.change.pageId) != null
+                                    val pageAvailable = workspace.page(item.row.pageId) != null
                                     if (pageAvailable) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.inbox_open_page)) },
                                             onClick = {
                                                 close()
-                                                navigator.open(item.change.pageId)
+                                                item.row.pageId?.let { navigator.open(it) }
                                             },
                                         )
                                     }
@@ -465,7 +467,7 @@ private fun ReviewRow(
 private fun GroupOverflow(
     group: ReviewGroup,
     pageAvailable: Boolean,
-    onMark: (List<String>, FfiInboxState) -> Unit,
+    onMark: (List<FfiReviewId>, FfiInboxState) -> Unit,
     onOpenPage: () -> Unit,
     close: () -> Unit,
 ) {
@@ -477,7 +479,17 @@ private fun GroupOverflow(
     }
     if (group.items.size == 1) {
         SingleActions(group.first, onMark, close)
-    } else if (group.unreadKeys.isNotEmpty()) {
+        return
+    }
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.inbox_clear)) },
+        onClick = { onMark(group.items.map { it.id }, FfiInboxState.CLEARED) },
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.inbox_mark_unread)) },
+        onClick = { onMark(group.items.map { it.id }, FfiInboxState.UNREAD) },
+    )
+    if (group.unreadKeys.isNotEmpty()) {
         val count = group.unreadKeys.size
         DropdownMenuItem(
             text = {
@@ -500,16 +512,16 @@ private fun GroupOverflow(
 @Composable
 private fun SingleActions(
     item: ReviewItem,
-    onMark: (List<String>, FfiInboxState) -> Unit,
+    onMark: (List<FfiReviewId>, FfiInboxState) -> Unit,
     close: () -> Unit,
 ) {
-    if (item.change.newRevision == null) return
+    if (item.row.action == null && item.row.change?.newRevision == null) return
     if (item.state != FfiInboxState.CLEARED) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.inbox_clear)) },
             onClick = {
                 close()
-                onMark(listOf(item.key), FfiInboxState.CLEARED)
+                onMark(listOf(item.id), FfiInboxState.CLEARED)
             },
         )
     }
@@ -518,7 +530,7 @@ private fun SingleActions(
             text = { Text(stringResource(R.string.inbox_keep)) },
             onClick = {
                 close()
-                onMark(listOf(item.key), FfiInboxState.READ)
+                onMark(listOf(item.id), FfiInboxState.READ)
             },
         )
     } else {
@@ -526,7 +538,7 @@ private fun SingleActions(
             text = { Text(stringResource(R.string.inbox_mark_unread)) },
             onClick = {
                 close()
-                onMark(listOf(item.key), FfiInboxState.UNREAD)
+                onMark(listOf(item.id), FfiInboxState.UNREAD)
             },
         )
     }
@@ -597,8 +609,27 @@ private fun InboxEmpty(rootAll: Boolean, filter: ReviewFilter) {
 }
 
 @Composable
-private fun actionBy(item: ReviewItem): String =
-    stringResource(R.string.inbox_action_by, inboxActionLabel(item.action), item.change.writer)
+private fun actionBy(item: ReviewItem): String {
+    val action = item.row.action ?: return stringResource(R.string.inbox_action_by, itemLabel(item), item.row.writer)
+    val origin = if (action.origin == uniffi.basa_ffi.FfiAssistantOrigin.UPKEEP) {
+        R.string.assist_edit_upkeep
+    } else R.string.assist_edit_chat
+    return itemLabel(item) + " · " + stringResource(origin)
+}
+
+@Composable
+private fun itemLabel(item: ReviewItem): String {
+    val action = item.row.action ?: return inboxActionLabel(actionOf(requireNotNull(item.row.change)))
+    if (action.operation == uniffi.basa_ffi.FfiAssistantOperation.TRASH) {
+        return stringResource(when (action.state) {
+            uniffi.basa_ffi.FfiAssistantEditState.PROPOSED -> R.string.assist_op_trash
+            uniffi.basa_ffi.FfiAssistantEditState.APPLIED -> R.string.assist_trashed
+            uniffi.basa_ffi.FfiAssistantEditState.UNDONE -> R.string.assist_restored
+        })
+    }
+    val label = stringResource(operationLabel(action.operation))
+    return if (action.summary.isBlank() || action.summary == label) label else "$label · ${action.summary}"
+}
 
 @Composable
 internal fun inboxActionLabel(action: ReviewAction): String = when (action) {

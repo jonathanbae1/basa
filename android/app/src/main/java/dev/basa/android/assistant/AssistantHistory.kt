@@ -1,11 +1,17 @@
 package dev.basa.android.assistant
 
 import java.io.File
-import java.io.FileOutputStream
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import uniffi.basa_ffi.FfiAssistantConversation
+import uniffi.basa_ffi.FfiAssistantDraft
+import uniffi.basa_ffi.FfiAssistantDraftInput
+import uniffi.basa_ffi.FfiAssistantImport
+import uniffi.basa_ffi.FfiAssistantImportTurn
+import uniffi.basa_ffi.FfiAssistantOutcome
+import uniffi.basa_ffi.FfiAssistantReply
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
-import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.basa_ffi.FfiAssistantConfig
@@ -13,7 +19,6 @@ import uniffi.basa_ffi.FfiAssistantEvent
 import uniffi.basa_ffi.FfiAssistantScope
 import uniffi.basa_ffi.FfiPageRef
 
-internal const val HISTORY_KEPT = 50
 private const val HISTORY_VERSION = 1
 private val safeId = Regex("^[A-Za-z0-9_-]{1,80}$")
 
@@ -22,16 +27,13 @@ internal data class HistoryLoad(
     val problems: List<String>,
 )
 
-/**
- * Conversations kept privately for one vault, outside the pages and backup. The newest
- * [HISTORY_KEPT] completed chats are read back; a file that cannot be read is left in place
- * and reported without hiding the others.
- */
+/** Read-only legacy import. Never prune a source file before or after importing. */
 internal class AssistantHistory(root: File) {
     private val folder = File(root, "conversations")
 
     fun load(): HistoryLoad {
         val entries = try {
+            require(!Files.isSymbolicLink(folder.toPath())) { "Unsafe conversation folder" }
             folder.listFiles()
         } catch (error: Throwable) {
             return HistoryLoad(emptyList(), listOf(error.message ?: "Could not read earlier conversations."))
@@ -39,7 +41,7 @@ internal class AssistantHistory(root: File) {
         val problems = ArrayList<String>()
         val conversations = ArrayList<AssistantConversation>()
         for (entry in entries) {
-            if (!entry.isFile || !entry.name.endsWith(".json")) continue
+            if (Files.isSymbolicLink(entry.toPath()) || !entry.isFile || !entry.name.endsWith(".json")) continue
             try {
                 val expectedId = entry.name.removeSuffix(".json")
                 if (!safeId.matches(expectedId)) {
@@ -53,74 +55,13 @@ internal class AssistantHistory(root: File) {
             }
         }
         conversations.sortWith(compareByDescending<AssistantConversation> { it.timestamp })
-        if (conversations.size > HISTORY_KEPT) {
-            for (old in conversations.drop(HISTORY_KEPT)) {
-                try {
-                    forget(old.id)
-                } catch (error: Throwable) {
-                    problems.add("${old.id}.json: ${error.message ?: "could not remove old conversation"}")
-                }
-            }
-            conversations.subList(HISTORY_KEPT, conversations.size).clear()
-        }
         return HistoryLoad(conversations, problems)
-    }
-
-    fun keep(conversation: AssistantConversation) {
-        if (conversation.exchanges.isEmpty()) return
-        if (!safeId.matches(conversation.id)) throw IllegalArgumentException("Invalid conversation id.")
-        val at = conversation.updatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
-        conversation.updatedAt = at
-        if (conversation.createdAt <= 0L) conversation.createdAt = at
-        val bytes = encodeConversation(conversation, at).toByteArray(Charsets.UTF_8)
-        keepEncoded(conversation.id, bytes)
-    }
-
-    fun keepEncoded(id: String, bytes: ByteArray) {
-        if (!safeId.matches(id)) throw IllegalArgumentException("Invalid conversation id.")
-        if (!folder.exists() && !folder.mkdirs()) throw IllegalStateException("Could not create the conversation folder.")
-        val target = File(folder, "$id.json")
-        val temp = File(folder, "$id.${UUID.randomUUID()}.tmp")
-        try {
-            FileOutputStream(temp).use { out ->
-                out.write(bytes)
-                out.flush()
-                out.fd.sync()
-            }
-            Files.move(
-                temp.toPath(),
-                target.toPath(),
-                StandardCopyOption.ATOMIC_MOVE,
-                StandardCopyOption.REPLACE_EXISTING,
-            )
-        } finally {
-            if (temp.exists()) temp.delete()
-        }
     }
 
     fun forget(id: String) {
         if (!safeId.matches(id)) return
         Files.deleteIfExists(File(folder, "$id.json").toPath())
     }
-}
-
-internal fun encodeConversation(conversation: AssistantConversation, at: Long = conversation.timestamp): String {
-    val json = JSONObject()
-    json.put("version", HISTORY_VERSION)
-    json.put("id", conversation.id)
-    json.put("at", at)
-    json.put("who", conversation.who)
-    json.put("model", conversation.model)
-    json.put("pageOrigin", conversation.pageOrigin)
-    json.put("createdAt", conversation.createdAt)
-    json.put("savedPageId", conversation.savedPageId ?: JSONObject.NULL)
-    json.put("savedCount", conversation.savedCount)
-    val exchanges = JSONArray()
-    for (exchange in conversation.exchanges) {
-        exchanges.put(exchangeToJson(exchange))
-    }
-    json.put("exchanges", exchanges)
-    return json.toString()
 }
 
 internal fun decodeConversation(text: String, expectedId: String? = null): AssistantConversation {
@@ -160,51 +101,6 @@ internal fun decodeConversation(text: String, expectedId: String? = null): Assis
         connections = emptyList(),
         filing = false,
     )
-}
-
-private fun exchangeToJson(exchange: AssistantExchange): JSONObject {
-    val json = JSONObject()
-    json.put("id", exchange.id)
-    json.put("prompt", exchange.prompt)
-    json.put("answer", exchange.answer)
-    json.put("atMs", exchange.atMs)
-    val context = exchange.context
-    json.put("scope", context.scope?.name ?: JSONObject.NULL)
-    json.put("pageId", context.pageId ?: JSONObject.NULL)
-    json.put("addedPageIds", JSONArray(context.addedPageIds))
-    json.put("quoteFingerprint", context.quoteFingerprint ?: JSONObject.NULL)
-    json.put("calendar", context.calendar)
-    json.put("editIds", JSONArray(exchange.editIds))
-    json.put("notices", JSONArray(exchange.notices))
-    json.put("lookups", JSONArray(exchange.lookups))
-    val pages = JSONArray()
-    for (page in exchange.pages) {
-        pages.put(
-            JSONObject()
-                .put("id", page.id)
-                .put("title", page.title)
-                .put("icon", page.icon ?: JSONObject.NULL)
-                .put("path", JSONArray(page.path))
-                .put("updatedAt", page.updatedAt),
-        )
-    }
-    json.put("pages", pages)
-    val drafts = JSONArray()
-    for (draft in exchange.drafts) {
-        drafts.put(
-            JSONObject()
-                .put("title", draft.title)
-                .put("start", draft.start)
-                .put("end", draft.end)
-                .put("calendar", draft.calendar),
-        )
-    }
-    json.put("drafts", drafts)
-    json.put("plainText", exchange.plainText)
-    json.put("allowEdits", exchange.allowEdits)
-    json.put("uncertain", exchange.uncertain)
-    json.put("filing", exchange.filing)
-    return json
 }
 
 private fun exchangeFromJson(json: JSONObject, fallbackAt: Long): AssistantExchange {
@@ -253,7 +149,8 @@ private fun exchangeFromJson(json: JSONObject, fallbackAt: Long): AssistantExcha
         notices = strings(json.optJSONArray("notices")),
         lookups = strings(json.optJSONArray("lookups")),
         drafts = drafts,
-        plainText = json.optBoolean("plainText", true),
+        outcome = FfiAssistantOutcome.ANSWERED,
+        shownOnly = true,
         allowEdits = json.optBoolean("allowEdits", false),
         uncertain = json.optBoolean("uncertain", false),
         filing = json.optBoolean("filing", false),
@@ -283,4 +180,84 @@ internal fun assistantIdentityWho(config: FfiAssistantConfig, keyGeneration: Str
     val material = "${config.provider.name}\u0000${config.baseUrl}\u0000${config.model}\u0000$keyGeneration"
     val digest = MessageDigest.getInstance("SHA-256").digest(material.toByteArray(Charsets.UTF_8))
     return digest.joinToString("") { "%02x".format(it) }
+}
+
+internal fun AssistantConversation.importRecord() = FfiAssistantImport(
+    conversationId = id,
+    model = model,
+    updatedMs = updatedAt.coerceAtLeast(0).toULong(),
+    proposeOnly = pageOrigin,
+    filedPageId = savedPageId,
+    filedTurns = (2 * savedCount).toUInt(),
+    turns = exchanges.flatMap { exchange ->
+        val at = exchange.atMs.coerceAtLeast(0).toULong()
+        listOf(FfiAssistantImportTurn(true, exchange.prompt, at), FfiAssistantImportTurn(false, exchange.answer, at))
+    },
+)
+
+internal fun exchangeFromReply(
+    id: String,
+    prompt: String,
+    reply: FfiAssistantReply?,
+    context: AssistantSentContext,
+    at: Long,
+    shownOnly: Boolean = false,
+    filing: Boolean = false,
+): AssistantExchange {
+    val outcome = reply?.outcome ?: FfiAssistantOutcome.FAILED
+    return AssistantExchange(
+        id = id, prompt = prompt, answer = reply?.text.orEmpty(), outcome = outcome,
+        interrupted = reply == null, steps = reply?.steps.orEmpty(), citations = reply?.citations.orEmpty(),
+        pages = reply?.pagesRead.orEmpty(), editIds = reply?.edits.orEmpty().map { it.id },
+        notices = reply?.notices.orEmpty(), lookups = reply?.lookups.orEmpty(),
+        drafts = reply?.calendarDrafts.orEmpty(), allowEdits = !reply?.edits.isNullOrEmpty(),
+        uncertain = outcome == FfiAssistantOutcome.INCOMPLETE || outcome == FfiAssistantOutcome.PARTIAL,
+        filing = filing, atMs = at, context = context, shownOnly = shownOnly,
+    )
+}
+
+internal fun restoreConversation(
+    record: FfiAssistantConversation?,
+    draft: FfiAssistantDraft?,
+    who: String,
+    legacy: AssistantConversation?,
+): AssistantConversation {
+    val summary = record?.summary
+    val foreign = summary?.sameProvider == false || draft?.otherProvider == true
+    val exchanges = record?.exchanges.orEmpty().mapIndexed { index, turn ->
+        val exchange = exchangeFromReply(
+            turn.requestId, turn.prompt, turn.reply,
+            AssistantSentContext(turn.scope, turn.openPageId, turn.addedPageIds, null, false),
+            turn.askedMs.toLong(), turn.shownOnly,
+        )
+        // Only carry forward links to the original local actions, never old permissions or provider text.
+        val prior = legacy?.exchanges?.getOrNull(index)
+        if (turn.shownOnly && prior != null && prior.prompt == turn.prompt && prior.answer == exchange.answer) {
+            exchange.copy(editIds = prior.editIds, filing = prior.filing)
+        } else exchange
+    }
+    val chat = AssistantConversation(
+        id = summary?.id ?: requireNotNull(draft).conversationId,
+        pageOrigin = summary?.proposeOnly == true || draft?.pageAuthored == true,
+        exchanges = exchanges, who = if (foreign) "" else who, model = summary?.model.orEmpty(),
+        savedPageId = summary?.filedPageId, savedCount = (summary?.filedTurns?.toInt() ?: 0) / 2,
+        updatedAt = maxOf(summary?.updatedMs ?: 0uL, draft?.updatedMs ?: 0uL).toLong(),
+        foreign = foreign, includePage = false, includeSelection = false,
+    )
+    if (draft != null) {
+        chat.field = TextFieldValue(draft.text, TextRange(
+            draft.selectionStart.toInt().coerceIn(0, draft.text.length),
+            draft.selectionEnd.toInt().coerceIn(0, draft.text.length),
+        ))
+        chat.draftGeneration = draft.generation
+        chat.pendingOpenPage = draft.openPageId
+        chat.pendingPages = draft.attachedPageIds
+        chat.lastDraft = FfiAssistantDraftInput(
+            conversationId = draft.conversationId, generation = draft.generation, text = draft.text,
+            selectionStart = draft.selectionStart, selectionEnd = draft.selectionEnd, replyTo = draft.replyTo,
+            pageAuthored = draft.pageAuthored, openPageId = draft.openPageId, attachedPageIds = draft.attachedPageIds,
+        )
+    }
+    chat.replyTo = if (draft == null) summary?.pendingRequestId else draft.replyTo
+    return chat
 }

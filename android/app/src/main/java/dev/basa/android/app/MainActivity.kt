@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity() {
         val workspace = app.workspace ?: return
         pauseFlush = app.processScope.async {
             try {
+                workspace.assistant.flushDraft()
                 workspace.flushEditor()
                 workspace.navigator.persistView()
             } catch (error: CancellationException) {

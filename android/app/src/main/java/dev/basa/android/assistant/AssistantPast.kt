@@ -14,6 +14,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import uniffi.basa_ffi.FfiAssistantHistoryHit
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +47,23 @@ internal fun AssistantPast(session: AssistantSession, onResume: (String) -> Unit
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirming by remember { mutableStateOf<AssistantConversation?>(null) }
+    var query by remember { mutableStateOf("") }
+    var matches by remember { mutableStateOf<List<FfiAssistantHistoryHit>>(emptyList()) }
+    LaunchedEffect(query) {
+        matches = emptyList()
+        val term = query.trim()
+        if (term.isEmpty()) return@LaunchedEffect
+        delay(180L)
+        try {
+            matches = session.workspace.perform { it.assistantSearchHistory(term) }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Throwable) {
+            session.workspace.report(error)
+        }
+    }
+    val earlier = session.earlier.filter { chat -> query.isBlank() || chat.draft.contains(query.trim(), true) ||
+        matches.any { it.conversationId == chat.id } }
     val failure = session.historyFailure
     val message = assistantFailureMessage(context, failure)
 
@@ -53,6 +74,8 @@ internal fun AssistantPast(session: AssistantSession, onResume: (String) -> Unit
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
+            modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.assist_history_search)) })
         if (message != null) {
             Text(
                 text = message,
@@ -68,15 +91,15 @@ internal fun AssistantPast(session: AssistantSession, onResume: (String) -> Unit
         }
         if (session.loading && session.earlier.isEmpty()) {
             DelayedActivityMark(ActivityKind.Waiting)
-        } else if (session.earlier.isEmpty()) {
+        } else if (earlier.isEmpty()) {
             Text(
-                text = stringResource(R.string.assist_past_empty),
+                text = stringResource(if (query.isBlank()) R.string.assist_past_empty else R.string.assist_no_match),
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.secondary,
                 modifier = Modifier.padding(vertical = 24.dp),
             )
         } else {
-            for (conversation in session.earlier) {
+            for (conversation in earlier) {
                 ConversationRow(
                     conversation = conversation,
                     onResume = {
@@ -85,6 +108,9 @@ internal fun AssistantPast(session: AssistantSession, onResume: (String) -> Unit
                     },
                     onForget = { confirming = conversation },
                 )
+                matches.firstOrNull { it.conversationId == conversation.id }?.let {
+                    Text(it.excerpt, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
+                }
                 HorizontalDivider(color = colors.line)
             }
         }
@@ -113,12 +139,12 @@ private fun ConversationRow(
     onForget: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val prompt = conversation.exchanges.firstOrNull()?.prompt?.takeIf { it.isNotBlank() }
-        ?: conversation.draft.takeIf { it.isNotBlank() }
+    val prompt = conversation.draft.takeIf { it.isNotBlank() } ?: conversation.exchanges.firstOrNull()?.prompt
     val turns = stringResource(R.string.assist_past_turns, conversation.exchanges.size)
     val line = listOfNotNull(
         conversation.model.takeIf { it.isNotBlank() },
         turns,
+        stringResource(R.string.assist_draft_label).takeIf { conversation.draft.isNotEmpty() },
         stringResource(R.string.assist_past_unsaved).takeIf { conversation.unsaved },
         stringResource(R.string.assist_past_foreign).takeIf { conversation.foreign },
     ).joinToString(" · ")

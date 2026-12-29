@@ -303,6 +303,41 @@ internal fun AssistantContextDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.secondary,
                         )
+                        current.pageId?.let { pageId ->
+                            val node = workspace.page(pageId)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.assist_include_page,
+                                    node?.title ?: stringResource(R.string.assist_unavailable_source)),
+                                    modifier = Modifier.weight(1f), color = colors.ink)
+                                Switch(checked = current.includePage, enabled = !busy && !current.foreign && node != null,
+                                    onCheckedChange = {
+                                        current.includePage = it
+                                        if (it) current.pendingOpenPage = null
+                                    })
+                            }
+                        }
+                        current.pendingOpenPage?.takeIf { it != current.pageId }?.let { id ->
+                            Text(stringResource(R.string.assist_draft_reference,
+                                workspace.page(id)?.title ?: stringResource(R.string.assist_unavailable_source)),
+                                color = colors.secondary)
+                            TextButton(enabled = !busy, onClick = { current.pendingOpenPage = null }) {
+                                Text(stringResource(R.string.assist_reference_remove))
+                            }
+                        }
+                        for (id in current.pendingPages) {
+                            val node = workspace.page(id)
+                            Text(stringResource(R.string.assist_draft_reference,
+                                node?.title ?: stringResource(R.string.assist_unavailable_source)), color = colors.secondary)
+                            if (node != null) {
+                                TextButton(enabled = !busy && !current.foreign, onClick = {
+                                    if (session.addConnection(id)) current.pendingPages = current.pendingPages - id
+                                    else limitReached = true
+                                }) { Text(stringResource(R.string.assist_reference_add)) }
+                            }
+                            TextButton(enabled = !busy, onClick = { current.pendingPages = current.pendingPages - id }) {
+                                Text(stringResource(R.string.assist_reference_remove))
+                            }
+                        }
                         val missing = current.connections.filter { workspace.page(it) == null }
                         for (id in missing) {
                             Row(
@@ -351,6 +386,17 @@ internal fun AssistantContextDialog(
                         ) {
                             Text(stringResource(R.string.assist_connect_pages))
                         }
+                        HorizontalDivider(color = colors.line)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.assist_earlier), color = colors.ink)
+                                Text(stringResource(R.string.assist_earlier_detail), style = MaterialTheme.typography.bodySmall,
+                                    color = colors.secondary)
+                            }
+                            Switch(checked = current.useEarlier, enabled = !busy && !current.foreign,
+                                onCheckedChange = { current.useEarlier = it })
+                        }
+                        MemoryControls(session)
                         if (current.searchWorkspace) {
                             HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = 6.dp))
                             Row(

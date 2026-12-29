@@ -11,6 +11,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiAssistantException
+import uniffi.basa_ffi.AssistantTurnEvent
+import uniffi.basa_ffi.AssistantTurnEventKind
 
 internal fun Throwable.toAssistantFailure(secret: String? = null): AssistantFailure = when (this) {
     is AssistantInputException -> failure
@@ -38,6 +40,11 @@ internal class AssistantRun(private val workspace: Workspace) {
     val stopping: Boolean get() = stoppingState
     val progress: String? get() = progressState
 
+    var provisional by mutableStateOf("")
+        private set
+    var steps by mutableStateOf<List<AssistantTurnEvent>>(emptyList())
+        private set
+
     private var job: Job? = null
     private var pollJob: Job? = null
     private var stopJob: Job? = null
@@ -54,13 +61,17 @@ internal class AssistantRun(private val workspace: Workspace) {
         stoppingState = false
         progressState = null
         val id = requestId
+        provisional = ""
+        steps = emptyList()
         pollJob = workspace.scope.launch {
             var reported = false
+            var after = 0uL
+            val buffer = StringBuilder()
             while (isActive && requestIdState == id) {
-                delay(500L)
+                delay(100L)
                 if (requestIdState != id) break
-                val line = try {
-                    workspace.perform { vault -> vault.assistantProgress(id) }
+                val events = try {
+                    workspace.perform { vault -> vault.assistantEvents(id, after) }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
@@ -68,9 +79,24 @@ internal class AssistantRun(private val workspace: Workspace) {
                         reported = true
                         workspace.report(error)
                     }
-                    null
+                    continue
                 }
-                if (requestIdState == id && line != null) progressState = line
+                if (requestIdState != id || stoppingState) break
+                var changed = false
+                for (event in events) {
+                    if (event.seq <= after) continue
+                    after = event.seq
+                    when (event.kind) {
+                        AssistantTurnEventKind.DELTA -> { buffer.append(event.text); changed = true }
+                        AssistantTurnEventKind.RESET -> { buffer.clear().append(event.text); changed = true }
+                        AssistantTurnEventKind.PHASE -> progressState = event.text
+                        AssistantTurnEventKind.TOOL_STARTED -> { progressState = event.text; steps = steps + event }
+                        AssistantTurnEventKind.TOOL_FINISHED, AssistantTurnEventKind.TOOL_ERROR -> steps = steps + event
+                        AssistantTurnEventKind.USAGE -> Unit
+                        AssistantTurnEventKind.FINISHED -> break
+                    }
+                }
+                if (changed) provisional = buffer.toString()
             }
         }
         job = workspace.scope.launch {
@@ -100,18 +126,22 @@ internal class AssistantRun(private val workspace: Workspace) {
                 }
             } finally {
                 pollJob?.cancel()
-                if (requestIdState == id) {
-                    requestIdState = null
-                    stoppingState = false
-                    progressState = null
-                }
                 secret = null
+                stopJob?.cancel()
                 try {
                     onFinally()
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
                     workspace.report(error)
+                } finally {
+                    if (requestIdState == id) {
+                        requestIdState = null
+                        stoppingState = false
+                        progressState = null
+                        provisional = ""
+                        steps = emptyList()
+                    }
                 }
             }
         }
@@ -144,4 +174,25 @@ internal class AssistantRun(private val workspace: Workspace) {
     }
 
     internal class PreparedKey(val secret: String?)
+}
+
+internal data class AssistantActivity(val searches: Int, val reads: Int, val other: Int, val errors: Int)
+
+internal fun activityCounts(events: List<AssistantTurnEvent>): AssistantActivity {
+    var searches = 0
+    var reads = 0
+    var other = 0
+    var errors = 0
+    for (event in events) {
+        when (event.kind) {
+            AssistantTurnEventKind.TOOL_FINISHED -> when {
+                event.text.startsWith("Searching for ") -> searches++
+                event.text.startsWith("Reading ") -> reads++
+                else -> other++
+            }
+            AssistantTurnEventKind.TOOL_ERROR -> errors++
+            else -> Unit
+        }
+    }
+    return AssistantActivity(searches, reads, other, errors)
 }

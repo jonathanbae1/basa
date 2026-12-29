@@ -225,6 +225,7 @@ class BasaApplication : Application() {
                     current.meetings.busy || current.navigator.hasDirtyDrafts || current.navigator.navigating
             }
             if (blocked) throw IllegalStateException(getString(R.string.foundation_workspace_switching_busy))
+            withContext(Dispatchers.Main.immediate) { current.assistant.leaveVault() }
             current.flushEditor()
         }
         val target = acquire(targetEntry, foreground = true)

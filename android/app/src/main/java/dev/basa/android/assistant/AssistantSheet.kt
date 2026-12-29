@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,12 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +53,22 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.input.TextFieldValue
+import dev.basa.android.shell.Route
+import kotlinx.coroutines.delay
+import uniffi.basa_ffi.AssistantTurnEventKind
+import uniffi.basa_ffi.FfiAssistantOutcome
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -90,8 +103,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiAssistantConfig
 import uniffi.basa_ffi.FfiAssistantEdit
-import uniffi.basa_ffi.FfiAssistantEditState
-import uniffi.basa_ffi.FfiAssistantScope
 import uniffi.basa_ffi.FfiPageRef
 
 private sealed interface AssistPanel {
@@ -117,6 +128,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
     val current = session.current
     val scrollState = rememberScrollState()
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
 
     var panel by remember { mutableStateOf<AssistPanel>(AssistPanel.Chat) }
     var initialLoad by remember { mutableStateOf(true) }
@@ -141,7 +153,6 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
     val loading = initialLoad || (session.loading && session.config == null)
     val provider = session.provider
     val foreign = current.foreign
-    val canEditComposer = !busy && !saving && !foreign && provider != null
 
     suspend fun safeLoadReview() {
         try {
@@ -164,7 +175,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
         safeLoadReview()
         initialLoad = false
     }
-    LaunchedEffect(workspace.generation) {
+    LaunchedEffect(workspace.generation, workspace.sharedGeneration) {
         safeLoadReview()
     }
     LaunchedEffect(panel) {
@@ -183,11 +194,20 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
             runCatching { focusRequester.requestFocus() }
         }
     }
-    LaunchedEffect(scrollState) {
-        snapshotFlow { scrollState.maxValue }.collectLatest { max ->
-            if (max > 0) {
-                if (reduceMotion) scrollState.scrollTo(max) else scrollState.animateScrollTo(max)
+    var follow by remember(current.id) { mutableStateOf(true) }
+    LaunchedEffect(scrollState, current.id) {
+        snapshotFlow { scrollState.value to scrollState.maxValue }.collectLatest { (offset, end) ->
+            if (scrollState.isScrollInProgress) follow = end - offset <= 24
+            if (follow && !scrollState.isScrollInProgress && end in 1 until Int.MAX_VALUE && offset < end) {
+                scrollState.scrollTo(end)
             }
+        }
+    }
+    DisposableEffect(current.id) { onDispose { session.queueFlush(current) } }
+    LaunchedEffect(current.id, current.field, current.replyTo, current.connections, current.pendingPages, current.pendingOpenPage, current.includePage) {
+        if (current.field.composition == null) {
+            delay(250L)
+            session.queueFlush(current)
         }
     }
     LaunchedEffect(current.editMode) {
@@ -232,7 +252,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
 
     fun startPreview(replaceLast: Boolean) {
         if (busy || saving || foreign || provider == null) return
-        if (!replaceLast && current.draft.trim().isEmpty()) return
+        if (current.field.composition != null || (!replaceLast && current.draft.trim().isEmpty())) return
         val validation = session.validationFailure()
         if (validation != null) {
             session.failure = validation
@@ -272,6 +292,8 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
     fun confirmPendingSend() {
         val sent = pendingSend ?: return
         pendingSend = null
+        focusManager.clearFocus()
+        follow = true
         session.send(sent)
         insertFailure = null
     }
@@ -468,7 +490,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                             )
                                         }
                                     }
-                                    if (current.exchanges.isEmpty()) {
+                                    if (current.exchanges.isEmpty() && !busy) {
                                         if (foreign) {
                                             ForeignNotice(current, onNew = { confirmNew = true })
                                         } else {
@@ -511,11 +533,10 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                             canInsert = isLast && canInsert && exchange.answer.isNotBlank(),
                                             onOpenEdit = { edit -> panel = AssistPanel.Edit(edit) },
                                             onOpenPage = { id ->
-                                                if (workspace.page(id) != null) {
-                                                    navigator.dismiss()
-                                                    navigator.open(id)
-                                                }
+                                                navigator.dismiss()
+                                                navigator.open(id)
                                             },
+                                            onScope = { contextOpen = true },
                                             onAskAgain = { startPreview(replaceLast = true) },
                                             onEditQuestion = {
                                                 if (session.editLastQuestion()) {
@@ -525,6 +546,18 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                             },
                                             onInsert = { confirmInsert = exchange },
                                         )
+                                    }
+                                    session.submitted?.takeIf { it.conversationId == current.id }?.let { sent ->
+                                        QuestionBubble(sent.prompt)
+                                        if (!session.stopping && session.provisional.isNotEmpty()) {
+                                            // The provisional string is never parsed as markup or linked.
+                                            Text(session.provisional, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+                                        }
+                                        ActivityFold(session.liveSteps, emptyList())
+                                    }
+                                    if (foreign && current.draft.isNotEmpty()) {
+                                        DisclosureHeading(stringResource(R.string.assist_draft_label))
+                                        SelectionContainer { DisclosureText(current.draft) }
                                     }
                                     current.savedPageId?.let { savedId ->
                                         if (workspace.page(savedId) != null) {
@@ -563,6 +596,11 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                             enabled = !busy && !saving,
                                             onIncludeChange = { current.includeSelection = it },
                                         )
+                                    }
+                                    session.historyFailure?.let { historyFailure ->
+                                        assistantFailureMessage(context, historyFailure)?.let { message ->
+                                            Text(message, color = colors.warning, style = MaterialTheme.typography.bodyMedium)
+                                        }
                                     }
                                     session.review.failure?.let { reviewFailure ->
                                         val reviewMessage = assistantFailureMessage(context, reviewFailure)
@@ -635,6 +673,15 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                         }
                                     }
                                 }
+                                if (!follow) {
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            if (reduceMotion) scrollState.scrollTo(scrollState.maxValue)
+                                            else scrollState.animateScrollTo(scrollState.maxValue)
+                                            follow = true
+                                        }
+                                    }) { Text(stringResource(R.string.assist_latest)) }
+                                }
                                 if (!foreign) {
                                     Composer(
                                         workspace = workspace,
@@ -645,13 +692,12 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                                         saving = saving,
                                         provider = provider,
                                         calendar = calendar,
-                                        onceMode = onceMode,
                                         replaceNext = replaceNext,
-                                        canSend = !busy && !saving && current.draft.trim().isNotEmpty() &&
+                                        canSend = !busy && !saving && current.field.composition == null && current.draft.trim().isNotEmpty() &&
                                             session.validationFailure() == null && !calendarBlocking(current, calendar),
                                         onDraftChange = { value ->
-                                            current.draft = value
-                                            if (current.filing && value != context.getString(R.string.assist_file_request)) {
+                                            current.field = value
+                                            if (current.filing && value.text != context.getString(R.string.assist_file_request)) {
                                                 current.filing = false
                                             }
                                         },
@@ -752,15 +798,16 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
                 pendingSend = null
             },
             onDismiss = { confirmNew = false },
-            destructive = true,
         ) {
             DisclosureText(stringResource(R.string.assist_start_new_body))
         }
     }
 
     saveTarget?.let { target ->
+        var ready by remember(target) { mutableStateOf(false) }
         AssistDialog(
             title = stringResource(R.string.assist_confirm_save_title),
+            confirmEnabled = ready,
             confirmLabel = stringResource(R.string.assist_save),
             onConfirm = {
                 saveTarget = null
@@ -771,6 +818,7 @@ fun AssistantSheet(workspace: Workspace, navigator: Navigator) {
             },
             onDismiss = { saveTarget = null },
         ) {
+            FilingDisclosure(session, target == SaveTarget.All) { ready = it }
             DisclosureText(
                 stringResource(
                     if (target == SaveTarget.All) R.string.assist_confirm_save_all_body else R.string.assist_confirm_save_body,
@@ -963,6 +1011,7 @@ private fun Introduction(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExchangeBlock(
     workspace: Workspace,
@@ -975,6 +1024,7 @@ private fun ExchangeBlock(
     canInsert: Boolean,
     onOpenEdit: (FfiAssistantEdit) -> Unit,
     onOpenPage: (String) -> Unit,
+    onScope: () -> Unit,
     onAskAgain: () -> Unit,
     onEditQuestion: () -> Unit,
     onInsert: () -> Unit,
@@ -982,37 +1032,35 @@ private fun ExchangeBlock(
     val colors = LocalBasaColors.current
     val styled = remember(exchange.id, exchange.answer) { assistantText(exchange.answer) }
     var pagesOpen by rememberSaveable(exchange.id) { mutableStateOf(false) }
-    var lookupsOpen by rememberSaveable(exchange.id) { mutableStateOf(false) }
-    val plainNotice = stringResource(R.string.assist_no_changes)
+    var remembering by remember(exchange.id) { mutableStateOf(false) }
     val draftNotices = exchange.drafts.map { event ->
         stringResource(R.string.assist_calendar_draft, event.title, event.start, event.end, event.calendar)
     }
-    val allNotices = exchange.notices + listOfNotNull(plainNotice.takeIf { exchange.plainText && exchange.allowEdits }) + draftNotices
+    val allNotices = exchange.notices + draftNotices
     val uncertainText = if (exchange.uncertain) stringResource(R.string.assist_uncertain) else null
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            Box(
-                modifier = Modifier
-                    .widthIn(max = 300.dp)
-                    .background(colors.card, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) {
-                SelectionContainer {
-                    Text(
-                        text = exchange.prompt,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.ink,
-                    )
-                }
-            }
+        QuestionBubble(exchange.prompt)
+        if (exchange.answer.isNotBlank()) {
+            SelectionContainer { Text(styled, style = MaterialTheme.typography.bodyLarge, color = colors.ink) }
         }
-        SelectionContainer {
-            Text(
-                text = styled,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.ink,
+        when (exchange.outcome) {
+            FfiAssistantOutcome.NEEDS_SCOPE -> if (isLast && !session.current.foreign) {
+                TextButton(enabled = !session.busy && !session.saving, onClick = {
+                    session.current.replyTo = exchange.id
+                    onScope()
+                }) { Text(stringResource(R.string.assist_scope_choice)) }
+            }
+            FfiAssistantOutcome.NO_MATCH -> if (exchange.answer.isBlank()) DisclosureText(stringResource(R.string.assist_no_match))
+            FfiAssistantOutcome.NEEDS_CLARIFICATION -> if (exchange.answer.isBlank()) DisclosureText(stringResource(R.string.assist_clarify))
+            FfiAssistantOutcome.FAILED -> Text(
+                stringResource(if (exchange.interrupted) R.string.assist_interrupted else R.string.assist_failed),
+                color = if (exchange.interrupted) colors.warning else colors.danger,
             )
+            else -> Unit
+        }
+        for (source in exchange.citations.distinctBy { it.id }) {
+            PageLinkRow(workspace, source, enabled = !session.busy && !session.saving) { onOpenPage(source.id) }
         }
         for (notice in allNotices) {
             if (notice.isNotBlank()) {
@@ -1030,81 +1078,53 @@ private fun ExchangeBlock(
                 color = colors.warning,
             )
         }
-        if (exchange.lookups.isNotEmpty()) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable(role = Role.Button) { lookupsOpen = !lookupsOpen }
-                        .padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.assist_lookups, exchange.lookups.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = if (lookupsOpen) "▾" else "▸",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                    )
-                }
-                if (lookupsOpen) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        for (lookup in exchange.lookups) {
-                            Text(
-                                text = lookup,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.ink,
-                            )
-                        }
-                    }
+        val chat = session.current
+        val context = exchange.context
+        val permitted = !chat.foreign && (context.scope != uniffi.basa_ffi.FfiAssistantScope.WORKSPACE || chat.searchWorkspace) &&
+            (context.pageId == null || (context.pageId == chat.pageId && chat.includePage) || context.pageId in chat.connections) &&
+            chat.connections.containsAll(context.addedPageIds)
+        if (permitted) ActivityFold(exchange.steps, exchange.lookups)
+        val changed = exchange.editIds.mapNotNull { id -> reviewItems.firstOrNull { it.id == id } }
+        if (exchange.pages.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { pagesOpen = !pagesOpen }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.assist_pages_read, exchange.pages.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = if (pagesOpen) "▾" else "▸",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondary,
+                )
+            }
+            if (pagesOpen) {
+                for (page in exchange.pages) {
+                    PageLinkRow(workspace, page, enabled = !session.busy && !session.saving) { onOpenPage(page.id) }
                 }
             }
         }
-        val changed = exchange.editIds.mapNotNull { id -> reviewItems.firstOrNull { it.id == id } }
-        if (changed.isNotEmpty() || exchange.pages.isNotEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().surfaceCard(14.dp).padding(horizontal = 12.dp, vertical = 4.dp),
-            ) {
-                for (edit in changed) {
-                    AssistantEditRow(
-                        edit = edit,
-                        enabled = !session.busy && !session.saving,
-                        onOpen = onOpenEdit,
-                    )
-                    if (edit.id != changed.last().id || exchange.pages.isNotEmpty()) {
-                        HorizontalDivider(color = colors.line)
-                    }
+        if (!session.current.foreign && !exchange.shownOnly && !session.busy && !session.saving) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { session.current.replyTo = exchange.id }) {
+                    Text(stringResource(R.string.assist_reply))
                 }
-                if (exchange.pages.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable(role = Role.Button) { pagesOpen = !pagesOpen }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.assist_pages_read, exchange.pages.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.secondary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = if (pagesOpen) "▾" else "▸",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.secondary,
-                        )
-                    }
-                    if (pagesOpen) {
-                        for (page in exchange.pages) {
-                            PageLinkRow(workspace, page, enabled = !session.busy && !session.saving) { onOpenPage(page.id) }
-                        }
+                if (exchange.answer.isNotBlank()) {
+                    TextButton(onClick = { remembering = true }) { Text(stringResource(R.string.assist_remember)) }
+                }
+            }
+            if (exchange.answer.isNotBlank()) {
+                if (remembering) {
+                    AssistDialog(title = stringResource(R.string.assist_remember),
+                        confirmLabel = stringResource(R.string.assist_close),
+                        onConfirm = { remembering = false }, onDismiss = { remembering = false }) {
+                        MemoryControls(session, exchange) { remembering = false }
                     }
                 }
             }
@@ -1141,6 +1161,22 @@ private fun ExchangeBlock(
                 }
             }
         }
+        // Keep the decision at the reading edge, above the pinned composer.
+        if (changed.isNotEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().surfaceCard(14.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                for ((index, edit) in changed.withIndex()) {
+                    if (index > 0) HorizontalDivider(color = colors.line)
+                    AssistantEditRow(edit, enabled = !session.busy && !session.saving, onOpen = onOpenEdit)
+                }
+                if (changed.any { it.state == uniffi.basa_ffi.FfiAssistantEditState.APPLIED }) {
+                    TextButton(onClick = { workspace.navigator.dismiss(); workspace.navigator.go(Route.Inbox) }) {
+                        Text(stringResource(R.string.assist_view_inbox))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1153,7 +1189,22 @@ private fun PageLinkRow(
 ) {
     val colors = LocalBasaColors.current
     val node = workspace.page(page.id)
-    val clickable = enabled && node != null
+    val current = workspace.assistant.current
+    val allowed = !current.foreign && (current.searchWorkspace ||
+        (current.includePage && current.pageId == page.id) || page.id in current.connections ||
+        workspace.ancestors(page.id).any { it.id in current.connections })
+    var live by remember(page.id, allowed, workspace.generation) { mutableStateOf<FfiPageRef?>(null) }
+    LaunchedEffect(page.id, allowed, workspace.generation) {
+        if (!allowed) return@LaunchedEffect
+        try {
+            live = workspace.perform { it.assistantPageRef(page.id) }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Throwable) {
+            workspace.report(error)
+        }
+    }
+    val clickable = enabled && live != null
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1162,7 +1213,7 @@ private fun PageLinkRow(
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (node != null) {
+        if (live != null && node != null) {
             PageMark(icon = node.icon, kind = node.kind, isFolder = node.isFolder)
         } else {
             Icon(
@@ -1174,7 +1225,11 @@ private fun PageLinkRow(
         }
         Spacer(Modifier.width(8.dp))
         Text(
-            text = page.title.ifBlank { node?.title ?: page.id },
+            text = when {
+                live == null -> stringResource(R.string.assist_unavailable_source)
+                live?.updatedAt != page.updatedAt -> stringResource(R.string.assist_changed_source, page.title)
+                else -> page.title.ifBlank { live?.title.orEmpty() }
+            },
             style = MaterialTheme.typography.bodyLarge,
             color = if (clickable) colors.ink else colors.muted,
             maxLines = 2,
@@ -1267,10 +1322,9 @@ private fun Composer(
     saving: Boolean,
     provider: FfiAssistantConfig,
     calendar: AssistantCalendar,
-    onceMode: Boolean,
     replaceNext: Boolean,
     canSend: Boolean,
-    onDraftChange: (String) -> Unit,
+    onDraftChange: (TextFieldValue) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
     onKeepAsNew: () -> Unit,
@@ -1279,7 +1333,6 @@ private fun Composer(
     val colors = LocalBasaColors.current
     val context = LocalContext.current
     val page = workspace.page(current.pageId)
-    val includeLabel = page?.let { stringResource(R.string.assist_include_page, it.title) }
     val accessName = stringResource(R.string.assist_access)
     val accessValue = stringResource(accessLabel(current))
     val validation = if (!busy && !saving) session.validationFailure() else null
@@ -1292,264 +1345,132 @@ private fun Composer(
         !calendar.fresh -> stringResource(R.string.assist_calendar_loading)
         else -> null
     }
-    val canEdit = !busy && !saving
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
-    val compact = configuration.screenHeightDp < 600 && WindowInsets.ime.getBottom(density) > 0
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = colors.canvas,
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-    ) {
-        if (compact) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
+    val compact = LocalConfiguration.current.screenHeightDp < 600 || LocalDensity.current.fontScale > 1.3f
+    val scope = when {
+        current.searchWorkspace -> stringResource(R.string.assist_workspace_search)
+        current.includePage && page != null -> page.title
+        else -> stringResource(R.string.assist_scope_none)
+    }
+    val summary = listOfNotNull(
+        stringResource(R.string.assist_scope_summary, scope, current.connections.size),
+        stringResource(R.string.assist_include_selected).takeIf { current.includeSelection && current.selection != null },
+        stringResource(R.string.assist_earlier).takeIf { current.useEarlier },
+        stringResource(R.string.assist_draft_label).takeIf { current.pendingOpenPage != null || current.pendingPages.isNotEmpty() },
+    ).joinToString(" · ")
+    val reply = current.exchanges.firstOrNull { it.id == current.replyTo }
+    val phase = if (session.stopping) stringResource(R.string.assist_stopping)
+        else assistantProgressText(context, session.progress, R.string.assist_connecting)
+    Surface(modifier = Modifier.fillMaxWidth(), color = colors.canvas) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (!busy) {
                 val note = validationMessage ?: calendarMessage
-                if (note != null) {
-                    Text(
-                        text = note,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (validationMessage != null || calendar.problem != null) colors.danger else colors.secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (note != null) Text(note, color = colors.warning, style = MaterialTheme.typography.bodySmall)
+                if (page == null && current.pageId != null && current.includePage) {
+                    TextButton(onClick = { current.includePage = false }) { Text(stringResource(R.string.assist_remove_page)) }
                 }
-                if (busy) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        ActivityMark(if (session.stopping) ActivityKind.Waiting else ActivityKind.Thinking)
-                        Text(
-                            text = if (session.stopping) {
-                                stringResource(R.string.assist_stopping)
-                            } else {
-                                assistantProgressText(context, session.progress, R.string.assist_connecting)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.ink,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        TextButton(
-                            onClick = onStop,
-                            enabled = !session.stopping,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.assist_stop))
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = current.draft,
-                            onValueChange = onDraftChange,
-                            modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                            enabled = canEdit,
-                            placeholder = {
-                                Text(
-                                    text = stringResource(R.string.assist_message_hint),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            maxLines = 2,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                            textStyle = MaterialTheme.typography.bodyLarge,
-                        )
-                        OutlinedButton(
-                            onClick = onOpenContext,
-                            enabled = canEdit,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .semantics { contentDescription = "$accessName, $accessValue" },
-                        ) {
-                            Text(accessValue, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Button(
-                            onClick = onSend,
-                            enabled = canSend && canEdit,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.assist_send))
-                        }
+                if (reply != null || replaceNext) {
+                    TextButton(onClick = { current.replyTo = null; onKeepAsNew() }) {
+                        Text(if (reply != null) stringResource(R.string.assist_reply_chip, reply.prompt) +
+                            " · " + stringResource(R.string.assist_reference_remove)
+                        else stringResource(R.string.assist_replace_pending) + " · " + stringResource(R.string.assist_keep_new_message),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-        } else Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (busy) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ActivityMark(if (session.stopping) ActivityKind.Waiting else ActivityKind.Thinking)
-                    Text(
-                        text = if (session.stopping) {
-                            stringResource(R.string.assist_stopping)
-                        } else {
-                            assistantProgressText(context, session.progress, R.string.assist_connecting)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = current.field,
+                    onValueChange = onDraftChange,
+                    modifier = Modifier.weight(1f).focusRequester(focusRequester)
+                        .onFocusChanged { if (!it.isFocused) session.queueFlush(current) }
+                        .onPreviewKeyEvent { event ->
+                            if (event.key != Key.Enter || event.isShiftPressed || current.field.composition != null) false
+                            else {
+                                if (event.type == KeyEventType.KeyDown && canSend) onSend()
+                                true
+                            }
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.ink,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        onClick = onStop,
-                        enabled = !session.stopping,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
+                    enabled = !saving,
+                    placeholder = { Text(stringResource(R.string.assist_message_hint), maxLines = 1) },
+                    maxLines = if (compact || busy) 2 else 5,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                )
+                if (busy) {
+                    TextButton(onClick = onStop, enabled = !session.stopping, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.assist_stop))
                     }
-                }
-            }
-            if (page == null && current.pageId != null && current.includePage) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.assist_error_missing_root),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.danger,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        onClick = { current.includePage = false },
-                        enabled = canEdit,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.assist_remove_page))
+                } else {
+                    Button(onClick = onSend, enabled = canSend, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.assist_send))
                     }
                 }
             }
-            if (replaceNext) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.assist_replace_pending),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        onClick = onKeepAsNew,
-                        enabled = canEdit,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.assist_keep_new_message))
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (busy) {
+                    if (!LocalReduceMotion.current) ActivityMark(if (session.stopping) ActivityKind.Waiting else ActivityKind.Thinking)
+                    Text(phase, color = colors.secondary, style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Column(Modifier.weight(1f)) {
+                        Text(provider.model, color = colors.secondary, style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(summary, color = colors.ink, style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(onClick = onOpenContext, enabled = !saving,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$accessName, $accessValue, $summary" }) {
+                        Text(accessValue, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-            if (calendarMessage != null) {
-                Text(
-                    text = calendarMessage,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (calendar.problem != null) colors.danger else colors.secondary,
-                )
-            }
-            if (validationMessage != null) {
-                Text(
-                    text = validationMessage,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.danger,
-                )
-            }
-            OutlinedTextField(
-                value = current.draft,
-                onValueChange = onDraftChange,
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                enabled = canEdit,
-                placeholder = { Text(stringResource(R.string.assist_message_hint)) },
-                maxLines = 5,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                textStyle = MaterialTheme.typography.bodyLarge,
-            )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (page != null) {
-                    val includeChecked = current.includePage
-                    val chipLabel = includeLabel ?: page.title
-                    if (includeChecked) {
-                        Button(
-                            onClick = { current.includePage = false },
-                            enabled = canEdit,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .semantics { contentDescription = chipLabel },
-                        ) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_doc),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(page.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = { current.includePage = true },
-                            enabled = canEdit,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .semantics { contentDescription = chipLabel },
-                        ) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_doc),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(page.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-                OutlinedButton(
-                    onClick = onOpenContext,
-                    enabled = canEdit,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .semantics { contentDescription = "$accessName, $accessValue" },
-                ) {
-                    Text(accessValue, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Button(
-                    onClick = onSend,
-                    enabled = canSend && canEdit,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.assist_send))
-                }
-            }
-            // The provider is shown so a long model name never hides which server receives the message.
-            Text(
-                text = provider.model,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
+    }
+}
+
+@Composable
+private fun QuestionBubble(prompt: String) {
+    val colors = LocalBasaColors.current
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.fillMaxWidth(0.85f), contentAlignment = Alignment.CenterEnd) {
+            SelectionContainer {
+                Text(prompt, style = MaterialTheme.typography.bodyLarge, color = colors.ink,
+                    modifier = Modifier.background(colors.card, RoundedCornerShape(18.dp))
+                        .padding(horizontal = 16.dp, vertical = 12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityFold(steps: List<uniffi.basa_ffi.AssistantTurnEvent>, lookups: List<String>) {
+    val colors = LocalBasaColors.current
+    val events = remember(steps) { steps.filter { it.kind == AssistantTurnEventKind.TOOL_STARTED ||
+        it.kind == AssistantTurnEventKind.TOOL_FINISHED || it.kind == AssistantTurnEventKind.TOOL_ERROR } }
+    if (events.isEmpty() && lookups.isEmpty()) return
+    val counts = remember(events) { activityCounts(events) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val hint = stringResource(if (expanded) R.string.assist_activity_less else R.string.assist_activity_more)
+    val summary = if (events.isEmpty()) stringResource(R.string.assist_lookups, lookups.size)
+    else listOfNotNull(
+        if (counts.searches > 0) stringResource(R.string.assist_search_count, counts.searches) else null,
+        if (counts.reads > 0) stringResource(R.string.assist_read_count, counts.reads) else null,
+        if (counts.other > 0) stringResource(R.string.assist_activity, counts.other) else null,
+        if (counts.errors > 0) stringResource(R.string.assist_error_count, counts.errors) else null,
+    ).joinToString(" · ").ifEmpty { hint }
+    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(summary, color = if (counts.errors == 0) colors.secondary else colors.warning)
+        Text(if (expanded) " ▾" else " ▸", modifier = Modifier.semantics { contentDescription = hint })
+    }
+    if (expanded) {
+        for (event in events) Text(event.text, style = MaterialTheme.typography.bodySmall,
+            color = if (event.kind == AssistantTurnEventKind.TOOL_ERROR) colors.warning else colors.secondary)
+        if (events.isEmpty()) for (lookup in lookups) Text(lookup, style = MaterialTheme.typography.bodySmall)
     }
 }

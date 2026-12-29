@@ -8,6 +8,9 @@ import dev.basa.android.ui.Feedback
 import kotlinx.coroutines.CancellationException
 import uniffi.basa_ffi.FfiAssistantEdit
 import uniffi.basa_ffi.FfiAssistantEditState
+import uniffi.basa_ffi.FfiReviewId
+import uniffi.basa_ffi.FfiInboxState
+import dev.basa.android.inbox.markInbox
 
 enum class ReviewAction { ACCEPT, UNDO, DISMISS, MARK_SEEN }
 
@@ -43,7 +46,15 @@ class AssistantReview internal constructor(
         val generation = nextGeneration(pageId)
         loading = true
         try {
-            val latest = workspace.perform { vault -> vault.assistantEdits(pageId) }
+            val feed = workspace.reviewFeed.mapNotNull { row -> row.action?.let { it.editId to row.mark } }.toMap()
+            val latest = workspace.perform { vault -> vault.assistantEdits(pageId) }.mapNotNull { edit ->
+                when (feed[edit.id]) {
+                    FfiInboxState.CLEARED -> null
+                    FfiInboxState.READ -> if (edit.seen) edit else edit.copy(seen = true)
+                    FfiInboxState.UNREAD -> if (!edit.seen) edit else edit.copy(seen = false)
+                    null -> edit
+                }
+            }
             if (generation != currentGeneration(pageId)) return latest
             lastPageId = pageId
             if (pageId == null) items = latest
@@ -98,7 +109,7 @@ class AssistantReview internal constructor(
                         null
                     }
                     ReviewAction.MARK_SEEN -> {
-                        workspace.perform { vault -> vault.assistantMarkSeen(listOf(edit.id)) }
+                        markInbox(workspace, listOf(FfiReviewId.AssistantAction(edit.id)), FfiInboxState.READ)
                         edit.copy(seen = true)
                     }
                 }
@@ -113,14 +124,16 @@ class AssistantReview internal constructor(
                 } catch (_: Throwable) {
                     // The original failure is the one worth showing.
                 }
+                workspace.reloadInbox()
                 this.failure = failure
                 return null
             }
 
             if (action == ReviewAction.DISMISS) {
+                workspace.reloadInbox()
                 remove(edit.id)
                 if (workspace.assistant.review !== this) workspace.assistant.review.removeItem(edit.id)
-                if (edit.state != FfiAssistantEditState.APPLIED) {
+                if (edit.state == FfiAssistantEditState.PROPOSED) {
                     try {
                         onEditForgotten(edit.id)
                     } catch (error: CancellationException) {

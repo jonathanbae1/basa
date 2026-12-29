@@ -1366,8 +1366,11 @@ private fun ActivitySection(ui: HomeUi) {
         if (ui.workspace.inboxFailure == null) return
     }
     val since = (ui.nowMs - 7L * 24 * 60 * 60 * 1000).coerceAtLeast(0L).toULong()
-    val changes = remember(ui.workspace.agentChanges, ui.nowMs) {
-        ui.workspace.agentChanges.filter { it.tMs >= since }.sortedByDescending { it.tMs }.take(3)
+    val changes = remember(ui.workspace.reviewFeed, since) {
+        ui.workspace.reviewFeed.asSequence()
+            .takeWhile { it.tMs >= since }
+            .filter { it.mark != uniffi.basa_ffi.FfiInboxState.CLEARED }
+            .take(3).toList()
     }
     if (changes.isEmpty() && ui.workspace.inboxFailure == null) return
     SectionHeading(stringResource(R.string.home_section_activity), stringResource(R.string.home_inbox)) {
@@ -1386,7 +1389,8 @@ private fun ActivitySection(ui: HomeUi) {
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = change.title.ifEmpty { change.path },
+                            text = change.title.ifEmpty { change.path ?: change.action?.summary.orEmpty() }
+                                .ifEmpty { stringResource(R.string.home_untitled) },
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.ink,
                             maxLines = 1,
@@ -1891,14 +1895,15 @@ private fun RhythmInboxRow(ui: HomeUi) {
     val colors = LocalBasaColors.current
     val ready = ui.workspace.inboxReady
     val unread = ui.workspace.unreadInbox
-    val latest = remember(ui.workspace.agentChanges) { ui.workspace.agentChanges.maxByOrNull { it.tMs } }
+    val latest = ui.workspace.reviewFeed.firstOrNull { it.mark != uniffi.basa_ffi.FfiInboxState.CLEARED }
     val parts = ArrayList<String>()
     parts.add(stringResource(R.string.home_inbox))
     if (ready && latest != null) {
         parts.add(
             stringResource(
                 R.string.home_rhythm_inbox_detail_change,
-                latest.title.ifEmpty { latest.path.ifEmpty { stringResource(R.string.home_untitled) } },
+                latest.title.ifEmpty { latest.path ?: latest.action?.summary.orEmpty() }
+                    .ifEmpty { stringResource(R.string.home_untitled) },
                 latest.writer,
             ),
         )
