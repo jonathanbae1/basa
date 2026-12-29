@@ -52,7 +52,7 @@ Basa는 블록으로 구성된 페이지와 테이블, 보드, 캘린더, 타임
 
 앱과 CLI가 함께 사용하는 코어는 Rust로 작성되었습니다. Apple M4 Pro에서 코어 벤치마크를 실행하면, 10,000행 데이터베이스를 필터링하고 정렬하는 데 약 4 ms가 걸리고 상태별로 묶는 데 0.3 ms 미만이 걸립니다. 페이지 5,000개를 검색하는 데에는 약 5 ms가 걸리고, 페이지 5,000개가 있는 워크스페이스를 여는 데에는 약 130 ms가 걸립니다. 이 값은 엔진을 측정한 결과이며, 화면에 표시되기까지 걸리는 시간은 아닙니다.
 
-Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 함께 실시간으로 편집하는 기능, 댓글, 공유와 권한 관리, 웹 앱, Android 앱이 그렇습니다. 허브는 내 기기들의 내용을 서로 맞춰 줄 뿐이며, 여러 사람이 함께 쓰는 공간이 아닙니다.
+Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 함께 실시간으로 편집하는 기능, 댓글, 공유와 권한 관리, 웹 앱이 그렇습니다. 허브는 내 기기들의 내용을 서로 맞춰 줄 뿐이며, 여러 사람이 함께 쓰는 공간이 아닙니다.
 
 ## 앞으로 만들고 싶은 것
 
@@ -82,16 +82,17 @@ Basa에는 없고 Notion에는 있는 기능도 있습니다. 다른 사람과 �
 
 ## Basa 다운로드
 
-Basa 0.3.3에서는 Codex와 Claude Code의 모델 목록을 불러올 수 있습니다. 본문 옆의 빈 곳을 클릭한 뒤 입력한 내용이 사라지던 문제와 동기화 및 편집 오류도 수정했습니다. [변경 사항 보기](CHANGELOG.md#033)
+Basa 0.3.4에는 초기 버전의 Android 앱이 추가되었습니다. 어시스턴트는 답변의 출처를 보여 주며, 어시스턴트가 변경한 내용을 되돌릴 수 있습니다. [변경 사항 보기](CHANGELOG.md#034)
 [최신 릴리스](https://github.com/jonathanbae1/basa/releases/latest)에서 운영체제에 맞는 파일을 받으세요.
 
 | 플랫폼 | 설치 방법 |
 |---|---|
-| Mac · Apple silicon · macOS 13 이상 | `Basa-0.3.3.dmg`를 열고 **Basa**를 **응용 프로그램** 폴더로 드래그하세요. 앱과 디스크 이미지 모두 서명과 공증을 마쳤습니다. |
-| Windows 11 · x64 | `Basa-Setup-0.3.3.exe`를 실행하세요. 현재 사용자 계정에 설치되며, 이전 버전이 있으면 같은 위치에서 업그레이드합니다. WebView2가 없으면 설치 프로그램이 내려받아 설치합니다. |
-| Linux · x86_64 · Wayland | `chmod +x Basa-Linux-0.3.3-x86_64.AppImage`로 실행 권한을 부여한 뒤 AppImage를 실행하세요. 또는 `Basa-Linux-0.3.3-x86_64.tar.gz`의 압축을 풀고 해당 폴더에서 `./install.sh`를 실행하세요. |
+| Mac · Apple silicon · macOS 13 이상 | `Basa-0.3.4.dmg`를 열고 **Basa**를 **응용 프로그램** 폴더로 드래그하세요. 앱과 디스크 이미지 모두 서명과 공증을 마쳤습니다. |
+| Windows 11 · x64 | `Basa-Setup-0.3.4.exe`를 실행하세요. 현재 사용자 계정에 설치되며, 이전 버전이 있으면 같은 위치에서 업그레이드합니다. WebView2가 없으면 설치 프로그램이 내려받아 설치합니다. |
+| Linux · x86_64 · Wayland | `chmod +x Basa-Linux-0.3.4-x86_64.AppImage`로 실행 권한을 부여한 뒤 AppImage를 실행하세요. 또는 `Basa-Linux-0.3.4-x86_64.tar.gz`의 압축을 풀고 해당 폴더에서 `./install.sh`를 실행하세요. |
+| Android 12 이상 · 64비트 ARM · 초기 버전 | 휴대전화에서 `Basa-Android-0.3.4.apk`를 열고 설치를 허용하세요. 먼저 노트를 백업하세요. x86_64 에뮬레이터에서는 `Basa-Android-0.3.4-x86_64.apk`를 사용하세요. |
 
-**Windows SmartScreen:** Windows 설치 파일에는 전자 서명이 없습니다. **Windows의 PC 보호** 경고가 표시되면 다운로드 폴더에서 PowerShell을 열고 `Get-FileHash .\Basa-Setup-0.3.3.exe`를 실행하세요. 공식 릴리스에서 받은 파일이고 해시가 `SHA256SUMS`의 값과 일치할 때만 **추가 정보**(More info) → **실행**(Run anyway)을 선택하세요.
+**Windows SmartScreen:** Windows 설치 파일에는 전자 서명이 없습니다. **Windows의 PC 보호** 경고가 표시되면 다운로드 폴더에서 PowerShell을 열고 `Get-FileHash .\Basa-Setup-0.3.4.exe`를 실행하세요. 공식 릴리스에서 받은 파일이고 해시가 `SHA256SUMS`의 값과 일치할 때만 **추가 정보**(More info) → **실행**(Run anyway)을 선택하세요.
 
 
 Linux에서는 Vulkan, glibc 2.39 이상, GTK 4.18 이상, libadwaita 1.5 이상, WebKitGTK 6.0, libsecret, libsoup 3을 지원하는 Wayland 세션이 필요합니다. 동기화하려면 Secret Service 키링도 필요합니다.

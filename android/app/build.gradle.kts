@@ -62,7 +62,7 @@ android {
         applicationId = "dev.basa.android"
         minSdk = 31
         targetSdk = 36
-        versionCode = 2 // Independent and monotonic; increment for each published build.
+        versionCode = 3 // Independent and monotonic; increment for each published build.
         versionName = workspaceVersion
         testInstrumentationRunner = "dev.basa.android.IsolatedRunner"
         testApplicationId = "dev.basa.android.test.runner"
