@@ -3,7 +3,6 @@ package dev.basa.android.folders
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +54,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -66,6 +63,7 @@ import dev.basa.android.app.Workspace
 import dev.basa.android.library.FlatGlass
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Sheet
+import dev.basa.android.shell.underBars
 import dev.basa.android.ui.CapsuleRadius
 import dev.basa.android.ui.FailureState
 import dev.basa.android.ui.Feedback
@@ -92,7 +90,6 @@ private enum class FolderMode { Overview, Pages, Tasks, Connections }
 
 private const val HERO_HEIGHT = 132
 private const val ROW_LIMIT = 5
-private val SEGMENT_PADDING = 16.dp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -432,7 +429,9 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end),
+                contentPadding = underBars(
+                    PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end),
+                ),
             ) {
                 item(key = "hero") {
                     FolderHero(
@@ -1263,16 +1262,7 @@ private fun FolderModeTabs(mode: FolderMode, onMode: (FolderMode) -> Unit) {
         stringResource(R.string.home_folder_tasks),
         stringResource(R.string.home_folder_connections),
     )
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-    val widest = with(LocalDensity.current) { labels.maxOf { measurer.measure(it, style).size.width }.toDp() }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = Space.group)) {
-        // Where four equal segments would cut the longest label off, the control scrolls sideways instead.
-        val width = maxOf(maxWidth, (widest + SEGMENT_PADDING) * labels.size)
-        Box(Modifier.horizontalScroll(rememberScrollState())) {
-            SegmentedControl(labels, mode.ordinal, Modifier.width(width)) { onMode(FolderMode.entries[it]) }
-        }
-    }
+    SegmentedControl(labels, mode.ordinal, Modifier.padding(top = Space.group)) { onMode(FolderMode.entries[it]) }
 }
 
 /** A filter of the Tasks tab: a capsule with its count. */

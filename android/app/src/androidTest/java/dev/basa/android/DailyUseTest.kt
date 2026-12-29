@@ -265,7 +265,7 @@ class DailyUseTest {
         assertTrue("the created page body is empty", markdown.isNotBlank())
         assertFalse("the created page kept an unresolved date token", markdown.contains("{{date"))
 
-        journey.tapDesc(journey.string(R.string.foundation_accessibility_back))
+        journey.pressBack()
         journey.awaitText(journey.string(R.string.library_starter_all_categories))
         journey.awaitText(journey.string(R.string.library_starter_project_brief))
         journey.openPage(created)

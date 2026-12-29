@@ -1,11 +1,13 @@
 package dev.basa.android.editor
 
+import android.content.res.Configuration
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
@@ -15,7 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -53,6 +56,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.assistant.AssistantEditNotice
+import dev.basa.android.shell.LocalShellInsets
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Visit
 import dev.basa.android.ui.ActivityKind
@@ -66,6 +70,7 @@ import dev.basa.android.ui.surfaceCard
 import java.text.DateFormat
 import java.util.Date
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId: String) {
     val colors = LocalBasaColors.current
@@ -74,8 +79,11 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
     val host = seat.host
     val density = LocalDensity.current
     val fontScale = density.fontScale
-    val localeTag = LocalConfiguration.current.locales[0].toLanguageTag()
-    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    val configuration = LocalConfiguration.current
+    val localeTag = configuration.locales[0].toLanguageTag()
+    // With a hardware keyboard no other one opens, so there the format bar follows the caret.
+    val typing = WindowInsets.imeAnimationTarget.getBottom(density) > 0 ||
+        (host.formatState.focused && configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO)
     var confirmDiscard by remember { mutableStateOf(false) }
     var confirmDraft by remember { mutableStateOf(false) }
 
@@ -95,16 +103,23 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
     val overlay = failure != null || recoveryMs != null || loading
     val blocked = overlay || host.inputHeld || navigator.navigating || navigator.sheet != null || dialog != null
     val showBar = dialog == null && failure == null && recoveryMs == null && !loading && !host.inputHeld &&
-        navigator.sheet == null && !navigator.navigating &&
-        (host.formatState.focused || imeVisible)
+        navigator.sheet == null && !navigator.navigating && typing
     val generation = host.viewGeneration
 
     val showBanner = failure == null && recoveryMs == null && !loading &&
         (host.conflict != null || host.saveFailure != null || commandFailure != null)
 
+    // The page runs behind the shell's bars. A banner or the format bar stands above them and ends the page there.
+    val bars = LocalShellInsets.current
+    val ended = showBanner || showBar
+    val covered = if (ended) 0.dp else bars.calculateBottomPadding()
+    LaunchedEffect(host, bars.calculateTopPadding(), covered) {
+        host.setInsets(bars.calculateTopPadding().value, covered.value)
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().background(colors.canvas)
-            .padding(bottom = if (showBanner || showBar) Space.heading else 0.dp),
+            .padding(bottom = if (ended) bars.calculateBottomPadding() + Space.heading else 0.dp),
         verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
@@ -125,6 +140,13 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
                     onRelease = { view ->
                         if (host.viewGeneration == attachedGeneration) seat.releaseView(view) else view.destroy()
                     },
+                )
+            }
+            if (ended) {
+                // Text fades out above the banner or the format bar, as it does behind the shell's own bars.
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Space.group)
+                        .background(Brush.verticalGradient(listOf(colors.canvas.copy(alpha = 0f), colors.canvas))),
                 )
             }
             EditorMediaLayer(services, Modifier.fillMaxSize())
@@ -158,7 +180,7 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
                 val toast = host.toast
                 if (conflict == null && saveFailure == null && host.commandFailure == null && toast == null) {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().padding(bottom = covered),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         AssistantEditNotice(workspace, navigator, pageId)
@@ -166,7 +188,8 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
                 }
                 if (conflict == null && saveFailure == null && toast != null) {
                     Box(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = Space.screen, vertical = Space.group),
+                        modifier = Modifier.fillMaxSize().padding(bottom = covered)
+                            .padding(horizontal = Space.screen, vertical = Space.group),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         ToastBanner(host, toast)

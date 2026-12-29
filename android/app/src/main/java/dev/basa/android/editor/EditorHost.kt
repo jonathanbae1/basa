@@ -10,6 +10,7 @@ import android.print.PageRange
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintManager
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -257,6 +258,30 @@ class EditorHost(
         }
     }
 
+    /** How much of the page's top and bottom the shell's bars cover, in dp, which are the web view's CSS pixels. */
+    fun setInsets(top: Float, bottom: Float) {
+        if (scroll.topInset == top && scroll.bottomInset == bottom) return
+        scroll.setInsets(top, bottom)
+        if (released || !startReady || view == null) return
+        workspace.scope.launch(Dispatchers.Main.immediate) {
+            try {
+                sendInsets()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                // The view went away. Opening the page in the next one sends the insets again.
+                Log.w("Basa", "The page did not take the bars' insets", error)
+            }
+        }
+    }
+
+    private suspend fun sendInsets() {
+        send(
+            JSONObject().put("type", "chrome")
+                .put("top", scroll.topInset.toDouble()).put("bottom", scroll.bottomInset.toDouble()),
+        )
+    }
+
     private suspend fun openCurrentPage() {
         val canOpen = withContext(Dispatchers.Main.immediate) {
             !released && startReady && view != null
@@ -273,7 +298,7 @@ class EditorHost(
                     applyTextZoom()
                     send(JSONObject().put("type", "preferencesChanged").put("values", prefs))
                     send(JSONObject().put("type", "formatBar").put("enabled", true))
-                    send(JSONObject().put("type", "chrome").put("top", 0.0).put("bottom", 0.0))
+                    sendInsets()
                     true
                 }
             }
@@ -374,7 +399,6 @@ class EditorHost(
                 reportedTop = null
                 draggingBlock = false
                 scroll.reset()
-                scroll.setInsets(0f, 0f)
                 reloadRetries = 0
                 formatState = EditorFormatState()
                 val pages = earlyPages.toList()

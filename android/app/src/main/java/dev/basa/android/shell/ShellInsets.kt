@@ -32,7 +32,7 @@ internal val TopBarHeight: Dp = 56.dp
 /** Screens that take [LocalShellInsets] into their own scrolling content. The others are laid out between the bars. */
 internal fun Route.drawsUnderBars(): Boolean = when (this) {
     Route.Home, Route.Tasks, Route.Inbox, Route.Search, Route.Templates,
-    Route.Trash, Route.Files, Route.Tags, Route.Meetings, is Route.Tag,
+    Route.Trash, Route.Files, Route.Tags, Route.Meetings, is Route.Tag, is Route.Page,
     -> true
-    Route.Calendar, is Route.Graph, is Route.Page, is Route.History, is Route.Run -> false
+    Route.Calendar, is Route.Graph, is Route.History, is Route.Run -> false
 }

@@ -66,6 +66,7 @@ import dev.basa.android.app.Workspace
 import dev.basa.android.ui.CapsuleRadius
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.LocalReduceMotion
+import dev.basa.android.ui.ScrollChrome
 import dev.basa.android.ui.Space
 import dev.basa.android.ui.glass
 import dev.basa.android.ui.pressSwell
@@ -80,8 +81,10 @@ private enum class TabItem(val tab: Tab, @DrawableRes val icon: Int, @StringRes 
 /** The tab bar shrinks while the user reads down and returns as soon as they scroll back. */
 @Stable
 class TabBarScroll(private val slop: Float) : NestedScrollConnection {
-    var compact by mutableStateOf(false)
-        private set
+    /** The open page's own scrolling. Its web view does not take part in nested scrolling, so it decides itself. */
+    var page: ScrollChrome? by mutableStateOf(null)
+    private var folded by mutableStateOf(false)
+    val compact: Boolean get() = page?.compact ?: folded
     private var travel = 0f
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
@@ -93,12 +96,13 @@ class TabBarScroll(private val slop: Float) : NestedScrollConnection {
         }
         if ((y < 0f) != (travel < 0f)) travel = 0f
         travel += y
-        if (travel < -slop) compact = true else if (travel > slop / 2) compact = false
+        if (travel < -slop) folded = true else if (travel > slop / 2) folded = false
         return Offset.Zero
     }
 
     fun expand() {
-        compact = false
+        page?.expand()
+        folded = false
         travel = 0f
     }
 }

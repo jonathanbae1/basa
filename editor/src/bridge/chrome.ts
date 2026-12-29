@@ -1,4 +1,4 @@
-// The iPhone shell's chrome over the page (spec/BRIDGE.md, `chrome`, `scroll` and `scrollToTop`). The page runs under
+// The phone shells' chrome over the page (spec/BRIDGE.md, `chrome`, `scroll` and `scrollToTop`). The page runs under
 // the shell's glass: the web view is full bleed, the host measures how much of its top and bottom the shell covers
 // (safe areas included) and sends it, and the page keeps its content clear of that at rest while it flows under the
 // glass when it scrolls. Nothing here runs until the host sends `chrome`, so the desktop apps are untouched.

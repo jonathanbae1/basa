@@ -189,7 +189,7 @@
   }
 }
 
-/* The iPhone shell's glass over the page (bridge `chrome`, src/bridge/chrome.ts). The web view is full bleed: at rest the
+/* The phone shells' glass over the page (bridge `chrome`, src/bridge/chrome.ts). The web view is full bleed: at rest the
    page starts below the top glass and its end clears the bottom glass, and while it scrolls it flows under both. The
    cover runs under the top glass too. Only a host that sends `chrome` sets the attribute and the two lengths. */
 :root[data-chrome] .page-scroll {

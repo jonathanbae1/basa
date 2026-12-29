@@ -3,15 +3,22 @@ package dev.basa.android.shell
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -19,9 +26,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
@@ -36,6 +42,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +97,7 @@ import dev.basa.android.tasks.TasksScreen
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.LocalGlassBackdrop
+import dev.basa.android.ui.LocalReduceMotion
 import dev.basa.android.ui.Space
 import dev.basa.android.ui.feedback
 import dev.basa.android.ui.glass
@@ -97,6 +105,7 @@ import dev.basa.android.ui.glassSource
 import dev.basa.android.ui.rememberGlassBackdrop
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Shell(workspace: Workspace, navigator: Navigator) {
     val colors = LocalBasaColors.current
@@ -133,9 +142,11 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
     }
 
     val density = LocalDensity.current
-    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    val still = LocalReduceMotion.current
+    // Where the keyboard is heading, so that the bars leave as it starts to open and return as it starts to close.
+    val typing = WindowInsets.imeAnimationTarget.getBottom(density) > 0
     val route = navigator.route
-    val showNavigation = route !is Route.Page && !imeVisible
+    val pageScroll = (route as? Route.Page)?.let { open -> workspace.editor?.takeIf { it.pageId == open.pageId }?.scroll }
     val exploring = remember(view) {
         (view.context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)
             ?.isTouchExplorationEnabled == true
@@ -152,6 +163,7 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
     }
 
     val tabScroll = remember(density) { TabBarScroll(with(density) { 28.dp.toPx() }) }
+    SideEffect { tabScroll.page = pageScroll.takeUnless { exploring } }
     LaunchedEffect(visit.id) { tabScroll.expand() }
     val backdrop = rememberGlassBackdrop()
     // The page's WebView is not recorded a second time for glass, so typing and scrolling cost what they did.
@@ -175,16 +187,14 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
     ) {
         CompositionLocalProvider(LocalGlassBackdrop provides sampled) {
             Box(Modifier.fillMaxSize().background(colors.canvas).imePadding()) {
-                val showTabs = showNavigation
                 var meetingHeight by remember { mutableIntStateOf(0) }
                 val bars = WindowInsets.systemBars.asPaddingValues()
                 val insets = PaddingValues(
                     top = bars.calculateTopPadding() + TopBarHeight,
                     bottom = when {
-                        imeVisible -> 0.dp
-                        showTabs -> bars.calculateBottomPadding() + TabBarHeight + 14.dp
-                        else -> bars.calculateBottomPadding()
-                    } + with(density) { meetingHeight.toDp() },
+                        typing -> 0.dp
+                        else -> bars.calculateBottomPadding() + TabBarHeight + 14.dp + with(density) { meetingHeight.toDp() }
+                    },
                 )
                 // Between the bars a screen has no room left to give them.
                 CompositionLocalProvider(LocalShellInsets provides if (underBars) insets else PaddingValues(0.dp)) {
@@ -202,19 +212,22 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
                         }
                     }
                 }
-                if (underBars) SoftEdges(insets)
+                // The editor fades the page's own text at both edges.
+                if (underBars && pageScroll == null) SoftEdges(insets)
                 ShellTopBar(workspace, navigator, Modifier.align(Alignment.TopCenter))
                 Column(Modifier.align(Alignment.BottomCenter)) {
                     TaskNotice(workspace)
                     workspace.activeNotice?.let { NoticeBar(workspace, it) }
-                    if (!imeVisible) {
-                        Column(Modifier.onSizeChanged { meetingHeight = if (meetingActive) it.height else 0 }) {
-                            MeetingBar(workspace, navigator)
-                        }
-                        if (showTabs) {
+                    AnimatedVisibility(
+                        visible = !typing,
+                        enter = if (still) fadeIn(snap()) else slideInVertically(tween(260)) { it } + fadeIn(tween(200)),
+                        exit = if (still) fadeOut(snap()) else slideOutVertically(tween(140)) { it / 2 } + fadeOut(tween(110)),
+                    ) {
+                        Column {
+                            Column(Modifier.onSizeChanged { meetingHeight = if (meetingActive) it.height else 0 }) {
+                                MeetingBar(workspace, navigator)
+                            }
                             TabBar(workspace, navigator, tabScroll)
-                        } else {
-                            Spacer(Modifier.navigationBarsPadding())
                         }
                     }
                 }

@@ -8,6 +8,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -482,7 +483,7 @@ class MeetingSession(val workspace: Workspace) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                workspace.report(error)
+                log(error)
                 notice = MeetingNotice.DeleteFailed
                 return@launch
             }
@@ -606,7 +607,7 @@ class MeetingSession(val workspace: Workspace) {
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    workspace.report(error)
+                    log(error)
                     notice = MeetingNotice.DeleteFailed
                 }
                 approvedNoNote()
@@ -710,7 +711,7 @@ class MeetingSession(val workspace: Workspace) {
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    workspace.report(error)
+                    log(error)
                     notice = MeetingNotice.DeleteFailed
                 }
                 approvedNoNote()
@@ -1161,6 +1162,11 @@ class MeetingSession(val workspace: Workspace) {
 
     // endregion
 
+    /** Keeps the cause of a failure the meeting screens describe themselves, without a second message for it. */
+    private fun log(error: Throwable) {
+        Log.w("Basa", "A meeting step failed", error)
+    }
+
     // region saving and saved note
 
     fun save() {
@@ -1176,7 +1182,7 @@ class MeetingSession(val workspace: Workspace) {
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    workspace.report(error)
+                    log(error)
                     saveProblem = SaveProblem.Failed
                     return@launch
                 }
@@ -1195,7 +1201,7 @@ class MeetingSession(val workspace: Workspace) {
                     saveProblem = SaveProblem.Refused
                     return@launch
                 } catch (error: Throwable) {
-                    workspace.report(error)
+                    log(error)
                     saveProblem = SaveProblem.Failed
                     return@launch
                 }
@@ -1210,7 +1216,7 @@ class MeetingSession(val workspace: Workspace) {
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    workspace.report(error)
+                    log(error)
                     saveProblem = SaveProblem.Cleanup
                 }
                 current = null
@@ -1240,7 +1246,7 @@ class MeetingSession(val workspace: Workspace) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                workspace.report(error)
+                log(error)
                 notice = MeetingNotice.DeleteFailed
                 return@launch
             }
@@ -1259,7 +1265,7 @@ class MeetingSession(val workspace: Workspace) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                workspace.report(error)
+                log(error)
                 notice = MeetingNotice.Message(workspace.message(error))
             }
         }
@@ -1293,7 +1299,7 @@ class MeetingSession(val workspace: Workspace) {
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
-                    workspace.report(error)
+                    log(error)
                     notice = MeetingNotice.SaveFailed
                     return false
                 }

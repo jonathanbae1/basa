@@ -76,15 +76,13 @@ fun ShellTopBar(workspace: Workspace, navigator: Navigator, modifier: Modifier =
 @Composable
 private fun LeadingButton(workspace: Workspace, navigator: Navigator, page: Route.Page?, modifier: Modifier) {
     var menu by remember { mutableStateOf(false) }
-    val back = navigator.canGoBack
     Box(modifier) {
+        // Going back is the system's own gesture or button, so this one always opens the sidebar.
         GlassIconButton(
-            icon = if (back) R.drawable.foundation_ic_back else R.drawable.foundation_ic_menu,
-            label = stringResource(
-                if (back) R.string.foundation_accessibility_back else R.string.foundation_accessibility_menu,
-            ),
+            icon = R.drawable.foundation_ic_menu,
+            label = stringResource(R.string.foundation_accessibility_menu),
             onLongClick = { menu = true },
-            onClick = { if (back) navigator.back() else navigator.openDrawer() },
+            onClick = { navigator.openDrawer() },
         )
         BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (navigator.route != Route.Home) {

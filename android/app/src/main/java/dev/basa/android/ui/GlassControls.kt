@@ -2,6 +2,7 @@ package dev.basa.android.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -10,6 +11,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -35,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,6 +56,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -229,7 +234,12 @@ fun GlassSearchField(
     }
 }
 
-/** A few exclusive choices on one track, with a thumb that slides to the chosen one. */
+private val SegmentPadding = 16.dp
+
+/**
+ * A few exclusive choices on one track, with a thumb that slides to the chosen one. Segments are equally wide while
+ * every label fits; otherwise each takes the room its label needs, and the track scrolls when even that is too much.
+ */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -253,44 +263,66 @@ fun SegmentedControl(
                 .padding(3.dp)
                 .heightIn(min = 38.dp),
         ) {
-            val width = maxWidth / options.size.coerceAtLeast(1)
+            val measurer = rememberTextMeasurer()
+            val style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+            val needed = with(LocalDensity.current) {
+                options.map { measurer.measure(it, style, maxLines = 1).size.width.toDp() + SegmentPadding }
+            }
+            val total = needed.fold(0.dp) { sum, width -> sum + width }
+            val equal = maxWidth / options.size.coerceAtLeast(1)
+            val spare = (maxWidth - total).coerceAtLeast(0.dp) / options.size.coerceAtLeast(1)
+            val widths = if (needed.all { it <= equal }) needed.map { equal } else needed.map { it + spare }
+            val motion: AnimationSpec<Dp> =
+                if (still) snap() else spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
             val x by animateDpAsState(
-                targetValue = width * selected.coerceAtLeast(0),
-                animationSpec = if (still) snap() else spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+                targetValue = widths.take(selected.coerceAtLeast(0)).fold(0.dp) { sum, width -> sum + width },
+                animationSpec = motion,
                 label = "segment",
             )
-            Box(Modifier.matchParentSize()) {
-                if (selected in options.indices) {
-                    Box(
-                        Modifier
-                            .offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }
-                            .width(width)
-                            .fillMaxHeight()
-                            .shadow(2.dp, shape)
-                            .background(if (colors.dark) Color.White.copy(alpha = 0.16f) else colors.card, shape),
-                    )
-                }
+            val thumb by animateDpAsState(widths.getOrElse(selected) { 0.dp }, motion, label = "segment width")
+            val scroll = rememberScrollState()
+            val room = maxWidth
+            LaunchedEffect(selected, total, room) {
+                if (total <= room || selected !in options.indices) return@LaunchedEffect
+                // The chosen segment comes to the middle, as far as the ends of the track allow.
+                val middle = widths.take(selected).fold(0.dp) { sum, width -> sum + width } + widths[selected] / 2
+                val to = with(density) { (middle - room / 2).roundToPx() }.coerceAtLeast(0)
+                if (still) scroll.scrollTo(to) else scroll.animateScrollTo(to)
             }
-            Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
-                options.forEachIndexed { index, option ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 38.dp)
-                            .clip(shape)
-                            .selectable(selected = index == selected, enabled = enabled, role = Role.Tab, onClick = { onSelect(index) })
-                            .padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = option,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (index == selected) colors.ink else colors.secondary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+            Box(if (total > maxWidth) Modifier.horizontalScroll(scroll) else Modifier) {
+                Box(Modifier.matchParentSize()) {
+                    if (selected in options.indices) {
+                        Box(
+                            Modifier
+                                .offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }
+                                .width(thumb)
+                                .fillMaxHeight()
+                                .shadow(2.dp, shape)
+                                .background(if (colors.dark) Color.White.copy(alpha = 0.16f) else colors.card, shape),
                         )
+                    }
+                }
+                Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+                    options.forEachIndexed { index, option ->
+                        Box(
+                            modifier = Modifier
+                                .width(widths[index])
+                                .heightIn(min = 38.dp)
+                                .clip(shape)
+                                .selectable(selected = index == selected, enabled = enabled, role = Role.Tab, onClick = { onSelect(index) })
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = option,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (index == selected) colors.ink else colors.secondary,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
