@@ -9,6 +9,7 @@ use basa_sync::state::HubConfig;
 use basa_vault::base_store::{FileBaseStore, state_dir_for};
 use basa_vault::journal::Journal;
 use basa_vault::lock::LockGuard;
+use basa_vault::retrieval::IndexState;
 use basa_vault::session::{OpenOptions, Vault};
 use serde_json::{Value, json};
 use ureq::Agent;
@@ -23,12 +24,13 @@ const HUB_FIX: &str =
     "Check the URL and network, and make sure the hub is running a Basa version with /v1/whoami.";
 
 pub(super) fn run(root: &Path, words: &[String]) -> Result<Value, Failure> {
-    let (mut hub, mut token) = (None, None);
+    let (mut hub, mut token, mut index) = (None, None, None);
     let mut words = words.iter().map(String::as_str);
     while let Some(flag) = words.next() {
         let slot = match flag {
             "--hub" => &mut hub,
             "--token" => &mut token,
+            "--search-index" => &mut index,
             word => {
                 return Err(Failure::bad_argument(
                     "command",
@@ -47,6 +49,12 @@ pub(super) fn run(root: &Path, words: &[String]) -> Result<Value, Failure> {
                 format!("{flag} was given twice"),
             ));
         }
+    }
+    if !matches!(index, None | Some("clear" | "rebuild" | "status")) {
+        return Err(Failure::bad_argument(
+            "search-index",
+            "Choose status, clear or rebuild.",
+        ));
     }
     let options = OpenOptions {
         state_root: std::env::var_os("BASA_STATE_DIR").map(PathBuf::from),
@@ -92,6 +100,15 @@ pub(super) fn run(root: &Path, words: &[String]) -> Result<Value, Failure> {
         "Restore read permissions on the state directory's base store and its revision files.",
     );
 
+    if let Ok(vault) = &vault {
+        add(
+            &mut checks,
+            "search_index",
+            search_index(vault, index),
+            "Check state directory permissions and run doctor --search-index rebuild. Search can still scan the workspace without the local index.",
+        );
+    }
+
     let configured = match hub {
         Some(url) => Ok(Some(url.to_owned())),
         None => state
@@ -117,6 +134,33 @@ pub(super) fn run(root: &Path, words: &[String]) -> Result<Value, Failure> {
         ),
     }
     Ok(json!({"ok": checks.iter().all(|check| check["status"] == "ok"), "checks": checks}))
+}
+
+fn search_index(vault: &Vault, command: Option<&str>) -> io::Result<String> {
+    let info = match command {
+        Some("clear") => {
+            vault.clear_search_index()?;
+            return Ok("Local search index cleared.".into());
+        }
+        Some("rebuild") => vault.rebuild_search_index()?,
+        _ => vault.search_index_status(),
+    };
+    match info.state {
+        IndexState::Stale => Err(io::Error::other("The workspace scan is out of date.")),
+        IndexState::Degraded => {
+            Err(io::Error::other(info.problem.unwrap_or_else(|| {
+                "The search index is unavailable.".into()
+            })))
+        }
+        IndexState::OverCapacity => {
+            Ok("The index exceeds its local storage limit. Search uses the workspace scan.".into())
+        }
+        _ if info.disk_bytes == 0 => Ok("No persisted search index. Built on demand.".into()),
+        _ => Ok(format!(
+            "Local search index readable ({} bytes).",
+            info.disk_bytes
+        )),
+    }
 }
 
 fn add(

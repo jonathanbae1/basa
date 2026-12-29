@@ -73,8 +73,16 @@ pub fn call(reader: &Reader, tool: &str, args: Map<String, Value>, clock: &Clock
                 now: clock.now,
                 paging,
             };
+            let ranking: Option<String> = args.take("ranking")?;
             args.finish()?;
-            fitted(budget, passages::search(reader, &request)?)
+            match ranking.as_deref() {
+                None => fitted(budget, passages::search(reader, &request)?),
+                Some("relevance") => fitted(budget, passages::search_relevance(reader, &request)?),
+                Some(_) => Err(RetrievalError::bad_argument(
+                    "ranking",
+                    "ranking is \"relevance\", or left out",
+                )),
+            }
         }
         OUTLINE_PAGE => {
             let request = OutlineRequest {

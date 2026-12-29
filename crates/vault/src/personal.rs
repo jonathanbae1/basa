@@ -5,6 +5,7 @@ use crate::{
     paths, read,
 };
 use basa_core::envelope::MAX_SCAN_BYTES;
+use basa_core::ops::{Revision, revision_of};
 use jiff::{
     SignedDuration, Span, Timestamp, ZonedDateTime,
     civil::{Date, Time},
@@ -470,6 +471,30 @@ fn bytes(value: &impl Serialize) -> Result<Vec<u8>, String> {
 }
 
 pub fn save(root: &Path, before: &Data, after: &Data) -> Result<(), String> {
+    save_expecting(root, before, after, None)
+}
+
+/// The revision of one task's file; `None` when there is no such task.
+pub fn task_revision(root: &Path, id: &str) -> Result<Option<Revision>, String> {
+    let root = paths::canonical_root(root).map_err(|e| e.to_string())?;
+    file_revision(&root, &task_path(id)?)
+}
+
+fn file_revision(root: &Path, path: &str) -> Result<Option<Revision>, String> {
+    if !exists(root, DIR)? || !exists(root, path)? {
+        return Ok(None);
+    }
+    let bytes = read::read_file(root, path).map_err(|e| format!("{path}: {e}"))?;
+    Ok(Some(revision_of(&bytes)))
+}
+
+/// `save`, which also refuses unless the file of one task is at exactly the expected revision, or absent for `None`.
+pub(crate) fn save_expecting(
+    root: &Path,
+    before: &Data,
+    after: &Data,
+    expected: Option<(&str, Option<&str>)>,
+) -> Result<(), String> {
     let root = paths::canonical_root(root).map_err(|e| e.to_string())?;
     let mut changes = BTreeMap::<&str, (Option<&Todo>, Option<&Todo>)>::new();
     for (data, old) in [(before, true), (after, false)] {
@@ -487,6 +512,12 @@ pub fn save(root: &Path, before: &Data, after: &Data) -> Result<(), String> {
     }
     // Serialize with sync adoption and other vault writers, not just task editors.
     let _guard = crate::lock::LockGuard::acquire(&root).map_err(|e| e.to_string())?;
+    if let Some((id, revision)) = expected {
+        let path = task_path(id)?;
+        if file_revision(&root, &path)?.as_deref() != revision {
+            return Err(format!("Changed on disk: {path}"));
+        }
+    }
     if !exists(&root, DIR)? {
         ops::apply(&root, &[VaultOp::MkDir { path: DIR.into() }]).map_err(|e| e.to_string())?;
     }

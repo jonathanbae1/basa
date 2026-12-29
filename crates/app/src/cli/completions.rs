@@ -60,7 +60,7 @@ pub(super) const CLI_ONLY: &[CliCommand] = &[
     },
     CliCommand {
         paths: &["doctor"],
-        usage: "doctor [--hub <url>] [--token <token>]",
+        usage: "doctor [--hub <url>] [--token <token>] [--search-index status|clear|rebuild]",
         title: "Diagnose workspace state, locking and hub credentials",
     },
     CliCommand {

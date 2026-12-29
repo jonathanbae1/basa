@@ -210,6 +210,8 @@ pub struct Vault {
     /// Indexed path to id.
     by_path: HashMap<String, PageId>,
     ids: IdSource,
+    /// What relevance search derived of pages; `refresh` marks it.
+    pub(crate) search: std::sync::Mutex<crate::retrieval::index::SearchCache>,
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -467,6 +469,7 @@ impl Vault {
             journal,
             history,
             ids,
+            search: std::sync::Mutex::default(),
         })
     }
 
@@ -495,6 +498,7 @@ impl Vault {
             journal,
             history,
             ids,
+            search: std::sync::Mutex::default(),
         })
     }
 
@@ -671,6 +675,10 @@ impl Vault {
         removed: &[String],
     ) -> (Vec<PageId>, Vec<PageId>) {
         let _ = (changed, removed);
+        let search = self
+            .search
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut scan = match scan::scan_cached(&self.root, &mut self.scan_cache) {
             Ok(scan) => scan,
             Err(error) => {
@@ -678,6 +686,7 @@ impl Vault {
                     code: "refresh_failed".into(),
                     message: format!("the workspace could not be scanned again: {error}"),
                 });
+                search.scan_failed();
                 return (Vec::new(), Vec::new());
             }
         };
@@ -688,7 +697,7 @@ impl Vault {
 
         let old = &self.index.state.pages;
         let new = &index.state.pages;
-        let changed_ids = new
+        let changed_ids: Vec<PageId> = new
             .iter()
             .filter(|(id, meta)| match old.get(*id) {
                 None => true,
@@ -699,7 +708,7 @@ impl Vault {
             })
             .map(|(id, _)| id.clone())
             .collect();
-        let removed_ids = old
+        let removed_ids: Vec<PageId> = old
             .keys()
             .filter(|id| !new.contains_key(*id))
             .cloned()
@@ -736,6 +745,12 @@ impl Vault {
         self.by_path = by_path_of(&index);
         self.revisions = revisions;
         self.index = index;
+        let trashed = changed_ids.iter().any(|id| {
+            self.index.state.pages.get(id).is_some_and(|page| {
+                page.trashed_at.is_some() || vault_paths::is_in_trash(&page.path)
+            })
+        });
+        search.refreshed(trashed || !removed_ids.is_empty());
         (changed_ids, removed_ids)
     }
 

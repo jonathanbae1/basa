@@ -404,7 +404,14 @@ fn doctor_passes_on_a_fresh_vault_and_can_print_a_table() {
     let reply: Value = serde_json::from_str(&text(output)).unwrap();
     assert_eq!(reply["ok"], true, "{reply}");
     let checks = reply["checks"].as_array().unwrap();
-    for name in ["vault", "state_dir", "lock", "journal", "base_store"] {
+    for name in [
+        "vault",
+        "state_dir",
+        "lock",
+        "journal",
+        "base_store",
+        "search_index",
+    ] {
         let check = checks.iter().find(|check| check["check"] == name).unwrap();
         assert_eq!(check["status"], "ok", "{check}");
     }
@@ -415,6 +422,31 @@ fn doctor_passes_on_a_fresh_vault_and_can_print_a_table() {
             .any(|line| line.starts_with("lock") && line.contains("taken and released")),
         "{report}"
     );
+}
+
+#[test]
+fn doctor_rebuilds_or_clears_only_local_search_data() {
+    let vault = TestVault::empty("cli-doctor-search");
+    let note = vault.vault.join("Index me.md");
+    let original = "---\nid: indexed\n---\nTemporary example\n";
+    std::fs::write(&note, original).unwrap();
+    let index = basa_vault::base_store::state_dir_for(&vault.vault, Some(&vault.state))
+        .unwrap()
+        .join("search/manifest.json");
+    let rebuild = || text(run(&vault, &["doctor", "--search-index", "rebuild"]));
+    assert!(rebuild().contains("index readable"));
+    std::fs::write(&index, "{").unwrap();
+    let failed = run(&vault, &["doctor"]);
+    assert_eq!(failed.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&failed.stdout).contains("--search-index rebuild"));
+    assert!(rebuild().contains("index readable"));
+    assert!(
+        run(&vault, &["doctor", "--search-index", "clear"])
+            .status
+            .success()
+    );
+    assert!(!index.exists());
+    assert_eq!(std::fs::read_to_string(note).unwrap(), original);
 }
 
 #[cfg(unix)]

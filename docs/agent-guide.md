@@ -94,6 +94,9 @@ interactive calculator, form or quiz: get its catalog before you write one, neve
   total only when `counts_complete` is true, else say what `gaps` leaves out. For text, `find_passages`, then
   `read_parts` with the `spot` and `source.revision` it gave. An item with `text_next` is cut, and an item can be
   an `error`. Go on while there is a `next_cursor`; `gaps` names what no page of the reply has.
+  When common words bring back too many similar passages, try `{"query":"weekly review","ranking":"relevance"}`
+  (`basa page search-passages "weekly review" --ranking relevance`). It favors distinctive words and passages
+  matching more of the query. Omit `ranking` for the usual search order. Keep the same choice while paging.
 - Every write names the version you based it on. The loop is **read, edit, check**: `read_page` returns a
   `revision`; pass it back as `base_revision` in `edit_page`, `append_to_page`, `update_row`, `trash_page`,
   `move_page` or `rename_page`; look at `outcome` in the reply.

@@ -25,9 +25,11 @@ bindgen = ["uniffi/cli"]
 basa-core.workspace = true
 basa-vault.workspace = true
 basa-sync.workspace = true
+serde.workspace = true
+sha2.workspace = true
 serde_json.workspace = true
 uniffi = "0.33"
-ureq = { version = "3", default-features = false, features = ["rustls"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 
 [target.'cfg(any(target_vendor = "apple", target_os = "linux", windows))'.dependencies]
 tempfile = "3"
@@ -39,6 +41,5 @@ libc = "0.2"
 windows-sys = { version = "0.101", features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
-sha2.workspace = true
 # the test-only fault hook of `basa_vault::batch`, to leave a batch half applied as a killed process does
 basa-vault = { workspace = true, features = ["fault-injection"] }

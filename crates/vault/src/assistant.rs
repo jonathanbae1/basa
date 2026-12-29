@@ -7,11 +7,18 @@
 //!
 //! An edit is saved as a proposal first and applied from there. A crash between the two leaves a proposal to look at,
 //! never a change nobody can find. Applying is an ordinary coordinated write built on the text the model read: edits
-//! made elsewhere on the page since are merged, and an overlap changes nothing.
+//! made elsewhere on the page since are merged, and an overlap changes nothing. Accepting and undoing are transactions
+//! (`actions`): the record says so before anything changes, and an interrupted one is judged from what is on disk.
 
+mod actions;
+pub mod conversation;
 mod fields;
+pub mod memory;
 mod task_actions;
+mod trash_actions;
 mod tree_actions;
+
+pub use trash_actions::{TrashFile, TrashManifest, TrashTargets};
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -47,8 +54,10 @@ const FOLDER: &str = "assistant";
 const CONFIG: &str = "assistant/config.json";
 const UPKEEP: &str = "assistant/upkeep.json";
 const EDITS: &str = "assistant/edits";
-/// A finished edit the person has seen is kept this long.
-const KEEP_FINISHED_MS: u64 = 30 * 24 * 60 * 60 * 1000;
+/// An undone edit, which has nothing left to undo, is kept this long.
+const KEEP_UNDONE_MS: u64 = 30 * 24 * 60 * 60 * 1000;
+/// The layout of the edit record; older files read with the newer fields empty.
+const RECORD_VERSION: u8 = 2;
 /// How many declined suggestions per page are remembered, so that upkeep does not repeat them.
 const KEEP_DECLINED: usize = 10;
 
@@ -132,7 +141,11 @@ pub enum Origin {
 #[serde(rename_all = "snake_case")]
 pub enum EditState {
     Proposed,
+    /// Accepting started and is not known to have finished.
+    Applying,
     Applied,
+    /// Undoing started and is not known to have finished.
+    Undoing,
     Undone,
 }
 
@@ -167,10 +180,16 @@ pub enum Action {
         schema: Option<Revision>,
     },
     PersonalTask,
+    /// The page and everything under it go to the Trash.
+    Trash {
+        manifest: TrashManifest,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Edit {
+    #[serde(default)]
+    pub version: u8,
     pub id: String,
     /// The edited page, or the id a page that does not exist yet will get.
     pub page_id: PageId,
@@ -196,6 +215,28 @@ pub struct Edit {
     pub after: String,
     pub old_revision: Option<Revision>,
     pub new_revision: Option<Revision>,
+    /// The logical turn the edit came from.
+    #[serde(default)]
+    pub turn: Option<String>,
+    /// Why an interrupted action needs the person.
+    #[serde(default)]
+    pub attention: Option<String>,
+    /// Hidden from the Inbox's list; the record and its undo stay.
+    #[serde(default)]
+    pub cleared: bool,
+    /// When the state last changed, 0 in older records.
+    #[serde(default)]
+    pub updated_ms: u64,
+}
+
+/// A record that is damaged or was written by something else. It is reported and left in place until the person
+/// clears it, which renames it aside.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnreadableEdit {
+    pub id: String,
+    pub reason: String,
+    /// When the file was last written.
+    pub t_ms: u64,
 }
 
 /// What an edit does to the page as it is now, for the person to look at.
@@ -226,6 +267,8 @@ pub struct Source {
     pub origin: Origin,
     pub model: String,
     pub summary: String,
+    /// The request the change came from. A repeated proposal within it reuses the pending one.
+    pub turn: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -411,12 +454,21 @@ impl Vault {
 
     /// The edits of `page`, or all of them, newest first.
     pub fn assistant_edits(&self, page: Option<&str>) -> Result<Vec<Edit>> {
+        let mut edits = self.assistant_records()?.0;
+        if let Some(page) = page {
+            edits.retain(|edit| edit.page_id == page);
+        }
+        Ok(edits)
+    }
+
+    /// Every edit, newest first, and the records that cannot be read. One damaged file hides only itself.
+    pub fn assistant_records(&self) -> Result<(Vec<Edit>, Vec<UnreadableEdit>)> {
+        let (mut edits, mut unreadable) = (Vec::new(), Vec::new());
         let entries = match fs::read_dir(self.state_dir().join(EDITS)) {
             Ok(entries) => entries,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok((edits, unreadable)),
             Err(e) => return Err(self.assistant_io(EDITS, e)),
         };
-        let mut edits = Vec::new();
         for entry in entries {
             let name = entry.map_err(|e| self.assistant_io(EDITS, e))?.file_name();
             // anything else is the temporary file of a write in progress
@@ -426,14 +478,23 @@ impl Vault {
             let Ok(file) = Self::edit_file(id) else {
                 continue;
             };
-            if let Some(edit) = self.assistant_load::<Edit>(&file)?
-                && page.is_none_or(|page| edit.page_id == page)
-            {
-                edits.push(edit);
+            match self.assistant_load::<Edit>(&file) {
+                Ok(Some(edit)) => edits.push(edit),
+                Ok(None) => {}
+                Err(error) => unreadable.push(UnreadableEdit {
+                    id: id.to_owned(),
+                    reason: error.to_string(),
+                    t_ms: fs::metadata(self.state_dir().join(&file))
+                        .and_then(|meta| meta.modified())
+                        .ok()
+                        .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or(0, |since| since.as_millis() as u64),
+                }),
             }
         }
         edits.sort_by(|a, b| b.t_ms.cmp(&a.t_ms).then_with(|| a.id.cmp(&b.id)));
-        Ok(edits)
+        unreadable.sort_by(|a, b| a.id.cmp(&b.id));
+        Ok((edits, unreadable))
     }
 
     /// The page an edit may touch: live, with a file.
@@ -488,16 +549,14 @@ impl Vault {
     fn new_edit(&self, page_id: PageId, title: String, source: Source) -> Result<Edit> {
         let now = unix_ms();
         for old in self.assistant_edits(None)? {
-            let finished = match old.state {
-                EditState::Proposed => false,
-                EditState::Applied => old.seen,
-                EditState::Undone => true,
-            };
-            if finished && old.t_ms.saturating_add(KEEP_FINISHED_MS) < now {
+            if old.state == EditState::Undone
+                && old.updated_ms.max(old.t_ms).saturating_add(KEEP_UNDONE_MS) < now
+            {
                 self.assistant_remove(&Self::edit_file(&old.id)?)?;
             }
         }
         Ok(Edit {
+            version: RECORD_VERSION,
             id: os_random::id(16).map_err(|e| self.assistant_io(EDITS, e))?,
             page_id,
             title,
@@ -515,6 +574,10 @@ impl Vault {
             after: String::new(),
             old_revision: None,
             new_revision: None,
+            turn: source.turn,
+            attention: None,
+            cleared: false,
+            updated_ms: now,
         })
     }
 
@@ -547,8 +610,7 @@ impl Vault {
         edit.old_revision = Some(revision_of(before.as_bytes()));
         edit.before = before;
         edit.after = after;
-        self.save_edit(&edit)?;
-        Ok(edit)
+        self.save_proposal(edit)
     }
 
     /// Records a new page with `body`. Nothing in the vault changes.
@@ -577,8 +639,7 @@ impl Vault {
         edit.destination = Some(self.destination(&place)?);
         edit.creates = Some(place);
         edit.after = body;
-        self.save_edit(&edit)?;
-        Ok(edit)
+        self.save_proposal(edit)
     }
 
     fn destination(&self, place: &Place) -> Result<String> {
@@ -597,13 +658,16 @@ impl Vault {
     }
 
     fn action_problem(&self, edit: &Edit) -> Result<Option<String>> {
-        if edit.state == EditState::Undone {
-            return Ok(None);
+        match edit.state {
+            EditState::Undone => return Ok(None),
+            EditState::Applying | EditState::Undoing => return Ok(edit.attention.clone()),
+            EditState::Proposed | EditState::Applied => {}
         }
         match &edit.action {
             Some(Action::PersonalTask) => self.task_problem(edit),
             Some(Action::Properties { .. }) => self.fields_problem(edit),
             Some(Action::Move { .. } | Action::Rename { .. }) => self.tree_problem(edit),
+            Some(Action::Trash { .. }) => self.trash_problem(edit),
             None => {
                 if edit.state == EditState::Proposed
                     && let (Some(place), Some(path)) = (&edit.creates, &edit.destination)
@@ -679,53 +743,49 @@ impl Vault {
         }
     }
 
-    /// Saves a proposed edit to the vault and returns it with every page this wrote. `Stale` leaves both the page and
-    /// the proposal as they were.
-    pub fn apply_edit(&mut self, id: &str, seen: bool) -> Result<(Edit, Vec<PageId>)> {
-        let mut edit = self.assistant_edit(id)?;
-        match edit.state {
-            EditState::Proposed => {}
-            EditState::Applied => return Ok((edit, Vec::new())),
-            EditState::Undone => {
-                return Err(AssistantError::Refused("This edit was undone.".to_owned()));
-            }
-        }
-        if let Some(problem) = self.action_problem(&edit)? {
-            return Err(AssistantError::Stale(problem));
-        }
+    /// The change of an accepted edit; returns every page it wrote.
+    fn perform(&mut self, edit: &mut Edit) -> Result<Vec<PageId>> {
         let mut wrote = vec![edit.page_id.clone()];
         if edit.action == Some(Action::PersonalTask) {
-            self.apply_task(&mut edit, false)?;
+            self.apply_task(edit, false)?;
             wrote.clear();
         } else if matches!(
             edit.action,
             Some(Action::Move { .. } | Action::Rename { .. })
         ) {
-            wrote = self.apply_tree(&mut edit, false)?;
+            wrote = self.apply_tree(edit, false)?;
+        } else if matches!(edit.action, Some(Action::Trash { .. })) {
+            wrote = self.apply_trash(edit)?;
         } else if let Some(place) = edit.creates.clone() {
-            // already there: an earlier call made the page and stopped before it could say so
-            if !self.index().state.pages.contains_key(&edit.page_id) {
-                let parent = match place {
-                    Place::Top => None,
-                    Place::Under(id) => Some(id),
-                    Place::Section(title) => {
-                        let (id, made) = self.top_page(&title)?;
-                        if made {
-                            wrote.push(id.clone());
-                        }
-                        Some(id)
-                    }
-                };
-                self.create_with_body(
-                    &edit.page_id,
-                    &edit.title,
-                    parent,
-                    &Map::new(),
-                    &edit.after,
-                )?;
+            // Recovery settles a creation of this proposal; a page with its id here cannot be taken for one, or
+            // Undo could remove what was written in it since.
+            if self.index().state.pages.contains_key(&edit.page_id) {
+                return Err(AssistantError::Refused(
+                    "A page from this suggestion already exists. Check it instead.".to_owned(),
+                ));
             }
-            let (text, revision) = self.assistant_read(&edit.page_id)?;
-            edit.after = text;
+            let parent = match place {
+                Place::Top => None,
+                Place::Under(id) => Some(id),
+                Place::Section(title) => {
+                    let (id, made) = self.top_page(&title)?;
+                    if made {
+                        wrote.push(id.clone());
+                    }
+                    Some(id)
+                }
+            };
+            let revision = self.create_with_body(
+                &edit.page_id,
+                &edit.title,
+                parent,
+                &Map::new(),
+                &edit.after,
+            )?;
+            // The revision the write made, not a later read: someone may have written in the page already.
+            if let Some(bytes) = self.read_revision(&revision) {
+                edit.after = text_of(bytes)?;
+            }
             edit.new_revision = Some(revision);
         } else {
             let path = self.editable(&edit.page_id)?.path.clone();
@@ -772,43 +832,24 @@ impl Vault {
                 revision.clone()
             });
         }
-        edit.state = EditState::Applied;
-        edit.seen = seen;
-        self.save_edit(&edit)?;
-        self.settle_upkeep(&edit)?;
-        Ok((edit, wrote))
+        Ok(wrote)
     }
 
-    /// Takes one applied edit out of the page and keeps what was written after it. Undoing a new page moves it to the
-    /// trash, and only while nobody has worked on it.
-    pub fn undo_edit(&mut self, id: &str) -> Result<(Edit, Vec<PageId>)> {
-        let mut edit = self.assistant_edit(id)?;
-        if edit.state != EditState::Applied {
-            return Err(AssistantError::Refused(
-                "This change is not applied.".into(),
-            ));
-        }
-        if let Some(problem) = self.action_problem(&edit)? {
-            return Err(AssistantError::Stale(problem));
-        }
-        let wrote = match edit.action {
+    /// Takes an applied edit out and keeps what was written after it. Undoing a new page moves it to the trash, and
+    /// only while nobody has worked on it; undoing a move to the trash puts exactly that move back.
+    fn revert(&mut self, edit: &mut Edit) -> Result<Vec<PageId>> {
+        Ok(match edit.action {
             Some(Action::PersonalTask) => {
-                self.apply_task(&mut edit, true)?;
+                self.apply_task(edit, true)?;
                 Vec::new()
             }
-            Some(Action::Move { .. } | Action::Rename { .. }) => {
-                self.apply_tree(&mut edit, true)?
-            }
+            Some(Action::Move { .. } | Action::Rename { .. }) => self.apply_tree(edit, true)?,
+            Some(Action::Trash { .. }) => self.restore_trash(edit)?,
             _ => {
-                self.undo_page(&edit)?;
+                self.undo_page(edit)?;
                 vec![edit.page_id.clone()]
             }
-        };
-        edit.state = EditState::Undone;
-        edit.seen = true;
-        self.save_edit(&edit)?;
-        self.settle_upkeep(&edit)?;
-        Ok((edit, wrote))
+        })
     }
 
     fn undo_page(&mut self, edit: &Edit) -> Result<()> {
@@ -864,31 +905,6 @@ impl Vault {
         })
     }
 
-    /// Forgets an edit: a proposal is turned down, a finished edit only loses its record.
-    pub fn dismiss_edit(&mut self, id: &str) -> Result<()> {
-        let edit = self.assistant_edit(id)?;
-        if edit.state == EditState::Proposed && edit.origin == Origin::Upkeep {
-            let mut upkeep = self.upkeep()?;
-            let declined = upkeep.declined.entry(edit.page_id).or_default();
-            declined.push(edit.summary);
-            let extra = declined.len().saturating_sub(KEEP_DECLINED);
-            declined.drain(..extra);
-            self.assistant_store(UPKEEP, &upkeep)?;
-        }
-        self.assistant_remove(&Self::edit_file(id)?)
-    }
-
-    pub fn mark_edits_seen(&mut self, ids: &[String]) -> Result<()> {
-        for id in ids {
-            let mut edit = self.assistant_edit(id)?;
-            if !edit.seen {
-                edit.seen = true;
-                self.save_edit(&edit)?;
-            }
-        }
-        Ok(())
-    }
-
     /// What accepting `edit` would do to the page now; for an edit already made, what it did.
     pub fn review_edit(&self, edit: &Edit) -> Result<Review> {
         let review = |problem| Review {
@@ -896,8 +912,14 @@ impl Vault {
             after: edit.after.clone(),
             problem,
         };
+        if edit.attention.is_some() {
+            return Ok(review(edit.attention.clone()));
+        }
         if edit.action.is_some()
-            || edit.state == EditState::Undone
+            || matches!(
+                edit.state,
+                EditState::Applying | EditState::Undoing | EditState::Undone
+            )
             || (edit.creates.is_some() && edit.state == EditState::Proposed)
         {
             return Ok(review(self.action_problem(edit)?));
@@ -1266,6 +1288,7 @@ mod tests {
 
     fn source(origin: Origin) -> Source {
         Source {
+            turn: None,
             origin,
             model: "test".into(),
             summary: "Reword".into(),

@@ -858,8 +858,19 @@ Codex, Claude Code, omp, pi, or one the person enters. A key is passed with each
 accepted only for this computer, private and link-local addresses and `.local` names, and never together with a key;
 redirects are not followed. A program runs in an empty temporary folder and is not told where the workspace is. The known ones
 run without hooks, plugins and MCP servers: Claude Code, omp and pi without tools, Codex in its read-only sandbox with its
-tools switched off. No model writes a file: its edits are text to find and replace, checked against the text it read and
-written by the workspace as `basa-agent`, so they show in the Inbox.
+tools switched off. The model may request a scoped lookup or propose an action. Only the workspace applies changes,
+under `basa-agent`. A note, a quoted example or model prose cannot grant a tool permission.
+
+Each send has a fresh `request_id` within a stable `conversation_id`. Pass the current prompt, page, explicit
+connections, selection, workspace and calendar scope, account generation and edit mode, not a transcript.
+`reply_to` identifies an earlier request. Earlier chat search is opt-in (`use_earlier`); `excluded_fact_ids` omits
+individual saved details. Never restore authority from history. A `page_authored` conversation stays review-only.
+Changing accounts or narrowing access cancels the outstanding send. Keep credentials outside local conversation state.
+
+Use `outcome` to distinguish an answer, a request for scope or clarification, no matches, incomplete work,
+review, applied, partial and failed results. `pages_read` records supplied/read pages; `citations` identifies
+references supporting the answer. `assistant_page_ref` resolves a current navigation target, not a grant.
+The absence of an edit on an informational turn is not a warning.
 
 A program the person enters (`command`) is started directly, never through a shell, by its full path or by a bare name
 found in the usual install folders. It has the person's own rights on the computer; Basa grants it nothing beyond them.
@@ -895,12 +906,17 @@ not proven yet: show the message. A shell in Rust gets this and whether Orca was
 | `assistant_agents()` | A function of its own, not of the workspace: the agent programs Basa knows and where each is. Starts none of them. Orca has no `provider`, as it only offers other agents. Empty on a phone. |
 | `assistant_orca_agents()` | Also not of the workspace: whether Orca runs, and which of its agents Basa can use. Blocks until Orca has answered. |
 | `assistant_check(config, api_key?)` | Whether the model can be used, and the models the server or program offers. Starts a program without asking it anything; a `CustomCli` program is only looked for. |
-| `assistant_ask(config, request, api_key?)` | Answers `request.prompt`, reading the open page and whatever the model searches for. Its edits are saved, and merged with what was written meanwhile; an edit of text that changed meanwhile is left as a proposal. With `propose_only`, every edit is. When an edit links to the conversation, the conversation is saved too (`source_page_id`). The shell saves the open editor first. |
-| `assistant_progress(request_id)`, `assistant_cancel(request_id)` | One line on what a request is doing, and its end. A cancelled question writes nothing; `false` means it is already saving or not running, and one that has not started yet ends when it does, so every request needs its own id. A cancelled upkeep run stops before its next page and keeps what it has. |
-| `assistant_edits(page_id?)` | The edits, newest first, each with its diff and, in `problem`, why it cannot be accepted or undone now. They outlive the journal; one that is undone, or applied and seen, is forgotten after 30 days. |
-| `assistant_accept(edit_id)`, `assistant_undo(edit_id)` | Saves a proposal; takes a saved edit back and keeps later edits. `Stale` when the page changed in the same place: nothing is written. Undoing a new page moves it to the trash, only while it is unchanged and has no subpages. |
-| `assistant_dismiss(edit_id)`, `assistant_mark_seen(edit_ids)` | Turns a proposal down or drops a finished edit's record; records that the person saw the edits. The pages stay as they are. |
-| `assistant_save_conversation(conversation_id, local_date, model, turns)` | Saves the turns word for word in a page under Sources; a repeat adds only new turns. |
+| `assistant_ask(config, request, api_key?)` | Save the open editor and flush the draft first. Send its `draft_generation` to consume only that draft. Only directly authorized existing text can be saved immediately; all other actions require review. |
+| `assistant_events(request_id, after_seq)` | Ordered updates for a live request. Advance the watermark to the last `seq`. Append `Delta` to the provisional answer; `Reset` replaces it. Discard previews on error or cancellation. The final reply and its non-text `steps` are authoritative even if no poll ran. |
+| `assistant_cancel(request_id)` | Stop before saving. `false` means too late or not running; early cancellation is remembered for the pending start. Upkeep retains earlier completed pages. |
+| `assistant_history`, `assistant_conversation`, `assistant_search_history`, `assistant_delete_conversation`, `assistant_import_conversation` | Local conversations, not synced pages. Imported transcripts without trusted provenance are for display only. Removing a conversation does not undo changes. |
+| `assistant_draft`, `assistant_save_draft`, `assistant_context` | Restore unsent text separately from history. Inspect the context before sending. |
+| `assistant_facts`, `assistant_fact_preview`, `assistant_remember`, `assistant_correct_fact`, `assistant_pause_fact`, `assistant_forget_fact` | User-controlled local details. A detail derived from a page still needs access to that page. |
+| `assistant_edits(page_id?)` | The actions, newest first, each with its diff and, in `problem`, why it cannot be accepted or undone now. |
+| `assistant_accept(edit_id)`, `assistant_undo(edit_id)` | Apply or undo a reviewed action. Move to Trash always requires review. Undo restores the original entry or reports a conflict, never silently chooses another destination. The assistant cannot permanently delete. |
+| `assistant_dismiss(edit_id)`, `assistant_mark_seen(edit_ids)` | Decline a proposal or clear a completed card without discarding its inverse; record that actions have been seen. |
+| `review_feed(since_ms)`, `review_detail(id)`, `review_mark(ids, state)` | Inbox uses tagged journal or assistant action IDs. Apply each mark to its proper store; handle per-item errors. Local action records are not synced as revision keys. |
+| `assistant_filing_preview(conversation_id)`, `assistant_save_conversation(conversation_id, local_date)` | Preview then explicitly file committed exchanges under Sources. Repeating the call appends only new turns. |
 | `assistant_upkeep_rules()`, `assistant_set_upkeep(scope, on?)`, `assistant_upkeep_on(page_id)` | Where the assistant may look after pages on its own: the workspace, a page with everything under it, or one page. The nearest switch decides, and without any it is off. |
 | `assistant_upkeep_run(config, request_id, api_key?)` | Looks at up to ten pages that changed since the last run where upkeep is on, and leaves proposals. It never writes to a page, sends no page whose switch is off, also when it is turned off during the run, and asks no model when nothing changed. Stopped or failing after its first page, it returns what it has with the reason in `notices`; it throws only with nothing to show. |
 
