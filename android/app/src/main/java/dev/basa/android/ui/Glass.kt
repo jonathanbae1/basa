@@ -6,6 +6,7 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
+import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -49,7 +51,7 @@ import kotlin.math.ceil
 
 /** The part of the screen that glass above it looks through. */
 @Stable
-class GlassBackdrop internal constructor(internal val layer: GraphicsLayer) {
+class GlassBackdrop internal constructor(internal val layer: GraphicsLayer, internal val window: View) {
     internal var coordinates: LayoutCoordinates? by mutableStateOf(null)
 }
 
@@ -59,7 +61,8 @@ val LocalGlassBackdrop: ProvidableCompositionLocal<GlassBackdrop?> = staticCompo
 @Composable
 fun rememberGlassBackdrop(): GlassBackdrop {
     val layer = rememberGraphicsLayer()
-    return remember(layer) { GlassBackdrop(layer) }
+    val window = LocalView.current
+    return remember(layer, window) { GlassBackdrop(layer, window) }
 }
 
 /** Records what this element draws, for glass that lies over it. The glass itself must be a sibling, never a child. */
@@ -84,6 +87,10 @@ fun Modifier.glass(
     elevation: Dp = 10.dp,
     backdrop: GlassBackdrop? = LocalGlassBackdrop.current,
 ): Modifier {
+    // A dialog inherits the backdrop of the screen below it, but positions cannot be compared across two windows.
+    val window = LocalView.current
+    @Suppress("NAME_SHADOWING")
+    val backdrop = backdrop?.takeIf { it.window === window }
     val colors = LocalBasaColors.current
     val shape = remember(radius) { RoundedCornerShape(radius) }
     val pane = rememberGraphicsLayer()
