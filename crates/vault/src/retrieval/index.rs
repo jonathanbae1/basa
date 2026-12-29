@@ -6,14 +6,14 @@
 //! again from the page the index holds. So a missing, stale, damaged or unwritable index costs time and never changes
 //! an answer.
 //!
-//! On disk, `search/manifest.json` names immutable segments, each a zip with one member per page, so that only the
-//! pages a search lacks are read. A publisher writes a segment and then swaps the manifest, under an exclusive lock that
+//! On disk, `search/manifest.json` names immutable segments, each a zip of blocks. A block holds up to 32 pages and each
+//! of their words once, which is what makes the index small, and only the blocks with pages a search lacks are read. A publisher writes a segment and then swaps the manifest, under an exclusive lock that
 //! readers share, so a reader sees one whole generation and no segment goes away under it. Changed pages go into a new
 //! segment; a removed page, too many segments or too much superseded data rewrite them all into one. The folder and
 //! every file in it are private to this account from the moment they exist.
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
 use std::path::Path;
@@ -38,7 +38,7 @@ use crate::scan::BASA_TEMP;
 use crate::session::Vault;
 
 /// Changes with the entry layout or the normalizer. The package version stands for the parser, which decides blocks.
-const VERSION: &str = concat!("1-", env!("CARGO_PKG_VERSION"));
+const VERSION: &str = concat!("2-", env!("CARGO_PKG_VERSION"));
 const DIRECTORY: &str = "search";
 const MANIFEST: &str = "manifest.json";
 const LOCK: &str = "lock";
@@ -48,7 +48,9 @@ const RESIDENT_BYTES: usize = 4 << 20;
 /// A larger index is not persisted.
 const DISK_BYTES: u64 = 2 << 20;
 const MAX_SEGMENTS: usize = 8;
-/// A page entry that unpacks to more than this is not one this code wrote.
+/// Pages packed with one list of their words. More shares little more and costs more to read one page.
+const BLOCK_PAGES: usize = 32;
+/// A block that unpacks to more than this is not one this code wrote.
 const UNPACKED_BYTES: u64 = 64 << 20;
 
 pub(super) fn version() -> &'static str {
@@ -59,14 +61,50 @@ pub(super) fn version() -> &'static str {
 pub(super) type Posting = (u32, u32, u32);
 
 /// One block or transcript line, in the order of `passages::units`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Unit {
     pub heading: bool,
     /// Its length in words.
     pub words: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// The distinct words of a page in order, each with where it stands, in three buffers rather than one allocation per
+/// word.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(super) struct Words {
+    text: String,
+    /// For each word, where it ends in `text` and where its postings end in `postings`.
+    ends: Vec<(u32, u32)>,
+    postings: Vec<Posting>,
+}
+
+impl Words {
+    /// Add a word that sorts after those held.
+    fn push(&mut self, word: &str, postings: impl IntoIterator<Item = Posting>) {
+        self.text.push_str(word);
+        self.postings.extend(postings);
+        self.ends
+            .push((self.text.len() as u32, self.postings.len() as u32));
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &[Posting])> {
+        let mut from = (0, 0);
+        self.ends.iter().map(move |&(text, postings)| {
+            let to = (text as usize, postings as usize);
+            let item = (&self.text[from.0..to.0], &self.postings[from.1..to.1]);
+            from = to;
+            item
+        })
+    }
+
+    fn shrink(&mut self) {
+        self.text.shrink_to_fit();
+        self.ends.shrink_to_fit();
+        self.postings.shrink_to_fit();
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub(super) struct PageEntry {
     revision: String,
     /// The title, tags and parsed body the entry was derived from: resolving links can change them while the file
@@ -76,11 +114,113 @@ pub(super) struct PageEntry {
     pub title: String,
     pub tags: Vec<String>,
     pub units: Vec<Unit>,
-    /// Normalized word to where it stands.
-    pub words: BTreeMap<String, Vec<Posting>>,
+    /// Normalized.
+    pub words: Words,
     /// Made from `words` when the entry is derived or loaded.
-    #[serde(skip)]
     pub grams: Grams,
+}
+
+/// One block of a segment as stored: the words of its pages once, in order, and each page naming them by position.
+#[derive(Serialize, Deserialize)]
+struct Block {
+    words: Vec<String>,
+    pages: BTreeMap<String, Packed>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Packed {
+    r: String,
+    d: String,
+    t: String,
+    g: Vec<String>,
+    /// Each unit's length, doubled, plus one for a heading.
+    u: Vec<u32>,
+    /// For each word of the page: how far its position is past the last word's, the number of its postings and, for
+    /// each, how far its unit is past the last one's, its count and its start.
+    w: Vec<u32>,
+}
+
+impl Block {
+    fn pack(pages: &[(&str, &PageEntry)]) -> Self {
+        let words: BTreeSet<&str> = pages
+            .iter()
+            .flat_map(|(_, entry)| entry.words.iter().map(|(word, _)| word))
+            .collect();
+        let words: Vec<&str> = words.into_iter().collect();
+        let pages = pages
+            .iter()
+            .map(|(id, entry)| {
+                let mut w = Vec::new();
+                let mut last = 0;
+                for (word, postings) in entry.words.iter() {
+                    // every word of the page was collected above
+                    let position = words.binary_search(&word).unwrap_or(last);
+                    w.push((position - last) as u32);
+                    w.push(postings.len() as u32);
+                    last = position;
+                    let mut unit = 0;
+                    for &(at, count, start) in postings {
+                        w.extend([at - unit, count, start]);
+                        unit = at;
+                    }
+                }
+                let packed = Packed {
+                    r: entry.revision.clone(),
+                    d: entry.derived_from.clone(),
+                    t: entry.title.clone(),
+                    g: entry.tags.clone(),
+                    u: entry
+                        .units
+                        .iter()
+                        .map(|unit| unit.words * 2 + u32::from(unit.heading))
+                        .collect(),
+                    w,
+                };
+                ((*id).to_owned(), packed)
+            })
+            .collect();
+        Self {
+            words: words.into_iter().map(str::to_owned).collect(),
+            pages,
+        }
+    }
+
+    /// The entry of `id`, without its `grams`; `None` when the block does not hold what it says.
+    fn unpack(&self, id: &str) -> Option<PageEntry> {
+        let packed = self.pages.get(id)?;
+        let mut words = Words::default();
+        let mut numbers = packed.w.iter().copied();
+        let mut position = 0_usize;
+        while let Some(step) = numbers.next() {
+            position = position.checked_add(step as usize)?;
+            let word = self.words.get(position)?;
+            let count = numbers.next()?;
+            let mut unit = 0_u32;
+            let mut postings = Vec::new();
+            for _ in 0..count {
+                unit = unit.checked_add(numbers.next()?)?;
+                postings.push((unit, numbers.next()?, numbers.next()?));
+            }
+            words.push(word, postings);
+        }
+        words.shrink();
+        Some(PageEntry {
+            revision: packed.r.clone(),
+            derived_from: packed.d.clone(),
+            title: packed.t.clone(),
+            tags: packed.g.clone(),
+            units: packed
+                .u
+                .iter()
+                .map(|&unit| Unit {
+                    heading: unit & 1 == 1,
+                    words: unit >> 1,
+                })
+                .collect(),
+            words,
+            grams: Grams::default(),
+        })
+    }
 }
 
 /// Which characters, and which pairs of neighbouring characters, the words of a page hold, hashed into bits. A word
@@ -90,13 +230,13 @@ pub(super) struct PageEntry {
 pub(super) struct Grams(Box<[u64]>);
 
 impl Grams {
-    fn of(words: &BTreeMap<String, Vec<Posting>>) -> Self {
-        let length: usize = words.keys().map(String::len).sum();
+    fn of(words: &Words) -> Self {
+        let length = words.text.len();
         let size = (length * 4).next_power_of_two().clamp(64, 1 << 16);
         let mask = size - 1;
         let mut bits = vec![0_u64; size / 64];
         let mut set = |bit: usize| bits[bit / 64] |= 1 << (bit % 64);
-        for word in words.keys() {
+        for (word, _) in words.iter() {
             let mut previous = None;
             for c in word.chars() {
                 set(gram_bit(c, None, mask));
@@ -139,11 +279,9 @@ fn gram_bit(first: char, second: Option<char>, mask: usize) -> usize {
 impl PageEntry {
     /// An estimate of what the entry holds in memory.
     fn size(&self) -> usize {
-        let words: usize = self
-            .words
-            .iter()
-            .map(|(word, at)| word.len() + 48 + at.len() * size_of::<Posting>())
-            .sum();
+        let words = self.words.text.len()
+            + self.words.ends.len() * size_of::<(u32, u32)>()
+            + self.words.postings.len() * size_of::<Posting>();
         let tags: usize = self.tags.iter().map(|tag| tag.len() + 24).sum();
         let grams = self.grams.0.len() * 8;
         words + grams + tags + self.title.len() + self.units.len() * size_of::<Unit>() + 160
@@ -330,13 +468,13 @@ fn derive(reader: &Reader, meta: &PageMeta) -> PageEntry {
     let doc = reader.unchecked_state().docs.get(&meta.id);
     let body = Body::of_doc(doc);
     let mut units = Vec::new();
-    let mut words: BTreeMap<String, Vec<Posting>> = BTreeMap::new();
+    let mut found: BTreeMap<String, Vec<Posting>> = BTreeMap::new();
     passages::units(&body, |block, line, text| {
         let unit = units.len() as u32;
         let mut count = 0;
         for (start, word) in normalize::words(&text) {
             count += 1;
-            let at = words.entry(word).or_default();
+            let at = found.entry(word).or_default();
             match at.last_mut() {
                 Some(last) if last.0 == unit => last.1 += 1,
                 _ => at.push((unit, 1, start as u32)),
@@ -347,6 +485,11 @@ fn derive(reader: &Reader, meta: &PageMeta) -> PageEntry {
             words: count,
         });
     });
+    let mut words = Words::default();
+    for (word, postings) in found {
+        words.push(&word, postings);
+    }
+    words.shrink();
     PageEntry {
         grams: Grams::of(&words),
         revision: revision(reader, meta).to_owned(),
@@ -467,8 +610,8 @@ struct Manifest {
     version: String,
     generation: u64,
     segments: Vec<Segment>,
-    /// Page id to the position of its segment in `segments`.
-    pages: BTreeMap<String, usize>,
+    /// Page id to the position of its segment in `segments` and of its block in that segment.
+    pages: BTreeMap<String, (usize, usize)>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -509,33 +652,45 @@ fn read_manifest(directory: &Path, cap: u64) -> io::Result<Option<Manifest>> {
     Ok(Some(manifest))
 }
 
-/// Hand `take` the stored entry of each page of `manifest` that `wanted` picks. A segment is a zip with one member per
-/// page, so nothing else of it is read; the member's checksum tells damage.
+/// Hand `take` the stored entry of each page of `manifest` that `wanted` picks. Only the blocks that hold one are
+/// read; a block's checksum tells damage.
 fn read_entries(
     directory: &Path,
     manifest: &Manifest,
     wanted: impl Fn(&str) -> bool,
-    mut take: impl FnMut(&str, Vec<u8>) -> io::Result<()>,
+    mut take: impl FnMut(&str, PageEntry),
 ) -> io::Result<()> {
-    for (position, segment) in manifest.segments.iter().enumerate() {
-        let ids: Vec<&str> = manifest
-            .pages
-            .iter()
-            .filter(|(id, at)| **at == position && wanted(id))
-            .map(|(id, _)| id.as_str())
-            .collect();
-        if ids.is_empty() {
-            continue;
+    let mut blocks: BTreeMap<(usize, usize), Vec<&str>> = BTreeMap::new();
+    for (id, &at) in &manifest.pages {
+        if wanted(id) {
+            blocks.entry(at).or_default().push(id);
         }
-        let file = File::open(directory.join(&segment.name))?;
-        let mut archive = ZipArchive::new(io::BufReader::new(file))?;
+    }
+    let mut open = None;
+    for ((segment, block), ids) in blocks {
+        if open.as_ref().is_none_or(|(held, _)| *held != segment) {
+            let name = &manifest
+                .segments
+                .get(segment)
+                .ok_or_else(|| invalid("the search index names no such segment"))?
+                .name;
+            let file = File::open(directory.join(name))?;
+            open = Some((segment, ZipArchive::new(io::BufReader::new(file))?));
+        }
+        let Some((_, archive)) = &mut open else {
+            continue;
+        };
+        let mut bytes = Vec::new();
+        archive
+            .by_name(&block.to_string())?
+            .take(UNPACKED_BYTES)
+            .read_to_end(&mut bytes)?;
+        let block: Block = serde_json::from_slice(&bytes)?;
         for id in ids {
-            let mut bytes = Vec::new();
-            archive
-                .by_name(id)?
-                .take(UNPACKED_BYTES)
-                .read_to_end(&mut bytes)?;
-            take(id, bytes)?;
+            let entry = block
+                .unpack(id)
+                .ok_or_else(|| invalid("a block of the search index is damaged"))?;
+            take(id, entry);
         }
     }
     Ok(())
@@ -563,11 +718,9 @@ fn load(
     };
     let leftover = manifest.pages.keys().any(|id| !live(id));
     if manifest.segments.iter().map(|s| s.bytes).sum::<u64>() <= cap {
-        read_entries(directory, &manifest, wanted, |id, bytes| {
-            let mut entry: PageEntry = serde_json::from_slice(&bytes)?;
+        read_entries(directory, &manifest, wanted, |id, mut entry| {
             entry.grams = Grams::of(&entry.words);
             entries.insert(id.to_owned(), entry);
-            Ok(())
         })?;
     }
     Ok((entries, leftover))
@@ -604,10 +757,14 @@ impl Seek for Counted {
     }
 }
 
+/// Each page written to a segment, with its block.
+type Placed = Vec<(String, usize)>;
+
 struct SegmentWriter {
     zip: ZipWriter<Counted>,
     length: Rc<Cell<u64>>,
-    ids: Vec<String>,
+    pages: Placed,
+    blocks: usize,
 }
 
 impl SegmentWriter {
@@ -620,23 +777,27 @@ impl SegmentWriter {
         Self {
             zip: ZipWriter::new(counted),
             length,
-            ids: Vec::new(),
+            pages: Vec::new(),
+            blocks: 0,
         }
     }
 
     /// `false` once the segment is longer than `cap`, when adding more is pointless.
-    fn add(&mut self, id: &str, entry: &[u8], cap: u64) -> io::Result<bool> {
+    fn add(&mut self, pages: &[(&str, &PageEntry)], cap: u64) -> io::Result<bool> {
         self.zip.start_file(
-            id,
+            self.blocks.to_string(),
             SimpleFileOptions::default().compression_method(CompressionMethod::Deflated),
         )?;
-        self.zip.write_all(entry)?;
-        self.ids.push(id.to_owned());
+        self.zip
+            .write_all(&serde_json::to_vec(&Block::pack(pages))?)?;
+        self.pages
+            .extend(pages.iter().map(|(id, _)| ((*id).to_owned(), self.blocks)));
+        self.blocks += 1;
         Ok(self.length.get() <= cap)
     }
 
-    fn finish(self) -> io::Result<(Vec<u8>, Vec<String>)> {
-        Ok((self.zip.finish()?.bytes.into_inner(), self.ids))
+    fn finish(self) -> io::Result<(Vec<u8>, Placed)> {
+        Ok((self.zip.finish()?.bytes.into_inner(), self.pages))
     }
 }
 
@@ -692,29 +853,38 @@ fn publish(
     }
 
     let (manifest, segment, encoded) = loop {
-        let mut writer = SegmentWriter::new();
-        let mut fits = true;
-        for (id, entry) in fresh {
-            if fits {
-                fits = writer.add(id, &serde_json::to_vec(entry.as_ref())?, cap)?;
-            }
-        }
-        if compact && existed && fits {
+        let mut survivors = HashMap::new();
+        if compact && existed {
             let replaced: HashSet<&str> = fresh.iter().map(|(id, _)| id.as_str()).collect();
-            // a damaged segment loses only entries that a later search derives again
+            // a damaged block loses only entries that a later search derives again
             let _ = read_entries(
                 directory,
                 &current,
                 |id| live(id) && !replaced.contains(id),
-                |id, bytes| {
-                    if fits {
-                        fits = writer.add(id, &bytes, cap)?;
-                    }
-                    Ok(())
+                |id, entry| {
+                    survivors.insert(id.to_owned(), entry);
                 },
             );
         }
-        let (bytes, ids) = writer.finish()?;
+        let mut pages: BTreeMap<&str, &PageEntry> = survivors
+            .iter()
+            .map(|(id, entry)| (id.as_str(), entry))
+            .collect();
+        pages.extend(
+            fresh
+                .iter()
+                .map(|(id, entry)| (id.as_str(), entry.as_ref())),
+        );
+        let pages: Vec<_> = pages.into_iter().collect();
+        let mut writer = SegmentWriter::new();
+        let mut fits = true;
+        for block in pages.chunks(BLOCK_PAGES) {
+            fits = writer.add(block, cap)?;
+            if !fits {
+                break;
+            }
+        }
+        let (bytes, written) = writer.finish()?;
         let mut manifest = current.clone();
         if compact {
             manifest.segments.clear();
@@ -724,11 +894,13 @@ fn publish(
         manifest.segments.push(Segment {
             name: format!("{SEGMENT_PREFIX}{}.zip", manifest.generation),
             bytes: bytes.len() as u64,
-            entries: ids.len(),
+            entries: written.len(),
         });
-        manifest
-            .pages
-            .extend(ids.into_iter().map(|id| (id, position)));
+        manifest.pages.extend(
+            written
+                .into_iter()
+                .map(|(id, block)| (id, (position, block))),
+        );
         let encoded = serde_json::to_vec(&manifest)?;
         let size = manifest.segments.iter().map(|s| s.bytes).sum::<u64>() + encoded.len() as u64;
         if fits && size <= cap {
@@ -880,7 +1052,7 @@ mod tests {
             pages
                 .iter()
                 .zip(found)
-                .map(|(page, entry)| (page.id.clone(), entry.words.keys().cloned().collect()))
+                .map(|(page, entry)| (page.id.clone(), owned(&entry)))
                 .collect()
         }
 
@@ -889,7 +1061,7 @@ mod tests {
                 .unwrap()
                 .0
                 .into_iter()
-                .map(|(id, entry)| (id, entry.words.keys().cloned().collect()))
+                .map(|(id, entry)| (id, owned(&entry)))
                 .collect()
         }
 
@@ -901,6 +1073,14 @@ mod tests {
         fn reopen(&mut self) {
             self.vault = open(self.root.path());
         }
+    }
+
+    fn owned(entry: &PageEntry) -> Vec<String> {
+        entry
+            .words
+            .iter()
+            .map(|(word, _)| word.to_owned())
+            .collect()
     }
 
     fn open(root: &Path) -> Vault {
@@ -1021,12 +1201,12 @@ mod tests {
 
     #[test]
     fn the_bits_of_a_page_never_rule_out_a_word_it_holds() {
-        let words: BTreeMap<String, Vec<Posting>> = ["v0.3.2-rc1", "예산은", "cafe"]
-            .into_iter()
-            .map(|word| (word.to_owned(), Vec::new()))
-            .collect();
+        let mut words = Words::default();
+        for word in ["cafe", "v0.3.2-rc1", "예산은"] {
+            words.push(word, []);
+        }
         let grams = Grams::of(&words);
-        for word in words.keys() {
+        for (word, _) in words.iter() {
             let marks: Vec<_> = word.char_indices().map(|(at, _)| at).collect();
             for &from in &marks {
                 for to in marks
@@ -1039,5 +1219,37 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn blocks_give_back_every_page_and_a_search_reads_the_ones_it_needs() {
+        let mut f = Fixture::new();
+        for n in 0..(BLOCK_PAGES * 2) {
+            fs::write(
+                f.root.path().join(format!("vault/p{n:03}.md")),
+                format!("---\nid: p{n:03}\n---\n# Heading\n\nshared shared word{n}\n"),
+            )
+            .unwrap();
+        }
+        f.vault.refresh(&[], &[]);
+        let entries_of = |f: &Fixture| {
+            let scope = Scope::agent();
+            let view = scope.view(&f.vault);
+            let reader = Reader::new(&view);
+            let mut pages: Vec<&PageMeta> = reader
+                .pages()
+                .filter_map(|page| reader.check(&page.id).ok())
+                .collect();
+            pages.sort_by(|a, b| a.id.cmp(&b.id));
+            entries(&reader, &pages)
+        };
+        let derived = entries_of(&f);
+        let manifest = read_manifest(&f.directory(), DISK_BYTES).unwrap().unwrap();
+        assert!(manifest.pages.values().any(|&(_, block)| block == 2));
+        f.reopen();
+        assert_eq!(entries_of(&f), derived);
+
+        let (read, _) = load(&f.directory(), DISK_BYTES, |id| id == "p050", |_| true).unwrap();
+        assert_eq!(read.len(), 1);
     }
 }

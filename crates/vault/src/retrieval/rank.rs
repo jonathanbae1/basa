@@ -104,7 +104,7 @@ fn holding(entry: &PageEntry, needle: &str) -> BTreeMap<u32, (u32, u32)> {
     if !entry.grams.may_hold(needle) {
         return found;
     }
-    for (word, at) in &entry.words {
+    for (word, at) in entry.words.iter() {
         let times = word.matches(needle).count() as u32;
         if times == 0 {
             continue;
@@ -226,7 +226,10 @@ fn scan(reader: &Reader, query: &Query, page: &PageMeta, entry: &PageEntry) -> S
                 (0..entry.units.len() as u32).any(|unit| texts.get(unit).contains(term.as_str()))
             } else {
                 entry.grams.may_hold(term)
-                    && entry.words.keys().any(|word| word.contains(term.as_str()))
+                    && entry
+                        .words
+                        .iter()
+                        .any(|(word, _)| word.contains(term.as_str()))
             }
     });
     Scan {
