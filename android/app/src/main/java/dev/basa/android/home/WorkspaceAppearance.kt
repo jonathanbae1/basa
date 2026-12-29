@@ -1,7 +1,6 @@
 package dev.basa.android.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,12 +19,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,15 +37,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.library.IconPicker
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaTextField
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
 import dev.basa.android.ui.surfaceCard
 import dev.basa.android.ui.workspaceAccent
 import kotlinx.coroutines.CancellationException
@@ -72,7 +70,6 @@ private val accentChoices = listOf(
     AccentChoice("graphite", R.string.home_appearance_color_graphite, "graphite"),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceAppearanceSheet(workspace: Workspace, navigator: Navigator) {
     val colors = LocalBasaColors.current
@@ -86,10 +83,6 @@ fun WorkspaceAppearanceSheet(workspace: Workspace, navigator: Navigator) {
     var saving by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     val settingsFailure = workspace.settingsFailure
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { it != SheetValue.Hidden || !saving },
-    )
 
     fun edited(currentBase: FfiWorkspaceSettings): FfiWorkspaceSettings {
         var next = currentBase
@@ -135,88 +128,66 @@ fun WorkspaceAppearanceSheet(workspace: Workspace, navigator: Navigator) {
 
     HoldArrival(navigator, dirty = dirty)
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!saving && navigator.canDismissSheet) navigator.dismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = { navigator.dismiss() }, locked = saving, unsaved = changed) { close ->
+        SheetHeader(
+            title = stringResource(R.string.home_appearance_title),
+            closeLabel = stringResource(R.string.home_cancel),
+            onClose = close,
+            closeEnabled = !saving,
+            confirm = stringResource(R.string.home_save),
+            confirmEnabled = !saving && changed && settingsFailure == null,
+            onConfirm = { save() },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = Space.screen)
+                .padding(bottom = Space.end),
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.home_appearance_title),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                )
-                TextButton(onClick = { if (!saving && navigator.canDismissSheet) navigator.dismiss() }, enabled = !saving) {
-                    Text(stringResource(R.string.home_cancel))
-                }
-                TextButton(onClick = { save() }, enabled = !saving && changed && settingsFailure == null) {
-                    Text(stringResource(R.string.home_save), fontWeight = FontWeight.SemiBold)
-                }
-            }
             if (settingsFailure != null) {
-                Text(settingsFailure, color = colors.danger, style = MaterialTheme.typography.bodyMedium)
+                Text(settingsFailure, Modifier.padding(top = Space.heading), color = colors.danger, style = MaterialTheme.typography.bodyMedium)
             }
-            OutlinedTextField(
+            val nameLabel = stringResource(R.string.home_appearance_name)
+            SheetHeading(nameLabel, top = Space.heading)
+            BasaTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text(stringResource(R.string.home_appearance_name)) },
                 placeholder = { Text(stringResource(R.string.home_appearance_name_hint)) },
                 singleLine = true,
                 enabled = !saving && settingsFailure == null,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
             )
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SheetHeading(stringResource(R.string.home_appearance_icon))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .surfaceCard()
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(enabled = !saving && settingsFailure == null, role = Role.Button) { choosingIcon = true }
+                    .padding(horizontal = Space.card, vertical = Space.row),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
+            ) {
                 Text(
                     text = stringResource(R.string.home_appearance_icon),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge,
                     color = colors.ink,
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .surfaceCard(12.dp)
-                        .clickable(enabled = !saving && settingsFailure == null) { choosingIcon = true }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = if (!icon.isNullOrEmpty()) icon ?: "" else stringResource(R.string.home_appearance_icon_default),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (!icon.isNullOrEmpty()) colors.ink else colors.secondary,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = stringResource(R.string.home_appearance_icon),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.muted,
-                    )
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = stringResource(R.string.home_appearance_color),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.ink,
+                    text = if (!icon.isNullOrEmpty()) icon ?: "" else stringResource(R.string.home_appearance_icon_default),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (!icon.isNullOrEmpty()) colors.ink else colors.secondary,
                 )
+            }
+            SheetHeading(stringResource(R.string.home_appearance_color))
+            // A swatch cell already holds 8 dp around its circle, which makes up the rest of the card's padding.
+            Column(modifier = Modifier.fillMaxWidth().surfaceCard().padding(Space.heading)) {
                 val chosenColor = color ?: "automatic"
                 for (row in accentChoices.chunked(5)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
                         for (choice in row) {
                             val selected = chosenColor == choice.id
                             val label = stringResource(choice.label)
@@ -236,14 +207,9 @@ fun WorkspaceAppearanceSheet(workspace: Workspace, navigator: Navigator) {
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(32.dp)
                                         .clip(CircleShape)
-                                        .background(tint)
-                                        .border(
-                                            width = if (selected) 2.dp else 1.dp,
-                                            color = if (selected) colors.ink else colors.line,
-                                            shape = CircleShape,
-                                        ),
+                                        .background(tint),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     if (selected) {
@@ -261,9 +227,6 @@ fun WorkspaceAppearanceSheet(workspace: Workspace, navigator: Navigator) {
                         repeat(fill) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-            }
-            TextButton(onClick = { save() }, enabled = !saving && changed && settingsFailure == null, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_save), fontWeight = FontWeight.SemiBold)
             }
         }
     }

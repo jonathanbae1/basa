@@ -6,35 +6,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,20 +43,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.dates.DateChip
 import dev.basa.android.dates.DatePick
 import dev.basa.android.dates.DatePicker
 import dev.basa.android.dates.DateRequest
@@ -69,8 +70,15 @@ import dev.basa.android.dates.DateSlot
 import dev.basa.android.library.PagePicker
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.PageMark
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.surfaceCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -81,6 +89,7 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import uniffi.basa_ffi.FfiPageKind
 import uniffi.basa_ffi.FfiPersonalTasks
 import uniffi.basa_ffi.FfiReminderChoice
 import uniffi.basa_ffi.FfiSubtask
@@ -88,7 +97,7 @@ import uniffi.basa_ffi.FfiTodo
 import uniffi.basa_ffi.personalRescheduled
 import uniffi.basa_ffi.taskReminderChoices
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TodoEditor(workspace: Workspace, navigator: Navigator, original: FfiTodo, isNew: Boolean, onClose: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
@@ -103,7 +112,6 @@ fun TodoEditor(workspace: Workspace, navigator: Navigator, original: FfiTodo, is
     var stepMenu by remember { mutableStateOf<Int?>(null) }
     var saving by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
-    var discardConfirm by remember { mutableStateOf(false) }
     var deleteConfirm by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
     var reminderChoices by remember { mutableStateOf<List<FfiReminderChoice>>(emptyList()) }
@@ -115,7 +123,6 @@ fun TodoEditor(workspace: Workspace, navigator: Navigator, original: FfiTodo, is
     val scope = rememberCoroutineScope()
 
     HoldArrival(navigator, saving || changed)
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -251,383 +258,391 @@ fun TodoEditor(workspace: Workspace, navigator: Navigator, original: FfiTodo, is
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = {
-            if (!saving) {
-                if (changed) discardConfirm = true else onClose()
-            }
-        },
-        sheetState = sheetState,
-        containerColor = LocalBasaColors.current.canvas,
-    ) {
+    BasaSheet(
+        onClose = onClose,
+        locked = saving,
+        unsaved = changed,
+        discardMessage = stringResource(R.string.tasks_discard_body),
+    ) { close ->
+        SheetHeader(
+            title = stringResource(if (isNew) R.string.tasks_new_task else R.string.tasks_edit_task),
+            closeLabel = stringResource(R.string.tasks_cancel),
+            onClose = close,
+            closeEnabled = !saving,
+            confirm = if (saving) null else stringResource(if (isNew) R.string.tasks_quick_add else R.string.tasks_save),
+            confirmEnabled = result.title.isNotEmpty() && (isNew || changed),
+            onConfirm = { save(result) },
+            trailing = { CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp) },
+        )
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(if (isNew) R.string.tasks_new_task else R.string.tasks_edit_task),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                onClick = {
-                    if (changed) discardConfirm = true else onClose()
-                },
-                enabled = !saving,
-            ) {
-                Text(stringResource(R.string.tasks_cancel))
-            }
-            if (saving) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-            } else {
-                Button(
-                    onClick = { save(result) },
-                    enabled = result.title.isNotEmpty() && (isNew || changed),
-                ) {
-                    Text(stringResource(if (isNew) R.string.tasks_quick_add else R.string.tasks_save))
-                }
-            }
-        }
-
-        OutlinedTextField(
-            value = task.title,
-            onValueChange = { task = task.copy(title = it) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.tasks_task)) },
-            enabled = !saving,
-            minLines = 1,
-            maxLines = 5,
-        )
-        OutlinedTextField(
-            value = task.notes,
-            onValueChange = { task = task.copy(notes = it) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.tasks_notes)) },
-            enabled = !saving,
-            minLines = 2,
-            maxLines = 12,
-        )
-
-        HorizontalDivider()
-        Text(stringResource(R.string.tasks_due), style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(
-            onClick = { picking = if (picking == DateSlot.Due) null else DateSlot.Due },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !saving,
-        ) {
-            Text(dueText)
-        }
-        if (task.due != null) {
-            Text(stringResource(R.string.tasks_repeat), style = MaterialTheme.typography.labelLarge)
-            Box {
-                OutlinedButton(
-                    onClick = { repeatMenu = true },
+            FormCard {
+                BasaTextField(
+                    value = task.title,
+                    onValueChange = { task = task.copy(title = it) },
                     modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.tasks_task)) },
                     enabled = !saving,
-                ) {
-                    Text(repeatText)
-                }
-                DropdownMenu(expanded = repeatMenu, onDismissRequest = { repeatMenu = false }) {
-                    for ((value, label) in REPEAT_OPTIONS) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(label)) },
-                            onClick = {
-                                task = task.copy(repeat = value)
-                                repeatMenu = false
-                            },
-                        )
-                    }
-                }
+                    minLines = 1,
+                    maxLines = 5,
+                )
+                FormDivider()
+                BasaTextField(
+                    value = task.notes,
+                    onValueChange = { task = task.copy(notes = it) },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.tasks_notes)) },
+                    enabled = !saving,
+                    minLines = 2,
+                    maxLines = 12,
+                )
             }
-        }
-        if (picking == DateSlot.Due) {
-            DatePicker(
-                workspace = workspace,
-                request = DateRequest(
-                    slot = DateSlot.Due,
-                    day = task.due,
-                    time = task.time,
-                    anchorDay = task.due,
-                    anchorTime = task.time,
-                    reminderMs = task.reminder,
-                    zone = zone,
-                ),
-                onPick = {
-                    applyDuePick(it)
-                    picking = null
-                },
-                onCancel = { picking = null },
-            )
-        }
 
-        Text(stringResource(R.string.tasks_reminder), style = MaterialTheme.typography.labelLarge)
-        OutlinedButton(
-            onClick = { picking = if (picking == DateSlot.Reminder) null else DateSlot.Reminder },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !saving,
-        ) {
-            Text(reminderText)
-        }
-        if (task.reminder != null && !remindersEnabled) {
-            Text(
-                text = stringResource(R.string.tasks_reminder_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (picking == DateSlot.Reminder) {
-            if (reminderChoices.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (choice in reminderChoices) {
-                        FilterChip(
-                            selected = task.reminder == choice.atMs,
-                            onClick = {
-                                task = task.copy(reminder = choice.atMs)
+            Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                FormCard {
+                    FormRow(stringResource(R.string.tasks_due), dueText, enabled = !saving) {
+                        picking = if (picking == DateSlot.Due) null else DateSlot.Due
+                    }
+                    if (picking == DateSlot.Due) {
+                        DatePicker(
+                            workspace = workspace,
+                            request = DateRequest(
+                                slot = DateSlot.Due,
+                                day = task.due,
+                                time = task.time,
+                                anchorDay = task.due,
+                                anchorTime = task.time,
+                                reminderMs = task.reminder,
+                                zone = zone,
+                            ),
+                            onPick = {
+                                applyDuePick(it)
                                 picking = null
                             },
-                            label = { Text(reminderChoiceLabel(choice.kind)) },
+                            onCancel = { picking = null },
+                        )
+                    }
+                    if (task.due != null) {
+                        FormDivider()
+                        Box {
+                            FormRow(stringResource(R.string.tasks_repeat), repeatText, enabled = !saving) { repeatMenu = true }
+                            BasaDropdownMenu(expanded = repeatMenu, onDismissRequest = { repeatMenu = false }) {
+                                for ((value, label) in REPEAT_OPTIONS) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(label)) },
+                                        onClick = {
+                                            task = task.copy(repeat = value)
+                                            repeatMenu = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    FormDivider()
+                    FormRow(stringResource(R.string.tasks_reminder), reminderText, enabled = !saving) {
+                        picking = if (picking == DateSlot.Reminder) null else DateSlot.Reminder
+                    }
+                    if (picking == DateSlot.Reminder) {
+                        if (reminderChoices.isNotEmpty()) {
+                            FlowRow(
+                                modifier = Modifier.padding(horizontal = Space.card),
+                                horizontalArrangement = Arrangement.spacedBy(Space.heading),
+                            ) {
+                                for (choice in reminderChoices) {
+                                    DateChip(
+                                        text = reminderChoiceLabel(choice.kind),
+                                        selected = task.reminder == choice.atMs,
+                                        enabled = !saving,
+                                    ) {
+                                        task = task.copy(reminder = choice.atMs)
+                                        picking = null
+                                    }
+                                }
+                            }
+                        }
+                        DatePicker(
+                            workspace = workspace,
+                            request = DateRequest(
+                                slot = DateSlot.Reminder,
+                                day = null,
+                                time = null,
+                                anchorDay = task.due,
+                                anchorTime = task.time,
+                                reminderMs = task.reminder,
+                                zone = zone,
+                            ),
+                            onPick = {
+                                applyReminderPick(it)
+                                picking = null
+                            },
+                            onCancel = { picking = null },
+                        )
+                    }
+                }
+                if (task.reminder != null && !remindersEnabled) FormFooter(stringResource(R.string.tasks_reminder_hint))
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                FormCard {
+                    Box {
+                        FormRow(stringResource(R.string.tasks_list), listLabel, enabled = !saving) { listMenu = true }
+                        BasaDropdownMenu(expanded = listMenu, onDismissRequest = { listMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.tasks_inbox)) },
+                                onClick = {
+                                    task = task.copy(list = "")
+                                    listMenu = false
+                                },
+                            )
+                            for (name in listNames) {
+                                DropdownMenuItem(
+                                    text = { Text(name) },
+                                    onClick = {
+                                        task = task.copy(list = name)
+                                        listMenu = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    FormDivider()
+                    Box {
+                        FormRow(
+                            stringResource(R.string.tasks_priority),
+                            stringResource(priorityLabel(task.priority)),
                             enabled = !saving,
-                        )
-                    }
-                }
-            }
-            DatePicker(
-                workspace = workspace,
-                request = DateRequest(
-                    slot = DateSlot.Reminder,
-                    day = null,
-                    time = null,
-                    anchorDay = task.due,
-                    anchorTime = task.time,
-                    reminderMs = task.reminder,
-                    zone = zone,
-                ),
-                onPick = {
-                    applyReminderPick(it)
-                    picking = null
-                },
-                onCancel = { picking = null },
-            )
-        }
-
-        HorizontalDivider()
-        Text(stringResource(R.string.tasks_list), style = MaterialTheme.typography.labelLarge)
-        Box {
-            OutlinedButton(
-                onClick = { listMenu = true },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !saving,
-            ) {
-                Text(listLabel)
-            }
-            DropdownMenu(expanded = listMenu, onDismissRequest = { listMenu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tasks_inbox)) },
-                    onClick = {
-                        task = task.copy(list = "")
-                        listMenu = false
-                    },
-                )
-                for (name in listNames) {
-                    DropdownMenuItem(
-                        text = { Text(name) },
-                        onClick = {
-                            task = task.copy(list = name)
-                            listMenu = false
-                        },
-                    )
-                }
-            }
-        }
-
-        Text(stringResource(R.string.tasks_priority), style = MaterialTheme.typography.labelLarge)
-        Box {
-            OutlinedButton(
-                onClick = { priorityMenu = true },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !saving,
-            ) {
-                Text(stringResource(priorityLabel(task.priority)))
-            }
-            DropdownMenu(expanded = priorityMenu, onDismissRequest = { priorityMenu = false }) {
-                for ((value, label) in PRIORITY_OPTIONS) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(label)) },
-                        onClick = {
-                            task = task.copy(priority = value.toUByte())
-                            priorityMenu = false
-                        },
-                    )
-                }
-            }
-        }
-
-        OutlinedTextField(
-            value = tags,
-            onValueChange = { tags = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.tasks_tags)) },
-            supportingText = { Text(stringResource(R.string.tasks_tags_hint)) },
-            singleLine = true,
-            enabled = !saving,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Done,
-            ),
-        )
-
-        HorizontalDivider()
-        Text(stringResource(R.string.tasks_subtasks), style = MaterialTheme.typography.labelLarge)
-        for ((index, step) in task.subtasks.withIndex()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                StepCheck(
-                    done = step.done,
-                    label = workspace.application.getString(R.string.tasks_step_checkbox, step.title),
-                    enabled = !saving,
-                ) {
-                    val updated = task.subtasks.toMutableList()
-                    if (index in updated.indices) {
-                        updated[index] = updated[index].copy(done = !updated[index].done)
-                        task = task.copy(subtasks = updated)
-                    }
-                }
-                OutlinedTextField(
-                    value = step.title,
-                    onValueChange = { value ->
-                        val updated = task.subtasks.toMutableList()
-                        if (index in updated.indices) {
-                            updated[index] = updated[index].copy(title = value)
-                            task = task.copy(subtasks = updated)
+                        ) { priorityMenu = true }
+                        BasaDropdownMenu(expanded = priorityMenu, onDismissRequest = { priorityMenu = false }) {
+                            for ((value, label) in PRIORITY_OPTIONS) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(label)) },
+                                    onClick = {
+                                        task = task.copy(priority = value.toUByte())
+                                        priorityMenu = false
+                                    },
+                                )
+                            }
                         }
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = !saving,
-                    singleLine = true,
-                )
-                Box {
-                    IconButton(
-                        onClick = { stepMenu = if (stepMenu == index) null else index },
+                    }
+                    FormDivider()
+                    BasaTextField(
+                        value = tags,
+                        onValueChange = { tags = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.tasks_tags)) },
+                        singleLine = true,
                         enabled = !saving,
-                        modifier = Modifier.semantics {
-                            contentDescription = workspace.application.getString(R.string.tasks_more_actions)
-                        },
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Done,
+                        ),
+                    )
+                }
+                FormFooter(stringResource(R.string.tasks_tags_hint))
+            }
+
+            FormSection(stringResource(R.string.tasks_subtasks)) {
+                for ((index, step) in task.subtasks.withIndex()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.card - Space.inline),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_more)), contentDescription = null)
-                    }
-                    DropdownMenu(expanded = stepMenu == index, onDismissRequest = { stepMenu = null }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.tasks_move_up)) },
-                            enabled = index > 0,
-                            onClick = {
-                                val updated = task.subtasks.toMutableList()
-                                val item = updated.removeAt(index)
-                                updated.add(index - 1, item)
+                        StepCheck(
+                            done = step.done,
+                            label = workspace.application.getString(R.string.tasks_step_checkbox, step.title),
+                            enabled = !saving,
+                        ) {
+                            val updated = task.subtasks.toMutableList()
+                            if (index in updated.indices) {
+                                updated[index] = updated[index].copy(done = !updated[index].done)
                                 task = task.copy(subtasks = updated)
-                                stepMenu = null
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.tasks_move_down)) },
-                            enabled = index < task.subtasks.lastIndex,
-                            onClick = {
-                                val updated = task.subtasks.toMutableList()
-                                val item = updated.removeAt(index)
-                                updated.add(index + 1, item)
-                                task = task.copy(subtasks = updated)
-                                stepMenu = null
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.tasks_remove_step)) },
-                            onClick = {
-                                val updated = task.subtasks.toMutableList()
-                                if (index in updated.indices) updated.removeAt(index)
-                                task = task.copy(subtasks = updated)
-                                stepMenu = null
-                            },
-                        )
-                    }
-                }
-            }
-        }
-        OutlinedTextField(
-            value = subtask,
-            onValueChange = { subtask = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.tasks_add_step)) },
-            enabled = !saving,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = {
-                val title = subtask.trim()
-                if (title.isNotEmpty()) {
-                    task = task.copy(subtasks = task.subtasks + FfiSubtask(title, false))
-                    subtask = ""
-                }
-            }),
-        )
-
-        HorizontalDivider()
-        Text(stringResource(R.string.tasks_pages), style = MaterialTheme.typography.labelLarge)
-        for (pageId in task.pages) {
-            val page = workspace.page(pageId)
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TextButton(
-                    onClick = {
-                        if (!changed && !saving) {
-                            onClose()
-                            navigator.open(pageId)
+                            }
                         }
-                    },
-                    enabled = page != null && !changed && !saving,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(page?.title?.ifEmpty { null } ?: stringResource(if (page == null) R.string.tasks_missing_page else R.string.tasks_untitled))
+                        StepField(
+                            value = step.title,
+                            onValueChange = { value ->
+                                val updated = task.subtasks.toMutableList()
+                                if (index in updated.indices) {
+                                    updated[index] = updated[index].copy(title = value)
+                                    task = task.copy(subtasks = updated)
+                                }
+                            },
+                            enabled = !saving,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Box {
+                            IconButton(
+                                onClick = { stepMenu = if (stepMenu == index) null else index },
+                                enabled = !saving,
+                                modifier = Modifier.semantics {
+                                    contentDescription = workspace.application.getString(R.string.tasks_more_actions)
+                                },
+                            ) {
+                                Icon(
+                                    painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_more)),
+                                    contentDescription = null,
+                                    tint = LocalBasaColors.current.secondary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            BasaDropdownMenu(expanded = stepMenu == index, onDismissRequest = { stepMenu = null }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_move_up)) },
+                                    enabled = index > 0,
+                                    onClick = {
+                                        val updated = task.subtasks.toMutableList()
+                                        val item = updated.removeAt(index)
+                                        updated.add(index - 1, item)
+                                        task = task.copy(subtasks = updated)
+                                        stepMenu = null
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_move_down)) },
+                                    enabled = index < task.subtasks.lastIndex,
+                                    onClick = {
+                                        val updated = task.subtasks.toMutableList()
+                                        val item = updated.removeAt(index)
+                                        updated.add(index + 1, item)
+                                        task = task.copy(subtasks = updated)
+                                        stepMenu = null
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.tasks_remove_step)) },
+                                    onClick = {
+                                        val updated = task.subtasks.toMutableList()
+                                        if (index in updated.indices) updated.removeAt(index)
+                                        task = task.copy(subtasks = updated)
+                                        stepMenu = null
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    FormDivider(TextIndent)
                 }
-                IconButton(
-                    onClick = { task = task.copy(pages = task.pages.filter { it != pageId }) },
-                    enabled = !saving,
-                    modifier = Modifier.semantics {
-                        contentDescription = workspace.application.getString(R.string.tasks_unlink_page, page?.title.orEmpty())
-                    },
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Space.card - Space.inline),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_close)), contentDescription = null)
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_add)),
+                            contentDescription = null,
+                            tint = LocalBasaColors.current.secondary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    StepField(
+                        value = subtask,
+                        onValueChange = { subtask = it },
+                        enabled = !saving,
+                        modifier = Modifier.weight(1f),
+                        placeholder = stringResource(R.string.tasks_add_step),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            val title = subtask.trim()
+                            if (title.isNotEmpty()) {
+                                task = task.copy(subtasks = task.subtasks + FfiSubtask(title, false))
+                                subtask = ""
+                            }
+                        }),
+                    )
                 }
             }
-        }
-        OutlinedButton(
-            onClick = { linking = true },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !saving,
-        ) {
-            Text(stringResource(R.string.tasks_link_page))
-        }
 
-        if (!isNew) {
-            HorizontalDivider()
-            TextButton(
-                onClick = { deleteConfirm = true },
-                enabled = !saving,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.tasks_delete_task), color = MaterialTheme.colorScheme.error)
+            FormSection(stringResource(R.string.tasks_pages)) {
+                val colors = LocalBasaColors.current
+                for (pageId in task.pages) {
+                    val page = workspace.page(pageId)
+                    val opens = page != null && !changed && !saving
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(end = Space.card - Space.inline),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .clickable(enabled = opens, role = Role.Button) {
+                                    onClose()
+                                    navigator.open(pageId)
+                                }
+                                .padding(horizontal = Space.card, vertical = Space.row),
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PageMark(page?.icon, page?.kind ?: FfiPageKind.PAGE, page?.isFolder == true)
+                            Text(
+                                text = page?.title?.ifEmpty { null }
+                                    ?: stringResource(if (page == null) R.string.tasks_missing_page else R.string.tasks_untitled),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (opens) colors.ink else colors.secondary,
+                            )
+                        }
+                        IconButton(
+                            onClick = { task = task.copy(pages = task.pages.filter { it != pageId }) },
+                            enabled = !saving,
+                            modifier = Modifier.semantics {
+                                contentDescription = workspace.application.getString(R.string.tasks_unlink_page, page?.title.orEmpty())
+                            },
+                        ) {
+                            Icon(
+                                painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_close)),
+                                contentDescription = null,
+                                tint = colors.secondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    FormDivider(TextIndent)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable(enabled = !saving, role = Role.Button) { linking = true }
+                        .padding(horizontal = Space.card, vertical = Space.row),
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_add)),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.tasks_link_page),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.accent,
+                    )
+                }
             }
-        }
-        Spacer(Modifier.size(8.dp))
+
+            if (!isNew) {
+                FormCard {
+                    Text(
+                        text = stringResource(R.string.tasks_delete_task),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = LocalBasaColors.current.danger,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !saving, role = Role.Button) { deleteConfirm = true }
+                            .padding(horizontal = Space.card, vertical = Space.row),
+                    )
+                }
+            }
         }
     }
 
@@ -641,26 +656,6 @@ fun TodoEditor(workspace: Workspace, navigator: Navigator, original: FfiTodo, is
                 linking = false
             },
             onDismiss = { linking = false },
-        )
-    }
-
-    if (discardConfirm) {
-        AlertDialog(
-            onDismissRequest = { discardConfirm = false },
-            title = { Text(stringResource(R.string.tasks_discard_title)) },
-            text = { Text(stringResource(R.string.tasks_discard_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    discardConfirm = false
-                    onClose()
-                }) { Text(stringResource(R.string.tasks_discard), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    discardConfirm = false
-                    if (!sheetState.isVisible) scope.launch { runCatching { sheetState.show() } }
-                }) { Text(stringResource(R.string.tasks_keep_editing)) }
-            },
         )
     }
 
@@ -697,8 +692,104 @@ fun TodoEditor(workspace: Workspace, navigator: Navigator, original: FfiTodo, is
 }
 
 @Composable
+internal fun FormCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().surfaceCard().clip(RoundedCornerShape(18.dp)), content = content)
+}
+
+/** A card under its heading. */
+@Composable
+private fun FormSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        // The form's own spacing supplies the rest of the room above a heading.
+        modifier = Modifier.padding(top = Space.section - Space.group),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = LocalBasaColors.current.ink,
+            modifier = Modifier.semantics { heading() },
+        )
+        FormCard(content)
+    }
+}
+
+@Composable
+internal fun FormFooter(text: String, color: Color = LocalBasaColors.current.secondary) {
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = color)
+}
+
+@Composable
+internal fun FormDivider(start: Dp = Space.card) {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = start),
+        thickness = 0.5.dp,
+        color = LocalBasaColors.current.line,
+    )
+}
+
+/** Label left, value right; the value drops under the label when both do not fit on one line. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FormRow(label: String, value: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = LocalBasaColors.current
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Space.card, vertical = Space.row),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Space.line),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.ink,
+            modifier = Modifier.padding(end = Space.inline),
+        )
+        Text(text = value, style = MaterialTheme.typography.bodyLarge, color = colors.secondary)
+    }
+}
+
+/** A field that is part of its row, so its text starts where the other rows' text does. */
+@Composable
+private fun StepField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
+    val colors = LocalBasaColors.current
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        enabled = enabled,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
+        cursorBrush = SolidColor(colors.accent),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        decorationBox = { field ->
+            Box(Modifier.padding(vertical = Space.row)) {
+                if (placeholder != null && value.isEmpty()) {
+                    Text(text = placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.muted)
+                }
+                field()
+            }
+        },
+    )
+}
+
+@Composable
 private fun StepCheck(done: Boolean, label: String, enabled: Boolean, onToggle: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
+    val colors = LocalBasaColors.current
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -708,11 +799,11 @@ private fun StepCheck(done: Boolean, label: String, enabled: Boolean, onToggle: 
     ) {
         Box(
             modifier = Modifier
-                .size(24.dp)
+                .size(22.dp)
                 .clip(CircleShape)
                 .then(
-                    if (done) Modifier.background(colors.primary)
-                    else Modifier.border(1.5.dp, colors.outline, CircleShape),
+                    if (done) Modifier.background(scheme.primary)
+                    else Modifier.border(1.75.dp, colors.muted, CircleShape),
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -720,8 +811,8 @@ private fun StepCheck(done: Boolean, label: String, enabled: Boolean, onToggle: 
                 Icon(
                     painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_check)),
                     contentDescription = null,
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(16.dp),
+                    tint = scheme.onPrimary,
+                    modifier = Modifier.size(15.dp),
                 )
             }
         }
@@ -814,17 +905,17 @@ fun NewPersonalTask(workspace: Workspace, navigator: Navigator, pageId: String, 
     when {
         current != null -> TodoEditor(workspace, navigator, current, true, onClose)
         failure != null -> Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(Space.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
             Text(failure.orEmpty(), color = LocalBasaColors.current.secondary)
             Button(onClick = { attempt += 1 }) { Text(stringResource(R.string.tasks_retry)) }
         }
         else -> Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(Space.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
             CircularProgressIndicator()
             Text(stringResource(R.string.tasks_loading))

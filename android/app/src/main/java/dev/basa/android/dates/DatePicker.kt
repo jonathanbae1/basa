@@ -1,18 +1,25 @@
 package dev.basa.android.dates
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,16 +31,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.ui.BasaTextField
+import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -52,9 +71,20 @@ private val TIME_CHIPS = listOf(
 )
 private val DURATION_CHIPS = listOf(30, 60, 90, 120)
 
+/**
+ * Picks a day and, where the slot has one, a time. With [header] it is a whole sheet: close and confirm sit in the
+ * sheet's bar and the rest scrolls. Without, it is a block inside a form or sheet that has its own.
+ */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun DatePicker(workspace: Workspace, request: DateRequest, onPick: (DatePick) -> Unit, onCancel: () -> Unit) {
+fun DatePicker(
+    workspace: Workspace,
+    request: DateRequest,
+    onPick: (DatePick) -> Unit,
+    onCancel: () -> Unit,
+    header: Boolean = false,
+    note: String? = null,
+) {
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val initial = remember(request) { initialDayTime(request) }
     val removable = request.slot in setOf(DateSlot.Due, DateSlot.PageDue, DateSlot.Reminder, DateSlot.Property)
@@ -313,138 +343,201 @@ fun DatePicker(workspace: Workspace, request: DateRequest, onPick: (DatePick) ->
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(
-            value = text,
-            onValueChange = { value ->
-                text = value
-                if (value.isNotBlank()) selectionError = false
-            },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.tasks_date_field_label)) },
-            placeholder = { Text(stringResource(R.string.tasks_date_field_hint)) },
-            singleLine = true,
-            enabled = !busy,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { commit() }),
-        )
-        Text(
-            text = previewText,
-            color = if (previewIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        if (request.slot == DateSlot.Property) {
+    val colors = LocalBasaColors.current
+    val side = if (header) Space.screen else Space.card
+    val inset = Modifier.fillMaxWidth().padding(horizontal = side)
+    // Text and icon buttons carry their own inset around the glyph.
+    val buttons = Modifier.fillMaxWidth().padding(horizontal = side - Space.inline)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (header) {
+            SheetHeader(
+                title = title,
+                closeLabel = stringResource(R.string.tasks_date_cancel),
+                onClose = onCancel,
+                closeEnabled = !busy,
+                confirm = stringResource(R.string.tasks_date_done),
+                confirmEnabled = !busy,
+                onConfirm = { commit() },
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (header) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                // A sheet's bar brings the room above; inline, the block is one row of its card.
+                .padding(top = if (header) 0.dp else Space.row, bottom = if (header) Space.end else Space.row),
+            verticalArrangement = Arrangement.spacedBy(Space.heading),
+        ) {
+            if (!header) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.ink,
+                    modifier = inset,
+                )
+            }
+            BasaTextField(
+                value = text,
+                onValueChange = { value ->
+                    text = value
+                    if (value.isNotBlank()) selectionError = false
+                },
+                modifier = inset,
+                label = { Text(stringResource(R.string.tasks_date_field_label)) },
+                placeholder = { Text(stringResource(R.string.tasks_date_field_hint)) },
+                singleLine = true,
+                enabled = !busy,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { commit() }),
+            )
             Text(
-                text = stringResource(R.string.tasks_date_property_date_only),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = previewText,
+                color = if (previewIsError) colors.danger else colors.secondary,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = inset.semantics { liveRegion = LiveRegionMode.Polite },
             )
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val tomorrow = today.plusDays(1)
-            val nextWeek = today.plusDays(7)
-            FilterChip(
-                selected = effectiveDay == today,
-                onClick = { selectDay(today) },
-                label = { Text(stringResource(R.string.tasks_date_today)) },
-                enabled = !busy,
-            )
-            FilterChip(
-                selected = effectiveDay == tomorrow,
-                onClick = { selectDay(tomorrow) },
-                label = { Text(stringResource(R.string.tasks_date_tomorrow)) },
-                enabled = !busy,
-            )
-            FilterChip(
-                selected = effectiveDay == nextWeek,
-                onClick = { selectDay(nextWeek) },
-                label = { Text(stringResource(R.string.tasks_date_next_week)) },
-                enabled = !busy,
-            )
-        }
-        if (hasTime) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((labelRes, value) in TIME_CHIPS) {
-                    val allowed = value in allowedTimes || value == effectiveTime
-                    FilterChip(
-                        selected = effectiveDuration == null && effectiveTime == value,
-                        onClick = { selectTime(value) },
-                        label = { Text(stringResource(labelRes)) },
-                        enabled = !busy && effectiveDay != null && (allowed || value == effectiveTime),
-                    )
-                }
-                if (hasNoTimeChoice) {
-                    FilterChip(
-                        selected = effectiveTime == null && effectiveDuration == null,
-                        onClick = { selectTime(null) },
-                        label = { Text(stringResource(R.string.tasks_date_no_time)) },
-                        enabled = !busy,
-                    )
-                }
+            if (request.slot == DateSlot.Property) {
+                Text(
+                    text = stringResource(R.string.tasks_date_property_date_only),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondary,
+                    modifier = inset,
+                )
             }
-        }
-        if (request.slot == DateSlot.End && request.anchorTime != null) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (minutes in DURATION_CHIPS) {
-                    FilterChip(
-                        selected = effectiveDuration == minutes,
-                        onClick = { selectDuration(minutes) },
-                        label = { Text(stringResource(R.string.tasks_date_duration, minutes)) },
-                        enabled = !busy,
-                    )
-                }
+            if (note != null) {
+                Text(text = note, style = MaterialTheme.typography.bodySmall, color = colors.secondary, modifier = inset)
             }
-        }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { month = month.minusMonths(1) }, enabled = !busy) {
-                Text(stringResource(R.string.tasks_date_previous_month))
-            }
-            Text(
-                text = month.format(DateTimeFormatter.ofPattern(stringResource(R.string.tasks_date_pattern_month_year), locale)),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            TextButton(onClick = { month = month.plusMonths(1) }, enabled = !busy) {
-                Text(stringResource(R.string.tasks_date_next_month))
-            }
-        }
-        MonthGrid(
-            days = monthDays(month),
-            selected = effectiveDay ?: today,
-            today = today,
-            onSelect = { selectDay(it) },
-            onHold = null,
-            marks = {},
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            if (removable) {
-                TextButton(
-                    onClick = { onPick(DatePick(null, null, null, null)) },
-                    enabled = !busy,
-                ) {
-                    Text(stringResource(R.string.tasks_date_remove))
-                }
-            } else {
-                TextButton(onClick = onCancel, enabled = !busy) {
-                    Text(stringResource(R.string.tasks_date_cancel))
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (removable) {
-                    TextButton(onClick = onCancel, enabled = !busy) {
-                        Text(stringResource(R.string.tasks_date_cancel))
+            // No spacing between the groups: the chips' own targets already part them.
+            Column(modifier = inset) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.heading)) {
+                    val tomorrow = today.plusDays(1)
+                    val nextWeek = today.plusDays(7)
+                    DateChip(stringResource(R.string.tasks_date_today), effectiveDay == today, !busy) { selectDay(today) }
+                    DateChip(stringResource(R.string.tasks_date_tomorrow), effectiveDay == tomorrow, !busy) {
+                        selectDay(tomorrow)
+                    }
+                    DateChip(stringResource(R.string.tasks_date_next_week), effectiveDay == nextWeek, !busy) {
+                        selectDay(nextWeek)
                     }
                 }
-                TextButton(onClick = { commit() }, enabled = !busy) {
-                    Text(stringResource(R.string.tasks_date_done))
+                if (hasTime) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.heading)) {
+                        for ((labelRes, value) in TIME_CHIPS) {
+                            val allowed = value in allowedTimes || value == effectiveTime
+                            DateChip(
+                                text = stringResource(labelRes),
+                                selected = effectiveDuration == null && effectiveTime == value,
+                                enabled = !busy && effectiveDay != null && (allowed || value == effectiveTime),
+                            ) { selectTime(value) }
+                        }
+                        if (hasNoTimeChoice) {
+                            DateChip(
+                                text = stringResource(R.string.tasks_date_no_time),
+                                selected = effectiveTime == null && effectiveDuration == null,
+                                enabled = !busy,
+                            ) { selectTime(null) }
+                        }
+                    }
+                }
+                if (request.slot == DateSlot.End && request.anchorTime != null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.heading)) {
+                        for (minutes in DURATION_CHIPS) {
+                            DateChip(
+                                text = stringResource(R.string.tasks_date_duration, minutes),
+                                selected = effectiveDuration == minutes,
+                                enabled = !busy,
+                            ) { selectDuration(minutes) }
+                        }
+                    }
+                }
+            }
+            Row(modifier = buttons, verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { month = month.minusMonths(1) }, enabled = !busy) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
+                        contentDescription = stringResource(R.string.tasks_date_previous_month),
+                    )
+                }
+                Text(
+                    text = month.format(DateTimeFormatter.ofPattern(stringResource(R.string.tasks_date_pattern_month_year), locale)),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                IconButton(onClick = { month = month.plusMonths(1) }, enabled = !busy) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.library_ic_chevron_right),
+                        contentDescription = stringResource(R.string.tasks_date_next_month),
+                    )
+                }
+            }
+            // Edge to edge: seven 48 dp days need the width, and each number already sits well inside its cell.
+            MonthGrid(
+                days = monthDays(month),
+                selected = effectiveDay ?: today,
+                today = today,
+                onSelect = { selectDay(it) },
+                onHold = null,
+                marks = {},
+            )
+            if (removable || !header) {
+                Row(modifier = buttons, horizontalArrangement = Arrangement.SpaceBetween) {
+                    if (removable) {
+                        TextButton(
+                            onClick = { onPick(DatePick(null, null, null, null)) },
+                            enabled = !busy,
+                        ) {
+                            Text(stringResource(R.string.tasks_date_remove), color = colors.danger)
+                        }
+                    } else {
+                        TextButton(onClick = onCancel, enabled = !busy) {
+                            Text(stringResource(R.string.tasks_date_cancel))
+                        }
+                    }
+                    if (!header) {
+                        Row {
+                            if (removable) {
+                                TextButton(onClick = onCancel, enabled = !busy) {
+                                    Text(stringResource(R.string.tasks_date_cancel))
+                                }
+                            }
+                            TextButton(onClick = { commit() }, enabled = !busy) {
+                                Text(stringResource(R.string.tasks_date_done))
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+/** A quick choice in a capsule, tinted when chosen. The capsule is smaller than its 48 dp target. */
+@Composable
+fun DateChip(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    val colors = LocalBasaColors.current
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .alpha(if (enabled) 1f else 0.4f)
+            .clip(CircleShape)
+            .selectable(selected = selected, enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (selected) colors.accent else colors.ink,
+            modifier = Modifier
+                .background(
+                    if (selected) colors.accent.copy(alpha = 0.16f) else colors.ink.copy(alpha = 0.065f),
+                    CircleShape,
+                )
+                .padding(horizontal = Space.inline, vertical = Space.heading),
+        )
     }
 }
 

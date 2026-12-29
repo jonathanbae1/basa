@@ -45,13 +45,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
+import dev.basa.android.shell.underBars
 import uniffi.basa_ffi.FfiPageKind
 
 fun Modifier.canvasBackground(): Modifier = composed {
     background(LocalBasaColors.current.canvas)
 }
 
-fun Modifier.surfaceCard(cornerRadius: Dp = 12.dp): Modifier = composed {
+fun Modifier.surfaceCard(cornerRadius: Dp = 18.dp): Modifier = composed {
     val colors = LocalBasaColors.current
     val shape = RoundedCornerShape(cornerRadius)
     this
@@ -63,8 +64,8 @@ fun Modifier.surfaceCard(cornerRadius: Dp = 12.dp): Modifier = composed {
 fun CanvasList(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
     LazyColumn(
         modifier = modifier.fillMaxSize().canvasBackground(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = underBars(PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end)),
+        verticalArrangement = Arrangement.spacedBy(Space.group),
         content = content,
     )
 }
@@ -76,8 +77,9 @@ fun CanvasForm(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
             .fillMaxSize()
             .canvasBackground()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = Space.screen)
+            .padding(top = Space.heading, bottom = Space.end),
+        verticalArrangement = Arrangement.spacedBy(Space.group),
         content = content,
     )
 }
@@ -86,7 +88,7 @@ fun CanvasForm(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 fun FailureState(message: String, onRetry: () -> Unit) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxSize().canvasBackground().padding(24.dp),
+        modifier = Modifier.fillMaxSize().canvasBackground().padding(Space.screen),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -96,23 +98,23 @@ fun FailureState(message: String, onRetry: () -> Unit) {
             color = colors.secondary,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.card))
         Button(onClick = onRetry) {
             Text(stringResource(R.string.foundation_retry))
         }
     }
 }
 
+/** An empty screen or list: always at its top, directly under the controls. */
 @Composable
 fun ArtworkUnavailableView(title: String, symbol: ImageVector, description: String? = null) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.section),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
         PixelField(symbol = symbol, modifier = Modifier.fillMaxWidth())
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.card))
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
@@ -120,7 +122,7 @@ fun ArtworkUnavailableView(title: String, symbol: ImageVector, description: Stri
             textAlign = TextAlign.Center,
         )
         if (!description.isNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.heading))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,

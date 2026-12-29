@@ -20,13 +20,9 @@
     <string name="assist_open">Open</string>
     <string name="assist_retry">Retry</string>
     <string name="assist_close">Close</string>
-    <string name="assist_done">Done</string>
     <string name="assist_ok">OK</string>
     <string name="assist_back">Back</string>
-    <string name="assist_discard">Discard</string>
     <string name="assist_keep_editing">Keep editing</string>
-    <string name="assist_discard_changes">Discard your changes?</string>
-    <string name="assist_discard_share_body">The shared text and files won’t be saved to Basa.</string>
     <string name="assist_capture_failed_title">Couldn’t save capture</string>
     <string name="assist_save_in">Save in</string>
     <string name="assist_new_page">New page</string>
@@ -430,4 +426,5 @@
     <string name="assist_progress_checking">Checking %1$s…</string>
     <string name="assist_replace_pending">Replaces the last answer</string>
     <string name="assist_keep_new_message">Send as a new message</string>
+    <string name="assist_discard_share_body">The shared text and files won’t be saved to Basa.</string>
 </resources>

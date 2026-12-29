@@ -10,14 +10,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -32,17 +28,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceSwitcher(workspace: Workspace, navigator: Navigator) {
     val application = workspace.application
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val workspaces = application.workspaces
     var busy by remember { mutableStateOf(false) }
     var creating by remember { mutableStateOf(false) }
@@ -85,20 +83,17 @@ fun WorkspaceSwitcher(workspace: Workspace, navigator: Navigator) {
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!busy && navigator.canDismissSheet) navigator.dismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = { navigator.dismiss() }, locked = busy, unsaved = draftDirty) { close ->
+        SheetHeader(
+            title = stringResource(R.string.foundation_workspace_switcher),
+            closeLabel = stringResource(R.string.foundation_close),
+            onClose = close,
+            closeEnabled = !busy,
+        )
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen).padding(bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Text(
-                text = stringResource(R.string.foundation_workspace_switcher),
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.ink,
-            )
             for (info in workspaces) {
                 val current = info.id == workspace.workspaceId
                 Row(
@@ -150,7 +145,7 @@ fun WorkspaceSwitcher(workspace: Workspace, navigator: Navigator) {
                     Text(stringResource(R.string.foundation_workspace_new))
                 }
             } else {
-                OutlinedTextField(
+                BasaTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.foundation_workspace_name)) },
@@ -177,10 +172,6 @@ fun WorkspaceSwitcher(workspace: Workspace, navigator: Navigator) {
                         Text(stringResource(R.string.foundation_workspace_create_hub))
                     }
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = { navigator.dismiss() }, enabled = !busy) {
-                Text(stringResource(R.string.foundation_close))
             }
         }
     }

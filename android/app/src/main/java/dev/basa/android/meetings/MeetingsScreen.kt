@@ -11,29 +11,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,9 +56,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.basa.android.R
@@ -69,9 +66,16 @@ import dev.basa.android.app.Workspace
 import dev.basa.android.library.PageMenu
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Sheet
+import dev.basa.android.shell.underBars
+import dev.basa.android.ui.ArtworkUnavailableView
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.ui.DelayedActivityMark
-import dev.basa.android.ui.FailureState
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.LocalGlassBackdrop
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.surfaceCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -156,7 +160,9 @@ fun MeetingsScreen(workspace: Workspace, navigator: Navigator) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(colors.canvas),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
+        contentPadding = underBars(
+            PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end),
+        ),
     ) {
         if (!session.isActive) {
             item {
@@ -168,32 +174,16 @@ fun MeetingsScreen(workspace: Workspace, navigator: Navigator) {
         }
         if (session.waiting.isNotEmpty() || history.notes.isNotEmpty() || term.isNotEmpty()) {
             item {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    shape = RoundedCornerShape(50),
-                    placeholder = { Text(stringResource(R.string.meetings_search_hint)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_search),
-                            contentDescription = null,
-                            tint = colors.secondary,
-                        )
-                    },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                                    contentDescription = stringResource(R.string.meetings_clear_search),
-                                    tint = colors.secondary,
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                )
+                // The field is part of what the bars' glass samples, so it must not sample that itself.
+                CompositionLocalProvider(LocalGlassBackdrop provides null) {
+                    GlassSearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.meetings_search_hint),
+                        clearLabel = stringResource(R.string.meetings_clear_search),
+                        modifier = Modifier.padding(top = if (session.isActive) 0.dp else Space.group),
+                    )
+                }
             }
         }
         if (waiting.isNotEmpty()) {
@@ -212,15 +202,13 @@ fun MeetingsScreen(workspace: Workspace, navigator: Navigator) {
                     onChooseLanguage = { languageTarget = draft },
                     onDelete = { deleting = draft },
                 )
-                if (index != waiting.lastIndex) HorizontalDivider(color = colors.line)
+                if (index != waiting.lastIndex) RowDivider()
             }
             if (session.isActive) {
                 item {
-                    Text(
-                        text = stringResource(R.string.meetings_finish_current),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                    Footnote(
+                        stringResource(R.string.meetings_finish_current),
+                        modifier = Modifier.padding(top = Space.heading),
                     )
                 }
             }
@@ -236,50 +224,28 @@ fun MeetingsScreen(workspace: Workspace, navigator: Navigator) {
                     snippet = if (term.isEmpty()) null else hits?.get(note.id),
                     onOpen = { opened = note },
                 )
-                if (index != notes.lastIndex) HorizontalDivider(color = colors.line)
+                if (index != notes.lastIndex) RowDivider()
             }
         }
         if (waiting.isEmpty() && periods.isEmpty() && !history.loaded && history.failure == null && !searching) {
             item {
-                Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(top = Space.section), contentAlignment = Alignment.Center) {
                     DelayedActivityMark()
                 }
             }
         } else if (history.failure != null && savedNotes.isEmpty()) {
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = history.failure ?: stringResource(R.string.meetings_load_failed),
-                        color = colors.secondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { refreshKey += 1 }) { Text(stringResource(R.string.foundation_retry)) }
-                }
+                LoadFailed(history.failure ?: stringResource(R.string.meetings_load_failed)) { refreshKey += 1 }
             }
         } else if (searchError && term.isNotEmpty() && hits == null) {
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = stringResource(R.string.meetings_load_failed),
-                        color = colors.secondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { searchAttempt += 1 }) { Text(stringResource(R.string.foundation_retry)) }
-                }
+                LoadFailed(stringResource(R.string.meetings_load_failed)) { searchAttempt += 1 }
             }
         } else if (waiting.isEmpty() && periods.isEmpty()) {
             if (!term.isEmpty()) {
                 if (searching || hits == null) {
                     item {
-                        Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().padding(top = Space.section), contentAlignment = Alignment.Center) {
                             DelayedActivityMark()
                         }
                     }
@@ -288,31 +254,18 @@ fun MeetingsScreen(workspace: Workspace, navigator: Navigator) {
                         Text(
                             text = stringResource(R.string.meetings_no_match),
                             color = colors.secondary,
-                            modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = Space.section),
                             textAlign = TextAlign.Center,
                         )
                     }
                 }
             } else {
                 item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.meetings_empty_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.ink,
-                        )
-                        Text(
-                            text = stringResource(R.string.meetings_empty_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.secondary,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    ArtworkUnavailableView(
+                        title = stringResource(R.string.meetings_empty_title),
+                        symbol = ImageVector.vectorResource(R.drawable.meetings_ic_waveform),
+                        description = stringResource(R.string.meetings_empty_body),
+                    )
                 }
             }
         }
@@ -326,7 +279,7 @@ fun MeetingsScreen(workspace: Workspace, navigator: Navigator) {
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.secondary,
-                    modifier = Modifier.padding(top = 20.dp),
+                    modifier = Modifier.padding(top = Space.section),
                 )
             }
         }
@@ -378,28 +331,39 @@ fun MeetingsScreen(workspace: Workspace, navigator: Navigator) {
 }
 
 @Composable
+private fun LoadFailed(message: String, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = Space.section),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.group),
+    ) {
+        Text(text = message, color = LocalBasaColors.current.secondary, textAlign = TextAlign.Center)
+        CompositionLocalProvider(LocalGlassBackdrop provides null) {
+            GlassButton(text = stringResource(R.string.foundation_retry), onClick = onRetry)
+        }
+    }
+}
+
+@Composable
 private fun RecordCard(unavailable: Boolean, onClick: () -> Unit) {
     val colors = LocalBasaColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.card)
+            .surfaceCard()
+            .clip(RoundedCornerShape(18.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(16.dp),
+            .padding(Space.card),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(32.dp).height(28.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = ImageVector.vectorResource(R.drawable.meetings_ic_waveform),
-                contentDescription = null,
-                tint = colors.accent,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.meetings_ic_waveform),
+            contentDescription = null,
+            tint = colors.accent,
+            modifier = Modifier.size(24.dp),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(
                 text = stringResource(R.string.meetings_record_a_meeting),
                 style = MaterialTheme.typography.titleMedium,
@@ -410,11 +374,10 @@ private fun RecordCard(unavailable: Boolean, onClick: () -> Unit) {
                 text = stringResource(
                     if (unavailable) R.string.meetings_on_device_unavailable else R.string.meetings_audio_stays_short,
                 ),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
             )
         }
-        Spacer(Modifier.width(8.dp))
         Icon(
             imageVector = ImageVector.vectorResource(R.drawable.library_ic_chevron_right),
             contentDescription = null,
@@ -426,14 +389,7 @@ private fun RecordCard(unavailable: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun SectionHeading(text: String) {
-    val colors = LocalBasaColors.current
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = colors.ink,
-        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
-    )
+    SectionTitle(text, modifier = Modifier.padding(top = Space.section, bottom = Space.heading))
 }
 
 @Composable
@@ -456,7 +412,9 @@ private fun PendingRow(
             modifier = Modifier
                 .weight(1f)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
-                .padding(vertical = 12.dp),
+                .heightIn(min = 48.dp)
+                .padding(vertical = Space.row),
+            verticalArrangement = Arrangement.spacedBy(Space.line),
         ) {
             Text(
                 text = draft.title,
@@ -473,11 +431,12 @@ private fun PendingRow(
             }
             Text(
                 text = "${meetingClock(draft.frames)} · $stage",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
             )
         }
-        Box {
+        // The dots, not the target around them, sit on the edge.
+        Box(Modifier.offset(x = Space.inline)) {
             IconButton(onClick = { menuOpen = true }) {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
@@ -485,7 +444,7 @@ private fun PendingRow(
                     tint = colors.secondary,
                 )
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            BasaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 if (draft.lines == null && hasLanguages) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.meetings_setup_language)) },
@@ -549,10 +508,10 @@ private fun SavedMeetingRow(
                         onClick = onOpen,
                         onLongClick = { menuOpen = true },
                     )
-                    .padding(vertical = 12.dp, horizontal = 4.dp),
+                    .padding(vertical = Space.row),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                         Text(
                             text = note.title,
                             style = MaterialTheme.typography.bodyLarge,
@@ -578,16 +537,10 @@ private fun SavedMeetingRow(
                             color = colors.secondary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 2.dp),
                         )
-                        Text(
-                            text = facts,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.secondary,
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
+                        Text(text = facts, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
                     }
-                    IconButton(onClick = { menuOpen = true }) {
+                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.offset(x = Space.inline, y = -Space.inline)) {
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
                             contentDescription = stringResource(R.string.foundation_accessibility_more),
@@ -596,7 +549,7 @@ private fun SavedMeetingRow(
                     }
                 }
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            BasaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 PageMenu(
                     workspace = workspace,
                     navigator = navigator,
@@ -640,7 +593,7 @@ internal fun SwipeActionsRow(
                             onMove()
                         },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(horizontal = 4.dp),
+                        contentPadding = PaddingValues(horizontal = Space.heading),
                     ) {
                         Text(
                             text = stringResource(R.string.meetings_move_to),
@@ -659,7 +612,7 @@ internal fun SwipeActionsRow(
                             onTrash()
                         },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(horizontal = 4.dp),
+                        contentPadding = PaddingValues(horizontal = Space.heading),
                     ) {
                         Text(
                             text = stringResource(R.string.meetings_move_to_trash),

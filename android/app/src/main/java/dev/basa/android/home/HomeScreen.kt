@@ -3,15 +3,14 @@ package dev.basa.android.home
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -35,16 +34,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,31 +59,37 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.calendar.Agenda
 import dev.basa.android.calendar.DayItem
 import dev.basa.android.calendar.DayItemRow
 import dev.basa.android.library.PageMenu
+import dev.basa.android.shell.LocalShellInsets
 import dev.basa.android.shell.Navigator
-import dev.basa.android.shell.SettingsSection
 import dev.basa.android.shell.Route
+import dev.basa.android.shell.SettingsSection
 import dev.basa.android.shell.Sheet
 import dev.basa.android.shell.Tab
 import dev.basa.android.tasks.TaskFilter
 import dev.basa.android.tasks.TaskItem
-import dev.basa.android.ui.BasaMark
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.HomeSkyStamp
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.LocalGlassBackdrop
 import dev.basa.android.ui.LocalReduceMotion
 import dev.basa.android.ui.PageMark
+import dev.basa.android.ui.PixelField
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.canvasBackground
 import dev.basa.android.ui.surfaceCard
 import java.time.DayOfWeek
@@ -276,14 +281,15 @@ fun HomeScreen(workspace: Workspace, navigator: Navigator) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scroll),
+                .verticalScroll(scroll)
+                .padding(LocalShellInsets.current),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
                 modifier = Modifier
                     .width(contentWidth)
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 36.dp),
+                    .padding(horizontal = Space.screen)
+                    .padding(bottom = Space.end),
             ) {
                 HomeHeader(ui)
                 if (!layout.visible.contains(HomeSection.DAILY)) {
@@ -306,12 +312,13 @@ fun HomeScreen(workspace: Workspace, navigator: Navigator) {
                     HomeCard {
                         for ((index, page) in other.withIndex()) {
                             HomePageRow(workspace, navigator, page)
-                            if (index != other.lastIndex) HorizontalDivider(color = colors.line)
+                            if (index != other.lastIndex) RowDivider(PageRowInset)
                         }
                     }
                 }
                 HorizontalDivider(
-                    modifier = Modifier.padding(top = 22.dp, bottom = 6.dp),
+                    modifier = Modifier.padding(top = Space.section),
+                    thickness = 0.5.dp,
                     color = colors.ink.copy(alpha = if (colors.dark) 0.09f else 0.06f),
                 )
                 ActionLink(
@@ -400,8 +407,8 @@ private fun BandView(ui: HomeUi, band: HomeBand, twoColumns: Boolean, threeColum
         return
     }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Space.group),
         verticalAlignment = Alignment.Top,
     ) {
         if (left.isNotEmpty()) {
@@ -469,53 +476,63 @@ private fun rememberHomeClock(): State<HomeClock> = produceState(
 private fun WelcomeHome(ui: HomeUi) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxSize().canvasBackground().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().canvasBackground().verticalScroll(rememberScrollState())
+            .padding(LocalShellInsets.current).padding(horizontal = Space.screen),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        WelcomeHeader(ui)
-        Text(
-            text = stringResource(R.string.home_welcome_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = colors.ink,
-        )
-        Text(
-            text = stringResource(R.string.home_welcome_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.secondary,
-        )
-        Button(
-            onClick = { ui.workspace.newPage(null) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.home_create_page), fontWeight = FontWeight.SemiBold)
-        }
-        ActionLink(
-            title = stringResource(R.string.home_browse_starters),
-            subtitle = stringResource(R.string.home_browse_starters_subtitle),
-            icon = R.drawable.foundation_ic_starters,
-        ) { ui.navigator.go(Route.Templates) }
-        ActionLink(
-            title = stringResource(R.string.home_today_note),
-            subtitle = stringResource(R.string.home_today_note_subtitle),
-            icon = R.drawable.foundation_ic_calendar,
-        ) { ui.workspace.dailyNote(ui.today.toString()) }
-        if (ui.unpaired) {
+        Column(modifier = Modifier.widthIn(max = 530.dp).fillMaxWidth().padding(top = Space.heading, bottom = Space.end)) {
+            PixelField(modifier = Modifier.fillMaxWidth())
+            Text(
+                text = stringResource(R.string.home_welcome_title),
+                modifier = Modifier.padding(top = Space.card).semantics { heading() },
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.ink,
+            )
+            Text(
+                text = stringResource(R.string.home_welcome_body),
+                modifier = Modifier.padding(top = Space.heading),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.secondary,
+            )
+            Box(modifier = Modifier.padding(top = Space.section, bottom = Space.card)) {
+                MainAction(stringResource(R.string.home_create_page), icon = R.drawable.foundation_ic_new_page) {
+                    ui.workspace.newPage(null)
+                }
+            }
             ActionLink(
-                title = stringResource(R.string.home_connect_hub),
-                subtitle = stringResource(R.string.home_connect_hub_subtitle),
-                icon = R.drawable.foundation_ic_sync,
-            ) { ui.navigator.show(Sheet.Settings(SettingsSection.Hub)) }
+                title = stringResource(R.string.home_browse_starters),
+                subtitle = stringResource(R.string.home_browse_starters_subtitle),
+                icon = R.drawable.foundation_ic_starters,
+            ) { ui.navigator.go(Route.Templates) }
+            ActionLink(
+                title = stringResource(R.string.home_today_note),
+                subtitle = stringResource(R.string.home_today_note_subtitle),
+                icon = R.drawable.foundation_ic_calendar,
+            ) { ui.workspace.dailyNote(ui.today.toString()) }
+            if (ui.unpaired) {
+                ActionLink(
+                    title = stringResource(R.string.home_connect_hub),
+                    subtitle = stringResource(R.string.home_connect_hub_subtitle),
+                    icon = R.drawable.foundation_ic_sync,
+                ) { ui.navigator.show(Sheet.Settings(SettingsSection.Hub)) }
+            }
         }
-        Spacer(Modifier.height(4.dp))
     }
 }
 
+/** The one filled button of a view. It lies in the screen's own content, so its glass must not sample the screen. */
 @Composable
-private fun WelcomeHeader(ui: HomeUi) {
-    val colors = LocalBasaColors.current
-    Box(modifier = Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-        BasaMark(72.dp)
+private fun MainAction(text: String, icon: Int? = null, onClick: () -> Unit) {
+    CompositionLocalProvider(LocalGlassBackdrop provides null) {
+        GlassButton(
+            text = text,
+            modifier = Modifier.fillMaxWidth(),
+            icon = icon,
+            prominent = true,
+            minHeight = 48.dp,
+            onClick = onClick,
+        )
     }
 }
 
@@ -528,21 +545,12 @@ private fun HomeHeader(ui: HomeUi) {
     }
     var menu by remember { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.heading, bottom = Space.group),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = date,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = colors.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        HomeDate(date, Modifier.weight(1f).padding(end = Space.inline))
         HomeSkyStamp(ui.hour)
-        Box {
+        Box(Modifier.offset(x = IconButtonOverhang)) {
             IconButton(
                 onClick = { menu = true },
                 modifier = Modifier.size(48.dp),
@@ -588,6 +596,25 @@ private fun HomeHeader(ui: HomeUi) {
     }
 }
 
+/** The day on one line, shrunk to three quarters at most; a date that still does not fit wraps and is never cut. */
+@Composable
+private fun HomeDate(date: String, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        // Sizes are measured one by one because large accessibility text does not grow linearly with its size.
+        val fitted = remember(date, style, measurer, room) {
+            fun at(scale: Float) = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
+            (20 downTo 15).asSequence()
+                .map { at(it / 20f) }
+                .firstOrNull { measurer.measure(date, it, softWrap = false, maxLines = 1).size.width <= room }
+                ?: at(0.75f)
+        }
+        Text(date, modifier = Modifier.semantics { heading() }, style = fitted, color = LocalBasaColors.current.ink)
+    }
+}
+
 @Composable
 private fun HomeShortcuts(ui: HomeUi) {
     val colors = LocalBasaColors.current
@@ -596,8 +623,8 @@ private fun HomeShortcuts(ui: HomeUi) {
     } else null
     val unread = if (ui.workspace.inboxReady) ui.workspace.unreadInbox else null
     Row(
-        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Space.group),
     ) {
         ShortcutTile(
             label = stringResource(R.string.home_recent_new_page),
@@ -618,7 +645,6 @@ private fun HomeShortcuts(ui: HomeUi) {
             modifier = Modifier.weight(1f).fillMaxHeight(),
         ) { ui.navigator.select(Tab.Inbox) }
     }
-    if (colors.dark) Spacer(Modifier.size(0.dp))
 }
 
 @Composable
@@ -632,29 +658,32 @@ private fun ShortcutTile(
     val colors = LocalBasaColors.current
     Column(
         modifier = modifier
-            .heightIn(min = 64.dp)
-            .surfaceCard(12.dp)
+            .surfaceCard()
+            .clip(RoundedCornerShape(18.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(Space.card),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Icon(
                 imageVector = ImageVector.vectorResource(icon),
                 contentDescription = null,
                 tint = colors.secondary,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
             )
-            Text(label, style = MaterialTheme.typography.labelMedium, color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (count != null) {
+            // Always laid out, so a tile without a count has its icon and label where the others do.
             Text(
-                text = count.toString(),
+                text = count?.toString().orEmpty(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.ink,
             )
         }
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -664,7 +693,7 @@ private fun TodayLink(ui: HomeUi) {
         title = stringResource(R.string.home_today_note),
         subtitle = stringResource(R.string.home_today_note_subtitle),
         icon = R.drawable.foundation_ic_journal,
-        modifier = Modifier.padding(bottom = 8.dp),
+        modifier = Modifier.padding(bottom = Space.group).surfaceCard().padding(horizontal = Space.card, vertical = CardEdge),
     ) { ui.workspace.dailyNote(ui.today.toString()) }
 }
 
@@ -672,8 +701,8 @@ private fun TodayLink(ui: HomeUi) {
 private fun AllHidden(ui: HomeUi) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).surfaceCard().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.section).surfaceCard().padding(Space.card),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
         Text(
             text = stringResource(R.string.home_customize_all_hidden),
@@ -686,8 +715,8 @@ private fun AllHidden(ui: HomeUi) {
             style = MaterialTheme.typography.bodyMedium,
             color = colors.secondary,
         )
-        TextButton(onClick = { ui.navigator.show(Sheet.HomeSections) }) {
-            Text(stringResource(R.string.home_customize_home))
+        TextLink(stringResource(R.string.home_customize_home), Modifier.padding(top = Space.heading)) {
+            ui.navigator.show(Sheet.HomeSections)
         }
     }
 }
@@ -705,21 +734,23 @@ private fun ActionLink(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .surfaceCard()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
-        Icon(
-            imageVector = ImageVector.vectorResource(icon),
-            contentDescription = null,
-            tint = colors.secondary,
-            modifier = Modifier.size(24.dp),
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = ImageVector.vectorResource(icon),
+                contentDescription = null,
+                tint = colors.secondary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = colors.ink)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
         }
         ChevronRight(colors.muted)
     }
@@ -743,36 +774,66 @@ private fun ChevronRight(tint: Color, size: Dp = 16.dp, expanded: Boolean? = nul
     }
 }
 
+/** An action written as text. Its touch target reaches 48 dp without taking that room in the layout. */
 @Composable
-private fun SectionHeading(title: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
+internal fun TextLink(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Text(
+        text = label,
+        modifier = Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick).then(modifier),
+        style = MaterialTheme.typography.labelLarge,
+        color = if (enabled) MaterialTheme.colorScheme.primary else LocalBasaColors.current.muted,
+    )
+}
+
+@Composable
+private fun SectionHeading(
+    title: String,
+    actionLabel: String? = null,
+    also: Pair<String, () -> Unit>? = null,
+    onAction: (() -> Unit)? = null,
+) {
     val colors = LocalBasaColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(top = Space.section, bottom = Space.heading),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         Text(
             text = title,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).alignByBaseline().semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = colors.ink,
         )
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) {
-                Text(actionLabel, style = MaterialTheme.typography.labelMedium)
-            }
+            TextLink(actionLabel, Modifier.alignByBaseline(), onClick = onAction)
+        }
+        if (also != null) {
+            TextLink(also.first, Modifier.alignByBaseline(), onClick = also.second)
         }
     }
 }
 
 @Composable
 private fun HomeCard(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).surfaceCard().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().surfaceCard().padding(horizontal = Space.card, vertical = CardEdge)) {
         content()
     }
+}
+
+/** What a card adds above and below its rows, which bring [Space.row] of their own. */
+private val CardEdge = Space.card - Space.row
+
+/** How far a 48 dp button reaches past its 24 dp icon on either side. */
+private val IconButtonOverhang = 12.dp
+
+/** How far a row's text starts from the edge of its card: the page mark, or the leading column of a day item. */
+private val PageRowInset = 36.dp
+private val DayRowInset = 44.dp
+
+/** A hairline between two rows of a card, starting where their text does. */
+@Composable
+private fun RowDivider(inset: Dp = 0.dp, modifier: Modifier = Modifier) {
+    HorizontalDivider(modifier = modifier.padding(start = inset), thickness = 0.5.dp, color = LocalBasaColors.current.line)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -789,9 +850,9 @@ fun HomePageRow(workspace: Workspace, navigator: Navigator, page: FfiPageNode, d
                     onClick = { navigator.open(page.id) },
                     onLongClick = { menu = true },
                 )
-                .padding(vertical = 8.dp),
+                .padding(vertical = Space.row),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.inline),
         ) {
             PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
             Text(
@@ -834,51 +895,50 @@ private fun ShelfRow(
     val updated = (ui.mirrorState as? HomeMirrorState.Ready)?.mirror?.updatedAt?.get(page.id)
     val descriptor = shelfDescriptor(excerpt, page, openTasks, children)
     val editLabel = updated?.let { relativeTimeParts(it, ui.nowMs) }?.let { stringResource(R.string.home_edited_relative, relativeLabel(it)) }
-    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Column(
+    val meta = listOfNotNull(path.takeIf { it.isNotEmpty() }, editLabel).joinToString(" · ")
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
-                .surfaceCard(12.dp)
+                .surfaceCard()
+                .clip(RoundedCornerShape(18.dp))
                 .combinedClickable(
                     onClick = { ui.navigator.open(page.id) },
                     onLongClick = { menu = true },
                 )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(Space.card),
+            horizontalArrangement = Arrangement.spacedBy(Space.inline),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
+            PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                 Text(
                     text = page.title.ifBlank { stringResource(R.string.home_untitled) },
-                    modifier = Modifier.weight(1f),
                     style = if (featured) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
                     fontWeight = if (featured) FontWeight.SemiBold else FontWeight.Medium,
                     color = colors.ink,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            if (path.isNotEmpty()) {
-                Text(
-                    text = path,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (descriptor.isNotEmpty()) {
-                Text(
-                    text = descriptor,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (editLabel != null) {
-                Text(text = editLabel, style = MaterialTheme.typography.labelSmall, color = colors.muted)
+                // Two detail lines at most: the descriptor takes both when there is nothing to say below it.
+                if (descriptor.isNotEmpty()) {
+                    Text(
+                        text = descriptor,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.secondary,
+                        maxLines = if (meta.isEmpty()) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (meta.isNotEmpty()) {
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -912,10 +972,8 @@ private fun relativeLabel(relative: RelativeTime): String = when (relative) {
 }
 
 @Composable
-private fun ExpandToggle(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-    }
+private fun ExpandToggle(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    TextLink(label, modifier.fillMaxWidth().padding(vertical = Space.row), onClick = onClick)
 }
 
 @Composable
@@ -930,7 +988,7 @@ private fun PinnedSection(ui: HomeUi, options: HomeOptions) {
         HomeCard {
             Text(
                 text = stringResource(R.string.home_pinned_empty),
-                modifier = Modifier.padding(vertical = 12.dp),
+                modifier = Modifier.padding(vertical = Space.row),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
             )
@@ -938,26 +996,29 @@ private fun PinnedSection(ui: HomeUi, options: HomeOptions) {
         return
     }
     val shown = if (ui.showAllPinned) pages else pages.take(options.limit)
+    val toggleLabel = if (pages.size <= options.limit) null
+    else if (ui.showAllPinned) stringResource(R.string.home_show_less)
+    else stringResource(R.string.home_more_count, pages.size - options.limit)
     SectionHeading(stringResource(R.string.home_section_pinned))
     if (ui.templateMode) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
             for (page in shown) ShelfRow(ui, page)
+        }
+        if (toggleLabel != null) {
+            ExpandToggle(toggleLabel, Modifier.padding(horizontal = Space.card)) { ui.setShowAllPinned(!ui.showAllPinned) }
         }
     } else {
         HomeCard {
             for ((index, page) in shown.withIndex()) {
                 val path = ui.tree.pathOf(page.id)
                 HomePageRow(ui.workspace, ui.navigator, page, detail = path.takeIf { it.isNotEmpty() })
-                if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
+                if (index != shown.lastIndex) RowDivider(PageRowInset)
+            }
+            if (toggleLabel != null) {
+                RowDivider(PageRowInset)
+                ExpandToggle(toggleLabel, Modifier.padding(start = PageRowInset)) { ui.setShowAllPinned(!ui.showAllPinned) }
             }
         }
-    }
-    if (pages.size > options.limit) {
-        val remaining = pages.size - options.limit
-        ExpandToggle(
-            if (ui.showAllPinned) stringResource(R.string.home_show_less)
-            else stringResource(R.string.home_more_count, remaining),
-        ) { ui.setShowAllPinned(!ui.showAllPinned) }
     }
 }
 
@@ -974,42 +1035,41 @@ private fun ContinueSection(ui: HomeUi, options: HomeOptions) {
         SectionHeading(stringResource(R.string.home_section_continue))
         HomeCard {
             Column(
-                modifier = Modifier.padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(vertical = Space.row),
+                verticalArrangement = Arrangement.spacedBy(Space.row),
             ) {
                 Text(stringResource(R.string.home_recent_empty), style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { ui.workspace.newPage(null) }) {
-                        Text(stringResource(R.string.home_recent_new_page))
-                    }
-                    TextButton(onClick = { ui.navigator.go(Route.Templates) }) {
-                        Text(stringResource(R.string.home_recent_starters))
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.inline)) {
+                    TextLink(stringResource(R.string.home_recent_new_page)) { ui.workspace.newPage(null) }
+                    TextLink(stringResource(R.string.home_recent_starters)) { ui.navigator.go(Route.Templates) }
                 }
             }
         }
         return
     }
     val shown = if (ui.showAllContinue) pages else pages.take(options.limit)
+    val toggleLabel = if (pages.size <= options.limit) null
+    else if (ui.showAllContinue) stringResource(R.string.home_show_less)
+    else stringResource(R.string.home_more_count, pages.size - options.limit)
     SectionHeading(stringResource(R.string.home_section_continue))
     if (ui.templateMode) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
             for ((index, page) in shown.withIndex()) ShelfRow(ui, page, featured = index == 0)
+        }
+        if (toggleLabel != null) {
+            ExpandToggle(toggleLabel, Modifier.padding(horizontal = Space.card)) { ui.setShowAllContinue(!ui.showAllContinue) }
         }
     } else {
         HomeCard {
             for ((index, page) in shown.withIndex()) {
                 HomePageRow(ui.workspace, ui.navigator, page, detail = ui.tree.pathOf(page.id).takeIf { it.isNotEmpty() })
-                if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
+                if (index != shown.lastIndex) RowDivider(PageRowInset)
+            }
+            if (toggleLabel != null) {
+                RowDivider(PageRowInset)
+                ExpandToggle(toggleLabel, Modifier.padding(start = PageRowInset)) { ui.setShowAllContinue(!ui.showAllContinue) }
             }
         }
-    }
-    if (pages.size > options.limit) {
-        val remaining = pages.size - options.limit
-        ExpandToggle(
-            if (ui.showAllContinue) stringResource(R.string.home_show_less)
-            else stringResource(R.string.home_more_count, remaining),
-        ) { ui.setShowAllContinue(!ui.showAllContinue) }
     }
 }
 
@@ -1018,92 +1078,74 @@ private fun DailySection(ui: HomeUi) {
     val colors = LocalBasaColors.current
     val todayDate = ui.today
     val mirrorState = ui.mirrorState
+    val yesterday = (mirrorState as? HomeMirrorState.Ready)?.mirror?.dailyNotes?.get(todayDate.minusDays(1))
+        ?.let { ui.workspace.page(it) }
+    SectionHeading(
+        stringResource(R.string.home_section_daily),
+        yesterday?.let { stringResource(R.string.home_daily_yesterday) },
+    ) { yesterday?.let { ui.navigator.open(it.id) } }
     when (mirrorState) {
         HomeMirrorState.Loading -> HomeCard {
             Text(
                 stringResource(R.string.home_loading_agenda),
-                modifier = Modifier.padding(vertical = 12.dp),
+                modifier = Modifier.padding(vertical = Space.row),
                 color = colors.secondary,
             )
         }
         is HomeMirrorState.Failed -> HomeCard {
-            Column(modifier = Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                 Text(stringResource(R.string.home_pages_read_failed), color = colors.danger)
-                TextButton(onClick = ui.retryMirror) { Text(stringResource(R.string.home_retry)) }
+                TextLink(stringResource(R.string.home_retry), onClick = ui.retryMirror)
             }
         }
         is HomeMirrorState.Ready -> {
             val mirror = mirrorState.mirror
             val todayPage = mirror.dailyNotes[todayDate]?.let { ui.workspace.page(it) }
-            val yesterday = mirror.dailyNotes[todayDate.minusDays(1)]?.let { ui.workspace.page(it) }
-            val longPattern = stringResource(R.string.home_full_day_pattern)
-            val dateLabel = remember(todayDate, longPattern, Locale.getDefault()) {
-                DateTimeFormatter.ofPattern(longPattern, Locale.getDefault()).format(todayDate)
-            }
             HomeCard {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Space.row),
+                    verticalArrangement = Arrangement.spacedBy(Space.group),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.home_section_daily),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.ink,
-                        )
-                        if (todayPage != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                        if (todayPage == null) {
+                            Text(stringResource(R.string.home_daily_empty), style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
+                        } else {
                             Text(
                                 text = stringResource(R.string.home_daily_started),
-                                modifier = Modifier.background(colors.accent.copy(alpha = 0.14f), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.background(colors.accent.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = Space.heading, vertical = Space.line),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.accent,
                             )
+                            // The header already names today, so neither a date line nor a date for a title repeats it.
+                            val parent = ui.tree.parentTitle(todayPage.id)
+                            if (parent.isNotEmpty()) {
+                                Text(parent, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                            }
+                            if (todayPage.title != todayDate.toString()) {
+                                Text(
+                                    text = todayPage.title.ifBlank { stringResource(R.string.home_untitled) },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.ink,
+                                )
+                            }
+                            val counts = todayCountsLabel(ui)
+                            if (counts.isNotEmpty()) {
+                                Text(counts, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
+                            }
+                            val excerpt = ui.excerpts[todayPage.id]
+                            if (!excerpt.isNullOrEmpty()) {
+                                Text(excerpt, style = MaterialTheme.typography.bodyMedium, color = colors.secondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                     if (todayPage == null) {
-                        Text(text = dateLabel, style = MaterialTheme.typography.bodyMedium, color = colors.ink)
-                        Text(stringResource(R.string.home_daily_empty), style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
-                        Button(
-                            onClick = { ui.workspace.dailyNote(todayDate.toString()) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.home_daily_create))
+                        MainAction(stringResource(R.string.home_daily_create)) {
+                            ui.workspace.dailyNote(todayDate.toString())
                         }
                     } else {
-                        val parent = ui.tree.parentTitle(todayPage.id)
-                        Text(
-                            text = if (parent.isNotEmpty()) stringResource(R.string.home_daily_parent_date, parent, todayDate.toString())
-                            else todayDate.toString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.muted,
-                        )
-                        Text(
-                            text = todayPage.title.ifBlank { stringResource(R.string.home_untitled) },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.ink,
-                        )
-                        val counts = todayCountsLabel(ui)
-                        if (counts.isNotEmpty()) {
-                            Text(counts, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
-                        }
-                        val excerpt = ui.excerpts[todayPage.id]
-                        if (!excerpt.isNullOrEmpty()) {
-                            Text(excerpt, style = MaterialTheme.typography.bodyMedium, color = colors.secondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        }
-                        Button(
-                            onClick = { ui.navigator.open(todayPage.id) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.home_daily_open))
-                        }
-                    }
-                    if (yesterday != null) {
-                        TextButton(onClick = { ui.navigator.open(yesterday.id) }) {
-                            Text(stringResource(R.string.home_daily_yesterday))
-                        }
+                        MainAction(stringResource(R.string.home_daily_open)) { ui.navigator.open(todayPage.id) }
                     }
                 }
             }
@@ -1131,18 +1173,18 @@ private fun CalendarStateCard(ui: HomeUi, state: HomeAgendaState, content: @Comp
     when (state) {
         HomeAgendaState.Loading -> HomeCard {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = Space.row),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 Text(stringResource(R.string.home_loading_agenda), color = colors.secondary)
             }
         }
         is HomeAgendaState.Failed -> HomeCard {
-            Column(modifier = Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                 Text(state.message ?: stringResource(R.string.home_agenda_failed), color = colors.danger)
-                TextButton(onClick = ui.retryAgenda) { Text(stringResource(R.string.home_retry)) }
+                TextLink(stringResource(R.string.home_retry), onClick = ui.retryAgenda)
             }
         }
         is HomeAgendaState.Ready -> content(state.agenda)
@@ -1150,13 +1192,13 @@ private fun CalendarStateCard(ui: HomeUi, state: HomeAgendaState, content: @Comp
 }
 
 @Composable
-private fun CalendarFailureHint(ui: HomeUi, failure: String?) {
+private fun CalendarFailureHint(ui: HomeUi, failure: String?, modifier: Modifier = Modifier) {
     if (failure == null) return
     val colors = LocalBasaColors.current
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         Text(
             text = failure,
@@ -1164,9 +1206,7 @@ private fun CalendarFailureHint(ui: HomeUi, failure: String?) {
             style = MaterialTheme.typography.bodySmall,
             color = colors.danger,
         )
-        TextButton(onClick = { ui.navigator.showCalendar() }) {
-            Text(stringResource(R.string.home_calendar))
-        }
+        TextLink(stringResource(R.string.home_calendar)) { ui.navigator.showCalendar() }
     }
 }
 
@@ -1182,12 +1222,13 @@ private fun TaskPreview(
     Column {
         for ((index, item) in shown.withIndex()) {
             DayItemRow(ui.workspace, ui.navigator, item)
-            if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
+            if (index != shown.lastIndex) RowDivider(DayRowInset)
         }
         if (items.size > limit) {
             ExpandToggle(
                 if (expanded) stringResource(R.string.home_show_less)
                 else stringResource(R.string.home_more_count, items.size - limit),
+                Modifier.padding(start = DayRowInset),
             ) { expanded = !expanded }
         }
     }
@@ -1217,52 +1258,49 @@ private fun TodaySection(ui: HomeUi, options: HomeOptions) {
             val shownItems = if (expandedItems) items else items.take(options.limit)
             SectionHeading(title, stringResource(R.string.home_calendar)) { ui.navigator.showCalendar() }
             HomeCard {
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     if (agenda.failure != null) {
                         Text(
                             text = agenda.failure ?: stringResource(R.string.home_calendar_unavailable),
+                            modifier = Modifier.padding(vertical = Space.row),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.secondary,
                         )
-                        TextButton(onClick = { ui.navigator.showCalendar() }) {
-                            Text(stringResource(R.string.home_calendar))
-                        }
                     } else if (!agenda.connected) {
                         Text(
                             text = stringResource(R.string.home_calendar_connect_hint),
+                            modifier = Modifier.padding(vertical = Space.row),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.secondary,
                         )
-                        TextButton(onClick = { ui.navigator.showCalendar() }) {
-                            Text(stringResource(R.string.home_calendar))
-                        }
                     }
                     if (overdue.isEmpty() && items.isEmpty()) {
                         Text(
                             text = stringResource(R.string.home_nothing_planned),
-                            modifier = Modifier.padding(vertical = 8.dp),
+                            modifier = Modifier.padding(vertical = Space.row),
                             color = colors.secondary,
                         )
                     } else {
                         if (overdue.isNotEmpty()) {
                             Text(
                                 text = stringResource(R.string.home_overdue),
-                                modifier = Modifier.padding(top = 4.dp),
+                                modifier = Modifier.padding(top = Space.row),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.danger,
                             )
                             TaskPreview(ui, overdue, limit = overdueLimit)
-                            if (items.isNotEmpty()) HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = 4.dp))
+                            if (items.isNotEmpty()) RowDivider()
                         }
                         for ((index, item) in shownItems.withIndex()) {
                             DayItemRow(ui.workspace, ui.navigator, item)
-                            if (index != shownItems.lastIndex) HorizontalDivider(color = colors.line)
+                            if (index != shownItems.lastIndex) RowDivider(DayRowInset)
                         }
                         if (items.size > options.limit) {
                             ExpandToggle(
                                 if (expandedItems) stringResource(R.string.home_show_less)
                                 else stringResource(R.string.home_more_count, items.size - options.limit),
+                                Modifier.padding(start = DayRowInset),
                             ) { expandedItems = !expandedItems }
                         }
                     }
@@ -1288,12 +1326,13 @@ private fun UpcomingSection(ui: HomeUi, options: HomeOptions) {
     var expandedDays by remember(days, options.limit) { mutableStateOf(emptySet<LocalDate>()) }
     SectionHeading(title, stringResource(R.string.home_calendar)) { ui.navigator.showCalendar() }
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            CalendarFailureHint(ui, agenda.failure)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            CalendarFailureHint(ui, agenda.failure, Modifier.padding(vertical = Space.row))
             for ((dayIndex, day) in days.withIndex()) {
-                if (dayIndex > 0) HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = 4.dp))
+                if (dayIndex > 0) RowDivider()
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { ui.navigator.showCalendar(day) }.padding(vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { ui.navigator.showCalendar(day) }
+                        .padding(top = Space.row, bottom = Space.line),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -1308,12 +1347,13 @@ private fun UpcomingSection(ui: HomeUi, options: HomeOptions) {
                 val shown = if (expanded) items else items.take(options.limit)
                 for ((index, item) in shown.withIndex()) {
                     DayItemRow(ui.workspace, ui.navigator, item)
-                    if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
+                    if (index != shown.lastIndex) RowDivider(DayRowInset)
                 }
                 if (items.size > options.limit) {
                     ExpandToggle(
                         if (expanded) stringResource(R.string.home_show_less)
                         else stringResource(R.string.home_more_count, items.size - options.limit),
+                        Modifier.padding(start = DayRowInset),
                     ) {
                         expandedDays = if (expanded) expandedDays - day else expandedDays + day
                     }
@@ -1335,19 +1375,19 @@ private fun TasksSection(ui: HomeUi, options: HomeOptions) {
         ui.navigator.showTasks(TaskFilter())
     }
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             if (failure != null) {
-                Text(failure, color = colors.danger, style = MaterialTheme.typography.bodySmall)
+                Text(failure, Modifier.padding(vertical = Space.row), color = colors.danger, style = MaterialTheme.typography.bodySmall)
             }
             if (undated.isNotEmpty()) {
                 val items = undated.map { DayItem.Task(it) }
                 TaskPreview(ui, items, limit = previewLimit)
             }
             if (later.isNotEmpty()) {
-                if (undated.isNotEmpty()) HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = 4.dp))
+                if (undated.isNotEmpty()) RowDivider()
                 Text(
                     text = stringResource(R.string.home_later),
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    modifier = Modifier.padding(top = Space.row, bottom = Space.line),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.secondary,
@@ -1374,17 +1414,17 @@ private fun ActivitySection(ui: HomeUi) {
         ui.navigator.select(Tab.Inbox)
     }
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             if (ui.workspace.inboxFailure != null) {
-                Text(ui.workspace.inboxFailure ?: "", color = colors.danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+                Text(ui.workspace.inboxFailure ?: "", color = colors.danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = Space.row))
             }
             for ((index, change) in changes.withIndex()) {
                 val relative = relativeTimeParts(change.tMs.toLong(), ui.nowMs)?.let { relativeLabel(it) } ?: ""
                 Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { ui.navigator.select(Tab.Inbox) }.padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { ui.navigator.select(Tab.Inbox) }.padding(vertical = Space.row),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                         Text(
                             text = change.title.ifEmpty { change.path },
                             style = MaterialTheme.typography.bodyMedium,
@@ -1401,7 +1441,7 @@ private fun ActivitySection(ui: HomeUi) {
                         )
                     }
                 }
-                if (index != changes.lastIndex) HorizontalDivider(color = colors.line)
+                if (index != changes.lastIndex) RowDivider()
             }
         }
     }
@@ -1414,9 +1454,9 @@ private fun OnThisDaySection(ui: HomeUi) {
     if (mirrorState is HomeMirrorState.Failed) {
         SectionHeading(stringResource(R.string.home_section_on_this_day))
         HomeCard {
-            Column(modifier = Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                 Text(stringResource(R.string.home_pages_read_failed), color = colors.danger)
-                TextButton(onClick = ui.retryMirror) { Text(stringResource(R.string.home_retry)) }
+                TextLink(stringResource(R.string.home_retry), onClick = ui.retryMirror)
             }
         }
         return
@@ -1434,7 +1474,7 @@ private fun OnThisDaySection(ui: HomeUi) {
     HomeCard {
         for ((index, pair) in earlier.withIndex()) {
             HomePageRow(ui.workspace, ui.navigator, pair.second, detail = pair.first.year.toString())
-            if (index != earlier.lastIndex) HorizontalDivider(color = colors.line)
+            if (index != earlier.lastIndex) RowDivider(PageRowInset)
         }
     }
 }
@@ -1452,7 +1492,7 @@ private fun WeekSection(ui: HomeUi, options: HomeOptions) {
     val tallies = weekTallies(ui.workspace, state.agenda, ui.today)
     SectionHeading(title)
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
             CalendarFailureHint(ui, state.agenda.failure)
             if (tallies.all { it.total == 0 }) {
                 Text(stringResource(R.string.home_week_empty), style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
@@ -1460,7 +1500,7 @@ private fun WeekSection(ui: HomeUi, options: HomeOptions) {
                 val maxTotal = tallies.maxOf { it.total }.coerceAtLeast(1)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.line),
                     verticalAlignment = Alignment.Bottom,
                 ) {
                     for ((index, tally) in tallies.withIndex()) {
@@ -1471,10 +1511,9 @@ private fun WeekSection(ui: HomeUi, options: HomeOptions) {
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
                                 .clickable { ui.navigator.showCalendar(day) }
-                                .semantics { contentDescription = label }
-                                .padding(vertical = 2.dp),
+                                .semantics { contentDescription = label },
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(Space.line),
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().height(72.dp),
@@ -1492,7 +1531,7 @@ private fun WeekSection(ui: HomeUi, options: HomeOptions) {
                                 } else {
                                     Column(
                                         modifier = Modifier.width(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        verticalArrangement = Arrangement.spacedBy(Space.line),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         repeat(minOf(tally.overdue, 4)) { Box(Modifier.size(8.dp).background(colors.danger, RoundedCornerShape(2.dp))) }
@@ -1523,7 +1562,7 @@ private fun WeekSection(ui: HomeUi, options: HomeOptions) {
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.inline), verticalAlignment = Alignment.CenterVertically) {
                     LegendDot(colors.accent, stringResource(R.string.home_week_events))
                     LegendDot(colors.warning, stringResource(R.string.home_week_due))
                     LegendDot(colors.danger, stringResource(R.string.home_week_overdue))
@@ -1536,7 +1575,7 @@ private fun WeekSection(ui: HomeUi, options: HomeOptions) {
 @Composable
 private fun LegendDot(color: Color, label: String) {
     val colors = LocalBasaColors.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.heading)) {
         Box(Modifier.size(8.dp).background(color, RoundedCornerShape(2.dp)))
         Text(label, style = MaterialTheme.typography.labelSmall, color = colors.secondary)
     }
@@ -1554,7 +1593,7 @@ private fun BalanceSection(ui: HomeUi, options: HomeOptions) {
         ui.navigator.showTasks(TaskFilter())
     }
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
             if (failure != null) {
                 Text(failure, color = colors.danger, style = MaterialTheme.typography.bodySmall)
             }
@@ -1578,24 +1617,26 @@ private fun BalanceSection(ui: HomeUi, options: HomeOptions) {
                 )
                 val palette = listOf(colors.danger, colors.accent, colors.warning, colors.muted, colors.lineStrong)
                 if (options.bars) {
-                    Row(modifier = Modifier.fillMaxWidth().height(12.dp).semantics { contentDescription = balanceLabel(labels, values) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(12.dp).semantics { contentDescription = balanceLabel(labels, values) },
+                        horizontalArrangement = Arrangement.spacedBy(Space.line),
+                    ) {
                         for (i in values.indices) {
                             if (values[i] <= 0) continue
                             Box(
                                 modifier = Modifier
                                     .weight(values[i].toFloat())
                                     .fillMaxSize()
-                                    .padding(end = 2.dp)
                                     .background(palette[i], RoundedCornerShape(2.dp)),
                             )
                         }
                     }
                 } else {
                     val unit = ((counts.open + 79) / 80).coerceAtLeast(1)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                         Row(
                             modifier = Modifier.fillMaxWidth().semantics { contentDescription = balanceLabel(labels, values) },
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Space.line),
                         ) {
                             for (i in values.indices) {
                                 if (values[i] <= 0) continue
@@ -1613,10 +1654,10 @@ private fun BalanceSection(ui: HomeUi, options: HomeOptions) {
                         }
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                     for (i in values.indices) {
                         if (values[i] <= 0) continue
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.heading)) {
                             Box(Modifier.size(8.dp).background(palette[i], RoundedCornerShape(2.dp)))
                             Text(labels[i], modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = colors.secondary)
                             Text(values[i].toString(), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = colors.ink)
@@ -1653,22 +1694,22 @@ private fun PagesSection(ui: HomeUi, options: HomeOptions) {
     SectionHeading(title)
     when (val state = ui.mirrorState) {
         HomeMirrorState.Loading -> HomeCard {
-            Text(stringResource(R.string.home_loading_agenda), modifier = Modifier.padding(vertical = 12.dp), color = colors.secondary)
+            Text(stringResource(R.string.home_loading_agenda), modifier = Modifier.padding(vertical = Space.row), color = colors.secondary)
         }
         is HomeMirrorState.Failed -> HomeCard {
-            Column(modifier = Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                 Text(stringResource(R.string.home_pages_read_failed), color = colors.danger)
-                TextButton(onClick = ui.retryMirror) { Text(stringResource(R.string.home_retry)) }
+                TextLink(stringResource(R.string.home_retry), onClick = ui.retryMirror)
             }
         }
         is HomeMirrorState.Ready -> {
             val weekStart = (ui.agendaState as? HomeAgendaState.Ready)?.agenda?.weekStart ?: DayOfWeek.MONDAY
             HomeCard {
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val roomDp = maxWidth.value
-                        val span = pageChartSpan(roomDp, options.bars)
-                        val window = pageWindow(state.mirror.counts(metric), ui.today, weekStart, span)
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = Space.row)) {
+                    val roomDp = maxWidth.value
+                    val span = pageChartSpan(roomDp, options.bars)
+                    val window = pageWindow(state.mirror.counts(metric), ui.today, weekStart, span)
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                         if (window.busiest == 0) {
                             Text(
                                 text = stringResource(R.string.home_pages_no_activity, window.span),
@@ -1684,7 +1725,7 @@ private fun PagesSection(ui: HomeUi, options: HomeOptions) {
                                 PagesGrid(window, metric, summary)
                             }
                             if (!options.bars) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.heading)) {
                                     Text(stringResource(R.string.home_pages_square_hint), style = MaterialTheme.typography.labelSmall, color = colors.muted)
                                     Spacer(Modifier.weight(1f))
                                     Text(stringResource(R.string.home_pages_less), style = MaterialTheme.typography.labelSmall, color = colors.muted)
@@ -1816,13 +1857,14 @@ private fun RhythmSection(ui: HomeUi, options: HomeOptions) {
     val state = ui.mirrorState
     SectionHeading(stringResource(R.string.home_rhythm_title))
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.row)) {
             RhythmInboxRow(ui)
+            RowDivider()
             when (state) {
                 HomeMirrorState.Loading -> Text(stringResource(R.string.home_loading_agenda), color = colors.secondary)
-                is HomeMirrorState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                is HomeMirrorState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                     Text(stringResource(R.string.home_pages_read_failed), color = colors.danger)
-                    TextButton(onClick = ui.retryMirror) { Text(stringResource(R.string.home_retry)) }
+                    TextLink(stringResource(R.string.home_retry), onClick = ui.retryMirror)
                 }
                 is HomeMirrorState.Ready -> {
                     val weekStart = (ui.agendaState as? HomeAgendaState.Ready)?.agenda?.weekStart ?: DayOfWeek.MONDAY
@@ -1843,16 +1885,16 @@ private fun RhythmSection(ui: HomeUi, options: HomeOptions) {
                         val maxDay = window.recent.maxOrNull()?.coerceAtLeast(1) ?: 1
                         Row(
                             modifier = Modifier.fillMaxWidth().semantics { contentDescription = summary },
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Space.line),
                             verticalAlignment = Alignment.Bottom,
                         ) {
                             for (index in 0 until 7) {
                                 val day = ui.today.minusDays((6 - index).toLong())
                                 val count = window.recent[index]
                                 Column(
-                                    modifier = Modifier.weight(1f).padding(vertical = 2.dp),
+                                    modifier = Modifier.weight(1f),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    verticalArrangement = Arrangement.spacedBy(Space.line),
                                 ) {
                                     Box(
                                         modifier = Modifier.fillMaxWidth().height(if (options.bars) 56.dp else 32.dp),
@@ -1867,7 +1909,7 @@ private fun RhythmSection(ui: HomeUi, options: HomeOptions) {
                                             )
                                         } else {
                                             val marks = if (count == 0) 0 else ((count + maxDay - 1) / maxDay).coerceAtLeast(1)
-                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(Space.line), horizontalAlignment = Alignment.CenterHorizontally) {
                                                 repeat(marks.coerceAtMost(3)) {
                                                     Box(Modifier.size(7.dp).background(colors.accent, RoundedCornerShape(1.5.dp)))
                                                 }
@@ -1910,13 +1952,10 @@ private fun RhythmInboxRow(ui: HomeUi) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .surfaceCard(8.dp)
             .clickable { ui.navigator.select(Tab.Inbox) }
-            .semantics { contentDescription = label }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .semantics { contentDescription = label },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         Icon(
             imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_inbox),
@@ -1936,7 +1975,8 @@ private fun RhythmInboxRow(ui: HomeUi) {
         if (ready && unread > 0) {
             Text(
                 text = unread.toString(),
-                modifier = Modifier.background(colors.accent, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+                modifier = Modifier.background(colors.accent, RoundedCornerShape(8.dp))
+                    .padding(horizontal = Space.heading, vertical = Space.line),
                 style = MaterialTheme.typography.labelSmall,
                 color = LocalBasaColors.current.canvas,
             )
@@ -1957,19 +1997,16 @@ private fun FocusSection(ui: HomeUi, options: HomeOptions) {
     }
     val (tasks, events) = focusParts(ui.workspace, state.agenda, ui.today)
     val tally = tallyOf(tasks + events, ui.today, ui.today)
-    SectionHeading(title)
+    SectionHeading(
+        title,
+        stringResource(R.string.home_calendar),
+        also = stringResource(R.string.home_all_tasks) to { ui.navigator.showTasks(TaskFilter()) },
+    ) { ui.navigator.showCalendar(ui.today) }
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
             CalendarFailureHint(ui, state.agenda.failure)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = tallyLabel(tally),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.secondary,
-                )
-                TextButton(onClick = { ui.navigator.showCalendar(ui.today) }) { Text(stringResource(R.string.home_calendar)) }
-                TextButton(onClick = { ui.navigator.showTasks(TaskFilter()) }) { Text(stringResource(R.string.home_all_tasks)) }
+            if (tally.total > 0) {
+                Text(tallyLabel(tally), style = MaterialTheme.typography.labelMedium, color = colors.secondary)
             }
             if (tasks.isEmpty() && events.isEmpty()) {
                 Text(stringResource(R.string.home_brief_none), color = colors.secondary, style = MaterialTheme.typography.bodyMedium)
@@ -1978,26 +2015,26 @@ private fun FocusSection(ui: HomeUi, options: HomeOptions) {
                     val shown = tasks.take(options.limit)
                     for ((index, item) in shown.withIndex()) {
                         DayItemRow(ui.workspace, ui.navigator, item)
-                        if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
+                        if (index != shown.lastIndex) RowDivider(DayRowInset)
                     }
                     val left = tasks.size - shown.size
                     if (left > 0) {
-                        TextButton(onClick = { ui.navigator.showTasks(TaskFilter()) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.home_more_tasks, left))
+                        TextLink(stringResource(R.string.home_more_tasks, left), Modifier.fillMaxWidth().padding(start = DayRowInset)) {
+                            ui.navigator.showTasks(TaskFilter())
                         }
                     }
                 }
-                if (tasks.isNotEmpty() && events.isNotEmpty()) HorizontalDivider(color = colors.line)
+                if (tasks.isNotEmpty() && events.isNotEmpty()) RowDivider()
                 if (events.isNotEmpty()) {
                     val shown = events.take(options.limit)
                     for ((index, item) in shown.withIndex()) {
                         DayItemRow(ui.workspace, ui.navigator, item)
-                        if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
+                        if (index != shown.lastIndex) RowDivider(DayRowInset)
                     }
                     val left = events.size - shown.size
                     if (left > 0) {
-                        TextButton(onClick = { ui.navigator.showCalendar(ui.today) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.home_more_events, left))
+                        TextLink(stringResource(R.string.home_more_events, left), Modifier.fillMaxWidth().padding(start = DayRowInset)) {
+                            ui.navigator.showCalendar(ui.today)
                         }
                     }
                 }
@@ -2028,19 +2065,15 @@ private fun OutlookSection(ui: HomeUi, options: HomeOptions) {
     val agenda = state.agenda
     val tallies = weekTallies(ui.workspace, agenda, ui.today)
     val ahead = outlookAhead(ui.workspace, agenda, ui.today, ui.zone)
-    SectionHeading(title)
+    SectionHeading(title, stringResource(R.string.home_calendar)) { ui.navigator.showCalendar() }
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
             CalendarFailureHint(ui, agenda.failure)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { ui.navigator.showCalendar() }) { Text(stringResource(R.string.home_calendar)) }
-            }
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val wide = maxWidth >= 420.dp
                 Row(
                     modifier = if (wide) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.line),
                 ) {
                     for ((index, tally) in tallies.withIndex()) {
                         val day = ui.today.plusDays(index.toLong())
@@ -2049,20 +2082,13 @@ private fun OutlookSection(ui: HomeUi, options: HomeOptions) {
                         Column(
                             modifier = weight
                                 .heightIn(min = 48.dp)
-                                .border(
-                                    width = 1.dp,
-                                    color = if (day == ui.today) colors.accent.copy(alpha = 0.5f) else colors.line,
-                                    shape = RoundedCornerShape(8.dp),
-                                )
-                                .then(
-                                    if (day == ui.today) Modifier.background(colors.accent.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
-                                    else Modifier,
-                                )
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (day == ui.today) colors.accent.copy(alpha = 0.10f) else Color.Transparent)
                                 .clickable { ui.navigator.showCalendar(day) }
                                 .semantics { contentDescription = label }
-                                .padding(vertical = 8.dp, horizontal = 2.dp),
+                                .padding(vertical = Space.heading, horizontal = Space.line),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(Space.line),
                         ) {
                             Text(
                                 text = if (index == 0) stringResource(R.string.home_today) else weekdayShort(day),
@@ -2084,25 +2110,26 @@ private fun OutlookSection(ui: HomeUi, options: HomeOptions) {
                 }
             }
             if (ahead.isNotEmpty()) {
-                HorizontalDivider(color = colors.line)
+                RowDivider()
                 val shown = ahead.take(options.limit)
-                for ((index, item) in shown.withIndex()) {
-                    val day = dayOfItem(item, ui.today, ui.zone)
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    for ((index, item) in shown.withIndex()) {
+                        val day = dayOfItem(item, ui.today, ui.zone)
                         Text(
                             text = if (day == ui.today.plusDays(1)) stringResource(R.string.home_tomorrow) else dayLabel(day, ui.today),
+                            modifier = Modifier.padding(top = if (index == 0) 0.dp else Space.row),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.muted,
                         )
                         DayItemRow(ui.workspace, ui.navigator, item)
+                        if (index != shown.lastIndex) RowDivider(DayRowInset)
                     }
-                    if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
                 }
                 val left = ahead.size - shown.size
                 if (left > 0) {
                     val nextDay = dayOfItem(ahead[shown.size], ui.today, ui.zone)
-                    TextButton(onClick = { ui.navigator.showCalendar(nextDay) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.home_more_count, left))
+                    TextLink(stringResource(R.string.home_more_count, left), Modifier.fillMaxWidth().padding(start = DayRowInset)) {
+                        ui.navigator.showCalendar(nextDay)
                     }
                 }
             }
@@ -2114,7 +2141,7 @@ private fun OutlookSection(ui: HomeUi, options: HomeOptions) {
 private fun TallyBadge(text: String, ink: Color, ground: Color) {
     Text(
         text = text,
-        modifier = Modifier.background(ground, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
+        modifier = Modifier.background(ground, RoundedCornerShape(4.dp)).padding(horizontal = Space.heading, vertical = Space.line),
         style = MaterialTheme.typography.labelSmall,
         color = ink,
         maxLines = 1,
@@ -2142,16 +2169,12 @@ private fun BriefSection(ui: HomeUi, options: HomeOptions) {
     val tomorrow = ui.today.plusDays(1)
     val tomorrowItems = briefTasks(ui.workspace, agenda, tomorrow, ui.today)
     val (first, second) = briefShare(options.limit, todayItems.size, tomorrowItems.size)
-    SectionHeading(title)
+    SectionHeading(title, stringResource(R.string.home_calendar)) { ui.navigator.showCalendar(ui.today) }
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.row)) {
             CalendarFailureHint(ui, agenda.failure)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { ui.navigator.showCalendar(ui.today) }) { Text(stringResource(R.string.home_calendar)) }
-            }
             BriefGroup(ui, todayItems, first, ui.today, stringResource(R.string.home_today), stringResource(R.string.home_brief_none))
-            HorizontalDivider(color = colors.line)
+            RowDivider()
             BriefGroup(ui, tomorrowItems, second, tomorrow, stringResource(R.string.home_tomorrow), stringResource(R.string.home_brief_tomorrow_none))
         }
     }
@@ -2167,7 +2190,7 @@ private fun BriefGroup(
     emptyText: String,
 ) {
     val colors = LocalBasaColors.current
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.line)) {
         Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colors.secondary)
         if (items.isEmpty()) {
             Text(emptyText, style = MaterialTheme.typography.bodySmall, color = colors.muted)
@@ -2175,13 +2198,14 @@ private fun BriefGroup(
             val shown = items.take(limit)
             for ((index, item) in shown.withIndex()) {
                 DayItemRow(ui.workspace, ui.navigator, item)
-                if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
+                if (index != shown.lastIndex) RowDivider(DayRowInset)
             }
             val left = items.size - shown.size
             if (left > 0) {
-                TextButton(onClick = { ui.navigator.showCalendar(day) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.home_more_count, left))
-                }
+                TextLink(
+                    stringResource(R.string.home_more_count, left),
+                    Modifier.fillMaxWidth().padding(start = DayRowInset, top = Space.heading),
+                ) { ui.navigator.showCalendar(day) }
             }
         }
     }
@@ -2201,31 +2225,25 @@ private fun BoardSection(ui: HomeUi, options: HomeOptions) {
     val days = (0..6).map { ui.today.plusDays(it.toLong()) }
     val tallies = days.map { day -> tallyOf(plannerItemsForDay(ui.workspace, agenda, day, ui.today), day, ui.today) }
     val aggregate = tallies.fold(HomeDayTally()) { acc, t -> HomeDayTally(acc.events + t.events, acc.due + t.due, acc.overdue + t.overdue) }
-    SectionHeading(title)
+    SectionHeading(title, stringResource(R.string.home_calendar)) { ui.navigator.showCalendar() }
     HomeCard {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = Space.row), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
             CalendarFailureHint(ui, agenda.failure)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = tallyLabel(aggregate),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.secondary,
-                )
-                TextButton(onClick = { ui.navigator.showCalendar() }) { Text(stringResource(R.string.home_calendar)) }
+            if (aggregate.total > 0) {
+                Text(tallyLabel(aggregate), style = MaterialTheme.typography.labelMedium, color = colors.secondary)
             }
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val columns = maxWidth >= 760.dp
                 if (columns) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                         for ((index, day) in days.withIndex()) {
                             BoardDay(ui, options, day, tallies[index], Modifier.weight(1f))
                         }
                     }
                 } else {
-                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.group)) {
                         for ((index, day) in days.withIndex()) {
-                            if (index > 0) HorizontalDivider(color = colors.line)
+                            if (index > 0) RowDivider()
                             BoardDay(ui, options, day, tallies[index], Modifier.fillMaxWidth())
                         }
                     }
@@ -2240,9 +2258,9 @@ private fun BoardDay(ui: HomeUi, options: HomeOptions, day: LocalDate, tally: Ho
     val colors = LocalBasaColors.current
     val agenda = (ui.agendaState as? HomeAgendaState.Ready)?.agenda ?: return
     val items = plannerItemsForDay(ui.workspace, agenda, day, ui.today)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Space.line)) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { ui.navigator.showCalendar(day) },
+            modifier = Modifier.fillMaxWidth().clickable { ui.navigator.showCalendar(day) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -2268,13 +2286,14 @@ private fun BoardDay(ui: HomeUi, options: HomeOptions, day: LocalDate, tally: Ho
             val shown = items.take(options.limit)
             for ((index, item) in shown.withIndex()) {
                 DayItemRow(ui.workspace, ui.navigator, item)
-                if (index != shown.lastIndex) HorizontalDivider(color = colors.line)
+                if (index != shown.lastIndex) RowDivider(DayRowInset)
             }
             val left = items.size - shown.size
             if (left > 0) {
-                TextButton(onClick = { ui.navigator.showCalendar(day) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.home_more_count, left))
-                }
+                TextLink(
+                    stringResource(R.string.home_more_count, left),
+                    Modifier.fillMaxWidth().padding(start = DayRowInset, top = Space.heading),
+                ) { ui.navigator.showCalendar(day) }
             }
         }
     }

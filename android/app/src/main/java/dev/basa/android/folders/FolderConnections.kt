@@ -4,25 +4,26 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,8 +33,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -46,7 +50,12 @@ import dev.basa.android.app.newPageId
 import dev.basa.android.home.homePreferences
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.surfaceCard
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -636,7 +645,7 @@ private sealed interface ConnectMode {
 
 private data class PickedTree(val kind: ConnectionKind, val name: String, val uri: String)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ConnectSheet(
     workspace: Workspace,
@@ -649,7 +658,6 @@ internal fun ConnectSheet(
 ) {
     val context = LocalContext.current
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var mode by remember { mutableStateOf<ConnectMode>(ConnectMode.None) }
     var address by remember { mutableStateOf("") }
@@ -760,28 +768,31 @@ internal fun ConnectSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!busy) onDismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    val normalized = if (mode == ConnectMode.Web) normalizeWebAddress(address) else null
+    val duplicate = normalized != null && duplicateWebsite(existing, normalized.url)
+    val confirmable = mode == ConnectMode.Web || (mode is ConnectMode.Tree && picked != null)
+
+    BasaSheet(onClose = onDismiss, locked = busy) { close ->
+        SheetHeader(
+            title = stringResource(R.string.home_folder_connect_title),
+            closeLabel = stringResource(R.string.home_folder_cancel),
+            onClose = close,
+            closeEnabled = !busy,
+            confirm = if (confirmable) stringResource(R.string.home_folder_connect_confirm) else null,
+            confirmEnabled = !busy && (mode != ConnectMode.Web || (normalized != null && !duplicate)),
+            onConfirm = { if (mode == ConnectMode.Web) submitWebsite() else submitTree() },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Text(
-                text = stringResource(R.string.home_folder_connect_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.ink,
-            )
             Text(
                 text = stringResource(R.string.home_folder_connect_description),
                 color = colors.secondary,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
             )
             error?.let {
                 Text(
@@ -792,43 +803,26 @@ internal fun ConnectSheet(
             }
             when (val current = mode) {
                 ConnectMode.None -> {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(
-                            onClick = { error = null; mode = ConnectMode.Web },
-                            enabled = !busy,
-                        ) {
-                            Text(stringResource(R.string.home_folder_connect_website))
+                    Column(Modifier.fillMaxWidth().surfaceCard().padding(horizontal = Space.card)) {
+                        ConnectChoice(R.drawable.folders_ic_globe, R.string.home_folder_connect_website, !busy) {
+                            error = null
+                            mode = ConnectMode.Web
                         }
-                        OutlinedButton(
-                            onClick = { error = null; mode = ConnectMode.Tree(ConnectionKind.Repo) },
-                            enabled = !busy,
-                        ) {
-                            Text(stringResource(R.string.home_folder_connect_repository))
+                        FolderDivider()
+                        ConnectChoice(R.drawable.folders_ic_code, R.string.home_folder_connect_repository, !busy) {
+                            error = null
+                            mode = ConnectMode.Tree(ConnectionKind.Repo)
                         }
-                        OutlinedButton(
-                            onClick = {
-                                error = null
-                                mode = ConnectMode.Tree(ConnectionKind.Directory)
-                            },
-                            enabled = !busy,
-                        ) {
-                            Text(stringResource(R.string.home_folder_connect_directory))
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(onClick = onDismiss, enabled = !busy) {
-                            Text(stringResource(R.string.home_folder_cancel))
+                        FolderDivider()
+                        ConnectChoice(R.drawable.foundation_ic_folder, R.string.home_folder_connect_directory, !busy) {
+                            error = null
+                            mode = ConnectMode.Tree(ConnectionKind.Directory)
                         }
                     }
                 }
                 ConnectMode.Web -> {
-                    val normalized = normalizeWebAddress(address)
                     val invalid = address.isNotBlank() && normalized == null
-                    val duplicate = normalized != null && duplicateWebsite(existing, normalized.url)
-                    OutlinedTextField(
+                    BasaTextField(
                         value = address,
                         onValueChange = { address = it; if (error != null) error = null },
                         label = { Text(stringResource(R.string.home_folder_connect_website_title)) },
@@ -867,109 +861,88 @@ internal fun ConnectSheet(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    // Back to the three kinds; the header's close leaves the sheet.
+                    TextButton(
+                        onClick = { error = null; mode = ConnectMode.None },
+                        enabled = !busy,
+                        contentPadding = PaddingValues(0.dp),
                     ) {
-                        TextButton(
-                            onClick = { error = null; mode = ConnectMode.None },
-                            enabled = !busy,
-                        ) {
-                            Text(stringResource(R.string.home_folder_cancel))
-                        }
-                        Button(
-                            onClick = { submitWebsite() },
-                            enabled = normalized != null && !duplicate && !busy,
-                        ) {
-                            Text(stringResource(R.string.home_folder_connect_confirm))
-                        }
+                        Text(stringResource(R.string.home_folder_cancel))
                     }
                 }
                 is ConnectMode.Tree -> {
                     val chosen = picked
+                    val chooseLabel = stringResource(
+                        if (current.kind == ConnectionKind.Repo) {
+                            R.string.home_folder_connect_choose_repository_button
+                        } else {
+                            R.string.home_folder_connect_choose_directory_button
+                        },
+                    )
                     if (chosen == null) {
-                        Text(
-                            text = stringResource(
-                                if (current.kind == ConnectionKind.Repo) {
-                                    R.string.home_folder_connect_choose_repository_button
-                                } else {
-                                    R.string.home_folder_connect_choose_directory_button
-                                },
-                            ),
-                            color = colors.ink,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-                        ) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+                            TextButton(
+                                onClick = { if (!busy) treePicker() },
+                                enabled = !busy,
+                                contentPadding = PaddingValues(0.dp),
+                            ) {
+                                Text(chooseLabel)
+                            }
                             TextButton(
                                 onClick = { error = null; picked = null; mode = ConnectMode.None },
                                 enabled = !busy,
+                                contentPadding = PaddingValues(0.dp),
                             ) {
                                 Text(stringResource(R.string.home_folder_cancel))
                             }
-                            OutlinedButton(
-                                onClick = { if (!busy) treePicker() },
-                                enabled = !busy,
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (current.kind == ConnectionKind.Repo) {
-                                            R.string.home_folder_connect_choose_repository_button
-                                        } else {
-                                            R.string.home_folder_connect_choose_directory_button
-                                        },
-                                    ),
-                                )
-                            }
                         }
                     } else {
-                        Text(chosen.name, style = MaterialTheme.typography.titleMedium, color = colors.ink)
-                        Text(
-                            text = stringResource(
-                                if (chosen.kind == ConnectionKind.Repo) {
-                                    R.string.home_folder_connect_kind_repository
-                                } else {
-                                    R.string.home_folder_connect_kind_directory
-                                },
-                            ),
-                            color = colors.secondary,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(Space.line)) {
+                            Text(chosen.name, style = MaterialTheme.typography.titleMedium, color = colors.ink)
+                            Text(
+                                text = stringResource(
+                                    if (chosen.kind == ConnectionKind.Repo) {
+                                        R.string.home_folder_connect_kind_repository
+                                    } else {
+                                        R.string.home_folder_connect_kind_directory
+                                    },
+                                ),
+                                color = colors.secondary,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.home_folder_connect_sync_shared),
                             color = colors.secondary,
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                        TextButton(
+                            onClick = { error = null; picked = null; if (!busy) treePicker() },
+                            enabled = !busy,
+                            contentPadding = PaddingValues(0.dp),
                         ) {
-                            TextButton(
-                                onClick = { error = null; picked = null; if (!busy) treePicker() },
-                                enabled = !busy,
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (chosen.kind == ConnectionKind.Repo) {
-                                            R.string.home_folder_connect_choose_repository_button
-                                        } else {
-                                            R.string.home_folder_connect_choose_directory_button
-                                        },
-                                    ),
-                                )
-                            }
-                            Button(
-                                onClick = { submitTree() },
-                                enabled = !busy,
-                            ) {
-                                Text(stringResource(R.string.home_folder_connect_confirm))
-                            }
+                            Text(chooseLabel)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ConnectChoice(@DrawableRes icon: Int, @StringRes label: Int, enabled: Boolean, onClick: () -> Unit) {
+    val colors = LocalBasaColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = Space.row),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+    ) {
+        Icon(ImageVector.vectorResource(icon), contentDescription = null, tint = colors.secondary, modifier = Modifier.size(24.dp))
+        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = if (enabled) colors.ink else colors.muted)
     }
 }

@@ -10,15 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +49,10 @@ import dev.basa.android.tasks.TaskCheck
 import dev.basa.android.tasks.TaskFilter
 import dev.basa.android.tasks.TaskItem
 import dev.basa.android.tasks.TodoEditor
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.PageMark
+import dev.basa.android.ui.Space
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -321,10 +323,10 @@ fun DayItemRow(workspace: Workspace, navigator: Navigator, item: DayItem) {
                         },
                         onLongClick = { if (original?.editable == true) moving = true },
                     )
-                    .padding(vertical = 2.dp),
+                    .padding(vertical = Space.row),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
                             .width(4.dp)
@@ -333,7 +335,7 @@ fun DayItemRow(workspace: Workspace, navigator: Navigator, item: DayItem) {
                             .semantics { contentDescription = item.calendar },
                     )
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyLarge,
@@ -351,7 +353,7 @@ fun DayItemRow(workspace: Workspace, navigator: Navigator, item: DayItem) {
                         )
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Space.inline))
                 Text(
                     text = if (item.allDay) stringResource(R.string.tasks_calendar_all_day)
                     else formatTimeShort(item.start.atZone(ZoneId.systemDefault()).toLocalTime()),
@@ -383,17 +385,17 @@ fun DayItemRow(workspace: Workspace, navigator: Navigator, item: DayItem) {
                         onClick = { navigator.open(item.pageId) },
                         onLongClick = { moving = true },
                     )
-                    .padding(vertical = 2.dp),
+                    .padding(vertical = Space.row),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) {
                     if (page != null) {
                         PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
                     } else {
                         PageMark(icon = null, kind = uniffi.basa_ffi.FfiPageKind.PAGE, isFolder = false)
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyLarge,
@@ -440,10 +442,11 @@ fun DayItemRow(workspace: Workspace, navigator: Navigator, item: DayItem) {
                             },
                             onLongClick = { moving = true },
                         )
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = Space.row),
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                         Text(
                             text = title,
                             style = MaterialTheme.typography.bodyLarge,
@@ -478,13 +481,10 @@ fun DayItemRow(workspace: Workspace, navigator: Navigator, item: DayItem) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoveItemSheet(workspace: Workspace, item: DayItem, onClose: () -> Unit) {
     val store = workspace.calendar
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val colors = LocalBasaColors.current
     val locale = Locale.getDefault()
     val zone = ZoneId.systemDefault()
     val request = remember(item, store.generation) {
@@ -529,10 +529,21 @@ private fun MoveItemSheet(workspace: Workspace, item: DayItem, onClose: () -> Un
             }
         }
     }
-    ModalBottomSheet(onDismissRequest = { if (!busy) onClose() }, sheetState = sheetState, containerColor = colors.card) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    BasaSheet(onClose = onClose, locked = busy) {
+        // The picker brings a card's padding of its own; this makes up the screen margin around it.
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(start = Space.screen - Space.card, end = Space.screen - Space.card, bottom = Space.end - Space.card),
+        ) {
             failure?.let {
-                Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                Text(
+                    text = it,
+                    modifier = Modifier.padding(horizontal = Space.card),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             DatePicker(workspace, request, onPick, onCancel = { if (!busy) onClose() })
         }

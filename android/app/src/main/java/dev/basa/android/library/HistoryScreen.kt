@@ -5,8 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,22 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,21 +47,23 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.shell.Navigator
+import dev.basa.android.shell.underBars
 import dev.basa.android.ui.ActivityKind
-import dev.basa.android.ui.CanvasList
+import dev.basa.android.ui.ArtworkUnavailableView
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SegmentedControl
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.canvasBackground
 import dev.basa.android.ui.feedback
-import dev.basa.android.ui.surfaceCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiVersion
@@ -100,14 +94,17 @@ fun HistoryScreen(workspace: Workspace, navigator: Navigator, pageId: String) {
     }
 
     val page = workspace.page(pageId)
-    CanvasList {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().canvasBackground(),
+        contentPadding = underBars(PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end)),
+    ) {
         if (page != null) {
             item(key = "title") {
                 Text(
                     text = page.title.takeIf { it.isNotBlank() } ?: stringResource(R.string.library_untitled),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp)
+                        .padding(bottom = Space.heading)
                         .semantics { heading() },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
@@ -122,7 +119,7 @@ fun HistoryScreen(workspace: Workspace, navigator: Navigator, pageId: String) {
                 HistoryFailure(failed) { reload++ }
             }
             list == null -> item(key = "loading") {
-                Box(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+                Box(Modifier.fillMaxWidth().padding(top = Space.section), contentAlignment = Alignment.Center) {
                     DelayedActivityMark(
                         kind = ActivityKind.Waiting,
                         label = stringResource(R.string.history_loading),
@@ -130,27 +127,18 @@ fun HistoryScreen(workspace: Workspace, navigator: Navigator, pageId: String) {
                 }
             }
             list.isEmpty() -> item(key = "empty") {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_journal),
-                        contentDescription = null,
-                        tint = colors.muted,
-                        modifier = Modifier.size(32.dp),
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.history_empty),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.ink,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                ArtworkUnavailableView(
+                    title = stringResource(R.string.history_empty),
+                    symbol = ImageVector.vectorResource(R.drawable.library_ic_history),
+                )
             }
             else -> items(list, key = { it.revision }) { version ->
                 VersionRow(version) { selected = version }
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = VERSION_MARK + Space.inline),
+                    thickness = 0.5.dp,
+                    color = colors.line,
+                )
             }
         }
     }
@@ -174,8 +162,9 @@ fun HistoryScreen(workspace: Workspace, navigator: Navigator, pageId: String) {
 private fun HistoryFailure(message: String, onRetry: () -> Unit) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxWidth().padding(32.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.section),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
         Text(
             text = stringResource(R.string.history_load_failed),
@@ -183,16 +172,14 @@ private fun HistoryFailure(message: String, onRetry: () -> Unit) {
             color = colors.ink,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(8.dp))
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.secondary,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry) {
-            Text(stringResource(R.string.history_reload))
+        FlatGlass {
+            GlassButton(stringResource(R.string.history_reload), prominent = true, onClick = onRetry)
         }
     }
 }
@@ -209,21 +196,20 @@ private fun VersionRow(version: FfiVersion, onOpen: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .surfaceCard()
             .clickable(
                 onClickLabel = hint,
                 role = androidx.compose.ui.semantics.Role.Button,
                 onClick = onOpen,
             )
             .defaultMinSize(minHeight = 52.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         VersionMark(current)
-        Spacer(Modifier.width(14.dp))
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.line),
         ) {
             Text(
                 text = headline,
@@ -234,25 +220,19 @@ private fun VersionRow(version: FfiVersion, onOpen: () -> Unit) {
             if (description.isNotEmpty()) {
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = "›",
-            modifier = Modifier.clearAndSetSemantics {},
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.muted,
-        )
+        RowChevron()
     }
 }
 
 @Composable
 private fun VersionMark(current: Boolean) {
     val colors = LocalBasaColors.current
-    Canvas(modifier = Modifier.size(22.dp).clearAndSetSemantics {}) {
+    Canvas(modifier = Modifier.size(VERSION_MARK).clearAndSetSemantics {}) {
         val tint = if (current) colors.accent else colors.secondary
         val stroke = 1.8.dp.toPx()
         if (current) {
@@ -316,7 +296,8 @@ private fun kindLabel(kind: String): String = when (kind) {
     else -> kind
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val VERSION_MARK = 22.dp
+
 @Composable
 private fun VersionReader(
     workspace: Workspace,
@@ -379,123 +360,58 @@ private fun VersionReader(
         }
     }
 
-    Dialog(
-        onDismissRequest = { if (!restoring) onDismiss() },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = false,
-            dismissOnBackPress = !restoring,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = colors.canvas) {
-            Scaffold(
-                containerColor = colors.canvas,
-                topBar = {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = colors.toolbar,
-                            titleContentColor = colors.ink,
-                            navigationIconContentColor = colors.ink,
-                            actionIconContentColor = colors.ink,
-                        ),
-                        navigationIcon = {
-                            IconButton(
-                                onClick = { if (!restoring) onDismiss() },
-                                enabled = !restoring,
-                            ) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                                    contentDescription = stringResource(R.string.library_close),
-                                )
-                            }
-                        },
-                        title = {
-                            Column {
-                                Text(
-                                    text = pageTitle,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    text = if (current) {
-                                        stringResource(R.string.history_current_version)
-                                    } else {
-                                        libraryDate(version.tMs)
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colors.secondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        },
-                        actions = {
-                            if (!current) {
-                                if (restoring) {
-                                    Text(
-                                        text = stringResource(R.string.history_restoring),
-                                        modifier = Modifier.padding(horizontal = 12.dp),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = colors.secondary,
-                                    )
-                                } else {
-                                    TextButton(
-                                        onClick = { confirm = true },
-                                        enabled = loaded,
-                                    ) {
-                                        Text(stringResource(R.string.history_restore))
-                                    }
-                                }
-                            }
-                        },
-                    )
-                },
-            ) { padding ->
-                Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-                    if (!current) {
-                        SingleChoiceSegmentedButtonRow(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) {
-                            SegmentedButton(
-                                selected = !full,
-                                onClick = {
-                                    loaded = false
-                                    full = false
-                                },
-                                enabled = !restoring,
-                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                            ) {
-                                Text(stringResource(R.string.history_changes_since))
-                            }
-                            SegmentedButton(
-                                selected = full,
-                                onClick = {
-                                    loaded = false
-                                    full = true
-                                },
-                                enabled = !restoring,
-                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                            ) {
-                                Text(stringResource(R.string.history_full_version))
-                            }
-                        }
-                    }
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        key(rereview) {
-                            LoadRevisionDiff(
-                                workspace = workspace,
-                                pageId = pageId,
-                                from = if (snapshot) null else version.revision,
-                                to = if (snapshot) version.revision else null,
-                                snapshot = snapshot,
-                                onLoaded = { loaded = it },
-                            )
-                        }
+    BasaSheet(onClose = onDismiss, locked = restoring) { close ->
+        SheetHeader(
+            title = pageTitle,
+            closeLabel = stringResource(R.string.library_close),
+            onClose = close,
+            closeEnabled = !restoring,
+            confirm = if (current) null else stringResource(R.string.history_restore),
+            confirmEnabled = loaded && !restoring,
+            onConfirm = { confirm = true },
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.heading),
+        ) {
+            Text(
+                text = if (current) stringResource(R.string.history_current_version) else libraryDate(version.tMs),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondary,
+            )
+            if (restoring) {
+                Text(
+                    text = stringResource(R.string.history_restoring),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.secondary,
+                )
+            }
+            if (!current) {
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.history_changes_since),
+                        stringResource(R.string.history_full_version),
+                    ),
+                    selected = if (full) 1 else 0,
+                ) {
+                    if (!restoring && full != (it == 1)) {
+                        loaded = false
+                        full = it == 1
                     }
                 }
+            }
+        }
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            key(rereview) {
+                LoadRevisionDiff(
+                    workspace = workspace,
+                    pageId = pageId,
+                    from = if (snapshot) null else version.revision,
+                    to = if (snapshot) version.revision else null,
+                    snapshot = snapshot,
+                    onLoaded = { loaded = it },
+                )
             }
         }
     }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,15 +27,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,12 +59,16 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
-import dev.basa.android.app.command
 import dev.basa.android.app.applyCommands
+import dev.basa.android.app.command
 import dev.basa.android.editor.attachment
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SegmentedControl
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -295,7 +294,7 @@ internal fun pictureFailureText(failure: PictureFailure): String = when (failure
 
 internal enum class PictureStart { ChooseNew, AdjustCurrent, Remove }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PictureFrameSheet(
     workspace: Workspace,
@@ -312,7 +311,6 @@ internal fun PictureFrameSheet(
     val context = LocalContext.current
     val colors = LocalBasaColors.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var frame by remember { mutableStateOf(Framing()) }
     var loading by remember { mutableStateOf(start == PictureStart.AdjustCurrent && pageCover != null) }
@@ -494,26 +492,41 @@ internal fun PictureFrameSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!busy) onDismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    val savable = !layoutUnchanged && start != PictureStart.Remove && bitmap != null
+
+    BasaSheet(onClose = onDismiss, locked = busy) { close ->
+        SheetHeader(
+            title = stringResource(
+                if (start == PictureStart.Remove) R.string.home_folder_cover_label else R.string.home_folder_picture_title,
+            ),
+            closeLabel = stringResource(R.string.home_folder_cancel),
+            onClose = close,
+            closeEnabled = !busy,
+            confirm = when {
+                layoutUnchanged -> stringResource(R.string.home_folder_done)
+                savable -> stringResource(
+                    if (savingMessage) R.string.home_folder_picture_saving else R.string.home_folder_picture_save,
+                )
+                else -> null
+            },
+            confirmEnabled = layoutUnchanged || (!busy && !loading),
+            onConfirm = {
+                if (layoutUnchanged) {
+                    onDismiss()
+                } else if (pageCover != null && start != PictureStart.AdjustCurrent) {
+                    confirmReplace = true
+                } else {
+                    commit()
+                }
+            },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Text(
-                text = stringResource(
-                    if (start == PictureStart.Remove) R.string.home_folder_cover_label else R.string.home_folder_picture_title,
-                ),
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.ink,
-            )
             if (status == CoverStatus.Gradient && start == PictureStart.AdjustCurrent) {
                 Text(
                     text = stringResource(R.string.home_folder_cover_gradient),
@@ -527,10 +540,10 @@ internal fun PictureFrameSheet(
                     color = colors.secondary,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                OutlinedButton(
+                TextButton(
                     onClick = {
-                        val path = pageCover ?: return@OutlinedButton
-                        if (busy) return@OutlinedButton
+                        val path = pageCover ?: return@TextButton
+                        if (busy) return@TextButton
                         busy = true
                         failure = null
                         downloadFailed = false
@@ -552,6 +565,7 @@ internal fun PictureFrameSheet(
                         }
                     },
                     enabled = !busy,
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     Text(
                         stringResource(
@@ -595,22 +609,23 @@ internal fun PictureFrameSheet(
                         color = colors.secondary,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FilterChip(
-                            selected = frame.fit == PictureFit.Fill,
-                            onClick = { frame = frame.copy(fit = PictureFit.Fill) },
-                            enabled = !busy,
-                            label = { Text(stringResource(R.string.home_folder_picture_fill)) },
-                        )
-                        FilterChip(
-                            selected = frame.fit == PictureFit.Contain,
-                            onClick = { frame = frame.copy(fit = PictureFit.Contain) },
-                            enabled = !busy,
-                            label = { Text(stringResource(R.string.home_folder_picture_fit)) },
-                        )
-                        OutlinedButton(
+                    SegmentedControl(
+                        options = listOf(
+                            stringResource(R.string.home_folder_picture_fill),
+                            stringResource(R.string.home_folder_picture_fit),
+                        ),
+                        selected = if (frame.fit == PictureFit.Fill) 0 else 1,
+                    ) {
+                        if (!busy) frame = frame.copy(fit = if (it == 0) PictureFit.Fill else PictureFit.Contain)
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Space.group),
+                    ) {
+                        TextButton(
                             onClick = { frame = framingZoomed(frame, -ZOOM_STEP) },
                             enabled = !busy && frame.zoom > 1f,
+                            contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(stringResource(R.string.home_folder_picture_zoom_out))
                         }
@@ -618,94 +633,68 @@ internal fun PictureFrameSheet(
                             text = stringResource(R.string.home_folder_picture_zoom_value, round(frame.zoom * 100f).toInt()),
                             color = colors.secondary,
                             style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.align(Alignment.CenterVertically),
                         )
-                        OutlinedButton(
+                        TextButton(
                             onClick = { frame = framingZoomed(frame, ZOOM_STEP) },
                             enabled = !busy && frame.zoom < ZOOM_MAX,
+                            contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(stringResource(R.string.home_folder_picture_zoom_in))
                         }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        OutlinedButton(
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+                        TextButton(
                             onClick = { frame = framingNudged(frame, bitmap!!.width, bitmap!!.height, -1f, 0f) },
                             enabled = !busy,
+                            contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(stringResource(R.string.home_folder_picture_move_left))
                         }
-                        OutlinedButton(
+                        TextButton(
                             onClick = { frame = framingNudged(frame, bitmap!!.width, bitmap!!.height, 1f, 0f) },
                             enabled = !busy,
+                            contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(stringResource(R.string.home_folder_picture_move_right))
                         }
-                        OutlinedButton(
+                        TextButton(
                             onClick = { frame = framingNudged(frame, bitmap!!.width, bitmap!!.height, 0f, -1f) },
                             enabled = !busy,
+                            contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(stringResource(R.string.home_folder_picture_move_up))
                         }
-                        OutlinedButton(
+                        TextButton(
                             onClick = { frame = framingNudged(frame, bitmap!!.width, bitmap!!.height, 0f, 1f) },
                             enabled = !busy,
+                            contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(stringResource(R.string.home_folder_picture_move_down))
                         }
-                        OutlinedButton(
+                        TextButton(
                             onClick = { frame = Framing() },
                             enabled = !busy,
+                            contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(stringResource(R.string.home_folder_picture_reset_position))
                         }
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.home_folder_cover_description),
-                            color = colors.secondary,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                failure = null
-                                launched = true
-                                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
-                            enabled = !busy,
-                        ) {
-                            Text(stringResource(R.string.home_folder_cover_choose_image))
-                        }
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-            ) {
-                if (layoutUnchanged) {
-                    Button(onClick = onDismiss) { Text(stringResource(R.string.home_folder_done)) }
-                } else {
-                    TextButton(onClick = onDismiss, enabled = !busy) {
-                        Text(stringResource(R.string.home_folder_cancel))
-                    }
-                    if (start != PictureStart.Remove && bitmap != null) {
-                        Button(
-                            onClick = {
-                                if (pageCover != null && start != PictureStart.AdjustCurrent) {
-                                    confirmReplace = true
-                                } else {
-                                    commit()
-                                }
-                            },
-                            enabled = !busy && !loading,
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (savingMessage) R.string.home_folder_picture_saving else R.string.home_folder_picture_save,
-                                ),
-                            )
-                        }
+                    Text(
+                        text = stringResource(R.string.home_folder_cover_description),
+                        color = colors.secondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(
+                        onClick = {
+                            failure = null
+                            launched = true
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        enabled = !busy,
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        Text(stringResource(R.string.home_folder_cover_choose_image))
                     }
                 }
             }

@@ -6,14 +6,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,14 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.editor.FileExchange
@@ -39,9 +36,13 @@ import dev.basa.android.editor.resolveExportFile
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Route
 import dev.basa.android.ui.ActivityKind
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.surfaceCard
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -180,51 +181,55 @@ fun ExportSheet(workspace: Workspace, navigator: Navigator, pageId: String, onDi
         }
     }
 
-    Dialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        properties = DialogProperties(dismissOnBackPress = !busy, dismissOnClickOutside = !busy),
-    ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = colors.elevated,
-            tonalElevation = 3.dp,
-            shadowElevation = 6.dp,
+    BasaSheet(onClose = onDismiss, locked = busy) { close ->
+        SheetHeader(
+            title = stringResource(R.string.library_export_title),
+            closeLabel = stringResource(R.string.library_close),
+            onClose = close,
+            closeEnabled = !busy,
+            trailing = if (busy) {
+                { DelayedActivityMark(kind = ActivityKind.Transfer) }
+            } else {
+                null
+            },
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            if (page == null) {
                 Text(
-                    text = stringResource(R.string.library_export_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.ink,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    text = stringResource(R.string.library_page_missing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
                 )
-                if (page == null) {
-                    Text(
-                        text = stringResource(R.string.library_page_missing),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
-                } else {
-                    val pdfAvailable = (navigator.route as? Route.Page)?.pageId == pageId && workspace.editorPageId == pageId
+            } else {
+                val pdfAvailable = (navigator.route as? Route.Page)?.pageId == pageId && workspace.editorPageId == pageId
+                Column(Modifier.fillMaxWidth().surfaceCard().padding(horizontal = Space.card)) {
                     ExportOption(
                         title = stringResource(R.string.library_export_share_text),
                         detail = stringResource(R.string.library_export_share_text_detail),
                         enabled = !busy,
                         onClick = { shareText() },
                     )
+                    HorizontalDivider(thickness = 0.5.dp, color = colors.line)
                     ExportOption(
                         title = stringResource(R.string.library_export_share_markdown),
                         detail = stringResource(R.string.library_export_share_markdown_detail),
                         enabled = !busy,
                         onClick = { shareMarkdown() },
                     )
+                    HorizontalDivider(thickness = 0.5.dp, color = colors.line)
                     ExportOption(
                         title = stringResource(R.string.library_export_save_copy),
                         detail = stringResource(R.string.library_export_save_copy_detail),
                         enabled = !busy,
                         onClick = { saveMarkdownCopy() },
                     )
+                    HorizontalDivider(thickness = 0.5.dp, color = colors.line)
                     ExportOption(
                         title = stringResource(R.string.library_export_pdf),
                         detail = if (pdfAvailable) {
@@ -235,46 +240,30 @@ fun ExportSheet(workspace: Workspace, navigator: Navigator, pageId: String, onDi
                         enabled = !busy && pdfAvailable,
                         onClick = { exportPdf() },
                     )
-                    if (busy) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            DelayedActivityMark(kind = ActivityKind.Transfer)
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = { if (!busy) onDismiss() }, enabled = !busy) {
-                        Text(stringResource(R.string.library_close))
-                    }
                 }
             }
         }
+    }
 
-        if (oversize) {
-            AlertDialog(
-                onDismissRequest = { oversize = false },
-                title = { Text(stringResource(R.string.library_export_oversize_title)) },
-                text = { Text(stringResource(R.string.library_export_oversize_message)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        oversize = false
-                        shareMarkdown()
-                    }) {
-                        Text(stringResource(R.string.library_export_oversize_action))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { oversize = false }) {
-                        Text(stringResource(R.string.library_cancel))
-                    }
-                },
-            )
-        }
+    if (oversize) {
+        AlertDialog(
+            onDismissRequest = { oversize = false },
+            title = { Text(stringResource(R.string.library_export_oversize_title)) },
+            text = { Text(stringResource(R.string.library_export_oversize_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    oversize = false
+                    shareMarkdown()
+                }) {
+                    Text(stringResource(R.string.library_export_oversize_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { oversize = false }) {
+                    Text(stringResource(R.string.library_cancel))
+                }
+            },
+        )
     }
 }
 
@@ -291,7 +280,8 @@ private fun ExportOption(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = Space.row),
+        verticalArrangement = Arrangement.spacedBy(Space.line),
     ) {
         Text(
             text = title,
@@ -301,9 +291,8 @@ private fun ExportOption(
         )
         Text(
             text = detail,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = colors.secondary,
-            modifier = Modifier.padding(top = 2.dp),
         )
     }
 }

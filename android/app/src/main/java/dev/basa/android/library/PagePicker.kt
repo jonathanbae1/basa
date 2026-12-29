@@ -2,8 +2,8 @@ package dev.basa.android.library
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,17 +11,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,12 +33,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.PageMark
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -148,7 +150,6 @@ internal fun moveParent(
     return MoveParent(known = true, id = parents.first())
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PagePicker(
     workspace: Workspace,
@@ -158,67 +159,41 @@ fun PagePicker(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by rememberSaveable { mutableStateOf("") }
     val term = query.trim()
     val pages = remember(workspace.pages) { workspace.pages.map { it.toPickerPage() } }
     val filtered = remember(pages, excluded, term) { pickPages(pages, excluded, term) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    BasaSheet(onClose = onDismiss) { close ->
+        SheetHeader(title = title, closeLabel = stringResource(R.string.library_cancel), onClose = close)
+        GlassSearchField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = stringResource(R.string.library_picker_find),
+            clearLabel = stringResource(R.string.library_files_clear_search),
+            modifier = Modifier.padding(start = Space.screen, end = Space.screen, bottom = Space.heading),
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = Space.end),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.library_cancel)) }
-            }
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.library_picker_find)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
             if (filtered.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.library_picker_no_matches),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
-                }
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
-                    items(filtered, key = { it.id }) { node ->
-                        PickerRow(
-                            node = node,
-                            searching = term.isNotEmpty(),
-                            onClick = {
-                                onDismiss()
-                                onChoose(node.id)
-                            },
-                        )
-                    }
-                }
+                item(key = "no-matches") { NoMatches() }
+            }
+            items(filtered, key = { it.id }) { node ->
+                PickerRow(
+                    node = node,
+                    searching = term.isNotEmpty(),
+                    onClick = {
+                        onDismiss()
+                        onChoose(node.id)
+                    },
+                )
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovePages(
     workspace: Workspace,
@@ -230,7 +205,6 @@ fun MovePages(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -275,126 +249,118 @@ fun MovePages(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!busy) onDismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    BasaSheet(onClose = onDismiss, locked = busy) { close ->
+        SheetHeader(
+            title = sheetTitle,
+            closeLabel = stringResource(R.string.library_cancel),
+            onClose = close,
+            closeEnabled = !busy,
+            trailing = if (busy) {
+                { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.accent) }
+            } else {
+                null
+            },
+        )
+        GlassSearchField(
+            value = query,
+            onValueChange = { if (!busy) query = it },
+            placeholder = stringResource(R.string.library_move_find),
+            clearLabel = stringResource(R.string.library_files_clear_search),
+            modifier = Modifier.padding(start = Space.screen, end = Space.screen, bottom = Space.heading),
+        )
+        failure?.let { message ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
+            ) {
                 Text(
-                    text = sheetTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.danger,
                     modifier = Modifier.weight(1f),
                 )
-                if (busy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = colors.accent,
-                    )
-                }
-                TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.library_cancel)) }
-            }
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text(stringResource(R.string.library_move_find)) },
-                singleLine = true,
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            failure?.let { message ->
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.danger,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { choose(lastDestination) }, enabled = !busy) {
-                        Text(stringResource(R.string.library_retry))
-                    }
-                }
-            }
-            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
-                if (rowLocked) {
-                    item(key = "row-locked") {
-                        Text(
-                            text = stringResource(R.string.library_move_row_locked),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.secondary,
-                            modifier = Modifier.padding(vertical = 16.dp),
-                        )
-                    }
-                }
-                if (!searching && !rowLocked) {
-                    item(key = "top-level") {
-                        val atRoot = parent.known && parent.id == null
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clickable(enabled = !busy && !atRoot) { choose(null) }
-                                .padding(vertical = 12.dp)
-                                .semantics { selected = atRoot },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_home),
-                                contentDescription = null,
-                                tint = colors.secondary,
-                                modifier = Modifier.size(24.dp),
-                            )
-                            Spacer(Modifier.size(12.dp))
-                            Text(
-                                text = stringResource(R.string.library_move_top_level),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colors.ink,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (atRoot) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
-                                    contentDescription = null,
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-                items(destinations, key = { it.id }) { node ->
-                    val here = parent.known && parent.id == node.id
-                    PickerRow(
-                        node = node,
-                        searching = searching,
-                        checked = here,
-                        disabled = here || busy,
-                        onClick = { choose(node.id) },
-                    )
-                }
-                if (destinations.isEmpty() && searching && !rowLocked) {
-                    item(key = "no-matches") {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.library_picker_no_matches),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.secondary,
-                            )
-                        }
-                    }
+                TextButton(onClick = { choose(lastDestination) }, enabled = !busy, contentPadding = PaddingValues(0.dp)) {
+                    Text(stringResource(R.string.library_retry))
                 }
             }
         }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = Space.end),
+        ) {
+            if (rowLocked) {
+                item(key = "row-locked") {
+                    Text(
+                        text = stringResource(R.string.library_move_row_locked),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                        modifier = Modifier.padding(vertical = Space.row),
+                    )
+                }
+            }
+            if (!searching && !rowLocked) {
+                item(key = "top-level") {
+                    val atRoot = parent.known && parent.id == null
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable(enabled = !busy && !atRoot) { choose(null) }
+                            .padding(vertical = Space.row)
+                            .semantics { selected = atRoot },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_home),
+                            contentDescription = null,
+                            tint = colors.secondary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.library_move_top_level),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (atRoot) {
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
+                                contentDescription = null,
+                                tint = colors.accent,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            items(destinations, key = { it.id }) { node ->
+                val here = parent.known && parent.id == node.id
+                PickerRow(
+                    node = node,
+                    searching = searching,
+                    checked = here,
+                    disabled = here || busy,
+                    onClick = { choose(node.id) },
+                )
+            }
+            if (destinations.isEmpty() && searching && !rowLocked) {
+                item(key = "no-matches") { NoMatches() }
+            }
+        }
     }
+}
+
+@Composable
+private fun NoMatches() {
+    Text(
+        text = stringResource(R.string.library_picker_no_matches),
+        style = MaterialTheme.typography.bodyMedium,
+        color = LocalBasaColors.current.secondary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = Space.section),
+    )
 }
 
 @Composable
@@ -411,14 +377,14 @@ private fun PickerRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(enabled = !disabled, onClick = onClick)
-            .padding(vertical = 10.dp)
+            .padding(vertical = Space.row)
             .padding(start = if (searching) 0.dp else (minOf(node.depth, 4) * 12).dp)
             .semantics { selected = checked },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PageMark(icon = node.icon, kind = node.kind, isFolder = node.isFolder)
-        Spacer(Modifier.size(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Spacer(Modifier.width(Space.inline))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(
                 text = node.title,
                 style = MaterialTheme.typography.bodyLarge,

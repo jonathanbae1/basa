@@ -11,11 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,22 +40,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -78,12 +73,23 @@ import dev.basa.android.ui.BasaMark
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.PageMark
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.workspaceAccent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiPageNode
 
 private data class DrawerBranch(val page: FfiPageNode, val hasChildren: Boolean)
+
+private const val FAVORITE_KEY = "favorite."
+private const val TREE_KEY = "tree."
+
+/** Where the icon of every top-level row starts, whether or not it has a disclosure: the disclosure sits before it. */
+private val RowLeading = 22.dp
+private val IndentStep = 16.dp
+private val DisclosureStart = 4.dp
+private val DisclosureSize = 14.dp
+private val RowShape = RoundedCornerShape(12.dp)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -105,7 +111,6 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
     var pagesMenu by remember { mutableStateOf(false) }
     var dragSource by remember { mutableStateOf<String?>(null) }
     var dragTarget by remember { mutableStateOf<String?>(null) }
-    val rowBounds = remember { HashMap<String, Rect>() }
     val syncState by workspace.sync.state.collectAsState()
 
     LaunchedEffect(workspace.focusedFolder) {
@@ -158,6 +163,21 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
         }
     }
 
+    // Rows are found in the list's own layout, so a collapsed or scrolled-away row is never a target.
+    fun rowCenter(key: String): Float =
+        listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { it.offset + it.size / 2f } ?: Float.NaN
+
+    fun pageAt(y: Float): String? {
+        val key = listState.layoutInfo.visibleItemsInfo.firstOrNull { y >= it.offset && y < it.offset + it.size }?.key as? String
+        return key?.let {
+            when {
+                it.startsWith(FAVORITE_KEY) -> it.removePrefix(FAVORITE_KEY)
+                it.startsWith(TREE_KEY) -> it.removePrefix(TREE_KEY)
+                else -> null
+            }
+        }
+    }
+
     fun validDrop(source: String, target: String): Boolean {
         if (source == target) return false
         if (workspace.page(source) == null || workspace.page(target) == null) return false
@@ -195,15 +215,15 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 4.dp),
+                .padding(start = Space.heading + RowLeading, end = Space.screen),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.inline),
         ) {
             val icon = workspace.settings.icon?.takeIf { it.isNotEmpty() }
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(7.dp))
                     .clickable(onClickLabel = stringResource(R.string.home_drawer_workspace_hint)) {
                         close()
                         navigator.show(Sheet.Appearance)
@@ -213,10 +233,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 if (icon != null) {
                     val accent = workspaceAccent(workspace.settings.color)
                     Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(7.dp))
-                            .background(accent.copy(alpha = 0.18f)),
+                        modifier = Modifier.fillMaxSize().background(accent.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(icon, style = MaterialTheme.typography.titleMedium)
@@ -229,19 +246,19 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RowShape)
                     .clickable(onClickLabel = stringResource(R.string.foundation_workspace_switcher)) {
                         close()
                         navigator.show(Sheet.Workspaces)
                     },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.heading),
             ) {
                 Text(
                     text = workspace.settings.name?.takeIf { it.isNotEmpty() }
                         ?: stringResource(R.string.foundation_workspace_default_name),
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = colors.ink,
                     maxLines = 1,
@@ -260,8 +277,8 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = PaddingValues(Space.heading),
+                verticalArrangement = Arrangement.spacedBy(Space.line),
             ) {
                 item(key = "today") {
                     DrawerNavRow(
@@ -310,12 +327,12 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                     item(key = "favorites_heading") {
                         DrawerHeading(stringResource(R.string.home_drawer_favorites))
                     }
-                    items(favorites, key = { "favorite.${it.id}" }) { page ->
+                    items(favorites, key = { FAVORITE_KEY + it.id }) { page ->
                         DrawerPageRow(
                             workspace = workspace,
                             navigator = navigator,
                             page = page,
-                            rowKey = "favorite.${page.id}",
+                            rowKey = FAVORITE_KEY + page.id,
                             selected = workspace.navigator.route == Route.Page(page.id),
                             chosen = chosen,
                             onToggleChosen = { id ->
@@ -329,8 +346,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                                 }
                             },
                             onSelect = { chosen = setOf(page.id) },
-                            onBounds = { rect -> rowBounds[page.id] = rect },
-                            rowCenter = { id -> rowBounds[id]?.center?.y ?: 0f },
+                            rowCenter = ::rowCenter,
                             dragSource = dragSource,
                             dragTarget = dragTarget,
                             onDragStart = {
@@ -338,10 +354,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                                 dragTarget = null
                             },
                             onDragMove = { centerY ->
-                                val target = rowBounds.entries.firstOrNull { (id, rect) ->
-                                    id != page.id && centerY in rect.top..rect.bottom
-                                }?.key
-                                dragTarget = target?.takeIf { validDrop(page.id, it) }
+                                dragTarget = pageAt(centerY)?.takeIf { validDrop(page.id, it) }
                             },
                             onDragEnd = {
                                 val target = dragTarget
@@ -358,35 +371,37 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 }
                 item(key = "pages_heading") {
                     Row(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = RowLeading, end = Space.row, top = Space.section, bottom = Space.heading),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Space.inline),
                     ) {
                         Text(
                             text = stringResource(R.string.home_drawer_pages),
-                            modifier = Modifier.weight(1f).padding(start = 22.dp),
+                            modifier = Modifier.weight(1f).semantics { heading() },
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.secondary,
                         )
                         if (showCollapseAll) {
-                            TextButton(onClick = {
-                                workspace.application.emitFeedback(Feedback.Selection)
-                                expanded = emptySet()
-                            }) {
-                                Text(stringResource(R.string.home_drawer_collapse_all), style = MaterialTheme.typography.labelMedium)
-                            }
+                            Text(
+                                text = stringResource(R.string.home_drawer_collapse_all),
+                                modifier = Modifier.clickable(role = Role.Button) {
+                                    workspace.application.emitFeedback(Feedback.Selection)
+                                    expanded = emptySet()
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.secondary,
+                            )
                         }
                         Box {
-                            IconButton(
-                                onClick = { pagesMenu = true },
-                                modifier = Modifier.size(48.dp),
-                            ) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
-                                    contentDescription = stringResource(R.string.home_drawer_pages_actions),
-                                    tint = colors.secondary,
-                                )
-                            }
+                            Icon(
+                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
+                                contentDescription = stringResource(R.string.home_drawer_pages_actions),
+                                tint = colors.secondary,
+                                modifier = Modifier.clickable(role = Role.Button) { pagesMenu = true }.size(20.dp),
+                            )
                             BasaDropdownMenu(expanded = pagesMenu, onDismissRequest = { pagesMenu = false }) {
                                 PagesMenuItem(R.string.home_drawer_new_page) {
                                     pagesMenu = false
@@ -420,7 +435,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                                 HorizontalDivider()
                                 Text(
                                     text = stringResource(R.string.home_drawer_sort),
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = Space.card, vertical = Space.heading),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.muted,
                                 )
@@ -452,16 +467,18 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                                     workspace.application.emitFeedback(Feedback.Selection)
                                     workspace.focus(null)
                                 }
-                                .padding(start = 22.dp, end = 12.dp),
+                                .padding(start = RowLeading, end = Space.row),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
                         ) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                                contentDescription = null,
-                                tint = colors.accent,
-                                modifier = Modifier.size(18.dp),
-                            )
+                            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
+                                    contentDescription = null,
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                             Text(
                                 text = stringResource(R.string.home_drawer_only_in, focused.title),
                                 modifier = Modifier.weight(1f),
@@ -477,8 +494,10 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                 if (workspace.pages.isEmpty()) {
                     item(key = "pages_empty") {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = RowLeading, end = Space.row, top = Space.heading, bottom = Space.heading),
+                            verticalArrangement = Arrangement.spacedBy(Space.line),
                         ) {
                             Text(
                                 text = stringResource(R.string.home_drawer_no_pages),
@@ -499,7 +518,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                         }
                     }
                 } else {
-                    items(branches, key = { "tree.${it.page.id}" }) { branch ->
+                    items(branches, key = { TREE_KEY + it.page.id }) { branch ->
                         val page = branch.page
                         DrawerBranchRow(
                             workspace = workspace,
@@ -521,8 +540,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                                 }
                             },
                             onSelect = { chosen = setOf(page.id) },
-                            onBounds = { rect -> rowBounds[page.id] = rect },
-                            rowCenter = { id -> rowBounds[id]?.center?.y ?: 0f },
+                            rowCenter = ::rowCenter,
                             dragTarget = dragTarget,
                             dragEnabled = chosen == null,
                             onDragStart = {
@@ -530,10 +548,7 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                                 dragTarget = null
                             },
                             onDragMove = { centerY ->
-                                val target = rowBounds.entries.firstOrNull { (id, rect) ->
-                                    id != page.id && centerY in rect.top..rect.bottom
-                                }?.key
-                                dragTarget = target?.takeIf { validDrop(page.id, it) }
+                                dragTarget = pageAt(centerY)?.takeIf { validDrop(page.id, it) }
                             },
                             onDragEnd = {
                                 val target = dragTarget
@@ -583,18 +598,21 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
         }
 
         HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = Space.screen),
+            thickness = 0.5.dp,
             color = colors.ink.copy(alpha = if (colors.dark) 0.12f else 0.08f),
         )
         val selection = chosen
         if (selection != null) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = Space.heading + RowLeading, end = Space.heading, top = Space.heading, bottom = Space.heading),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = pluralStringResource(R.plurals.home_drawer_selected_count, surviving.size, surviving.size),
-                    modifier = Modifier.padding(start = 14.dp).weight(1f),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.secondary,
                 )
@@ -638,14 +656,17 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_trash),
                         contentDescription = stringResource(R.string.home_drawer_trash_action),
                         tint = if (disabled) colors.muted else colors.danger,
                     )
                 }
-                TextButton(onClick = { chosen = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.home_drawer_done), fontWeight = FontWeight.Medium)
-                }
+                Text(
+                    text = stringResource(R.string.home_drawer_done),
+                    modifier = Modifier.clickable(role = Role.Button) { chosen = null }.padding(horizontal = Space.row),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
         } else {
             val statusTitle = stringResource(dev.basa.android.sync.hubStatusLabel(syncState.status))
@@ -654,26 +675,31 @@ fun DrawerContent(workspace: Workspace, navigator: Navigator, close: () -> Unit)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(Space.heading)
+                    .clip(RowShape)
                     .clickable {
                         close()
                         workspace.application.emitFeedback(Feedback.Selection)
                         navigator.show(Sheet.Settings())
                     }
                     .heightIn(min = 48.dp)
-                    .padding(start = 22.dp, end = 12.dp),
+                    .padding(start = RowLeading, end = Space.row),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
             ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_settings),
-                    contentDescription = null,
-                    tint = colors.secondary,
-                    modifier = Modifier.size(24.dp),
-                )
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_settings),
+                        contentDescription = null,
+                        tint = colors.secondary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
                 Text(
                     text = stringResource(R.string.home_drawer_settings),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
                     color = colors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -697,7 +723,10 @@ private fun DrawerHeading(title: String) {
     val colors = LocalBasaColors.current
     Text(
         text = title,
-        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, top = 20.dp, bottom = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = RowLeading, top = Space.section, bottom = Space.heading)
+            .semantics { heading() },
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = colors.secondary,
@@ -712,24 +741,26 @@ private fun DrawerNavRow(
     onClick: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val shape = RoundedCornerShape(12.dp)
-    val background = if (selected) Modifier.background(colors.ink.copy(alpha = if (colors.dark) 0.095f else 0.055f), shape) else Modifier
+    val background = if (selected) Modifier.background(selectionColor()) else Modifier
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .clip(RowShape)
             .then(background)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 22.dp, end = 12.dp),
+            .padding(start = RowLeading, end = Space.row),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
-        Icon(
-            imageVector = ImageVector.vectorResource(icon),
-            contentDescription = null,
-            tint = colors.secondary,
-            modifier = Modifier.size(22.dp),
-        )
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = ImageVector.vectorResource(icon),
+                contentDescription = null,
+                tint = if (selected) colors.ink else colors.secondary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
@@ -738,6 +769,33 @@ private fun DrawerNavRow(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** The ground of the row for the place that is open. */
+@Composable
+private fun selectionColor(): Color {
+    val colors = LocalBasaColors.current
+    return colors.ink.copy(alpha = if (colors.dark) 0.095f else 0.055f)
+}
+
+/** The page's mark, or while pages are being chosen whether this one is. */
+@Composable
+private fun RowMark(page: FfiPageNode, choosing: Boolean, marked: Boolean) {
+    val colors = LocalBasaColors.current
+    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        when {
+            !choosing -> PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
+            marked -> Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(20.dp),
+            )
+            else -> Canvas(Modifier.size(18.dp)) {
+                drawCircle(color = colors.secondary, style = Stroke(width = 1.5.dp.toPx()))
+            }
+        }
     }
 }
 
@@ -771,7 +829,6 @@ private fun DrawerPageRow(
     onToggleChosen: (String) -> Unit,
     onOpen: () -> Unit,
     onSelect: () -> Unit,
-    onBounds: (Rect) -> Unit,
     rowCenter: (String) -> Float,
     dragSource: String?,
     dragTarget: String?,
@@ -785,47 +842,22 @@ private fun DrawerPageRow(
     val marked = chosen?.contains(page.id) == true
     val dragging = dragSource == page.id
     val dropping = dragTarget == page.id
-    val shape = RoundedCornerShape(12.dp)
     val rowModifier = Modifier
         .fillMaxWidth()
         .heightIn(min = 48.dp)
+        .clip(RowShape)
         .then(
             when {
-                dropping -> Modifier.background(colors.accent.copy(alpha = 0.16f), shape)
-                selected -> Modifier.background(colors.ink.copy(alpha = if (colors.dark) 0.095f else 0.055f), shape)
+                dropping -> Modifier.background(colors.accent.copy(alpha = 0.16f))
+                selected -> Modifier.background(selectionColor())
                 else -> Modifier
             },
         )
-        .onGloballyPositioned { coordinates -> onBounds(coordinates.boundsInRoot()) }
     Box(modifier = rowModifier) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.width(48.dp))
-            if (chosen != null) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .combinedClickable(onClick = { onToggleChosen(page.id) }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (marked) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    } else {
-                        Canvas(Modifier.size(18.dp)) {
-                            drawCircle(color = colors.secondary, style = Stroke(width = 1.5.dp.toPx()))
-                        }
-                    }
-                }
-            } else {
-                PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
-            }
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -834,11 +866,14 @@ private fun DrawerPageRow(
                         onClick = { if (chosen != null) onToggleChosen(page.id) else onOpen() },
                         onLongClick = if (chosen == null) ({ menu = true }) else null,
                     )
-                    .padding(start = 10.dp, end = 4.dp),
+                    .padding(start = RowLeading, end = Space.heading),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
             ) {
+                RowMark(page, choosing = chosen != null, marked = marked)
                 Text(
                     text = page.title,
+                    modifier = Modifier.weight(1f).padding(vertical = Space.heading),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                     color = if (dragging) colors.muted else colors.ink,
@@ -850,14 +885,14 @@ private fun DrawerPageRow(
                 val dragLabel = stringResource(R.string.home_drawer_drag_page, page.title)
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(width = 44.dp, height = 48.dp)
                         .semantics { contentDescription = dragLabel }
                         .pointerInput(page.id, rowKey) {
                             var startY = 0f
                             var total = 0f
                             detectDragGestures(
                                 onDragStart = {
-                                    startY = rowCenter(page.id)
+                                    startY = rowCenter(rowKey)
                                     total = 0f
                                     onDragStart()
                                 },
@@ -873,10 +908,10 @@ private fun DrawerPageRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_menu),
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_drag),
                         contentDescription = null,
                         tint = colors.muted,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -908,7 +943,6 @@ private fun DrawerBranchRow(
     onToggleChosen: (String) -> Unit,
     onOpen: () -> Unit,
     onSelect: () -> Unit,
-    onBounds: (Rect) -> Unit,
     rowCenter: (String) -> Float,
     dragTarget: String?,
     dragEnabled: Boolean,
@@ -922,69 +956,31 @@ private fun DrawerBranchRow(
     var menu by remember { mutableStateOf(false) }
     val marked = chosen?.contains(page.id) == true
     val dropping = dragTarget == page.id
-    val shape = RoundedCornerShape(12.dp)
+    val indent = IndentStep * depth
+    val connector = colors.ink.copy(alpha = if (colors.dark) 0.14f else 0.085f)
     val rowModifier = Modifier
         .fillMaxWidth()
         .heightIn(min = 48.dp)
+        .clip(RowShape)
         .then(
             when {
-                dropping -> Modifier.background(colors.accent.copy(alpha = 0.16f), shape)
-                selected -> Modifier.background(colors.ink.copy(alpha = if (colors.dark) 0.095f else 0.055f), shape)
+                dropping -> Modifier.background(colors.accent.copy(alpha = 0.16f))
+                selected -> Modifier.background(selectionColor())
                 else -> Modifier
             },
         )
-        .onGloballyPositioned { coordinates -> onBounds(coordinates.boundsInRoot()) }
+        .drawBehind {
+            // One line under each ancestor's chevron.
+            for (level in 0 until depth) {
+                val x = (DisclosureStart + DisclosureSize / 2 + IndentStep * level).toPx()
+                drawLine(connector, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+            }
+        }
     Box(modifier = rowModifier) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (depth > 0) {
-                Box(modifier = Modifier.width((depth * 16).dp).height(48.dp)) {
-                    val connector = colors.ink.copy(alpha = if (colors.dark) 0.14f else 0.085f)
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val step = 16.dp.toPx()
-                        val xBase = 8.dp.toPx()
-                        for (level in 0 until depth) {
-                            drawLine(
-                                color = connector,
-                                start = Offset(xBase + level * step, 0f),
-                                end = Offset(xBase + level * step, size.height),
-                                strokeWidth = 1.dp.toPx(),
-                            )
-                        }
-                    }
-                }
-            }
-            if (branch.hasChildren) {
-                val branchLabel = stringResource(
-                    if (open) R.string.home_drawer_collapse else R.string.home_drawer_expand,
-                    page.title,
-                )
-                val branchState = stringResource(
-                    if (open) R.string.home_drawer_expanded else R.string.home_drawer_collapsed,
-                )
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clickable(role = Role.Button, onClick = onToggleBranch)
-                        .semantics {
-                            contentDescription = branchLabel
-                            stateDescription = branchState
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(modifier = Modifier.size(14.dp).rotate(if (open) 90f else 0f)) {
-                        val path = Path()
-                        path.moveTo(size.width * 0.36f, size.height * 0.22f)
-                        path.lineTo(size.width * 0.68f, size.height * 0.5f)
-                        path.lineTo(size.width * 0.36f, size.height * 0.78f)
-                        drawPath(path, colors.secondary, style = Stroke(width = 1.6.dp.toPx()))
-                    }
-                }
-            } else {
-                Spacer(Modifier.size(48.dp))
-            }
             Row(
                 modifier = Modifier
                     .weight(1f)
@@ -993,29 +989,14 @@ private fun DrawerBranchRow(
                         onClick = { if (chosen != null) onToggleChosen(page.id) else onOpen() },
                         onLongClick = if (chosen == null) ({ menu = true }) else null,
                     )
-                    .padding(start = 4.dp, end = 4.dp),
+                    .padding(start = RowLeading + indent, end = Space.heading),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
             ) {
-                if (chosen != null) {
-                    if (marked) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    } else {
-                        Canvas(Modifier.size(18.dp)) {
-                            drawCircle(color = colors.secondary, style = Stroke(width = 1.5.dp.toPx()))
-                        }
-                    }
-                } else {
-                    PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
-                }
+                RowMark(page, choosing = chosen != null, marked = marked)
                 Text(
                     text = page.title,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(vertical = Space.heading),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                     color = colors.ink,
@@ -1027,14 +1008,14 @@ private fun DrawerBranchRow(
                 val dragLabel = stringResource(R.string.home_drawer_drag_page, page.title)
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(width = 44.dp, height = 48.dp)
                         .semantics { contentDescription = dragLabel }
                         .pointerInput(page.id) {
                             var startY = 0f
                             var total = 0f
                             detectDragGestures(
                                 onDragStart = {
-                                    startY = rowCenter(page.id)
+                                    startY = rowCenter(TREE_KEY + page.id)
                                     total = 0f
                                     onDragStart()
                                 },
@@ -1050,11 +1031,43 @@ private fun DrawerBranchRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_menu),
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_drag),
                         contentDescription = null,
                         tint = colors.muted,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(20.dp),
                     )
+                }
+            }
+        }
+        if (branch.hasChildren) {
+            val branchLabel = stringResource(
+                if (open) R.string.home_drawer_collapse else R.string.home_drawer_expand,
+                page.title,
+            )
+            val branchState = stringResource(
+                if (open) R.string.home_drawer_expanded else R.string.home_drawer_collapsed,
+            )
+            // Lies over the row, so the 48 dp target reaches across the mark without moving it.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = indent)
+                    .size(48.dp)
+                    .clickable(role = Role.Button, onClick = onToggleBranch)
+                    .semantics {
+                        contentDescription = branchLabel
+                        stateDescription = branchState
+                    },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Canvas(
+                    modifier = Modifier.padding(start = DisclosureStart).size(DisclosureSize).rotate(if (open) 90f else 0f),
+                ) {
+                    val path = Path()
+                    path.moveTo(size.width * 0.36f, size.height * 0.22f)
+                    path.lineTo(size.width * 0.68f, size.height * 0.5f)
+                    path.lineTo(size.width * 0.36f, size.height * 0.78f)
+                    drawPath(path, colors.secondary, style = Stroke(width = 1.6.dp.toPx()))
                 }
             }
         }

@@ -2,30 +2,31 @@ package dev.basa.android.folders
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
@@ -43,22 +45,27 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.library.FlatGlass
 import dev.basa.android.library.PageMenu
+import dev.basa.android.library.RowChevron
 import dev.basa.android.shell.Navigator
-import dev.basa.android.shell.Sheet
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.PageMark
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.feedback
 import dev.basa.android.ui.folderColor
 import dev.basa.android.ui.surfaceCard
@@ -149,28 +156,51 @@ internal class FolderTree(val nodes: List<FfiPageNode>) {
     }
 }
 
+/** A section heading, with the section's one action on the same line. */
 @Composable
-internal fun FolderHeading(text: String, modifier: Modifier = Modifier) {
+internal fun FolderHeading(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     val colors = LocalBasaColors.current
-    Text(
-        text = text,
-        color = colors.ink,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = modifier.padding(top = 16.dp, bottom = 6.dp),
-    )
+    Row(
+        modifier = modifier.fillMaxWidth().padding(top = Space.section, bottom = Space.heading),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+    ) {
+        Text(
+            text = text,
+            color = colors.ink,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (action != null) {
+            // Its touch target overflows the heading's line, so the gaps around the heading stay as they are.
+            TextButton(
+                onClick = onAction,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.height(24.dp).requiredHeight(48.dp),
+            ) {
+                Text(action)
+            }
+        }
+    }
 }
 
 @Composable
 internal fun FolderNote(title: String, text: String) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.section),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
-        Text(title, color = colors.ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text(text, color = colors.secondary, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            title,
+            color = colors.ink,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        )
+        Text(text, color = colors.secondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
     }
 }
 
@@ -180,14 +210,19 @@ internal fun FolderCard(modifier: Modifier = Modifier, content: @Composable Colu
         modifier = modifier
             .fillMaxWidth()
             .surfaceCard(cornerRadius = 14.dp)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = Space.card),
         content = content,
     )
 }
 
 @Composable
 internal fun FolderDivider() {
-    HorizontalDivider(color = LocalBasaColors.current.line)
+    // Every row of a folder card leads with a 24 dp mark: the divider starts where its text does.
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 24.dp + Space.inline),
+        thickness = 0.5.dp,
+        color = LocalBasaColors.current.line,
+    )
 }
 
 /** Opens a page and offers the Library page menu on long press. */
@@ -207,7 +242,7 @@ internal fun FolderPageLink(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 46.dp)
+                .heightIn(min = 48.dp)
                 .combinedClickable(
                     onClick = {
                         view.feedback(Feedback.Selection)
@@ -215,12 +250,12 @@ internal fun FolderPageLink(
                     },
                     onLongClick = { menuOpen = true },
                 )
-                .padding(vertical = 6.dp),
+                .padding(vertical = Space.row),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.inline),
         ) {
             PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                 Text(
                     text = page.title.ifEmpty { stringResource(R.string.home_folder_untitled) },
                     color = colors.ink,
@@ -267,7 +302,7 @@ internal fun FolderDisclosure(
     val count = pluralStringResource(R.plurals.home_folder_plural_pages, below, below)
     Row(
         modifier = Modifier
-            .defaultMinSize(minWidth = 44.dp, minHeight = 46.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .semantics {
                 contentDescription = label
                 stateDescription = count
@@ -276,12 +311,12 @@ internal fun FolderDisclosure(
                 view.feedback(Feedback.Selection)
                 onToggle()
             }
-            .padding(horizontal = 8.dp),
+            .padding(start = Space.inline),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.heading, Alignment.End),
     ) {
-        Text(below.toString(), color = colors.secondary, style = MaterialTheme.typography.labelMedium)
-        Text(if (expanded) "▾" else "▸", color = colors.muted, style = MaterialTheme.typography.labelLarge)
+        Text(below.toString(), color = colors.secondary, style = MaterialTheme.typography.bodyMedium)
+        RowChevron(Modifier.rotate(if (expanded) 90f else 0f))
     }
 }
 
@@ -346,9 +381,8 @@ internal fun FolderCardItem(
     Box {
         Column(
             modifier = modifier
+                .surfaceCard(cornerRadius = 14.dp)
                 .clip(shape)
-                .background(colors.card)
-                .border(0.5.dp, colors.line, shape)
                 .combinedClickable(
                     onClick = {
                         view.feedback(Feedback.Selection)
@@ -367,12 +401,12 @@ internal fun FolderCardItem(
                 }
             }
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.padding(Space.card),
+                verticalArrangement = Arrangement.spacedBy(Space.line),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
                 ) {
                     if (page.isFolder && page.icon.isNullOrEmpty()) {
                         Icon(
@@ -423,9 +457,9 @@ private fun CardGrid(
     navigator: Navigator,
     childLayouts: Map<String, FolderLayout>,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
         for (row in lines.chunked(2)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                 for (line in row) {
                     FolderCardItem(
                         workspace = workspace,
@@ -457,11 +491,14 @@ internal fun FolderPagesPreview(
     val cards = top.filter { it.page.isFolder || (layout.cards && it.below > 0) }
     val rest = top.filter { !(it.page.isFolder || (layout.cards && it.below > 0)) }
     val hidden = cards.size > PAGE_LIMIT || rest.size > PAGE_LIMIT
+    val showAll = if (hidden) stringResource(R.string.home_folder_show_all_pages, tree.size) else null
     if (cards.isNotEmpty()) {
         FolderHeading(
             text = stringResource(
                 if (cards.all { it.page.isFolder }) R.string.home_folder_folders else R.string.home_folder_folders_and_pages,
             ),
+            action = showAll.takeIf { rest.isEmpty() },
+            onAction = onShowAllPages,
         )
         CardGrid(
             lines = cards.take(PAGE_LIMIT),
@@ -471,11 +508,7 @@ internal fun FolderPagesPreview(
         )
     }
     if (rest.isNotEmpty()) {
-        FolderHeading(stringResource(R.string.home_folder_pages))
-    } else if (hidden) {
-        Spacer(Modifier.padding(top = 6.dp))
-    }
-    if (rest.isNotEmpty() || hidden) {
+        FolderHeading(stringResource(R.string.home_folder_pages), action = showAll, onAction = onShowAllPages)
         FolderCard {
             val lines = tree.lines(rest.take(PAGE_LIMIT), expanded)
             for ((index, line) in lines.withIndex()) {
@@ -488,18 +521,6 @@ internal fun FolderPagesPreview(
                 )
                 if (index != lines.lastIndex) FolderDivider()
             }
-            if (hidden) {
-                if (rest.isNotEmpty()) FolderDivider()
-                TextButton(
-                    onClick = onShowAllPages,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.home_folder_show_all_pages, tree.size),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
         }
     }
 }
@@ -509,35 +530,25 @@ private const val SEARCH_FROM = 6
 
 @Composable
 private fun FolderSearchField(query: String, onQueryChange: (String) -> Unit) {
-    val colors = LocalBasaColors.current
     val keyboard = LocalSoftwareKeyboardController.current
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(R.string.home_folder_search_hint)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.None,
-            autoCorrectEnabled = false,
-            imeAction = ImeAction.Search,
-        ),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                        contentDescription = stringResource(R.string.home_folder_clear_search),
-                        tint = colors.secondary,
-                    )
-                }
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
+    FlatGlass {
+        GlassSearchField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = stringResource(R.string.home_folder_search_hint),
+            clearLabel = stringResource(R.string.home_folder_clear_search),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Search,
+            ),
+            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        )
+    }
 }
 
 /** The Pages tab: search, expand/collapse all, branch cards when chosen, and the complete tree. */
+@OptIn(ExperimentalLayoutApi::class)
 internal fun LazyListScope.folderPagesTab(
     workspace: Workspace,
     navigator: Navigator,
@@ -557,7 +568,7 @@ internal fun LazyListScope.folderPagesTab(
     val term = query.trim()
     if (searchable) {
         item(key = "folder-search") {
-            Box(Modifier.padding(top = 12.dp, bottom = 8.dp)) {
+            Box(Modifier.padding(top = Space.group)) {
                 FolderSearchField(query, onQueryChange)
             }
         }
@@ -582,7 +593,7 @@ internal fun LazyListScope.folderPagesTab(
             }
         } else {
             item(key = "folder-matches") {
-                FolderCard(modifier = Modifier.padding(top = 8.dp)) {
+                FolderCard(modifier = Modifier.padding(top = Space.group)) {
                     for ((index, page) in found.withIndex()) {
                         FolderPageLink(
                             workspace = workspace,
@@ -598,15 +609,15 @@ internal fun LazyListScope.folderPagesTab(
         return
     }
     item(key = "folder-pages-actions") {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(top = Space.heading),
+            horizontalArrangement = Arrangement.spacedBy(Space.group, Alignment.End),
         ) {
             if (tree.hasChildren) {
                 val anyExpanded = expanded.any { it in tree.branchIds }
                 TextButton(
                     onClick = { onExpanded(if (anyExpanded) emptySet() else tree.branchIds) },
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     Text(
                         stringResource(
@@ -616,8 +627,12 @@ internal fun LazyListScope.folderPagesTab(
                 }
             }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onNewPage) { Text(stringResource(R.string.home_folder_new_page)) }
-            TextButton(onClick = onNewFolder) { Text(stringResource(R.string.home_folder_new_folder)) }
+            TextButton(onClick = onNewPage, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.home_folder_new_page))
+            }
+            TextButton(onClick = onNewFolder, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.home_folder_new_folder))
+            }
         }
     }
     val top = tree.top
@@ -628,8 +643,8 @@ internal fun LazyListScope.folderPagesTab(
         for ((index, row) in cards.chunked(2).withIndex()) {
             item(key = "folder-cards-$index-${row.first().id}") {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = Space.group),
+                    horizontalArrangement = Arrangement.spacedBy(Space.group),
                 ) {
                     for (line in row) {
                         FolderCardItem(
@@ -648,7 +663,7 @@ internal fun LazyListScope.folderPagesTab(
     val lines = tree.lines(rest, expanded)
     if (lines.size <= 100) {
         item(key = "folder-tree") {
-            FolderCard(modifier = Modifier.padding(top = 6.dp)) {
+            FolderCard(modifier = Modifier.padding(top = Space.group)) {
                 for ((index, line) in lines.withIndex()) {
                     FolderTreeRow(
                         workspace = workspace,
@@ -671,17 +686,11 @@ internal fun LazyListScope.folderPagesTab(
                 expanded = expanded,
                 onExpanded = onExpanded,
                 modifier = Modifier
-                    .padding(horizontal = 20.dp)
                     .background(LocalBasaColors.current.card)
-                    .heightIn(min = 46.dp)
-                    .padding(horizontal = 16.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = Space.card),
             )
-            if (index != lines.lastIndex) {
-                HorizontalDivider(
-                    color = LocalBasaColors.current.line,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-            }
+            if (index != lines.lastIndex) FolderDivider()
         }
     }
 }

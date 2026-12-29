@@ -3,22 +3,23 @@ package dev.basa.android
 import android.system.Os
 import android.view.View
 import android.view.ViewGroup
+import android.view.inspector.WindowInspector
 import android.webkit.WebView
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.basa.android.editor.storeAttachment
+import dev.basa.android.shell.Route
 import dev.basa.android.shell.Sheet
+import dev.basa.android.shell.Tab
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-import org.json.JSONTokener
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.basa.android.shell.Route
-import dev.basa.android.shell.Tab
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.json.JSONTokener
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -324,7 +325,8 @@ class EditorBoundaryTest {
     private fun awaitPreviewWebView(): WebView {
         var found: WebView? = null
         journey.waitFor("the document preview WebView") {
-            found = journey.onMain { activity -> findPreviewWebView(activity.window.decorView) }
+            // The preview is a sheet, which has a window of its own.
+            found = journey.onMain { WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::findPreviewWebView) }
             found != null
         }
         return checkNotNull(found)

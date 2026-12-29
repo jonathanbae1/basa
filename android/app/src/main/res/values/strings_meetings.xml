@@ -278,7 +278,6 @@
     <string name="meetings_notes_section">Notes</string>
 
     <!-- Turn editor and corrections -->
-    <string name="meetings_edit">Edit</string>
     <string name="meetings_speaker">Speaker</string>
     <string name="meetings_split">Split</string>
     <string name="meetings_merge">Merge</string>

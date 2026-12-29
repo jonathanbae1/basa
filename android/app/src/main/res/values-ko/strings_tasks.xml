@@ -12,6 +12,7 @@
     <string name="tasks_more_actions">더보기</string>
     <string name="tasks_search">할 일 검색</string>
     <string name="tasks_close_search">검색 닫기</string>
+    <string name="tasks_search_clear">검색 지우기</string>
     <string name="tasks_loading">할 일 불러오는 중…</string>
     <string name="tasks_load_failed">할 일을 불러오지 못했어요</string>
     <string name="tasks_personal_failed">내 할 일을 불러오지 못했어요</string>
@@ -118,17 +119,13 @@
     <string name="tasks_cancel">취소</string>
     <string name="tasks_delete">삭제</string>
     <string name="tasks_delete_task">할 일 삭제</string>
+    <string name="tasks_discard_body">이 할 일의 변경 내용이 저장되지 않았어요.</string>
     <string name="tasks_delete_confirm_title">이 할 일을 삭제할까요?</string>
     <string name="tasks_delete_confirm_body">“%1$s” 항목이 삭제돼요.</string>
-    <string name="tasks_discard_title">변경 내용을 버릴까요?</string>
-    <string name="tasks_discard_body">이 할 일의 변경 내용이 저장되지 않았어요.</string>
-    <string name="tasks_discard">변경 버리기</string>
-    <string name="tasks_keep_editing">계속 편집</string>
     <string name="tasks_save_failed">할 일을 저장하지 못했어요</string>
     <string name="tasks_delete_failed">할 일을 삭제하지 못했어요</string>
     <string name="tasks_update_failed">할 일을 바꾸지 못했어요</string>
     <string name="tasks_close">닫기</string>
-    <string name="tasks_done">완료</string>
 
     <!-- Quick entry -->
     <string name="tasks_quick_hint">할 일 추가</string>
@@ -204,6 +201,7 @@
     <string name="tasks_date_pattern_month_day">M월 d일</string>
     <string name="tasks_date_pattern_full">M월 d일 EEE</string>
     <string name="tasks_date_pattern_month_year">yyyy년 M월</string>
+    <string name="tasks_date_pattern_month_year_short">yyyy년 M월</string>
 
     <!-- Date field and picker -->
     <string name="tasks_date_pick">날짜</string>
@@ -402,10 +400,6 @@
     <string name="tasks_event_transfer_title">다른 캘린더 앱에서 열기</string>
     <string name="tasks_event_transfer_body">Basa는 계정 사이로 일정을 옮길 수 없어요. 캘린더 앱에서 열어 복사하세요.</string>
     <string name="tasks_event_transfer_unavailable">이 일정을 열 수 있는 캘린더 앱이 없어요.</string>
-    <string name="tasks_event_discard_title">변경 내용을 버릴까요?</string>
-    <string name="tasks_event_discard_body">이 일정의 변경 내용이 저장되지 않았어요.</string>
-    <string name="tasks_event_discard">변경 버리기</string>
-    <string name="tasks_event_keep_editing">계속 편집</string>
     <string name="tasks_event_saving">저장 중…</string>
     <string name="tasks_event_no_writable_calendar">편집할 수 있는 캘린더가 없어요</string>
     <string name="tasks_event_choose_calendar">캘린더 선택</string>

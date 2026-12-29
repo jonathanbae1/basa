@@ -144,6 +144,8 @@
     <string name="foundation_format_highlight">Highlight</string>
     <string name="foundation_format_underline">Underline</string>
     <string name="foundation_format_hide_keyboard">Hide keyboard</string>
+    <string name="foundation_format_turn_into">Turn into</string>
+    <string name="foundation_format_style">Style</string>
     <string name="foundation_format_scroll_hint">Scroll for more formatting</string>
     <string name="foundation_format_paragraph">Paragraph</string>
     <string name="foundation_format_heading">Heading %1$d</string>
@@ -243,4 +245,8 @@
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
     </plurals>
+    <string name="foundation_discard_title">Discard changes?</string>
+    <string name="foundation_discard_body">Your edits haven’t been saved.</string>
+    <string name="foundation_discard_changes">Discard changes</string>
+    <string name="foundation_keep_editing">Keep editing</string>
 </resources>

@@ -2,10 +2,9 @@ package dev.basa.android.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,16 +12,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +36,13 @@ import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.app.command
 import dev.basa.android.shell.Navigator
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaSwitch
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.surfaceCard
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.CancellationException
@@ -154,7 +154,6 @@ private fun optionLabel(text: String, options: JSONArray?): String {
 private fun formatTimestamp(ms: Double): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(ms.toLong()))
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageProperties(
     workspace: Workspace,
@@ -163,7 +162,6 @@ fun PageProperties(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var details by remember(pageId) { mutableStateOf<PagePropertyDetails?>(null) }
     var failure by remember(pageId) { mutableStateOf<String?>(null) }
@@ -221,99 +219,100 @@ fun PageProperties(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!saving) onDismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.library_properties_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                if (saving) {
+    BasaSheet(onClose = onDismiss, locked = saving) { close ->
+        SheetHeader(
+            title = stringResource(R.string.library_properties_title),
+            closeLabel = stringResource(R.string.library_done),
+            onClose = close,
+            closeEnabled = !saving,
+            trailing = if (saving) {
+                {
                     CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .semantics { contentDescription = savingLabel },
+                        modifier = Modifier.size(20.dp).semantics { contentDescription = savingLabel },
                         strokeWidth = 2.dp,
                         color = colors.accent,
                     )
-                } else {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.library_done)) }
                 }
-            }
-
+            } else {
+                null
+            },
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end)
+                .imePadding(),
+            verticalArrangement = Arrangement.spacedBy(Space.section),
+        ) {
             val current = details
             when {
                 current != null -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Section(stringResource(R.string.library_properties_section_page)) {
-                            Readout(stringResource(R.string.library_properties_location), current.path)
-                            current.createdMs?.let {
-                                Readout(stringResource(R.string.library_properties_created), formatTimestamp(it))
-                            }
-                            current.updatedMs?.let {
-                                Readout(stringResource(R.string.library_properties_edited), formatTimestamp(it))
-                            }
-                            if (current.tags.isNotEmpty()) {
-                                Readout(
-                                    stringResource(R.string.library_properties_tags),
-                                    current.tags.joinToString(" ") { "#$it" },
-                                )
+                    Section(stringResource(R.string.library_properties_section_page)) {
+                        Readout(stringResource(R.string.library_properties_location), current.path)
+                        current.createdMs?.let {
+                            RowDivider()
+                            Readout(stringResource(R.string.library_properties_created), formatTimestamp(it))
+                        }
+                        current.updatedMs?.let {
+                            RowDivider()
+                            Readout(stringResource(R.string.library_properties_edited), formatTimestamp(it))
+                        }
+                        if (current.tags.isNotEmpty()) {
+                            RowDivider()
+                            Readout(
+                                stringResource(R.string.library_properties_tags),
+                                current.tags.joinToString(" ") { "#$it" },
+                            )
+                        }
+                    }
+                    if (current.fields.isNotEmpty()) {
+                        Section(stringResource(R.string.library_properties_section_properties)) {
+                            for ((index, field) in current.fields.withIndex()) {
+                                if (index > 0) RowDivider()
+                                Readout(field.name, field.value)
                             }
                         }
-                        if (current.fields.isNotEmpty()) {
-                            Section(stringResource(R.string.library_properties_section_properties)) {
-                                for (field in current.fields) {
-                                    Readout(field.name, field.value)
-                                }
-                            }
+                    }
+                    if (current.revision != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .surfaceCard()
+                                .padding(horizontal = Space.card),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.library_properties_show_in_tasks),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            BasaSwitch(
+                                checked = !current.hideTasks,
+                                onCheckedChange = { show -> updateVisibility(show, current.revision) },
+                                enabled = !saving,
+                            )
                         }
-                        if (current.revision != null) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.library_properties_show_in_tasks),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = colors.ink,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Switch(
-                                    checked = !current.hideTasks,
-                                    onCheckedChange = { show -> updateVisibility(show, current.revision) },
-                                    enabled = !saving,
-                                )
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                onDismiss()
-                                workspace.act { workspace.revealProperties(pageId) }
-                            },
+                    }
+                    FlatGlass {
+                        GlassButton(
+                            text = stringResource(R.string.library_properties_edit),
+                            icon = R.drawable.library_ic_pencil,
                             enabled = !saving,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(stringResource(R.string.library_properties_edit))
+                            onDismiss()
+                            workspace.act { workspace.revealProperties(pageId) }
                         }
                     }
                 }
                 failure != null -> {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
                     ) {
                         Text(
                             text = stringResource(R.string.library_properties_load_failed),
@@ -327,17 +326,14 @@ fun PageProperties(
                             color = colors.secondary,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Button(onClick = { retryToken += 1 }) {
-                            Text(stringResource(R.string.library_retry))
-                        }
+                        GlassButton(stringResource(R.string.library_retry), prominent = true) { retryToken += 1 }
                     }
                 }
                 else -> {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Space.section),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
                     ) {
                         CircularProgressIndicator(color = colors.accent)
                         Text(
@@ -374,29 +370,36 @@ fun PageProperties(
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     val colors = LocalBasaColors.current
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = colors.secondary,
+            color = colors.ink,
         )
-        content()
+        Column(Modifier.fillMaxWidth().surfaceCard().padding(horizontal = Space.card), content = content)
     }
+}
+
+@Composable
+private fun RowDivider() {
+    HorizontalDivider(thickness = 0.5.dp, color = LocalBasaColors.current.line)
 }
 
 @Composable
 private fun Readout(label: String, value: String) {
     val colors = LocalBasaColors.current
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.row),
+        verticalArrangement = Arrangement.spacedBy(Space.line),
+    ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.bodyMedium,
             color = colors.secondary,
         )
-        Spacer(Modifier.height(2.dp))
         SelectionContainer {
             Text(
                 text = value,

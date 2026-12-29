@@ -299,7 +299,8 @@
     <string name="home_search_failed">Couldn’t search</string>
     <string name="home_tags_filter_placeholder">Filter tags</string>
     <string name="home_tags_clear_filter">Clear filter</string>
-    <string name="home_tags_no_tags">No tagged pages yet. Type #project in a page to add your first tag.</string>
+    <string name="home_tags_no_tags">No tagged pages yet</string>
+    <string name="home_tags_no_tags_hint">Type #project in a page to add your first tag.</string>
     <string name="home_tags_no_matches">No matching tags</string>
     <string name="home_tags_empty">No pages with this tag</string>
     <string name="home_tags_failed">Couldn’t load tags</string>
@@ -521,7 +522,6 @@
     <string name="home_date_pattern">EEEE, MMMM d</string>
     <string name="home_short_date_pattern">MMM d</string>
     <string name="home_month_day_pattern">MMM d</string>
-    <string name="home_full_day_pattern">EEEE, MMMM d</string>
     <string name="home_weekday_short_pattern">EEE</string>
     <string name="home_weekday_pattern">EEE</string>
     <string name="home_relative_now">just now</string>
@@ -545,7 +545,6 @@
     <string name="home_daily_started">Started</string>
     <string name="home_daily_yesterday">Open yesterday’s note</string>
     <string name="home_daily_date_label">%1$s · %2$s</string>
-    <string name="home_daily_parent_date">%1$s · %2$s</string>
     <string name="home_daily_counts">%1$s</string>
     <string name="home_today_counts_events">%1$d events today</string>
     <string name="home_today_counts_due">%1$d due today</string>

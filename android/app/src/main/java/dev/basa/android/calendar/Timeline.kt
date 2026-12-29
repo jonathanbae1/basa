@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -55,6 +56,7 @@ import dev.basa.android.shell.Navigator
 import dev.basa.android.tasks.TaskFilter
 import dev.basa.android.tasks.TaskItem
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.surfaceCard
 import java.time.Duration
 import java.time.Instant
@@ -241,15 +243,15 @@ internal fun Timeline(
         }
     }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.group)) {
         if (stripDays.isNotEmpty()) {
             Column(
-                Modifier.fillMaxWidth().surfaceCard(12.dp).padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.fillMaxWidth().surfaceCard().padding(start = Space.card, end = Space.card, top = Space.card),
+                verticalArrangement = Arrangement.spacedBy(Space.line),
             ) {
                 Text(
                     text = stringResource(R.string.tasks_calendar_all_day),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.secondary,
                 )
                 for ((day, items) in stripDays) {
@@ -275,7 +277,8 @@ internal fun Timeline(
                             text = "%02d:00".format(hour),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.muted,
-                            modifier = Modifier.padding(start = 2.dp, top = 2.dp),
+                            // Centred on the hour's line.
+                            modifier = Modifier.graphicsLayer { translationY = -size.height / 2f },
                         )
                     }
                 }
@@ -305,24 +308,25 @@ internal fun Timeline(
                 ) {
                     Canvas(Modifier.fillMaxSize()) {
                         val dayCount = days.size
+                        val hairline = 0.5.dp.toPx()
+                        val halfHourLine = colors.line.copy(alpha = colors.line.alpha / 2f)
                         for (i in 0..48) {
                             val y = i * size.height / 48f
-                            val strong = i % 2 == 0
                             drawLine(
-                                color = if (strong) colors.lineStrong.copy(alpha = 0.55f) else colors.line.copy(alpha = 0.35f),
+                                color = if (i % 2 == 0) colors.line else halfHourLine,
                                 start = Offset(0f, y),
                                 end = Offset(size.width, y),
-                                strokeWidth = if (strong) 1.2f else 0.8f,
+                                strokeWidth = hairline,
                             )
                         }
                         if (dayCount > 1) {
                             for (i in 1 until dayCount) {
                                 val x = size.width * i / dayCount
                                 drawLine(
-                                    color = colors.line.copy(alpha = 0.5f),
+                                    color = colors.line,
                                     start = Offset(x, 0f),
                                     end = Offset(x, size.height),
-                                    strokeWidth = 1f,
+                                    strokeWidth = hairline,
                                 )
                             }
                         }
@@ -368,7 +372,7 @@ internal fun Timeline(
                             Box(
                                 modifier = Modifier
                                     .offset(x = colWidth * dayIndex + laneWidth * block.lane, y = top)
-                                    .width(laneWidth - 2.dp)
+                                    .width(laneWidth - Space.line)
                                     .height(height)
                                     .background(colors.elevated, RoundedCornerShape(6.dp))
                                     .semantics { contentDescription = description }
@@ -426,7 +430,7 @@ internal fun Timeline(
                                         color = colors.ink,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                                        modifier = Modifier.padding(Space.line),
                                     )
                                 }
                                 if (original != null && original.editable && original.end > original.start && height >= 28.dp) {
@@ -480,7 +484,7 @@ internal fun Timeline(
                             Surface(
                                 modifier = Modifier
                                     .offset(x = colWidth * dayIndex + laneWidth * maxVisibleLanes, y = top)
-                                    .width(laneWidth - 2.dp)
+                                    .width(laneWidth - Space.line)
                                     .height(24.dp)
                                     .clickable { overflow = clusterEvents },
                                 shape = RoundedCornerShape(6.dp),
@@ -492,7 +496,7 @@ internal fun Timeline(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.ink,
                                     maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 3.dp, vertical = 2.dp),
+                                    modifier = Modifier.padding(Space.line),
                                 )
                             }
                         }
@@ -509,7 +513,7 @@ internal fun Timeline(
                     text = stringResource(R.string.tasks_calendar_drag_preview, preview),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.canvas,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = Space.row, vertical = Space.heading),
                 )
             }
         }
@@ -557,7 +561,6 @@ internal fun Timeline(
             text = {
                 Column(
                     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     for (event in events) {
                         DayItemRow(workspace, navigator, event)

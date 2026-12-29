@@ -25,33 +25,25 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,19 +51,27 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -97,10 +98,20 @@ import dev.basa.android.dates.DatePicker
 import dev.basa.android.dates.DateRequest
 import dev.basa.android.dates.DateSlot
 import dev.basa.android.dates.quickPick
+import dev.basa.android.shell.LocalShellInsets
 import dev.basa.android.shell.Navigator
+import dev.basa.android.shell.underBars
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.LocalGlassBackdrop
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.canvasBackground
+import dev.basa.android.ui.glass
+import dev.basa.android.ui.surfaceCard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -121,6 +132,9 @@ import uniffi.basa_ffi.FfiTodo
 import uniffi.basa_ffi.resetTaskClock
 
 private val ISO_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("uuuu-MM-dd")
+
+/** Where a row's text starts in its card: past the check's 48 dp target, level with the quick-add field's text. */
+internal val TextIndent = 52.dp
 
 private sealed interface TaskEntry {
     data class Header(val section: TaskSection) : TaskEntry
@@ -404,21 +418,46 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().canvasBackground()) {
+    val colors = LocalBasaColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .canvasBackground()
+            .padding(top = LocalShellInsets.current.calculateTopPadding()),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp),
+            // Less what lies inside the text button before its text, and inside the last target after the "+"
+            // glyph (16 dp), so both sit on the edges of the cards below.
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Space.screen - Space.inline, end = Space.screen - Space.card),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box {
+            Box(Modifier.weight(1f)) {
                 TextButton(
                     onClick = { scopeMenu = true },
+                    contentPadding = PaddingValues(horizontal = Space.inline),
                     modifier = Modifier.semantics {
                         contentDescription = workspace.application.getString(R.string.tasks_show)
                     },
                 ) {
-                    Text(scopeTitle(filter, workspace.application), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = scopeTitle(filter, workspace.application),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.tasks_ic_chevron_down),
+                        contentDescription = null,
+                        tint = colors.secondary,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
-                DropdownMenu(expanded = scopeMenu, onDismissRequest = { scopeMenu = false }) {
+                BasaDropdownMenu(expanded = scopeMenu, onDismissRequest = { scopeMenu = false }) {
                     for (option in DATE_SCOPES) {
                         DropdownMenuItem(
                             text = { Text(scopeLabel(option, workspace.application)) },
@@ -455,7 +494,6 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
                     )
                 }
             }
-            Spacer(Modifier.weight(1f))
             val hasQuery = filter.query.isNotEmpty()
             IconButton(
                 onClick = {
@@ -477,6 +515,7 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
                         ImageVector.vectorResource(if (searching || hasQuery) R.drawable.foundation_ic_close else R.drawable.foundation_ic_search),
                     ),
                     contentDescription = null,
+                    tint = colors.ink,
                 )
             }
             Box {
@@ -489,13 +528,14 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
                     Icon(
                         painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_more)),
                         contentDescription = null,
+                        tint = colors.ink,
                     )
                 }
-                DropdownMenu(expanded = optionsMenu, onDismissRequest = { optionsMenu = false }) {
+                BasaDropdownMenu(expanded = optionsMenu, onDismissRequest = { optionsMenu = false }) {
                     Text(
                         text = stringResource(R.string.tasks_sort_by),
                         style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = Space.inline, vertical = Space.heading),
                     )
                     for (option in TaskOrder.entries) {
                         DropdownMenuItem(
@@ -516,7 +556,7 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
                     Text(
                         text = stringResource(R.string.tasks_group_by),
                         style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = Space.inline, vertical = Space.heading),
                     )
                     for (option in TaskGrouping.entries) {
                         DropdownMenuItem(
@@ -538,7 +578,7 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
                         Text(
                             text = stringResource(R.string.tasks_filter_tag),
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = Space.inline, vertical = Space.heading),
                         )
                         DropdownMenuItem(
                             text = {
@@ -597,109 +637,36 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
                 Icon(
                     painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_add)),
                     contentDescription = null,
+                    tint = colors.ink,
                 )
             }
         }
 
         if (searching || filter.query.isNotEmpty()) {
-            OutlinedTextField(
-                value = filter.query,
-                onValueChange = { navigator.taskFilter = filter.copy(query = it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                placeholder = { Text(stringResource(R.string.tasks_search)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            )
-        }
-
-        if (quickAllowed) {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                OutlinedTextField(
-                    value = quick,
-                    onValueChange = {
-                        quick = it
-                        quickError = null
-                    },
-                    modifier = Modifier.fillMaxWidth().focusRequester(quickFocus),
-                    placeholder = { Text(stringResource(R.string.tasks_quick_hint)) },
-                    trailingIcon = if (quick.isNotBlank()) {
-                        {
-                            IconButton(
-                                onClick = { addQuick() },
-                                enabled = !quickSaving,
-                            ) {
-                                Icon(
-                                    painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_add)),
-                                    contentDescription = stringResource(R.string.tasks_quick_add),
-                                )
-                            }
-                        }
-                    } else null,
-                    singleLine = true,
-                    enabled = !quickSaving,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { addQuick() }),
+            // Inside the content the bars sample: glass that sampled it back would draw itself.
+            CompositionLocalProvider(LocalGlassBackdrop provides null) {
+                GlassSearchField(
+                    value = filter.query,
+                    onValueChange = { navigator.taskFilter = filter.copy(query = it) },
+                    placeholder = stringResource(R.string.tasks_search),
+                    modifier = Modifier.padding(start = Space.screen, end = Space.screen, bottom = Space.group),
+                    clearLabel = stringResource(R.string.tasks_search_clear),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 )
-                val preview = quickPreview
-                when {
-                    quickError != null -> Text(
-                        text = quickError.orEmpty(),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 12.dp, top = 2.dp),
-                    )
-                    quick.isNotBlank() && preview != null -> {
-                        val day = relativeDay(workspace.application, preview.due, today, locale)
-                        val time = preview.time?.let { displayTime(it, locale) }
-                        val whenText = listOfNotNull(day, time).joinToString(" ")
-                        Text(
-                            text = if (preview.title.isEmpty()) {
-                                workspace.application.getString(R.string.tasks_quick_named, workspace.application.getString(R.string.tasks_quick_date_only), whenText)
-                            } else {
-                                whenText
-                            },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(start = 12.dp, top = 2.dp),
-                        )
-                    }
-                    quick.isBlank() && quickElsewhere != null -> {
-                        val task = quickElsewhere!!
-                        val destination = task.due?.let { relativeDay(workspace.application, it, today, locale) }
-                            ?: if (task.list.isEmpty()) {
-                                workspace.application.getString(R.string.tasks_inbox)
-                            } else {
-                                task.list
-                            }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = workspace.application.getString(R.string.tasks_added_to, destination),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = {
-                                quickElsewhere = null
-                                editing = task to false
-                            }) {
-                                Text(stringResource(R.string.tasks_show_destination))
-                            }
-                        }
-                    }
-                }
             }
         }
 
         val loadingPersonal = !workspace.personalReady && personalFailure == null
         if (loadingPersonal && pageItems.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = LocalShellInsets.current.calculateBottomPadding()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.spacedBy(Space.group, Alignment.CenterVertically),
             ) {
                 CircularProgressIndicator()
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.tasks_loading))
+                Text(stringResource(R.string.tasks_loading), color = colors.secondary)
             }
         } else {
             PullToRefreshBox(
@@ -709,41 +676,117 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    contentPadding = underBars(
+                        PaddingValues(start = Space.screen, end = Space.screen, bottom = Space.end),
+                        top = false,
+                    ),
                 ) {
                     personalFailure?.let { message ->
                         item(key = "personal-failure") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.tasks_personal_failed),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                                Text(message, style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { scope.launch { workspace.reloadShared() } }) {
-                                    Text(stringResource(R.string.tasks_retry))
-                                }
-                            }
+                            TaskFailure(
+                                title = stringResource(R.string.tasks_personal_failed),
+                                message = message,
+                                onRetry = { scope.launch { workspace.reloadShared() } },
+                            )
                         }
                     }
                     pageFailure?.let { message ->
                         item(key = "page-failure") {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.tasks_pages_unavailable),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.error,
+                            TaskFailure(
+                                title = stringResource(R.string.tasks_pages_unavailable),
+                                message = message,
+                                onRetry = { scope.launch { workspace.refresh() } },
+                            )
+                        }
+                    }
+
+                    if (quickAllowed) {
+                        item(key = "quick") {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                BasaTextField(
+                                    value = quick,
+                                    onValueChange = {
+                                        quick = it
+                                        quickError = null
+                                    },
+                                    modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).focusRequester(quickFocus),
+                                    placeholder = { Text(stringResource(R.string.tasks_quick_hint)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_add),
+                                            contentDescription = null,
+                                            tint = colors.secondary,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    trailingIcon = if (quick.isNotBlank()) {
+                                        {
+                                            IconButton(
+                                                onClick = { addQuick() },
+                                                enabled = !quickSaving,
+                                            ) {
+                                                Icon(
+                                                    painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_check)),
+                                                    contentDescription = stringResource(R.string.tasks_quick_add),
+                                                    tint = colors.accent,
+                                                )
+                                            }
+                                        }
+                                    } else null,
+                                    singleLine = true,
+                                    enabled = !quickSaving,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    keyboardActions = KeyboardActions(onDone = { addQuick() }),
                                 )
-                                Text(message, style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { scope.launch { workspace.refresh() } }) {
-                                    Text(stringResource(R.string.tasks_retry))
+                                val preview = quickPreview
+                                when {
+                                    quickError != null -> Text(
+                                        text = quickError.orEmpty(),
+                                        color = colors.danger,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.padding(start = TextIndent, top = Space.heading),
+                                    )
+                                    quick.isNotBlank() && preview != null -> {
+                                        val day = relativeDay(workspace.application, preview.due, today, locale)
+                                        val time = preview.time?.let { displayTime(it, locale) }
+                                        val whenText = listOfNotNull(day, time).joinToString(" ")
+                                        Text(
+                                            text = if (preview.title.isEmpty()) {
+                                                workspace.application.getString(R.string.tasks_quick_named, workspace.application.getString(R.string.tasks_quick_date_only), whenText)
+                                            } else {
+                                                whenText
+                                            },
+                                            color = colors.secondary,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(start = TextIndent, top = Space.heading),
+                                        )
+                                    }
+                                    quick.isBlank() && quickElsewhere != null -> {
+                                        val task = quickElsewhere!!
+                                        val destination = task.due?.let { relativeDay(workspace.application, it, today, locale) }
+                                            ?: if (task.list.isEmpty()) {
+                                                workspace.application.getString(R.string.tasks_inbox)
+                                            } else {
+                                                task.list
+                                            }
+                                        Row(
+                                            modifier = Modifier.padding(start = TextIndent),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = workspace.application.getString(R.string.tasks_added_to, destination),
+                                                color = colors.secondary,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            TextButton(onClick = {
+                                                quickElsewhere = null
+                                                editing = task to false
+                                            }) {
+                                                Text(stringResource(R.string.tasks_show_destination))
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -776,15 +819,19 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
                                     },
                                 )
                             }
+                        } else {
+                            item(key = "h:${section.key}") { Spacer(Modifier.height(Space.group)) }
                         }
                         if (!isCollapsed) {
-                            items(section.items, key = { it.id }) { item ->
+                            itemsIndexed(section.items, key = { _, item -> item.id }) { index, item ->
                                 val own = item as? TaskItem.Own
                                 val ownIndex = own?.let { o -> visibleOwn.indexOfFirst { it.task.id == o.task.id } } ?: -1
                                 val manual = order == TaskOrder.Manual && filter.query.isEmpty()
                                 TaskRow(
                                     workspace = workspace,
                                     item = item,
+                                    first = index == 0,
+                                    last = index == section.items.lastIndex,
                                     today = today,
                                     underToday = section.kind == SectionKind.DueToday,
                                     locale = locale,
@@ -830,41 +877,28 @@ fun TasksScreen(workspace: Workspace, navigator: Navigator) {
     }
 
     scheduling?.let { task ->
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { scheduling = null },
-            sheetState = sheetState,
-            containerColor = LocalBasaColors.current.canvas,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                DatePicker(
-                    workspace = workspace,
-                    request = DateRequest(
-                        slot = DateSlot.PageDue,
-                        day = task.due,
-                        time = task.remindAt,
-                        anchorDay = task.due,
-                        anchorTime = task.remindAt,
-                        reminderMs = null,
-                        zone = ZoneId.systemDefault(),
-                    ),
-                    onPick = { pick ->
-                        scheduling = null
-                        scope.launch {
-                            workspace.taskActions.move(TaskItem.Page(task), pick.day, pick.time)
-                        }
-                    },
-                    onCancel = { scheduling = null },
-                )
-                if (!workspace.reminders.enabled) {
-                    Text(
-                        text = stringResource(R.string.tasks_reminder_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                    )
-                }
-            }
+        BasaSheet(onClose = { scheduling = null }) { close ->
+            DatePicker(
+                workspace = workspace,
+                request = DateRequest(
+                    slot = DateSlot.PageDue,
+                    day = task.due,
+                    time = task.remindAt,
+                    anchorDay = task.due,
+                    anchorTime = task.remindAt,
+                    reminderMs = null,
+                    zone = ZoneId.systemDefault(),
+                ),
+                onPick = { pick ->
+                    scheduling = null
+                    scope.launch {
+                        workspace.taskActions.move(TaskItem.Page(task), pick.day, pick.time)
+                    }
+                },
+                onCancel = close,
+                header = true,
+                note = if (workspace.reminders.enabled) null else stringResource(R.string.tasks_reminder_hint),
+            )
         }
     }
 
@@ -927,21 +961,59 @@ private fun SectionHeader(
     collapsed: Boolean,
     onToggle: () -> Unit,
 ) {
+    val colors = LocalBasaColors.current
     val title = sectionTitle(section, workspace.application)
     val text = workspace.application.getString(R.string.tasks_section_count, title, section.items.size)
+    // The text sits low in the 48 dp target, so the room above it is part of the gap above the heading.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .padding(top = Space.group)
             .then(if (section.collapsible) Modifier.clickable(onClick = onToggle) else Modifier)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .heightIn(min = 48.dp)
+            .padding(bottom = Space.heading),
+        verticalAlignment = Alignment.Bottom,
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.line),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (section.kind == SectionKind.DueOverdue) colors.danger else colors.ink,
+                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+            )
+            if (section.collapsible) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(
+                        if (collapsed) R.drawable.library_ic_chevron_right else R.drawable.tasks_ic_chevron_down,
+                    ),
+                    contentDescription = null,
+                    tint = colors.secondary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskFailure(title: String, message: String, onRetry: () -> Unit) {
+    val colors = LocalBasaColors.current
+    Column(
+        // The retry button's own target supplies the room under it.
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = Space.group)
+            .surfaceCard()
+            .padding(start = Space.card, top = Space.card, end = Space.card, bottom = Space.line),
+        verticalArrangement = Arrangement.spacedBy(Space.line),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge, color = colors.danger)
+        Text(text = message, style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
+        TextButton(onClick = onRetry, contentPadding = PaddingValues()) { Text(stringResource(R.string.tasks_retry)) }
     }
 }
 
@@ -953,9 +1025,9 @@ private fun EmptyTasks(
     onShowAll: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 24.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.section),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
         if (none) {
             Text(
@@ -996,7 +1068,8 @@ private fun EmptyTasks(
 fun TaskCheck(workspace: Workspace, item: TaskItem) {
     val scope = rememberCoroutineScope()
     val app = workspace.application
-    val colors = MaterialTheme.colorScheme
+    val colors = LocalBasaColors.current
+    val scheme = MaterialTheme.colorScheme
     val busy = workspace.taskActions.busyKey == item.id
     val locked = workspace.taskActions.busyKey != null
     val name = item.rawName.ifEmpty { app.getString(R.string.tasks_untitled) }
@@ -1015,42 +1088,34 @@ fun TaskCheck(workspace: Workspace, item: TaskItem) {
             CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
         } else {
             val ringColor = when (priority) {
-                3 -> colors.error
-                2 -> colors.tertiary
-                1 -> colors.primary
-                else -> colors.outlineVariant
+                3 -> colors.danger
+                2 -> colors.warning
+                1 -> colors.graphSlate
+                else -> colors.muted
             }
             Box(
                 modifier = Modifier
-                    .size(if (priority > 0) 28.dp else 24.dp)
-                    .then(if (priority > 0) Modifier.border(2.dp, ringColor, CircleShape) else Modifier),
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .then(
+                        if (item.done) Modifier.background(scheme.primary)
+                        else Modifier.border(1.75.dp, ringColor, CircleShape),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (item.done) Modifier.background(colors.primary)
-                            else Modifier.border(1.5.dp, colors.outline, CircleShape),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (item.done) {
-                        Icon(
-                            painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_check)),
-                            contentDescription = null,
-                            tint = colors.onPrimary,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
+                if (item.done) {
+                    Icon(
+                        painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_check)),
+                        contentDescription = null,
+                        tint = scheme.onPrimary,
+                        modifier = Modifier.size(15.dp),
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskNotice(workspace: Workspace) {
     val completion = workspace.taskActions.lastCompletion ?: return
@@ -1062,32 +1127,26 @@ fun TaskNotice(workspace: Workspace) {
         delay(if (accessible) 20_000L else 8_000L)
         workspace.taskActions.dismissCompletion(completion.token)
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        tonalElevation = 6.dp,
-        shadowElevation = 6.dp,
+    val colors = LocalBasaColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.screen, vertical = Space.heading)
+            .glass(radius = 24.dp)
+            .heightIn(min = 48.dp)
+            .padding(start = Space.card, end = Space.card - Space.inline),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Text(
+            text = completion.message,
+            color = colors.ink,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        TextButton(
+            onClick = { scope.launch { workspace.taskActions.undo() } },
+            enabled = workspace.taskActions.busyKey == null,
         ) {
-            Text(
-                text = completion.message,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            TextButton(
-                onClick = { scope.launch { workspace.taskActions.undo() } },
-                enabled = workspace.taskActions.busyKey == null,
-            ) {
-                Text(
-                    text = stringResource(R.string.tasks_undo),
-                    color = MaterialTheme.colorScheme.inversePrimary,
-                )
-            }
+            Text(stringResource(R.string.tasks_undo))
         }
     }
 }
@@ -1096,6 +1155,8 @@ fun TaskNotice(workspace: Workspace) {
 private fun TaskRow(
     workspace: Workspace,
     item: TaskItem,
+    first: Boolean,
+    last: Boolean,
     today: String,
     underToday: Boolean,
     locale: Locale,
@@ -1114,8 +1175,11 @@ private fun TaskRow(
     tomorrow: String,
 ) {
     val app = workspace.application
-    val colors = MaterialTheme.colorScheme
+    val colors = LocalBasaColors.current
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val configuration = LocalConfiguration.current
+    // Large type on a narrow screen leaves the details no room beside "Schedule", which then goes under them.
+    val stackSchedule = configuration.fontScale > 1.3f && configuration.screenWidthDp < 360
     val leadingPx = with(density) { 96.dp.toPx() }
     val revealPx = with(density) { 150.dp.toPx() }
     var offset by remember(item.id) { mutableFloatStateOf(0f) }
@@ -1131,10 +1195,50 @@ private fun TaskRow(
         animate(offset, target, animationSpec = spring()) { value, _ -> offset = value }
     }
 
-    Box(modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+    val detail: @Composable (Modifier) -> Unit = { modifier ->
+        if (parts.isNotEmpty()) {
+            Text(
+                text = parts.joinToString(" · "),
+                modifier = modifier,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (overdue) colors.danger else colors.secondary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    val scheduleLink: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .targetOverLine()
+                .clickable(enabled = !locked, role = Role.Button, onClick = onSchedule),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.tasks_schedule),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (locked) colors.muted else colors.accent,
+                maxLines = 1,
+            )
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxWidth().cardSegment(first, last)) {
+        if (offset > 1f) {
+            Box(
+                modifier = Modifier.matchParentSize().padding(start = Space.card),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Icon(
+                    painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_check)),
+                    contentDescription = null,
+                    tint = colors.accent,
+                )
+            }
+        }
         if (offset < -1f) {
             Row(
-                modifier = Modifier.matchParentSize().padding(end = 4.dp),
+                modifier = Modifier.matchParentSize().padding(end = Space.card - Space.inline),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1155,7 +1259,7 @@ private fun TaskRow(
                         },
                         enabled = !locked,
                     ) {
-                        Text(stringResource(R.string.tasks_delete), color = colors.error)
+                        Text(stringResource(R.string.tasks_delete), color = colors.danger)
                     }
                 }
             }
@@ -1163,11 +1267,7 @@ private fun TaskRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(LocalBasaColors.current.canvas)
-                .then(
-                    if (offset != 0f) Modifier.padding(0.dp)
-                    else Modifier,
-                )
+                .offset { IntOffset(offset.roundToInt(), 0) }
                 .pointerInput(item.id) {
                     detectHorizontalDragGestures(
                         onDragCancel = {
@@ -1189,8 +1289,9 @@ private fun TaskRow(
                         },
                     )
                 }
-                .offset { IntOffset(offset.roundToInt(), 0) }
-                .padding(vertical = 2.dp),
+                .background(colors.card)
+                // The check and the menu sit in 48 dp targets; this leaves their glyphs on the card's padding.
+                .padding(horizontal = Space.card - Space.inline),
             verticalAlignment = Alignment.Top,
         ) {
             TaskCheck(workspace, item)
@@ -1199,30 +1300,27 @@ private fun TaskRow(
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clickable(onClick = onOpen)
-                    .padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(vertical = Space.row),
+                verticalArrangement = Arrangement.spacedBy(Space.line, Alignment.CenterVertically),
             ) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.bodyLarge,
                     textDecoration = if (item.done) TextDecoration.LineThrough else null,
-                    color = if (item.done) colors.onSurfaceVariant else colors.onSurface,
+                    color = if (item.done) colors.secondary else colors.ink,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (parts.isNotEmpty()) {
-                    Text(
-                        text = parts.joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (overdue) colors.error else colors.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (item is TaskItem.Page) {
-                TextButton(onClick = onSchedule, enabled = !locked) {
-                    Text(stringResource(R.string.tasks_schedule))
+                if (item !is TaskItem.Page) {
+                    detail(Modifier)
+                } else if (stackSchedule) {
+                    detail(Modifier)
+                    scheduleLink()
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Space.inline)) {
+                        detail(Modifier.weight(1f, fill = false))
+                        scheduleLink()
+                    }
                 }
             }
             Box {
@@ -1236,9 +1334,11 @@ private fun TaskRow(
                     Icon(
                         painter = rememberVectorPainter(ImageVector.vectorResource(R.drawable.foundation_ic_more)),
                         contentDescription = null,
+                        tint = colors.secondary,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                BasaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(if (item.done) R.string.tasks_reopen else R.string.tasks_complete)) },
                         onClick = {
@@ -1281,7 +1381,7 @@ private fun TaskRow(
                         Text(
                             text = stringResource(R.string.tasks_move_to_list),
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = Space.inline, vertical = Space.heading),
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.tasks_inbox)) },
@@ -1324,7 +1424,7 @@ private fun TaskRow(
                     if (item is TaskItem.Own) {
                         HorizontalDivider()
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.tasks_delete), color = colors.error) },
+                            text = { Text(stringResource(R.string.tasks_delete), color = colors.danger) },
                             onClick = {
                                 menuOpen = false
                                 onDelete()
@@ -1334,7 +1434,51 @@ private fun TaskRow(
                 }
             }
         }
+        if (!first) {
+            HorizontalDivider(
+                modifier = Modifier.align(Alignment.TopStart).padding(start = TextIndent),
+                thickness = 0.5.dp,
+                color = colors.line,
+            )
+        }
     }
+}
+
+/** Gives a one-line control its 48 dp target without the height: the target spills evenly above and below the line. */
+private fun Modifier.targetOverLine(): Modifier = layout { measurable, constraints ->
+    val line = measurable.minIntrinsicHeight(constraints.maxWidth)
+    val placeable = measurable.measure(
+        constraints.copy(minHeight = maxOf(line, 48.dp.roundToPx()), maxHeight = Constraints.Infinity),
+    )
+    layout(placeable.width, line) { placeable.place(0, (line - placeable.height) / 2) }
+}
+
+/** One row's share of a card in a lazy list: corners on the first and last row, the card's edge around the whole. */
+@Composable
+private fun Modifier.cardSegment(first: Boolean, last: Boolean): Modifier {
+    val colors = LocalBasaColors.current
+    val radius = 18.dp
+    val top = if (first) radius else 0.dp
+    val bottom = if (last) radius else 0.dp
+    val edge = colors.ink.copy(alpha = if (colors.dark) 0.10f else 0.08f)
+    return drawWithContent {
+        drawContent()
+        val line = 0.5.dp.toPx()
+        val corner = radius.toPx()
+        val from = if (first) line / 2 else -corner
+        val to = if (last) size.height - line / 2 else size.height + corner
+        clipRect {
+            drawRoundRect(
+                color = edge,
+                topLeft = Offset(line / 2, from),
+                size = Size(size.width - line, to - from),
+                cornerRadius = CornerRadius(corner),
+                style = Stroke(line),
+            )
+        }
+    }
+        .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom))
+        .background(colors.card)
 }
 
 private val DATE_SCOPES = listOf(

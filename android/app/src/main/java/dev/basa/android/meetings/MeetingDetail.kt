@@ -1,38 +1,29 @@
 package dev.basa.android.meetings
 
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,9 +34,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -59,14 +53,17 @@ import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.shell.Navigator
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.DelayedActivityMark
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SegmentedControl
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -85,7 +82,6 @@ internal fun meetingSectionTitle(title: String): String = when (title) {
     else -> title
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeetingDetail(
     workspace: Workspace,
@@ -123,10 +119,6 @@ fun MeetingDetail(
     var editNeedsPage by remember(id) { mutableStateOf(false) }
     var highlighted by remember(id) { mutableStateOf<MeetingContent.Source?>(null) }
     var loadKey by remember(id) { mutableIntStateOf(0) }
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { value -> value != SheetValue.Hidden || !saving },
-    )
 
     fun editLabel(error: MeetingEditException): String = when (error) {
         is MeetingEditException.Changed -> changedLabel
@@ -272,57 +264,38 @@ fun MeetingDetail(
         }
     }
 
-    fun close() {
-        if (!saving) onClose()
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = { close() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-            androidx.activity.compose.BackHandler { close() }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.meetings_detail_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                if (saving) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                }
-                IconButton(onClick = { close() }, enabled = !saving) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                        contentDescription = stringResource(R.string.meetings_close),
-                        tint = colors.ink,
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (lastUndo != null) {
-                    TextButton(onClick = { applyUndo() }, enabled = !saving) {
-                        Text(stringResource(R.string.meetings_undo_edit))
-                    }
-                }
-                TextButton(
-                    onClick = {
-                        onClose()
-                        navigator.open(id)
-                    },
-                    enabled = !saving,
+    BasaSheet(onClose = onClose, locked = saving) { close ->
+        Column(modifier = Modifier.fillMaxWidth().fillMaxHeight().imePadding()) {
+            BackHandler { close() }
+            SheetHeader(
+                title = stringResource(R.string.meetings_detail_title),
+                closeLabel = stringResource(R.string.meetings_close),
+                onClose = close,
+                closeEnabled = !saving,
+                confirm = stringResource(R.string.meetings_open_page),
+                confirmEnabled = !saving,
+                onConfirm = {
+                    onClose()
+                    navigator.open(id)
+                },
+            )
+            if (saving || lastUndo != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen),
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.meetings_open_page))
+                    if (saving) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    if (lastUndo != null) {
+                        // The label, not the button around it, ends on the sheet's edge.
+                        TextButton(
+                            onClick = { applyUndo() },
+                            enabled = !saving,
+                            modifier = Modifier.offset(x = Space.inline),
+                        ) {
+                            Text(stringResource(R.string.meetings_undo_edit))
+                        }
+                    }
                 }
             }
             val current = content
@@ -347,7 +320,7 @@ fun MeetingDetail(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxWidth().weight(1f),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = Space.end),
                 ) {
                     item(key = "header") {
                         DetailHeader(
@@ -367,18 +340,18 @@ fun MeetingDetail(
                                     text = stringResource(R.string.meetings_no_summary),
                                     color = colors.secondary,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(vertical = 16.dp),
+                                    modifier = Modifier.padding(vertical = Space.group),
                                 )
                             }
                         }
                         for ((sectionIndex, section) in current.sections.withIndex()) {
                             item(key = "section-$sectionIndex") {
-                                Text(
+                                SectionTitle(
                                     text = meetingSectionTitle(section.title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.ink,
-                                    modifier = Modifier.padding(top = if (sectionIndex == 0) 8.dp else 24.dp, bottom = 8.dp),
+                                    modifier = Modifier.padding(
+                                        top = if (sectionIndex == 0) 0.dp else Space.section,
+                                        bottom = Space.heading,
+                                    ),
                                 )
                             }
                             for ((itemIndex, item) in section.items.withIndex()) {
@@ -394,31 +367,12 @@ fun MeetingDetail(
                         }
                     } else {
                         item(key = "search") {
-                            OutlinedTextField(
+                            GlassSearchField(
                                 value = query,
                                 onValueChange = { query = it },
-                                singleLine = true,
-                                shape = RoundedCornerShape(50),
-                                placeholder = { Text(stringResource(R.string.meetings_search_transcript)) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_search),
-                                        contentDescription = null,
-                                        tint = colors.secondary,
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (query.isNotEmpty()) {
-                                        IconButton(onClick = { query = "" }) {
-                                            Icon(
-                                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                                                contentDescription = stringResource(R.string.meetings_clear_search),
-                                                tint = colors.secondary,
-                                            )
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+                                placeholder = stringResource(R.string.meetings_search_transcript),
+                                clearLabel = stringResource(R.string.meetings_clear_search),
+                                modifier = Modifier.padding(bottom = Space.group),
                             )
                         }
                         if (visibleLines.isEmpty()) {
@@ -433,7 +387,7 @@ fun MeetingDetail(
                                     ),
                                     color = colors.secondary,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(vertical = 24.dp),
+                                    modifier = Modifier.padding(vertical = Space.end),
                                 )
                             }
                         }
@@ -449,18 +403,16 @@ fun MeetingDetail(
                                         editing = TurnDraft(index, revision, current)
                                     },
                                 )
-                                if (listIndex != visibleLines.lastIndex) {
-                                    HorizontalDivider(color = colors.line)
-                                }
+                                if (listIndex != visibleLines.lastIndex) RowDivider()
                             }
                         }
                     }
                 }
             } else if (failure != null) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f).padding(24.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(Space.screen),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(Space.heading, Alignment.CenterVertically),
                 ) {
                     Text(
                         text = stringResource(R.string.meetings_cant_read),
@@ -468,14 +420,12 @@ fun MeetingDetail(
                         fontWeight = FontWeight.SemiBold,
                         color = colors.ink,
                     )
-                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = failure.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.secondary,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(Modifier.height(16.dp))
                     TextButton(onClick = { loadKey += 1 }) {
                         Text(stringResource(R.string.foundation_retry))
                     }
@@ -551,78 +501,56 @@ private fun DetailHeader(
     val locale = LocalConfiguration.current.locales[0]
     val zone = ZoneId.systemDefault()
     val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-        if (info != null) {
-            SelectionContainer {
-                Text(
-                    text = info.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.ink,
-                )
-            }
-            val dateText = info.dateMs?.let { millis ->
-                val at = Instant.ofEpochMilli(millis).atZone(zone)
-                at.format(dateFormat) + if (info.hasTime) " " + formatMeetingTime(millis, locale) else ""
-            }
-            val parts = buildList {
-                if (dateText != null) add(dateText)
-                add(stringResource(R.string.meetings_about_min, content.minutes))
-            }.joinToString(" · ")
-            Text(
-                text = parts,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-        if (content.speakers.isNotEmpty()) {
-            Text(
-                text = content.speakers.joinToString(", "),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TabOption(
-                label = stringResource(R.string.meetings_tab_summary),
-                selected = tab == DetailTab.Summary,
-                onClick = { onTab(DetailTab.Summary) },
-                modifier = Modifier.weight(1f),
-            )
-            TabOption(
-                label = stringResource(R.string.meetings_tab_transcript),
-                selected = tab == DetailTab.Transcript,
-                onClick = { onTab(DetailTab.Transcript) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun TabOption(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalBasaColors.current
-    Row(
-        modifier = modifier
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = Space.group),
+        verticalArrangement = Arrangement.spacedBy(Space.group),
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) colors.ink else colors.secondary,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(Space.line)) {
+            if (info != null) {
+                SelectionContainer {
+                    Text(
+                        text = info.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.ink,
+                    )
+                }
+                val dateText = info.dateMs?.let { millis ->
+                    val at = Instant.ofEpochMilli(millis).atZone(zone)
+                    at.format(dateFormat) + if (info.hasTime) " " + formatMeetingTime(millis, locale) else ""
+                }
+                val parts = buildList {
+                    if (dateText != null) add(dateText)
+                    add(stringResource(R.string.meetings_about_min, content.minutes))
+                }.joinToString(" · ")
+                Text(text = parts, style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
+            }
+            if (content.speakers.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.meetings_ic_users),
+                        contentDescription = null,
+                        tint = colors.secondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = content.speakers.joinToString(", "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                    )
+                }
+            }
+        }
+        SegmentedControl(
+            options = listOf(
+                stringResource(R.string.meetings_tab_summary),
+                stringResource(R.string.meetings_tab_transcript),
+            ),
+            selected = tab.ordinal,
+        ) { onTab(DetailTab.entries[it]) }
     }
 }
 
@@ -637,18 +565,19 @@ private fun SummaryItemRow(
     val doneLabel = stringResource(R.string.meetings_done)
     val openLabel = stringResource(R.string.meetings_open_task)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.heading),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
         verticalAlignment = Alignment.Top,
     ) {
         if (item.done != null) {
-            Checkbox(
-                checked = item.done,
-                onCheckedChange = null,
-                modifier = Modifier
-                    .size(36.dp)
-                    .semantics { contentDescription = if (item.done) doneLabel else openLabel },
+            Icon(
+                imageVector = ImageVector.vectorResource(
+                    if (item.done) R.drawable.meetings_ic_square_check else R.drawable.meetings_ic_square,
+                ),
+                contentDescription = if (item.done) doneLabel else openLabel,
+                tint = colors.secondary,
+                modifier = Modifier.size(20.dp),
             )
-            Spacer(Modifier.width(6.dp))
         }
         Column(Modifier.weight(1f)) {
             SelectionContainer {
@@ -661,22 +590,29 @@ private fun SummaryItemRow(
             for (source in item.sources) {
                 if (content.target(pageId, source.clock, source.href) != null) {
                     val description = stringResource(R.string.meetings_show_transcript_at, source.clock)
-                    TextButton(
-                        onClick = { onSource(source) },
-                        modifier = Modifier.semantics { contentDescription = description },
+                    Row(
+                        modifier = Modifier
+                            .clickable(role = Role.Button) { onSource(source) }
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = description },
+                        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.meetings_ic_text_quote),
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(20.dp),
+                        )
                         Text(
                             text = source.clock,
+                            style = MaterialTheme.typography.bodyMedium,
                             fontFamily = FontFamily.Monospace,
+                            color = colors.accent,
                         )
                     }
                 } else {
-                    Text(
-                        text = stringResource(R.string.meetings_source_unavailable),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                        modifier = Modifier.padding(vertical = 4.dp),
-                    )
+                    Footnote(stringResource(R.string.meetings_source_unavailable))
                 }
             }
         }
@@ -694,45 +630,60 @@ private fun TurnRow(
     val colors = LocalBasaColors.current
     val unknown = stringResource(R.string.meetings_unknown_speaker)
     val editDescription = stringResource(R.string.meetings_edit_turn, line.clock)
-    Column(
+    val mark = colors.accent.copy(alpha = 0.14f)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .background(
-                if (highlighted) colors.accent.copy(alpha = 0.14f) else colors.canvas,
-                RoundedCornerShape(10.dp),
-            )
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .drawBehind {
+                if (!highlighted) return@drawBehind
+                // The mark reaches into the margin, so the words stay in line with everything else.
+                val out = Space.heading.toPx()
+                drawRoundRect(
+                    color = mark,
+                    topLeft = Offset(-out, 0f),
+                    size = Size(size.width + 2 * out, size.height),
+                    cornerRadius = CornerRadius(10.dp.toPx()),
+                )
+            }
+            .padding(vertical = Space.row),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = line.speaker ?: unknown,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = line.clock,
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color = colors.secondary,
-            )
-            TextButton(
-                onClick = onEdit,
-                enabled = enabled,
-                modifier = Modifier.semantics { contentDescription = editDescription },
-            ) {
-                Text(stringResource(R.string.meetings_edit))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.inline)) {
+                Text(
+                    text = line.speaker ?: unknown,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                )
+                Text(
+                    text = line.clock,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = colors.secondary,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            SelectionContainer {
+                Text(
+                    text = line.text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.ink,
+                )
             }
         }
-        SelectionContainer {
-            Text(
-                text = line.text,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.ink,
+        // Pulled up and out so that the pencil, not its touch target, lines up with the speaker and the edge.
+        IconButton(
+            onClick = onEdit,
+            enabled = enabled,
+            modifier = Modifier.offset(x = Space.inline, y = -Space.inline),
+        ) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.meetings_ic_pencil),
+                contentDescription = editDescription,
+                tint = colors.secondary,
             )
         }
     }

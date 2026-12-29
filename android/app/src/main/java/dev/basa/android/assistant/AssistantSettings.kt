@@ -7,13 +7,13 @@ import android.content.Intent
 import android.net.Uri
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,21 +22,16 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -58,23 +54,34 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.settings.IconRowInset
+import dev.basa.android.settings.RowIcon
+import dev.basa.android.settings.SettingsActionRow
+import dev.basa.android.settings.SettingsGroup
+import dev.basa.android.settings.SettingsInfoRow
+import dev.basa.android.settings.dividerInset
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.ActivityMark
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.feedback
-import dev.basa.android.ui.surfaceCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiAssistantCheck
@@ -84,8 +91,9 @@ import uniffi.basa_ffi.FfiAssistantProvider
 
 private enum class SettingsAction { Check, Save, Disable }
 
+/** [onHoldChange] tells a sheet around this whether leaving would drop what was typed or a running request. */
 @Composable
-fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
+fun AssistantSettings(workspace: Workspace, onHoldChange: (Boolean) -> Unit = {}, onBack: () -> Unit) {
     val session = workspace.assistant
     val colors = LocalBasaColors.current
     val scope = rememberCoroutineScope()
@@ -235,11 +243,13 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
         }
     }
 
-    // The sheet hides its contents from screenshots and the recent-apps list while settings are open.
+    // The sheet hides its contents from screenshots and the recent-apps list while settings are open. A sheet is its
+    // own window and does not pick up a flag set on the activity's after it opened.
     val activity = remember(context) { context.findActivity() }
-    DisposableEffect(activity) {
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    DisposableEffect(activity, view) {
+        val windows = listOfNotNull(activity?.window, (view.parent as? DialogWindowProvider)?.window)
+        windows.forEach { it.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+        onDispose { windows.forEach { it.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
     }
 
     LaunchedEffect(Unit) {
@@ -276,7 +286,10 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
         }
     }
 
-    HoldArrival(workspace.navigator, dirty = busy || key.isNotEmpty() || changed)
+    val held = busy || key.isNotEmpty() || changed
+    HoldArrival(workspace.navigator, dirty = held)
+    LaunchedEffect(held) { onHoldChange(held) }
+    DisposableEffect(Unit) { onDispose { onHoldChange(false) } }
     BackHandler(enabled = true) { if (!locked) onBack() }
 
     Surface(Modifier.fillMaxSize(), color = colors.canvas) {
@@ -296,8 +309,7 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
                 when {
                     busy -> Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(end = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.heading),
                     ) {
                         ActivityMark(ActivityKind.Checking)
                         Text(
@@ -306,7 +318,12 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
                             color = colors.secondary,
                         )
                     }
-                    !choosing -> TextButton(
+                    !choosing -> GlassButton(
+                        text = stringResource(R.string.assist_save),
+                        prominent = true,
+                        enabled = !locked && (!keyUnavailable || key.trim().isNotEmpty()) &&
+                            endpoint.isNotEmpty() && config.model.isNotEmpty() &&
+                            !missingKey && endpointProblem == null,
                         onClick = {
                             val keyChanges = !(savedKey && keepKey) &&
                                 (key.trim().isNotEmpty() || (savedKey && !keepKey))
@@ -316,13 +333,7 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
                                 submit(SettingsAction.Save)
                             }
                         },
-                        enabled = !locked && (!keyUnavailable || key.trim().isNotEmpty()) &&
-                            endpoint.isNotEmpty() && config.model.isNotEmpty() &&
-                            !missingKey && endpointProblem == null,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.assist_save))
-                    }
+                    )
                 }
             }
             Box(Modifier.weight(1f)) {
@@ -330,8 +341,14 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(
+                            start = Space.screen,
+                            // The list of services starts with a heading; the connection view starts with a card.
+                            top = if (choosing) Space.section - Space.group else 0.dp,
+                            end = Space.screen,
+                            bottom = Space.end,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(Space.section),
                 ) {
                     if (!loaded) {
                         DelayedActivityMark(ActivityKind.Waiting)
@@ -346,10 +363,8 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
                                 locked = locked,
                                 savedKey = savedKey,
                                 keepKey = keepKey,
-                                hasKey = hasKey,
                                 key = key,
                                 endpointProblem = endpointProblem,
-                                failure = failure,
                                 onEntryChange = { value ->
                                     entry = value
                                     key = ""
@@ -390,14 +405,12 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
                             )
                             PrivacySection(host = host, secure = secure, endpoint = endpoint)
                             if (original != null) {
-                                TextButton(
-                                    onClick = { confirmOff = true },
-                                    enabled = !locked,
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.assist_turn_off),
-                                        color = colors.danger,
+                                SettingsGroup {
+                                    SettingsActionRow(
+                                        title = stringResource(R.string.assist_turn_off),
+                                        destructive = true,
+                                        enabled = !locked,
+                                        onClick = { confirmOff = true },
                                     )
                                 }
                             }
@@ -560,30 +573,7 @@ fun AssistantSettings(workspace: Workspace, onBack: () -> Unit) {
 }
 
 @Composable
-private fun SettingsSection(
-    title: String?,
-    footer: String? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val colors = LocalBasaColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (!title.isNullOrBlank()) {
-            Text(text = title, style = MaterialTheme.typography.labelLarge, color = colors.secondary)
-        }
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            content = content,
-        )
-        if (!footer.isNullOrBlank()) {
-            Text(text = footer, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
-        }
-    }
-}
-
-@Composable
 private fun ServiceChooser(selected: AssistantService?, locked: Boolean, onChoose: (AssistantService) -> Unit) {
-    val colors = LocalBasaColors.current
     val hosted = listOf(
         AssistantService.OPEN_AI,
         AssistantService.CLAUDE,
@@ -591,7 +581,7 @@ private fun ServiceChooser(selected: AssistantService?, locked: Boolean, onChoos
         AssistantService.OPEN_ROUTER,
     )
     val own = listOf(AssistantService.OLLAMA, AssistantService.LM_STUDIO, AssistantService.OTHER)
-    SettingsSection(
+    SettingsGroup(
         title = stringResource(R.string.assist_service_hosted),
         footer = stringResource(R.string.assist_service_hosted_footer),
     ) {
@@ -599,7 +589,7 @@ private fun ServiceChooser(selected: AssistantService?, locked: Boolean, onChoos
             ServiceRow(item, selected = item == selected, locked = locked, onChoose = onChoose)
         }
     }
-    SettingsSection(
+    SettingsGroup(
         title = stringResource(R.string.assist_service_own),
         footer = stringResource(R.string.assist_service_own_footer),
     ) {
@@ -621,13 +611,24 @@ private fun ServiceRow(
     val detail = stringResource(serviceDetail(item))
     Row(
         modifier = Modifier
+            .dividerInset(IconRowInset)
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(enabled = !locked, role = Role.Button) { onChoose(item) }
-            .semantics { contentDescription = "$title. $detail" },
+            .semantics { contentDescription = "$title. $detail" }
+            .padding(horizontal = Space.card, vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        RowIcon(
+            when (item) {
+                AssistantService.OPEN_AI, AssistantService.CLAUDE, AssistantService.GEMINI,
+                AssistantService.OPEN_ROUTER,
+                -> R.drawable.assist_ic_cloud
+                AssistantService.OLLAMA, AssistantService.LM_STUDIO -> R.drawable.assist_ic_monitor
+                AssistantService.OTHER -> R.drawable.assist_ic_server
+            },
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -635,7 +636,7 @@ private fun ServiceRow(
             )
             Text(
                 text = detail,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
             )
         }
@@ -644,7 +645,7 @@ private fun ServiceRow(
                 imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
                 contentDescription = stringResource(R.string.assist_selected),
                 tint = colors.accent,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.padding(start = Space.inline).size(20.dp),
             )
         }
     }
@@ -659,10 +660,8 @@ private fun ConnectionSection(
     locked: Boolean,
     savedKey: Boolean,
     keepKey: Boolean,
-    hasKey: Boolean,
     key: String,
     endpointProblem: AssistantEndpointProblem?,
-    failure: String?,
     onEntryChange: (String) -> Unit,
     onChangeService: () -> Unit,
     onKeyChange: (String) -> Unit,
@@ -672,127 +671,116 @@ private fun ConnectionSection(
     onGetKey: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    SettingsSection(title = null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(serviceTitle(service)),
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.ink,
-                modifier = Modifier.weight(1f),
-            )
-            val changeLabel = stringResource(R.string.assist_change_service)
-            TextButton(
-                onClick = onChangeService,
-                enabled = !locked,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = changeLabel },
+    val context = LocalContext.current
+    val hint = when (service) {
+        AssistantService.OLLAMA -> stringResource(R.string.assist_ollama_hint)
+        AssistantService.LM_STUDIO -> stringResource(R.string.assist_lmstudio_hint)
+        AssistantService.OTHER -> stringResource(R.string.assist_other_hint)
+        else -> null
+    }
+    val connectTo = if (endpoint.isNotBlank()) stringResource(R.string.assist_connect_to, endpoint) else null
+    Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+        SettingsGroup(footer = listOfNotNull(connectTo, hint).joinToString("\n").ifEmpty { null }) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.card),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.assist_change))
-            }
-        }
-        if (service.address == null) {
-            OutlinedTextField(
-                value = entry,
-                onValueChange = onEntryChange,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !locked,
-                singleLine = true,
-                label = {
-                    Text(stringResource(
-                        if (service == AssistantService.OTHER) R.string.assist_server_address
-                        else R.string.assist_computer_address,
-                    ))
-                },
-                placeholder = {
-                    Text(stringResource(
-                        if (service == AssistantService.OTHER) R.string.assist_address_hint_other
-                        else R.string.assist_address_hint_local,
-                    ))
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-            )
-            if (endpoint.isNotBlank() && endpointProblem != null) {
                 Text(
-                    text = endpointProblemMessage(androidx.compose.ui.platform.LocalContext.current, endpointProblem),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.danger,
+                    text = stringResource(serviceTitle(service)),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.ink,
+                    modifier = Modifier.weight(1f).padding(vertical = Space.row),
                 )
+                val changeLabel = stringResource(R.string.assist_change_service)
+                TextButton(
+                    onClick = onChangeService,
+                    enabled = !locked,
+                    contentPadding = PaddingValues(start = Space.inline),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = changeLabel },
+                ) {
+                    Text(stringResource(R.string.assist_change))
+                }
+            }
+            if (service.address == null) {
+                Column {
+                    BasaTextField(
+                        value = entry,
+                        onValueChange = onEntryChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !locked,
+                        singleLine = true,
+                        label = {
+                            Text(stringResource(
+                                if (service == AssistantService.OTHER) R.string.assist_server_address
+                                else R.string.assist_computer_address,
+                            ))
+                        },
+                        placeholder = {
+                            Text(stringResource(
+                                if (service == AssistantService.OTHER) R.string.assist_address_hint_other
+                                else R.string.assist_address_hint_local,
+                            ))
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    )
+                    if (endpoint.isNotBlank() && endpointProblem != null) {
+                        Text(
+                            text = endpointProblemMessage(context, endpointProblem),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.danger,
+                            modifier = Modifier.padding(start = Space.card, end = Space.card, bottom = Space.row),
+                        )
+                    }
+                }
+            }
+            if (secure) {
+                if (savedKey && keepKey) {
+                    SettingsInfoRow(
+                        title = stringResource(R.string.assist_api_key),
+                        value = stringResource(R.string.assist_api_key_saved),
+                    )
+                    SettingsActionRow(
+                        title = stringResource(R.string.assist_replace_key),
+                        enabled = !locked,
+                        onClick = onReplaceKey,
+                    )
+                    SettingsActionRow(
+                        title = stringResource(R.string.assist_remove_saved_key),
+                        destructive = true,
+                        enabled = !locked,
+                        onClick = onRemoveSavedKey,
+                    )
+                } else {
+                    BasaTextField(
+                        value = key,
+                        onValueChange = onKeyChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !locked,
+                        singleLine = true,
+                        label = {
+                            Text(stringResource(
+                                if (service.isHosted) R.string.assist_api_key else R.string.assist_api_key_optional,
+                            ))
+                        },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
+                    )
+                    if (savedKey) {
+                        SettingsActionRow(
+                            title = stringResource(R.string.assist_use_saved_key),
+                            enabled = !locked,
+                            onClick = onUseSavedKey,
+                        )
+                    }
+                }
             }
         }
-        if (endpoint.isNotBlank()) {
-            Text(
-                text = stringResource(R.string.assist_connect_to, endpoint),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-            )
-        }
-        val hint = when (service) {
-            AssistantService.OLLAMA -> stringResource(R.string.assist_ollama_hint)
-            AssistantService.LM_STUDIO -> stringResource(R.string.assist_lmstudio_hint)
-            AssistantService.OTHER -> stringResource(R.string.assist_other_hint)
-            else -> null
-        }
-        if (hint != null) {
-            Text(text = hint, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
-        }
-        if (secure) {
-            HorizontalDivider(color = colors.line)
-            if (savedKey && keepKey) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.assist_api_key),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(R.string.assist_api_key_saved),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.ink,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(
-                        onClick = onReplaceKey,
-                        enabled = !locked,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.assist_replace_key)) }
-                    TextButton(
-                        onClick = onRemoveSavedKey,
-                        enabled = !locked,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.assist_remove_saved_key), color = colors.danger) }
-                }
-            } else {
-                OutlinedTextField(
-                    value = key,
-                    onValueChange = onKeyChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !locked,
-                    singleLine = true,
-                    label = {
-                        Text(stringResource(
-                            if (service.isHosted) R.string.assist_api_key else R.string.assist_api_key_optional,
-                        ))
-                    },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
-                )
-                if (savedKey) {
-                    TextButton(
-                        onClick = onUseSavedKey,
-                        enabled = !locked,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.assist_use_saved_key)) }
-                }
-                if (service.keyPageUrl != null) {
-                    TextButton(
-                        onClick = onGetKey,
-                        enabled = !locked,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.assist_get_api_key)) }
-                }
+        if (secure && !(savedKey && keepKey) && service.keyPageUrl != null) {
+            TextButton(onClick = onGetKey, enabled = !locked, contentPadding = PaddingValues()) {
+                Text(stringResource(R.string.assist_get_api_key))
             }
         }
     }
@@ -852,58 +840,47 @@ private fun ModelSection(
     } else {
         baseHint
     }
-    SettingsSection(
+    SettingsGroup(
         title = stringResource(R.string.assist_model),
         footer = footer,
     ) {
-        OutlinedButton(
-            onClick = onCheck,
+        SettingsActionRow(
+            title = stringResource(R.string.assist_check_connection),
             enabled = canCheck,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(stringResource(R.string.assist_check_connection))
-        }
+            onClick = onCheck,
+        )
         if (result != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.card, vertical = Space.row),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
+            ) {
+                Text(
+                    text = result.second,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.ink,
+                    modifier = Modifier.weight(1f),
+                )
                 Icon(
                     imageVector = ImageVector.vectorResource(
-                        if (result.first) R.drawable.foundation_ic_check else R.drawable.foundation_ic_close,
+                        if (result.first) R.drawable.foundation_ic_check else R.drawable.settings_ic_warning,
                     ),
                     contentDescription = null,
                     tint = if (result.first) colors.sage else colors.warning,
                     modifier = Modifier.size(20.dp),
                 )
-                Text(
-                    text = result.second,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.ink,
-                )
             }
         }
         if (models.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(enabled = enabled, role = Role.Button, onClick = onOpenModels),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.assist_model),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.secondary,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = trimmed.ifEmpty { stringResource(R.string.assist_model_choose) },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            SettingsActionRow(
+                title = stringResource(R.string.assist_model),
+                value = trimmed.ifEmpty { stringResource(R.string.assist_model_choose) },
+                chevron = true,
+                enabled = enabled,
+                onClick = onOpenModels,
+            )
         } else {
-            OutlinedTextField(
+            BasaTextField(
                 value = model,
                 onValueChange = onModelChange,
                 modifier = Modifier.fillMaxWidth(),
@@ -917,33 +894,38 @@ private fun ModelSection(
 
 @Composable
 private fun PrivacySection(host: String, secure: Boolean, endpoint: String) {
-    val colors = LocalBasaColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = stringResource(R.string.assist_privacy),
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.secondary,
-        )
+    if (host.isEmpty() && !secure && endpoint.isEmpty()) return
+    SettingsGroup(title = stringResource(R.string.assist_privacy)) {
         if (host.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.assist_privacy_host, host),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-            )
+            PrivacyRow(R.drawable.assist_ic_arrow_up_right, stringResource(R.string.assist_privacy_host, host))
         }
         if (secure) {
-            Text(
-                text = stringResource(R.string.assist_privacy_key),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-            )
+            PrivacyRow(R.drawable.assist_ic_key, stringResource(R.string.assist_privacy_key))
         } else if (endpoint.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.assist_privacy_insecure),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.warning,
+            PrivacyRow(
+                R.drawable.assist_ic_lock_open,
+                stringResource(R.string.assist_privacy_insecure),
+                LocalBasaColors.current.warning,
             )
         }
+    }
+}
+
+@Composable
+private fun PrivacyRow(
+    @DrawableRes icon: Int,
+    text: String,
+    color: Color = LocalBasaColors.current.secondary,
+) {
+    Row(
+        modifier = Modifier
+            .dividerInset(IconRowInset)
+            .fillMaxWidth()
+            .padding(horizontal = Space.card, vertical = Space.row),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowIcon(icon, color)
+        Text(text = text, style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }
 
@@ -970,34 +952,34 @@ private fun ModelPicker(
                 modifier = Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .imePadding(),
+                    .imePadding()
+                    .padding(top = Space.group),
             ) {
-                AssistantTopBar(
+                SheetHeader(
                     title = stringResource(R.string.assist_model_title),
-                    onBack = onBack,
-                    backLabel = stringResource(R.string.assist_close),
+                    closeLabel = stringResource(R.string.assist_close),
+                    onClose = onBack,
                 )
-                OutlinedTextField(
+                GlassSearchField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.assist_find_model)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_search),
-                            contentDescription = null,
-                        )
-                    },
+                    placeholder = stringResource(R.string.assist_find_model),
+                    modifier = Modifier.padding(horizontal = Space.screen),
+                    clearLabel = stringResource(R.string.settings_clear_search),
                 )
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = Space.screen, top = Space.group, end = Space.screen, bottom = Space.end,
+                    ),
+                ) {
                     items(filtered) { name ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .clickable(role = Role.Button) { onPick(name) }
-                                .padding(horizontal = 20.dp, vertical = 8.dp),
+                                .padding(vertical = Space.row),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -1011,10 +993,11 @@ private fun ModelPicker(
                                     imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
                                     contentDescription = stringResource(R.string.assist_selected),
                                     tint = colors.accent,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.padding(start = Space.inline).size(20.dp),
                                 )
                             }
                         }
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.line)
                     }
                     if (term.isNotEmpty() && sorted.none { it == term }) {
                         item(key = "\u0000use-typed") {
@@ -1023,7 +1006,7 @@ private fun ModelPicker(
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .clickable(role = Role.Button) { onPick(term) }
-                                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                                    .padding(vertical = Space.row),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(

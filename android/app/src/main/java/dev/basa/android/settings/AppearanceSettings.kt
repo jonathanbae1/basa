@@ -20,10 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -57,12 +55,14 @@ import dev.basa.android.ui.ActivityMark
 import dev.basa.android.ui.BasaIconButton
 import dev.basa.android.ui.FailureState
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
+/** The appearance card, with [editorRow] in it when the editor's settings are shown, and the themes below. */
 @Composable
-fun AppearanceSettings(workspace: Workspace) {
+internal fun AppearanceSettings(workspace: Workspace, editorRow: (@Composable () -> Unit)? = null) {
     val colors = LocalBasaColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -123,28 +123,25 @@ fun AppearanceSettings(workspace: Workspace) {
     val themed = look.active != null
     val modeEnabled = !themed && !working
 
-    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val useMenu = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.5f
-            if (useMenu) {
-                SettingsChoiceRow(
-                    label = stringResource(R.string.settings_appearance_mode),
-                    value = look.mode,
-                    options = appearanceOptions,
-                    enabled = modeEnabled,
-                    onSelect = { mode -> themeAction { workspace.deviceSettings.setAppearance(mode) } },
-                )
-            } else {
-                Column {
-                    Text(
-                        text = stringResource(R.string.settings_appearance_mode),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.secondary,
-                        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
+        SettingsGroup(
+            title = stringResource(R.string.settings_section_appearance),
+            footer = if (themed) stringResource(R.string.settings_theme_locked_explanation) else null,
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val useMenu = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.5f
+                if (useMenu) {
+                    SettingsChoiceRow(
+                        label = stringResource(R.string.settings_appearance_mode),
+                        value = look.mode,
+                        options = appearanceOptions,
+                        enabled = modeEnabled,
+                        onSelect = { mode -> themeAction { workspace.deviceSettings.setAppearance(mode) } },
                     )
+                } else {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(Space.card),
+                        horizontalArrangement = Arrangement.spacedBy(Space.inline),
                     ) {
                         for ((value, label) in appearanceOptions) {
                             AppearanceOption(
@@ -159,162 +156,139 @@ fun AppearanceSettings(workspace: Workspace) {
                     }
                 }
             }
-        }
-        if (themed) {
-            Text(
-                text = stringResource(R.string.settings_theme_locked_explanation),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp),
+            editorRow?.invoke()
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_language),
+                value = language,
+                icon = R.drawable.settings_ic_globe,
+                options = listOf(
+                    "system" to stringResource(R.string.settings_language_system),
+                    "en" to stringResource(R.string.settings_language_english),
+                    "ko" to stringResource(R.string.settings_language_korean),
+                ),
+                enabled = !languageBusy,
+                onSelect = { tag ->
+                    if (!languageBusy) {
+                        languageBusy = true
+                        languageError = false
+                        scope.launch {
+                            try {
+                                changeLanguage(workspace, tag)
+                                languageVersion += 1
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (_: Throwable) {
+                                languageError = true
+                            } finally {
+                                languageBusy = false
+                            }
+                        }
+                    }
+                },
             )
-        }
-        HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = 4.dp))
-        Text(
-            text = stringResource(R.string.settings_theme_section),
-            style = MaterialTheme.typography.labelLarge,
-            color = colors.secondary,
-            modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 2.dp),
-        )
-        SettingsSelectableRow(
-            title = stringResource(R.string.settings_theme_default),
-            selected = look.active == null,
-            enabled = !working && !importing,
-            onClick = { themeAction { workspace.deviceSettings.selectTheme(null) } },
-        )
-
-        val bundled = look.themes.filter { it.bundled }
-        if (bundled.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.settings_theme_bundled),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 2.dp),
-            )
-            for (theme in bundled) {
-                ThemeRow(
-                    theme = theme,
-                    selected = look.active?.id == theme.id,
-                    enabled = !working && !importing,
-                    onSelect = { themeAction { workspace.deviceSettings.selectTheme(theme.id) } },
+            if (languageError) {
+                Text(
+                    text = stringResource(R.string.settings_language_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.danger,
+                    modifier = Modifier.padding(horizontal = Space.card, vertical = Space.row),
                 )
             }
         }
 
-        val imported = look.themes.filter { !it.bundled }
-        if (imported.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.settings_theme_imported),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 2.dp),
-            )
-            for (theme in imported) {
-                ThemeRow(
-                    theme = theme,
-                    selected = look.active?.id == theme.id,
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            SettingsGroup(title = stringResource(R.string.settings_theme_section)) {
+                SettingsSelectableRow(
+                    title = stringResource(R.string.settings_theme_default),
+                    selected = look.active == null,
                     enabled = !working && !importing,
-                    onSelect = { themeAction { workspace.deviceSettings.selectTheme(theme.id) } },
-                    trailing = {
-                        BasaIconButton(
-                            icon = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                            label = stringResource(R.string.settings_theme_remove, theme.name),
+                    onClick = { themeAction { workspace.deviceSettings.selectTheme(null) } },
+                )
+
+                val bundled = look.themes.filter { it.bundled }
+                if (bundled.isNotEmpty()) {
+                    ThemeCaption(stringResource(R.string.settings_theme_bundled))
+                    for (theme in bundled) {
+                        ThemeRow(
+                            theme = theme,
+                            selected = look.active?.id == theme.id,
                             enabled = !working && !importing,
-                            onClick = {
-                                themeAction {
-                                    workspace.deviceSettings.removeTheme(theme.id)
-                                    warnings = emptyList()
+                            onSelect = { themeAction { workspace.deviceSettings.selectTheme(theme.id) } },
+                        )
+                    }
+                }
+
+                val imported = look.themes.filter { !it.bundled }
+                if (imported.isNotEmpty()) {
+                    ThemeCaption(stringResource(R.string.settings_theme_imported))
+                    for (theme in imported) {
+                        ThemeRow(
+                            theme = theme,
+                            selected = look.active?.id == theme.id,
+                            enabled = !working && !importing,
+                            onSelect = { themeAction { workspace.deviceSettings.selectTheme(theme.id) } },
+                            trailing = {
+                                Box(Modifier.padding(end = Space.line)) {
+                                    BasaIconButton(
+                                        icon = ImageVector.vectorResource(R.drawable.foundation_ic_close),
+                                        label = stringResource(R.string.settings_theme_remove, theme.name),
+                                        enabled = !working && !importing,
+                                        onClick = {
+                                            themeAction {
+                                                workspace.deviceSettings.removeTheme(theme.id)
+                                                warnings = emptyList()
+                                            }
+                                        },
+                                    )
                                 }
                             },
                         )
+                    }
+                }
+
+                SettingsActionRow(
+                    title = stringResource(
+                        if (importing) R.string.settings_theme_importing else R.string.settings_theme_import,
+                    ),
+                    enabled = !working && !importing,
+                    trailing = if (importing) {
+                        { ActivityMark(ActivityKind.Checking, Modifier.size(18.dp)) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        message = null
+                        picker.launch(arrayOf("application/json"))
                     },
                 )
             }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                onClick = {
-                    message = null
-                    picker.launch(arrayOf("application/json"))
-                },
-                enabled = !working && !importing,
-            ) {
-                if (importing) {
-                    ActivityMark(ActivityKind.Checking, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(
-                    stringResource(
-                        if (importing) R.string.settings_theme_importing else R.string.settings_theme_import,
-                    ),
-                )
+            message?.let { text ->
+                Text(text = text, style = MaterialTheme.typography.bodySmall, color = colors.danger)
             }
-        }
-        message?.let { text ->
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.danger,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
-            )
-        }
-        if (warnings.isNotEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_theme_contrast_warnings),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.secondary,
-                )
-                for (warning in warnings) {
-                    Text(text = warning, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
-                }
-            }
-        }
-
-        HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = 4.dp))
-        SettingsChoiceRow(
-            label = stringResource(R.string.settings_language),
-            value = language,
-            options = listOf(
-                "system" to stringResource(R.string.settings_language_system),
-                "en" to stringResource(R.string.settings_language_english),
-                "ko" to stringResource(R.string.settings_language_korean),
-            ),
-            enabled = !languageBusy,
-            onSelect = { tag ->
-                if (!languageBusy) {
-                    languageBusy = true
-                    languageError = false
-                    scope.launch {
-                        try {
-                            changeLanguage(workspace, tag)
-                            languageVersion += 1
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (_: Throwable) {
-                            languageError = true
-                        } finally {
-                            languageBusy = false
-                        }
+            if (warnings.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.line)) {
+                    Text(
+                        text = stringResource(R.string.settings_theme_contrast_warnings),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.secondary,
+                    )
+                    for (warning in warnings) {
+                        Text(text = warning, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
                     }
                 }
-            },
-        )
-        if (languageError) {
-            Text(
-                text = stringResource(R.string.settings_language_failed),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.danger,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
-            )
+            }
         }
     }
+}
+
+@Composable
+private fun ThemeCaption(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalBasaColors.current.secondary,
+        modifier = Modifier.captionInCard().padding(start = Space.card, top = Space.row, end = Space.card),
+    )
 }
 
 @Composable
@@ -356,10 +330,9 @@ private fun AppearanceOption(
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics {
                 if (selected) stateDescription = selectedState
-            }
-            .padding(vertical = 4.dp),
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().height(60.dp)
@@ -389,7 +362,7 @@ private fun AppearanceOption(
                     imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
                     contentDescription = null,
                     tint = colors.accent,
-                    modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                    modifier = Modifier.padding(start = Space.line).size(16.dp),
                 )
             }
         }
@@ -485,18 +458,18 @@ fun EditorSettings(workspace: Workspace) {
 
     if (loading) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = Space.end),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ActivityMark(ActivityKind.Checking, Modifier.size(22.dp))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Space.inline))
             Text(stringResource(R.string.foundation_loading), style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
         }
         return
     }
     if (loadFailed) {
-        Box(Modifier.fillMaxWidth().padding(16.dp)) {
+        Box(Modifier.fillMaxWidth()) {
             FailureState(
                 message = context.getString(R.string.settings_editor_corrupt),
                 onRetry = { refresh += 1 },
@@ -514,8 +487,11 @@ fun EditorSettings(workspace: Workspace) {
     val readingMode = values.optBoolean("readingMode", false)
     val themed = look.active != null
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingsGroup(title = stringResource(R.string.settings_editor_look)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.section)) {
+        SettingsGroup(
+            title = stringResource(R.string.settings_editor_look),
+            footer = if (themed) stringResource(R.string.settings_editor_accent_locked) else null,
+        ) {
             SettingsChoiceRow(
                 label = stringResource(R.string.settings_editor_font),
                 value = font,
@@ -544,14 +520,6 @@ fun EditorSettings(workspace: Workspace) {
                 enabled = !themed && !saving,
                 onSelect = { value -> save(JSONObject().put("accent", value)) },
             )
-            if (themed) {
-                Text(
-                    text = stringResource(R.string.settings_editor_accent_locked),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
-                )
-            }
             SettingsToggleRow(
                 title = stringResource(R.string.settings_editor_colorful),
                 checked = colorful,
@@ -584,12 +552,12 @@ fun EditorSettings(workspace: Workspace) {
         }
         if (saving) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ActivityMark(ActivityKind.Writing, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Space.inline))
                 Text(stringResource(R.string.foundation_loading), style = MaterialTheme.typography.bodySmall, color = colors.secondary)
             }
         }
@@ -598,7 +566,6 @@ fun EditorSettings(workspace: Workspace) {
                 text = text,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.danger,
-                modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
     }

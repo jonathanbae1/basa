@@ -1,15 +1,15 @@
 package dev.basa.android.folders
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,11 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,9 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -45,13 +45,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.asImageBitmap
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.PixelCell
+import dev.basa.android.ui.SegmentedControl
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.folderTones
+import dev.basa.android.ui.surfaceCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -248,7 +249,6 @@ internal fun FolderCoverImage(bitmap: Bitmap, modifier: Modifier = Modifier) {
 }
 
 /** The choose-a-drawn-cover section of the customize panel: seven scenes in the chosen ink, and no cover. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DrawnCoverPicker(folderId: String, current: FolderCover, onChoose: (FolderCover) -> Unit) {
     val colors = LocalBasaColors.current
@@ -258,24 +258,24 @@ internal fun DrawnCoverPicker(folderId: String, current: FolderCover, onChoose: 
     val offers = remember(folderId, ink, batch, opened) { FolderArt.offers(folderId, ink, batch, opened) }
     val selectedArt = (current as? FolderCover.Drawn)?.art
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilterChip(
-                selected = ink == FolderInk.Pixel,
-                onClick = { ink = FolderInk.Pixel },
-                label = { Text(stringResource(R.string.home_folder_cover_pixels)) },
-            )
-            FilterChip(
-                selected = ink == FolderInk.Character,
-                onClick = { ink = FolderInk.Character },
-                label = { Text(stringResource(R.string.home_folder_cover_characters)) },
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
+        SegmentedControl(
+            options = listOf(
+                stringResource(R.string.home_folder_cover_pixels),
+                stringResource(R.string.home_folder_cover_characters),
+            ),
+            selected = if (ink == FolderInk.Pixel) 0 else 1,
+        ) { ink = if (it == 0) FolderInk.Pixel else FolderInk.Character }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Space.group, Alignment.End),
+        ) {
             if (batch > 0u) {
-                OutlinedButton(onClick = { batch -= 1u }) {
+                TextButton(onClick = { batch -= 1u }, contentPadding = PaddingValues(0.dp)) {
                     Text(stringResource(R.string.home_folder_cover_previous))
                 }
             }
-            OutlinedButton(onClick = { batch += 1u }) {
+            TextButton(onClick = { batch += 1u }, contentPadding = PaddingValues(0.dp)) {
                 Text(stringResource(R.string.home_folder_cover_shuffle))
             }
         }
@@ -283,11 +283,11 @@ internal fun DrawnCoverPicker(folderId: String, current: FolderCover, onChoose: 
             val columns = if (maxWidth >= 480.dp) 4 else 2
             val tiles: List<Pair<FolderCover, FolderArt?>> =
                 offers.map { FolderCover.Drawn(it) to it } + (FolderCover.Hidden to null)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
                 for (row in tiles.chunked(columns)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Space.group),
                     ) {
                         for ((cover, _) in row) {
                             val label = when (cover) {
@@ -300,16 +300,14 @@ internal fun DrawnCoverPicker(folderId: String, current: FolderCover, onChoose: 
                                 FolderCover.Hidden -> current == FolderCover.Hidden
                                 FolderCover.Automatic -> false
                             }
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = colors.card,
-                                border = BorderStroke(
-                                    if (isSelected) 2.dp else 1.dp,
-                                    if (isSelected) colors.accent else colors.line,
-                                ),
+                            val shape = RoundedCornerShape(12.dp)
+                            Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(78.dp)
+                                    .surfaceCard(cornerRadius = 12.dp)
+                                    .then(if (isSelected) Modifier.border(2.dp, colors.accent, shape) else Modifier)
+                                    .clip(shape)
                                     .semantics {
                                         contentDescription = label
                                         selected = isSelected
@@ -317,8 +315,8 @@ internal fun DrawnCoverPicker(folderId: String, current: FolderCover, onChoose: 
                                     .clickable { onChoose(cover) },
                             ) {
                                 Column(
-                                    modifier = Modifier.fillMaxSize().padding(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.fillMaxSize().padding(Space.heading),
+                                    verticalArrangement = Arrangement.spacedBy(Space.line),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     when (cover) {

@@ -526,6 +526,9 @@ internal class Journey : AutoCloseable {
         return checkNotNull(found)
     }
 
+    /** The left edge of a visible text on screen, or null while it is not there. */
+    fun textLeft(text: String): Int? = device.findObject(textSelector(text))?.visibleBounds?.left
+
     fun tapText(text: String, timeoutMs: Long = SHELL_TIMEOUT_MS) {
         device.waitForIdle(500)
         val target = findScrolling(textSelector(text), timeoutMs)

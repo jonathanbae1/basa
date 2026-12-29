@@ -1,36 +1,43 @@
 package dev.basa.android.shell
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DismissibleDrawerSheet
+import androidx.compose.material3.DismissibleNavigationDrawer
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,22 +46,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
+import dev.basa.android.app.NoticeMessage
 import dev.basa.android.app.Workspace
 import dev.basa.android.folders.FolderOverview
 import dev.basa.android.graph.GraphScreen
 import dev.basa.android.home.DrawerContent
-import dev.basa.android.home.HomeSections
 import dev.basa.android.home.HomeScreen
+import dev.basa.android.home.HomeSections
 import dev.basa.android.home.WorkspaceAppearanceSheet
 import dev.basa.android.inbox.InboxScreen
 import dev.basa.android.inbox.RunScreen
@@ -76,7 +89,12 @@ import dev.basa.android.tasks.TaskNotice
 import dev.basa.android.tasks.TasksScreen
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.LocalGlassBackdrop
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.feedback
+import dev.basa.android.ui.glass
+import dev.basa.android.ui.glassSource
+import dev.basa.android.ui.rememberGlassBackdrop
 import kotlinx.coroutines.launch
 
 @Composable
@@ -118,6 +136,10 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
     val imeVisible = WindowInsets.ime.getBottom(density) > 0
     val route = navigator.route
     val showNavigation = route !is Route.Page && !imeVisible
+    val exploring = remember(view) {
+        (view.context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)
+            ?.isTouchExplorationEnabled == true
+    }
     val meetingActive = workspace.meetings.phase.let { workspace.meetings.isActive }
 
     val stateHolder = rememberSaveableStateHolder()
@@ -129,12 +151,21 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
         knownKeys = visitKeys
     }
 
-    ModalNavigationDrawer(
+    val tabScroll = remember(density) { TabBarScroll(with(density) { 28.dp.toPx() }) }
+    LaunchedEffect(visit.id) { tabScroll.expand() }
+    val backdrop = rememberGlassBackdrop()
+    // The page's WebView is not recorded a second time for glass, so typing and scrolling cost what they did.
+    val sampled = backdrop.takeIf { route !is Route.Page }
+    val underBars = route.drawsUnderBars()
+
+    DismissibleNavigationDrawer(
+        modifier = Modifier.background(colors.sidebar),
         drawerState = drawerState,
-        gesturesEnabled = !navigator.navigating && navigator.sheet == null && route.isRootTab(),
+        gesturesEnabled = !navigator.navigating && navigator.sheet == null && (route.isRootTab() || navigator.drawerOpen),
         drawerContent = {
-            ModalDrawerSheet(
+            DismissibleDrawerSheet(
                 modifier = Modifier.width(drawerWidth),
+                drawerShape = RectangleShape,
                 drawerContainerColor = colors.sidebar,
                 drawerContentColor = colors.ink,
             ) {
@@ -142,75 +173,134 @@ fun Shell(workspace: Workspace, navigator: Navigator) {
             }
         },
     ) {
-        Box(Modifier.fillMaxSize().background(colors.canvas)) {
-            Scaffold(
-                modifier = Modifier.fillMaxSize().imePadding(),
-                containerColor = colors.canvas,
-                topBar = { ShellTopBar(workspace, navigator) },
-                bottomBar = {
-                    if (!imeVisible && (showNavigation || meetingActive)) {
-                        Column {
-                            MeetingBar(workspace, navigator)
-                            if (showNavigation) BottomTabs(workspace, navigator)
-                        }
-                    }
-                },
-            ) { padding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .consumeWindowInsets(padding),
-                ) {
-                    stateHolder.SaveableStateProvider(visit.id) {
-                        ScreenContent(workspace, navigator, visit)
-                    }
-                    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)) {
-                        TaskNotice(workspace)
-                    }
-                    val notice = workspace.activeNotice
-                    if (notice != null) {
-                        Surface(
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 8.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = colors.elevated,
-                            tonalElevation = 3.dp,
-                            shadowElevation = 6.dp,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = notice.message,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    color = colors.ink,
-                                )
-                                if (notice.actionLabel != null) {
-                                    TextButton(onClick = {
-                                        workspace.dismissNotice(notice.id)
-                                        notice.onAction?.invoke()
-                                    }) {
-                                        Text(notice.actionLabel)
-                                    }
-                                }
-                            }
+        CompositionLocalProvider(LocalGlassBackdrop provides sampled) {
+            Box(Modifier.fillMaxSize().background(colors.canvas).imePadding()) {
+                val showTabs = showNavigation
+                var meetingHeight by remember { mutableIntStateOf(0) }
+                val bars = WindowInsets.systemBars.asPaddingValues()
+                val insets = PaddingValues(
+                    top = bars.calculateTopPadding() + TopBarHeight,
+                    bottom = when {
+                        imeVisible -> 0.dp
+                        showTabs -> bars.calculateBottomPadding() + TabBarHeight + 14.dp
+                        else -> bars.calculateBottomPadding()
+                    } + with(density) { meetingHeight.toDp() },
+                )
+                // Between the bars a screen has no room left to give them.
+                CompositionLocalProvider(LocalShellInsets provides if (underBars) insets else PaddingValues(0.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (sampled != null) Modifier.glassSource(sampled) else Modifier)
+                            .background(colors.canvas)
+                            .then(if (exploring) Modifier else Modifier.nestedScroll(tabScroll))
+                            .then(if (underBars) Modifier else Modifier.padding(insets))
+                            .consumeWindowInsets(insets),
+                    ) {
+                        stateHolder.SaveableStateProvider(visit.id) {
+                            ScreenContent(workspace, navigator, visit)
                         }
                     }
                 }
-            }
-            ModalSheetHost(workspace, navigator)
-            workspace.errorMessage?.let { message ->
-                AlertDialog(
-                    onDismissRequest = { workspace.dismissError() },
-                    confirmButton = {
-                        TextButton(onClick = { workspace.dismissError() }) {
-                            Text(stringResource(R.string.foundation_ok))
+                if (underBars) SoftEdges(insets)
+                ShellTopBar(workspace, navigator, Modifier.align(Alignment.TopCenter))
+                Column(Modifier.align(Alignment.BottomCenter)) {
+                    TaskNotice(workspace)
+                    workspace.activeNotice?.let { NoticeBar(workspace, it) }
+                    if (!imeVisible) {
+                        Column(Modifier.onSizeChanged { meetingHeight = if (meetingActive) it.height else 0 }) {
+                            MeetingBar(workspace, navigator)
                         }
-                    },
-                    title = { Text(stringResource(R.string.foundation_app_name)) },
-                    text = { Text(message) },
-                )
+                        if (showTabs) {
+                            TabBar(workspace, navigator, tabScroll)
+                        } else {
+                            Spacer(Modifier.navigationBarsPadding())
+                        }
+                    }
+                }
+                DrawerScrim(drawerState, with(density) { drawerWidth.toPx() }) { navigator.closeDrawer() }
+            }
+        }
+        ModalSheetHost(workspace, navigator)
+        workspace.errorMessage?.let { message ->
+            AlertDialog(
+                onDismissRequest = { workspace.dismissError() },
+                confirmButton = {
+                    TextButton(onClick = { workspace.dismissError() }) {
+                        Text(stringResource(R.string.foundation_ok))
+                    }
+                },
+                title = { Text(stringResource(R.string.foundation_app_name)) },
+                text = { Text(message) },
+            )
+        }
+    }
+}
+
+/** Text dissolves into the canvas under the bars instead of ending at a line. */
+@Composable
+private fun BoxScope.SoftEdges(insets: PaddingValues) {
+    val canvas = LocalBasaColors.current.canvas
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .height(insets.calculateTopPadding() + 12.dp)
+            .background(Brush.verticalGradient(0f to canvas, 0.45f to canvas.copy(alpha = 0.88f), 1f to canvas.copy(alpha = 0f))),
+    )
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(insets.calculateBottomPadding())
+            .background(Brush.verticalGradient(0f to canvas.copy(alpha = 0f), 1f to canvas.copy(alpha = 0.92f))),
+    )
+}
+
+/** Dims the screen beside the open drawer. A tap on it closes the drawer. */
+@Composable
+private fun BoxScope.DrawerScrim(state: DrawerState, width: Float, close: () -> Unit) {
+    val label = stringResource(R.string.foundation_accessibility_close_menu)
+    val line = LocalBasaColors.current.lineStrong
+    fun progress(): Float {
+        val offset = state.currentOffset
+        return if (offset.isNaN()) (if (state.isOpen) 1f else 0f) else (1f + offset / width).coerceIn(0f, 1f)
+    }
+    Canvas(Modifier.matchParentSize()) {
+        val shown = progress()
+        if (shown > 0f) {
+            drawRect(Color.Black.copy(alpha = 0.30f * shown))
+            drawRect(line, size = Size(1.dp.toPx(), size.height))
+        }
+    }
+    if (state.targetValue == DrawerValue.Open) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .clickable(interactionSource = null, indication = null, onClickLabel = label, onClick = close)
+                .semantics { contentDescription = label },
+        )
+    }
+}
+
+@Composable
+private fun NoticeBar(workspace: Workspace, notice: NoticeMessage) {
+    val colors = LocalBasaColors.current
+    Row(
+        modifier = Modifier
+            .padding(horizontal = Space.screen, vertical = Space.heading)
+            .glass(radius = 24.dp)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Space.card),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = notice.message, modifier = Modifier.weight(1f, fill = false), color = colors.ink)
+        if (notice.actionLabel != null) {
+            TextButton(onClick = {
+                workspace.dismissNotice(notice.id)
+                notice.onAction?.invoke()
+            }) {
+                Text(notice.actionLabel)
             }
         }
     }
@@ -266,39 +356,6 @@ private fun ScreenContent(workspace: Workspace, navigator: Navigator, visit: Vis
         is Route.History -> HistoryScreen(workspace, navigator, route.pageId)
         is Route.Run -> RunScreen(workspace, navigator, route.runId)
         is Route.Tag -> TagScreen(workspace, navigator, route.tag)
-    }
-}
-
-@Composable
-private fun BottomTabs(workspace: Workspace, navigator: Navigator) {
-    val colors = LocalBasaColors.current
-    NavigationBar(containerColor = colors.sidebar) {
-        data class Item(val tab: Tab, val icon: Int, val label: Int)
-        val items = listOf(
-            Item(Tab.Home, R.drawable.foundation_ic_home, R.string.foundation_tab_home),
-            Item(Tab.Tasks, R.drawable.foundation_ic_tasks, R.string.foundation_tab_tasks),
-            Item(Tab.Inbox, R.drawable.foundation_ic_inbox, R.string.foundation_tab_inbox),
-            Item(Tab.Search, R.drawable.foundation_ic_search, R.string.foundation_tab_search),
-        )
-        for (item in items) {
-            val selected = navigator.tab == item.tab
-            val label = stringResource(item.label)
-            NavigationBarItem(
-                selected = selected,
-                onClick = { navigator.select(item.tab) },
-                icon = {
-                    val vector: ImageVector = ImageVector.vectorResource(item.icon)
-                    if (item.tab == Tab.Inbox && workspace.inboxReady && workspace.unreadInbox > 0) {
-                        BadgedBox(badge = { Badge { Text(workspace.unreadInbox.toString()) } }) {
-                            Icon(vector, contentDescription = label)
-                        }
-                    } else {
-                        Icon(vector, contentDescription = label)
-                    }
-                },
-                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            )
-        }
     }
 }
 

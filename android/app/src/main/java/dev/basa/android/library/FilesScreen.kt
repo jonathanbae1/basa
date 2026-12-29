@@ -9,37 +9,38 @@ import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,15 +52,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
@@ -68,15 +71,23 @@ import dev.basa.android.app.command
 import dev.basa.android.app.newPageId
 import dev.basa.android.editor.attachment
 import dev.basa.android.settings.MeteredConsent
+import dev.basa.android.shell.LocalShellInsets
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Sheet
+import dev.basa.android.shell.underBars
 import dev.basa.android.sync.HubFailure
 import dev.basa.android.sync.HubProblem
 import dev.basa.android.ui.ActivityKind
-import dev.basa.android.ui.CanvasList
+import dev.basa.android.ui.ArtworkUnavailableView
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SegmentedControl
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.canvasBackground
 import java.io.IOException
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -603,8 +614,11 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
         sortFiles(filterFiles(joined, query), bySize = largeOnly || bySize)
     }
 
+    val refreshState = rememberPullToRefreshState()
+    val bars = LocalShellInsets.current
     PullToRefreshBox(
         isRefreshing = refreshing,
+        state = refreshState,
         onRefresh = {
             if (!refreshing && !importing) {
                 scope.launch {
@@ -622,131 +636,114 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
                 }
             }
         },
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state = refreshState,
+                isRefreshing = refreshing,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = bars.calculateTopPadding()),
+            )
+        },
         modifier = Modifier.fillMaxSize(),
     ) {
-        CanvasList(modifier = Modifier.fillMaxSize()) {
-            item(key = "search") {
-                TextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.library_files_search)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_search),
-                            contentDescription = null,
-                            tint = colors.secondary,
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().canvasBackground(),
+            contentPadding = underBars(PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end)),
+        ) {
+            item(key = "header") {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
+                    FlatGlass {
+                        GlassSearchField(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = stringResource(R.string.library_files_search),
+                            clearLabel = stringResource(R.string.library_files_clear_search),
                         )
-                    },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
+                    }
+                    // As tall as its text, so the gaps around it are the header's; the touch targets overflow it.
+                    val textStyle = MaterialTheme.typography.bodyLarge
+                    val textHeight = with(LocalDensity.current) { textStyle.lineHeight.toDp() }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().height(textHeight),
+                    ) {
+                        TextButton(
+                            onClick = { addLauncher.launch(arrayOf("*/*")) },
+                            enabled = !importing,
+                            contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier.alignByBaseline().requiredHeight(48.dp),
+                        ) {
+                            if (importing) {
+                                DelayedActivityMark(
+                                    kind = ActivityKind.Transfer,
+                                    label = stringResource(R.string.library_files_adding),
+                                )
+                            } else {
                                 Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                                    contentDescription = stringResource(R.string.library_files_clear_search),
-                                    tint = colors.secondary,
+                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_add),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.width(Space.inline))
+                                Text(stringResource(R.string.library_files_add), style = textStyle)
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        val sortLabel = stringResource(R.string.library_files_sort)
+                        val sortValue = stringResource(
+                            if (bySize) R.string.library_files_sort_size else R.string.library_files_sort_name,
+                        )
+                        Box(Modifier.alignByBaseline()) {
+                            TextButton(
+                                onClick = { sortMenu = true },
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier
+                                    .requiredHeight(48.dp)
+                                    .semantics { contentDescription = "$sortLabel: $sortValue" },
+                            ) {
+                                Text(sortValue, style = textStyle)
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
+                                    contentDescription = null,
+                                    modifier = Modifier.offset(x = 18.dp * 6 / 24).size(18.dp),
                                 )
                             }
-                        }
-                    },
-                    shape = RoundedCornerShape(13.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = colors.card,
-                        unfocusedContainerColor = colors.card,
-                        disabledContainerColor = colors.card,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        focusedTextColor = colors.ink,
-                        unfocusedTextColor = colors.ink,
-                        focusedPlaceholderColor = colors.secondary,
-                        unfocusedPlaceholderColor = colors.secondary,
-                        cursorColor = colors.accent,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            item(key = "toolbar") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
-                ) {
-                    TextButton(
-                        onClick = { addLauncher.launch(arrayOf("*/*")) },
-                        enabled = !importing,
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
-                    ) {
-                        if (importing) {
-                            DelayedActivityMark(
-                                kind = ActivityKind.Transfer,
-                                label = stringResource(R.string.library_files_adding),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_add),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.library_files_add))
-                        }
-                    }
-                    Spacer(Modifier.weight(1f))
-                    val sortLabel = stringResource(R.string.library_files_sort)
-                    val sortValue = stringResource(
-                        if (bySize) R.string.library_files_sort_size else R.string.library_files_sort_name,
-                    )
-                    Box {
-                        TextButton(
-                            onClick = { sortMenu = true },
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .semantics { contentDescription = "$sortLabel: $sortValue" },
-                        ) {
-                            Text(sortValue)
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.library_files_sort_name)) },
-                                onClick = {
-                                    bySize = false
-                                    prefs.edit().putBoolean("bySize", false).apply()
-                                    sortMenu = false
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.library_files_sort_size)) },
-                                onClick = {
-                                    bySize = true
-                                    prefs.edit().putBoolean("bySize", true).apply()
-                                    sortMenu = false
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-            if (large.isNotEmpty() || largeOnly) {
-                item(key = "filter") {
-                    val options = listOf(
-                        false to R.string.library_files_all,
-                        true to R.string.library_files_large,
-                    )
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        options.forEachIndexed { index, (value, label) ->
-                            SegmentedButton(
-                                selected = largeOnly == value,
-                                onClick = { largeOnly = value },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                            ) {
-                                Text(stringResource(label))
+                            BasaDropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                for ((value, label) in listOf(
+                                    false to R.string.library_files_sort_name,
+                                    true to R.string.library_files_sort_size,
+                                )) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(label)) },
+                                        modifier = Modifier.semantics { selected = bySize == value },
+                                        leadingIcon = {
+                                            if (bySize == value) {
+                                                Icon(
+                                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            } else {
+                                                Spacer(Modifier.size(20.dp))
+                                            }
+                                        },
+                                        onClick = {
+                                            bySize = value
+                                            prefs.edit().putBoolean("bySize", value).apply()
+                                            sortMenu = false
+                                        },
+                                    )
+                                }
                             }
                         }
+                    }
+                    if (large.isNotEmpty() || largeOnly) {
+                        SegmentedControl(
+                            options = listOf(
+                                stringResource(R.string.library_files_all),
+                                stringResource(R.string.library_files_large),
+                            ),
+                            selected = if (largeOnly) 1 else 0,
+                        ) { largeOnly = it == 1 }
                     }
                 }
             }
@@ -755,32 +752,33 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
             if (problem != null) {
                 item(key = "failure") {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = Space.section),
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Space.heading),
                     ) {
                         Text(
                             text = stringResource(R.string.library_files_load_failed),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.ink,
+                            textAlign = TextAlign.Center,
                         )
                         Text(
                             text = problem,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.secondary,
-                            modifier = Modifier.padding(top = 6.dp),
+                            textAlign = TextAlign.Center,
                         )
-                        Button(
-                            onClick = { scope.launch { reloadDisk() } },
-                            modifier = Modifier.padding(top = 14.dp),
-                        ) {
-                            Text(stringResource(R.string.library_files_reload))
+                        FlatGlass {
+                            GlassButton(stringResource(R.string.library_files_reload), prominent = true) {
+                                scope.launch { reloadDisk() }
+                            }
                         }
                     }
                 }
             } else if (loaded == null) {
                 item(key = "loading") {
                     Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = Space.section),
                         contentAlignment = Alignment.Center,
                     ) {
                         DelayedActivityMark(
@@ -792,38 +790,22 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
             } else if (rows.isEmpty()) {
                 item(key = "empty") {
                     val trimmed = query.trim()
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (trimmed.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.library_files_no_matches, trimmed),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colors.secondary,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_folder),
-                                contentDescription = null,
-                                tint = colors.muted,
-                                modifier = Modifier.size(44.dp),
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (largeOnly) R.string.library_files_empty_large else R.string.library_files_empty,
-                                ),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.ink,
-                                modifier = Modifier.padding(top = 10.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.library_files_empty_description),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.secondary,
-                                modifier = Modifier.padding(top = 6.dp),
-                            )
-                        }
+                    if (trimmed.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.library_files_no_matches, trimmed),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.secondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = Space.section),
+                        )
+                    } else {
+                        ArtworkUnavailableView(
+                            title = stringResource(
+                                if (largeOnly) R.string.library_files_empty_large else R.string.library_files_empty,
+                            ),
+                            symbol = ImageVector.vectorResource(R.drawable.foundation_ic_folder),
+                            description = stringResource(R.string.library_files_empty_description),
+                        )
                     }
                 }
             } else {
@@ -887,7 +869,7 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
                         text = stringResource(R.string.library_files_import_page_message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.secondary,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = Space.heading),
                     )
                 }
             },
@@ -922,7 +904,7 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
                                 text = name,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.secondary,
-                                modifier = Modifier.padding(top = 2.dp),
+                                modifier = Modifier.padding(top = Space.line),
                             )
                         }
                     } else if (result.failed.isNotEmpty()) {
@@ -933,13 +915,15 @@ fun FilesScreen(workspace: Workspace, navigator: Navigator) {
                         )
                     }
                     if (result.failed.isNotEmpty()) {
-                        Column(Modifier.padding(top = if (result.imported.isNotEmpty()) 10.dp else 4.dp)) {
+                        Column(
+                            modifier = Modifier.padding(top = if (result.imported.isNotEmpty()) Space.group else 0.dp),
+                            verticalArrangement = Arrangement.spacedBy(Space.line),
+                        ) {
                             for (message in result.failed) {
                                 Text(
                                     text = message,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.ink,
-                                    modifier = Modifier.padding(top = 4.dp),
                                 )
                             }
                         }
@@ -1010,18 +994,16 @@ private fun FileRow(
                     ),
                     onClick = onOpen,
                 )
-                .padding(vertical = 6.dp),
+                .padding(vertical = Space.row),
         ) {
-            Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(iconRes),
-                    contentDescription = null,
-                    tint = colors.secondary,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Icon(
+                imageVector = ImageVector.vectorResource(iconRes),
+                contentDescription = null,
+                tint = colors.secondary,
+                modifier = Modifier.size(FILE_MARK),
+            )
+            Spacer(Modifier.width(Space.inline))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                 Text(
                     text = file.name,
                     style = MaterialTheme.typography.bodyLarge,
@@ -1044,13 +1026,13 @@ private fun FileRow(
                     } else {
                         sizeText
                     },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )
             }
             if (busy) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp).padding(end = 2.dp),
+                    modifier = Modifier.size(22.dp),
                     strokeWidth = 2.dp,
                     color = colors.accent,
                 )
@@ -1059,12 +1041,15 @@ private fun FileRow(
                     imageVector = ImageVector.vectorResource(R.drawable.library_ic_download),
                     contentDescription = stringResource(R.string.library_files_download),
                     tint = colors.accent,
-                    modifier = Modifier.size(22.dp).padding(end = 2.dp),
+                    modifier = Modifier.size(22.dp),
                 )
+            } else if (!file.removable && file.links.isEmpty()) {
+                RowChevron()
             }
         }
         if (file.local || file.links.isNotEmpty() || file.removable) {
-            Box {
+            // The glyph, not its touch target, sits on the screen's edge.
+            Box(Modifier.offset(x = (48.dp - 24.dp) / 2)) {
                 IconButton(onClick = { menu = true }, enabled = !disabled) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
@@ -1072,7 +1057,7 @@ private fun FileRow(
                         tint = colors.ink,
                     )
                 }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                BasaDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (file.local) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.library_files_share)) },
@@ -1080,6 +1065,7 @@ private fun FileRow(
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_share),
                                     contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
                                 )
                             },
                             onClick = {
@@ -1093,7 +1079,7 @@ private fun FileRow(
                             text = stringResource(R.string.library_files_linked_from),
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.secondary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = Space.inline, vertical = Space.heading),
                         )
                         for (link in file.links) {
                             DropdownMenuItem(
@@ -1102,6 +1088,7 @@ private fun FileRow(
                                     Icon(
                                         imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_doc),
                                         contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 },
                                 onClick = {
@@ -1113,11 +1100,13 @@ private fun FileRow(
                     }
                     if (file.removable) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.library_files_remove)) },
+                            text = { Text(stringResource(R.string.library_files_remove), color = colors.danger) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
+                                    imageVector = ImageVector.vectorResource(R.drawable.library_ic_cloud_off),
                                     contentDescription = null,
+                                    tint = colors.danger,
+                                    modifier = Modifier.size(20.dp),
                                 )
                             },
                             onClick = {
@@ -1130,10 +1119,7 @@ private fun FileRow(
             }
         }
     }
-    HorizontalDividerCompat()
+    HorizontalDivider(modifier = Modifier.padding(start = FILE_MARK + Space.inline), thickness = 0.5.dp, color = colors.line)
 }
 
-@Composable
-private fun HorizontalDividerCompat() {
-    androidx.compose.material3.HorizontalDivider(color = LocalBasaColors.current.line)
-}
+private val FILE_MARK = 26.dp

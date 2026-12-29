@@ -1,35 +1,22 @@
 package dev.basa.android.folders
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.draw.rotate
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,14 +24,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SegmentedControl
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.surfaceCard
 
 internal enum class FolderSection(val id: String) {
     Pages("pages"),
@@ -176,7 +171,6 @@ internal fun folderSectionLabel(section: FolderSection): String = stringResource
     },
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun FolderLayoutSheet(
     navigator: Navigator,
@@ -198,48 +192,43 @@ internal fun FolderLayoutSheet(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var draft by remember(before, layout) { mutableStateOf(layout) }
     val modified = draft.encode() != before
     val pictureUnlocked = !modified && !saving
     HoldArrival(navigator, dirty = modified || saving)
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!saving) onDismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = onDismiss, locked = saving) { close ->
+        SheetHeader(
+            title = stringResource(R.string.home_folder_customize_title),
+            closeLabel = stringResource(R.string.home_folder_cancel),
+            onClose = close,
+            closeEnabled = !saving,
+            confirm = stringResource(if (saving) R.string.home_folder_picture_saving else R.string.home_folder_save),
+            confirmEnabled = error == null && modified && !saving,
+            onConfirm = { onSave(draft.encode()) },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.home_folder_customize_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                if (error == null && !draft.isDefault()) {
-                    TextButton(onClick = { draft = draft.reset() }, enabled = !saving) {
-                        Text(stringResource(R.string.home_folder_reset))
-                    }
-                }
-            }
             if (error != null) {
                 Text(error, color = colors.danger, style = MaterialTheme.typography.bodyMedium)
             } else {
                 Text(
                     text = stringResource(R.string.home_folder_summary),
                     color = colors.secondary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 conflictMessage?.let {
                     Text(it, color = colors.danger, style = MaterialTheme.typography.bodySmall)
+                }
+                if (!draft.isDefault()) {
+                    TextButton(onClick = { draft = draft.reset() }, enabled = !saving, contentPadding = PaddingValues(0.dp)) {
+                        Text(stringResource(R.string.home_folder_reset))
+                    }
                 }
                 LayoutSections(draft, enabled = !saving, onChange = { draft = it })
                 LayoutChoiceRow(
@@ -291,24 +280,6 @@ internal fun FolderLayoutSheet(
                     onUsePagePicture = { draft = draft.setCover(FolderCover.Automatic) },
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-            ) {
-                TextButton(onClick = onDismiss, enabled = !saving) {
-                    Text(stringResource(R.string.home_folder_cancel))
-                }
-                Button(
-                    onClick = { onSave(draft.encode()) },
-                    enabled = error == null && modified && !saving,
-                ) {
-                    Text(
-                        stringResource(
-                            if (saving) R.string.home_folder_picture_saving else R.string.home_folder_save,
-                        ),
-                    )
-                }
-            }
         }
     }
 }
@@ -319,8 +290,12 @@ private fun LayoutSections(layout: FolderLayout, enabled: Boolean, onChange: (Fo
     val colors = LocalBasaColors.current
     val visible = layout.sections.filter { it.second }
     val hidden = layout.hiddenSections()
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for ((section, _) in visible) {
+    // The buttons' glyphs, not their touch targets, sit at the card's padding.
+    val cardPadding = PaddingValues(start = Space.card, end = Space.card - (48.dp - 24.dp) / 2)
+    Column(Modifier.fillMaxWidth().surfaceCard().padding(cardPadding)) {
+        for ((index, entry) in visible.withIndex()) {
+            val section = entry.first
+            if (index > 0) FolderDivider()
             val label = folderSectionLabel(section)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -336,7 +311,7 @@ private fun LayoutSections(layout: FolderLayout, enabled: Boolean, onChange: (Fo
                 IconButton(
                     onClick = { onChange(layout.shift(section, -1)) },
                     enabled = enabled && layout.canMove(section, -1),
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
@@ -347,7 +322,7 @@ private fun LayoutSections(layout: FolderLayout, enabled: Boolean, onChange: (Fo
                 IconButton(
                     onClick = { onChange(layout.shift(section, 1)) },
                     enabled = enabled && layout.canMove(section, 1),
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
@@ -357,7 +332,7 @@ private fun LayoutSections(layout: FolderLayout, enabled: Boolean, onChange: (Fo
                 IconButton(
                     onClick = { onChange(layout.show(section, false)) },
                     enabled = enabled,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_visibility_off),
@@ -366,30 +341,28 @@ private fun LayoutSections(layout: FolderLayout, enabled: Boolean, onChange: (Fo
                 }
             }
         }
-        if (hidden.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.home_folder_add),
-                    color = colors.secondary,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (section in hidden) {
-                    val label = folderSectionLabel(section)
-                    OutlinedButton(
-                        onClick = { onChange(layout.show(section, true)) },
-                        enabled = enabled,
-                    ) {
-                        Text(stringResource(R.string.home_folder_section_add, label))
-                    }
+    }
+    if (hidden.isNotEmpty()) {
+        Text(
+            text = stringResource(R.string.home_folder_add),
+            color = colors.secondary,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+            for (section in hidden) {
+                val label = folderSectionLabel(section)
+                TextButton(
+                    onClick = { onChange(layout.show(section, true)) },
+                    enabled = enabled,
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Text(stringResource(R.string.home_folder_section_add, label))
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LayoutChoiceRow(
     label: String,
@@ -397,28 +370,17 @@ private fun LayoutChoiceRow(
     enabled: Boolean,
     onChoose: (Int) -> Unit,
 ) {
-    val colors = LocalBasaColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
         Text(
             text = label,
-            color = colors.secondary,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
+            color = LocalBasaColors.current.ink,
+            style = MaterialTheme.typography.bodyLarge,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            options.forEachIndexed { index, (text, selected) ->
-                FilterChip(
-                    selected = selected,
-                    onClick = { onChoose(index) },
-                    enabled = enabled,
-                    label = { Text(text) },
-                )
-            }
-        }
+        SegmentedControl(
+            options = options.map { it.first },
+            selected = options.indexOfFirst { it.second },
+            modifier = Modifier.alpha(if (enabled) 1f else 0.45f),
+        ) { if (enabled) onChoose(it) }
     }
 }
 
@@ -438,8 +400,7 @@ private fun PictureControls(
     onUsePagePicture: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Spacer(Modifier.height(4.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
         Text(
             text = stringResource(R.string.home_folder_cover_description),
             color = colors.secondary,
@@ -463,22 +424,26 @@ private fun PictureControls(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedButton(onClick = onChooseImage, enabled = enabled) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+            TextButton(onClick = onChooseImage, enabled = enabled, contentPadding = PaddingValues(0.dp)) {
                 Text(stringResource(R.string.home_folder_cover_choose_image))
             }
             if (pictureAvailable) {
-                OutlinedButton(onClick = onAdjustPicture, enabled = enabled) {
+                TextButton(onClick = onAdjustPicture, enabled = enabled, contentPadding = PaddingValues(0.dp)) {
                     Text(stringResource(R.string.home_folder_cover_adjust))
                 }
             }
             if (pictureValue != null && currentCover != FolderCover.Automatic) {
-                OutlinedButton(onClick = onUsePagePicture, enabled = !modified) {
+                TextButton(onClick = onUsePagePicture, enabled = !modified, contentPadding = PaddingValues(0.dp)) {
                     Text(stringResource(R.string.home_folder_cover_use_page))
                 }
             }
             if (pictureValue != null && pictureStatus == CoverStatus.Missing) {
-                OutlinedButton(onClick = onDownloadPicture, enabled = !downloadingPicture && enabled) {
+                TextButton(
+                    onClick = onDownloadPicture,
+                    enabled = !downloadingPicture && enabled,
+                    contentPadding = PaddingValues(0.dp),
+                ) {
                     Text(
                         stringResource(
                             if (downloadingPicture) R.string.home_folder_cover_downloading else R.string.home_folder_cover_download,
@@ -487,7 +452,12 @@ private fun PictureControls(
                 }
             }
             if (pictureValue != null) {
-                OutlinedButton(onClick = onRemovePicture, enabled = enabled) {
+                TextButton(
+                    onClick = onRemovePicture,
+                    enabled = enabled,
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.danger),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
                     Text(stringResource(R.string.home_folder_cover_remove_picture))
                 }
             }

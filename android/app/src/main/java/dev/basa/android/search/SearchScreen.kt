@@ -3,18 +3,16 @@ package dev.basa.android.search
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -22,12 +20,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,27 +43,35 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.home.PageTree
+import dev.basa.android.home.TextLink
 import dev.basa.android.library.PageMenu
+import dev.basa.android.shell.LocalShellInsets
 import dev.basa.android.shell.Navigator
+import dev.basa.android.shell.underBars
 import dev.basa.android.ui.ArtworkUnavailableView
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.FailureState
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.LocalGlassBackdrop
 import dev.basa.android.ui.PageMark
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.canvasBackground
 import dev.basa.android.ui.feedback
 import kotlinx.coroutines.CancellationException
@@ -199,31 +204,64 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
         }
     }
 
-    Column(Modifier.fillMaxSize().canvasBackground()) {
-        SearchField(
-            value = query,
-            onValueChange = { navigator.searchQuery = it },
-            focused = focused,
-            focusRequester = focusRequester,
-            onFocusChanged = { focused = it },
-            onClear = {
-                navigator.searchQuery = ""
-                focusRequester.requestFocus()
-            },
-            onDone = { dismissKeyboard() },
-        )
+    val insets = LocalShellInsets.current
+    Column(Modifier.fillMaxSize().canvasBackground().padding(top = insets.calculateTopPadding())) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = Space.screen, end = Space.screen, top = Space.heading),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.inline),
+        ) {
+            // The field lies in the screen's own content, so its glass must not sample the screen.
+            CompositionLocalProvider(LocalGlassBackdrop provides null) {
+                GlassSearchField(
+                    value = query,
+                    onValueChange = {
+                        navigator.searchQuery = it
+                        // Clearing keeps the person typing.
+                        if (it.isEmpty()) focusRequester.requestFocus()
+                    },
+                    placeholder = stringResource(R.string.home_search_placeholder),
+                    modifier = Modifier.weight(1f),
+                    fieldModifier = Modifier
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { focused = it.isFocused },
+                    clearLabel = stringResource(R.string.home_search_clear),
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Search,
+                    ),
+                    keyboardActions = KeyboardActions(onSearch = { dismissKeyboard() }),
+                )
+                if (focused) {
+                    GlassButton(
+                        text = stringResource(R.string.home_search_done),
+                        minHeight = 48.dp,
+                        onClick = { dismissKeyboard() },
+                    )
+                }
+            }
+        }
         if (folder != null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
                     .heightIn(min = 48.dp)
                     .clickable(onClickLabel = stringResource(R.string.home_search_only_in_hint)) {
                         workspace.focus(null)
                     }
-                    .padding(vertical = 8.dp),
+                    .padding(horizontal = Space.screen),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
             ) {
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
                 Text(
                     text = stringResource(R.string.home_search_only_in, folder.title),
                     style = MaterialTheme.typography.labelLarge,
@@ -231,12 +269,6 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -250,23 +282,28 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                         .filter { inside == null || it.id in inside }
                 }
                 if (recentPages.isEmpty()) {
-                    ArtworkUnavailableView(
-                        title = stringResource(R.string.home_search_empty_title),
-                        symbol = searchIcon,
-                        description = stringResource(R.string.home_search_empty_description),
-                    )
+                    Box(Modifier.padding(bottom = insets.calculateBottomPadding())) {
+                        ArtworkUnavailableView(
+                            title = stringResource(R.string.home_search_empty_title),
+                            symbol = searchIcon,
+                            description = stringResource(R.string.home_search_empty_description),
+                        )
+                    }
                 } else {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 24.dp),
+                        contentPadding = underBars(PaddingValues(bottom = Space.end), top = false),
                     ) {
                         item {
                             Text(
                                 text = stringResource(R.string.home_search_recent_heading),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.secondary,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.ink,
+                                modifier = Modifier
+                                    .padding(start = Space.screen, end = Space.screen, top = Space.section, bottom = Space.heading)
+                                    .semantics { heading() },
                             )
                         }
                         itemsIndexed(recentPages, key = { _, page -> page.id }) { index, page ->
@@ -278,6 +315,7 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                                     isFolder = page.isFolder,
                                     path = tree.ancestors(page.id).map { it.title },
                                     snippet = null,
+                                    chevron = false,
                                     onClick = {
                                         view.feedback(Feedback.Selection)
                                         dismissKeyboard()
@@ -299,12 +337,7 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                                     )
                                 }
                             }
-                            if (index != recentPages.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 52.dp),
-                                    color = colors.line,
-                                )
-                            }
+                            if (index != recentPages.lastIndex) ResultDivider()
                         }
                     }
                 }
@@ -312,7 +345,7 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = underBars(PaddingValues(bottom = Space.end), top = false),
                 ) {
                     if (currentFailure != null) {
                         item {
@@ -337,7 +370,7 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                                 text = countText,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = colors.secondary,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                                modifier = Modifier.padding(start = Space.screen, end = Space.screen, top = Space.group, bottom = Space.heading),
                             )
                         }
                         itemsIndexed(currentHits, key = { _, hit -> hit.pageId }) { index, hit ->
@@ -355,12 +388,7 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                                     navigator.open(hit.pageId)
                                 },
                             )
-                            if (index != currentHits.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 52.dp),
-                                    color = colors.line,
-                                )
-                            }
+                            if (index != currentHits.lastIndex) ResultDivider()
                         }
                         if (more) {
                             item {
@@ -379,12 +407,17 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
                     }
                 }
             } else if (currentFailure != null) {
-                FailureState(
-                    message = currentFailure,
-                    onRetry = { attempt++ },
-                )
+                Box(Modifier.padding(bottom = insets.calculateBottomPadding())) {
+                    FailureState(
+                        message = currentFailure,
+                        onRetry = { attempt++ },
+                    )
+                }
             } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxSize().padding(bottom = insets.calculateBottomPadding()),
+                    contentAlignment = Alignment.Center,
+                ) {
                     DelayedActivityMark()
                 }
             }
@@ -392,76 +425,28 @@ fun SearchScreen(workspace: Workspace, navigator: Navigator) {
     }
 }
 
+/** A result's title starts after the 24 dp mark. */
+private val ResultTextStart = Space.screen + 24.dp + Space.inline
+
 @Composable
-private fun SearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    focused: Boolean,
-    focusRequester: FocusRequester,
-    onFocusChanged: (Boolean) -> Unit,
-    onClear: () -> Unit,
-    onDone: () -> Unit,
-) {
-    val colors = LocalBasaColors.current
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.home_search_placeholder),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                imeAction = ImeAction.Search,
-            ),
-            keyboardActions = KeyboardActions(onSearch = {
-                focusManager.clearFocus()
-                keyboard?.hide()
-                onDone()
-            }),
-            leadingIcon = {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_search),
-                    contentDescription = null,
-                    tint = colors.secondary,
-                )
-            },
-            trailingIcon = if (value.isNotEmpty()) {
-                {
-                    IconButton(onClick = onClear, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                            contentDescription = stringResource(R.string.home_search_clear),
-                            tint = colors.secondary,
-                        )
-                    }
-                }
-            } else {
-                null
-            },
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(focusRequester)
-                .onFocusChanged { onFocusChanged(it.isFocused) },
+internal fun ResultDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = ResultTextStart, end = Space.screen),
+        thickness = 0.5.dp,
+        color = LocalBasaColors.current.line,
+    )
+}
+
+/** The mark of a row that leads somewhere, centred on the first line of its title. */
+@Composable
+internal fun ResultChevron() {
+    Box(Modifier.size(width = 16.dp, height = 24.dp), contentAlignment = Alignment.Center) {
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.library_ic_chevron_right),
+            contentDescription = null,
+            tint = LocalBasaColors.current.muted,
+            modifier = Modifier.size(16.dp),
         )
-        if (focused) {
-            TextButton(onClick = onDone, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.home_search_done))
-            }
-        }
     }
 }
 
@@ -477,6 +462,7 @@ internal fun SearchResult(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
+    chevron: Boolean = true,
 ) {
     val colors = LocalBasaColors.current
     val clickModifier = if (onLongClick != null) {
@@ -493,14 +479,12 @@ internal fun SearchResult(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .then(clickModifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Space.screen, vertical = Space.row),
         verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
-        Box(Modifier.padding(top = 1.dp)) {
-            PageMark(icon = icon, kind = kind, isFolder = isFolder)
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        PageMark(icon = icon, kind = kind, isFolder = isFolder)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -511,7 +495,6 @@ internal fun SearchResult(
             )
             val body = snippet
             if (body != null && (body.before + body.matched + body.after).trim() != title) {
-                Spacer(Modifier.height(4.dp))
                 Text(
                     text = buildAnnotatedString {
                         append(body.before)
@@ -527,7 +510,6 @@ internal fun SearchResult(
                 )
             }
             if (path.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
                 Text(
                     text = path.joinToString(" › "),
                     style = MaterialTheme.typography.bodySmall,
@@ -537,27 +519,17 @@ internal fun SearchResult(
                 )
             }
         }
+        if (chevron) ResultChevron()
     }
-}
-
-@Composable
-internal fun SearchMessage(text: String, modifier: Modifier = Modifier) {
-    val colors = LocalBasaColors.current
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        color = colors.secondary,
-        textAlign = TextAlign.Center,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
-    )
 }
 
 @Composable
 internal fun StaleRow(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalBasaColors.current
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         Text(
             text = message,
@@ -565,8 +537,6 @@ internal fun StaleRow(message: String, onRetry: () -> Unit, modifier: Modifier =
             color = colors.danger,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.home_retry))
-        }
+        TextLink(stringResource(R.string.home_retry), onClick = onRetry)
     }
 }

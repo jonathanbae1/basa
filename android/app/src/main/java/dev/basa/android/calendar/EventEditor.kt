@@ -5,33 +5,29 @@ import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,9 +37,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
@@ -53,7 +53,13 @@ import dev.basa.android.dates.DatePicker
 import dev.basa.android.dates.DateRequest
 import dev.basa.android.dates.DateSlot
 import dev.basa.android.shell.HoldArrival
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaSwitch
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.surfaceCard
 import java.time.Instant
 import java.time.LocalDate
@@ -225,7 +231,6 @@ fun SuggestedEventEditor(workspace: Workspace, event: FfiAssistantEvent, onClose
     EventEditor(workspace = workspace, original = null, initial = initial, onClose = onClose, assistant = true)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventEditor(
     workspace: Workspace,
@@ -238,11 +243,9 @@ fun EventEditor(
     val colors = LocalBasaColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var draft by remember(initial, original) { mutableStateOf(initial) }
     var saving by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
-    var discard by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var activeSlot by remember { mutableStateOf<DateSlot?>(null) }
     var calendarMenu by remember { mutableStateOf(false) }
@@ -271,11 +274,6 @@ fun EventEditor(
     val calendarOk = original != null || targets.any { it.id == draft.calendarID }
     val datesOk = if (draft.allDay) draft.end > draft.start else draft.end > draft.start
     val valid = editable && titleOk && calendarOk && datesOk && draft.wallIssue == null && !saving
-
-    fun requestClose() {
-        if (saving) return
-        if (dirty) discard = true else onClose()
-    }
 
     fun save() {
         if (!valid) return
@@ -456,319 +454,253 @@ fun EventEditor(
         if (source.account.isEmpty()) source.title else "${source.title} · ${source.account}"
     } ?: original?.calendarName.orEmpty()
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!saving) requestClose() },
-        sheetState = sheetState,
-        containerColor = colors.card,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(
-                        when {
-                            original == null -> R.string.tasks_event_new_title
-                            editable -> R.string.tasks_event_edit_title
-                            else -> R.string.tasks_calendar_event
-                        },
-                    ),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { requestClose() }, enabled = !saving) {
-                    Text(stringResource(if (editable) R.string.tasks_event_cancel else R.string.tasks_event_close))
-                }
-                if (editable) {
-                    TextButton(onClick = { save() }, enabled = valid) {
-                        if (saving) {
-                            CircularProgressIndicator(Modifier.padding(4.dp), strokeWidth = 2.dp)
-                        } else {
-                            Text(stringResource(R.string.tasks_event_save))
-                        }
-                    }
+    BasaSheet(onClose = onClose, locked = saving, unsaved = dirty) { close ->
+        Column(Modifier.fillMaxSize()) {
+            val progress: @Composable () -> Unit = {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 }
             }
-
-            if (assistant) {
-                Column(
-                    Modifier.fillMaxWidth().surfaceCard(12.dp).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.tasks_event_assistant_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.ink,
-                    )
-                    Text(
-                        text = stringResource(R.string.tasks_event_assistant_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                    )
-                }
-            }
-
-            if (original?.occurrence != null) {
-                Text(
-                    text = stringResource(R.string.tasks_event_this_occurrence),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-            }
-            if (unsafeOccurrence) {
-                Text(
-                    text = stringResource(R.string.tasks_event_series_unsafe),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                )
-            } else if (!editable) {
-                Text(
-                    text = stringResource(R.string.tasks_event_read_only),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                )
-            }
-
-            OutlinedTextField(
-                value = draft.title,
-                onValueChange = { draft = draft.copy(title = it) },
-                label = { Text(stringResource(R.string.tasks_event_title_label)) },
-                isError = draft.title.trim().isEmpty(),
-                supportingText = if (draft.title.trim().isEmpty()) {
-                    { Text(stringResource(R.string.tasks_event_title_required)) }
-                } else null,
-                singleLine = true,
-                enabled = editable && !saving,
-                modifier = Modifier.fillMaxWidth(),
+            SheetHeader(
+                title = stringResource(
+                    when {
+                        original == null -> R.string.tasks_event_new_title
+                        editable -> R.string.tasks_event_edit_title
+                        else -> R.string.tasks_calendar_event
+                    },
+                ),
+                closeLabel = stringResource(if (editable) R.string.tasks_event_cancel else R.string.tasks_event_close),
+                onClose = close,
+                closeEnabled = !saving,
+                confirm = if (editable && !saving) stringResource(R.string.tasks_event_save) else null,
+                confirmEnabled = valid,
+                onConfirm = { save() },
+                trailing = progress.takeIf { saving },
             )
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.tasks_event_all_day),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = draft.allDay,
-                    onCheckedChange = { toggleAllDay(it) },
-                    enabled = editable && !saving,
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(
-                    onClick = { activeSlot = if (activeSlot == DateSlot.Start) null else DateSlot.Start },
-                    enabled = editable && !saving,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.tasks_event_starts))
-                        Spacer(Modifier.weight(1f))
-                        EndpointTime(
-                            text = formatInstant(draft.start, draft.allDay, zone),
-                            zoneLabel = if (!draft.allDay && zone.id != systemZone.id) {
-                                stringResource(R.string.tasks_event_time_zone, zone.id)
-                            } else null,
-                        )
-                    }
-                }
-                if (activeSlot == DateSlot.Start) {
-                    DatePicker(workspace, startRequest(), onPick = { applyStart(it) }, onCancel = { activeSlot = null })
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(
-                    onClick = { activeSlot = if (activeSlot == DateSlot.End) null else DateSlot.End },
-                    enabled = editable && !saving,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.tasks_event_ends))
-                        Spacer(Modifier.weight(1f))
-                        EndpointTime(
-                            text = formatEnd(),
-                            zoneLabel = if (!draft.allDay && endZone.id != systemZone.id) {
-                                stringResource(R.string.tasks_event_time_zone, endZone.id)
-                            } else null,
-                        )
-                    }
-                }
-                if (activeSlot == DateSlot.End) {
-                    DatePicker(workspace, endRequest(), onPick = { applyEnd(it) }, onCancel = { activeSlot = null })
-                }
-            }
-
-            if (!datesOk) {
-                Text(
-                    text = stringResource(R.string.tasks_event_end_after_start),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            when (draft.wallIssue) {
-                WallIssue.Gap -> Text(
-                    text = stringResource(R.string.tasks_event_invalid_wall_time),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                WallIssue.Fold -> Text(
-                    text = stringResource(R.string.tasks_event_ambiguous_wall_time),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                null -> Unit
-            }
-            OutlinedTextField(
-                value = draft.location,
-                onValueChange = { draft = draft.copy(location = it) },
-                label = { Text(stringResource(R.string.tasks_event_location)) },
-                singleLine = true,
-                enabled = editable && !saving,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.tasks_event_calendar),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.secondary,
-                )
-                if (original == null) {
-                    if (targets.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+                verticalArrangement = Arrangement.spacedBy(Space.group),
+            ) {
+                if (assistant) {
+                    Column(
+                        Modifier.fillMaxWidth().surfaceCard().padding(Space.card),
+                        verticalArrangement = Arrangement.spacedBy(Space.line),
+                    ) {
                         Text(
-                            text = stringResource(R.string.tasks_event_no_writable_calendar),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
+                            text = stringResource(R.string.tasks_event_assistant_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.ink,
                         )
-                    } else {
-                        OutlinedButton(
-                            onClick = { calendarMenu = true },
-                            enabled = editable && !saving,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = destinationName.ifEmpty { stringResource(R.string.tasks_event_choose_calendar) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        DropdownMenu(expanded = calendarMenu, onDismissRequest = { calendarMenu = false }) {
-                            for (source in targets) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(if (source.account.isEmpty()) source.title else "${source.title} · ${source.account}")
-                                    },
-                                    onClick = {
-                                        calendarMenu = false
-                                        draft = draft.copy(calendarID = source.id)
-                                    },
-                                )
-                            }
-                        }
-                        if (selectedCalendar != null) {
-                            Text(
-                                text = stringResource(R.string.tasks_event_save_destination, destinationName),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.secondary,
-                            )
-                        }
-                    }
-                } else {
-                    Text(
-                        text = destinationName.ifEmpty { stringResource(R.string.tasks_calendar_untitled) },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.ink,
-                    )
-                    if (unsafeOccurrence) {
-                        TextButton(
-                            onClick = {
-                                if (!openInCalendar(context, original, viewOnly = true)) {
-                                    failure = workspace.application.getString(R.string.tasks_event_transfer_unavailable)
-                                }
-                            },
-                            enabled = !saving,
-                        ) {
-                            Text(stringResource(R.string.tasks_event_open_in_calendar))
-                        }
-                    } else if (editable) {
                         Text(
-                            text = stringResource(R.string.tasks_event_transfer_body),
+                            text = stringResource(R.string.tasks_event_assistant_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.secondary,
                         )
-                        TextButton(
-                            onClick = {
-                                if (!openInCalendar(context, original)) {
-                                    failure = workspace.application.getString(R.string.tasks_event_transfer_unavailable)
-                                }
-                            },
-                            enabled = !saving,
+                    }
+                }
+
+                FormCard {
+                    BasaTextField(
+                        value = draft.title,
+                        onValueChange = { draft = draft.copy(title = it) },
+                        label = { Text(stringResource(R.string.tasks_event_title_label)) },
+                        isError = draft.title.trim().isEmpty(),
+                        supportingText = if (draft.title.trim().isEmpty()) {
+                            { Text(stringResource(R.string.tasks_event_title_required)) }
+                        } else null,
+                        singleLine = true,
+                        enabled = editable && !saving,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    FormDivider()
+                    BasaTextField(
+                        value = draft.location,
+                        onValueChange = { draft = draft.copy(location = it) },
+                        label = { Text(stringResource(R.string.tasks_event_location)) },
+                        singleLine = true,
+                        enabled = editable && !saving,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                val enabled = editable && !saving
+                val valueColor = if (enabled) colors.ink else colors.secondary
+                FormGroup {
+                    FormCard {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = Space.card, vertical = Space.line),
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(stringResource(R.string.tasks_event_open_in_calendar))
+                            Text(
+                                text = stringResource(R.string.tasks_event_all_day),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            BasaSwitch(
+                                checked = draft.allDay,
+                                onCheckedChange = { toggleAllDay(it) },
+                                enabled = enabled,
+                            )
                         }
+                        FormDivider()
+                        FormRow(
+                            label = stringResource(R.string.tasks_event_starts),
+                            enabled = enabled,
+                            onClick = { activeSlot = if (activeSlot == DateSlot.Start) null else DateSlot.Start },
+                        ) {
+                            EndpointTime(
+                                text = formatInstant(draft.start, draft.allDay, zone),
+                                zoneLabel = if (!draft.allDay && zone.id != systemZone.id) {
+                                    stringResource(R.string.tasks_event_time_zone, zone.id)
+                                } else null,
+                                color = valueColor,
+                            )
+                        }
+                        if (activeSlot == DateSlot.Start) {
+                            DatePicker(workspace, startRequest(), onPick = { applyStart(it) }, onCancel = { activeSlot = null })
+                        }
+                        FormDivider()
+                        FormRow(
+                            label = stringResource(R.string.tasks_event_ends),
+                            enabled = enabled,
+                            onClick = { activeSlot = if (activeSlot == DateSlot.End) null else DateSlot.End },
+                        ) {
+                            EndpointTime(
+                                text = formatEnd(),
+                                zoneLabel = if (!draft.allDay && endZone.id != systemZone.id) {
+                                    stringResource(R.string.tasks_event_time_zone, endZone.id)
+                                } else null,
+                                color = valueColor,
+                            )
+                        }
+                        if (activeSlot == DateSlot.End) {
+                            DatePicker(workspace, endRequest(), onPick = { applyEnd(it) }, onCancel = { activeSlot = null })
+                        }
+                    }
+
+                    if (original?.occurrence != null) {
+                        FormNote(stringResource(R.string.tasks_event_this_occurrence))
+                    }
+                    if (!datesOk) {
+                        FormNote(stringResource(R.string.tasks_event_end_after_start), error = true)
+                    }
+                    when (draft.wallIssue) {
+                        WallIssue.Gap -> FormNote(stringResource(R.string.tasks_event_invalid_wall_time), error = true)
+                        WallIssue.Fold -> FormNote(stringResource(R.string.tasks_event_ambiguous_wall_time), error = true)
+                        null -> Unit
+                    }
+                }
+
+                val calendarLabel = stringResource(R.string.tasks_event_calendar)
+                FormGroup {
+                    FormCard {
+                        if (original == null) {
+                            if (targets.isEmpty()) {
+                                FormRow(label = calendarLabel) {
+                                    Text(
+                                        text = stringResource(R.string.tasks_event_no_writable_calendar),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.error,
+                                        textAlign = TextAlign.End,
+                                    )
+                                }
+                            } else {
+                                Box {
+                                    FormRow(label = calendarLabel, enabled = enabled, onClick = { calendarMenu = true }) {
+                                        Text(
+                                            text = destinationName.ifEmpty { stringResource(R.string.tasks_event_choose_calendar) },
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = colors.secondary,
+                                            textAlign = TextAlign.End,
+                                        )
+                                    }
+                                    BasaDropdownMenu(expanded = calendarMenu, onDismissRequest = { calendarMenu = false }) {
+                                        for (source in targets) {
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(if (source.account.isEmpty()) source.title else "${source.title} · ${source.account}")
+                                                },
+                                                onClick = {
+                                                    calendarMenu = false
+                                                    draft = draft.copy(calendarID = source.id)
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            FormRow(label = calendarLabel) {
+                                Text(
+                                    text = destinationName.ifEmpty { stringResource(R.string.tasks_calendar_untitled) },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = colors.secondary,
+                                    textAlign = TextAlign.End,
+                                )
+                            }
+                            if (unsafeOccurrence || editable) {
+                                FormDivider()
+                                FormAction(
+                                    text = stringResource(R.string.tasks_event_open_in_calendar),
+                                    color = colors.accent,
+                                    enabled = !saving,
+                                ) {
+                                    if (!openInCalendar(context, original, viewOnly = unsafeOccurrence)) {
+                                        failure = workspace.application.getString(R.string.tasks_event_transfer_unavailable)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (unsafeOccurrence) {
+                        FormNote(stringResource(R.string.tasks_event_series_unsafe))
+                    } else if (!editable) {
+                        FormNote(stringResource(R.string.tasks_event_read_only))
+                    } else if (original != null) {
+                        FormNote(stringResource(R.string.tasks_event_transfer_body))
+                    } else if (selectedCalendar != null) {
+                        FormNote(stringResource(R.string.tasks_event_save_destination, destinationName))
+                    }
+                }
+
+                FormCard {
+                    BasaTextField(
+                        value = draft.notes,
+                        onValueChange = { draft = draft.copy(notes = it) },
+                        label = { Text(stringResource(R.string.tasks_event_notes)) },
+                        minLines = 3,
+                        maxLines = 8,
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                failure?.let { FormNote(it, error = true) }
+
+                if (original != null && editable) {
+                    FormCard {
+                        FormAction(
+                            text = stringResource(
+                                if (original.occurrence != null) R.string.tasks_event_delete_occurrence else R.string.tasks_event_delete,
+                            ),
+                            color = colors.danger,
+                            enabled = !saving,
+                        ) { confirmDelete = true }
                     }
                 }
             }
-
-            OutlinedTextField(
-                value = draft.notes,
-                onValueChange = { draft = draft.copy(notes = it) },
-                label = { Text(stringResource(R.string.tasks_event_notes)) },
-                minLines = 3,
-                maxLines = 8,
-                enabled = editable && !saving,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            failure?.let { message ->
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
-            if (original != null && editable) {
-                TextButton(
-                    onClick = { confirmDelete = true },
-                    enabled = !saving,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (original.occurrence != null) R.string.tasks_event_delete_occurrence else R.string.tasks_event_delete,
-                        ),
-                        color = colors.danger,
-                    )
-                }
-            }
         }
-    }
-
-    if (discard) {
-        AlertDialog(
-            onDismissRequest = { discard = false },
-            title = { Text(stringResource(R.string.tasks_event_discard_title)) },
-            text = { Text(stringResource(R.string.tasks_event_discard_body)) },
-            confirmButton = {
-                TextButton(onClick = { discard = false; onClose() }) {
-                    Text(stringResource(R.string.tasks_event_discard), color = colors.danger)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { discard = false }) {
-                    Text(stringResource(R.string.tasks_event_keep_editing))
-                }
-            },
-        )
     }
 
     if (confirmDelete && original != null) {
@@ -802,10 +734,70 @@ fun EventEditor(
     }
 }
 
+/** A card with the notes that belong to it. */
 @Composable
-private fun EndpointTime(text: String, zoneLabel: String?) {
+private fun FormGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.heading), content = content)
+}
+
+/** One group of a form: rows on a card, parted by [FormDivider]. */
+@Composable
+private fun FormCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().surfaceCard().clip(RoundedCornerShape(18.dp)), content = content)
+}
+
+@Composable
+private fun FormDivider() {
+    HorizontalDivider(Modifier.padding(start = Space.card), thickness = 0.5.dp, color = LocalBasaColors.current.line)
+}
+
+/** A label with its value at the far end, tappable when [onClick] is given. */
+@Composable
+private fun FormRow(label: String, enabled: Boolean = true, onClick: (() -> Unit)? = null, value: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Space.card, vertical = Space.row),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = LocalBasaColors.current.ink)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { value() }
+    }
+}
+
+/** A row that does something. */
+@Composable
+private fun FormAction(text: String, color: Color, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Space.card, vertical = Space.row),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = if (enabled) color else color.copy(alpha = 0.45f))
+    }
+}
+
+/** A line under a card. */
+@Composable
+private fun FormNote(text: String, error: Boolean = false) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(horizontal = Space.card),
+        style = MaterialTheme.typography.bodySmall,
+        color = if (error) MaterialTheme.colorScheme.error else LocalBasaColors.current.secondary,
+    )
+}
+
+@Composable
+private fun EndpointTime(text: String, zoneLabel: String?, color: Color) {
     Column(horizontalAlignment = Alignment.End) {
-        Text(text)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = color, textAlign = TextAlign.End)
         if (zoneLabel != null) {
             Text(
                 text = zoneLabel,
@@ -833,12 +825,10 @@ internal fun openInCalendar(context: Context, event: CalendarEvent, viewOnly: Bo
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DatedPageSheet(workspace: Workspace, item: DayItem.Page, onClose: () -> Unit) {
     val colors = LocalBasaColors.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val zone = ZoneId.systemDefault()
     var page by remember { mutableStateOf<DatedPage?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -848,7 +838,6 @@ internal fun DatedPageSheet(workspace: Workspace, item: DayItem.Page, onClose: (
     var newLast by remember { mutableStateOf(item.last) }
     var range by remember { mutableStateOf(item.first != item.last) }
     var active by remember { mutableStateOf<DateSlot?>(null) }
-    var discard by remember { mutableStateOf(false) }
 
     LaunchedEffect(item.pageId, item.propertyId) {
         try {
@@ -906,11 +895,6 @@ internal fun DatedPageSheet(workspace: Workspace, item: DayItem.Page, onClose: (
         }
     }
 
-    fun requestClose() {
-        if (saving) return
-        if (dirty) discard = true else onClose()
-    }
-
     fun clearProperty() {
         if (saving) return
         val current = page ?: return
@@ -944,33 +928,25 @@ internal fun DatedPageSheet(workspace: Workspace, item: DayItem.Page, onClose: (
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { requestClose() },
-        sheetState = sheetState,
-        containerColor = colors.card,
-    ) {
+    BasaSheet(onClose = onClose, locked = saving, unsaved = dirty) { close ->
+        SheetHeader(
+            title = item.title.ifBlank { stringResource(R.string.tasks_calendar_untitled) },
+            closeLabel = stringResource(R.string.tasks_event_cancel),
+            onClose = close,
+            closeEnabled = !saving,
+            confirm = stringResource(R.string.tasks_event_save),
+            confirmEnabled = page != null && !saving,
+            onConfirm = { save() },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .imePadding()
                 .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = item.title.ifBlank { stringResource(R.string.tasks_calendar_untitled) },
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { requestClose() }, enabled = !saving) {
-                    Text(stringResource(R.string.tasks_event_cancel))
-                }
-                TextButton(onClick = { save() }, enabled = page != null && !saving) {
-                    Text(stringResource(R.string.tasks_event_save))
-                }
-            }
             if (loading) {
                 Text(
                     text = stringResource(R.string.tasks_calendar_loading),
@@ -980,17 +956,15 @@ internal fun DatedPageSheet(workspace: Workspace, item: DayItem.Page, onClose: (
             }
             val locale = Locale.getDefault()
             val dateOnly = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton(
+            val enabled = page != null && !saving
+            val valueColor = if (enabled) colors.ink else colors.secondary
+            FormCard {
+                FormRow(
+                    label = stringResource(R.string.tasks_date_start_title),
+                    enabled = enabled,
                     onClick = { active = if (active == DateSlot.Property) null else DateSlot.Property },
-                    enabled = page != null && !saving,
-                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.tasks_date_start_title))
-                        Spacer(Modifier.weight(1f))
-                        Text(newFirst.format(dateOnly))
-                    }
+                    Text(newFirst.format(dateOnly), style = MaterialTheme.typography.bodyLarge, color = valueColor)
                 }
                 if (active == DateSlot.Property) {
                     val request = DateRequest(
@@ -1021,19 +995,14 @@ internal fun DatedPageSheet(workspace: Workspace, item: DayItem.Page, onClose: (
                         onCancel = { active = null },
                     )
                 }
-            }
-            if (range) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedButton(
+                if (range) {
+                    FormDivider()
+                    FormRow(
+                        label = stringResource(R.string.tasks_date_end_title),
+                        enabled = enabled,
                         onClick = { active = if (active == DateSlot.End) null else DateSlot.End },
-                        enabled = page != null && !saving,
-                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.tasks_date_end_title))
-                            Spacer(Modifier.weight(1f))
-                            Text(newLast.format(dateOnly))
-                        }
+                        Text(newLast.format(dateOnly), style = MaterialTheme.typography.bodyLarge, color = valueColor)
                     }
                     if (active == DateSlot.End) {
                         val request = DateRequest(
@@ -1058,27 +1027,7 @@ internal fun DatedPageSheet(workspace: Workspace, item: DayItem.Page, onClose: (
                     }
                 }
             }
-            failure?.let {
-                Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            }
+            failure?.let { FormNote(it, error = true) }
         }
-    }
-
-    if (discard) {
-        AlertDialog(
-            onDismissRequest = { discard = false },
-            title = { Text(stringResource(R.string.tasks_event_discard_title)) },
-            text = { Text(stringResource(R.string.tasks_event_discard_body)) },
-            confirmButton = {
-                TextButton(onClick = { discard = false; onClose() }) {
-                    Text(stringResource(R.string.tasks_event_discard), color = colors.danger)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { discard = false }) {
-                    Text(stringResource(R.string.tasks_event_keep_editing))
-                }
-            },
-        )
     }
 }

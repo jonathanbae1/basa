@@ -144,6 +144,8 @@
     <string name="foundation_format_highlight">형광펜</string>
     <string name="foundation_format_underline">밑줄</string>
     <string name="foundation_format_hide_keyboard">키보드 숨기기</string>
+    <string name="foundation_format_turn_into">전환</string>
+    <string name="foundation_format_style">스타일</string>
     <string name="foundation_format_scroll_hint">더 많은 서식 보기</string>
     <string name="foundation_format_paragraph">문단</string>
     <string name="foundation_format_heading">제목 %1$d</string>
@@ -241,4 +243,8 @@
     <plurals name="foundation_selected_count">
         <item quantity="other">%d개 선택됨</item>
     </plurals>
+    <string name="foundation_discard_title">변경 사항을 버릴까요?</string>
+    <string name="foundation_discard_body">편집한 내용이 아직 저장되지 않았습니다.</string>
+    <string name="foundation_discard_changes">변경 사항 버리기</string>
+    <string name="foundation_keep_editing">계속 편집</string>
 </resources>

@@ -1,18 +1,15 @@
 package dev.basa.android.meetings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,6 +35,9 @@ import dev.basa.android.shell.Sheet
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.ActivityMark
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.glass
+import dev.basa.android.ui.pressSwell
 
 /** The meeting that goes on while its sheet is closed. Takes no room when there is none. */
 @Composable
@@ -49,7 +50,7 @@ fun MeetingBar(workspace: Workspace, navigator: Navigator) {
         return
     }
     val colors = LocalBasaColors.current
-    val shape = RoundedCornerShape(50)
+    val source = remember { MutableInteractionSource() }
     val title = when (phase) {
         MeetingPhase.Recording -> if (session.recordingPaused) {
             stringResource(R.string.meetings_bar_paused)
@@ -67,24 +68,26 @@ fun MeetingBar(workspace: Workspace, navigator: Navigator) {
         MeetingPhase.Setup -> if (session.starting) stringResource(R.string.meetings_setup_starting) else ""
     }
     Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.heading),
         contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier
                 .widthIn(max = 384.dp)
                 .fillMaxWidth()
-                .background(colors.elevated, shape)
-                .border(0.5.dp, colors.line, shape)
-                .padding(start = 14.dp, end = if (phase == MeetingPhase.Recording) 4.dp else 16.dp),
+                .pressSwell(source, 1.03f)
+                .glass()
+                // The pause button brings its own space around the icon.
+                .padding(start = Space.card, end = if (phase == MeetingPhase.Recording) Space.line else Space.card),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
-                    .clickable { navigator.show(Sheet.Meeting) }
+                    .heightIn(min = 48.dp)
+                    .clickable(interactionSource = source, indication = null) { navigator.show(Sheet.Meeting) }
                     .semantics { contentDescription = title },
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(40.dp, 28.dp), contentAlignment = Alignment.Center) {
@@ -110,7 +113,6 @@ fun MeetingBar(workspace: Workspace, navigator: Navigator) {
                         )
                     }
                 }
-                Spacer(Modifier.width(12.dp))
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
@@ -121,10 +123,9 @@ fun MeetingBar(workspace: Workspace, navigator: Navigator) {
                     modifier = Modifier.weight(1f),
                 )
                 if (phase == MeetingPhase.Recording) {
-                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = meetingClock(recording.frames),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = colors.secondary,
                     )
                 }

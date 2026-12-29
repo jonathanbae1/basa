@@ -1,14 +1,13 @@
 package dev.basa.android.editor
 
 import android.view.View
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,16 +18,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,17 +35,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -63,7 +58,11 @@ import dev.basa.android.shell.Visit
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.FailureState
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.glass
+import dev.basa.android.ui.surfaceCard
 import java.text.DateFormat
 import java.util.Date
 
@@ -100,7 +99,14 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
         (host.formatState.focused || imeVisible)
     val generation = host.viewGeneration
 
-    Column(modifier = Modifier.fillMaxSize().background(colors.canvas)) {
+    val showBanner = failure == null && recoveryMs == null && !loading &&
+        (host.conflict != null || host.saveFailure != null || commandFailure != null)
+
+    Column(
+        modifier = Modifier.fillMaxSize().background(colors.canvas)
+            .padding(bottom = if (showBanner || showBar) Space.heading else 0.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
+    ) {
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             key(generation) {
                 val attachedGeneration = generation
@@ -152,7 +158,7 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
                 val toast = host.toast
                 if (conflict == null && saveFailure == null && host.commandFailure == null && toast == null) {
                     Box(
-                        modifier = Modifier.fillMaxSize().padding(bottom = 8.dp),
+                        modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         AssistantEditNotice(workspace, navigator, pageId)
@@ -160,7 +166,7 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
                 }
                 if (conflict == null && saveFailure == null && toast != null) {
                     Box(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = Space.screen, vertical = Space.group),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         ToastBanner(host, toast)
@@ -168,9 +174,7 @@ fun PageScreen(workspace: Workspace, navigator: Navigator, visit: Visit, pageId:
                 }
             }
         }
-        if (failure == null && recoveryMs == null && !loading &&
-            (host.conflict != null || host.saveFailure != null || commandFailure != null)
-        ) {
+        if (showBanner) {
             SaveBanner(host, onDiscard = { confirmDiscard = true })
         }
         if (showBar) {
@@ -243,33 +247,40 @@ private fun RecoveryDecision(
         modifier = Modifier.fillMaxSize().background(colors.canvas).blockTouches(),
     )
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = Space.screen, vertical = Space.end),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.editor_ic_draft),
+            contentDescription = null,
+            tint = colors.secondary,
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(Modifier.height(Space.card))
         Text(
             text = stringResource(R.string.foundation_draft_title),
             style = MaterialTheme.typography.titleLarge,
             color = colors.ink,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Space.heading))
         Text(
             text = stringResource(R.string.foundation_draft_message, date),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = colors.secondary,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRestore) {
-            Text(stringResource(R.string.foundation_draft_restore))
-        }
-        TextButton(onClick = onDiscard) {
-            Text(stringResource(R.string.foundation_draft_discard), color = colors.danger)
-        }
-        TextButton(onClick = onLater) {
-            Text(stringResource(R.string.foundation_draft_later))
-        }
+        Spacer(Modifier.height(Space.card))
+        GlassButton(
+            text = stringResource(R.string.foundation_draft_restore),
+            prominent = true,
+            minHeight = 48.dp,
+            onClick = onRestore,
+        )
+        PlainAction(stringResource(R.string.foundation_draft_discard), destructive = true, onClick = onDiscard)
+        PlainAction(stringResource(R.string.foundation_draft_later), onClick = onLater)
     }
 }
 
@@ -278,150 +289,148 @@ private fun SaveBanner(host: EditorHost, onDiscard: () -> Unit) {
     val colors = LocalBasaColors.current
     val conflict = host.conflict
     val failure = host.saveFailure
-    Surface(color = colors.elevated, tonalElevation = 2.dp, shadowElevation = 2.dp) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 220.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (conflict != null) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.screen)
+            .heightIn(max = 220.dp)
+            .surfaceCard()
+            .verticalScroll(rememberScrollState())
+            .padding(Space.card),
+        verticalArrangement = Arrangement.spacedBy(Space.line),
+    ) {
+        if (conflict != null) {
+            Text(
+                text = stringResource(R.string.foundation_conflict_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.ink,
+            )
+            if (conflict.saved) {
                 Text(
-                    text = stringResource(R.string.foundation_conflict_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.ink,
+                    text = stringResource(R.string.foundation_conflict_message) + " " +
+                        stringResource(R.string.foundation_conflict_file) + ": " + conflict.file,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
                 )
-                if (conflict.saved) {
-                    Text(
-                        text = stringResource(R.string.foundation_conflict_message) + " " +
-                            stringResource(R.string.foundation_conflict_file) + ": " + conflict.file,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
-                    ActionRow {
-                        Button(onClick = { host.resolve(false) }) {
-                            Text(stringResource(R.string.foundation_conflict_keep_both))
-                        }
-                        Button(onClick = { host.resolve(true) }) {
-                            Text(stringResource(R.string.foundation_conflict_use_mine))
-                        }
-                    }
-                } else {
-                    Text(
-                        text = stringResource(R.string.foundation_save_confirm),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
-                    ActionRow {
-                        Button(onClick = { host.retrySave() }) {
-                            Text(stringResource(R.string.foundation_save_retry))
-                        }
-                    }
-                }
-            } else if (failure != null || host.commandFailure != null) {
-                val message = failure ?: host.commandFailure
-                Row(verticalAlignment = Alignment.Top) {
-                    WarningMark(colors.warning, Modifier.padding(top = 2.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = message.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.ink,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (host.keptDraft) {
-                    Text(
-                        text = stringResource(R.string.foundation_draft_title),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                    )
-                }
                 ActionRow {
-                    if (failure != null) {
-                        Button(onClick = { host.retrySave() }) {
-                            Text(stringResource(R.string.foundation_save_retry))
-                        }
-                    }
-                    if (host.draftLeaveReady) {
-                        OutlinedButton(onClick = { host.leaveWithDraft() }) {
-                            Text(stringResource(R.string.foundation_draft_leave))
-                        }
-                    }
-                    OutlinedButton(onClick = onDiscard) {
-                        Text(stringResource(R.string.foundation_discard))
-                    }
+                    GlassButton(
+                        text = stringResource(R.string.foundation_conflict_keep_both),
+                        prominent = true,
+                        minHeight = 48.dp,
+                    ) { host.resolve(false) }
+                    PlainAction(stringResource(R.string.foundation_conflict_use_mine)) { host.resolve(true) }
                 }
+            } else {
+                Text(
+                    text = stringResource(R.string.foundation_save_confirm),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
+                )
+                ActionRow {
+                    GlassButton(
+                        text = stringResource(R.string.foundation_save_retry),
+                        prominent = true,
+                        minHeight = 48.dp,
+                    ) { host.retrySave() }
+                }
+            }
+        } else if (failure != null || host.commandFailure != null) {
+            val message = failure ?: host.commandFailure
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.inline), verticalAlignment = Alignment.Top) {
+                WarningMark(colors.warning, Modifier.padding(top = Space.line))
+                Text(
+                    text = message.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.ink,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (host.keptDraft) {
+                Text(
+                    text = stringResource(R.string.foundation_draft_title),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.secondary,
+                )
+            }
+            ActionRow {
+                if (failure != null) {
+                    GlassButton(
+                        text = stringResource(R.string.foundation_save_retry),
+                        prominent = true,
+                        minHeight = 48.dp,
+                    ) { host.retrySave() }
+                }
+                if (host.draftLeaveReady) {
+                    PlainAction(stringResource(R.string.foundation_draft_leave)) { host.leaveWithDraft() }
+                }
+                PlainAction(stringResource(R.string.foundation_discard), destructive = true, onClick = onDiscard)
             }
         }
     }
 }
 
+/** A banner's actions side by side, wrapping onto further lines when they do not fit. */
 @Composable
-private fun ActionRow(content: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun ActionRow(content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier = Modifier.padding(top = Space.row),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** A text action with no padding of its own at the sides, so its words line up with the text around it. */
+@Composable
+private fun PlainAction(label: String, destructive: Boolean = false, onClick: () -> Unit) {
+    val colors = LocalBasaColors.current
+    Box(
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        content()
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (destructive) colors.danger else colors.accent)
     }
 }
 
 @Composable
 private fun ToastBanner(host: EditorHost, toast: EditorToast) {
     val colors = LocalBasaColors.current
-    Surface(
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        color = colors.elevated,
-        shape = RoundedCornerShape(16.dp),
-        tonalElevation = 3.dp,
-        shadowElevation = 4.dp,
+    Row(
+        modifier = Modifier
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .glass(radius = 16.dp)
+            // Taps on the notice must not reach the page under it.
+            .pointerInput(Unit) {}
+            .padding(horizontal = Space.card)
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (toast.error) {
-                WarningMark(colors.danger, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-            }
-            Text(
-                text = toast.message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.ink,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            val action = toast.actionLabel
-            if (action != null) {
-                TextButton(onClick = { host.finishToast(true) }) {
-                    Text(action)
-                }
-            }
+        if (toast.error) {
+            WarningMark(colors.danger)
+        }
+        Text(
+            text = toast.message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.ink,
+            modifier = Modifier.weight(1f, fill = false).padding(vertical = Space.row),
+        )
+        val action = toast.actionLabel
+        if (action != null) {
+            PlainAction(action) { host.finishToast(true) }
         }
     }
 }
 
 @Composable
 private fun WarningMark(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(20.dp)) {
-        val path = Path().apply {
-            moveTo(size.width * 0.5f, size.height * 0.12f)
-            lineTo(size.width * 0.92f, size.height * 0.88f)
-            lineTo(size.width * 0.08f, size.height * 0.88f)
-            close()
-        }
-        drawPath(path, color = color, style = Stroke(width = 1.8.dp.toPx()))
-        drawLine(
-            color = color,
-            start = Offset(size.width * 0.5f, size.height * 0.36f),
-            end = Offset(size.width * 0.5f, size.height * 0.62f),
-            strokeWidth = 1.8.dp.toPx(),
-        )
-        drawCircle(color = color, radius = 1.2.dp.toPx(), center = Offset(size.width * 0.5f, size.height * 0.75f))
-    }
+    Icon(
+        imageVector = ImageVector.vectorResource(R.drawable.editor_ic_warning),
+        contentDescription = null,
+        tint = color,
+        modifier = modifier.size(20.dp),
+    )
 }
 
 private fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {

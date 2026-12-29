@@ -60,11 +60,11 @@ fun BasaTheme(look: Look, content: @Composable () -> Unit) {
     val typography = basaTypography()
     val shapes = remember {
         Shapes(
-            extraSmall = RoundedCornerShape(4.dp),
-            small = RoundedCornerShape(6.dp),
-            medium = RoundedCornerShape(8.dp),
-            large = RoundedCornerShape(12.dp),
-            extraLarge = RoundedCornerShape(16.dp),
+            extraSmall = RoundedCornerShape(8.dp),
+            small = RoundedCornerShape(10.dp),
+            medium = RoundedCornerShape(14.dp),
+            large = RoundedCornerShape(20.dp),
+            extraLarge = RoundedCornerShape(28.dp),
         )
     }
     CompositionLocalProvider(LocalBasaColors provides colors, LocalReduceMotion provides reduceMotion) {

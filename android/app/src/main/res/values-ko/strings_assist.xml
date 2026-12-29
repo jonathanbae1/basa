@@ -20,12 +20,8 @@
     <string name="assist_open">열기</string>
     <string name="assist_retry">다시 시도</string>
     <string name="assist_close">닫기</string>
-    <string name="assist_done">완료</string>
     <string name="assist_ok">확인</string>
-    <string name="assist_discard">삭제</string>
     <string name="assist_keep_editing">계속 편집</string>
-    <string name="assist_discard_share_body">공유한 텍스트와 파일은 Basa에 저장되지 않습니다.</string>
-    <string name="assist_discard_changes">변경 사항을 버릴까요?</string>
     <string name="assist_capture_failed_title">기록을 저장하지 못했습니다</string>
     <string name="assist_save_in">저장 위치</string>
     <string name="assist_new_page">새 페이지</string>
@@ -429,4 +425,5 @@
     <string name="assist_progress_checking">%1$s 확인 중…</string>
     <string name="assist_replace_pending">마지막 답변을 바꿉니다</string>
     <string name="assist_keep_new_message">새 메시지로 보내기</string>
+    <string name="assist_discard_share_body">공유한 텍스트와 파일은 Basa에 저장되지 않습니다.</string>
 </resources>

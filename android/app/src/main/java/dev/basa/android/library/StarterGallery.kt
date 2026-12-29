@@ -5,32 +5,29 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,24 +44,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.app.command
 import dev.basa.android.app.newPageId
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
+import dev.basa.android.shell.underBars
 import dev.basa.android.ui.ActivityKind
-import dev.basa.android.ui.CanvasList
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.canvasBackground
+import dev.basa.android.ui.surfaceCard
 import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -120,7 +125,10 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
         }
     }
 
-    CanvasList {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().canvasBackground(),
+        contentPadding = underBars(PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end)),
+    ) {
         item(key = "templates") {
             Column {
                 val failure = templateFailure
@@ -132,7 +140,7 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.secondary,
                         )
-                        TextButton(onClick = { templateRetry++ }) {
+                        TextButton(onClick = { templateRetry++ }, contentPadding = PaddingValues(0.dp)) {
                             Text(stringResource(R.string.library_starter_reload_templates))
                         }
                     }
@@ -144,13 +152,7 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                     }
                     else -> {
                         if (loaded.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.library_starter_your_templates),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.ink,
-                                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).semantics { heading() },
-                            )
+                            SectionLabel(stringResource(R.string.library_starter_your_templates))
                             val visible = if (expanded) loaded else loaded.take(3)
                             for (template in visible) {
                                 val databaseTitle = template.databaseId?.let { id ->
@@ -159,6 +161,7 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                                 }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .defaultMinSize(minHeight = 48.dp)
@@ -168,18 +171,17 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                                             sheetTemplateId = template.id
                                             sheetOpen = true
                                         }
-                                        .padding(vertical = 6.dp),
+                                        .padding(vertical = Space.row),
                                 ) {
                                     Icon(
                                         imageVector = ImageVector.vectorResource(
-                                            if (template.databaseId == null) R.drawable.foundation_ic_doc else R.drawable.foundation_ic_database,
+                                            if (template.databaseId == null) R.drawable.library_ic_copy else R.drawable.foundation_ic_database,
                                         ),
                                         contentDescription = null,
                                         tint = colors.secondary,
                                         modifier = Modifier.size(24.dp),
                                     )
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(Modifier.weight(1f)) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                                         Text(
                                             text = template.page.title.ifBlank {
                                                 context.getString(R.string.library_starter_untitled_template)
@@ -192,23 +194,18 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                                         if (databaseTitle != null) {
                                             Text(
                                                 text = databaseTitle,
-                                                style = MaterialTheme.typography.bodySmall,
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 color = colors.secondary,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                         }
                                     }
-                                    Icon(
-                                        imageVector = ImageVector.vectorResource(R.drawable.library_ic_chevron_right),
-                                        contentDescription = null,
-                                        tint = colors.muted,
-                                        modifier = Modifier.size(18.dp),
-                                    )
+                                    RowChevron()
                                 }
                             }
                             if (loaded.size > 3) {
-                                TextButton(onClick = { expanded = !expanded }) {
+                                TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(0.dp)) {
                                     Text(
                                         if (expanded) {
                                             stringResource(R.string.library_starter_show_fewer)
@@ -221,22 +218,21 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
                                 .clickable {
                                     sheetTemplateId = null
                                     sheetOpen = true
-                                }
-                                .padding(vertical = 4.dp),
+                                },
                         ) {
                             Icon(
                                 imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_add),
                                 contentDescription = null,
                                 tint = colors.accent,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(24.dp),
                             )
-                            Spacer(Modifier.width(10.dp))
                             Text(
                                 text = stringResource(
                                     if (loaded.isEmpty()) R.string.library_starter_make_template else R.string.library_starter_new_template,
@@ -252,21 +248,22 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
         }
         item(key = "divider") {
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp),
+                modifier = Modifier.padding(top = Space.group),
+                thickness = 0.5.dp,
                 color = colors.line,
             )
         }
         item(key = "collection") {
             val loaded = starters
             val failure = starterFailure
-            Column {
+            Column(Modifier.padding(top = Space.group)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = Space.heading),
                 ) {
                     Text(
                         text = stringResource(R.string.library_starter_collection),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.ink,
                         modifier = Modifier.weight(1f).semantics { heading() },
@@ -274,7 +271,12 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                     if (loaded != null) {
                         val categories = loaded.map { it.category }.distinct().sorted()
                         Box {
-                            TextButton(onClick = { categoryMenu = true }) {
+                            // Its touch target overflows the heading's line, so the gaps around the heading stay as they are.
+                            TextButton(
+                                onClick = { categoryMenu = true },
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.height(24.dp).requiredHeight(48.dp),
+                            ) {
                                 Text(
                                     text = category?.let { starterCategoryName(context, it) }
                                         ?: context.getString(R.string.library_starter_all_categories),
@@ -282,20 +284,30 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.offset(x = 18.dp * 6 / 24).size(18.dp),
                                 )
                             }
-                            DropdownMenu(expanded = categoryMenu, onDismissRequest = { categoryMenu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.library_starter_all_categories)) },
-                                    onClick = {
-                                        category = null
-                                        categoryMenu = false
-                                    },
-                                )
-                                for (name in categories) {
+                            BasaDropdownMenu(expanded = categoryMenu, onDismissRequest = { categoryMenu = false }) {
+                                for (name in listOf(null) + categories) {
                                     DropdownMenuItem(
-                                        text = { Text(starterCategoryName(context, name)) },
+                                        text = {
+                                            Text(
+                                                name?.let { starterCategoryName(context, it) }
+                                                    ?: stringResource(R.string.library_starter_all_categories),
+                                            )
+                                        },
+                                        modifier = Modifier.semantics { selected = category == name },
+                                        leadingIcon = {
+                                            if (category == name) {
+                                                Icon(
+                                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            } else {
+                                                Spacer(Modifier.size(20.dp))
+                                            }
+                                        },
                                         onClick = {
                                             category = name
                                             categoryMenu = false
@@ -308,30 +320,30 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                 }
                 when {
                     failure != null -> {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = Space.section),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Space.heading),
+                        ) {
                             Text(
                                 text = stringResource(R.string.library_starter_unavailable_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.ink,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth(),
                             )
                             Text(
                                 text = failure,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.secondary,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                             )
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                TextButton(onClick = { starterRetry++ }) {
-                                    Text(stringResource(R.string.library_starter_reload_collection))
-                                }
+                            TextButton(onClick = { starterRetry++ }) {
+                                Text(stringResource(R.string.library_starter_reload_collection))
                             }
                         }
                     }
                     loaded == null -> {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().padding(top = Space.section), contentAlignment = Alignment.Center) {
                             DelayedActivityMark(
                                 kind = ActivityKind.Waiting,
                                 label = stringResource(R.string.library_starter_loading_collection),
@@ -344,6 +356,7 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                         for ((index, starter) in visible.withIndex()) {
                             Row(
                                 verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(Space.inline),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable(
@@ -353,11 +366,11 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                                             starter.summary,
                                         ),
                                     ) { previewId = starter.id }
-                                    .padding(vertical = 12.dp),
+                                    .padding(vertical = Space.row),
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(STARTER_TILE)
                                         .background(colors.accent.copy(alpha = 0.09f), RoundedCornerShape(11.dp)),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -368,33 +381,30 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
                                         modifier = Modifier.size(22.dp),
                                     )
                                 }
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             text = starter.name,
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Medium,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = colors.ink,
                                             modifier = Modifier.weight(1f),
                                         )
-                                        Icon(
-                                            imageVector = ImageVector.vectorResource(R.drawable.library_ic_chevron_right),
-                                            contentDescription = null,
-                                            tint = colors.muted,
-                                            modifier = Modifier.size(18.dp),
-                                        )
+                                        RowChevron()
                                     }
                                     Text(
                                         text = starter.summary,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = colors.secondary,
-                                        modifier = Modifier.padding(top = 4.dp),
                                     )
                                 }
                             }
                             if (index != visible.lastIndex) {
-                                HorizontalDivider(color = colors.line)
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = STARTER_TILE + Space.inline),
+                                    thickness = 0.5.dp,
+                                    color = colors.line,
+                                )
                             }
                         }
                     }
@@ -426,7 +436,6 @@ fun StarterGallery(workspace: Workspace, navigator: Navigator) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TemplateSheet(
     workspace: Workspace,
@@ -445,7 +454,6 @@ private fun TemplateSheet(
     var databaseMenu by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
-    var editAfterDiscard by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
 
     val name = title.trim()
@@ -458,16 +466,6 @@ private fun TemplateSheet(
         else -> databaseId != null && name.isNotEmpty()
     }
 
-    fun cancel() {
-        if (busy) return
-        if (!dirty) {
-            onDismiss()
-        } else {
-            editAfterDiscard = false
-            discard = true
-        }
-    }
-
     fun editTemplate() {
         val active = template ?: return
         if (busy) return
@@ -475,7 +473,6 @@ private fun TemplateSheet(
             onDismiss()
             navigator.open(active.id)
         } else {
-            editAfterDiscard = true
             discard = true
         }
     }
@@ -531,74 +528,42 @@ private fun TemplateSheet(
         }
     }
 
-    Dialog(
-        onDismissRequest = { if (!busy) cancel() },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = false,
-            dismissOnBackPress = !busy,
-        ),
-    ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = colors.canvas) {
-            Scaffold(
-                containerColor = colors.canvas,
-                topBar = {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = colors.toolbar,
-                            titleContentColor = colors.ink,
-                            navigationIconContentColor = colors.ink,
-                            actionIconContentColor = colors.ink,
-                        ),
-                        navigationIcon = {
-                            TextButton(onClick = { cancel() }, enabled = !busy) {
-                                Text(stringResource(R.string.library_cancel))
-                            }
-                        },
-                        title = {
-                            Text(
-                                text = stringResource(
-                                    if (template == null) {
-                                        R.string.library_starter_new_template_title
-                                    } else {
-                                        R.string.library_starter_use_template_title
-                                    },
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        actions = {
-                            if (busy) {
-                                Box(Modifier.padding(horizontal = 12.dp)) {
-                                    DelayedActivityMark(kind = ActivityKind.Transfer)
-                                }
+    BasaSheet(onClose = onDismiss, locked = busy, unsaved = dirty) { close ->
+        SheetHeader(
+            title = stringResource(
+                if (template == null) R.string.library_starter_new_template_title else R.string.library_starter_use_template_title,
+            ),
+            closeLabel = stringResource(R.string.library_cancel),
+            onClose = close,
+            closeEnabled = !busy,
+            confirm = stringResource(if (template == null) R.string.library_save else R.string.library_create),
+            confirmEnabled = !busy && canSubmit,
+            onConfirm = { submit() },
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = Space.end),
+        ) {
+            if (busy) {
+                item(key = "busy") {
+                    DelayedActivityMark(kind = ActivityKind.Transfer)
+                }
+            }
+            if (template != null) {
+                item(key = "template-fields") {
+                    Column {
+                        SectionLabel(
+                            if (template.page.title.isBlank()) {
+                                stringResource(R.string.library_starter_new_page)
                             } else {
-                                TextButton(onClick = { submit() }, enabled = canSubmit) {
-                                    Text(
-                                        stringResource(
-                                            if (template == null) R.string.library_save else R.string.library_create,
-                                        ),
-                                    )
-                                }
-                            }
-                        },
-                    )
-                },
-            ) { padding ->
-                CanvasList(modifier = Modifier.padding(padding)) {
-                    if (template != null) {
-                        item(key = "template-heading") {
-                            SectionLabel(
-                                if (template.page.title.isBlank()) {
-                                    stringResource(R.string.library_starter_new_page)
-                                } else {
-                                    stringResource(R.string.library_starter_new_page_from, template.page.title)
-                                },
-                            )
-                        }
-                        item(key = "template-title") {
-                            TextField(
+                                stringResource(R.string.library_starter_new_page_from, template.page.title)
+                            },
+                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth().surfaceCard().padding(Space.card),
+                            verticalArrangement = Arrangement.spacedBy(Space.row),
+                        ) {
+                            BasaTextField(
                                 value = title,
                                 onValueChange = { title = it },
                                 enabled = !busy,
@@ -609,242 +574,121 @@ private fun TemplateSheet(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                        }
-                        if (template.databaseId != null) {
-                            item(key = "template-database") {
-                                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            if (template.databaseId != null) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(Space.inline)) {
                                     Text(
                                         text = stringResource(R.string.library_starter_database),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.secondary,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = colors.ink,
                                         modifier = Modifier.weight(1f),
                                     )
                                     Text(
                                         text = databases.firstOrNull { it.id == template.databaseId }?.title?.takeIf { it.isNotBlank() }
                                             ?: context.getString(R.string.library_starter_unavailable),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = if (databases.any { it.id == template.databaseId }) colors.ink else colors.secondary,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = colors.secondary,
                                     )
                                 }
                             }
                         }
-                        item(key = "template-edit") {
-                            TextButton(onClick = { editTemplate() }, enabled = !busy) {
-                                Text(stringResource(R.string.library_starter_edit_template))
-                            }
-                        }
-                    } else {
-                        item(key = "template-for") {
-                            Column {
-                                SectionLabel(stringResource(R.string.library_starter_template_for))
-                                Box {
-                                    TextButton(
-                                        onClick = { databaseMenu = true },
-                                        enabled = !busy,
-                                    ) {
-                                        Text(
-                                            text = databaseId?.let { id ->
-                                                databases.firstOrNull { it.id == id }?.title?.takeIf { it.isNotBlank() }
-                                                    ?: context.getString(R.string.library_starter_unavailable)
-                                            } ?: context.getString(R.string.library_starter_pages),
-                                        )
-                                        Icon(
-                                            imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = databaseMenu,
-                                        onDismissRequest = { databaseMenu = false },
-                                    ) {
+                    }
+                }
+                item(key = "template-edit") {
+                    TextButton(
+                        onClick = { editTemplate() },
+                        enabled = !busy,
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.padding(top = Space.group),
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.library_ic_pencil),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(Space.inline))
+                        Text(stringResource(R.string.library_starter_edit_template))
+                    }
+                }
+            } else {
+                item(key = "template-for") {
+                    Column {
+                        SectionLabel(stringResource(R.string.library_starter_template_for))
+                        Column(Modifier.fillMaxWidth().surfaceCard().padding(horizontal = Space.card)) {
+                            Box {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clickable(enabled = !busy) { databaseMenu = true }
+                                        .padding(vertical = Space.row),
+                                ) {
+                                    Text(
+                                        text = databaseId?.let { id ->
+                                            databases.firstOrNull { it.id == id }?.title?.takeIf { it.isNotBlank() }
+                                                ?: context.getString(R.string.library_starter_unavailable)
+                                        } ?: context.getString(R.string.library_starter_pages),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = colors.ink,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
+                                        contentDescription = null,
+                                        tint = colors.secondary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                BasaDropdownMenu(
+                                    expanded = databaseMenu,
+                                    onDismissRequest = { databaseMenu = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.library_starter_pages)) },
+                                        onClick = {
+                                            databaseId = null
+                                            sourceId = null
+                                            query = ""
+                                            databaseMenu = false
+                                        },
+                                    )
+                                    for (database in databases) {
                                         DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.library_starter_pages)) },
+                                            text = {
+                                                Text(database.title.ifBlank { stringResource(R.string.library_untitled) })
+                                            },
                                             onClick = {
-                                                databaseId = null
+                                                databaseId = database.id
                                                 sourceId = null
                                                 query = ""
                                                 databaseMenu = false
                                             },
                                         )
-                                        for (database in databases) {
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(database.title.ifBlank { stringResource(R.string.library_untitled) })
-                                                },
-                                                onClick = {
-                                                    databaseId = database.id
-                                                    sourceId = null
-                                                    query = ""
-                                                    databaseMenu = false
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                                if (databaseId != null) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .defaultMinSize(minHeight = 48.dp)
-                                            .selectable(
-                                                selected = sourceId == null,
-                                                enabled = !busy,
-                                                onClick = { sourceId = null },
-                                            )
-                                            .padding(vertical = 6.dp),
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.library_starter_blank_row),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = colors.ink,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        if (sourceId == null) {
-                                            Icon(
-                                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
-                                                contentDescription = null,
-                                                tint = colors.accent,
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        }
-                                    }
-                                    if (sourceId == null) {
-                                        TextField(
-                                            value = title,
-                                            onValueChange = { title = it },
-                                            enabled = !busy,
-                                            singleLine = true,
-                                            label = { Text(stringResource(R.string.library_starter_template_name)) },
-                                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = stringResource(R.string.library_starter_template_footer),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.secondary,
-                                    modifier = Modifier.padding(top = 6.dp),
-                                )
-                            }
-                        }
-                        item(key = "copy-section") {
-                            Column {
-                                HorizontalDivider(color = colors.line, modifier = Modifier.padding(vertical = 8.dp))
-                                SectionLabel(
-                                    stringResource(
-                                        if (databaseId == null) {
-                                            R.string.library_starter_copy_page
-                                        } else {
-                                            R.string.library_starter_copy_row
-                                        },
-                                    ),
-                                )
-                            }
-                        }
-                        val templatesRoot = workspace.pages.firstOrNull {
-                            it.kind == FfiPageKind.TEMPLATES && it.parentId == null
-                        }
-                        val sources = workspace.pages.filter { page ->
-                            page.hasFile &&
-                                page.kind == FfiPageKind.PAGE &&
-                                (templatesRoot == null || page.parentId != templatesRoot.id) &&
-                                (databaseId == null || page.parentId == databaseId) &&
-                                (query.isEmpty() || page.title.contains(query, ignoreCase = true))
-                        }
-                        if (sources.isNotEmpty() || query.isNotEmpty()) {
-                            item(key = "copy-search") {
-                                TextField(
-                                    value = query,
-                                    onValueChange = {
-                                        query = it
-                                        sourceId = null
-                                    },
-                                    enabled = !busy,
-                                    singleLine = true,
-                                    label = { Text(stringResource(R.string.library_starter_find_page)) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                        if (sources.isEmpty()) {
-                            item(key = "copy-empty") {
-                                when {
-                                    query.isNotEmpty() -> {
-                                        Text(
-                                            text = stringResource(R.string.library_starter_no_matches, query),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = colors.secondary,
-                                            modifier = Modifier.padding(vertical = 12.dp),
-                                        )
-                                    }
-                                    databaseId != null -> {
-                                        Text(
-                                            text = stringResource(R.string.library_starter_no_rows),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = colors.secondary,
-                                            modifier = Modifier.padding(vertical = 12.dp),
-                                        )
-                                    }
-                                    else -> {
-                                        Column(
-                                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.library_starter_no_pages),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = colors.ink,
-                                                textAlign = TextAlign.Center,
-                                            )
-                                            Text(
-                                                text = stringResource(R.string.library_starter_no_pages_description),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = colors.secondary,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier.padding(top = 4.dp),
-                                            )
-                                            TextButton(onClick = { if (!busy) onDismiss() }) {
-                                                Text(stringResource(R.string.library_starter_browse_starters))
-                                            }
-                                        }
                                     }
                                 }
                             }
-                        } else {
-                            items(sources, key = { it.id }) { page ->
+                            if (databaseId != null) {
+                                HorizontalDivider(thickness = 0.5.dp, color = colors.line)
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .defaultMinSize(minHeight = 48.dp)
                                         .selectable(
-                                            selected = sourceId == page.id,
+                                            selected = sourceId == null,
                                             enabled = !busy,
-                                            onClick = { sourceId = page.id },
+                                            onClick = { sourceId = null },
                                         )
-                                        .padding(vertical = 6.dp),
+                                        .padding(vertical = Space.row),
                                 ) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            text = page.title.ifBlank { stringResource(R.string.library_untitled) },
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = colors.ink,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (page.parentId != null) {
-                                            Text(
-                                                text = page.path,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = colors.secondary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
-                                    if (sourceId == page.id) {
+                                    Text(
+                                        text = stringResource(R.string.library_starter_blank_row),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = colors.ink,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (sourceId == null) {
                                         Icon(
                                             imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
                                             contentDescription = null,
@@ -853,70 +697,204 @@ private fun TemplateSheet(
                                         )
                                     }
                                 }
+                                if (sourceId == null) {
+                                    BasaTextField(
+                                        value = title,
+                                        onValueChange = { title = it },
+                                        enabled = !busy,
+                                        singleLine = true,
+                                        label = { Text(stringResource(R.string.library_starter_template_name)) },
+                                        modifier = Modifier.fillMaxWidth().padding(bottom = Space.card),
+                                    )
+                                }
                             }
                         }
+                        Text(
+                            text = stringResource(R.string.library_starter_template_footer),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.secondary,
+                            modifier = Modifier.padding(top = Space.heading),
+                        )
+                    }
+                }
+                item(key = "copy-section") {
+                    SectionLabel(
+                        stringResource(
+                            if (databaseId == null) R.string.library_starter_copy_page else R.string.library_starter_copy_row,
+                        ),
+                        modifier = Modifier.padding(top = Space.section),
+                    )
+                }
+                val templatesRoot = workspace.pages.firstOrNull {
+                    it.kind == FfiPageKind.TEMPLATES && it.parentId == null
+                }
+                val sources = workspace.pages.filter { page ->
+                    page.hasFile &&
+                        page.kind == FfiPageKind.PAGE &&
+                        (templatesRoot == null || page.parentId != templatesRoot.id) &&
+                        (databaseId == null || page.parentId == databaseId) &&
+                        (query.isEmpty() || page.title.contains(query, ignoreCase = true))
+                }
+                if (sources.isNotEmpty() || query.isNotEmpty()) {
+                    item(key = "copy-search") {
+                        GlassSearchField(
+                            value = query,
+                            onValueChange = {
+                                if (!busy) {
+                                    query = it
+                                    sourceId = null
+                                }
+                            },
+                            placeholder = stringResource(R.string.library_starter_find_page),
+                            clearLabel = stringResource(R.string.library_files_clear_search),
+                        )
+                    }
+                }
+                if (sources.isEmpty()) {
+                    item(key = "copy-empty") {
+                        when {
+                            query.isNotEmpty() -> {
+                                Text(
+                                    text = stringResource(R.string.library_starter_no_matches, query),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.secondary,
+                                    modifier = Modifier.padding(top = Space.row),
+                                )
+                            }
+                            databaseId != null -> {
+                                Text(
+                                    text = stringResource(R.string.library_starter_no_rows),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.secondary,
+                                )
+                            }
+                            else -> {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(Space.heading),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.library_starter_no_pages),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colors.ink,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.library_starter_no_pages_description),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.secondary,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    TextButton(onClick = { if (!busy) onDismiss() }) {
+                                        Text(stringResource(R.string.library_starter_browse_starters))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    items(sources, key = { it.id }) { page ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .selectable(
+                                    selected = sourceId == page.id,
+                                    enabled = !busy,
+                                    onClick = { sourceId = page.id },
+                                )
+                                .padding(vertical = Space.row),
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
+                                Text(
+                                    text = page.title.ifBlank { stringResource(R.string.library_untitled) },
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = colors.ink,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (page.parentId != null) {
+                                    Text(
+                                        text = page.path,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.secondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (sourceId == page.id) {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
+                                    contentDescription = null,
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        HorizontalDivider(thickness = 0.5.dp, color = colors.line)
                     }
                 }
             }
         }
+    }
 
-        if (discard) {
-            AlertDialog(
-                onDismissRequest = { discard = false },
-                title = { Text(stringResource(R.string.library_starter_discard_title)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        discard = false
-                        val open = editAfterDiscard
-                        editAfterDiscard = false
-                        onDismiss()
-                        if (open && template != null) navigator.open(template.id)
-                    }) {
-                        Text(stringResource(R.string.library_starter_discard_action))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { discard = false }) {
-                        Text(stringResource(R.string.library_cancel))
-                    }
-                },
-            )
-        }
+    if (discard) {
+        AlertDialog(
+            onDismissRequest = { discard = false },
+            title = { Text(stringResource(R.string.library_starter_discard_title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    discard = false
+                    onDismiss()
+                    if (template != null) navigator.open(template.id)
+                }) {
+                    Text(stringResource(R.string.library_starter_discard_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { discard = false }) {
+                    Text(stringResource(R.string.library_cancel))
+                }
+            },
+        )
+    }
 
-        val problem = failure
-        if (problem != null) {
-            AlertDialog(
-                onDismissRequest = { failure = null },
-                title = {
-                    Text(
-                        stringResource(
-                            if (template == null) R.string.library_starter_save_failed else R.string.library_starter_create_failed,
-                        ),
-                    )
-                },
-                text = { Text(problem) },
-                confirmButton = {
-                    TextButton(onClick = { failure = null }) {
-                        Text(stringResource(R.string.library_ok))
-                    }
-                },
-            )
-        }
+    val problem = failure
+    if (problem != null) {
+        AlertDialog(
+            onDismissRequest = { failure = null },
+            title = {
+                Text(
+                    stringResource(
+                        if (template == null) R.string.library_starter_save_failed else R.string.library_starter_create_failed,
+                    ),
+                )
+            },
+            text = { Text(problem) },
+            confirmButton = {
+                TextButton(onClick = { failure = null }) {
+                    Text(stringResource(R.string.library_ok))
+                }
+            },
+        )
     }
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = LocalBasaColors.current.ink,
-        modifier = Modifier.padding(vertical = 4.dp).semantics { heading() },
+        modifier = modifier.padding(bottom = Space.heading).semantics { heading() },
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TemplatePicker(
     workspace: Workspace,
@@ -971,138 +949,116 @@ fun TemplatePicker(
         }
     }
 
-    Dialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = false,
-            dismissOnBackPress = !busy,
-        ),
-    ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = colors.canvas) {
-            Scaffold(
-                containerColor = colors.canvas,
-                topBar = {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = colors.toolbar,
-                            titleContentColor = colors.ink,
-                            navigationIconContentColor = colors.ink,
-                            actionIconContentColor = colors.ink,
-                        ),
-                        navigationIcon = {
-                            TextButton(onClick = { if (!busy) onDismiss() }, enabled = !busy) {
-                                Text(stringResource(R.string.library_cancel))
-                            }
-                        },
-                        title = {
-                            Text(
-                                text = stringResource(
-                                    if (fillId == null) R.string.library_template_create_title else R.string.library_template_fill_title,
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        actions = {
-                            if (busy) {
-                                Box(Modifier.padding(horizontal = 12.dp)) {
-                                    DelayedActivityMark(kind = ActivityKind.Transfer)
-                                }
-                            }
-                        },
-                    )
-                },
-            ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
-                    val problem = loadFailure
-                    val personal = templates
-                    val catalog = starters
-                    when {
-                        problem != null -> {
-                            Column(
-                                modifier = Modifier.fillMaxSize().padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                Text(
-                                    text = problem,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = colors.secondary,
-                                    textAlign = TextAlign.Center,
-                                )
-                                Button(
-                                    onClick = { retry++ },
-                                    modifier = Modifier.padding(top = 16.dp),
-                                ) {
-                                    Text(stringResource(R.string.library_retry))
-                                }
-                            }
-                        }
-                        personal == null || catalog == null -> {
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                DelayedActivityMark(
-                                    kind = ActivityKind.Waiting,
-                                    label = stringResource(R.string.library_loading),
-                                )
-                            }
-                        }
-                        else -> {
-                            CanvasList {
-                                if (personal.isNotEmpty()) {
-                                    item(key = "personal-header") {
-                                        SectionLabel(stringResource(R.string.library_template_templates_section))
+    BasaSheet(onClose = onDismiss, locked = busy) { close ->
+        SheetHeader(
+            title = stringResource(
+                if (fillId == null) R.string.library_template_create_title else R.string.library_template_fill_title,
+            ),
+            closeLabel = stringResource(R.string.library_cancel),
+            onClose = close,
+            closeEnabled = !busy,
+            trailing = if (busy) {
+                { DelayedActivityMark(kind = ActivityKind.Transfer) }
+            } else {
+                null
+            },
+        )
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            val problem = loadFailure
+            val personal = templates
+            val catalog = starters
+            when {
+                problem != null -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(Space.screen),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Space.group, Alignment.CenterVertically),
+                    ) {
+                        Text(
+                            text = problem,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.secondary,
+                            textAlign = TextAlign.Center,
+                        )
+                        GlassButton(stringResource(R.string.library_retry), prominent = true) { retry++ }
+                    }
+                }
+                personal == null || catalog == null -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        DelayedActivityMark(
+                            kind = ActivityKind.Waiting,
+                            label = stringResource(R.string.library_loading),
+                        )
+                    }
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = Space.end),
+                        verticalArrangement = Arrangement.spacedBy(Space.section),
+                    ) {
+                        if (personal.isNotEmpty()) {
+                            item(key = "personal") {
+                                Column {
+                                    SectionLabel(stringResource(R.string.library_template_templates_section))
+                                    Column(Modifier.fillMaxWidth().surfaceCard().padding(horizontal = Space.card)) {
+                                        for ((index, template) in personal.withIndex()) {
+                                            PickerRow(
+                                                title = template.page.title.ifBlank { stringResource(R.string.library_starter_untitled_template) },
+                                                detail = null,
+                                                enabled = !busy,
+                                            ) {
+                                                if (fillId != null) {
+                                                    runChoice {
+                                                        workspace.fillPage(fillId, JSONObject().put("templateId", template.id))
+                                                        null
+                                                    }
+                                                } else {
+                                                    runChoice {
+                                                        val id = newPageId()
+                                                        val now = System.currentTimeMillis()
+                                                        val cmd = command(
+                                                            "page.createFromTemplate",
+                                                            JSONObject()
+                                                                .put("id", id)
+                                                                .put("templateId", template.id)
+                                                                .put("parentId", parentId ?: JSONObject.NULL)
+                                                                .put("tzOffsetMinutes", TimeZone.getDefault().getOffset(now) / 60_000),
+                                                        )
+                                                        workspace.execute(listOf(cmd))
+                                                        id
+                                                    }
+                                                }
+                                            }
+                                            if (index != personal.lastIndex) HorizontalDivider(thickness = 0.5.dp, color = colors.line)
+                                        }
                                     }
-                                    items(personal, key = { it.id }) { template ->
+                                }
+                            }
+                        }
+                        item(key = "starters") {
+                            Column {
+                                SectionLabel(stringResource(R.string.library_template_starters_section))
+                                Column(Modifier.fillMaxWidth().surfaceCard().padding(horizontal = Space.card)) {
+                                    for ((index, starter) in catalog.withIndex()) {
                                         PickerRow(
-                                            title = template.page.title.ifBlank { stringResource(R.string.library_starter_untitled_template) },
-                                            detail = null,
+                                            title = starter.name,
+                                            detail = starter.summary,
                                             enabled = !busy,
                                         ) {
                                             if (fillId != null) {
                                                 runChoice {
-                                                    workspace.fillPage(fillId, JSONObject().put("templateId", template.id))
+                                                    val fields = starterFields(context, starter.id)
+                                                    workspace.fillPage(fillId, fields)
                                                     null
                                                 }
                                             } else {
                                                 runChoice {
-                                                    val id = newPageId()
-                                                    val now = System.currentTimeMillis()
-                                                    val cmd = command(
-                                                        "page.createFromTemplate",
-                                                        JSONObject()
-                                                            .put("id", id)
-                                                            .put("templateId", template.id)
-                                                            .put("parentId", parentId ?: JSONObject.NULL)
-                                                            .put("tzOffsetMinutes", TimeZone.getDefault().getOffset(now) / 60_000),
-                                                    )
-                                                    workspace.execute(listOf(cmd))
-                                                    id
+                                                    createStarter(workspace, context, starter.id, parentId)
                                                 }
                                             }
                                         }
-                                    }
-                                }
-                                item(key = "starters-header") {
-                                    SectionLabel(stringResource(R.string.library_template_starters_section))
-                                }
-                                items(catalog, key = { it.id }) { starter ->
-                                    PickerRow(
-                                        title = starter.name,
-                                        detail = starter.summary,
-                                        enabled = !busy,
-                                    ) {
-                                        if (fillId != null) {
-                                            runChoice {
-                                                val fields = starterFields(context, starter.id)
-                                                workspace.fillPage(fillId, fields)
-                                                null
-                                            }
-                                        } else {
-                                            runChoice {
-                                                createStarter(workspace, context, starter.id, parentId)
-                                            }
-                                        }
+                                        if (index != catalog.lastIndex) HorizontalDivider(thickness = 0.5.dp, color = colors.line)
                                     }
                                 }
                             }
@@ -1111,20 +1067,20 @@ fun TemplatePicker(
                 }
             }
         }
+    }
 
-        val problem = failure
-        if (problem != null) {
-            AlertDialog(
-                onDismissRequest = { failure = null },
-                title = { Text(stringResource(R.string.library_template_failed)) },
-                text = { Text(problem) },
-                confirmButton = {
-                    TextButton(onClick = { failure = null }) {
-                        Text(stringResource(R.string.library_ok))
-                    }
-                },
-            )
-        }
+    val problem = failure
+    if (problem != null) {
+        AlertDialog(
+            onDismissRequest = { failure = null },
+            title = { Text(stringResource(R.string.library_template_failed)) },
+            text = { Text(problem) },
+            confirmButton = {
+                TextButton(onClick = { failure = null }) {
+                    Text(stringResource(R.string.library_ok))
+                }
+            },
+        )
     }
 }
 
@@ -1141,7 +1097,8 @@ private fun PickerRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = Space.row),
+        verticalArrangement = Arrangement.spacedBy(Space.line, Alignment.CenterVertically),
     ) {
         Text(
             text = title,
@@ -1151,10 +1108,11 @@ private fun PickerRow(
         if (!detail.isNullOrEmpty()) {
             Text(
                 text = detail,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
-                modifier = Modifier.padding(top = 3.dp),
             )
         }
     }
 }
+
+private val STARTER_TILE = 40.dp

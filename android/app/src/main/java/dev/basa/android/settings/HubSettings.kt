@@ -11,19 +11,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -53,7 +54,10 @@ import dev.basa.android.sync.HubStatus
 import dev.basa.android.sync.hubProblemLabel
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.ActivityMark
+import dev.basa.android.ui.BasaTextField
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiSyncHold
@@ -123,12 +127,12 @@ fun HubSettings(workspace: Workspace) {
     when {
         state.status == HubStatus.LOADING && state.configuration == null -> {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = Space.end),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ActivityMark(ActivityKind.Checking, Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(Space.inline))
                 Text(
                     stringResource(R.string.foundation_loading),
                     style = MaterialTheme.typography.bodyMedium,
@@ -145,8 +149,8 @@ fun HubSettings(workspace: Workspace) {
             val config = state.configuration
             val hold = state.hold
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.end),
+                verticalArrangement = Arrangement.spacedBy(Space.section),
             ) {
                 if (config != null) {
                     SettingsGroup(footer = stringResource(R.string.settings_hub_token_note)) {
@@ -171,8 +175,8 @@ fun HubSettings(workspace: Workspace) {
                 if (hold != null && state.problem == null) {
                     SettingsGroup(title = stringResource(R.string.settings_section_hold)) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.card, vertical = Space.row),
+                            verticalArrangement = Arrangement.spacedBy(Space.line),
                         ) {
                             Text(
                                 text = stringResource(R.string.sync_hold_detail, hold.holder, hold.reason),
@@ -211,12 +215,12 @@ fun HubSettings(workspace: Workspace) {
                 }
                 if (busy) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ActivityMark(ActivityKind.Transfer, Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(Space.inline))
                         Text(
                             stringResource(R.string.settings_hub_busy),
                             style = MaterialTheme.typography.bodySmall,
@@ -229,7 +233,6 @@ fun HubSettings(workspace: Workspace) {
                         text = text,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.danger,
-                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
             }
@@ -316,7 +319,7 @@ private fun ReportDetails(report: FfiSyncReport) {
             text = context.getString(R.string.sync_last_completed, formatLocalDateTime(report.finishedMs, context)),
             style = MaterialTheme.typography.bodySmall,
             color = colors.secondary,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = Space.card, vertical = Space.row),
         )
         DetailGroup(stringResource(R.string.settings_hub_rejected), rejected)
         DetailGroup(stringResource(R.string.settings_hub_deferred), deferred)
@@ -328,7 +331,7 @@ private fun ReportDetails(report: FfiSyncReport) {
                 text = stringResource(R.string.settings_hub_warnings),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.secondary,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = Space.card, vertical = Space.row),
             )
         }
     }
@@ -339,8 +342,8 @@ private fun DetailGroup(label: String, paths: List<String>) {
     if (paths.isEmpty()) return
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.card, vertical = Space.row),
+        verticalArrangement = Arrangement.spacedBy(Space.line),
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = colors.secondary)
         for (path in paths) {
@@ -440,10 +443,10 @@ fun HubSetup(workspace: Workspace, onDone: () -> Unit) {
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.end),
+        verticalArrangement = Arrangement.spacedBy(Space.group),
     ) {
-        OutlinedTextField(
+        BasaTextField(
             value = address,
             onValueChange = { next ->
                 if (next != address) {
@@ -465,7 +468,7 @@ fun HubSetup(workspace: Workspace, onDone: () -> Unit) {
             ),
             keyboardActions = KeyboardActions(onNext = { deviceFocus.requestFocus() }),
         )
-        OutlinedTextField(
+        BasaTextField(
             value = device,
             onValueChange = { device = it },
             modifier = Modifier.fillMaxWidth().focusRequester(deviceFocus),
@@ -479,10 +482,23 @@ fun HubSetup(workspace: Workspace, onDone: () -> Unit) {
             ),
             keyboardActions = KeyboardActions(onNext = { tokenFocus.requestFocus() }),
         )
-        OutlinedSecureTextField(
+        // BasaTextField has no secure variant; this takes its filled, unlined look.
+        SecureTextField(
             state = tokenState,
             modifier = Modifier.fillMaxWidth().focusRequester(tokenFocus),
             enabled = !connecting,
+            shape = RoundedCornerShape(16.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = colors.card,
+                unfocusedContainerColor = colors.card,
+                disabledContainerColor = colors.card.copy(alpha = 0.6f),
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                focusedLabelColor = colors.accent,
+                unfocusedLabelColor = colors.secondary,
+                cursorColor = colors.accent,
+            ),
             label = { Text(stringResource(R.string.settings_hub_token_label)) },
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
@@ -495,15 +511,13 @@ fun HubSetup(workspace: Workspace, onDone: () -> Unit) {
             text = stringResource(R.string.settings_hub_secure_hint),
             style = MaterialTheme.typography.bodySmall,
             color = colors.secondary,
-            modifier = Modifier.padding(horizontal = 4.dp),
         )
         error?.let { text ->
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.danger,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+                )
         }
         if (connecting) {
             Row(
@@ -512,7 +526,7 @@ fun HubSetup(workspace: Workspace, onDone: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ActivityMark(ActivityKind.Checking, Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Space.inline))
                 Text(
                     stringResource(R.string.settings_hub_connecting),
                     style = MaterialTheme.typography.bodyMedium,
@@ -520,19 +534,19 @@ fun HubSetup(workspace: Workspace, onDone: () -> Unit) {
                 )
             }
         } else {
-            Button(
-                onClick = { begin() },
+            GlassButton(
+                text = stringResource(R.string.settings_hub_connect_action),
+                modifier = Modifier.fillMaxWidth(),
+                prominent = true,
                 enabled = canSubmit,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.settings_hub_connect_action))
-            }
+                minHeight = 48.dp,
+                onClick = { begin() },
+            )
         }
         Text(
             text = stringResource(R.string.settings_hub_share_hint),
             style = MaterialTheme.typography.bodySmall,
             color = colors.secondary,
-            modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
 

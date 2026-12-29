@@ -1,19 +1,13 @@
 package dev.basa.android.assistant
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -25,12 +19,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.ui.GlassIconButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import uniffi.basa_ffi.FfiAssistantConfig
 import uniffi.basa_ffi.FfiAssistantOperation
 import uniffi.basa_ffi.FfiAssistantRole
@@ -54,19 +56,18 @@ internal fun AssistDialog(
     val colors = LocalBasaColors.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.elevated,
         title = { Text(title) },
         text = {
             Column(
                 modifier = Modifier
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.heading),
             ) {
                 content()
                 if (onDismissAction != null && dismissActionLabel != null) {
-                    TextButton(
-                        onClick = onDismissAction,
-                        modifier = Modifier.padding(top = 8.dp),
-                    ) {
+                    TextButton(onClick = onDismissAction, contentPadding = PaddingValues()) {
                         Text(
                             text = dismissActionLabel,
                             color = if (dismissActionDestructive) colors.danger else colors.accent,
@@ -97,7 +98,7 @@ internal fun DisclosureHeading(text: String) {
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = LocalBasaColors.current.secondary,
-        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+        modifier = Modifier.padding(top = Space.heading),
     )
 }
 
@@ -107,7 +108,6 @@ internal fun DisclosureText(text: String) {
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = LocalBasaColors.current.ink,
-        modifier = Modifier.padding(bottom = 4.dp),
     )
 }
 
@@ -247,52 +247,43 @@ internal fun serviceDetail(service: AssistantService): Int = when (service) {
     AssistantService.OTHER -> R.string.assist_service_other_detail
 }
 
-/** Top bar shared by the assistant sheet and its child panels; the screen root owns window insets. */
+/**
+ * The bar of an assistant panel: the shape of [dev.basa.android.ui.SheetHeader] with a way back in place of closing, and
+ * any trailing actions.
+ */
 @Composable
 internal fun AssistantTopBar(
     title: String,
-    subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     backLabel: String? = null,
     enabled: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val colors = LocalBasaColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // The button is 2 dp wider than its glass on each side.
+    Box(
+        Modifier.fillMaxWidth().padding(start = Space.screen - 2.dp, end = Space.screen, bottom = Space.group)
+            .heightIn(min = 48.dp),
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack, enabled = enabled, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
-                    contentDescription = backLabel ?: stringResource(R.string.assist_back),
-                )
-            }
-        } else {
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            GlassIconButton(
+                icon = R.drawable.foundation_ic_back,
+                label = backLabel ?: stringResource(R.string.assist_back),
+                modifier = Modifier.align(Alignment.CenterStart),
+                enabled = enabled,
+                onClick = onBack,
             )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        Text(
+            text = title,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 96.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = LocalBasaColors.current.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically, content = actions)
     }
 }
 

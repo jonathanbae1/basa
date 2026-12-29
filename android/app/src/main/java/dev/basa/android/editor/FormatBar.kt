@@ -1,27 +1,27 @@
 package dev.basa.android.editor
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,34 +32,50 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import dev.basa.android.R
-import dev.basa.android.ui.BasaIconButton
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.glass
+import dev.basa.android.ui.pressSwell
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-/** Native formatting bar shown above the keyboard while the page body (or another field) has it. */
+/**
+ * Native formatting bar shown above the keyboard while the page body (or another field) has it: a capsule of glass with
+ * the keys, and the button that hides the keyboard beside it.
+ */
 @Composable
 fun FormatBar(host: EditorHost) {
-    val colors = LocalBasaColors.current
     val state = host.formatState
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -72,49 +88,27 @@ fun FormatBar(host: EditorHost) {
         scope.launch { host.formatAction(action, fields) }
     }
 
-    Surface(color = colors.elevated, tonalElevation = 2.dp, shadowElevation = 2.dp) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (state.focused) {
-                val scrollState = rememberScrollState()
-                // Draw the edge fades in the draw phase: reading the scroll state during composition recomposes the
-                // bar right after it appears, and that recomposition clears the web view's native focus on Android.
-                Box(modifier = Modifier.weight(1f).drawWithContent {
-                    drawContent()
-                    val fade = 24.dp.toPx()
-                    if (scrollState.canScrollBackward) {
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                listOf(colors.elevated, colors.elevated.copy(alpha = 0f)),
-                                startX = 0f,
-                                endX = fade,
-                            ),
-                            topLeft = Offset.Zero,
-                            size = Size(fade, size.height),
-                        )
-                    }
-                    if (scrollState.canScrollForward) {
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                listOf(colors.elevated.copy(alpha = 0f), colors.elevated),
-                                startX = size.width - fade,
-                                endX = size.width,
-                            ),
-                            topLeft = Offset(size.width - fade, 0f),
-                            size = Size(fade, size.height),
-                        )
-                    }
-                }) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (state.focused) {
+            val scrollState = rememberScrollState()
+            Box(Modifier.weight(1f).height(48.dp).glass(elevation = 4.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(scrollState),
+                    modifier = Modifier.fadingEnds(scrollState).horizontalScroll(scrollState),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ToolButton(stringResource(R.string.foundation_format_insert), enabled = state.block != "codeBlock") {
+                    FormatButton(
+                        R.drawable.foundation_ic_add,
+                        stringResource(R.string.foundation_format_insert),
+                        enabled = state.block != "codeBlock",
+                    ) {
                         submit("insert")
                     }
-                    ToolButton(
+                    FormatButton(
+                        R.drawable.editor_ic_todo,
                         stringResource(R.string.foundation_format_todo),
                         active = state.block == "taskList",
                         enabled = state.block != "other",
@@ -136,56 +130,91 @@ fun FormatBar(host: EditorHost) {
                         },
                         onStyle = { style -> submit(style) },
                     )
-                    ToolButton(stringResource(R.string.foundation_format_ask_agent)) {
+                    FormatButton(R.drawable.foundation_ic_assistant, stringResource(R.string.foundation_format_ask_agent)) {
                         scope.launch {
                             val ok = host.formatAction("askAgent")
                             if (!ok) host.askAssistantForPage()
                         }
                     }
-                    ToolButton(stringResource(R.string.foundation_format_bold), active = "bold" in state.marks) {
+                    FormatButton(
+                        R.drawable.editor_ic_bold,
+                        stringResource(R.string.foundation_format_bold),
+                        active = "bold" in state.marks,
+                    ) {
                         submit("bold")
                     }
-                    ToolButton(stringResource(R.string.foundation_format_italic), active = "italic" in state.marks) {
+                    FormatButton(
+                        R.drawable.editor_ic_italic,
+                        stringResource(R.string.foundation_format_italic),
+                        active = "italic" in state.marks,
+                    ) {
                         submit("italic")
                     }
-                    ToolButton(stringResource(R.string.foundation_format_undo), enabled = state.canUndo) {
+                    FormatButton(
+                        R.drawable.editor_ic_undo,
+                        stringResource(R.string.foundation_format_undo),
+                        enabled = state.canUndo,
+                    ) {
                         submit("undo")
                     }
-                    ToolButton(stringResource(R.string.foundation_format_redo), enabled = state.canRedo) {
+                    FormatButton(
+                        R.drawable.editor_ic_redo,
+                        stringResource(R.string.foundation_format_redo),
+                        enabled = state.canRedo,
+                    ) {
                         submit("redo")
                     }
-                    ToolButton(stringResource(R.string.foundation_format_strike), active = "strike" in state.marks) {
+                    FormatButton(
+                        R.drawable.editor_ic_strike,
+                        stringResource(R.string.foundation_format_strike),
+                        active = "strike" in state.marks,
+                    ) {
                         submit("strike")
                     }
-                    ToolButton(stringResource(R.string.foundation_format_code), active = "code" in state.marks) {
+                    FormatButton(
+                        R.drawable.editor_ic_code,
+                        stringResource(R.string.foundation_format_code),
+                        active = "code" in state.marks,
+                    ) {
                         submit("code")
                     }
-                    ToolButton(stringResource(R.string.foundation_format_link), active = "link" in state.marks) {
+                    FormatButton(
+                        R.drawable.editor_ic_link,
+                        stringResource(R.string.foundation_format_link),
+                        active = "link" in state.marks,
+                    ) {
                         linkInitial = state.href
                         linkValue = state.href.orEmpty()
                         linkOpen = true
                     }
-                    ToolButton(
+                    FormatButton(
+                        R.drawable.foundation_ic_doc,
                         stringResource(R.string.foundation_format_page_link),
                         enabled = state.block != "codeBlock",
                     ) {
                         submit("pageLink")
                     }
-                    ToolButton(stringResource(R.string.foundation_format_outdent), enabled = state.canOutdent) {
+                    FormatButton(
+                        R.drawable.editor_ic_outdent,
+                        stringResource(R.string.foundation_format_outdent),
+                        enabled = state.canOutdent,
+                    ) {
                         submit("outdent")
                     }
-                    ToolButton(stringResource(R.string.foundation_format_indent), enabled = state.canIndent) {
+                    FormatButton(
+                        R.drawable.editor_ic_indent,
+                        stringResource(R.string.foundation_format_indent),
+                        enabled = state.canIndent,
+                    ) {
                         submit("indent")
                     }
                 }
-                }
-            } else {
-                Spacer(Modifier.weight(1f))
             }
-            BasaIconButton(
-                icon = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                label = stringResource(R.string.foundation_format_hide_keyboard),
-            ) {
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        Box(Modifier.size(48.dp).glass(elevation = 4.dp)) {
+            FormatButton(R.drawable.editor_ic_keyboard_hide, stringResource(R.string.foundation_format_hide_keyboard)) {
                 scope.launch {
                     host.formatAction("blur")
                     keyboard?.hide()
@@ -221,27 +250,68 @@ fun FormatBar(host: EditorHost) {
     }
 }
 
+/**
+ * Fades the content out at each end that has more to scroll to. The scroll position is read while drawing only: reading
+ * it during composition recomposes the bar right after it appears, and that clears the web view's native focus.
+ */
+private fun Modifier.fadingEnds(scroll: ScrollState): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = 24.dp.toPx()
+        if (scroll.canScrollBackward) {
+            drawRect(
+                brush = Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = fade),
+                size = Size(fade, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (scroll.canScrollForward) {
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    listOf(Color.Black, Color.Transparent),
+                    startX = size.width - fade,
+                    endX = size.width,
+                ),
+                topLeft = Offset(size.width - fade, 0f),
+                size = Size(fade, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
+
+/** One key of the bar. Its name is semantic text rather than a description, so it reads as the button's label. */
 @Composable
-private fun ToolButton(
+private fun FormatButton(
+    @DrawableRes icon: Int,
     label: String,
-    enabled: Boolean = true,
     active: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp),
-        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-        colors = ButtonDefaults.textButtonColors(
-            containerColor = if (active) colors.selection else colors.elevated,
-            contentColor = if (active) colors.accent else colors.ink,
-            disabledContainerColor = colors.elevated,
-            disabledContentColor = colors.muted,
-        ),
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { if (active) selected = true }
+            .pressSwell(source, 0.88f)
+            .drawBehind {
+                if (active) drawCircle(colors.selection, radius = 20.dp.toPx())
+                if (pressed) drawCircle(colors.ink.copy(alpha = 0.14f), radius = 20.dp.toPx())
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+        Box(Modifier.semantics { text = AnnotatedString(label) }) {
+            Icon(
+                imageVector = ImageVector.vectorResource(icon),
+                contentDescription = null,
+                tint = if (active) colors.accent else colors.ink,
+                modifier = Modifier.size(22.dp).alpha(if (enabled) 1f else 0.35f),
+            )
+        }
     }
 }
 
@@ -251,84 +321,94 @@ private fun BlockMenu(
     onTurnInto: (String, Int?) -> Unit,
     onStyle: (String) -> Unit,
 ) {
-    val colors = LocalBasaColors.current
     var open by remember { mutableStateOf(false) }
+
+    fun turnInto(kind: String, level: Int? = null) {
+        open = false
+        onTurnInto(kind, level)
+    }
+
+    fun style(action: String) {
+        open = false
+        onStyle(action)
+    }
+
     Box {
-        TextButton(
-            onClick = { open = true },
+        FormatButton(
+            R.drawable.editor_ic_blocks,
+            stringResource(R.string.foundation_format_block_menu),
             enabled = state.block != "other",
-            modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            colors = ButtonDefaults.textButtonColors(
-                containerColor = colors.elevated,
-                contentColor = colors.ink,
-                disabledContentColor = colors.muted,
-                disabledContainerColor = colors.elevated,
-            ),
         ) {
-            Text(stringResource(R.string.foundation_format_block_menu), maxLines = 1, style = MaterialTheme.typography.labelMedium)
+            open = true
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MenuKind(stringResource(R.string.foundation_format_paragraph), state.block == "paragraph") {
-                open = false
-                onTurnInto("paragraph", null)
+        BasaDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            MenuSection(stringResource(R.string.foundation_format_turn_into))
+            MenuKind(R.drawable.editor_ic_paragraph, stringResource(R.string.foundation_format_paragraph), state.block == "paragraph") {
+                turnInto("paragraph")
             }
-            for (level in 1..3) {
-                MenuKind(stringResource(R.string.foundation_format_heading, level), state.block == "heading$level") {
-                    open = false
-                    onTurnInto("heading", level)
+            listOf(R.drawable.editor_ic_heading1, R.drawable.editor_ic_heading2, R.drawable.editor_ic_heading3)
+                .forEachIndexed { index, icon ->
+                    val level = index + 1
+                    MenuKind(icon, stringResource(R.string.foundation_format_heading, level), state.block == "heading$level") {
+                        turnInto("heading", level)
+                    }
                 }
+            MenuKind(R.drawable.editor_ic_bullets, stringResource(R.string.foundation_format_bullet_list), state.block == "bulletList") {
+                turnInto("bulletList")
             }
-            MenuKind(stringResource(R.string.foundation_format_bullet_list), state.block == "bulletList") {
-                open = false
-                onTurnInto("bulletList", null)
+            MenuKind(R.drawable.editor_ic_numbers, stringResource(R.string.foundation_format_ordered_list), state.block == "orderedList") {
+                turnInto("orderedList")
             }
-            MenuKind(stringResource(R.string.foundation_format_ordered_list), state.block == "orderedList") {
-                open = false
-                onTurnInto("orderedList", null)
+            MenuKind(R.drawable.editor_ic_todo, stringResource(R.string.foundation_format_task_list), state.block == "taskList") {
+                turnInto("taskList")
             }
-            MenuKind(stringResource(R.string.foundation_format_task_list), state.block == "taskList") {
-                open = false
-                onTurnInto("taskList", null)
+            MenuKind(R.drawable.editor_ic_checklist, stringResource(R.string.foundation_format_checklist), state.block == "checklist") {
+                turnInto("checklist")
             }
-            MenuKind(stringResource(R.string.foundation_format_checklist), state.block == "checklist") {
-                open = false
-                onTurnInto("checklist", null)
+            MenuKind(R.drawable.editor_ic_toggle, stringResource(R.string.foundation_format_toggle), state.block == "toggle") {
+                turnInto("toggle")
             }
-            MenuKind(stringResource(R.string.foundation_format_toggle), state.block == "toggle") {
-                open = false
-                onTurnInto("toggle", null)
+            MenuKind(R.drawable.editor_ic_quote, stringResource(R.string.foundation_format_blockquote), state.block == "blockquote") {
+                turnInto("blockquote")
             }
-            MenuKind(stringResource(R.string.foundation_format_blockquote), state.block == "blockquote") {
-                open = false
-                onTurnInto("blockquote", null)
-            }
-            MenuKind(stringResource(R.string.foundation_format_code_block), state.block == "codeBlock") {
-                open = false
-                onTurnInto("codeBlock", null)
+            MenuKind(R.drawable.editor_ic_code_block, stringResource(R.string.foundation_format_code_block), state.block == "codeBlock") {
+                turnInto("codeBlock")
             }
             HorizontalDivider()
-            MenuKind(stringResource(R.string.foundation_format_underline), "underline" in state.marks) {
-                open = false
-                onStyle("underline")
+            MenuSection(stringResource(R.string.foundation_format_style))
+            MenuKind(R.drawable.editor_ic_underline, stringResource(R.string.foundation_format_underline), "underline" in state.marks) {
+                style("underline")
             }
-            MenuKind(stringResource(R.string.foundation_format_highlight), "highlight" in state.marks) {
-                open = false
-                onStyle("highlight")
+            MenuKind(R.drawable.editor_ic_highlight, stringResource(R.string.foundation_format_highlight), "highlight" in state.marks) {
+                style("highlight")
             }
         }
     }
 }
 
 @Composable
-private fun MenuKind(label: String, active: Boolean, onClick: () -> Unit) {
+private fun MenuSection(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalBasaColors.current.secondary,
+        modifier = Modifier.padding(horizontal = Space.inline, vertical = Space.heading).semantics { heading() },
+    )
+}
+
+/** A menu row; its icon gives way to a check mark while the caret is in that kind. */
+@Composable
+private fun MenuKind(@DrawableRes icon: Int, label: String, active: Boolean, onClick: () -> Unit) {
     val colors = LocalBasaColors.current
     DropdownMenuItem(
         text = { Text(label) },
-        leadingIcon = if (active) {
-            { Icon(ImageVector.vectorResource(R.drawable.foundation_ic_check), contentDescription = null, tint = colors.accent) }
-        } else {
-            null
+        leadingIcon = {
+            Icon(
+                imageVector = ImageVector.vectorResource(if (active) R.drawable.foundation_ic_check else icon),
+                contentDescription = null,
+                tint = if (active) colors.accent else colors.secondary,
+                modifier = Modifier.size(20.dp),
+            )
         },
         onClick = onClick,
     )
@@ -349,7 +429,7 @@ private fun LinkDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.foundation_format_link)) },
         text = {
-            OutlinedTextField(
+            BasaTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
@@ -379,7 +459,7 @@ private fun LinkDialog(
             }
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row {
                 if (initialHref != null) {
                     TextButton(onClick = { onSend("") }) {
                         Text(stringResource(R.string.foundation_link_remove))

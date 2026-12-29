@@ -1,11 +1,12 @@
 package dev.basa.android.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,25 +18,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -51,16 +42,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import dev.basa.android.BuildConfig
 import dev.basa.android.R
@@ -70,7 +77,6 @@ import dev.basa.android.assistant.assistantServiceNames
 import dev.basa.android.calendar.CalendarSourceList
 import dev.basa.android.meetings.MeetingSettings
 import dev.basa.android.meetings.installedSpeechCount
-import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Route
 import dev.basa.android.shell.SettingsSection
@@ -83,19 +89,24 @@ import dev.basa.android.sync.hubStatusLabel
 import dev.basa.android.tasks.TaskReminderSettings
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.ActivityMark
-import dev.basa.android.ui.BasaIconButton
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaSwitch
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassIconButton
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.surfaceCard
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import uniffi.basa_ffi.FfiSyncConflict
+import uniffi.basa_ffi.FfiSyncHold
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import uniffi.basa_ffi.FfiSyncConflict
-import uniffi.basa_ffi.FfiSyncHold
-import uniffi.basa_ffi.FfiSyncReport
 
 /** Set while a setup form or connection change must keep the sheet open. */
 internal val LocalSettingsDismissLock = staticCompositionLocalOf<androidx.compose.runtime.MutableState<Boolean>?> { null }
@@ -120,10 +131,8 @@ private fun initialPanel(section: SettingsSection): String = when (section) {
     SettingsSection.Licenses -> SettingsPanel.Licenses.name
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(workspace: Workspace, navigator: Navigator) {
-    val colors = LocalBasaColors.current
     val requested = (navigator.sheet as? Sheet.Settings)?.section ?: SettingsSection.Root
     val state by workspace.sync.state.collectAsState()
     val sheetLock = remember { mutableStateOf(false) }
@@ -141,16 +150,7 @@ fun SettingsScreen(workspace: Workspace, navigator: Navigator) {
         }
     }
 
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { value -> value != SheetValue.Hidden || !sheetLock.value },
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = { if (!sheetLock.value) navigator.dismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = { navigator.dismiss() }, locked = sheetLock.value) { close ->
         CompositionLocalProvider(LocalSettingsDismissLock provides sheetLock) {
             BackHandler(enabled = panel != SettingsPanel.Root.name && !sheetLock.value) {
                 if (panel == SettingsPanel.Hub.name && setupEntry && state.configuration == null) {
@@ -170,6 +170,7 @@ fun SettingsScreen(workspace: Workspace, navigator: Navigator) {
                         state = state,
                         query = query,
                         onQuery = { query = it },
+                        onClose = close,
                         sheetLocked = sheetLock.value,
                         summaryRefresh = summaryRefresh,
                         onPanel = { panel = it },
@@ -188,7 +189,7 @@ fun SettingsScreen(workspace: Workspace, navigator: Navigator) {
                             },
                             backEnabled = !sheetLock.value,
                         )
-                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.screen)) {
                             if (state.status == HubStatus.LOADING && state.configuration == null) {
                                 LoadingRow()
                             } else if (directSetup) {
@@ -205,7 +206,7 @@ fun SettingsScreen(workspace: Workspace, navigator: Navigator) {
                             onBack = { if (!sheetLock.value) panel = SettingsPanel.Root.name },
                             backEnabled = !sheetLock.value,
                         )
-                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.screen)) {
                             HubSetup(workspace, onDone = { panel = SettingsPanel.Root.name })
                         }
                     }
@@ -215,10 +216,10 @@ fun SettingsScreen(workspace: Workspace, navigator: Navigator) {
                             title = stringResource(R.string.settings_section_editor),
                             onBack = { panel = SettingsPanel.Root.name },
                         )
-                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = Space.screen)) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                                    .padding(top = Space.section - Space.group, bottom = Space.end),
                             ) {
                                 EditorSettings(workspace)
                             }
@@ -256,39 +257,39 @@ fun SettingsScreen(workspace: Workspace, navigator: Navigator) {
     }
 }
 
+/** The bar of the Settings sheet and its panels: a centred title, a round way back and a trailing action. */
 @Composable
-private fun SettingsHeader(
+internal fun SettingsHeader(
     title: String,
     onBack: (() -> Unit)? = null,
-    onDone: (() -> Unit)? = null,
     backEnabled: Boolean = true,
-    doneEnabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
-    val colors = LocalBasaColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 56.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    // The button is 2 dp wider than its glass on each side.
+    Box(
+        Modifier.fillMaxWidth().padding(start = Space.screen - 2.dp, end = Space.screen, bottom = Space.group)
+            .heightIn(min = 48.dp),
     ) {
         if (onBack != null) {
-            BasaIconButton(
-                icon = ImageVector.vectorResource(R.drawable.foundation_ic_back),
+            GlassIconButton(
+                icon = R.drawable.foundation_ic_back,
                 label = stringResource(R.string.foundation_accessibility_back),
+                modifier = Modifier.align(Alignment.CenterStart),
                 enabled = backEnabled,
                 onClick = onBack,
             )
-            Spacer(Modifier.width(4.dp))
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = colors.ink,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 60.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = LocalBasaColors.current.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        if (onDone != null) {
-            TextButton(onClick = onDone, enabled = doneEnabled) {
-                Text(stringResource(R.string.foundation_done))
-            }
-        }
+        if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }
 
@@ -296,12 +297,12 @@ private fun SettingsHeader(
 private fun LoadingRow() {
     val colors = LocalBasaColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.end),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ActivityMark(ActivityKind.Checking, Modifier.size(22.dp))
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(Space.inline))
         Text(stringResource(R.string.foundation_loading), style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
     }
 }
@@ -313,6 +314,7 @@ private fun RootSettings(
     state: HubState,
     query: String,
     onQuery: (String) -> Unit,
+    onClose: () -> Unit,
     sheetLocked: Boolean,
     summaryRefresh: Int,
     onPanel: (String) -> Unit,
@@ -460,40 +462,23 @@ private fun RootSettings(
         showAppearance || showEditor || showReminders || showPages || showFiles || showTrash || showNotices ||
         showVersion
 
-    SettingsHeader(
-        title = stringResource(R.string.settings_title),
-        onDone = { navigator.dismiss() },
-        doneEnabled = !sheetLocked,
-    )
+    SettingsHeader(title = stringResource(R.string.settings_title)) {
+        GlassButton(
+            text = stringResource(R.string.foundation_done),
+            prominent = true,
+            enabled = !sheetLocked,
+            onClick = onClose,
+        )
+    }
 
-    OutlinedTextField(
+    GlassSearchField(
         value = query,
         onValueChange = onQuery,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        singleLine = true,
-        placeholder = { Text(stringResource(R.string.settings_search)) },
-        leadingIcon = {
-            Icon(
-                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_search),
-                contentDescription = null,
-            )
-        },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(
-                    onClick = { onQuery("") },
-                    modifier = Modifier.semantics { contentDescription = context.getString(R.string.settings_clear_search) },
-                ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                        contentDescription = null,
-                    )
-                }
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+        placeholder = stringResource(R.string.settings_search),
+        modifier = Modifier.padding(horizontal = Space.screen),
+        clearLabel = stringResource(R.string.settings_clear_search),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     )
-    Spacer(Modifier.height(8.dp))
 
     if (!anyVisible) {
         NoMatches(query)
@@ -501,9 +486,9 @@ private fun RootSettings(
     }
 
     LazyColumn(
-        modifier = listModifier.fillMaxWidth().padding(horizontal = 16.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = listModifier.fillMaxWidth().padding(horizontal = Space.screen),
+        contentPadding = PaddingValues(top = Space.section, bottom = Space.end),
+        verticalArrangement = Arrangement.spacedBy(Space.section),
     ) {
         if (showSync) {
             item(key = "sync") {
@@ -519,6 +504,7 @@ private fun RootSettings(
                     if (state.configuration == null) {
                         SettingsActionRow(
                             title = stringResource(R.string.settings_connect_hub),
+                            icon = R.drawable.settings_ic_link,
                             enabled = !state.busy,
                             onClick = { onPanel(SettingsPanel.Setup.name) },
                         )
@@ -538,6 +524,7 @@ private fun RootSettings(
                         if (badCredential || (!state.connected && !showSyncAction)) {
                             SettingsActionRow(
                                 title = stringResource(R.string.settings_reconnect_hub),
+                                icon = R.drawable.settings_ic_link,
                                 enabled = !state.busy,
                                 onClick = { onPanel(SettingsPanel.Hub.name) },
                             )
@@ -552,6 +539,8 @@ private fun RootSettings(
                         if (!badCredential) {
                             SettingsActionRow(
                                 title = stringResource(R.string.settings_hub_connection),
+                                icon = R.drawable.settings_ic_network,
+                                chevron = true,
                                 enabled = !state.busy,
                                 onClick = { onPanel(SettingsPanel.Hub.name) },
                             )
@@ -581,7 +570,9 @@ private fun RootSettings(
                     if (showAssistant) {
                         SettingsActionRow(
                             title = stringResource(R.string.settings_assistant),
-                            summary = model ?: stringResource(R.string.settings_assistant_not_set_up),
+                            icon = R.drawable.foundation_ic_assistant,
+                            value = model ?: stringResource(R.string.settings_assistant_not_set_up),
+                            chevron = true,
                             onClick = { onPanel(SettingsPanel.Assistant.name) },
                         )
                     }
@@ -600,7 +591,9 @@ private fun RootSettings(
                         }
                         SettingsActionRow(
                             title = stringResource(R.string.settings_meetings),
-                            summary = summary,
+                            icon = R.drawable.meetings_ic_waveform,
+                            value = summary,
+                            chevron = true,
                             onClick = { onPanel(SettingsPanel.Meetings.name) },
                         )
                     }
@@ -616,6 +609,8 @@ private fun RootSettings(
                     if (showWorkspace) {
                         SettingsActionRow(
                             title = stringResource(R.string.settings_workspace_identity),
+                            icon = R.drawable.settings_ic_palette,
+                            chevron = true,
                             onClick = {
                                 navigator.dismiss()
                                 navigator.show(Sheet.Appearance)
@@ -623,6 +618,8 @@ private fun RootSettings(
                         )
                         SettingsActionRow(
                             title = stringResource(R.string.settings_workspace_home),
+                            icon = R.drawable.foundation_ic_home,
+                            chevron = true,
                             onClick = {
                                 navigator.dismiss()
                                 navigator.show(Sheet.HomeSections)
@@ -632,6 +629,8 @@ private fun RootSettings(
                     if (showCalendar) {
                         SettingsActionRow(
                             title = stringResource(R.string.settings_calendars),
+                            icon = R.drawable.foundation_ic_calendar,
+                            chevron = true,
                             onClick = { onPanel(SettingsPanel.Calendar.name) },
                         )
                     }
@@ -640,16 +639,18 @@ private fun RootSettings(
         }
         if (showAppearance || showEditor) {
             item(key = "appearance") {
-                SettingsGroup(title = stringResource(R.string.settings_section_appearance)) {
-                    if (showAppearance) {
-                        AppearanceSettings(workspace)
-                    }
-                    if (showEditor) {
-                        SettingsActionRow(
-                            title = stringResource(R.string.settings_section_editor),
-                            onClick = { onPanel(SettingsPanel.Editor.name) },
-                        )
-                    }
+                val editorRow: @Composable () -> Unit = {
+                    SettingsActionRow(
+                        title = stringResource(R.string.settings_section_editor),
+                        icon = R.drawable.settings_ic_type,
+                        chevron = true,
+                        onClick = { onPanel(SettingsPanel.Editor.name) },
+                    )
+                }
+                if (showAppearance) {
+                    AppearanceSettings(workspace, editorRow = editorRow.takeIf { showEditor })
+                } else {
+                    SettingsGroup(title = stringResource(R.string.settings_section_appearance), content = editorRow)
                 }
             }
         }
@@ -664,12 +665,15 @@ private fun RootSettings(
                     if (showPages) {
                         SettingsInfoRow(
                             title = stringResource(R.string.settings_pages),
+                            icon = R.drawable.foundation_ic_doc,
                             value = workspace.pages.size.toString(),
                         )
                     }
                     if (showFiles) {
                         SettingsActionRow(
                             title = stringResource(R.string.settings_files),
+                            icon = R.drawable.foundation_ic_folder,
+                            chevron = true,
                             onClick = {
                                 navigator.dismiss()
                                 navigator.go(Route.Files)
@@ -679,6 +683,8 @@ private fun RootSettings(
                     if (showTrash) {
                         SettingsActionRow(
                             title = stringResource(R.string.settings_trash),
+                            icon = R.drawable.foundation_ic_trash,
+                            chevron = true,
                             onClick = {
                                 navigator.dismiss()
                                 navigator.go(Route.Trash)
@@ -693,6 +699,8 @@ private fun RootSettings(
                 SettingsGroup {
                     SettingsActionRow(
                         title = stringResource(R.string.settings_notices),
+                        icon = R.drawable.settings_ic_scale,
+                        chevron = true,
                         onClick = { onPanel(SettingsPanel.Licenses.name) },
                     )
                 }
@@ -705,7 +713,7 @@ private fun RootSettings(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.secondary,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -747,7 +755,7 @@ private fun SyncNowRow(workspace: Workspace, state: HubState, label: String) {
         }
     }
 
-    SettingsActionRow(title = label, enabled = enabled, onClick = { run(false) })
+    SettingsActionRow(title = label, icon = R.drawable.foundation_ic_sync, enabled = enabled, onClick = { run(false) })
     if (showMetered) {
         MeteredConsent(
             sizeBytes = null,
@@ -765,6 +773,9 @@ private fun ConflictRow(conflict: FfiSyncConflict, workspace: Workspace, navigat
     SettingsActionRow(
         title = conflict.path,
         summary = conflict.conflictFile ?: stringResource(R.string.settings_conflict_open_original),
+        icon = R.drawable.settings_ic_warning,
+        iconTint = LocalBasaColors.current.warning,
+        chevron = true,
         onClick = {
             val copy = conflict.conflictFile
             if (copy != null) {
@@ -783,7 +794,7 @@ private fun ConflictRow(conflict: FfiSyncConflict, workspace: Workspace, navigat
 private fun NoMatches(query: String) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 48.dp, start = 24.dp, end = 24.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = Space.screen, top = Space.section, end = Space.screen),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -792,7 +803,7 @@ private fun NoMatches(query: String) {
             color = colors.ink,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(Space.heading))
         Text(
             text = stringResource(R.string.settings_no_matches_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -827,7 +838,8 @@ fun SyncStatus(state: HubState) {
     }
     val attention = state.problem != null || state.status == HubStatus.ATTENTION
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier = Modifier.dividerInset(IconRowInset).fillMaxWidth().heightIn(min = 48.dp)
+            .padding(horizontal = Space.card, vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (busy) {
@@ -835,18 +847,24 @@ fun SyncStatus(state: HubState) {
                 kind = ActivityKind.Transfer,
                 modifier = Modifier.size(22.dp).semantics { contentDescription = context.getString(R.string.settings_sync_status_label) },
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Space.inline))
+        } else {
+            RowIcon(
+                icon = if (attention) R.drawable.settings_ic_warning else R.drawable.foundation_ic_sync,
+                tint = if (attention) colors.danger else colors.secondary,
+            )
         }
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
                 color = if (attention) colors.danger else colors.ink,
             )
             if (secondary != null) {
                 Text(
                     text = secondary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = if (problem != null) colors.danger else colors.secondary,
                 )
             }
@@ -876,25 +894,109 @@ internal fun formatLocalDateTime(ms: ULong, context: android.content.Context): S
     }
 }
 
+/**
+ * A row's [title] and [value]: the value at the end of the line when both fit on it whole, else under the title, so that
+ * neither is squeezed into breaking a word.
+ */
+@Composable
+private fun TitleValue(modifier: Modifier, title: @Composable () -> Unit, value: @Composable () -> Unit) {
+    Layout(contents = listOf(title, value), modifier = modifier) { (titles, values), constraints ->
+        val name = titles.single()
+        val detail = values.firstOrNull()
+        val width = constraints.maxWidth
+        val oneLine = detail == null || name.maxIntrinsicWidth(Constraints.Infinity) + Space.inline.roundToPx() +
+            detail.maxIntrinsicWidth(Constraints.Infinity) <= width
+        val loose = Constraints(maxWidth = width)
+        val top = name.measure(loose)
+        val bottom = detail?.measure(loose)
+        val gap = Space.line.roundToPx()
+        val height = when {
+            bottom == null -> top.height
+            oneLine -> maxOf(top.height, bottom.height)
+            else -> top.height + gap + bottom.height
+        }
+        layout(width, height) {
+            top.placeRelative(0, if (oneLine) (height - top.height) / 2 else 0)
+            if (oneLine) {
+                bottom?.placeRelative(width - bottom.width, (height - bottom.height) / 2)
+            } else {
+                bottom?.placeRelative(0, top.height + gap)
+            }
+        }
+    }
+}
+
+/** Where the hairline below a row that leads with an icon starts: at its text. */
+internal val IconRowInset = Space.card + 22.dp + Space.inline
+
+/** How a child of [DividedColumn] wants the hairlines around it. */
+private data class Hairline(val inset: Dp, val below: Boolean) : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?) = this@Hairline
+}
+
+/** Starts the line above this child of [DividedColumn] at [inset]. */
+internal fun Modifier.dividerInset(inset: Dp): Modifier = then(Hairline(inset, below = true))
+
+/** A caption inside a card belongs to what follows it: no line between them. */
+internal fun Modifier.captionInCard(): Modifier = then(Hairline(Space.card, below = false))
+
+/** A column with a hairline between its children, inset to their text. Children without height get none. */
+@Composable
+internal fun DividedColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val color = LocalBasaColors.current.line
+    var lines by remember { mutableStateOf(emptyList<IntOffset>()) }
+    Layout(
+        content = content,
+        modifier = modifier.drawWithContent {
+            drawContent()
+            val thickness = 0.5.dp.toPx()
+            for (line in lines) {
+                val left = if (layoutDirection == LayoutDirection.Rtl) 0f else line.x.toFloat()
+                drawRect(color, Offset(left, line.y.toFloat()), Size(size.width - line.x, thickness))
+            }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0)
+        val children = measurables.map { it.measure(loose) }
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else children.maxOfOrNull { it.width } ?: 0
+        layout(width, constraints.constrainHeight(children.sumOf { it.height })) {
+            var y = 0
+            var below = false
+            val found = ArrayList<IntOffset>()
+            children.forEachIndexed { index, child ->
+                if (child.height > 0) {
+                    val hint = measurables[index].parentData as? Hairline
+                    if (below) found += IntOffset((hint?.inset ?: Space.card).roundToPx(), y)
+                    below = hint?.below ?: true
+                    child.placeRelative(0, y)
+                    y += child.height
+                }
+            }
+            lines = found
+        }
+    }
+}
+
 @Composable
 internal fun SettingsGroup(
     title: String? = null,
     footer: String? = null,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable () -> Unit,
 ) {
     val colors = LocalBasaColors.current
     Column(modifier = modifier.fillMaxWidth()) {
         if (title != null) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.secondary,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.ink,
+                modifier = Modifier.padding(bottom = Space.heading).semantics { heading() },
             )
         }
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(vertical = 2.dp),
+        DividedColumn(
+            modifier = Modifier.fillMaxWidth().surfaceCard().clip(RoundedCornerShape(18.dp)),
             content = content,
         )
         if (footer != null) {
@@ -902,10 +1004,22 @@ internal fun SettingsGroup(
                 text = footer,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.secondary,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
+                modifier = Modifier.padding(top = Space.heading),
             )
         }
     }
+}
+
+/** The icon a row leads with, and the space to its text. */
+@Composable
+internal fun RowIcon(@DrawableRes icon: Int, tint: Color = LocalBasaColors.current.secondary) {
+    Icon(
+        imageVector = ImageVector.vectorResource(icon),
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.size(22.dp),
+    )
+    Spacer(Modifier.width(Space.inline))
 }
 
 @Composable
@@ -914,53 +1028,83 @@ internal fun SettingsActionRow(
     summary: String? = null,
     enabled: Boolean = true,
     destructive: Boolean = false,
+    @DrawableRes icon: Int? = null,
+    iconTint: Color? = null,
+    value: String? = null,
+    chevron: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        modifier = Modifier.dividerInset(if (icon != null) IconRowInset else Space.card).fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = title, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = Space.card, vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = when {
-                    !enabled -> colors.muted
-                    destructive -> colors.danger
-                    else -> colors.ink
-                },
-            )
-            if (!summary.isNullOrEmpty()) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-            }
-        }
+        if (icon != null) RowIcon(icon, iconTint ?: colors.secondary)
+        TitleValue(
+            modifier = Modifier.weight(1f),
+            title = {
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = when {
+                            !enabled -> colors.muted
+                            destructive -> colors.danger
+                            else -> colors.ink
+                        },
+                    )
+                    if (!summary.isNullOrEmpty()) {
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.secondary,
+                            modifier = Modifier.padding(top = Space.line),
+                        )
+                    }
+                }
+            },
+            value = {
+                if (!value.isNullOrEmpty()) {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+        )
         if (trailing != null) trailing()
+        if (chevron) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.library_ic_chevron_right),
+                contentDescription = null,
+                tint = colors.muted,
+                modifier = Modifier.padding(start = Space.inline).size(18.dp),
+            )
+        }
     }
 }
 
 @Composable
-internal fun SettingsInfoRow(title: String, value: String) {
+internal fun SettingsInfoRow(title: String, value: String, @DrawableRes icon: Int? = null) {
     val colors = LocalBasaColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier = Modifier.dividerInset(if (icon != null) IconRowInset else Space.card).fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Space.card, vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.secondary,
-            textAlign = TextAlign.End,
+        if (icon != null) RowIcon(icon)
+        TitleValue(
             modifier = Modifier.weight(1f),
+            title = { Text(text = title, style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
+            value = { Text(text = value, style = MaterialTheme.typography.bodyMedium, color = colors.secondary) },
         )
     }
 }
@@ -986,7 +1130,7 @@ internal fun SettingsSelectableRow(
                 .semantics {
                     if (selected) stateDescription = selectedState
                 }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = Space.card, vertical = Space.row),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -996,7 +1140,12 @@ internal fun SettingsSelectableRow(
                     color = if (enabled) colors.ink else colors.muted,
                 )
                 if (!summary.isNullOrEmpty()) {
-                    Text(text = summary, style = MaterialTheme.typography.bodySmall, color = colors.secondary)
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                        modifier = Modifier.padding(top = Space.line),
+                    )
                 }
             }
             if (selected) {
@@ -1004,7 +1153,7 @@ internal fun SettingsSelectableRow(
                     imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
                     contentDescription = null,
                     tint = colors.accent,
-                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
+                    modifier = Modifier.padding(start = Space.inline).size(20.dp),
                 )
             }
         }
@@ -1023,26 +1172,28 @@ internal fun SettingsToggleRow(
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = Space.card),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
             color = if (enabled) colors.ink else colors.muted,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).padding(vertical = Space.row),
         )
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        Spacer(Modifier.width(Space.inline))
+        BasaSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
+/** A row that shows the chosen value and opens a menu of the others. */
 @Composable
 internal fun SettingsChoiceRow(
     label: String,
     value: String,
     options: List<Pair<String, String>>,
     enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
     onSelect: (String) -> Unit,
 ) {
     val colors = LocalBasaColors.current
@@ -1050,41 +1201,54 @@ internal fun SettingsChoiceRow(
     var expanded by remember { mutableStateOf(false) }
     val current = options.firstOrNull { it.first == value }?.second ?: value
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier = Modifier.dividerInset(if (icon != null) IconRowInset else Space.card).fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(enabled = enabled, role = Role.Button) { expanded = true }
+            .semantics { contentDescription = context.getString(R.string.settings_choice_description, label, current) }
+            .padding(horizontal = Space.card, vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (enabled) colors.ink else colors.muted,
+        if (icon != null) RowIcon(icon)
+        TitleValue(
             modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(12.dp))
-        Box {
-            OutlinedButton(
-                onClick = { expanded = true },
-                enabled = enabled,
-                modifier = Modifier.semantics {
-                    contentDescription = context.getString(R.string.settings_choice_description, label, current)
-                },
-            ) {
+            title = {
                 Text(
-                    text = current,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    text = label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (enabled) colors.ink else colors.muted,
                 )
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                for (option in options) {
-                    DropdownMenuItem(
-                        text = { Text(option.second) },
-                        onClick = {
-                            expanded = false
-                            if (option.first != value) onSelect(option.first)
-                        },
-                    )
+            },
+            value = {
+                Box {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = current,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (enabled) colors.secondary else colors.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.library_ic_expand_more),
+                            contentDescription = null,
+                            tint = colors.muted,
+                            modifier = Modifier.padding(start = Space.inline).size(18.dp),
+                        )
+                    }
+                    BasaDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        for (option in options) {
+                            DropdownMenuItem(
+                                text = { Text(option.second) },
+                                onClick = {
+                                    expanded = false
+                                    if (option.first != value) onSelect(option.first)
+                                },
+                            )
+                        }
+                    }
                 }
-            }
-        }
+            },
+        )
     }
 }

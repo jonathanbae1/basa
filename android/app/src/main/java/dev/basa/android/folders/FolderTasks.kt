@@ -1,12 +1,16 @@
 package dev.basa.android.folders
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,9 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
@@ -26,6 +30,7 @@ import dev.basa.android.tasks.TaskCheck
 import dev.basa.android.tasks.TaskItem
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.feedback
 import java.time.LocalDate
 import java.time.LocalTime
@@ -143,17 +148,22 @@ internal fun FolderTaskRowView(workspace: Workspace, navigator: Navigator, row: 
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
-        TaskCheck(workspace, row.item)
+        // The check's glyph, not its touch target, lines up with the card's padding and the gap to the text.
+        Box(Modifier.size(width = 24.dp, height = 48.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.requiredSize(48.dp)) { TaskCheck(workspace, row.item) }
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = 44.dp)
+                .heightIn(min = 48.dp)
                 .clickable {
                     view.feedback(Feedback.Selection)
                     openTaskRow(navigator, row)
                 }
-                .padding(vertical = 11.dp),
+                .padding(vertical = Space.row),
+            verticalArrangement = Arrangement.spacedBy(Space.line),
         ) {
             Text(
                 text = name,

@@ -9,11 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,14 +28,17 @@ import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.app.command
+import dev.basa.android.ui.BasaSwitch
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.PageMark
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskPages(workspace: Workspace, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -47,7 +46,6 @@ fun TaskPages(workspace: Workspace, onClose: () -> Unit) {
     var failure by remember { mutableStateOf<String?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var workingId by remember { mutableStateOf<String?>(null) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     suspend fun loadHidden(): Result<Set<String>> {
         return try {
@@ -92,107 +90,102 @@ fun TaskPages(workspace: Workspace, onClose: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { onClose() },
-        sheetState = sheetState,
-        containerColor = LocalBasaColors.current.canvas,
-    ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.tasks_pages_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onClose) {
-                Text(stringResource(R.string.tasks_done))
-            }
-        }
-        Text(
-            text = stringResource(R.string.tasks_pages_explain),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    BasaSheet(onClose = onClose) { close ->
+        SheetHeader(
+            title = stringResource(R.string.tasks_pages_title),
+            closeLabel = stringResource(R.string.tasks_close),
+            onClose = close,
         )
+        val colors = LocalBasaColors.current
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.heading),
+        ) {
+            FormFooter(stringResource(R.string.tasks_pages_explain))
 
-        val currentFailure = failure
-        val currentHidden = hidden
-        when {
-            currentFailure != null -> {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = currentFailure,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                    )
-                    TextButton(onClick = { attempt += 1 }) {
-                        Text(stringResource(R.string.tasks_retry))
+            val currentFailure = failure
+            val currentHidden = hidden
+            when {
+                currentFailure != null -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Space.section),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
+                    ) {
+                        Text(
+                            text = currentFailure,
+                            color = colors.danger,
+                            textAlign = TextAlign.Center,
+                        )
+                        TextButton(onClick = { attempt += 1 }) {
+                            Text(stringResource(R.string.tasks_retry))
+                        }
                     }
                 }
-            }
-            currentHidden == null -> {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    CircularProgressIndicator()
-                    Text(stringResource(R.string.tasks_pages_loading))
+                currentHidden == null -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Space.section),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
+                    ) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.tasks_pages_loading), color = colors.secondary)
+                    }
                 }
-            }
-            else -> {
-                val rows = pageTaskRows(workspace.pages, currentHidden)
-                if (rows.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.tasks_pages_empty),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                for (row in rows) {
-                    val page = row.page
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .padding(start = (minOf(page.depth.toInt(), 4) * 12).dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
-                            Text(
-                                text = page.title.ifEmpty { stringResource(R.string.tasks_untitled) },
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Switch(
-                                checked = !row.off,
-                                onCheckedChange = { checked -> setHidden(page.id, !checked) },
-                                enabled = !row.disabled && workingId == null,
-                            )
-                        }
-                        if (row.inherited) {
-                            Text(
-                                text = stringResource(R.string.tasks_page_inherited),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = (minOf(page.depth.toInt(), 4) * 12 + 32).dp),
-                            )
+                else -> {
+                    val rows = pageTaskRows(workspace.pages, currentHidden)
+                    if (rows.isEmpty()) {
+                        FormFooter(stringResource(R.string.tasks_pages_empty))
+                    } else {
+                        FormCard {
+                            for ((index, row) in rows.withIndex()) {
+                                val page = row.page
+                                val indent = (minOf(page.depth.toInt(), 4) * 12).dp
+                                // Past the indent, the page mark and the gap after it.
+                                val textStart = Space.card + indent + 24.dp + Space.inline
+                                if (index > 0) FormDivider(textStart)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .padding(horizontal = Space.card, vertical = Space.row),
+                                    verticalArrangement = Arrangement.spacedBy(Space.line, Alignment.CenterVertically),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(start = indent),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                                    ) {
+                                        PageMark(icon = page.icon, kind = page.kind, isFolder = page.isFolder)
+                                        Text(
+                                            text = page.title.ifEmpty { stringResource(R.string.tasks_untitled) },
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = colors.ink,
+                                        )
+                                        BasaSwitch(
+                                            checked = !row.off,
+                                            onCheckedChange = { checked -> setHidden(page.id, !checked) },
+                                            enabled = !row.disabled && workingId == null,
+                                        )
+                                    }
+                                    if (row.inherited) {
+                                        Text(
+                                            text = stringResource(R.string.tasks_page_inherited),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.secondary,
+                                            modifier = Modifier.padding(start = textStart - Space.card),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-    }
     }
 }

@@ -7,22 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,10 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
@@ -51,8 +42,12 @@ import dev.basa.android.sync.Trigger
 import dev.basa.android.sync.hubProblemLabel
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.ActivityMark
-import dev.basa.android.ui.BasaIconButton
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.surfaceCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.VaultException
@@ -65,7 +60,6 @@ private sealed interface CopyState {
     data class Ready(val text: String) : CopyState
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConflictCopy(workspace: Workspace, path: String, onClose: () -> Unit) {
     val colors = LocalBasaColors.current
@@ -86,11 +80,6 @@ fun ConflictCopy(workspace: Workspace, path: String, onClose: () -> Unit) {
     }
     val deferredSize = hubState.largeFiles.firstOrNull { it.path == path && !it.downloaded }?.size
     val sheetLocked = syncBusy || showMetered
-
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { value -> value != SheetValue.Hidden || !sheetLocked },
-    )
 
     LaunchedEffect(path, reload, deferredSize) {
         if (deferredSize != null) {
@@ -176,56 +165,37 @@ fun ConflictCopy(workspace: Workspace, path: String, onClose: () -> Unit) {
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!sheetLocked) onClose() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = onClose, locked = sheetLocked) { close ->
+        SheetHeader(
+            title = stringResource(R.string.settings_conflict_copy_title),
+            closeLabel = stringResource(R.string.foundation_close),
+            onClose = close,
+            closeEnabled = !sheetLocked,
+        )
         Column(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = Space.screen),
         ) {
-            // Content is inset so sheet edges stay clear of system gestures.
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BasaIconButton(
-                    icon = ImageVector.vectorResource(R.drawable.foundation_ic_back),
-                    label = stringResource(R.string.foundation_accessibility_back),
-                    enabled = !sheetLocked,
-                    onClick = onClose,
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = stringResource(R.string.settings_conflict_copy_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-            }
             Text(
                 text = path,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.secondary,
-                modifier = Modifier.padding(horizontal = 4.dp),
             )
             Text(
                 text = stringResource(R.string.settings_conflict_copy_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.secondary,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                modifier = Modifier.padding(top = Space.heading, bottom = Space.group),
             )
-            Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 when (val current = state) {
                     CopyState.Loading -> {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = Space.end),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ActivityMark(ActivityKind.Checking, Modifier.size(22.dp))
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(Space.inline))
                             Text(
                                 stringResource(R.string.foundation_loading),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -236,9 +206,9 @@ fun ConflictCopy(workspace: Workspace, path: String, onClose: () -> Unit) {
 
                     is CopyState.NeedsDownload -> {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = Space.section),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(Space.group),
                         ) {
                             Text(
                                 text = stringResource(R.string.settings_conflict_download_required),
@@ -246,20 +216,20 @@ fun ConflictCopy(workspace: Workspace, path: String, onClose: () -> Unit) {
                                 color = colors.ink,
                                 textAlign = TextAlign.Center,
                             )
-                            Button(
-                                onClick = { download(false, current.size) },
+                            GlassButton(
+                                text = stringResource(R.string.settings_conflict_download),
+                                prominent = true,
                                 enabled = !syncBusy,
-                            ) {
-                                Text(stringResource(R.string.settings_conflict_download))
-                            }
+                                onClick = { download(false, current.size) },
+                            )
                         }
                     }
 
                     CopyState.Missing, CopyState.Failed -> {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = Space.section),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(Space.group),
                         ) {
                             Text(
                                 text = stringResource(
@@ -293,21 +263,18 @@ fun ConflictCopy(workspace: Workspace, path: String, onClose: () -> Unit) {
                                 text = stringResource(R.string.settings_conflict_copy_empty),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = colors.secondary,
-                                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                                modifier = Modifier.fillMaxWidth().padding(top = Space.section),
                                 textAlign = TextAlign.Center,
                             )
                         } else {
                             val contentScroll = rememberScrollState()
-                            Box(
-                                Modifier.fillMaxWidth().verticalScroll(contentScroll)
-                                    .padding(start = 4.dp, end = 4.dp, bottom = 16.dp),
-                            ) {
+                            Box(Modifier.fillMaxWidth().verticalScroll(contentScroll)) {
                                 SelectionContainer {
                                     Text(
                                         text = current.text,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = colors.ink,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().surfaceCard().padding(Space.card),
                                     )
                                 }
                             }
@@ -320,17 +287,16 @@ fun ConflictCopy(workspace: Workspace, path: String, onClose: () -> Unit) {
                     text = text,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.danger,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(top = Space.heading),
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = Space.group),
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (syncBusy) {
                     ActivityMark(ActivityKind.Transfer, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.settings_hub_busy),
                         style = MaterialTheme.typography.bodySmall,
@@ -338,12 +304,11 @@ fun ConflictCopy(workspace: Workspace, path: String, onClose: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                TextButton(
-                    onClick = { openOriginal() },
+                GlassButton(
+                    text = stringResource(R.string.settings_conflict_open_original),
                     enabled = originalPath != null && !sheetLocked,
-                ) {
-                    Text(stringResource(R.string.settings_conflict_open_original))
-                }
+                    onClick = { openOriginal() },
+                )
             }
         }
         if (showMetered) {

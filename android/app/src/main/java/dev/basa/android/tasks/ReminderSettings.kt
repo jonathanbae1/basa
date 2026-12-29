@@ -12,14 +12,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +41,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.font.FontWeight
+import dev.basa.android.ui.BasaSwitch
+import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import kotlinx.coroutines.CancellationException
 
 private const val KEY_EXACT_PROMPTED = "reminders.exactPrompted"
@@ -163,113 +167,131 @@ fun TaskReminderSettings(workspace: Workspace) {
     val toggleLabel = stringResource(R.string.tasks_reminder_toggle)
     val sectionTitle = stringResource(R.string.tasks_reminder_settings_title)
 
+    val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
-        Text(sectionTitle, style = MaterialTheme.typography.titleMedium)
         Text(
-            stringResource(R.string.tasks_reminder_enabled_explain),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            sectionTitle,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.ink,
+            modifier = Modifier.semantics { heading() },
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                toggleLabel,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Switch(
-                checked = enabled,
-                onCheckedChange = { checked ->
-                    if (!requesting) {
-                        if (!checked) {
-                            disableReminders()
-                        } else if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission(context)) {
-                            requesting = true
-                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            enableReminders()
+        FormCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = Space.card, vertical = Space.row),
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
+                    Text(toggleLabel, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+                    Text(
+                        stringResource(R.string.tasks_reminder_enabled_explain),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                    )
+                }
+                BasaSwitch(
+                    checked = enabled,
+                    onCheckedChange = { checked ->
+                        if (!requesting) {
+                            if (!checked) {
+                                disableReminders()
+                            } else if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission(context)) {
+                                requesting = true
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                enableReminders()
+                            }
+                        }
+                    },
+                    enabled = !requesting,
+                    modifier = Modifier.semantics { contentDescription = toggleLabel },
+                )
+            }
+            // A row that ends in a text button takes its room below from the button's own target.
+            val buttonRow = Modifier.fillMaxWidth().padding(start = Space.card, top = Space.row, end = Space.card, bottom = Space.line)
+            val showBlocked = !allowed || (denied && !permissionGranted)
+            if (showBlocked) {
+                FormDivider()
+                Column(buttonRow, verticalArrangement = Arrangement.spacedBy(Space.line)) {
+                    Text(
+                        stringResource(R.string.tasks_reminder_permission_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.ink,
+                    )
+                    val blockedMessage = when {
+                        channelBlocked -> R.string.tasks_reminder_channel_blocked
+                        !permissionGranted -> R.string.tasks_reminder_permission_blocked
+                        !appNotificationsOn -> R.string.tasks_reminder_blocked
+                        else -> R.string.tasks_reminder_permission_restricted
+                    }
+                    Text(
+                        stringResource(blockedMessage),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.danger,
+                    )
+                    if (!permissionGranted) {
+                        Text(
+                            stringResource(R.string.tasks_reminder_permission_explain),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.secondary,
+                        )
+                        TextButton(
+                            onClick = { requestNotificationPermission() },
+                            enabled = !requesting,
+                            contentPadding = PaddingValues(),
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.tasks_reminder_permission_allow))
                         }
                     }
-                },
-                enabled = !requesting,
-                modifier = Modifier.semantics { contentDescription = toggleLabel },
-            )
-        }
-        Text(
-            stringResource(R.string.tasks_reminder_footer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        val showBlocked = !allowed || (denied && !permissionGranted)
-        if (showBlocked) {
-            Text(
-                stringResource(R.string.tasks_reminder_permission_title),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            val blockedMessage = when {
-                channelBlocked -> R.string.tasks_reminder_channel_blocked
-                !permissionGranted -> R.string.tasks_reminder_permission_blocked
-                !appNotificationsOn -> R.string.tasks_reminder_blocked
-                else -> R.string.tasks_reminder_permission_restricted
-            }
-            Text(
-                stringResource(blockedMessage),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-            if (!permissionGranted) {
-                Text(
-                    stringResource(R.string.tasks_reminder_permission_explain),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Button(
-                    onClick = { requestNotificationPermission() },
-                    enabled = !requesting,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.tasks_reminder_permission_allow))
+                    TextButton(
+                        onClick = { if (channelBlocked) openChannelSettings() else openAppNotificationSettings() },
+                        contentPadding = PaddingValues(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.tasks_reminder_open_settings))
+                    }
                 }
             }
-            TextButton(
-                onClick = { if (channelBlocked) openChannelSettings() else openAppNotificationSettings() },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.tasks_reminder_open_settings))
+            if (enabled && allowed && !exact) {
+                FormDivider()
+                Column(buttonRow, verticalArrangement = Arrangement.spacedBy(Space.line)) {
+                    Text(
+                        stringResource(R.string.tasks_reminder_approximate),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.ink,
+                    )
+                    Text(
+                        stringResource(R.string.tasks_reminder_approximate_explain),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                    )
+                    TextButton(
+                        onClick = { openExactAlarmSettings() },
+                        contentPadding = PaddingValues(),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.tasks_reminder_allow_exact))
+                    }
+                }
+            } else if (enabled && allowed && exact) {
+                FormDivider()
+                Text(
+                    stringResource(R.string.tasks_reminder_exact),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
+                    modifier = Modifier.padding(horizontal = Space.card, vertical = Space.row),
+                )
             }
         }
-        if (enabled && allowed && !exact) {
-            Text(
-                stringResource(R.string.tasks_reminder_approximate),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                stringResource(R.string.tasks_reminder_approximate_explain),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TextButton(
-                onClick = { openExactAlarmSettings() },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.tasks_reminder_allow_exact))
-            }
-        } else if (enabled && allowed && exact) {
-            Text(
-                stringResource(R.string.tasks_reminder_exact),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        FormFooter(stringResource(R.string.tasks_reminder_footer))
     }
 
     if (askExact) {

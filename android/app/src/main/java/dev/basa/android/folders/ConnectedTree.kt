@@ -11,19 +11,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -187,7 +187,6 @@ internal fun rememberTreePicker(onPicked: (Uri?) -> Unit): () -> Unit {
 }
 
 /** A read-only browser of a connected directory tree. Children are read on demand and never written. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ConnectedBrowser(
     context: Context,
@@ -197,7 +196,6 @@ internal fun ConnectedBrowser(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val treeUri = remember(treeUriString) { Uri.parse(treeUriString) }
     val resolver = context.contentResolver
     val scope = rememberCoroutineScope()
@@ -227,34 +225,25 @@ internal fun ConnectedBrowser(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = onDismiss) { close ->
+        SheetHeader(title = title, closeLabel = stringResource(R.string.home_folder_done), onClose = close)
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.home_folder_done))
-                }
-            }
             Text(
                 text = stringResource(R.string.home_folder_connection_browse_title),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
             )
             if (path.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { path = path.dropLast(1) }) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                ) {
+                    TextButton(onClick = { path = path.dropLast(1) }, contentPadding = PaddingValues(0.dp)) {
                         Text(stringResource(R.string.home_folder_connection_back))
                     }
                     Text(
@@ -266,14 +255,12 @@ internal fun ConnectedBrowser(
                     )
                 }
             }
-            openError.let {
-                if (it) {
-                    Text(
-                        text = stringResource(R.string.home_folder_connection_document_failed),
-                        color = colors.danger,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+            if (openError) {
+                Text(
+                    text = stringResource(R.string.home_folder_connection_document_failed),
+                    color = colors.danger,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             if (failure) {
                 Text(
@@ -281,11 +268,11 @@ internal fun ConnectedBrowser(
                     color = colors.danger,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { reload += 1 }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
+                    TextButton(onClick = { reload += 1 }, contentPadding = PaddingValues(0.dp)) {
                         Text(stringResource(R.string.home_folder_retry))
                     }
-                    OutlinedButton(onClick = onLocate) {
+                    TextButton(onClick = onLocate, contentPadding = PaddingValues(0.dp)) {
                         Text(stringResource(R.string.home_folder_connection_locate))
                     }
                 }
@@ -304,10 +291,7 @@ internal fun ConnectedBrowser(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
                         items(list, key = { it.documentId }) { entry ->
                             Row(
                                 modifier = Modifier
@@ -321,9 +305,9 @@ internal fun ConnectedBrowser(
                                             if (!opened) openError = true
                                         }
                                     }
-                                    .padding(vertical = 12.dp),
+                                    .padding(vertical = Space.row),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(Space.inline),
                             ) {
                                 androidx.compose.material3.Icon(
                                     imageVector = ImageVector.vectorResource(
@@ -334,6 +318,11 @@ internal fun ConnectedBrowser(
                                 )
                                 Text(entry.name, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 24.dp + Space.inline),
+                                thickness = 0.5.dp,
+                                color = colors.line,
+                            )
                         }
                     }
                 }

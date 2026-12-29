@@ -6,16 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,15 +50,17 @@ import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.DelayedActivityMark
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.canvasBackground
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import uniffi.basa_ffi.FfiDiffKind
 import uniffi.basa_ffi.FfiPageDiff
 import uniffi.basa_ffi.FfiRange
-import java.text.DateFormat
-import java.util.Date
-import java.util.Locale
 
 internal fun libraryDate(ms: ULong): String {
     val format = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
@@ -79,7 +78,7 @@ fun RevisionDiff(
     SelectionContainer {
         LazyColumn(
             modifier = Modifier.fillMaxSize().canvasBackground(),
-            contentPadding = PaddingValues(vertical = 8.dp),
+            contentPadding = PaddingValues(top = Space.group, bottom = Space.end),
         ) {
             if (heading != null) {
                 item(key = "heading") {
@@ -87,7 +86,7 @@ fun RevisionDiff(
                         text = heading,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .padding(horizontal = Space.screen)
                             .semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
@@ -99,7 +98,7 @@ fun RevisionDiff(
                 item(key = "detail") {
                     Text(
                         text = detail,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = Space.screen, end = Space.screen, top = Space.line),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.secondary,
                     )
@@ -108,8 +107,9 @@ fun RevisionDiff(
             if (diff.identical) {
                 item(key = "identical") {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.section),
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
                     ) {
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_doc),
@@ -117,7 +117,6 @@ fun RevisionDiff(
                             tint = colors.muted,
                             modifier = Modifier.size(32.dp),
                         )
-                        Spacer(Modifier.height(12.dp))
                         Text(
                             text = stringResource(
                                 if (snapshot) R.string.diff_empty_version else R.string.diff_no_differences,
@@ -136,7 +135,7 @@ fun RevisionDiff(
                             text = property.key,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .padding(horizontal = Space.screen, vertical = Space.heading)
                                 .semantics { heading() },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
@@ -164,7 +163,7 @@ fun RevisionDiff(
                         }
                         Text(
                             text = label,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.heading),
                             style = MaterialTheme.typography.labelMedium,
                             fontFamily = FontFamily.Monospace,
                             color = colors.secondary,
@@ -220,9 +219,9 @@ fun LoadRevisionDiff(
     val message = failure
     if (message != null) {
         Column(
-            modifier = Modifier.fillMaxSize().canvasBackground().padding(24.dp),
+            modifier = Modifier.fillMaxSize().canvasBackground().padding(Space.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(Space.group, Alignment.CenterVertically),
         ) {
             Text(
                 text = stringResource(R.string.diff_unavailable),
@@ -230,16 +229,14 @@ fun LoadRevisionDiff(
                 color = colors.ink,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(8.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
                 textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = { retry++ }) {
-                Text(stringResource(R.string.diff_reload))
+            FlatGlass {
+                GlassButton(stringResource(R.string.diff_reload), prominent = true) { retry++ }
             }
         }
     } else {
@@ -274,7 +271,7 @@ private fun DiffLineRow(text: String, kind: FfiDiffKind, changed: List<FfiRange>
                 Modifier
             },
         )
-        .padding(horizontal = 16.dp, vertical = 4.dp)
+        .padding(horizontal = Space.screen, vertical = Space.line)
         .semantics(mergeDescendants = true) {}
     Row(modifier = row) {
         if (!snapshot) {

@@ -2,6 +2,7 @@ package dev.basa.android.editor
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.ImageDecoder
@@ -39,16 +40,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -67,17 +62,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.DialogWindowProvider
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.FailureState
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassIconButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -117,7 +118,6 @@ private fun classifyDocument(name: String, mime: String): DocumentKind {
 @Composable
 fun DocumentPreview(workspace: Workspace, path: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val colors = LocalBasaColors.current
     val scope = rememberCoroutineScope()
     var attempt by remember(path) { mutableIntStateOf(0) }
     var state by remember(path) { mutableStateOf<PreviewState>(PreviewState.Loading) }
@@ -136,56 +136,39 @@ fun DocumentPreview(workspace: Workspace, path: String, onDismiss: () -> Unit) {
             PreviewState.Failed(context.getString(R.string.foundation_preview_failed))
         }
     }
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.canvas) {
-        Column(Modifier.fillMaxSize()) {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.toolbar,
-                    titleContentColor = colors.ink,
-                    navigationIconContentColor = colors.accent,
-                    actionIconContentColor = colors.ink,
-                ),
-                title = { Text(filename, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.foundation_preview_done), color = colors.accent)
+    BasaSheet(onClose = onDismiss) { close ->
+        Box(Modifier.fillMaxWidth()) {
+            SheetHeader(title = filename, closeLabel = stringResource(R.string.foundation_preview_done), onClose = close)
+            GlassIconButton(
+                icon = R.drawable.foundation_ic_share,
+                label = stringResource(R.string.foundation_preview_share),
+                // Placed like the header's close button, whose 44 dp glass sits 2 dp inside its touch target.
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = Space.screen - 2.dp),
+                enabled = loaded != null,
+            ) {
+                val current = state as? PreviewState.Loaded ?: return@GlassIconButton
+                scope.launch {
+                    try {
+                        FileExchange.shareFile(context, current.file, current.mime)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Throwable) {
+                        workspace.report(error)
                     }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            val current = state as? PreviewState.Loaded ?: return@IconButton
-                            scope.launch {
-                                try {
-                                    FileExchange.shareFile(context, current.file, current.mime)
-                                } catch (error: CancellationException) {
-                                    throw error
-                                } catch (error: Throwable) {
-                                    workspace.report(error)
-                                }
-                            }
-                        },
-                        enabled = loaded != null,
-                    ) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_share),
-                            contentDescription = stringResource(R.string.foundation_preview_share),
-                        )
-                    }
-                },
-            )
-            Box(Modifier.fillMaxWidth().weight(1f).navigationBarsPadding()) {
-                when (val current = state) {
-                    PreviewState.Loading -> LoadingPreview()
-                    is PreviewState.Failed -> FailureState(current.message) { attempt++ }
-                    is PreviewState.Loaded -> when (current.kind) {
-                        DocumentKind.Html -> HtmlPreview(workspace, path, current.file)
-                        DocumentKind.Image -> ImagePreview(current.file)
-                        DocumentKind.Text -> TextPreview(current.file)
-                        DocumentKind.Audio, DocumentKind.Video -> MediaPreview(current.file, current.kind == DocumentKind.Video)
-                        DocumentKind.Pdf -> PdfPreview(workspace, current.file)
-                        DocumentKind.External -> ExternalPreview(workspace, current.file, current.mime)
-                    }
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f).navigationBarsPadding()) {
+            when (val current = state) {
+                PreviewState.Loading -> LoadingPreview()
+                is PreviewState.Failed -> FailureState(current.message) { attempt++ }
+                is PreviewState.Loaded -> when (current.kind) {
+                    DocumentKind.Html -> HtmlPreview(workspace, path, current.file)
+                    DocumentKind.Image -> ImagePreview(current.file)
+                    DocumentKind.Text -> TextPreview(current.file)
+                    DocumentKind.Audio, DocumentKind.Video -> MediaPreview(current.file, current.kind == DocumentKind.Video)
+                    DocumentKind.Pdf -> PdfPreview(workspace, current.file)
+                    DocumentKind.External -> ExternalPreview(workspace, current.file, current.mime)
                 }
             }
         }
@@ -201,7 +184,7 @@ private fun LoadingPreview() {
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
         CircularProgressIndicator(color = colors.accent)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(Space.inline))
         Text(
             text = stringResource(R.string.foundation_preview_loading),
             style = MaterialTheme.typography.bodyMedium,
@@ -246,7 +229,10 @@ private fun ImagePreview(file: File) {
     val current = bitmap
     when {
         error != null -> FailureState(error) { attempt++ }
-        current != null -> Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.Center) {
+        current != null -> Box(
+            Modifier.fillMaxSize().padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+            contentAlignment = Alignment.Center,
+        ) {
             Image(
                 bitmap = current.asImageBitmap(),
                 contentDescription = file.name,
@@ -284,7 +270,8 @@ private fun TextPreview(file: File) {
     when {
         error != null -> FailureState(error) { attempt++ }
         current != null -> SelectionContainer(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
         ) {
             Text(
                 text = current,
@@ -299,19 +286,30 @@ private fun TextPreview(file: File) {
 @Composable
 private fun MediaPreview(file: File, video: Boolean) {
     val colors = LocalBasaColors.current
+    // The media controller opens a window of its own over the window its context's window manager belongs to. In a
+    // sheet that has to be the sheet's window, or the controls open behind the sheet.
+    val sheetWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AndroidView(
             factory = { context ->
                 VideoView(context).apply {
                     // A media surface is dark in both appearances so letterboxing does not flash white.
                     setBackgroundColor(if (colors.dark) colors.card.toArgb() else colors.ink.toArgb())
-                    setMediaController(MediaController(context))
+                    val controllerContext = if (sheetWindow == null) context else object : ContextWrapper(context) {
+                        override fun getSystemService(name: String): Any? =
+                            if (name == Context.WINDOW_SERVICE) sheetWindow.windowManager else super.getSystemService(name)
+                    }
+                    setMediaController(MediaController(controllerContext))
                     setOnPreparedListener { player -> player.isLooping = false }
                     setVideoPath(file.path)
                 }
             },
             onRelease = { view -> view.stopPlayback() },
-            modifier = if (video) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(120.dp),
+            modifier = if (video) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier.fillMaxWidth().padding(horizontal = Space.screen).height(120.dp)
+            },
         )
     }
 }
@@ -350,14 +348,14 @@ private fun PdfPreview(workspace: Workspace, file: File) {
             val pager = rememberPagerState(pageCount = { active.pageCount })
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val widthPx = with(density) { maxWidth.roundToPx() }.coerceAtLeast(1)
-                VerticalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+                VerticalPager(state = pager, modifier = Modifier.fillMaxSize(), pageSpacing = Space.group) { page ->
                     PdfPage(active, page, widthPx)
                 }
                 Text(
                     text = "${pager.currentPage + 1} / ${active.pageCount}",
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.secondary,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(Space.group),
                 )
             }
         }
@@ -381,7 +379,7 @@ private fun PdfPage(session: PdfSession, index: Int, widthPx: Int) {
             failed = true
         }
     }
-    Box(Modifier.fillMaxSize().background(colors.canvas).padding(8.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(colors.canvas).padding(horizontal = Space.screen), contentAlignment = Alignment.Center) {
         val current = bitmap
         if (failed) {
             Text(
@@ -521,7 +519,7 @@ private fun HtmlPreview(workspace: Workspace, path: String, file: File) {
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 private fun createPreviewWebView(
     context: Context,
     server: ResourceServer,
@@ -548,6 +546,11 @@ private fun createPreviewWebView(
         displayZoomControls = false
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
+    // The drag that scrolls the document must not move the sheet around it.
+    view.setOnTouchListener { touched, _ ->
+        touched.parent?.requestDisallowInterceptTouchEvent(true)
+        false
+    }
     view.webViewClient = object : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val scheme = request.url.scheme?.lowercase()
@@ -606,7 +609,7 @@ private fun ExternalPreview(workspace: Workspace, file: File, mime: String) {
     val scope = rememberCoroutineScope()
     var failure by remember(file, mime) { mutableStateOf<String?>(null) }
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(Space.screen),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
@@ -621,7 +624,7 @@ private fun ExternalPreview(workspace: Workspace, file: File, mime: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = colors.secondary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = Space.card),
         )
         failure?.let { message ->
             Text(
@@ -629,25 +632,25 @@ private fun ExternalPreview(workspace: Workspace, file: File, mime: String) {
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.danger,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = Space.heading),
             )
         }
-        Button(
-            onClick = {
-                scope.launch {
-                    failure = null
-                    try {
-                        FileExchange.openExternalFile(context, file, mime)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Throwable) {
-                        failure = context.getString(R.string.foundation_preview_failed)
-                    }
-                }
-            },
-            modifier = Modifier.padding(top = 16.dp),
+        GlassButton(
+            text = stringResource(R.string.foundation_preview_open_with),
+            modifier = Modifier.padding(top = Space.card),
+            prominent = true,
+            minHeight = 48.dp,
         ) {
-            Text(stringResource(R.string.foundation_preview_open_with))
+            scope.launch {
+                failure = null
+                try {
+                    FileExchange.openExternalFile(context, file, mime)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Throwable) {
+                    failure = context.getString(R.string.foundation_preview_failed)
+                }
+            }
         }
     }
 }

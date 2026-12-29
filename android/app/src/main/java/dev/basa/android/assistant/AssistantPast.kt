@@ -3,16 +3,14 @@ package dev.basa.android.assistant
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,16 +22,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
+import dev.basa.android.settings.SettingsGroup
+import dev.basa.android.ui.ActivityKind
+import dev.basa.android.ui.ArtworkUnavailableView
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.LocalBasaColors
-import dev.basa.android.ui.ActivityKind
-import kotlinx.coroutines.CancellationException
+import dev.basa.android.ui.Space
 import kotlinx.coroutines.launch
 
 /** Earlier conversations kept on this device, with local removal. */
@@ -50,8 +52,8 @@ internal fun AssistantPast(session: AssistantSession, onResume: (String) -> Unit
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+        verticalArrangement = Arrangement.spacedBy(Space.group),
     ) {
         if (message != null) {
             Text(
@@ -59,33 +61,29 @@ internal fun AssistantPast(session: AssistantSession, onResume: (String) -> Unit
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.danger,
             )
-            TextButton(
-                onClick = { scope.launch { session.load() } },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
+            TextButton(onClick = { scope.launch { session.load() } }, contentPadding = PaddingValues()) {
                 Text(stringResource(R.string.assist_retry))
             }
         }
         if (session.loading && session.earlier.isEmpty()) {
             DelayedActivityMark(ActivityKind.Waiting)
         } else if (session.earlier.isEmpty()) {
-            Text(
-                text = stringResource(R.string.assist_past_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.secondary,
-                modifier = Modifier.padding(vertical = 24.dp),
+            ArtworkUnavailableView(
+                title = stringResource(R.string.assist_past_empty),
+                symbol = ImageVector.vectorResource(R.drawable.foundation_ic_assistant),
             )
         } else {
-            for (conversation in session.earlier) {
-                ConversationRow(
-                    conversation = conversation,
-                    onResume = {
-                        session.resume(conversation.id)
-                        onResume(conversation.id)
-                    },
-                    onForget = { confirming = conversation },
-                )
-                HorizontalDivider(color = colors.line)
+            SettingsGroup {
+                for (conversation in session.earlier) {
+                    ConversationRow(
+                        conversation = conversation,
+                        onResume = {
+                            session.resume(conversation.id)
+                            onResume(conversation.id)
+                        },
+                        onForget = { confirming = conversation },
+                    )
+                }
             }
         }
     }
@@ -122,35 +120,30 @@ private fun ConversationRow(
         stringResource(R.string.assist_past_unsaved).takeIf { conversation.unsaved },
         stringResource(R.string.assist_past_foreign).takeIf { conversation.foreign },
     ).joinToString(" · ")
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(role = Role.Button, onClick = onResume)
-            .padding(vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = Space.card, vertical = Space.row),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(
                 text = prompt ?: stringResource(R.string.assist_confirm_prompt_empty),
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.width(8.dp))
-            TextButton(
-                onClick = onForget,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.assist_past_forget), color = colors.danger)
-            }
+            Text(
+                text = line,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondary,
+            )
         }
-        Text(
-            text = line,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.secondary,
-        )
+        TextButton(onClick = onForget, contentPadding = PaddingValues(start = Space.inline)) {
+            Text(stringResource(R.string.assist_past_forget), color = colors.danger)
+        }
     }
 }

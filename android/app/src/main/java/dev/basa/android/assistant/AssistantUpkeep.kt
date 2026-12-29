@@ -1,32 +1,22 @@
 package dev.basa.android.assistant
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,26 +29,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.capture.PagePicker
+import dev.basa.android.settings.IconRowInset
+import dev.basa.android.settings.SettingsActionRow
+import dev.basa.android.settings.SettingsGroup
+import dev.basa.android.settings.SettingsInfoRow
+import dev.basa.android.settings.SettingsToggleRow
+import dev.basa.android.settings.dividerInset
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.ActivityMark
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.ui.DelayedActivityMark
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
-import dev.basa.android.ui.PageMark
-import dev.basa.android.ui.surfaceCard
+import dev.basa.android.ui.Space
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiAssistantEdit
 import uniffi.basa_ffi.FfiAssistantEditState
@@ -121,74 +112,45 @@ internal fun AssistantUpkeep(w: Workspace, pageId: String?) {
     val runFailure = assistantFailureMessage(context, rules.runFailure)
     val loadFailure = assistantFailureMessage(context, rules.failure)
 
+    val ruleEnabled = !rules.busy && rules.ready && !rules.loading
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(start = Space.screen, end = Space.screen, bottom = Space.end),
+        verticalArrangement = Arrangement.spacedBy(Space.section),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.assist_upkeep_whole),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = wholeOn,
-                    onCheckedChange = { save(FfiUpkeepScope.Vault, it) },
-                    enabled = !rules.busy && rules.ready && !rules.loading,
-                )
-            }
-            Text(
-                text = stringResource(R.string.assist_upkeep_explainer),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
+        SettingsGroup(footer = stringResource(R.string.assist_upkeep_explainer)) {
+            SettingsToggleRow(
+                title = stringResource(R.string.assist_upkeep_whole),
+                checked = wholeOn,
+                enabled = ruleEnabled,
+                onChange = { save(FfiUpkeepScope.Vault, it) },
             )
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        SettingsGroup(
+            footer = if (selected?.hasFile == true) {
+                stringResource(if (rules.pageEnabled) R.string.assist_upkeep_page_on else R.string.assist_upkeep_page_off)
+            } else {
+                null
+            },
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(
-                        enabled = !rules.busy && rules.ready && !rules.loading,
-                        role = Role.Button,
-                    ) { showPicker = true },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.assist_upkeep_page_or_folder),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = selected?.let { it.title } ?: stringResource(R.string.assist_upkeep_choose),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            SettingsActionRow(
+                title = stringResource(R.string.assist_upkeep_page_or_folder),
+                icon = R.drawable.foundation_ic_search,
+                value = selected?.title ?: stringResource(R.string.assist_upkeep_choose),
+                chevron = true,
+                enabled = ruleEnabled,
+                onClick = { showPicker = true },
+            )
             if (selected != null) {
                 RulePicker(
                     title = stringResource(R.string.assist_upkeep_page_subpages),
                     kind = RuleKind.Folder,
                     value = value(FfiUpkeepScope.Folder(selected.id)),
-                    enabled = !rules.busy && rules.ready && !rules.loading,
+                    enabled = ruleEnabled,
                     onChoose = { save(FfiUpkeepScope.Folder(selected.id), it) },
                 )
                 if (selected.hasFile) {
@@ -196,48 +158,31 @@ internal fun AssistantUpkeep(w: Workspace, pageId: String?) {
                         title = stringResource(R.string.assist_upkeep_page_only),
                         kind = RuleKind.Page,
                         value = value(FfiUpkeepScope.Page(selected.id)),
-                        enabled = !rules.busy && rules.ready && !rules.loading,
+                        enabled = ruleEnabled,
                         onChoose = { save(FfiUpkeepScope.Page(selected.id), it) },
-                    )
-                    Text(
-                        text = stringResource(
-                            if (rules.pageEnabled) R.string.assist_upkeep_page_on else R.string.assist_upkeep_page_off,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
                     )
                 }
             }
         }
 
         if (overrides.isNotEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            SettingsGroup(
+                title = stringResource(R.string.assist_upkeep_overrides),
+                footer = stringResource(R.string.assist_upkeep_override_hint),
             ) {
-                Text(
-                    text = stringResource(R.string.assist_upkeep_overrides),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.secondary,
-                )
                 for (rule in overrides) {
-                    val kind = if (rule.scope is FfiUpkeepScope.Folder) RuleKind.Folder else RuleKind.Page
                     RulePicker(
                         title = rule.title,
-                        kind = kind,
+                        kind = if (rule.scope is FfiUpkeepScope.Folder) RuleKind.Folder else RuleKind.Page,
                         value = rule.on,
-                        hint = stringResource(R.string.assist_upkeep_override_hint),
-                        enabled = !rules.busy && rules.ready && !rules.loading,
+                        enabled = ruleEnabled,
                         onChoose = { save(rule.scope, it) },
                     )
                 }
             }
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
             if (rules.loading) {
                 DelayedActivityMark(ActivityKind.Waiting, label = stringResource(R.string.assist_upkeep_loading_rules))
             }
@@ -245,7 +190,7 @@ internal fun AssistantUpkeep(w: Workspace, pageId: String?) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
                 ) {
                     ActivityMark(if (rules.stopping) ActivityKind.Waiting else ActivityKind.Thinking)
                     Text(
@@ -261,19 +206,20 @@ internal fun AssistantUpkeep(w: Workspace, pageId: String?) {
                     TextButton(
                         onClick = { rules.stop() },
                         enabled = !rules.stopping,
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(start = Space.inline),
                     ) {
                         Text(stringResource(R.string.assist_stop))
                     }
                 }
             } else if (config != null) {
-                OutlinedButton(
-                    onClick = { confirmRun = true },
+                GlassButton(
+                    text = stringResource(R.string.assist_upkeep_check),
+                    modifier = Modifier.fillMaxWidth(),
+                    prominent = true,
                     enabled = rules.ready && !rules.loading && rules.rules.any { it.on },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.assist_upkeep_check))
-                }
+                    minHeight = 48.dp,
+                    onClick = { confirmRun = true },
+                )
             } else {
                 Text(
                     text = stringResource(R.string.assist_upkeep_need_model),
@@ -295,10 +241,7 @@ internal fun AssistantUpkeep(w: Workspace, pageId: String?) {
                     color = colors.danger,
                 )
                 if (!rules.ready) {
-                    TextButton(
-                        onClick = { loadFor(selectedId ?: pageId) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
+                    TextButton(onClick = { loadFor(selectedId ?: pageId) }, contentPadding = PaddingValues()) {
                         Text(stringResource(R.string.assist_upkeep_reload))
                     }
                 }
@@ -306,65 +249,22 @@ internal fun AssistantUpkeep(w: Workspace, pageId: String?) {
         }
 
         if (suggestions.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.assist_upkeep_suggestions),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.secondary,
-                )
+            SettingsGroup(title = stringResource(R.string.assist_upkeep_suggestions)) {
                 for (edit in suggestions) {
                     AssistantEditRow(edit = edit, enabled = !rules.busy) { detail = it }
-                    HorizontalDivider(color = colors.line)
                 }
             }
         }
 
         rules.report?.let { report ->
-            Column(
-                modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            SettingsGroup(
+                title = stringResource(R.string.assist_upkeep_last_check),
+                footer = report.notices.joinToString("\n").ifEmpty { null },
             ) {
-                Text(
-                    text = stringResource(R.string.assist_upkeep_last_check),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.secondary,
-                )
-                Row {
-                    Text(
-                        text = stringResource(R.string.assist_upkeep_checked),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = report.checked.toString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.ink,
-                    )
-                }
-                Row {
-                    Text(
-                        text = stringResource(R.string.assist_upkeep_waiting),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = report.waiting.toString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.ink,
-                    )
-                }
-                for (notice in report.notices) {
-                    Text(
-                        text = notice,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                    )
-                }
+                SettingsInfoRow(title = stringResource(R.string.assist_upkeep_checked), value = report.checked.toString())
+                SettingsInfoRow(title = stringResource(R.string.assist_upkeep_waiting), value = report.waiting.toString())
             }
         }
-        Spacer(Modifier.padding(vertical = 8.dp))
     }
 
     if (confirmRun) {
@@ -439,7 +339,8 @@ internal fun AssistantUpkeep(w: Workspace, pageId: String?) {
                     modifier = Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .imePadding(),
+                        .imePadding()
+                        .padding(top = Space.group),
                 ) {
                     AssistantTopBar(
                         title = stringResource(R.string.assist_upkeep_page_or_folder),
@@ -481,78 +382,43 @@ private fun RulePicker(
     kind: RuleKind,
     value: Boolean?,
     enabled: Boolean,
-    hint: String? = null,
     onChoose: (Boolean?) -> Unit,
 ) {
-    val colors = LocalBasaColors.current
     var open by remember { mutableStateOf(false) }
     val label = when (value) {
         null -> stringResource(R.string.assist_upkeep_inherit)
         true -> stringResource(R.string.assist_upkeep_on)
         false -> stringResource(R.string.assist_upkeep_off)
     }
-    Column {
-        Box {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(enabled = enabled, role = Role.Button) { open = true },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(
-                        if (kind == RuleKind.Folder) R.drawable.foundation_ic_folder else R.drawable.foundation_ic_doc,
-                    ),
-                    contentDescription = null,
-                    tint = colors.secondary,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                )
-            }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.assist_upkeep_inherit)) },
-                    onClick = {
-                        open = false
-                        if (value != null) onChoose(null)
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.assist_upkeep_on)) },
-                    onClick = {
-                        open = false
-                        if (value != true) onChoose(true)
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.assist_upkeep_off)) },
-                    onClick = {
-                        open = false
-                        if (value != false) onChoose(false)
-                    },
-                )
-            }
-        }
-        if (hint != null) {
-            Text(
-                text = hint,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
+    Box(Modifier.dividerInset(IconRowInset)) {
+        SettingsActionRow(
+            title = title,
+            icon = if (kind == RuleKind.Folder) R.drawable.foundation_ic_folder else R.drawable.foundation_ic_doc,
+            value = label,
+            enabled = enabled,
+            onClick = { open = true },
+        )
+        BasaDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.assist_upkeep_inherit)) },
+                onClick = {
+                    open = false
+                    if (value != null) onChoose(null)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.assist_upkeep_on)) },
+                onClick = {
+                    open = false
+                    if (value != true) onChoose(true)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.assist_upkeep_off)) },
+                onClick = {
+                    open = false
+                    if (value != false) onChoose(false)
+                },
             )
         }
     }

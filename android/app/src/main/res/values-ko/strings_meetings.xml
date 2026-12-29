@@ -278,7 +278,6 @@
     <string name="meetings_notes_section">노트</string>
 
     <!-- Turn editor and corrections -->
-    <string name="meetings_edit">수정</string>
     <string name="meetings_speaker">화자</string>
     <string name="meetings_split">나누기</string>
     <string name="meetings_merge">합치기</string>

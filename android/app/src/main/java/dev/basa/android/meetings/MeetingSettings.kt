@@ -4,33 +4,27 @@ import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,16 +41,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
-import dev.basa.android.ui.BasaIconButton
+import dev.basa.android.ui.GlassIconButton
+import dev.basa.android.ui.GlassSearchField
 import dev.basa.android.ui.LocalBasaColors
-import java.util.Locale
+import dev.basa.android.ui.LocalGlassBackdrop
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.surfaceCard
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -194,10 +194,10 @@ fun MeetingSettingsRow(workspace: Workspace, onOpen: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .surfaceCard(14.dp)
+            .surfaceCard()
             .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(Space.card),
+        verticalArrangement = Arrangement.spacedBy(Space.line),
     ) {
         Text(
             text = stringResource(R.string.meetings_settings_title),
@@ -217,7 +217,6 @@ fun MeetingSettingsRow(workspace: Workspace, onOpen: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
     val colors = LocalBasaColors.current
@@ -245,47 +244,41 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.canvas)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasaIconButton(
-                icon = ImageVector.vectorResource(R.drawable.foundation_ic_back),
+        // The same bar as a sheet's, with the way back where its close button is.
+        Box(Modifier.fillMaxWidth().padding(start = Space.screen - 2.dp, end = Space.screen, bottom = Space.group)) {
+            GlassIconButton(
+                icon = R.drawable.foundation_ic_back,
                 label = stringResource(R.string.foundation_accessibility_back),
+                modifier = Modifier.align(Alignment.CenterStart),
                 onClick = onBack,
             )
             Text(
                 text = stringResource(R.string.meetings_settings_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = colors.ink,
-                modifier = Modifier.padding(horizontal = 4.dp),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 48.dp).semantics { heading() },
             )
         }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
+        SheetBody(spacing = Space.section) {
             if (languages.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SettingsHeading(stringResource(R.string.meetings_setup_language))
-                    SurfaceRow(
-                        title = session.language?.let { languageLabel(it) } ?: stringResource(R.string.meetings_stuck_choose),
-                        onClick = { choosingLanguage = true },
-                    )
-                    Text(
-                        text = stringResource(R.string.meetings_settings_language_new),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                    SectionTitle(stringResource(R.string.meetings_setup_language))
+                    MeetingCard {
+                        ChangeRow(
+                            title = session.language?.let { languageLabel(it) }
+                                ?: stringResource(R.string.meetings_stuck_choose),
+                        ) { choosingLanguage = true }
+                    }
+                    Footnote(stringResource(R.string.meetings_settings_language_new))
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingsHeading(stringResource(R.string.meetings_settings_summary_section))
+            Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                SectionTitle(stringResource(R.string.meetings_settings_summary_section))
                 val config = workspace.assistant.config
                 val providerValue = if (config != null && config.provider == FfiAssistantProvider.OPEN_AI_COMPATIBLE &&
                     !config.viaOrca && config.model.isNotBlank()
@@ -298,50 +291,44 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                 } else {
                     stringResource(R.string.meetings_settings_summary_provider_none)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.meetings_settings_summary_provider),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.ink,
-                    )
-                    Text(
-                        text = providerValue,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
+                MeetingBlock {
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.line)) {
+                        Text(
+                            text = stringResource(R.string.meetings_settings_summary_provider),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.ink,
+                        )
+                        Text(
+                            text = providerValue,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.secondary,
+                        )
+                    }
                 }
                 if (config == null || config.provider != FfiAssistantProvider.OPEN_AI_COMPATIBLE ||
                     config.viaOrca || config.model.isBlank()
                 ) {
-                    Text(
-                        text = stringResource(R.string.meetings_settings_summary_unavailable),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                    )
+                    Footnote(stringResource(R.string.meetings_settings_summary_unavailable))
                 }
-                Text(
-                    text = stringResource(R.string.meetings_settings_summary_disclosure),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
+                Footnote(stringResource(R.string.meetings_settings_summary_disclosure))
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SettingsHeading(stringResource(R.string.meetings_settings_model_title))
-                Text(
-                    text = stringResource(R.string.meetings_speech_one_pack),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-                for (language in languages) {
-                    val flow = remember(language) { session.modelState(language) }
-                    val state by flow.collectAsState()
-                    ModelLanguageCard(
-                        session = session,
-                        language = language,
-                        state = state,
-                        onRemove = { confirmingRemove = language },
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                SectionTitle(stringResource(R.string.meetings_settings_model_title))
+                if (languages.isNotEmpty()) {
+                    MeetingCard {
+                        languages.forEachIndexed { index, language ->
+                            val flow = remember(language) { session.modelState(language) }
+                            val state by flow.collectAsState()
+                            if (index > 0) RowDivider()
+                            ModelLanguageRow(
+                                session = session,
+                                language = language,
+                                state = state,
+                                onRemove = { confirmingRemove = language },
+                            )
+                        }
+                    }
                 }
                 removeFailure?.let { failure ->
                     Text(
@@ -350,107 +337,110 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
                         color = colors.danger,
                     )
                 }
+                Footnote(stringResource(R.string.meetings_speech_one_pack))
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingsHeading(stringResource(R.string.meetings_settings_storage))
+            Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                SectionTitle(stringResource(R.string.meetings_settings_storage))
                 val values = storage
                 if (values != null) {
                     val pending = session.pending
-                    Text(
-                        text = stringResource(
-                            R.string.meetings_settings_storage_recording,
-                            meetingClock(pending.sumOf { it.frames }),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.ink,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.meetings_settings_storage_used,
-                            Formatter.formatShortFileSize(context, values.first),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.meetings_settings_storage_free,
-                            Formatter.formatShortFileSize(context, values.second),
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.secondary,
-                    )
+                    MeetingBlock {
+                        Text(
+                            text = stringResource(
+                                R.string.meetings_settings_storage_recording,
+                                meetingClock(pending.sumOf { it.frames }),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.ink,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.meetings_settings_storage_used,
+                                Formatter.formatShortFileSize(context, values.first),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.secondary,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.meetings_settings_storage_free,
+                                Formatter.formatShortFileSize(context, values.second),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.secondary,
+                        )
+                    }
                 }
-                Text(
-                    text = stringResource(R.string.meetings_settings_storage_retention),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
+                Footnote(stringResource(R.string.meetings_settings_storage_retention))
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SettingsHeading(stringResource(R.string.meetings_speech_languages))
+            Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                SectionTitle(stringResource(R.string.meetings_speech_languages))
                 val names = languages.map { it to languageLabel(it) }
                 val trimmed = query.trim()
                 val shown = if (trimmed.isEmpty()) names else names.filter { (tag, name) ->
                     name.contains(trimmed, ignoreCase = true) || tag.contains(trimmed, ignoreCase = true)
                 }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(stringResource(R.string.meetings_speech_search)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (shown.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.meetings_speech_no_match),
-                        color = colors.secondary,
-                        style = MaterialTheme.typography.bodyMedium,
+                Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
+                    GlassSearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.meetings_speech_search),
+                        clearLabel = stringResource(R.string.meetings_clear_search),
                     )
-                } else {
-                    for ((tag, name) in shown) {
-                        val flow = remember(tag) { session.modelState(tag) }
-                        val state by flow.collectAsState()
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(name, color = colors.ink, modifier = Modifier.weight(1f))
-                            when (val current = state) {
-                                is ModelState.Ready -> Text(
-                                    text = stringResource(R.string.meetings_speech_ready),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.secondary,
-                                )
-                                is ModelState.Absent -> Text(
-                                    text = stringResource(R.string.meetings_speech_available),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.secondary,
-                                )
-                                is ModelState.Failed -> Text(
-                                    text = speechFailureLabel(current.reason),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.danger,
-                                )
-                                is ModelState.Checking -> Text(
-                                    text = stringResource(R.string.meetings_speech_checking),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.secondary,
-                                )
-                                is ModelState.Downloading -> Text(
-                                    text = stringResource(R.string.meetings_speech_downloading),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.secondary,
-                                )
+                    if (shown.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.meetings_speech_no_match),
+                            color = colors.secondary,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    } else {
+                        MeetingCard {
+                            shown.forEachIndexed { index, (tag, name) ->
+                                val flow = remember(tag) { session.modelState(tag) }
+                                val state by flow.collectAsState()
+                                if (index > 0) RowDivider()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                        .padding(vertical = Space.row),
+                                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(name, color = colors.ink, modifier = Modifier.weight(1f))
+                                    when (val current = state) {
+                                        is ModelState.Ready -> Text(
+                                            text = stringResource(R.string.meetings_speech_ready),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.secondary,
+                                        )
+                                        is ModelState.Absent -> Text(
+                                            text = stringResource(R.string.meetings_speech_available),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.secondary,
+                                        )
+                                        is ModelState.Failed -> Text(
+                                            text = speechFailureLabel(current.reason),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.danger,
+                                        )
+                                        is ModelState.Checking -> Text(
+                                            text = stringResource(R.string.meetings_speech_checking),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.secondary,
+                                        )
+                                        is ModelState.Downloading -> Text(
+                                            text = stringResource(R.string.meetings_speech_downloading),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.secondary,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-
-            Spacer(Modifier.height(16.dp))
         }
     }
 
@@ -501,7 +491,7 @@ fun MeetingSettings(workspace: Workspace, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ModelLanguageCard(
+private fun ModelLanguageRow(
     session: MeetingSession,
     language: String,
     state: ModelState,
@@ -527,74 +517,67 @@ private fun ModelLanguageCard(
         }
     }
     Column(
-        modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.row),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
-        Text(
-            text = languageLabel(language),
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.ink,
-        )
-        when (state) {
-            is ModelState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                )
-                Spacer(Modifier.size(10.dp))
-                Text(stringResource(R.string.meetings_speech_checking), color = colors.secondary)
-            }
-            is ModelState.Ready -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.meetings_speech_ready),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                OutlinedButton(onClick = onRemove, enabled = job?.isActive != true) {
-                    Text(stringResource(R.string.meetings_speech_remove))
+        if (state is ModelState.Downloading) {
+            DownloadProgress(
+                title = languageLabel(language),
+                bytes = state.bytes,
+                total = if (state.total > 0) state.total else session.speechBytes(language),
+                onCancel = { job?.cancel() },
+            )
+        } else {
+            Row(
+                modifier = Modifier.heightIn(min = 48.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
+                    Text(
+                        text = languageLabel(language),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.ink,
+                    )
+                    Text(
+                        text = when (state) {
+                            is ModelState.Ready -> stringResource(R.string.meetings_speech_ready)
+                            is ModelState.Absent -> stringResource(
+                                R.string.meetings_speech_download_host,
+                                session.speechHost,
+                                Formatter.formatShortFileSize(context, session.speechBytes(language)),
+                            )
+                            is ModelState.Failed -> speechFailureLabel(state.reason)
+                            else -> stringResource(R.string.meetings_speech_checking)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (state is ModelState.Failed) colors.danger else colors.secondary,
+                    )
                 }
-            }
-            is ModelState.Absent -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(
-                        R.string.meetings_speech_download_host,
-                        session.speechHost,
-                        Formatter.formatShortFileSize(context, session.speechBytes(language)),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                )
-                Button(onClick = { startDownload() }, enabled = job?.isActive != true) {
-                    Text(stringResource(R.string.meetings_speech_download_named, languageLabel(language)))
-                }
-            }
-            is ModelState.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val total = if (state.total > 0) state.total else session.speechBytes(language)
-                val fraction = if (total > 0) (state.bytes.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-                Text(stringResource(R.string.meetings_speech_downloading), color = colors.ink)
-                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-                Text(
-                    text = stringResource(
-                        R.string.meetings_speech_download_progress,
-                        Formatter.formatShortFileSize(context, state.bytes),
-                        Formatter.formatShortFileSize(context, total),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-                OutlinedButton(onClick = { job?.cancel() }) {
-                    Text(stringResource(R.string.meetings_speech_cancel_download))
-                }
-            }
-            is ModelState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = speechFailureLabel(state.reason),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.danger,
-                )
-                Button(onClick = { startDownload() }) {
-                    Text(stringResource(R.string.foundation_retry))
+                // Pulled back so that the label or icon, not its touch target, sits on the card's edge.
+                val edge = Modifier.offset(x = Space.inline)
+                when (state) {
+                    is ModelState.Ready -> TextButton(onClick = onRemove, enabled = job?.isActive != true, modifier = edge) {
+                        Text(stringResource(R.string.meetings_speech_remove), color = colors.danger)
+                    }
+                    is ModelState.Absent -> IconButton(
+                        onClick = { startDownload() },
+                        enabled = job?.isActive != true,
+                        modifier = edge,
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.library_ic_download),
+                            contentDescription = stringResource(
+                                R.string.meetings_speech_download_named,
+                                languageLabel(language),
+                            ),
+                            tint = colors.accent,
+                        )
+                    }
+                    is ModelState.Failed -> TextButton(onClick = { startDownload() }, modifier = edge) {
+                        Text(stringResource(R.string.foundation_retry))
+                    }
+                    else -> CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
             }
         }
@@ -605,42 +588,6 @@ private fun ModelLanguageCard(
                 color = colors.danger,
             )
         }
-    }
-}
-
-@Composable
-private fun SettingsHeading(text: String) {
-    val colors = LocalBasaColors.current
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = colors.ink,
-    )
-}
-
-@Composable
-private fun SurfaceRow(title: String, onClick: () -> Unit) {
-    val colors = LocalBasaColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .surfaceCard(12.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = colors.ink,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = stringResource(R.string.meetings_setup_change),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.accent,
-        )
     }
 }
 
@@ -661,33 +608,47 @@ internal fun LanguageDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.meetings_setup_language)) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(stringResource(R.string.meetings_speech_search)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                )
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.group),
+            ) {
+                // The dialog is its own window, whatever opened it: the screen's backdrop is not behind it.
+                CompositionLocalProvider(LocalGlassBackdrop provides null) {
+                    GlassSearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.meetings_speech_search),
+                        clearLabel = stringResource(R.string.meetings_clear_search),
+                    )
+                }
                 if (shown.isEmpty()) {
                     Text(
                         text = stringResource(R.string.meetings_speech_no_match),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
-                for ((tag, name) in shown) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .selectable(selected = tag == selected, role = Role.RadioButton, onClick = { onChoose(tag) })
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = tag == selected, onClick = null)
-                        Spacer(Modifier.size(10.dp))
-                        Text(name, style = MaterialTheme.typography.bodyLarge)
+                Column {
+                    for ((tag, name) in shown) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(selected = tag == selected, role = Role.RadioButton, onClick = { onChoose(tag) })
+                                .heightIn(min = 48.dp)
+                                .padding(vertical = Space.row),
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            if (tag == selected) {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
+                                    contentDescription = null,
+                                    tint = LocalBasaColors.current.accent,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

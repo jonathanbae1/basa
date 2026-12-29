@@ -3,10 +3,13 @@ package dev.basa.android.folders
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,17 +19,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -51,21 +52,28 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.library.FlatGlass
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Sheet
+import dev.basa.android.ui.CapsuleRadius
 import dev.basa.android.ui.FailureState
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.PixelField
+import dev.basa.android.ui.SegmentedControl
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.feedback
 import dev.basa.android.ui.folderColor
 import dev.basa.android.ui.folderTones
@@ -84,8 +92,9 @@ private enum class FolderMode { Overview, Pages, Tasks, Connections }
 
 private const val HERO_HEIGHT = 132
 private const val ROW_LIMIT = 5
+private val SEGMENT_PADDING = 16.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, openAsPage: () -> Unit) {
     val folder = workspace.page(pageId) ?: return
@@ -423,7 +432,7 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end),
             ) {
                 item(key = "hero") {
                     FolderHero(
@@ -493,23 +502,16 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                 } else {
                     item(key = "customize-row") {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(top = Space.heading),
+                            horizontalArrangement = Arrangement.End,
                         ) {
-                            Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { showCustomize = true }) {
+                            TextButton(onClick = { showCustomize = true }, contentPadding = PaddingValues(0.dp)) {
                                 Text(stringResource(R.string.home_folder_customize))
                             }
                         }
                     }
                     item(key = "tabs") {
-                        FolderModeTabs(
-                            mode = mode,
-                            onMode = { modeOrdinal = it.ordinal },
-                            pages = tree.size,
-                            tasks = openTasks.size,
-                            connections = connections?.size ?: 0,
-                        )
+                        FolderModeTabs(mode = mode, onMode = { modeOrdinal = it.ordinal })
                     }
                     when (mode) {
                         FolderMode.Overview -> {
@@ -525,7 +527,7 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                                             title = stringResource(R.string.home_folder_every_section_hidden),
                                             text = stringResource(R.string.home_folder_every_section_hidden_body),
                                         )
-                                        OutlinedButton(
+                                        TextButton(
                                             onClick = { showCustomize = true },
                                             modifier = Modifier.align(Alignment.CenterHorizontally),
                                         ) {
@@ -553,7 +555,18 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                                         FolderSection.Tasks -> {
                                             if (openTasks.isNotEmpty()) {
                                                 item(key = "overview-tasks-heading") {
-                                                    FolderHeading(stringResource(R.string.home_folder_open_tasks))
+                                                    FolderHeading(
+                                                        text = stringResource(R.string.home_folder_open_tasks),
+                                                        action = if (openTasks.size > ROW_LIMIT) {
+                                                            stringResource(R.string.home_folder_all_tasks, openTasks.size)
+                                                        } else {
+                                                            null
+                                                        },
+                                                        onAction = {
+                                                            showsCompleted = false
+                                                            modeOrdinal = FolderMode.Tasks.ordinal
+                                                        },
+                                                    )
                                                 }
                                                 item(key = "overview-tasks-card") {
                                                     FolderCard {
@@ -565,23 +578,6 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                                                                 row = row,
                                                             )
                                                             if (index != preview.lastIndex) FolderDivider()
-                                                        }
-                                                        if (openTasks.size > ROW_LIMIT) {
-                                                            FolderDivider()
-                                                            TextButton(
-                                                                onClick = {
-                                                                    showsCompleted = false
-                                                                    modeOrdinal = FolderMode.Tasks.ordinal
-                                                                },
-                                                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                                                            ) {
-                                                                Text(
-                                                                    stringResource(
-                                                                        R.string.home_folder_all_tasks,
-                                                                        openTasks.size,
-                                                                    ),
-                                                                )
-                                                            }
                                                         }
                                                     }
                                                 }
@@ -596,7 +592,15 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                                                 }
                                             } else if (!list.isNullOrEmpty()) {
                                                 item(key = "overview-connections-heading") {
-                                                    FolderHeading(stringResource(R.string.home_folder_connections))
+                                                    FolderHeading(
+                                                        text = stringResource(R.string.home_folder_connections),
+                                                        action = if (list.size > ROW_LIMIT) {
+                                                            stringResource(R.string.home_folder_all_connections, list.size)
+                                                        } else {
+                                                            null
+                                                        },
+                                                        onAction = { modeOrdinal = FolderMode.Connections.ordinal },
+                                                    )
                                                 }
                                                 item(key = "overview-connections-card") {
                                                     FolderCard {
@@ -611,22 +615,6 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                                                                 onDisconnect = {},
                                                             )
                                                             if (index != preview.lastIndex) FolderDivider()
-                                                        }
-                                                        if (list.size > ROW_LIMIT) {
-                                                            FolderDivider()
-                                                            TextButton(
-                                                                onClick = {
-                                                                    modeOrdinal = FolderMode.Connections.ordinal
-                                                                },
-                                                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                                                            ) {
-                                                                Text(
-                                                                    stringResource(
-                                                                        R.string.home_folder_all_connections,
-                                                                        list.size,
-                                                                    ),
-                                                                )
-                                                            }
                                                         }
                                                     }
                                                 }
@@ -658,67 +646,37 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                         }
                         FolderMode.Tasks -> {
                             item(key = "tasks-header") {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth().padding(top = Space.group, bottom = Space.heading),
+                                    horizontalArrangement = Arrangement.spacedBy(Space.heading),
                                 ) {
+                                    FolderChip(
+                                        label = stringResource(R.string.home_folder_tasks_open),
+                                        count = openTasks.size,
+                                        selected = !showsCompleted,
+                                    ) {
+                                        if (showsCompleted) {
+                                            view.feedback(Feedback.Selection)
+                                            showsCompleted = false
+                                        }
+                                    }
+                                    FolderChip(
+                                        label = stringResource(R.string.home_folder_tasks_completed),
+                                        count = doneTasks.size,
+                                        selected = showsCompleted,
+                                    ) {
+                                        if (!showsCompleted) {
+                                            view.feedback(Feedback.Selection)
+                                            showsCompleted = true
+                                        }
+                                    }
                                     Spacer(Modifier.weight(1f))
-                                    Button(
+                                    TextButton(
                                         onClick = { navigator.show(Sheet.NewPersonal(pageId)) },
+                                        contentPadding = PaddingValues(0.dp),
                                     ) {
                                         Text(stringResource(R.string.home_folder_new_task))
                                     }
-                                }
-                            }
-                            item(key = "tasks-chips") {
-                                Row(
-                                    modifier = Modifier.padding(vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    FilterChip(
-                                        selected = !showsCompleted,
-                                        onClick = {
-                                            if (showsCompleted) {
-                                                view.feedback(Feedback.Selection)
-                                                showsCompleted = false
-                                            }
-                                        },
-                                        label = {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Text(stringResource(R.string.home_folder_tasks_open))
-                                                if (openTasks.isNotEmpty()) {
-                                                    Spacer(Modifier.size(4.dp))
-                                                    Text(
-                                                        text = openTasks.size.toString(),
-                                                        color = colors.secondary,
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    )
-                                    FilterChip(
-                                        selected = showsCompleted,
-                                        onClick = {
-                                            if (!showsCompleted) {
-                                                view.feedback(Feedback.Selection)
-                                                showsCompleted = true
-                                            }
-                                        },
-                                        label = {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Text(stringResource(R.string.home_folder_tasks_completed))
-                                                if (doneTasks.isNotEmpty()) {
-                                                    Spacer(Modifier.size(4.dp))
-                                                    Text(
-                                                        text = doneTasks.size.toString(),
-                                                        color = colors.secondary,
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    )
                                 }
                             }
                             val tasksFailure = workspace.tasksFailure
@@ -759,8 +717,9 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                         FolderMode.Connections -> {
                             item(key = "connections-header") {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(top = Space.group, bottom = Space.heading),
                                     verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
                                 ) {
                                     Text(
                                         text = stringResource(R.string.home_folder_connect_description),
@@ -768,9 +727,10 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                                         style = MaterialTheme.typography.bodySmall,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    OutlinedButton(
+                                    TextButton(
                                         onClick = { showConnect = true },
                                         enabled = connections != null && !connectionsBusy,
+                                        contentPadding = PaddingValues(0.dp),
                                     ) {
                                         Text(stringResource(R.string.home_folder_connect))
                                     }
@@ -1012,7 +972,7 @@ private fun FolderLoading(compact: Boolean = false) {
         text = stringResource(R.string.home_folder_loading),
         color = LocalBasaColors.current.secondary,
         style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.padding(vertical = if (compact) 12.dp else 32.dp, horizontal = 4.dp),
+        modifier = Modifier.padding(vertical = if (compact) Space.row else Space.section),
     )
 }
 
@@ -1020,9 +980,9 @@ private fun FolderLoading(compact: Boolean = false) {
 private fun FolderBanner(message: String, retry: () -> Unit) {
     val colors = LocalBasaColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.group),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         Text(
             text = message,
@@ -1030,7 +990,7 @@ private fun FolderBanner(message: String, retry: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = retry) {
+        TextButton(onClick = retry, contentPadding = PaddingValues(0.dp)) {
             Text(stringResource(R.string.home_folder_retry))
         }
     }
@@ -1046,19 +1006,19 @@ private fun FolderHero(
     coverPicture: CoverPictureState,
     coverLoaded: Boolean,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = layout?.wide == true
         if (layout?.cover == FolderCover.Hidden) {
             HeroTitleRow(folder, pageId, title, summary, layout)
         } else if (wide || layout == null || maxWidth < 420.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
                 HeroCoverBox(pageId, layout, coverPicture, coverLoaded)
                 HeroTitleRow(folder, pageId, title, summary, layout)
             }
         } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
             ) {
                 HeroCoverBox(pageId, layout, coverPicture, coverLoaded, Modifier.weight(1f))
                 Box(Modifier.weight(1f)) {
@@ -1121,7 +1081,7 @@ private fun HeroTitleRow(
     val colors = LocalBasaColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
         if (layout?.icon != false) {
             val icon = folder.icon
@@ -1136,7 +1096,7 @@ private fun HeroTitleRow(
                 )
             }
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(
                 text = title,
                 color = colors.ink,
@@ -1167,13 +1127,13 @@ private fun FolderActions(
     val largeText = LocalDensity.current.fontScale >= 1.8f
     if (largeText) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Space.group),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                 FolderAction(
                     label = stringResource(R.string.home_folder_new_page),
-                    icon = R.drawable.foundation_ic_add,
+                    icon = R.drawable.foundation_ic_new_page,
                     onClick = {
                         view.feedback(Feedback.Snap)
                         workspace.newPage(parentId = pageId)
@@ -1182,7 +1142,7 @@ private fun FolderActions(
                 )
                 FolderAction(
                     label = stringResource(R.string.home_folder_new_folder),
-                    icon = R.drawable.foundation_ic_folder,
+                    icon = R.drawable.library_ic_folder_plus,
                     onClick = {
                         view.feedback(Feedback.Selection)
                         navigator.show(Sheet.NewFolder(pageId))
@@ -1190,10 +1150,10 @@ private fun FolderActions(
                     modifier = Modifier.weight(1f),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                 FolderAction(
                     label = stringResource(if (focused) R.string.home_folder_exit_focus else R.string.home_folder_focus),
-                    icon = if (focused) R.drawable.foundation_ic_close else R.drawable.foundation_ic_check,
+                    icon = if (focused) R.drawable.foundation_ic_close else R.drawable.library_ic_crosshair,
                     hint = stringResource(if (focused) R.string.home_folder_focus_hint_off else R.string.home_folder_focus_hint_on),
                     onClick = {
                         view.feedback(Feedback.Snap)
@@ -1214,12 +1174,12 @@ private fun FolderActions(
         }
     } else {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Space.group),
+            horizontalArrangement = Arrangement.spacedBy(Space.group),
         ) {
             FolderAction(
                 label = stringResource(R.string.home_folder_new_page),
-                icon = R.drawable.foundation_ic_add,
+                icon = R.drawable.foundation_ic_new_page,
                 onClick = {
                     view.feedback(Feedback.Snap)
                     workspace.newPage(parentId = pageId)
@@ -1228,7 +1188,7 @@ private fun FolderActions(
             )
             FolderAction(
                 label = stringResource(R.string.home_folder_new_folder),
-                icon = R.drawable.foundation_ic_folder,
+                icon = R.drawable.library_ic_folder_plus,
                 onClick = {
                     view.feedback(Feedback.Selection)
                     navigator.show(Sheet.NewFolder(pageId))
@@ -1237,7 +1197,7 @@ private fun FolderActions(
             )
             FolderAction(
                 label = stringResource(if (focused) R.string.home_folder_exit_focus else R.string.home_folder_focus),
-                icon = if (focused) R.drawable.foundation_ic_close else R.drawable.foundation_ic_check,
+                icon = if (focused) R.drawable.foundation_ic_close else R.drawable.library_ic_crosshair,
                 hint = stringResource(if (focused) R.string.home_folder_focus_hint_off else R.string.home_folder_focus_hint_on),
                 onClick = {
                     view.feedback(Feedback.Snap)
@@ -1275,9 +1235,9 @@ private fun FolderAction(
             .semantics {
                 if (hint.isNotEmpty()) contentDescription = "$label. $hint"
             }
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(horizontal = Space.line, vertical = Space.row),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(Space.heading),
     ) {
         Icon(
             imageVector = ImageVector.vectorResource(icon),
@@ -1296,46 +1256,53 @@ private fun FolderAction(
 }
 
 @Composable
-private fun FolderModeTabs(
-    mode: FolderMode,
-    onMode: (FolderMode) -> Unit,
-    pages: Int,
-    tasks: Int,
-    connections: Int,
-) {
-    val colors = LocalBasaColors.current
+private fun FolderModeTabs(mode: FolderMode, onMode: (FolderMode) -> Unit) {
     val labels = listOf(
-        FolderMode.Overview to stringResource(R.string.home_folder_overview) to 0,
-        FolderMode.Pages to stringResource(R.string.home_folder_pages) to pages,
-        FolderMode.Tasks to stringResource(R.string.home_folder_tasks) to tasks,
-        FolderMode.Connections to stringResource(R.string.home_folder_connections) to connections,
+        stringResource(R.string.home_folder_overview),
+        stringResource(R.string.home_folder_pages),
+        stringResource(R.string.home_folder_tasks),
+        stringResource(R.string.home_folder_connections),
     )
-    ScrollableTabRow(
-        selectedTabIndex = mode.ordinal,
-        edgePadding = 0.dp,
-        containerColor = colors.canvas,
-        contentColor = colors.ink,
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+    val widest = with(LocalDensity.current) { labels.maxOf { measurer.measure(it, style).size.width }.toDp() }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = Space.group)) {
+        // Where four equal segments would cut the longest label off, the control scrolls sideways instead.
+        val width = maxOf(maxWidth, (widest + SEGMENT_PADDING) * labels.size)
+        Box(Modifier.horizontalScroll(rememberScrollState())) {
+            SegmentedControl(labels, mode.ordinal, Modifier.width(width)) { onMode(FolderMode.entries[it]) }
+        }
+    }
+}
+
+/** A filter of the Tasks tab: a capsule with its count. */
+@Composable
+private fun FolderChip(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
+    val colors = LocalBasaColors.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(CapsuleRadius)
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        for (entry in labels) {
-            val (entryMode, label) = entry.first
-            val count = entry.second
-            Tab(
-                selected = mode == entryMode,
-                onClick = { onMode(entryMode) },
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, maxLines = 1)
-                        if (count > 0) {
-                            Spacer(Modifier.size(4.dp))
-                            Text(
-                                text = count.toString(),
-                                color = colors.secondary,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
-                    }
-                },
+        Row(
+            modifier = Modifier
+                .background(colors.ink.copy(alpha = if (selected) 0.10f else 0.04f), shape)
+                .heightIn(min = 34.dp)
+                .padding(horizontal = Space.row),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.heading),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = colors.ink,
             )
+            if (count > 0) {
+                Text(count.toString(), style = MaterialTheme.typography.bodyMedium, color = colors.secondary)
+            }
         }
     }
 }
@@ -1345,8 +1312,9 @@ private fun FolderEmptyState(workspace: Workspace, pageId: String) {
     val colors = LocalBasaColors.current
     val view = LocalView.current
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = Space.section),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.group),
     ) {
         PixelField(
             symbol = ImageVector.vectorResource(R.drawable.foundation_ic_folder),
@@ -1357,23 +1325,23 @@ private fun FolderEmptyState(workspace: Workspace, pageId: String) {
             color = colors.ink,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 16.dp),
         )
         Text(
             text = stringResource(R.string.home_folder_empty_body),
             color = colors.secondary,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 6.dp),
         )
-        Button(
-            onClick = {
+        FlatGlass {
+            GlassButton(
+                text = stringResource(R.string.home_folder_create_page),
+                icon = R.drawable.foundation_ic_new_page,
+                prominent = true,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 view.feedback(Feedback.Snap)
                 workspace.newPage(parentId = pageId)
-            },
-            modifier = Modifier.fillMaxWidth().padding(top = 20.dp).heightIn(min = 44.dp),
-        ) {
-            Text(stringResource(R.string.home_folder_create_page))
+            }
         }
     }
 }
@@ -1398,8 +1366,8 @@ private fun FolderConnectionRow(
         else -> stringResource(R.string.home_folder_connect_kind_directory)
     }
     val icon = when (kind) {
-        ConnectionKind.Web -> R.drawable.foundation_ic_share
-        ConnectionKind.Repo -> R.drawable.foundation_ic_doc
+        ConnectionKind.Web -> R.drawable.folders_ic_globe
+        ConnectionKind.Repo -> R.drawable.folders_ic_code
         ConnectionKind.Directory -> R.drawable.foundation_ic_folder
     }
     Column(Modifier.fillMaxWidth()) {
@@ -1408,17 +1376,17 @@ private fun FolderConnectionRow(
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .clickable(onClick = onOpen)
-                .padding(vertical = 8.dp),
+                .padding(vertical = Space.row),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.inline),
         ) {
             Icon(
                 imageVector = ImageVector.vectorResource(icon),
                 contentDescription = null,
                 tint = colors.secondary,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(24.dp),
             )
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                 Text(
                     text = view.record.name,
                     color = colors.ink,
@@ -1434,15 +1402,23 @@ private fun FolderConnectionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (kind == ConnectionKind.Web) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.folders_ic_external),
+                    contentDescription = null,
+                    tint = colors.muted,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
         if (showActions) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Space.group, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (missing) {
-                    TextButton(onClick = onLocate) {
+                    TextButton(onClick = onLocate, contentPadding = PaddingValues(0.dp)) {
                         Text(
                             stringResource(
                                 if (kind == ConnectionKind.Repo) {
@@ -1454,7 +1430,7 @@ private fun FolderConnectionRow(
                         )
                     }
                 }
-                TextButton(onClick = onDisconnect) {
+                TextButton(onClick = onDisconnect, contentPadding = PaddingValues(0.dp)) {
                     Text(
                         stringResource(R.string.home_folder_connection_disconnect),
                         color = colors.danger,

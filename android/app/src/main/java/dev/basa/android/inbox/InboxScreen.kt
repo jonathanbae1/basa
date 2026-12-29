@@ -2,36 +2,36 @@ package dev.basa.android.inbox
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,6 +43,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
@@ -60,15 +62,22 @@ import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.library.libraryDate
+import dev.basa.android.shell.LocalShellInsets
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Route
+import dev.basa.android.shell.underBars
 import dev.basa.android.ui.ActivityKind
-import dev.basa.android.ui.CanvasList
+import dev.basa.android.ui.ArtworkUnavailableView
+import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.ui.DelayedActivityMark
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.LocalGlassBackdrop
+import dev.basa.android.ui.SegmentedControl
+import dev.basa.android.ui.Space
+import dev.basa.android.ui.canvasBackground
 import dev.basa.android.ui.feedback
-import dev.basa.android.ui.surfaceCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiInboxState
@@ -163,12 +172,27 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
         }
     }
 
+    val pull = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = { pullRefresh() },
+        state = pull,
         modifier = Modifier.fillMaxSize(),
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state = pull,
+                isRefreshing = refreshing,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = LocalShellInsets.current.calculateTopPadding()),
+            )
+        },
     ) {
-        CanvasList {
+        // Flat rows parted by dividers, so the list brings no spacing of its own.
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().canvasBackground(),
+            contentPadding = underBars(
+                PaddingValues(start = Space.screen, end = Space.screen, top = Space.heading, bottom = Space.end),
+            ),
+        ) {
             if (route != null) {
                 when (reviewScope) {
                     is ReviewScope.Run -> item(key = "run-header") {
@@ -176,7 +200,7 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                             text = reviewScope.agent,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp)
+                                .padding(bottom = Space.group)
                                 .semantics { heading() },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
@@ -189,7 +213,8 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                             ?: page?.title?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.inbox_page_unavailable)
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(bottom = Space.group),
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -202,7 +227,11 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                                 overflow = TextOverflow.Ellipsis,
                             )
                             if (page != null) {
-                                IconButton(onClick = { navigator.open(reviewScope.pageId) }) {
+                                // Pulled out so the icon, not its touch target, ends on the screen margin.
+                                IconButton(
+                                    onClick = { navigator.open(reviewScope.pageId) },
+                                    modifier = Modifier.offset(x = (48.dp - 24.dp) / 2),
+                                ) {
                                     Icon(
                                         imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_doc),
                                         contentDescription = stringResource(R.string.inbox_open_page),
@@ -215,23 +244,19 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                 }
             } else {
                 item(key = "filters") {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        ReviewFilter.entries.forEachIndexed { index, option ->
-                            SegmentedButton(
-                                selected = option == filter,
-                                onClick = { filterName = option.routeName },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = ReviewFilter.entries.size),
-                            ) {
-                                Text(
-                                    text = when (option) {
-                                        ReviewFilter.All -> stringResource(R.string.inbox_all)
-                                        ReviewFilter.Unread -> stringResource(R.string.inbox_unread)
-                                        ReviewFilter.Cleared -> stringResource(R.string.inbox_cleared)
-                                    },
-                                )
-                            }
-                        }
-                    }
+                    SegmentedControl(
+                        options = ReviewFilter.entries.map { option ->
+                            stringResource(
+                                when (option) {
+                                    ReviewFilter.All -> R.string.inbox_all
+                                    ReviewFilter.Unread -> R.string.inbox_unread
+                                    ReviewFilter.Cleared -> R.string.inbox_cleared
+                                },
+                            )
+                        },
+                        selected = filter.ordinal,
+                        modifier = Modifier.padding(bottom = Space.group),
+                    ) { index -> filterName = ReviewFilter.entries[index].routeName }
                 }
             }
 
@@ -252,17 +277,19 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                     if (route == null || unreadKeys.size > 1) {
                         item(key = "list-header") {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(Space.inline),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (route == null) {
-                                    Text(
-                                        text = stringResource(R.string.inbox_last_seven_days),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.secondary,
-                                    )
+                                Box(Modifier.weight(1f)) {
+                                    if (route == null) {
+                                        Text(
+                                            text = stringResource(R.string.inbox_last_seven_days),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.secondary,
+                                        )
+                                    }
                                 }
-                                Spacer(Modifier.weight(1f))
                                 if (busy) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(20.dp),
@@ -270,19 +297,23 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                                         color = colors.accent,
                                     )
                                 } else if (unreadKeys.size > 1) {
-                                    TextButton(onClick = { mark(unreadKeys, FfiInboxState.READ) }) {
-                                        Text(
-                                            text = stringResource(R.string.inbox_keep_all, unreadKeys.size),
-                                            fontWeight = FontWeight.Medium,
-                                        )
-                                    }
+                                    // Plain text, so its 48 dp touch target adds no space around the row.
+                                    Text(
+                                        text = stringResource(R.string.inbox_keep_all, unreadKeys.size),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = colors.accent,
+                                        modifier = Modifier.clickable(role = Role.Button) {
+                                            mark(unreadKeys, FfiInboxState.READ)
+                                        },
+                                    )
                                 }
                             }
                         }
                     }
                     if (route == null) {
                         val groups = groupByPage(visible)
-                        items(groups, key = { it.pageId }) { group ->
+                        itemsIndexed(groups, key = { _, group -> group.pageId }) { index, group ->
                             val single = group.items.size == 1
                             val detail = if (single) {
                                 actionBy(group.first)
@@ -290,6 +321,7 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                                 pluralStringResource(R.plurals.inbox_changes, group.items.size, group.items.size)
                             }
                             ReviewRow(
+                                divided = index > 0,
                                 title = pageTitle(group.first.change),
                                 detail = detail,
                                 date = libraryDate(group.first.change.tMs),
@@ -323,10 +355,11 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
                     } else {
                         val pageRoute = reviewScope is ReviewScope.Page
                         val runRoute = reviewScope is ReviewScope.Run
-                        items(visible, key = { it.key }) { item ->
+                        itemsIndexed(visible, key = { _, item -> item.key }) { index, item ->
                             val title = if (pageRoute) actionBy(item) else pageTitle(item.change)
                             val detail = if (pageRoute) null else inboxActionLabel(item.action)
                             ReviewRow(
+                                divided = index > 0,
                                 title = title,
                                 detail = detail,
                                 date = libraryDate(item.change.tMs),
@@ -377,6 +410,7 @@ private fun ReviewList(workspace: Workspace, navigator: Navigator, route: String
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ReviewRow(
+    divided: Boolean,
     title: String,
     detail: String?,
     date: String,
@@ -389,10 +423,14 @@ private fun ReviewRow(
     val colors = LocalBasaColors.current
     var menuOpen by remember { mutableStateOf(false) }
     val unreadLabel = stringResource(R.string.inbox_unread)
+    if (divided) {
+        // Starts where the titles do, past the unread dot.
+        HorizontalDivider(Modifier.padding(start = 8.dp + Space.inline), thickness = 0.5.dp, color = colors.line)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .surfaceCard()
+            .clip(RoundedCornerShape(10.dp))
             .combinedClickable(
                 enabled = !busy,
                 role = Role.Button,
@@ -403,18 +441,14 @@ private fun ReviewRow(
             .semantics {
                 if (unread) stateDescription = unreadLabel
             }
-            .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            .padding(vertical = Space.row),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (unread) {
-            Box(Modifier.size(8.dp).background(colors.accent, CircleShape))
-        } else {
-            Spacer(Modifier.size(8.dp))
-        }
-        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(8.dp).background(if (unread) colors.accent else Color.Transparent, CircleShape))
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.line),
         ) {
             Text(
                 text = title,
@@ -427,13 +461,13 @@ private fun ReviewRow(
             if (detail != null) {
                 Text(
                     text = detail,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )
             }
             Text(
                 text = date,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
             )
             if (clearedBadge) {
@@ -444,7 +478,8 @@ private fun ReviewRow(
                 )
             }
         }
-        Box {
+        // Pulled out so the icon, not its touch target, ends on the screen margin.
+        Box(Modifier.offset(x = (48.dp - 20.dp) / 2)) {
             IconButton(
                 onClick = { menuOpen = true },
                 enabled = !busy,
@@ -452,9 +487,11 @@ private fun ReviewRow(
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
                     contentDescription = stringResource(R.string.foundation_accessibility_more),
+                    tint = colors.secondary,
+                    modifier = Modifier.size(20.dp),
                 )
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            BasaDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 actions { menuOpen = false }
             }
         }
@@ -536,64 +573,47 @@ private fun SingleActions(
 private fun InboxFailure(message: String, onRetry: () -> Unit) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxWidth().padding(32.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.section),
+        verticalArrangement = Arrangement.spacedBy(Space.group),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = stringResource(R.string.inbox_load_failed),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.ink,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.secondary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry) {
-            Text(stringResource(R.string.inbox_reload))
+        Column(
+            verticalArrangement = Arrangement.spacedBy(Space.line),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.inbox_load_failed),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.ink,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.secondary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        // The list is part of the screen the glass samples, so this button cannot sample it.
+        CompositionLocalProvider(LocalGlassBackdrop provides null) {
+            GlassButton(text = stringResource(R.string.inbox_reload), prominent = true, onClick = onRetry)
         }
     }
 }
 
 @Composable
 private fun InboxEmpty(rootAll: Boolean, filter: ReviewFilter) {
-    val colors = LocalBasaColors.current
-    val title = when (filter) {
-        ReviewFilter.Unread -> stringResource(R.string.inbox_all_caught_up)
-        ReviewFilter.Cleared -> stringResource(R.string.inbox_no_cleared)
-        ReviewFilter.All -> stringResource(R.string.inbox_no_recent)
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_inbox),
-            contentDescription = null,
-            tint = colors.muted,
-            modifier = Modifier.size(32.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.ink,
-            textAlign = TextAlign.Center,
-        )
-        if (rootAll) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.inbox_empty_detail),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.secondary,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
+    ArtworkUnavailableView(
+        title = stringResource(
+            when (filter) {
+                ReviewFilter.Unread -> R.string.inbox_all_caught_up
+                ReviewFilter.Cleared -> R.string.inbox_no_cleared
+                ReviewFilter.All -> R.string.inbox_no_recent
+            },
+        ),
+        symbol = ImageVector.vectorResource(R.drawable.foundation_ic_inbox),
+        description = if (rootAll) stringResource(R.string.inbox_empty_detail) else null,
+    )
 }
 
 @Composable

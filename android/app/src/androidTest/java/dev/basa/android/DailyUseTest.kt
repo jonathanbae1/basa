@@ -1,5 +1,6 @@
 package dev.basa.android
 
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.basa.android.shell.Route
 import dev.basa.android.shell.Tab
@@ -46,7 +47,16 @@ class DailyUseTest {
 
     private fun openDrawer() {
         journey.tapDesc(journey.string(R.string.foundation_accessibility_menu))
-        journey.waitFor("drawer open") { journey.hasDesc("Close navigation menu") }
+        journey.waitFor("drawer open") { journey.hasDesc(journey.string(R.string.foundation_accessibility_close_menu)) }
+        // A touch on the moving drawer holds it instead of pressing a row, so wait until it rests.
+        var left: Int? = null
+        var since = 0L
+        journey.waitFor("drawer at rest") {
+            val now = journey.textLeft(journey.string(R.string.home_drawer_calendar))
+            if (now == null || now != left) since = SystemClock.elapsedRealtime()
+            left = now
+            now != null && SystemClock.elapsedRealtime() - since > 700L
+        }
         journey.awaitText(journey.string(R.string.home_drawer_templates))
     }
 
@@ -276,7 +286,7 @@ class DailyUseTest {
 
         journey.close()
         journey.launch()
-        journey.tapText(journey.string(R.string.foundation_tab_search))
+        journey.tapDesc(journey.string(R.string.foundation_tab_search))
         journey.awaitText(journey.string(R.string.home_search_placeholder))
         assertFalse("Search auto-focused its field", journey.keyboardVisible())
         journey.fill(text)
@@ -347,7 +357,7 @@ class DailyUseTest {
         openCapture()
         journey.fill(title)
         saveCapture()
-        journey.tapText(journey.string(R.string.foundation_tab_search))
+        journey.tapDesc(journey.string(R.string.foundation_tab_search))
         journey.awaitText(journey.string(R.string.home_search_placeholder))
 
         assertFalse("Search auto-focused its field", journey.keyboardVisible())
@@ -376,7 +386,7 @@ class DailyUseTest {
         journey.awaitText(journey.string(R.string.inbox_no_cleared))
         journey.tapText(journey.string(R.string.inbox_unread))
         journey.awaitText(journey.string(R.string.inbox_all_caught_up))
-        journey.tapText(journey.string(R.string.foundation_tab_search))
+        journey.tapDesc(journey.string(R.string.foundation_tab_search))
         journey.awaitText(title)
 
         // Keyboard Done restores the tabs and capture button.

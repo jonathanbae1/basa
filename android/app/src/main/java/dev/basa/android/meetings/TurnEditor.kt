@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import dev.basa.android.R
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.LocalBasaColors
 import kotlin.math.max
 
@@ -120,7 +120,7 @@ fun TurnEditor(
                             color = colors.secondary,
                         )
                         Text(text = line.text, style = MaterialTheme.typography.bodyLarge)
-                        OutlinedTextField(
+                        BasaTextField(
                             value = name,
                             onValueChange = { value ->
                                 if (!value.contains('\n') && !value.contains('\r')) name = value

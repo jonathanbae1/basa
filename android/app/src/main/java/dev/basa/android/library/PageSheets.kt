@@ -1,11 +1,11 @@
 package dev.basa.android.library
 
 import android.content.ContentResolver
-import android.net.Uri
-import android.provider.OpenableColumns
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -33,15 +35,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +60,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
@@ -73,9 +71,14 @@ import dev.basa.android.editor.storeAttachment
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Sheet
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.PageMark
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.coverGradient
 import java.io.IOException
 import java.util.Locale
@@ -218,8 +221,8 @@ private fun NameDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
+                BasaTextField(
                     value = text,
                     onValueChange = {
                         text = it
@@ -296,7 +299,6 @@ private fun attachmentName(resolver: ContentResolver, uri: Uri): String {
     return "cover"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CoverSheet(
     workspace: Workspace,
@@ -305,7 +307,6 @@ private fun CoverSheet(
 ) {
     val colors = LocalBasaColors.current
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var loaded by remember(pageId) { mutableStateOf(false) }
     var current by remember(pageId) { mutableStateOf<String?>(null) }
@@ -438,61 +439,46 @@ private fun CoverSheet(
         if (uri != null) storeAndAssign(uri)
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!busy) onDismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = onDismiss, locked = busy) { close ->
+        SheetHeader(
+            title = stringResource(R.string.library_cover_title),
+            closeLabel = stringResource(R.string.library_cancel),
+            onClose = close,
+            closeEnabled = !busy,
+            trailing = if (busy) {
+                { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = colors.accent) }
+            } else {
+                null
+            },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end)
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.library_cover_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                if (busy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = colors.accent,
-                    )
-                }
-                TextButton(onClick = onDismiss, enabled = !busy) {
-                    Text(stringResource(R.string.library_cancel))
-                }
-            }
-
             when {
                 loadFailure != null -> {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
                     ) {
                         Text(
                             text = loadFailure ?: "",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.danger,
                         )
-                        Button(onClick = { retryToken += 1 }) {
-                            Text(stringResource(R.string.library_retry))
-                        }
+                        GlassButton(stringResource(R.string.library_retry), prominent = true) { retryToken += 1 }
                     }
                 }
                 !loaded -> {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = Space.section),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
                     ) {
                         CircularProgressIndicator(color = colors.accent)
                         Text(
@@ -504,7 +490,7 @@ private fun CoverSheet(
                 }
                 else -> {
                     for (row in (1..12).chunked(4)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Space.group)) {
                             for (n in row) {
                                 val value = "gradient-$n"
                                 val chosen = current == value
@@ -544,23 +530,12 @@ private fun CoverSheet(
                     }
 
                     val imageChosen = !current.isNullOrEmpty() && !current.orEmpty().startsWith("gradient-")
-                    OutlinedButton(
-                        onClick = { picker.launch("image/*") },
+                    GlassButton(
+                        text = stringResource(R.string.library_cover_choose_image),
+                        icon = if (imageChosen) R.drawable.foundation_ic_check else R.drawable.library_ic_image,
                         enabled = !busy,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { selected = imageChosen },
-                    ) {
-                        if (imageChosen) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.size(8.dp))
-                        }
-                        Text(stringResource(R.string.library_cover_choose_image))
-                    }
+                        modifier = Modifier.fillMaxWidth().semantics { selected = imageChosen },
+                    ) { picker.launch("image/*") }
 
                     if (!current.isNullOrEmpty()) {
                         val removeLabel = stringResource(R.string.library_cover_remove_semantics)
@@ -568,7 +543,7 @@ private fun CoverSheet(
                             onClick = { attempt(null) },
                             enabled = !busy,
                             colors = ButtonDefaults.textButtonColors(contentColor = colors.danger),
-                            modifier = Modifier.semantics { contentDescription = removeLabel },
+                            modifier = Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = removeLabel },
                         ) {
                             Text(stringResource(R.string.library_cover_remove))
                         }
@@ -577,7 +552,11 @@ private fun CoverSheet(
             }
 
             failure?.let { message ->
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                ) {
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodyMedium,
@@ -595,6 +574,7 @@ private fun CoverSheet(
                             }
                         },
                         enabled = !busy,
+                        contentPadding = PaddingValues(0.dp),
                     ) {
                         Text(stringResource(R.string.library_retry))
                     }
@@ -604,7 +584,6 @@ private fun CoverSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BacklinksSheet(
     workspace: Workspace,
@@ -613,7 +592,6 @@ private fun BacklinksSheet(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var links by remember(pageId) { mutableStateOf<List<FfiBacklink>?>(null) }
     var mentions by remember(pageId) { mutableStateOf<List<FfiMention>>(emptyList()) }
     var failure by remember(pageId) { mutableStateOf<String?>(null) }
@@ -641,52 +619,44 @@ private fun BacklinksSheet(
         load()
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    BasaSheet(onClose = onDismiss) { close ->
+        SheetHeader(
+            title = stringResource(R.string.library_backlinks_title),
+            closeLabel = stringResource(R.string.library_done),
+            onClose = close,
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
+            contentPadding = PaddingValues(start = Space.screen, end = Space.screen, bottom = Space.end),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.library_backlinks_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.library_done)) }
-            }
             val loadedLinks = links
             when {
-                failure != null -> {
+                failure != null -> item(key = "failure") {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
                     ) {
                         Text(
                             text = stringResource(R.string.library_backlinks_failed),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.ink,
+                            textAlign = TextAlign.Center,
                         )
                         Text(
                             text = failure ?: "",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.secondary,
+                            textAlign = TextAlign.Center,
                         )
-                        Button(onClick = { retryToken += 1 }) {
-                            Text(stringResource(R.string.library_retry))
-                        }
+                        GlassButton(stringResource(R.string.library_retry), prominent = true) { retryToken += 1 }
                     }
                 }
-                loadedLinks == null -> {
+                loadedLinks == null -> item(key = "loading") {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = Space.section),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(Space.group),
                     ) {
                         CircularProgressIndicator(color = colors.accent)
                         Text(
@@ -697,46 +667,46 @@ private fun BacklinksSheet(
                     }
                 }
                 else -> {
-                    LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
-                        item(key = "linked-header") {
-                            BacklinksSectionLabel(stringResource(R.string.library_backlinks_linked_from))
-                        }
-                        if (loadedLinks.isEmpty()) {
-                            item(key = "linked-empty") {
-                                Text(
-                                    text = stringResource(R.string.library_backlinks_none),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.secondary,
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
-                            }
-                        }
-                        items(loadedLinks, key = { "link-${it.sourceId}" }) { link ->
-                            BacklinkRow(
-                                icon = link.icon,
-                                title = link.title,
-                                texts = link.contexts.take(3),
-                                onTap = {
-                                    onDismiss()
-                                    navigator.open(link.sourceId)
-                                },
+                    item(key = "linked-header") {
+                        BacklinksSectionLabel(stringResource(R.string.library_backlinks_linked_from))
+                    }
+                    if (loadedLinks.isEmpty()) {
+                        item(key = "linked-empty") {
+                            Text(
+                                text = stringResource(R.string.library_backlinks_none),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.secondary,
                             )
                         }
-                        if (mentions.isNotEmpty()) {
-                            item(key = "mentions-header") {
-                                BacklinksSectionLabel(stringResource(R.string.library_backlinks_mentions))
-                            }
-                            items(mentions, key = { "mention-${it.sourceId}" }) { mention ->
-                                BacklinkRow(
-                                    icon = mention.icon,
-                                    title = mention.title,
-                                    texts = listOf(mention.snippet),
-                                    onTap = {
-                                        onDismiss()
-                                        navigator.open(mention.sourceId)
-                                    },
-                                )
-                            }
+                    }
+                    items(loadedLinks, key = { "link-${it.sourceId}" }) { link ->
+                        BacklinkRow(
+                            icon = link.icon,
+                            title = link.title,
+                            texts = link.contexts.take(3),
+                            onTap = {
+                                onDismiss()
+                                navigator.open(link.sourceId)
+                            },
+                        )
+                    }
+                    if (mentions.isNotEmpty()) {
+                        item(key = "mentions-header") {
+                            BacklinksSectionLabel(
+                                stringResource(R.string.library_backlinks_mentions),
+                                modifier = Modifier.padding(top = Space.section),
+                            )
+                        }
+                        items(mentions, key = { "mention-${it.sourceId}" }) { mention ->
+                            BacklinkRow(
+                                icon = mention.icon,
+                                title = mention.title,
+                                texts = listOf(mention.snippet),
+                                onTap = {
+                                    onDismiss()
+                                    navigator.open(mention.sourceId)
+                                },
+                            )
                         }
                     }
                 }
@@ -746,14 +716,14 @@ private fun BacklinksSheet(
 }
 
 @Composable
-private fun BacklinksSectionLabel(title: String) {
+private fun BacklinksSectionLabel(title: String, modifier: Modifier = Modifier) {
     val colors = LocalBasaColors.current
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        color = colors.secondary,
-        modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+        color = colors.ink,
+        modifier = modifier.padding(bottom = Space.heading),
     )
 }
 
@@ -770,13 +740,13 @@ private fun BacklinkRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(onClick = onTap)
-            .padding(vertical = 10.dp)
+            .padding(vertical = Space.row)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.Top,
     ) {
         PageMark(icon = icon, kind = FfiPageKind.PAGE, isFolder = false)
-        Spacer(Modifier.size(12.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Spacer(Modifier.width(Space.inline))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -826,7 +796,6 @@ private fun firstEmoji(text: String): String? {
     return null
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IconPicker(
     current: String?,
@@ -834,7 +803,6 @@ fun IconPicker(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     val suggestions = remember { graphemeClusters(ICON_SUGGESTIONS) }
     val previewLabel = if (current.isNullOrEmpty()) {
@@ -848,40 +816,26 @@ fun IconPicker(
         onDismiss()
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = onDismiss) { close ->
+        SheetHeader(
+            title = stringResource(R.string.library_icon_title),
+            closeLabel = stringResource(R.string.library_cancel),
+            onClose = close,
+            trailing = if (current.isNullOrEmpty()) {
+                null
+            } else {
+                { GlassButton(stringResource(R.string.library_icon_remove), destructive = true) { pick(null) } }
+            },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(start = Space.screen, end = Space.screen, bottom = Space.end)
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.group),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.library_icon_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                if (!current.isNullOrEmpty()) {
-                    TextButton(
-                        onClick = { pick(null) },
-                        colors = ButtonDefaults.textButtonColors(contentColor = colors.danger),
-                    ) {
-                        Text(stringResource(R.string.library_icon_remove))
-                    }
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.library_cancel))
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.inline)) {
                 Box(
                     modifier = Modifier.size(56.dp).semantics { contentDescription = previewLabel },
                     contentAlignment = Alignment.Center,
@@ -892,7 +846,7 @@ fun IconPicker(
                         color = colors.ink,
                     )
                 }
-                OutlinedTextField(
+                BasaTextField(
                     value = field,
                     onValueChange = { next ->
                         val composition = next.composition
@@ -910,16 +864,16 @@ fun IconPicker(
                 )
             }
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val columns = ((maxWidth + 6.dp) / 62.dp).toInt().coerceAtLeast(1)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val columns = (maxWidth / 52.dp).toInt().coerceAtLeast(1)
+                Column {
                     for (row in suggestions.chunked(columns)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth()) {
                             for (emoji in row) {
                                 val label = stringResource(R.string.library_icon_choose, emoji)
                                 TextButton(
                                     onClick = { pick(emoji) },
                                     contentPadding = PaddingValues(0.dp),
-                                    modifier = Modifier.size(56.dp).semantics { contentDescription = label },
+                                    modifier = Modifier.weight(1f).height(52.dp).semantics { contentDescription = label },
                                 ) {
                                     Text(
                                         text = emoji,
@@ -927,6 +881,7 @@ fun IconPicker(
                                     )
                                 }
                             }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }

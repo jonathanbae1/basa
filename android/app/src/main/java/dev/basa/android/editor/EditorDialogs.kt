@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import dev.basa.android.R
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.Space
 import java.text.BreakIterator
 import java.util.Locale
 import org.json.JSONObject
@@ -99,8 +100,8 @@ private fun EmojiDialog(host: EditorHost, request: JSONObject) {
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false),
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(Space.row)) {
+                BasaTextField(
                     value = text,
                     onValueChange = { text = it },
                     singleLine = true,
@@ -153,7 +154,7 @@ private fun SourceDialog(host: EditorHost, request: JSONObject) {
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = false),
         title = { Text(title) },
         text = {
-            OutlinedTextField(
+            BasaTextField(
                 value = text,
                 onValueChange = { text = it },
                 singleLine = false,

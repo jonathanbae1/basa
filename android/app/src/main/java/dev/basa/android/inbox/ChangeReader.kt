@@ -4,29 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,19 +30,22 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.library.LoadRevisionDiff
 import dev.basa.android.library.libraryDate
 import dev.basa.android.shell.Navigator
 import dev.basa.android.shell.Route
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.BasaSheet
 import dev.basa.android.ui.Feedback
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassIconButton
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.canvasBackground
 import dev.basa.android.ui.feedback
 import kotlinx.coroutines.CancellationException
@@ -187,242 +180,163 @@ internal fun ChangeReader(
         }
     }
 
-    Dialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = false,
-            dismissOnBackPress = !busy,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = colors.canvas) {
-            Scaffold(
-                containerColor = colors.canvas,
-                topBar = {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = colors.toolbar,
-                            titleContentColor = colors.ink,
-                            navigationIconContentColor = colors.ink,
-                            actionIconContentColor = colors.ink,
-                        ),
-                        navigationIcon = {
-                            IconButton(onClick = { if (!busy) onDismiss() }, enabled = !busy) {
-                                Icon(
-                                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                                    contentDescription = stringResource(R.string.library_close),
-                                )
-                            }
-                        },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.inbox_review_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        },
-                        actions = {
-                            if (change.newRevision != null || available) {
-                                Box {
-                                    IconButton(
-                                        onClick = { menuOpen = true },
-                                        enabled = !busy && pendingMark == null,
-                                    ) {
-                                        Icon(
-                                            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
-                                            contentDescription = stringResource(R.string.foundation_accessibility_more),
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = menuOpen && pendingMark == null,
-                                        onDismissRequest = { menuOpen = false },
-                                    ) {
-                                        if (available) {
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(R.string.inbox_open_page)) },
-                                                onClick = {
-                                                    menuOpen = false
-                                                    onDismiss()
-                                                    navigator.open(change.pageId)
-                                                },
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(R.string.inbox_page_history)) },
-                                                onClick = {
-                                                    menuOpen = false
-                                                    onDismiss()
-                                                    navigator.go(Route.History(change.pageId))
-                                                },
-                                            )
-                                        } else {
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(R.string.inbox_open_trash)) },
-                                                onClick = {
-                                                    menuOpen = false
-                                                    onDismiss()
-                                                    navigator.go(Route.Trash)
-                                                },
-                                            )
-                                        }
-                                        if (change.newRevision != null) {
-                                            if (!item.needsReview) {
-                                                DropdownMenuItem(
-                                                    text = { Text(stringResource(R.string.inbox_mark_unread)) },
-                                                    onClick = {
-                                                        menuOpen = false
-                                                        review(FfiInboxState.UNREAD)
-                                                    },
-                                                )
-                                            }
-                                            if (item.state != FfiInboxState.CLEARED) {
-                                                DropdownMenuItem(
-                                                    text = { Text(stringResource(R.string.inbox_clear_from_inbox)) },
-                                                    onClick = {
-                                                        menuOpen = false
-                                                        review(FfiInboxState.CLEARED)
-                                                    },
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                    )
-                },
-                bottomBar = {
-                    val revertible = change.newRevision != null && change.oldRevision != null &&
-                        available && pendingMark == null
-                    val showBottom = pendingMark != null || item.needsReview || revertible || busy
-                    if (showBottom) {
-                        Surface(color = colors.canvas, shadowElevation = 4.dp) {
-                            if (pendingMark != null) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .navigationBarsPadding()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    if (busy) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp),
-                                            strokeWidth = 2.dp,
-                                            color = colors.accent,
-                                        )
-                                        Spacer(Modifier.size(12.dp))
-                                    }
-                                    Button(
-                                        onClick = { retryPending() },
-                                        modifier = Modifier.weight(1f),
-                                        enabled = !busy,
-                                    ) {
-                                        Text(stringResource(R.string.inbox_retry_mark))
-                                    }
-                                }
-                            } else if (stacked) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .navigationBarsPadding()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    if (revertible) {
-                                        OutlinedButton(
-                                            onClick = { confirmRevert = true },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            enabled = loaded && !busy,
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.inbox_revert),
-                                                color = colors.danger,
-                                            )
-                                        }
-                                    }
-                                    if (busy) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.align(Alignment.CenterHorizontally).size(24.dp),
-                                            strokeWidth = 2.dp,
-                                            color = colors.accent,
-                                        )
-                                    }
-                                    if (item.needsReview) {
-                                        Button(
-                                            onClick = { review(FfiInboxState.READ) },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            enabled = !busy,
-                                        ) {
-                                            Text(stringResource(R.string.inbox_keep))
-                                        }
-                                    }
-                                }
-                            } else {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .navigationBarsPadding()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    if (revertible) {
-                                        OutlinedButton(
-                                            onClick = { confirmRevert = true },
-                                            enabled = loaded && !busy,
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.inbox_revert),
-                                                color = colors.danger,
-                                            )
-                                        }
-                                    }
-                                    Spacer(Modifier.weight(1f))
-                                    if (busy) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp),
-                                            strokeWidth = 2.dp,
-                                            color = colors.accent,
-                                        )
-                                        Spacer(Modifier.size(8.dp))
-                                    }
-                                    if (item.needsReview) {
-                                        Button(
-                                            onClick = { review(FfiInboxState.READ) },
-                                            enabled = !busy,
-                                        ) {
-                                            Text(stringResource(R.string.inbox_keep))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-            ) { padding ->
-                Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                    if (change.newRevision != null) {
-                        val actionText = inboxActionLabel(item.action)
-                        val detail = stringResource(
-                            R.string.inbox_action_by,
-                            actionText,
-                            change.writer,
-                        ) + " · " + libraryDate(change.tMs)
-                        LoadRevisionDiff(
-                            workspace = workspace,
-                            pageId = change.pageId,
-                            from = change.oldRevision,
-                            to = change.newRevision,
-                            snapshot = false,
-                            heading = pageTitle(change),
-                            detail = detail,
-                            onLoaded = { loaded = it },
+    BasaSheet(onClose = onDismiss, locked = busy) { close ->
+        Column(Modifier.fillMaxSize()) {
+            val more: @Composable () -> Unit = {
+                GlassIconButton(
+                    icon = R.drawable.foundation_ic_more,
+                    label = stringResource(R.string.foundation_accessibility_more),
+                    enabled = !busy && pendingMark == null,
+                ) { menuOpen = true }
+                BasaDropdownMenu(
+                    expanded = menuOpen && pendingMark == null,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    if (available) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.inbox_open_page)) },
+                            onClick = {
+                                menuOpen = false
+                                onDismiss()
+                                navigator.open(change.pageId)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.inbox_page_history)) },
+                            onClick = {
+                                menuOpen = false
+                                onDismiss()
+                                navigator.go(Route.History(change.pageId))
+                            },
                         )
                     } else {
-                        RemovedChange(change = change, onOpenTrash = {
-                            onDismiss()
-                            navigator.go(Route.Trash)
-                        })
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.inbox_open_trash)) },
+                            onClick = {
+                                menuOpen = false
+                                onDismiss()
+                                navigator.go(Route.Trash)
+                            },
+                        )
+                    }
+                    if (change.newRevision != null) {
+                        if (!item.needsReview) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.inbox_mark_unread)) },
+                                onClick = {
+                                    menuOpen = false
+                                    review(FfiInboxState.UNREAD)
+                                },
+                            )
+                        }
+                        if (item.state != FfiInboxState.CLEARED) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.inbox_clear_from_inbox)) },
+                                onClick = {
+                                    menuOpen = false
+                                    review(FfiInboxState.CLEARED)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            SheetHeader(
+                title = stringResource(R.string.inbox_review_title),
+                closeLabel = stringResource(R.string.library_close),
+                onClose = close,
+                closeEnabled = !busy,
+                trailing = more.takeIf { change.newRevision != null || available },
+            )
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (change.newRevision != null) {
+                    val actionText = inboxActionLabel(item.action)
+                    val detail = stringResource(
+                        R.string.inbox_action_by,
+                        actionText,
+                        change.writer,
+                    ) + " · " + libraryDate(change.tMs)
+                    LoadRevisionDiff(
+                        workspace = workspace,
+                        pageId = change.pageId,
+                        from = change.oldRevision,
+                        to = change.newRevision,
+                        snapshot = false,
+                        heading = pageTitle(change),
+                        detail = detail,
+                        onLoaded = { loaded = it },
+                    )
+                } else {
+                    RemovedChange(change = change, onOpenTrash = {
+                        onDismiss()
+                        navigator.go(Route.Trash)
+                    })
+                }
+            }
+            val revertible = change.newRevision != null && change.oldRevision != null &&
+                available && pendingMark == null
+            if (pendingMark != null || item.needsReview || revertible || busy) {
+                val bar = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = Space.screen, vertical = Space.group)
+                val progress: @Composable () -> Unit = {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.accent,
+                    )
+                }
+                val revert: @Composable (Modifier) -> Unit = { modifier ->
+                    GlassButton(
+                        text = stringResource(R.string.inbox_revert),
+                        modifier = modifier,
+                        destructive = true,
+                        enabled = loaded && !busy,
+                    ) { confirmRevert = true }
+                }
+                val keep: @Composable (Modifier) -> Unit = { modifier ->
+                    GlassButton(
+                        text = stringResource(R.string.inbox_keep),
+                        modifier = modifier,
+                        prominent = true,
+                        enabled = !busy,
+                    ) { review(FfiInboxState.READ) }
+                }
+                if (pendingMark != null) {
+                    Row(
+                        modifier = bar,
+                        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (busy) progress()
+                        GlassButton(
+                            text = stringResource(R.string.inbox_retry_mark),
+                            modifier = Modifier.weight(1f),
+                            prominent = true,
+                            enabled = !busy,
+                        ) { retryPending() }
+                    }
+                } else if (stacked) {
+                    Column(
+                        modifier = bar,
+                        verticalArrangement = Arrangement.spacedBy(Space.inline),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (revertible) revert(Modifier.fillMaxWidth())
+                        if (busy) progress()
+                        if (item.needsReview) keep(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(
+                        modifier = bar,
+                        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (revertible) revert(Modifier)
+                        Box(Modifier.weight(1f))
+                        if (busy) progress()
+                        if (item.needsReview) keep(Modifier)
                     }
                 }
             }
@@ -478,41 +392,41 @@ internal fun ChangeReader(
 private fun RemovedChange(change: uniffi.basa_ffi.FfiAgentChange, onOpenTrash: () -> Unit) {
     val colors = LocalBasaColors.current
     Column(
-        modifier = Modifier.fillMaxSize().canvasBackground().padding(24.dp),
+        modifier = Modifier.fillMaxSize().canvasBackground().padding(Space.screen),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(Space.group, Alignment.CenterVertically),
     ) {
         Icon(
-            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_inbox),
+            imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_trash),
             contentDescription = null,
             tint = colors.muted,
             modifier = Modifier.size(32.dp),
         )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.inbox_removed_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = colors.ink,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        SelectionContainer {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.line),
+        ) {
             Text(
-                text = stringResource(
-                    R.string.inbox_removed_detail,
-                    change.path,
-                    change.writer,
-                    libraryDate(change.tMs),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.secondary,
+                text = stringResource(R.string.inbox_removed_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.ink,
                 textAlign = TextAlign.Center,
             )
+            SelectionContainer {
+                Text(
+                    text = stringResource(
+                        R.string.inbox_removed_detail,
+                        change.path,
+                        change.writer,
+                        libraryDate(change.tMs),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.secondary,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onOpenTrash) {
-            Text(stringResource(R.string.inbox_open_trash))
-        }
+        GlassButton(text = stringResource(R.string.inbox_open_trash), onClick = onOpenTrash)
     }
 }
 

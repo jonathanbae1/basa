@@ -12,48 +12,35 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -77,7 +64,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,36 +78,25 @@ import dev.basa.android.shell.SettingsSection
 import dev.basa.android.shell.Sheet
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.ActivityMark
-import dev.basa.android.ui.BasaIconButton
+import dev.basa.android.ui.BasaDropdownMenu
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaSwitch
+import dev.basa.android.ui.BasaTextField
 import dev.basa.android.ui.DelayedActivityMark
+import dev.basa.android.ui.GlassButton
+import dev.basa.android.ui.GlassIconButton
 import dev.basa.android.ui.LocalBasaColors
-import dev.basa.android.ui.surfaceCard
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeetingSheet(workspace: Workspace, navigator: Navigator) {
     val session = workspace.meetings
     val colors = LocalBasaColors.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { value ->
-            if (value != SheetValue.Hidden) {
-                true
-            } else {
-                val state = session.phase
-                !session.saving && (
-                    state == MeetingPhase.Setup ||
-                        state == MeetingPhase.Recording ||
-                        state is MeetingPhase.Transcribing ||
-                        state == MeetingPhase.Summarizing
-                    )
-            }
-        },
-    )
     val phase = session.phase
     val saved = session.saved
     val runs = phase == MeetingPhase.Recording || phase is MeetingPhase.Transcribing || phase == MeetingPhase.Summarizing
@@ -188,47 +163,36 @@ fun MeetingSheet(workspace: Workspace, navigator: Navigator) {
         else -> stringResource(R.string.meetings_stuck_title)
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { closeSheet() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
+    // Only a meeting that has not started, or work that goes on by itself, may be swiped away.
+    BasaSheet(
+        onClose = { closeSheet() },
+        locked = session.saving || !(phase == MeetingPhase.Setup || runs),
     ) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight().imePadding()) {
             BackHandler { closeSheet() }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BasaIconButton(
-                    icon = ImageVector.vectorResource(R.drawable.foundation_ic_close),
-                    label = stringResource(if (runs) R.string.meetings_minimize else R.string.meetings_close),
-                    enabled = !session.saving,
-                    onClick = { closeSheet() },
+            Box(modifier = Modifier.fillMaxWidth()) {
+                SheetHeader(
+                    title = title,
+                    closeLabel = stringResource(if (runs) R.string.meetings_minimize else R.string.meetings_close),
+                    onClose = { closeSheet() },
+                    closeEnabled = !session.saving,
+                    confirm = if (phase == MeetingPhase.Review) {
+                        stringResource(if (session.saving) R.string.meetings_saving else R.string.meetings_save)
+                    } else {
+                        null
+                    },
+                    confirmEnabled = !session.saving,
+                    onConfirm = { session.save() },
                 )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-                )
-                if (phase == MeetingPhase.Review) {
-                    Button(
-                        onClick = { session.save() },
-                        enabled = !session.saving,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        Text(stringResource(if (session.saving) R.string.meetings_saving else R.string.meetings_save))
-                    }
-                } else if (session.isActive) {
-                    Box {
-                        IconButton(onClick = { moreOpen = true }, enabled = !session.saving) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_more),
-                                contentDescription = stringResource(R.string.meetings_more),
-                                tint = colors.ink,
-                            )
-                        }
-                        DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+                if (phase != MeetingPhase.Review && session.isActive) {
+                    // In the header's own box, level with its close button.
+                    Box(Modifier.align(Alignment.TopEnd).padding(end = Space.screen - 2.dp)) {
+                        GlassIconButton(
+                            icon = R.drawable.foundation_ic_more,
+                            label = stringResource(R.string.meetings_more),
+                            enabled = !session.saving,
+                        ) { moreOpen = true }
+                        BasaDropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                             if (phase == MeetingPhase.Recording) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.meetings_stop_without_note)) },
@@ -338,149 +302,86 @@ private fun SetupScreen(session: MeetingSession, workspace: Workspace) {
     val modelFlow = remember(language) { session.modelState(language) }
     val modelState by modelFlow.collectAsState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (language != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { choosingLanguage = true }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+    SheetBody(spacing = Space.section) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            MeetingCard {
+                if (language != null) {
+                    ChangeRow(
+                        title = stringResource(R.string.meetings_setup_language),
+                        value = languageLabel(language),
+                    ) { choosingLanguage = true }
+                    RowDivider()
+                    SpeechModelStatus(session, language)
+                } else if (session.languagesLoaded && languages.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.meetings_setup_language),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.ink,
-                        modifier = Modifier.weight(1f),
+                        text = stringResource(R.string.meetings_setup_no_languages),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                        modifier = Modifier.padding(vertical = Space.row),
                     )
+                } else {
+                    Row(
+                        modifier = Modifier.heightIn(min = 48.dp).padding(vertical = Space.row),
+                        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text(
+                            text = stringResource(R.string.meetings_setup_checking_languages),
+                            color = colors.secondary,
+                        )
+                    }
+                }
+            }
+            if (language != null && modelState is ModelState.Absent) {
+                Footnote(stringResource(R.string.meetings_setup_language_hint))
+            }
+            Footnote(stringResource(R.string.meetings_setup_audio_stays))
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            MeetingCard {
+                ChangeRow(
+                    title = stringResource(R.string.meetings_setup_place, meetingPlaceName(workspace, place)),
+                ) { choosingPlace = true }
+            }
+            if (gone) Footnote(stringResource(R.string.meetings_setup_place_gone))
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            MeetingBlock {
+                ConsentRow(session, enabled = !session.starting && !session.saving)
+                GlassButton(
+                    text = stringResource(
+                        if (session.starting) R.string.meetings_setup_starting else R.string.meetings_start,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    prominent = true,
+                    enabled = session.canRecord,
+                    minHeight = 48.dp,
+                    onClick = { session.requestStart() },
+                )
+                if (session.microphoneDenied) {
                     Text(
-                        text = languageLabel(language),
+                        text = stringResource(R.string.meetings_setup_mic_denied),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.secondary,
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.meetings_setup_change),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.accent,
-                    )
-                }
-                SpeechModelStatus(session, language)
-                if (modelState is ModelState.Absent) {
-                    Text(
-                        text = stringResource(R.string.meetings_setup_language_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                    )
-                }
-            } else if (session.languagesLoaded && languages.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.meetings_setup_no_languages),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.meetings_setup_checking_languages),
-                        color = colors.secondary,
-                    )
+                    Footnote(stringResource(R.string.meetings_setup_mic_rationale))
+                    GlassButton(
+                        text = stringResource(R.string.meetings_open_settings),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        val intent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    }
                 }
             }
+            Footnote(stringResource(R.string.meetings_setup_summary_optional))
         }
-
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .surfaceCard(16.dp)
-                    .clickable(role = Role.Button) { choosingPlace = true }
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.meetings_setup_place, meetingPlaceName(workspace, place)),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.meetings_setup_change),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.accent,
-                )
-            }
-            if (gone) {
-                Text(
-                    text = stringResource(R.string.meetings_setup_place_gone),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            ConsentRow(session, enabled = !session.starting && !session.saving)
-            Button(
-                onClick = { session.requestStart() },
-                enabled = session.canRecord,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-            ) {
-                Text(
-                    text = stringResource(if (session.starting) R.string.meetings_setup_starting else R.string.meetings_start),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            if (session.microphoneDenied) {
-                Text(
-                    text = stringResource(R.string.meetings_setup_mic_denied),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                )
-                Text(
-                    text = stringResource(R.string.meetings_setup_mic_rationale),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-                OutlinedButton(onClick = {
-                    val intent = Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", context.packageName, null),
-                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
-                }) {
-                    Text(stringResource(R.string.meetings_open_settings))
-                }
-            }
-        }
-
-        Text(
-            text = stringResource(R.string.meetings_setup_audio_stays),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.secondary,
-        )
-        Text(
-            text = stringResource(R.string.meetings_setup_summary_optional),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.secondary,
-        )
-        Spacer(Modifier.height(12.dp))
     }
 
     if (choosingLanguage) {
@@ -519,19 +420,21 @@ private fun ConsentRow(session: MeetingSession, enabled: Boolean = true) {
             .toggleable(
                 value = session.agreed,
                 enabled = enabled,
-                role = Role.Checkbox,
+                role = Role.Switch,
                 onValueChange = { session.setAgreed(it) },
             )
-            .padding(vertical = 6.dp),
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = session.agreed, onCheckedChange = null, enabled = enabled)
-        Spacer(Modifier.width(8.dp))
+        // The text carries the row's space: the switch already has its own inside its touch target.
         Text(
             text = stringResource(R.string.meetings_consent),
             style = MaterialTheme.typography.bodyLarge,
             color = if (enabled) colors.ink else colors.muted,
+            modifier = Modifier.weight(1f).padding(vertical = Space.row),
         )
+        BasaSwitch(checked = session.agreed, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -541,14 +444,22 @@ internal fun SpeechModelStatus(session: MeetingSession, language: String) {
     val context = LocalContext.current
     val flow = remember(language) { session.modelState(language) }
     val state by flow.collectAsState()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = Space.row),
+        verticalArrangement = Arrangement.spacedBy(Space.row, Alignment.CenterVertically),
+    ) {
         when (val current = state) {
-            ModelState.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
+            ModelState.Checking -> Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(10.dp))
                 Text(stringResource(R.string.meetings_speech_checking), color = colors.secondary)
             }
-            ModelState.Ready -> Row(verticalAlignment = Alignment.CenterVertically) {
+            ModelState.Ready -> Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = stringResource(R.string.meetings_speech_model),
                     style = MaterialTheme.typography.bodyLarge,
@@ -561,7 +472,7 @@ internal fun SpeechModelStatus(session: MeetingSession, language: String) {
                     color = colors.secondary,
                 )
             }
-            ModelState.Absent -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ModelState.Absent -> {
                 Text(
                     text = stringResource(
                         R.string.meetings_speech_download_host,
@@ -571,37 +482,27 @@ internal fun SpeechModelStatus(session: MeetingSession, language: String) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )
-                Button(onClick = { session.startDownload(language) }) {
-                    Text(stringResource(R.string.meetings_speech_download))
-                }
-            }
-            is ModelState.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val total = if (current.total > 0) current.total else session.speechBytes(language)
-                val fraction = if (total > 0) (current.bytes.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-                Text(stringResource(R.string.meetings_speech_downloading), color = colors.ink)
-                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-                Text(
-                    text = stringResource(
-                        R.string.meetings_speech_download_progress,
-                        Formatter.formatShortFileSize(context, current.bytes),
-                        Formatter.formatShortFileSize(context, total),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
+                GlassButton(
+                    text = stringResource(R.string.meetings_speech_download),
+                    onClick = { session.startDownload(language) },
                 )
-                OutlinedButton(onClick = { session.cancelDownload(language) }) {
-                    Text(stringResource(R.string.meetings_speech_cancel_download))
-                }
             }
-            is ModelState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            is ModelState.Downloading -> DownloadProgress(
+                title = stringResource(R.string.meetings_speech_downloading),
+                bytes = current.bytes,
+                total = if (current.total > 0) current.total else session.speechBytes(language),
+                onCancel = { session.cancelDownload(language) },
+            )
+            is ModelState.Failed -> {
                 Text(
                     text = speechFailureLabel(current.reason),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.danger,
                 )
-                Button(onClick = { session.startDownload(language) }) {
-                    Text(stringResource(R.string.foundation_retry))
-                }
+                GlassButton(
+                    text = stringResource(R.string.foundation_retry),
+                    onClick = { session.startDownload(language) },
+                )
             }
         }
     }
@@ -619,68 +520,76 @@ private fun SavedScreen(session: MeetingSession, workspace: Workspace, navigator
     var moving by remember { mutableStateOf(false) }
     val cleanup = session.saveProblem is SaveProblem.Cleanup
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
-                contentDescription = null,
-                tint = colors.accent,
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = stringResource(R.string.meetings_saved_in, meetingPlaceName(workspace, parent)),
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.ink,
-            )
-        }
-        if (note.chosenGone && !cleanup) {
-            Text(
-                text = stringResource(R.string.meetings_saved_place_gone),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondary,
-            )
+    SheetBody {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            MeetingCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = Space.row),
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.meetings_saved_in, meetingPlaceName(workspace, parent)),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.ink,
+                    )
+                }
+                RowDivider(Modifier.padding(start = 20.dp + Space.inline))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { moving = true }
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = Space.row),
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_folder),
+                        contentDescription = null,
+                        tint = colors.secondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.meetings_saved_move),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.ink,
+                    )
+                }
+            }
+            if (note.chosenGone && !cleanup) {
+                Footnote(stringResource(R.string.meetings_saved_place_gone))
+            }
         }
         if (cleanup) {
-            Column(
-                modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            MeetingBlock {
                 Text(
                     text = stringResource(R.string.meetings_saved_cleanup_retry),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondary,
                 )
-                OutlinedButton(onClick = { session.retryCleanup() }) {
-                    Text(stringResource(R.string.meetings_saved_retry_cleanup))
-                }
+                GlassButton(
+                    text = stringResource(R.string.meetings_saved_retry_cleanup),
+                    onClick = { session.retryCleanup() },
+                )
             }
         }
-        OutlinedButton(
-            onClick = { moving = true },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+        GlassButton(
+            text = stringResource(R.string.meetings_saved_open),
+            modifier = Modifier.fillMaxWidth(),
+            prominent = true,
+            minHeight = 48.dp,
         ) {
-            Text(stringResource(R.string.meetings_saved_move))
+            session.dismissSaved()
+            navigator.dismiss()
+            navigator.open(note.id)
         }
-        Button(
-            onClick = {
-                session.dismissSaved()
-                navigator.dismiss()
-                navigator.open(note.id)
-            },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) {
-            Text(stringResource(R.string.meetings_saved_open))
-        }
-        Spacer(Modifier.height(12.dp))
     }
 
     if (moving) {
@@ -695,6 +604,40 @@ private fun SavedScreen(session: MeetingSession, workspace: Workspace, navigator
             },
             onDismiss = { moving = false },
         )
+    }
+}
+
+/** A download under way, with the way to stop it beside it. */
+@Composable
+internal fun DownloadProgress(title: String, bytes: Long, total: Long, onCancel: () -> Unit) {
+    val colors = LocalBasaColors.current
+    val context = LocalContext.current
+    val fraction = if (total > 0) (bytes.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            Text(title, color = colors.ink)
+            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+            Text(
+                text = stringResource(
+                    R.string.meetings_speech_download_progress,
+                    Formatter.formatShortFileSize(context, bytes),
+                    Formatter.formatShortFileSize(context, total),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondary,
+            )
+        }
+        // The icon, not the 48 dp target around it, sits on the card's edge.
+        IconButton(onClick = onCancel, modifier = Modifier.offset(x = Space.inline)) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_close),
+                contentDescription = stringResource(R.string.meetings_speech_cancel_download),
+                tint = colors.secondary,
+            )
+        }
     }
 }
 
@@ -732,125 +675,123 @@ private fun RecordingScreen(session: MeetingSession) {
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val timeSize = (260f / (0.62f * time.length.coerceAtLeast(1) * fontScale)).coerceIn(22f, 56f)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Text(
-            text = time,
-            fontSize = timeSize.sp,
-            lineHeight = (timeSize * 1.15f).sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (session.recordingPaused) colors.secondary else colors.ink,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics {
-                    contentDescription = timeLabel
-                    stateDescription = time
-                },
-        )
-        MeetingWave(
-            meter = Recording.meter,
-            paused = session.recordingPaused,
-            compact = false,
-            modifier = Modifier.fillMaxWidth().height(168.dp),
-        )
-        Text(
-            text = status,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.secondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (session.silentInput) {
-            Text(
-                text = stringResource(R.string.meetings_recording_silent_input),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.warning,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (session.captionsOn) {
-            val caption = when {
-                session.captionsFailed -> stringResource(R.string.meetings_captions_error)
-                session.captionsText.isEmpty() -> stringResource(R.string.meetings_captions_listening)
-                else -> session.captionsText
-            }
-            Text(
-                text = caption,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (session.captionsText.isEmpty()) colors.secondary else colors.ink,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-        ) {
-            ConsentRow(session)
-            if (modelState is ModelState.Ready) {
-                HorizontalDivider(color = colors.line)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = session.captionsOn,
-                            role = Role.Switch,
-                            onValueChange = { session.setCaptions(it) },
-                        )
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            // With room to spare the consent card sits just above the buttons; without it, everything scrolls.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = Space.screen),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.card)) {
                     Text(
-                        text = stringResource(R.string.meetings_captions),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.ink,
-                        modifier = Modifier.weight(1f),
+                        text = time,
+                        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                        fontSize = timeSize.sp,
+                        lineHeight = (timeSize * 1.15f).sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (session.recordingPaused) colors.secondary else colors.ink,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Space.section)
+                            .semantics {
+                                contentDescription = timeLabel
+                                stateDescription = time
+                            },
                     )
-                    Switch(checked = session.captionsOn, onCheckedChange = null)
+                    MeetingWave(
+                        meter = Recording.meter,
+                        paused = session.recordingPaused,
+                        compact = false,
+                        modifier = Modifier.fillMaxWidth().height(168.dp),
+                    )
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.secondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (session.silentInput) {
+                        Text(
+                            text = stringResource(R.string.meetings_recording_silent_input),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.warning,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (session.captionsOn) {
+                        val caption = when {
+                            session.captionsFailed -> stringResource(R.string.meetings_captions_error)
+                            session.captionsText.isEmpty() -> stringResource(R.string.meetings_captions_listening)
+                            else -> session.captionsText
+                        }
+                        Text(
+                            text = caption,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (session.captionsText.isEmpty()) colors.secondary else colors.ink,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                MeetingCard(modifier = Modifier.padding(top = Space.group)) {
+                    ConsentRow(session)
+                    if (modelState is ModelState.Ready) {
+                        RowDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = session.captionsOn,
+                                    role = Role.Switch,
+                                    onValueChange = { session.setCaptions(it) },
+                                )
+                                .heightIn(min = 48.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.meetings_captions),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.ink,
+                                modifier = Modifier.weight(1f).padding(vertical = Space.row),
+                            )
+                            BasaSwitch(checked = session.captionsOn, onCheckedChange = null)
+                        }
+                    }
                 }
             }
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.group),
+            horizontalArrangement = Arrangement.spacedBy(Space.inline),
         ) {
             val canResume = session.recordingPaused && session.agreed
             val pauseEnabled = !finishing && (!session.recordingPaused || canResume)
-            OutlinedButton(
-                onClick = { session.togglePause() },
+            GlassButton(
+                text = stringResource(if (session.recordingPaused) R.string.meetings_resume else R.string.meetings_pause),
+                modifier = Modifier.weight(1f),
+                icon = if (session.recordingPaused) R.drawable.meetings_ic_play else R.drawable.meetings_ic_pause,
                 enabled = pauseEnabled,
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(
-                        if (session.recordingPaused) R.drawable.meetings_ic_play else R.drawable.meetings_ic_pause,
-                    ),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (session.recordingPaused) R.string.meetings_resume else R.string.meetings_pause))
-            }
-            Button(
-                onClick = { session.stop() },
+                minHeight = 52.dp,
+                onClick = { session.togglePause() },
+            )
+            GlassButton(
+                text = stringResource(R.string.meetings_stop),
+                modifier = Modifier.weight(1f),
+                icon = R.drawable.meetings_ic_stop,
+                prominent = true,
                 enabled = !finishing,
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.meetings_ic_stop),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.meetings_stop))
-            }
+                minHeight = 52.dp,
+                onClick = { session.stop() },
+            )
         }
     }
 }
@@ -873,34 +814,28 @@ private fun ProgressScreen(session: MeetingSession, phase: MeetingPhase, onConti
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            text = draft?.title.orEmpty(),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.ink,
-        )
-        Text(
-            text = meetingClock(draft?.frames ?: 0L),
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = FontFamily.Monospace,
-            color = colors.secondary,
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(horizontal = 16.dp),
-        ) {
+    SheetBody {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.line)) {
+            Text(
+                text = draft?.title.orEmpty(),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.ink,
+            )
+            Text(
+                text = meetingClock(draft?.frames ?: 0L),
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = colors.secondary,
+            )
+        }
+        MeetingCard {
             ProgressRow(
                 title = stringResource(R.string.meetings_recorded),
                 done = true,
                 doneLabel = doneLabel,
             )
-            HorizontalDivider(color = colors.line)
+            RowDivider()
             ProgressRow(
                 title = stringResource(R.string.meetings_progress_transcribing),
                 done = fraction == null,
@@ -908,7 +843,7 @@ private fun ProgressScreen(session: MeetingSession, phase: MeetingPhase, onConti
                 progress = fraction,
                 activity = ActivityKind.Listening,
             )
-            HorizontalDivider(color = colors.line)
+            RowDivider()
             ProgressRow(
                 title = stringResource(R.string.meetings_progress_summarizing),
                 done = false,
@@ -919,7 +854,7 @@ private fun ProgressScreen(session: MeetingSession, phase: MeetingPhase, onConti
         }
         Text(
             text = stringResource(R.string.meetings_progress_keep_open),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = colors.secondary,
         )
         if (phase == MeetingPhase.Summarizing) {
@@ -928,14 +863,17 @@ private fun ProgressScreen(session: MeetingSession, phase: MeetingPhase, onConti
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
             )
-            OutlinedButton(onClick = { session.cancelSummary() }) {
-                Text(stringResource(R.string.meetings_summary_cancel_waiting))
-            }
+            GlassButton(
+                text = stringResource(R.string.meetings_summary_cancel_waiting),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { session.cancelSummary() },
+            )
         }
-        OutlinedButton(onClick = onContinueLater) {
-            Text(stringResource(R.string.meetings_continue_later))
-        }
-        Spacer(Modifier.height(16.dp))
+        GlassButton(
+            text = stringResource(R.string.meetings_continue_later),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onContinueLater,
+        )
     }
 }
 
@@ -950,11 +888,11 @@ private fun ProgressRow(
 ) {
     val colors = LocalBasaColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.heading)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -1006,25 +944,18 @@ private fun ReviewScreen(session: MeetingSession, workspace: Workspace, navigato
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        OutlinedTextField(
-            value = draft.title,
-            onValueChange = { session.updateTitle(it) },
-            label = { Text(stringResource(R.string.meetings_review_title)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-        ) {
-            PlaybackControls(session.player)
+    SheetBody(spacing = Space.section) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.group)) {
+            ReviewField(
+                label = stringResource(R.string.meetings_review_title),
+                value = draft.title,
+                onChange = { session.updateTitle(it) },
+                enabled = !session.saving,
+                singleLine = true,
+            )
+            MeetingBlock {
+                PlaybackControls(session.player)
+            }
         }
 
         val problem = session.summaryProblem
@@ -1036,10 +967,7 @@ private fun ReviewScreen(session: MeetingSession, workspace: Workspace, navigato
                     color = colors.secondary,
                 )
             } else if (problem != null) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                MeetingBlock {
                     Text(
                         text = summaryProblemLabel(problem),
                         style = MaterialTheme.typography.bodyMedium,
@@ -1048,168 +976,168 @@ private fun ReviewScreen(session: MeetingSession, workspace: Workspace, navigato
                     if (problem == SummaryProblem.MISSING_CONFIG || problem == SummaryProblem.NOT_CONNECTED ||
                         problem == SummaryProblem.MISSING_KEY || problem == SummaryProblem.OFFLINE
                     ) {
-                        OutlinedButton(onClick = { navigator.show(Sheet.Settings(SettingsSection.Assistant)) }) {
-                            Text(stringResource(R.string.meetings_open_settings))
-                        }
+                        GlassButton(
+                            text = stringResource(R.string.meetings_open_settings),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { navigator.show(Sheet.Settings(SettingsSection.Assistant)) },
+                        )
                     }
-                    Button(onClick = { requestSummary() }, enabled = !preparing) {
-                        Text(stringResource(R.string.meetings_review_retry_summary))
-                    }
-                    Text(
-                        text = stringResource(R.string.meetings_review_transcript_only),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
+                    GlassButton(
+                        text = stringResource(R.string.meetings_review_retry_summary),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !preparing,
+                        onClick = { requestSummary() },
                     )
+                    Footnote(stringResource(R.string.meetings_review_transcript_only))
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(
-                        onClick = { requestSummary() },
+                Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                    GlassButton(
+                        text = stringResource(R.string.meetings_review_summarize),
+                        modifier = Modifier.fillMaxWidth(),
                         enabled = !preparing,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) {
-                        Text(stringResource(R.string.meetings_review_summarize))
-                    }
-                    Text(
-                        text = stringResource(R.string.meetings_setup_summary_optional),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
+                        minHeight = 48.dp,
+                        onClick = { requestSummary() },
                     )
+                    Footnote(stringResource(R.string.meetings_setup_summary_optional))
                 }
             }
         } else {
             if (draft.stale) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                MeetingBlock {
                     Text(
                         text = stringResource(R.string.meetings_review_stale),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.warning,
                     )
-                    TextButton(onClick = { staleConfirm = true }) {
-                        Text(stringResource(R.string.meetings_review_stale_clear))
-                    }
+                    GlassButton(
+                        text = stringResource(R.string.meetings_review_stale_clear),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !session.saving,
+                        onClick = { staleConfirm = true },
+                    )
                 }
             }
-            OutlinedTextField(
+            ReviewField(
+                label = stringResource(R.string.meetings_review_summary),
                 value = digest.summary,
-                onValueChange = { session.updateDigest(summary = it) },
-                label = { Text(stringResource(R.string.meetings_review_summary)) },
-                supportingText = { Text(stringResource(R.string.meetings_review_summary_provider_hint)) },
+                onChange = { session.updateDigest(summary = it) },
+                enabled = !session.saving,
                 minLines = 3,
-                modifier = Modifier.fillMaxWidth(),
+                footnote = stringResource(R.string.meetings_review_summary_provider_hint),
             )
-            DigestField(
+            ReviewField(
                 label = stringResource(R.string.meetings_review_decisions),
                 value = digest.decisions,
                 onChange = { session.updateDigest(decisions = it) },
+                enabled = !session.saving,
+                minLines = 2,
+                placeholder = stringResource(R.string.meetings_review_summary_hint),
             )
-            DigestField(
+            ReviewField(
                 label = stringResource(R.string.meetings_review_actions),
                 value = digest.actions,
                 onChange = { session.updateDigest(actions = it) },
+                enabled = !session.saving,
+                minLines = 2,
+                placeholder = stringResource(R.string.meetings_review_summary_hint),
             )
-            DigestField(
+            ReviewField(
                 label = stringResource(R.string.meetings_review_questions),
                 value = digest.questions,
                 onChange = { session.updateDigest(questions = it) },
+                enabled = !session.saving,
+                minLines = 2,
+                placeholder = stringResource(R.string.meetings_review_summary_hint),
             )
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { transcriptOpen = !transcriptOpen }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.meetings_review_transcript),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
-                    contentDescription = null,
-                    tint = colors.secondary,
-                    modifier = Modifier.graphicsLayer { rotationZ = if (transcriptOpen) 90f else -90f },
-                )
-            }
-            if (transcriptOpen) {
-                val lines = draft.lines.orEmpty()
-                for (line in lines) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        TextButton(
-                            onClick = { session.player.seek(line.startFrame) },
-                            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            MeetingCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { transcriptOpen = !transcriptOpen }
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = Space.row),
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.meetings_review_transcript),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.ink,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.library_ic_chevron_right),
+                        contentDescription = null,
+                        tint = colors.secondary,
+                        modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = if (transcriptOpen) 90f else 0f },
+                    )
+                }
+                if (transcriptOpen) {
+                    val lines = draft.lines.orEmpty()
+                    for (line in lines) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = Space.heading),
+                            horizontalArrangement = Arrangement.spacedBy(Space.inline),
                         ) {
                             Text(
                                 text = meetingClock(line.startFrame),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = colors.accent,
+                                modifier = Modifier
+                                    .clickable(role = Role.Button) { session.player.seek(line.startFrame) }
+                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                             )
-                        }
-                        SelectionContainer {
-                            Text(
-                                text = line.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.ink,
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            if (session.languages.isNotEmpty()) {
-                Box {
-                    TextButton(onClick = { languageMenu = true }) {
-                        Text(stringResource(R.string.meetings_review_again))
-                    }
-                    DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
-                        for (tag in session.languages) {
-                            DropdownMenuItem(
-                                text = { Text(languageLabel(tag)) },
-                                onClick = {
-                                    languageMenu = false
-                                    session.transcribeAgain(tag)
-                                },
-                            )
+                            SelectionContainer {
+                                Text(
+                                    text = line.text,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.ink,
+                                )
+                            }
                         }
                     }
                 }
-            }
-            val wanted = session.wanted
-            if (wanted != null) {
-                val wantedFlow = remember(wanted) { session.modelState(wanted) }
-                val wantedState by wantedFlow.collectAsState()
-                if (wantedState is ModelState.Ready) {
-                    Button(onClick = { session.transcribeAgain(wanted) }) {
-                        Text(stringResource(R.string.meetings_review_again_named, languageLabel(wanted)))
+                RowDivider()
+                if (session.languages.isNotEmpty()) {
+                    Box {
+                        ActionRow(stringResource(R.string.meetings_review_again)) { languageMenu = true }
+                        BasaDropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
+                            for (tag in session.languages) {
+                                DropdownMenuItem(
+                                    text = { Text(languageLabel(tag)) },
+                                    onClick = {
+                                        languageMenu = false
+                                        session.transcribeAgain(tag)
+                                    },
+                                )
+                            }
+                        }
                     }
-                } else {
-                    Text(
-                        text = stringResource(R.string.meetings_review_again_missing, languageLabel(wanted)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                    )
-                    SpeechModelStatus(session, wanted)
+                }
+                val wanted = session.wanted
+                if (wanted != null) {
+                    val wantedFlow = remember(wanted) { session.modelState(wanted) }
+                    val wantedState by wantedFlow.collectAsState()
+                    if (wantedState is ModelState.Ready) {
+                        ActionRow(stringResource(R.string.meetings_review_again_named, languageLabel(wanted))) {
+                            session.transcribeAgain(wanted)
+                        }
+                    } else {
+                        Footnote(
+                            stringResource(R.string.meetings_review_again_missing, languageLabel(wanted)),
+                            modifier = Modifier.padding(top = Space.row),
+                        )
+                        SpeechModelStatus(session, wanted)
+                    }
                 }
             }
+            Footnote(stringResource(R.string.meetings_review_save_note))
         }
-
-        Text(
-            text = stringResource(R.string.meetings_review_save_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.secondary,
-        )
-        Spacer(Modifier.height(12.dp))
     }
 
     prompt?.let { consent ->
@@ -1270,7 +1198,7 @@ private fun ReviewScreen(session: MeetingSession, workspace: Workspace, navigato
             title = { Text(stringResource(R.string.meetings_review_stale_clear)) },
             text = { Text(stringResource(R.string.meetings_review_stale)) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(enabled = !session.saving, onClick = {
                     staleConfirm = false
                     session.clearDigest()
                 }) {
@@ -1326,15 +1254,29 @@ private fun ReviewScreen(session: MeetingSession, workspace: Workspace, navigato
 }
 
 @Composable
-private fun DigestField(label: String, value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        placeholder = { Text(stringResource(R.string.meetings_review_summary_hint)) },
-        minLines = 2,
-        modifier = Modifier.fillMaxWidth(),
-    )
+private fun ReviewField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    enabled: Boolean,
+    singleLine: Boolean = false,
+    minLines: Int = 1,
+    placeholder: String? = null,
+    footnote: String? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+        SectionTitle(label)
+        BasaTextField(
+            value = value,
+            onValueChange = onChange,
+            enabled = enabled,
+            singleLine = singleLine,
+            minLines = minLines,
+            placeholder = placeholder?.let { { Text(it) } },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+        )
+        footnote?.let { Footnote(it) }
+    }
 }
 
 // endregion
@@ -1350,81 +1292,49 @@ private fun PendingScreen(session: MeetingSession, scope: CoroutineScope) {
     var choosingLanguage by remember { mutableStateOf(false) }
     val languages = session.languages
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        SelectionContainer {
-            Text(
-                text = draft.title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.ink,
-            )
-        }
-        Text(
-            text = meetingClock(draft.frames),
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = FontFamily.Monospace,
-            color = colors.secondary,
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-        ) {
-            PlaybackControls(session.player)
-        }
-        if (languages.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .surfaceCard(16.dp)
-                    .clickable(role = Role.Button) { choosingLanguage = true }
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+    SheetBody {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.line)) {
+            SelectionContainer {
                 Text(
-                    text = stringResource(R.string.meetings_setup_language),
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = draft.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
                     color = colors.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = draft.language.takeIf { it.isNotBlank() }?.let { languageLabel(it) }
-                        ?: stringResource(R.string.meetings_stuck_choose),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.secondary,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.meetings_setup_change),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.accent,
                 )
             }
+            Text(
+                text = meetingClock(draft.frames),
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = colors.secondary,
+            )
         }
-        Column(
-            modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        MeetingBlock {
+            PlaybackControls(session.player)
+        }
+        MeetingCard {
+            if (languages.isNotEmpty()) {
+                ChangeRow(
+                    title = stringResource(R.string.meetings_setup_language),
+                    value = draft.language.takeIf { it.isNotBlank() }?.let { languageLabel(it) }
+                        ?: stringResource(R.string.meetings_stuck_choose),
+                ) { choosingLanguage = true }
+                RowDivider()
+            }
             SpeechModelStatus(session, draft.language)
         }
-        Button(
-            onClick = { session.makeNote(draft.id, draft.language) },
-            enabled = draft.language.isNotBlank() && session.hasAudio(draft.id) && draft.frames > 0L &&
-                modelState is ModelState.Ready && !session.busy,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) {
-            Text(stringResource(R.string.meetings_make_note))
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            GlassButton(
+                text = stringResource(R.string.meetings_make_note),
+                modifier = Modifier.fillMaxWidth(),
+                prominent = true,
+                enabled = draft.language.isNotBlank() && session.hasAudio(draft.id) && draft.frames > 0L &&
+                    modelState is ModelState.Ready && !session.busy,
+                minHeight = 48.dp,
+                onClick = { session.makeNote(draft.id, draft.language) },
+            )
+            Footnote(stringResource(R.string.meetings_audio_retention_short))
         }
-        Text(
-            text = stringResource(R.string.meetings_audio_retention_short),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.secondary,
-        )
-        Spacer(Modifier.height(12.dp))
     }
 
     if (choosingLanguage) {
@@ -1458,92 +1368,67 @@ private fun StuckScreen(session: MeetingSession, scope: CoroutineScope) {
         else -> meetingProblemLabel(problem)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = draft.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.ink,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = meetingClock(draft.frames),
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.Monospace,
-                color = colors.secondary,
-            )
-        }
-        Text(
-            text = reasonText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.warning,
-        )
-        if (draft.frames > 0L) {
-            Column(
-                modifier = Modifier.fillMaxWidth().surfaceCard(16.dp).padding(16.dp),
-            ) {
-                PlaybackControls(session.player)
-            }
-        }
-        if (draft.lines == null && languages.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SheetBody {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            MeetingCard {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .surfaceCard(16.dp)
-                        .clickable(role = Role.Button) { choosingLanguage = true }
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = Space.row),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.inline),
                 ) {
                     Text(
-                        text = stringResource(R.string.meetings_setup_language),
+                        text = draft.title,
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.ink,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = draft.language.takeIf { it.isNotBlank() }?.let { languageLabel(it) }
-                            ?: stringResource(R.string.meetings_stuck_choose),
+                        text = meetingClock(draft.frames),
                         style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = FontFamily.Monospace,
                         color = colors.secondary,
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.meetings_setup_change),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.accent,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.meetings_stuck_language_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.secondary,
-                )
-                if (draft.language.isNotBlank()) {
-                    SpeechModelStatus(session, draft.language)
                 }
             }
+            Text(
+                text = reasonText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.warning,
+            )
         }
-        Button(
-            onClick = { session.makeNote(draft.id, draft.language) },
-            enabled = session.hasAudio(draft.id) && draft.frames > 0L && draft.language.isNotBlank() &&
-                (draft.lines != null || modelState is ModelState.Ready) && !session.busy,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) {
-            Text(stringResource(R.string.meetings_make_note))
+        if (draft.frames > 0L) {
+            MeetingBlock {
+                PlaybackControls(session.player)
+            }
         }
-        Text(
-            text = stringResource(R.string.meetings_audio_retention_short),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.secondary,
-        )
-        Spacer(Modifier.height(12.dp))
+        if (draft.lines == null && languages.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+                MeetingCard {
+                    ChangeRow(
+                        title = stringResource(R.string.meetings_setup_language),
+                        value = draft.language.takeIf { it.isNotBlank() }?.let { languageLabel(it) }
+                            ?: stringResource(R.string.meetings_stuck_choose),
+                    ) { choosingLanguage = true }
+                    if (draft.language.isNotBlank()) {
+                        RowDivider()
+                        SpeechModelStatus(session, draft.language)
+                    }
+                }
+                Footnote(stringResource(R.string.meetings_stuck_language_hint))
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
+            GlassButton(
+                text = stringResource(R.string.meetings_make_note),
+                modifier = Modifier.fillMaxWidth(),
+                prominent = true,
+                enabled = session.hasAudio(draft.id) && draft.frames > 0L && draft.language.isNotBlank() &&
+                    (draft.lines != null || modelState is ModelState.Ready) && !session.busy,
+                minHeight = 48.dp,
+                onClick = { session.makeNote(draft.id, draft.language) },
+            )
+            Footnote(stringResource(R.string.meetings_audio_retention_short))
+        }
     }
 
     if (choosingLanguage) {

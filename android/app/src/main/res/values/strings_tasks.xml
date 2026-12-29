@@ -12,6 +12,7 @@
     <string name="tasks_more_actions">More actions</string>
     <string name="tasks_search">Search tasks</string>
     <string name="tasks_close_search">Close search</string>
+    <string name="tasks_search_clear">Clear search</string>
     <string name="tasks_loading">Loading tasks…</string>
     <string name="tasks_load_failed">Couldn’t load tasks</string>
     <string name="tasks_personal_failed">Couldn’t load your tasks</string>
@@ -118,17 +119,13 @@
     <string name="tasks_cancel">Cancel</string>
     <string name="tasks_delete">Delete</string>
     <string name="tasks_delete_task">Delete task</string>
+    <string name="tasks_discard_body">Your edits to this task haven’t been saved.</string>
     <string name="tasks_delete_confirm_title">Delete this task?</string>
     <string name="tasks_delete_confirm_body">“%1$s” will be removed.</string>
-    <string name="tasks_discard_title">Discard changes?</string>
-    <string name="tasks_discard_body">Your edits to this task haven’t been saved.</string>
-    <string name="tasks_discard">Discard changes</string>
-    <string name="tasks_keep_editing">Keep editing</string>
     <string name="tasks_save_failed">Couldn’t save the task</string>
     <string name="tasks_delete_failed">Couldn’t delete the task</string>
     <string name="tasks_update_failed">Couldn’t update the task</string>
     <string name="tasks_close">Close</string>
-    <string name="tasks_done">Done</string>
 
     <!-- Quick entry -->
     <string name="tasks_quick_hint">Add a task</string>
@@ -204,6 +201,7 @@
     <string name="tasks_date_pattern_month_day">MMM d</string>
     <string name="tasks_date_pattern_full">EEE, MMM d</string>
     <string name="tasks_date_pattern_month_year">MMMM yyyy</string>
+    <string name="tasks_date_pattern_month_year_short">MMM yyyy</string>
 
     <!-- Date field and picker -->
     <string name="tasks_date_pick">Date</string>
@@ -402,10 +400,6 @@
     <string name="tasks_event_transfer_title">Open in another calendar app</string>
     <string name="tasks_event_transfer_body">Basa can’t move an event between accounts. Open it in your calendar app to copy it there.</string>
     <string name="tasks_event_transfer_unavailable">No calendar app can open this event.</string>
-    <string name="tasks_event_discard_title">Discard changes?</string>
-    <string name="tasks_event_discard_body">Your edits to this event haven’t been saved.</string>
-    <string name="tasks_event_discard">Discard changes</string>
-    <string name="tasks_event_keep_editing">Keep editing</string>
     <string name="tasks_event_saving">Saving…</string>
     <string name="tasks_event_no_writable_calendar">No writable calendar is available</string>
     <string name="tasks_event_choose_calendar">Choose calendar</string>

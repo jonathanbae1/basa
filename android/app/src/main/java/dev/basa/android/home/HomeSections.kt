@@ -1,7 +1,6 @@
 package dev.basa.android.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -9,26 +8,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -39,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -48,16 +44,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
 import dev.basa.android.shell.HoldArrival
 import dev.basa.android.shell.Navigator
+import dev.basa.android.ui.BasaSheet
+import dev.basa.android.ui.BasaSwitch
 import dev.basa.android.ui.Feedback
 import dev.basa.android.ui.LocalBasaColors
+import dev.basa.android.ui.SheetHeader
+import dev.basa.android.ui.Space
 import dev.basa.android.ui.surfaceCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -65,7 +67,6 @@ import uniffi.basa_ffi.FfiWorkspaceSettings
 
 internal var homePreviewLayout by mutableStateOf<HomeLayout?>(null)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeSections(workspace: Workspace, navigator: Navigator) {
     val colors = LocalBasaColors.current
@@ -78,10 +79,6 @@ fun HomeSections(workspace: Workspace, navigator: Navigator) {
     var failure by remember { mutableStateOf<String?>(null) }
     var expandedOptions by remember { mutableStateOf<HomeSection?>(null) }
     val settingsFailure = workspace.settingsFailure
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { it != SheetValue.Hidden || !saving },
-    )
 
     fun encoded(): List<String> = draft.encode()
     fun edited(currentBase: FfiWorkspaceSettings): FfiWorkspaceSettings {
@@ -153,69 +150,66 @@ fun HomeSections(workspace: Workspace, navigator: Navigator) {
         draft = draft.moved(section, target)
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (!saving && navigator.canDismissSheet) navigator.dismiss() },
-        sheetState = sheetState,
-        containerColor = colors.canvas,
-    ) {
+    BasaSheet(onClose = { navigator.dismiss() }, locked = saving, unsaved = changed) { close ->
+        SheetHeader(
+            title = stringResource(R.string.home_customize_title),
+            closeLabel = stringResource(R.string.home_cancel),
+            onClose = close,
+            closeEnabled = !saving,
+            confirm = stringResource(R.string.home_save),
+            confirmEnabled = !saving && changed && !invalid && settingsFailure == null,
+            onConfirm = { save() },
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = Space.screen)
+                .padding(bottom = Space.end),
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.home_customize_title),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink,
-                )
-                TextButton(onClick = { if (!saving && navigator.canDismissSheet) navigator.dismiss() }, enabled = !saving) {
-                    Text(stringResource(R.string.home_cancel))
-                }
-                TextButton(onClick = { save() }, enabled = !saving && changed && !invalid && settingsFailure == null) {
-                    Text(stringResource(R.string.home_save), fontWeight = FontWeight.SemiBold)
-                }
-            }
             Text(
                 text = stringResource(R.string.home_customize_summary),
+                modifier = Modifier.padding(top = Space.heading),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.secondary,
             )
             Text(
                 text = stringResource(R.string.home_customize_edit_hint),
+                modifier = Modifier.padding(top = Space.heading),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.muted,
+                color = colors.secondary,
             )
             if (settingsFailure != null) {
-                Text(settingsFailure, color = colors.danger, style = MaterialTheme.typography.bodyMedium)
+                Text(settingsFailure, Modifier.padding(top = Space.heading), color = colors.danger, style = MaterialTheme.typography.bodyMedium)
             }
             if (invalid) {
-                Text(stringResource(R.string.home_customize_invalid), color = colors.danger, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.home_customize_invalid),
+                    Modifier.padding(top = Space.heading),
+                    color = colors.danger,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
 
-            Text(
-                text = stringResource(R.string.home_customize_templates),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.ink,
-            )
+            SheetHeading(stringResource(R.string.home_customize_templates))
             val selectedTemplate = preview ?: draft.template
-            for (template in HomeTemplate.values()) {
-                TemplateCard(
-                    template = template,
-                    selected = selectedTemplate == template,
-                    enabled = !saving && settingsFailure == null,
-                ) { preview = template }
+            Column(modifier = Modifier.fillMaxWidth().surfaceCard().clip(RoundedCornerShape(18.dp))) {
+                for ((index, template) in HomeTemplate.values().withIndex()) {
+                    if (index > 0) {
+                        HorizontalDivider(modifier = Modifier.padding(start = Space.card), thickness = 0.5.dp, color = colors.line)
+                    }
+                    TemplateRow(
+                        template = template,
+                        selected = selectedTemplate == template,
+                        enabled = !saving && settingsFailure == null,
+                    ) { preview = template }
+                }
             }
             if (preview != null && previewLayout != null) {
                 val previewTemplate = preview ?: return@Column
                 Column(
-                    modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = Space.group).surfaceCard().padding(Space.card),
+                    verticalArrangement = Arrangement.spacedBy(Space.heading),
                 ) {
                     Text(
                         text = templateTitle(previewTemplate),
@@ -237,21 +231,17 @@ fun HomeSections(workspace: Workspace, navigator: Navigator) {
                     Text(
                         text = stringResource(R.string.home_customize_preview_note),
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.muted,
+                        color = colors.secondary,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { preview = null }, enabled = !saving) {
-                            Text(stringResource(R.string.home_customize_preview_cancel))
-                        }
-                        TextButton(
-                            onClick = {
-                                draft = draft.using(previewTemplate)
-                                preview = null
-                                expandedOptions = null
-                            },
-                            enabled = !saving,
-                        ) {
-                            Text(stringResource(R.string.home_customize_preview_apply), fontWeight = FontWeight.SemiBold)
+                    Row(
+                        modifier = Modifier.padding(top = Space.heading),
+                        horizontalArrangement = Arrangement.spacedBy(Space.section),
+                    ) {
+                        TextLink(stringResource(R.string.home_customize_preview_cancel), enabled = !saving) { preview = null }
+                        TextLink(stringResource(R.string.home_customize_preview_apply), enabled = !saving) {
+                            draft = draft.using(previewTemplate)
+                            preview = null
+                            expandedOptions = null
                         }
                     }
                 }
@@ -261,115 +251,119 @@ fun HomeSections(workspace: Workspace, navigator: Navigator) {
             val hiddenEntries = draft.entries.filter { !it.shown }
             Text(
                 text = stringResource(R.string.home_customize_hint),
+                modifier = Modifier.padding(top = Space.section, bottom = Space.heading),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.muted,
+                color = colors.secondary,
             )
-            for (entry in visibleEntries) {
-                val section = entry.section
-                val title = sectionTitle(section)
-                val canUp = draft.neighbour(section, false, ::placeOf) != null
-                val canDown = draft.neighbour(section, true, ::placeOf) != null
-                val options = draft.options(section)
-                val hasOptions = section.limits.isNotEmpty() || section.isChart || section.hasMetric
-                val dragLabel = stringResource(R.string.home_customize_drag_section, title)
-                val hideLabel = stringResource(R.string.home_customize_hide_section, title)
-                Column(
-                    modifier = Modifier.fillMaxWidth().surfaceCard(12.dp).padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .semantics { contentDescription = dragLabel }
-                                .pointerInput(section) {
-                                    var total = 0f
-                                    val step = 44.dp.toPx()
-                                    detectDragGestures(
-                                        onDragStart = { total = 0f },
-                                        onDragCancel = { total = 0f },
-                                        onDragEnd = { total = 0f },
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            total += dragAmount.y
-                                            while (total > step) {
-                                                move(section, true)
-                                                total -= step
-                                            }
-                                            while (total < -step) {
-                                                move(section, false)
-                                                total += step
-                                            }
+            if (visibleEntries.isNotEmpty()) {
+                Column(modifier = Modifier.fillMaxWidth().surfaceCard()) {
+                    for ((index, entry) in visibleEntries.withIndex()) {
+                        val section = entry.section
+                        val title = sectionTitle(section)
+                        val canUp = draft.neighbour(section, false, ::placeOf) != null
+                        val canDown = draft.neighbour(section, true, ::placeOf) != null
+                        val options = draft.options(section)
+                        val hasOptions = section.limits.isNotEmpty() || section.isChart || section.hasMetric
+                        val dragLabel = stringResource(R.string.home_customize_drag_section, title)
+                        val hideLabel = stringResource(R.string.home_customize_hide_section, title)
+                        if (index > 0) {
+                            HorizontalDivider(modifier = Modifier.padding(start = SectionTextStart), thickness = 0.5.dp, color = colors.line)
+                        }
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(start = Space.line, end = Space.card, top = Space.row, bottom = Space.row),
+                        ) {
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .semantics { contentDescription = dragLabel }
+                                        .pointerInput(section) {
+                                            var total = 0f
+                                            val step = 44.dp.toPx()
+                                            detectDragGestures(
+                                                onDragStart = { total = 0f },
+                                                onDragCancel = { total = 0f },
+                                                onDragEnd = { total = 0f },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    total += dragAmount.y
+                                                    while (total > step) {
+                                                        move(section, true)
+                                                        total -= step
+                                                    }
+                                                    while (total < -step) {
+                                                        move(section, false)
+                                                        total += step
+                                                    }
+                                                },
+                                            )
                                         },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_drag),
+                                        contentDescription = null,
+                                        tint = colors.secondary,
+                                        modifier = Modifier.size(20.dp),
                                     )
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_menu),
-                                contentDescription = null,
-                                tint = colors.muted,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.ink,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = stringResource(sectionSummary(section)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.secondary,
-                            )
-                        }
-                        IconButton(onClick = { move(section, false) }, enabled = canUp && !saving, modifier = Modifier.size(44.dp)) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
-                                contentDescription = stringResource(R.string.home_customize_move_up, title),
-                                tint = if (canUp) colors.ink else colors.muted,
-                                modifier = Modifier.size(18.dp).rotate(90f),
-                            )
-                        }
-                        IconButton(onClick = { move(section, true) }, enabled = canDown && !saving, modifier = Modifier.size(44.dp)) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
-                                contentDescription = stringResource(R.string.home_customize_move_down, title),
-                                tint = if (canDown) colors.ink else colors.muted,
-                                modifier = Modifier.size(18.dp).rotate(-90f),
-                            )
-                        }
-                        Switch(
-                            checked = true,
-                            onCheckedChange = { if (!saving) draft = draft.withShown(section, false) },
-                            enabled = !saving && settingsFailure == null,
-                            modifier = Modifier.semantics { contentDescription = hideLabel },
-                        )
-                    }
-                    if (hasOptions) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.End,
-                        ) {
-                            TextButton(
-                                onClick = { expandedOptions = if (expandedOptions == section) null else section },
-                                enabled = !saving,
-                            ) {
-                                Text(stringResource(R.string.home_customize_configure, title))
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f).padding(end = Space.inline),
+                                    verticalArrangement = Arrangement.spacedBy(Space.line),
+                                ) {
+                                    Text(
+                                        text = title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = colors.ink,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = stringResource(sectionSummary(section)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.secondary,
+                                    )
+                                    if (hasOptions) {
+                                        TextLink(
+                                            stringResource(R.string.home_customize_configure, title),
+                                            Modifier.padding(top = Space.heading),
+                                            enabled = !saving,
+                                        ) { expandedOptions = if (expandedOptions == section) null else section }
+                                    }
+                                }
+                                IconButton(onClick = { move(section, false) }, enabled = canUp && !saving, modifier = Modifier.size(44.dp)) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
+                                        contentDescription = stringResource(R.string.home_customize_move_up, title),
+                                        tint = if (canUp) colors.ink else colors.muted,
+                                        modifier = Modifier.size(18.dp).rotate(90f),
+                                    )
+                                }
+                                IconButton(onClick = { move(section, true) }, enabled = canDown && !saving, modifier = Modifier.size(44.dp)) {
+                                    Icon(
+                                        imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_back),
+                                        contentDescription = stringResource(R.string.home_customize_move_down, title),
+                                        tint = if (canDown) colors.ink else colors.muted,
+                                        modifier = Modifier.size(18.dp).rotate(-90f),
+                                    )
+                                }
+                                BasaSwitch(
+                                    checked = true,
+                                    onCheckedChange = { if (!saving) draft = draft.withShown(section, false) },
+                                    enabled = !saving && settingsFailure == null,
+                                    modifier = Modifier.semantics { contentDescription = hideLabel },
+                                )
                             }
-                        }
-                        if (expandedOptions == section) {
-                            OptionsEditor(
-                                section = section,
-                                options = options,
-                                enabled = !saving && settingsFailure == null,
-                            ) { nextOptions ->
-                                if (nextOptions != options) draft = draft.configured(section, nextOptions)
+                            if (hasOptions && expandedOptions == section) {
+                                Box(modifier = Modifier.padding(start = SectionTextStart - Space.line, top = Space.row)) {
+                                    OptionsEditor(
+                                        section = section,
+                                        options = options,
+                                        enabled = !saving && settingsFailure == null,
+                                    ) { nextOptions ->
+                                        if (nextOptions != options) draft = draft.configured(section, nextOptions)
+                                    }
+                                }
                             }
                         }
                     }
@@ -377,49 +371,43 @@ fun HomeSections(workspace: Workspace, navigator: Navigator) {
             }
 
             if (hiddenEntries.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.home_customize_add),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.secondary,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        for (entry in hiddenEntries) {
-                            val title = sectionTitle(entry.section)
-                            SelectableChip(
-                                label = title,
-                                selected = false,
-                                enabled = !saving && settingsFailure == null,
-                                onClick = {
-                                    draft = draft.withShown(entry.section, true)
-                                },
-                                contentDescription = stringResource(R.string.home_customize_add_section, title),
-                            )
-                        }
+                SheetHeading(stringResource(R.string.home_customize_add))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Space.heading),
+                ) {
+                    for (entry in hiddenEntries) {
+                        val title = sectionTitle(entry.section)
+                        SelectableChip(
+                            label = title,
+                            selected = false,
+                            enabled = !saving && settingsFailure == null,
+                            onClick = {
+                                draft = draft.withShown(entry.section, true)
+                            },
+                            contentDescription = stringResource(R.string.home_customize_add_section, title),
+                        )
                     }
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(
-                    onClick = {
+            val canReset = !saving && settingsFailure == null
+            Text(
+                text = stringResource(R.string.home_customize_reset),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = Space.section)
+                    .surfaceCard()
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(enabled = canReset, role = Role.Button) {
                         draft = draft.reset()
                         preview = null
                         expandedOptions = null
-                    },
-                    enabled = !saving && settingsFailure == null,
-                ) {
-                    Text(stringResource(R.string.home_customize_reset))
-                }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { save() }, enabled = !saving && changed && !invalid && settingsFailure == null) {
-                    Text(stringResource(R.string.home_save), fontWeight = FontWeight.SemiBold)
-                }
-            }
+                    }
+                    .padding(Space.card),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (canReset) MaterialTheme.colorScheme.primary else colors.muted,
+            )
         }
     }
 
@@ -436,44 +424,64 @@ fun HomeSections(workspace: Workspace, navigator: Navigator) {
     }
 }
 
+/** Where a section row's title starts in its card: after the drag handle. */
+private val SectionTextStart = Space.line + 48.dp
+
+/** The heading of a group on a sheet. */
 @Composable
-private fun TemplateCard(
+internal fun SheetHeading(title: String, top: Dp = Space.section) {
+    Text(
+        text = title,
+        modifier = Modifier.padding(top = top, bottom = Space.heading).semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = LocalBasaColors.current.ink,
+    )
+}
+
+@Composable
+private fun TemplateRow(
     template: HomeTemplate,
     selected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val shape = RoundedCornerShape(12.dp)
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) colors.accent else colors.line,
-                shape = shape,
-            )
-            .background(if (selected) colors.accent.copy(alpha = 0.09f) else colors.card, shape)
-            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = Space.card, vertical = Space.row),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.inline),
     ) {
-        Text(
-            text = templateTitle(template),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.ink,
-        )
-        Text(
-            text = templateHint(template),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.secondary,
-        )
-        Text(
-            text = templateTradeoff(template),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.muted,
-        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
+            Text(
+                text = templateTitle(template),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.ink,
+            )
+            Text(
+                text = templateHint(template),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.secondary,
+            )
+            Text(
+                text = templateTradeoff(template),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.secondary,
+            )
+        }
+        Box(Modifier.size(20.dp)) {
+            if (selected) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.foundation_ic_check),
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }
 
@@ -546,11 +554,7 @@ private fun OptionsEditor(
     enabled: Boolean,
     onChoose: (HomeOptions) -> Unit,
 ) {
-    val colors = LocalBasaColors.current
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.row)) {
         OptionGroup(
             label = stringResource(R.string.home_customize_place),
             choices = listOf(
@@ -599,7 +603,6 @@ private fun OptionsEditor(
                 onChoose = onChoose,
             )
         }
-        if (colors.dark) Spacer(Modifier.size(0.dp))
     }
 }
 
@@ -612,11 +615,11 @@ private fun OptionGroup(
     onChoose: (HomeOptions) -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = colors.secondary)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.heading),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             for ((choiceLabel, choice) in choices) {
@@ -640,13 +643,13 @@ private fun SelectableChip(
     contentDescription: String? = null,
 ) {
     val colors = LocalBasaColors.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(24.dp)
     val modifier = Modifier
-        .heightIn(min = 40.dp)
-        .border(1.dp, if (selected) colors.accent else colors.line, shape)
-        .background(if (selected) colors.accent.copy(alpha = 0.14f) else colors.card, shape)
+        .heightIn(min = 48.dp)
+        .clip(shape)
+        .background(if (selected) colors.accent.copy(alpha = 0.16f) else colors.ink.copy(alpha = 0.06f))
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 12.dp, vertical = 8.dp)
+        .padding(horizontal = Space.card, vertical = Space.heading)
     val semantic = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
     } else Modifier

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide "spline", ISC license. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FF000000" android:pathData="M4,17c4,-8 12,-8 16,0l-2,1c-3,-5 -9,-5 -12,0zM7,7h2v4H7zM11,4h2v7h-2zM15,7h2v4h-2z" />
+    <path android:pathData="M17,5a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" android:strokeColor="#FF000000" android:strokeWidth="1.75"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M3,19a2,2 0 1,0 4,0a2,2 0 1,0 -4,0" android:strokeColor="#FF000000" android:strokeWidth="1.75"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M5 17A12 12 0 0 1 17 5" android:strokeColor="#FF000000" android:strokeWidth="1.75"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>
