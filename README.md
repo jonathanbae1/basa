@@ -68,10 +68,8 @@ The core that the apps and the CLI share is written in Rust. On an Apple M4 Pro,
 10,000-row database in about 4 ms and group it by status in under 0.3 ms, search 5,000 pages in about 5 ms, and
 open a 5,000-page workspace in about 130 ms. These are measurements of the engine, not of the screen.
 
-Notion does things Basa does not: real-time editing with other people, comments, sharing and permissions, a web
-app, and an Android app. An Android app with editing and sync is planned; it has no date yet
-([#156](https://github.com/jonathanbae1/basa/issues/156)). The hub keeps your own devices in step; it is not a shared
-workspace.
+Notion does things Basa does not: real-time editing with other people, comments, sharing and permissions, and a web
+app. The hub keeps your own devices in step; it is not a shared workspace.
 
 ## What it aims to be
 
@@ -142,17 +140,18 @@ answers automatically is the next stage and is not built yet.
 
 ## Download Basa
 
-Basa 0.3.3 lists the models of Codex and Claude Code, keeps what you type after a click beside the text, and fixes sync and editing problems. [See what changed](CHANGELOG.md#033).
+Basa 0.3.4 adds an early Android app, and an assistant that shows its sources and lets you undo what it changed. [See what changed](CHANGELOG.md#034).
 Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
 | Platform | Install |
 |---|---|
-| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.3.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
-| Windows 11 · x64 | Run `Basa-Setup-0.3.3.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
-| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.3-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.3-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
+| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.4.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
+| Windows 11 · x64 | Run `Basa-Setup-0.3.4.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
+| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.4-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.4-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
+| Android 12 or later · 64-bit ARM · early version | Open `Basa-Android-0.3.4.apk` on the phone and allow the installation. Back up your notes first. For an x86_64 emulator, use `Basa-Android-0.3.4-x86_64.apk`. |
 
 **Windows SmartScreen:** The installer is unsigned. If Windows shows **Windows protected your PC**, run
-`Get-FileHash .\Basa-Setup-0.3.3.exe` in PowerShell in the download folder. Only if the file came from the
+`Get-FileHash .\Basa-Setup-0.3.4.exe` in PowerShell in the download folder. Only if the file came from the
 official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
 

@@ -4,6 +4,55 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the workspace format, and its notes say how older workspaces and
 agents keep working.
 
+## [0.3.4]
+
+An early Android app, and an assistant that shows what it read and lets you undo what it changed.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.3.4.dmg` and drag **Basa**
+  to **Applications**. If you already use Basa, check **Settings → About** for the update.
+- **Windows 11 (x64):** Run `Basa-Setup-0.3.4.exe`. It upgrades your installation in place and downloads
+  Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen warns you, check that the file
+  came from this release and its SHA-256 matches `SHA256SUMS` before choosing **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Quit Basa before updating. Run `chmod +x Basa-Linux-0.3.4-x86_64.AppImage`
+  and launch the AppImage. For an application menu entry, extract `Basa-Linux-0.3.4-x86_64.tar.gz` and run
+  `./install.sh` inside the extracted folder.
+- **Android 12 or later (64-bit ARM), early version:** Open `Basa-Android-0.3.4.apk` on the phone and allow the
+  installation. It installs over the 0.3.3 prototype. Back up your notes or start with a test workspace. For an
+  x86_64 emulator, use `Basa-Android-0.3.4-x86_64.apk`.
+- **Command line:** The three `basa-v0.3.4-*.tar.gz` archives contain the CLI for Apple silicon, Intel Mac
+  and x86_64 Linux. `SHA256SUMS` covers all nine downloads.
+
+### New
+
+- **Android app, early version.** Write and edit pages, use databases, tasks, reminders, calendar and search, sync with your
+  hub, ask the assistant, and turn meetings into notes on the phone. The hub needs an HTTPS address. Tell us what breaks,
+  with your phone model and Android version, in [#156](https://github.com/jonathanbae1/basa/issues/156).
+- **Assistant.** An answer shows what the assistant is doing while it works and which pages it read. You choose whether it
+  may search the workspace, read the open page or use earlier conversations. Unsent messages are kept as drafts.
+- **Move to Trash and restore.** The assistant can suggest moving a page to the Trash. Nothing moves until you accept, and
+  you can restore the page from Inbox.
+- **Dates on the desktop.** Tasks and events open a calendar with shortcuts, and read phrases such as "friday 3pm" or
+  "in 10 minutes". A time at the end of a new task's title sets its time.
+
+### Better and fixed
+
+- **Meeting notes.** The start time in milliseconds no longer shows as a property of the page. The file keeps it.
+
+### Format and compatibility
+
+- The page file format and sync are unchanged. Devices on 0.3.3 and this version work together.
+- Finished assistant conversations are carried over. They stay on the device and are not synced.
+- The Android app is distributed under GPL-3.0-or-later because it includes TinyASR. The rest of Basa stays under Apache-2.0.
+- The iPhone app is available **from source only** for iOS 26 or later. There is no iPhone installer in
+  this release.
+
+### For agents
+
+- `basa page search-passages` takes `--ranking relevance`, which uses a local index. `basa doctor --search-index` shows,
+  clears or rebuilds it. The default ranking is unchanged.
+
 ## [0.3.3]
 
 Load the models of Codex and Claude Code, keep typing after a click beside the text, and sync and edit with fewer ways to lose work.
