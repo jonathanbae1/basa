@@ -608,6 +608,28 @@ fn gather(
     request: &FfiAssistantRequest,
     conversation: &Conversation,
 ) -> Result<Gathered> {
+    if request.page_only {
+        if request.scope != FfiAssistantScope::Provided
+            || !request.added_page_ids.is_empty()
+            || !request.events.is_empty()
+            || request.use_earlier
+        {
+            return Err(setup("This page cannot be combined with other sources."));
+        }
+        return Ok(Gathered {
+            goal: None,
+            asked: None,
+            turns: Vec::new(),
+            left_out: conversation
+                .exchanges
+                .iter()
+                .filter(|e| e.state == ExchangeState::Answered)
+                .count(),
+            facts: Vec::new(),
+            earlier: Vec::new(),
+            wanted: BTreeSet::new(),
+        });
+    }
     let digest = identity(config, request.account_generation);
     let now = grant_of(request);
     let (goal, asked) = resumed(vault, conversation, request, &digest, &now).unzip();
@@ -1598,7 +1620,7 @@ fn fingerprint(config: &Config, request: &FfiAssistantRequest) -> String {
         .iter()
         .map(|event| [&event.title, &event.start, &event.end, &event.calendar])
         .collect();
-    let decides = json!([
+    let mut decides = json!([
         identity(config, request.account_generation),
         request.scope == FfiAssistantScope::Workspace,
         request.page_id,
@@ -1613,6 +1635,10 @@ fn fingerprint(config: &Config, request: &FfiAssistantRequest) -> String {
         request.excluded_fact_ids,
         request.prompt,
     ]);
+    // Existing request IDs keep their fingerprint for ordinary conversations.
+    if request.page_only {
+        decides = json!(["page_only", decides]);
+    }
     basa_core::ops::revision_of(decides.to_string().as_bytes())
 }
 

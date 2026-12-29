@@ -105,6 +105,7 @@ fn request(prompt: &str) -> FfiAssistantRequest {
         propose_only: false,
         excluded_fact_ids: Vec::new(),
         draft_generation: None,
+        page_only: false,
     }
 }
 

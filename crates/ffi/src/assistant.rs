@@ -265,6 +265,9 @@ pub struct FfiAssistantRequest {
     /// Only this generation may be consumed on success, even if a later draft has identical text.
     #[uniffi(default = None)]
     pub draft_generation: Option<u64>,
+    /// Use the current page without conversation history, saved facts or other page grants.
+    #[uniffi(default = false)]
+    pub page_only: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]

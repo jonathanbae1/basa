@@ -61,6 +61,7 @@ fn request(id: &str, prompt: &str) -> FfiAssistantRequest {
         propose_only: false,
         excluded_fact_ids: Vec::new(),
         draft_generation: None,
+        page_only: false,
     }
 }
 
@@ -218,6 +219,35 @@ fn an_interrupted_attempt_is_not_rerun_and_a_page_request_stays_review_only() {
     assert!(start(&handle, &request("r2", "and now change it")).propose_only);
     let history = handle.assistant_history(Some(config()), 0).unwrap();
     assert!(history.conversations[0].interrupted);
+}
+
+#[test]
+fn this_page_omits_prior_answers_and_memory_even_in_the_same_chat() {
+    let (_root, handle) = vault();
+    let first = request("r1", "my old question");
+    start(&handle, &first)
+        .finish(
+            &handle.shared,
+            &first,
+            &reply("Previous answer", FfiAssistantOutcome::Answered, &[]),
+        )
+        .unwrap();
+    handle
+        .assistant_remember(
+            config(),
+            0,
+            "Private memory".into(),
+            FfiAssistantFactSource::Typed,
+        )
+        .unwrap();
+    let mut isolated = request("r2", "summarize");
+    isolated.page_only = true;
+    let context = sent(&start(&handle, &isolated));
+    assert!(!context.contains("Previous answer") && !context.contains("Private memory"));
+    isolated.added_page_ids.push("other".into());
+    assert!(handle.assistant_context(config(), isolated).is_err());
+    let restored = sent(&start(&handle, &request("r3", "resume")));
+    assert!(restored.contains("Previous answer") && restored.contains("Private memory"));
 }
 
 #[test]

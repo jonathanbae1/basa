@@ -109,6 +109,7 @@ fn ask(files: &[(String, String)], prompt: &str, connected: Option<&[&str]>) -> 
         propose_only: false,
         excluded_fact_ids: Vec::new(),
         draft_generation: None,
+        page_only: false,
     };
     let config = Config {
         provider: Provider::Omp,
