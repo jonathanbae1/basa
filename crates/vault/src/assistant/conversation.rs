@@ -79,7 +79,10 @@ pub struct Grant {
     pub workspace: bool,
     pub open: Option<PageId>,
     pub connected: Vec<PageId>,
-    pub events: bool,
+    /// A digest of each calendar event the person included.
+    pub events: BTreeSet<String>,
+    /// The person let earlier chats be used.
+    pub earlier: bool,
 }
 
 /// Everything a turn was built from, its own grant and every earlier turn and fact it took along. Replaying it needs
@@ -88,7 +91,10 @@ pub struct Grant {
 #[serde(default)]
 pub struct Reach {
     pub workspace: bool,
-    pub events: bool,
+    /// Calendar events that must each still be included.
+    pub events: BTreeSet<String>,
+    /// Something of another conversation went into it.
+    pub earlier: bool,
     /// Pages that must each be readable.
     pub pages: BTreeSet<PageId>,
     /// Connected roots whose subtrees were readable.
@@ -98,10 +104,12 @@ pub struct Reach {
 }
 
 impl Reach {
+    /// What `grant` itself supplies. Being allowed to use earlier chats is not having used one.
     pub fn of(grant: &Grant) -> Self {
         Reach {
             workspace: grant.workspace,
-            events: grant.events,
+            events: grant.events.clone(),
+            earlier: false,
             pages: grant.open.iter().cloned().collect(),
             roots: grant.connected.iter().cloned().collect(),
             revisions: BTreeMap::new(),
@@ -111,7 +119,8 @@ impl Reach {
     /// Adds what `other` needs. A page keeps the revision recorded first.
     pub fn absorb(&mut self, other: &Reach) {
         self.workspace |= other.workspace;
-        self.events |= other.events;
+        self.events.extend(other.events.iter().cloned());
+        self.earlier |= other.earlier;
         self.pages.extend(other.pages.iter().cloned());
         self.roots.extend(other.roots.iter().cloned());
         for (page, revision) in &other.revisions {
@@ -141,6 +150,8 @@ pub struct Exchange {
     pub grant: Grant,
     pub selection: Option<String>,
     pub reach: Reach,
+    /// What was granted when the question this turn answers was first asked. Carrying it on needs that again.
+    pub asked: Reach,
     /// Kept for the person to read; never sent to a model again.
     pub shown_only: bool,
     /// Earlier turns this one took along, as (conversation, request).
@@ -270,7 +281,6 @@ struct LegacySent {
     added: Vec<(PageId, String)>,
     connections: Vec<(PageId, String)>,
     workspace: Option<bool>,
-    calendar: bool,
 }
 
 /// Whether `id` can name a conversation: it becomes a file name.
@@ -520,7 +530,7 @@ fn legacy(talk: LegacyTalk, unsafe_text: &dyn Fn(&str) -> bool) -> Conversation 
                 open: sent.page,
                 // Old page-only attachments are never promoted to subtree grants.
                 connected: sent.connections.into_iter().map(|(id, _)| id).collect(),
-                events: sent.calendar,
+                ..Grant::default()
             };
             let mut reach = Reach::of(&grant);
             reach.pages.extend(sent.added.into_iter().map(|(id, _)| id));

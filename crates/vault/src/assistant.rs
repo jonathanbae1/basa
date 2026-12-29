@@ -757,29 +757,35 @@ impl Vault {
         } else if matches!(edit.action, Some(Action::Trash { .. })) {
             wrote = self.apply_trash(edit)?;
         } else if let Some(place) = edit.creates.clone() {
-            // already there: an earlier call made the page and stopped before it could say so
-            if !self.index().state.pages.contains_key(&edit.page_id) {
-                let parent = match place {
-                    Place::Top => None,
-                    Place::Under(id) => Some(id),
-                    Place::Section(title) => {
-                        let (id, made) = self.top_page(&title)?;
-                        if made {
-                            wrote.push(id.clone());
-                        }
-                        Some(id)
-                    }
-                };
-                self.create_with_body(
-                    &edit.page_id,
-                    &edit.title,
-                    parent,
-                    &Map::new(),
-                    &edit.after,
-                )?;
+            // Recovery settles a creation of this proposal; a page with its id here cannot be taken for one, or
+            // Undo could remove what was written in it since.
+            if self.index().state.pages.contains_key(&edit.page_id) {
+                return Err(AssistantError::Refused(
+                    "A page from this suggestion already exists. Check it instead.".to_owned(),
+                ));
             }
-            let (text, revision) = self.assistant_read(&edit.page_id)?;
-            edit.after = text;
+            let parent = match place {
+                Place::Top => None,
+                Place::Under(id) => Some(id),
+                Place::Section(title) => {
+                    let (id, made) = self.top_page(&title)?;
+                    if made {
+                        wrote.push(id.clone());
+                    }
+                    Some(id)
+                }
+            };
+            let revision = self.create_with_body(
+                &edit.page_id,
+                &edit.title,
+                parent,
+                &Map::new(),
+                &edit.after,
+            )?;
+            // The revision the write made, not a later read: someone may have written in the page already.
+            if let Some(bytes) = self.read_revision(&revision) {
+                edit.after = text_of(bytes)?;
+            }
             edit.new_revision = Some(revision);
         } else {
             let path = self.editable(&edit.page_id)?.path.clone();

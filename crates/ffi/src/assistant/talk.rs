@@ -1061,10 +1061,10 @@ impl Talk<'_> {
         } else {
             text
         };
+        // Prior instructions explain a follow-up but cannot grant a new write.
         let asked = self
             .request
-            .is_some_and(|r| protocol::asks_change(&r.prompt))
-            || self.resumed.is_some_and(protocol::asks_change);
+            .is_some_and(|r| protocol::asks_change(&r.prompt));
         Answer {
             review: !problems.is_empty() || !asked,
             notices: problems

@@ -18,10 +18,10 @@ use serde::{Deserialize, Serialize};
 
 use super::actions::Probe;
 use super::{ASSISTANT_WRITER, Action, AssistantError, Edit, EditState, Place, Result, Source};
-use crate::journal::{Kind, unix_ms};
+use crate::journal::{Commit, Kind, unix_ms};
 use crate::session::{Vault, save_path_index};
 use crate::trash::{acquire, move_planned, moved_path, plan_trash_moves};
-use crate::versions::APP_WRITER;
+use crate::versions::{APP_WRITER, HUB_WRITER, SYNC_WRITER};
 use crate::write::copy_belongs_to;
 
 /// The deepest folder an inventory follows; deeper is refused.
@@ -409,7 +409,7 @@ impl Vault {
         self.stamp_trash(edit);
         if let Some(Action::Trash { manifest }) = &edit.action {
             // A writer that does not take the vault lock can add a file between the inventory and the rename.
-            if self.trash_holds(manifest).is_none() {
+            if !self.trash_holds(manifest) {
                 edit.warnings.push(
                     "Files changed while the page was moved. Check the Trash before restoring."
                         .into(),
@@ -481,42 +481,117 @@ impl Vault {
         Some((files, dirs))
     }
 
-    /// Whether the page at `at` now stores an id and is `original` with only that id written into it.
-    fn hub_wrote_id(&self, at: &str, original: &str, bytes: &[u8]) -> bool {
-        self.index()
-            .state
-            .pages
-            .values()
-            .find(|page| page.id_stored && page.path == at)
-            .is_some_and(|page| ensure_id(original.as_bytes(), &page.id) == bytes)
+    /// Takes over the ids that the hub wrote into moved pages that had none, and into the parent. Only a write the
+    /// journal shows as made by the hub or its sync, directly on the reviewed bytes, adding the id and nothing else,
+    /// counts: the manifest then names the page as the hub does. Returns whether anything was taken over.
+    fn adopt_hub_ids(&self, manifest: &mut TrashManifest) -> Result<bool> {
+        if manifest.parent_original.is_none()
+            && manifest.files.iter().all(|file| file.original.is_none())
+        {
+            return Ok(false);
+        }
+        let commits: Vec<Commit> = self
+            .journal
+            .commits(manifest.moved_ms)
+            .map_err(|e| self.assistant_io("journal", e))?
+            .into_iter()
+            .filter(|commit| {
+                commit.action.is_none()
+                    && [SYNC_WRITER, HUB_WRITER].contains(&commit.writer.as_str())
+            })
+            .collect();
+        if commits.is_empty() {
+            return Ok(false);
+        }
+        let adopted = |at: &str, original: &str| -> Option<(PageId, Revision)> {
+            let bytes = fs::read(self.root.join(at)).ok()?;
+            let (before, after) = (revision_of(original.as_bytes()), revision_of(&bytes));
+            commits.iter().find(|commit| {
+                commit.path == at
+                    && commit.old.as_ref() == Some(&before)
+                    && commit.new.as_ref() == Some(&after)
+            })?;
+            let page = self
+                .index()
+                .state
+                .pages
+                .values()
+                .find(|page| page.id_stored && page.path == at)?;
+            (ensure_id(original.as_bytes(), &page.id) == bytes).then(|| (page.id.clone(), after))
+        };
+        let root_to = manifest.root_move().map(|(_, to)| to.clone());
+        let folder_root = manifest
+            .root_move()
+            .is_some_and(|(from, _)| manifest.files.iter().all(|file| file.path != *from));
+        let (mut changed, mut root_changed) = (false, false);
+        for file in &mut manifest.files {
+            let Some(original) = &file.original else {
+                continue;
+            };
+            let Some(at) = moved_path(&file.path, &manifest.moves) else {
+                continue;
+            };
+            let Some((id, revision)) = adopted(&at, original) else {
+                continue;
+            };
+            if let Some(old) = manifest.index_ids.remove(&file.path) {
+                for page in manifest.pages.iter_mut().filter(|page| **page == old) {
+                    page.clone_from(&id);
+                }
+            }
+            file.revision = revision;
+            file.original = None;
+            changed = true;
+            root_changed |= folder_root || root_to.as_ref() == Some(&at);
+        }
+        if let Some((path, original)) = &manifest.parent_original
+            && let Some((id, _)) = adopted(path, original)
+        {
+            manifest.parent = Some(id);
+            manifest.parent_original = None;
+            changed = true;
+        }
+        // The hub's write is the change the entry's time shows.
+        if root_changed {
+            manifest.stamp = root_to.and_then(|to| change_time(&self.root, &to));
+        }
+        Ok(changed)
     }
 
-    /// Whether the Trash holds exactly what the move put there, and if so which files have since had an id written
-    /// into them. That insertion is the only change let through, and only when the file is otherwise byte for byte
-    /// the same.
-    fn trash_holds<'a>(&self, manifest: &'a TrashManifest) -> Option<Vec<&'a str>> {
-        let (files, dirs) = self.trash_contents(manifest)?;
-        if dirs != manifest.dirs || files.len() != manifest.files.len() {
-            return None;
+    /// Records, while the journal still shows who wrote them, the ids a hub gave the pages of an applied move.
+    pub(super) fn take_hub_ids(&self, edit: &mut Edit) -> Result<()> {
+        let Some(Action::Trash { manifest }) = &edit.action else {
+            return Ok(());
+        };
+        let mut adopted = manifest.clone();
+        if !self.adopt_hub_ids(&mut adopted)? {
+            return Ok(());
         }
-        let mut rewritten = Vec::new();
-        for expected in &manifest.files {
-            let bytes = files.get(&expected.path)?;
-            if revision_of(bytes) == expected.revision {
-                continue;
-            }
-            let original = expected.original.as_ref()?;
-            let at = moved_path(&expected.path, &manifest.moves)?;
-            if !self.hub_wrote_id(&at, original, bytes) {
-                return None;
-            }
-            rewritten.push(expected.path.as_str());
+        if let Some(root) = adopted.pages.first() {
+            edit.page_id.clone_from(root);
         }
-        Some(rewritten)
+        edit.action = Some(Action::Trash { manifest: adopted });
+        self.save_edit(edit)
+    }
+
+    /// Whether the Trash holds exactly what the move put there.
+    fn trash_holds(&self, manifest: &TrashManifest) -> bool {
+        self.trash_contents(manifest).is_some_and(|(files, dirs)| {
+            dirs == manifest.dirs
+                && files.len() == manifest.files.len()
+                && manifest.files.iter().all(|expected| {
+                    files
+                        .get(&expected.path)
+                        .is_some_and(|bytes| revision_of(bytes) == expected.revision)
+                })
+        })
     }
 
     /// Why the move cannot be undone exactly, as things are now.
     fn restore_problem(&self, edit_id: &str, manifest: &TrashManifest) -> Result<Option<String>> {
+        let mut manifest = manifest.clone();
+        self.adopt_hub_ids(&mut manifest)?;
+        let manifest = &manifest;
         let exists = |rel: &str| entry_type(&self.root, rel).is_some();
         let Some((original, _)) = manifest.root_move() else {
             return Ok(Some("Nothing was moved.".into()));
@@ -547,16 +622,7 @@ impl Vault {
             page.trashed_at.is_none() && !is_in_trash(&page.path) && self.page_folder(page) == dir
         };
         let parent_stands = match &manifest.parent {
-            Some(id) => {
-                let pages = &self.index().state.pages;
-                pages.get(id).is_some_and(live_here)
-                    // The same file, given its id by a hub.
-                    || manifest.parent_original.as_ref().is_some_and(|(path, original)| {
-                        pages.values().any(|page| page.path == *path && live_here(page))
-                            && fs::read(self.root.join(path))
-                                .is_ok_and(|bytes| self.hub_wrote_id(path, original, &bytes))
-                    })
-            }
+            Some(id) => self.index().state.pages.get(id).is_some_and(live_here),
             None => dir.is_empty(),
         };
         if !parent_stands {
@@ -570,20 +636,14 @@ impl Vault {
             .first()
             .and_then(|id| self.index().state.pages.get(id))
             .is_some_and(|page| page.order_key != manifest.order_key);
-        let Some(rewritten) = self.trash_holds(manifest).filter(|_| !order_changed) else {
+        if order_changed || !self.trash_holds(manifest) {
             return Ok(Some(
                 "Something in the Trash changed since. Open the Trash to restore it.".into(),
             ));
-        };
+        }
         // A later restore and another move to the Trash leave the same names and bytes; the entry's change time and
-        // the journal still tell. Writing an id rewrites the file, which the bytes above already account for.
-        let root_rewritten = if manifest.files.iter().any(|file| file.path == *original) {
-            rewritten.iter().any(|path| path == original)
-        } else {
-            !rewritten.is_empty()
-        };
-        let moved_again = !root_rewritten
-            && manifest.stamp.is_some()
+        // the journal still tell.
+        let moved_again = manifest.stamp.is_some()
             && manifest
                 .root_move()
                 .and_then(|(_, to)| change_time(&self.root, to))
@@ -822,6 +882,31 @@ mod tests {
             vault.assistant_edit(&edit.id).unwrap().state,
             EditState::Applied
         );
+        assert!(!exists(&vault, "Meals/Soup.md"));
+    }
+
+    #[test]
+    fn another_page_with_the_same_bytes_and_another_id_is_not_the_one_that_was_moved() {
+        let (_dir, mut vault) = kitchen("trash-impostor");
+        let edit = propose(&mut vault, "Meals/Soup.md");
+        vault.apply_edit(&edit.id, true).unwrap();
+        let Some(Action::Trash { manifest }) = vault.assistant_edit(&edit.id).unwrap().action
+        else {
+            panic!("a trash action");
+        };
+        let trashed = manifest.root_move().unwrap().1.clone();
+        // Exactly the reviewed bytes plus an id, but written by neither the hub nor its sync.
+        std::fs::write(
+            vault.root().join(&trashed),
+            ensure_id(b"soup\n", "someoneelse00001"),
+        )
+        .unwrap();
+        vault.refresh(&[], &[]);
+        vault.reconcile_actions().unwrap();
+        assert!(matches!(
+            vault.undo_edit(&edit.id),
+            Err(AssistantError::Stale(_))
+        ));
         assert!(!exists(&vault, "Meals/Soup.md"));
     }
 

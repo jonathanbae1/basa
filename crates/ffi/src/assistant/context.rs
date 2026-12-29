@@ -238,7 +238,7 @@ pub(super) struct Session {
     /// The earlier question this request carries on with.
     pub goal: Option<String>,
     /// The reply of an earlier attempt with the same id: nothing runs again.
-    pub duplicate: Option<FfiAssistantReply>,
+    pub duplicate: Option<Box<FfiAssistantReply>>,
     /// Every edit waits for review.
     pub propose_only: bool,
 }
@@ -251,6 +251,49 @@ pub(super) fn begin(
 ) -> Result<Session> {
     check_ids(request)?;
     let vault = shared.settled()?;
+    let begun = locked(&vault, || record_attempt(&vault, config, request))?;
+    Ok(match begun {
+        Begun::New(session) => session,
+        // Read after the lock: showing a stored reply reads its edits.
+        Begun::Repeat {
+            exchange,
+            propose_only,
+        } => {
+            let reply = match reply_of(&vault, &exchange) {
+                Some(reply) if permitted(&vault, &grant_of(request), &exchange.reach) => reply,
+                Some(_) => unanswerable(WITHHELD),
+                None => unanswerable(INTERRUPTED),
+            };
+            Session {
+                history: Vec::new(),
+                goal: None,
+                duplicate: Some(Box::new(reply)),
+                propose_only,
+            }
+        }
+    })
+}
+
+enum Begun {
+    New(Session),
+    Repeat {
+        exchange: Box<Exchange>,
+        propose_only: bool,
+    },
+}
+
+/// Runs `job` while holding the vault's file lock, so that two processes never both record the same attempt or
+/// overwrite each other's records.
+fn locked<T>(vault: &Vault, job: impl FnOnce() -> Result<T>) -> Result<T> {
+    vault
+        .with_lock(|_| job())
+        .map_err(|error| FfiAssistantError::Vault {
+            message: error.to_string(),
+        })?
+}
+
+/// Finds an earlier attempt with the same id, or writes this one down.
+fn record_attempt(vault: &Vault, config: &Config, request: &FfiAssistantRequest) -> Result<Begun> {
     vault
         .import_legacy_conversations(&provider::protocol_text)
         .map_err(storage)?;
@@ -273,35 +316,39 @@ pub(super) fn begin(
         if known.state == ExchangeState::Failed {
             conversation.exchanges.remove(at);
         } else {
-            let reply = match reply_of(&vault, known) {
-                Some(reply) if permitted(&vault, &grant_of(request), &known.reach) => reply,
-                Some(_) => unanswerable(WITHHELD),
-                None => unanswerable(INTERRUPTED),
-            };
+            let exchange = Box::new(known.clone());
             if let Some(generation) = request.draft_generation {
                 vault
                     .take_assistant_draft(id, generation)
                     .map_err(storage)?;
             }
-            return Ok(Session {
-                history: Vec::new(),
-                goal: None,
-                duplicate: Some(reply),
+            return Ok(Begun::Repeat {
+                exchange,
                 propose_only: request.propose_only || conversation.page_authored,
             });
         }
     }
     conversation.page_authored |= request.page_authored;
-    let gathered = gather(&vault, config, request, &conversation)?;
-    let history = messages(&vault, &gathered);
+    let gathered = gather(vault, config, request, &conversation)?;
+    let history = messages(vault, &gathered);
     let grant = grant_of(request);
-    let reach = reach_of(&vault, &grant, &gathered);
-    let used = gathered
-        .turns
-        .iter()
-        .chain(&gathered.earlier)
-        .map(|past| (past.conversation.clone(), past.exchange.request_id.clone()))
-        .collect();
+    let asked = gathered
+        .asked
+        .clone()
+        .unwrap_or_else(|| supplied(vault, &grant));
+    let mut reach = reach_of(vault, &grant, &gathered, id);
+    reach.absorb(&asked);
+    // Dependencies are carried through: a turn depends on whatever the turns it took along depended on.
+    let mut used = BTreeSet::new();
+    let mut facts: BTreeSet<String> = gathered.facts.iter().map(|fact| fact.id.clone()).collect();
+    for fact in &gathered.facts {
+        facts.extend(fact.facts.iter().cloned());
+    }
+    for past in gathered.turns.iter().chain(&gathered.earlier) {
+        used.insert((past.conversation.clone(), past.exchange.request_id.clone()));
+        used.extend(past.exchange.used.iter().cloned());
+        facts.extend(past.exchange.facts.iter().cloned());
+    }
     let now = now_ms();
     let model = model_name(config);
     conversation.exchanges.push(Exchange {
@@ -318,9 +365,10 @@ pub(super) fn begin(
         grant,
         selection: request.selection.clone(),
         reach,
+        asked,
         shown_only: false,
         used,
-        facts: gathered.facts.iter().map(|fact| fact.id.clone()).collect(),
+        facts,
         answer: None,
     });
     conversation.updated_ms = now;
@@ -339,12 +387,12 @@ pub(super) fn begin(
             .take_assistant_draft(id, generation)
             .map_err(storage)?;
     }
-    Ok(Session {
+    Ok(Begun::New(Session {
         history,
         goal: gathered.goal,
         duplicate: None,
         propose_only: request.propose_only || conversation.page_authored,
-    })
+    }))
 }
 
 impl Session {
@@ -356,51 +404,57 @@ impl Session {
         reply: &FfiAssistantReply,
     ) -> Result<()> {
         let vault = shared.settled()?;
-        let Some((mut conversation, at)) = pending(&vault, request)? else {
-            return Ok(());
-        };
-        let exchange = &mut conversation.exchanges[at];
-        for page in reply.pages_read.iter().chain(&reply.citations) {
-            add_source(&vault, &mut exchange.reach, &page.id);
-        }
-        exchange.state = ExchangeState::Answered;
-        exchange.answer = Some(stored(reply));
-        let prompt = exchange
-            .resumed
-            .clone()
-            .unwrap_or_else(|| exchange.prompt.clone());
-        conversation.goal = unresolved(outcome_name(reply.outcome)).then(|| Goal {
-            request_id: request.request_id.clone(),
-            prompt,
-        });
-        conversation.updated_ms = now_ms();
-        vault
-            .save_assistant_conversation(&conversation)
-            .map_err(storage)?;
-        prune(&vault, &running(shared)).map_err(storage)
+        locked(&vault, || {
+            let Some((mut conversation, at)) = pending(&vault, request)? else {
+                return Ok(());
+            };
+            let exchange = &mut conversation.exchanges[at];
+            for page in reply.pages_read.iter().chain(&reply.citations) {
+                add_source(&vault, &mut exchange.reach, &page.id);
+            }
+            exchange.state = ExchangeState::Answered;
+            exchange.answer = Some(stored(reply));
+            let prompt = exchange
+                .resumed
+                .clone()
+                .unwrap_or_else(|| exchange.prompt.clone());
+            // A change that was made or proposed has answered the question, whatever else is missing.
+            conversation.goal = (unresolved(outcome_name(reply.outcome)) && reply.edits.is_empty())
+                .then(|| Goal {
+                    request_id: request.request_id.clone(),
+                    prompt,
+                });
+            conversation.updated_ms = now_ms();
+            vault
+                .save_assistant_conversation(&conversation)
+                .map_err(storage)?;
+            prune(&vault, &running(shared)).map_err(storage)
+        })
     }
 
     /// The request failed or was stopped before its answer was saved. The question stays open.
     pub fn abort(self, shared: &Shared, request: &FfiAssistantRequest) -> Result<()> {
         let vault = shared.settled()?;
-        let Some((mut conversation, at)) = pending(&vault, request)? else {
-            return Ok(());
-        };
-        let exchange = &mut conversation.exchanges[at];
-        exchange.state = ExchangeState::Failed;
-        let prompt = exchange
-            .resumed
-            .clone()
-            .unwrap_or_else(|| exchange.prompt.clone());
-        conversation.goal = Some(Goal {
-            request_id: request.request_id.clone(),
-            prompt,
-        });
-        conversation.updated_ms = now_ms();
-        vault
-            .save_assistant_conversation(&conversation)
-            .map_err(storage)?;
-        Ok(())
+        locked(&vault, || {
+            let Some((mut conversation, at)) = pending(&vault, request)? else {
+                return Ok(());
+            };
+            let exchange = &mut conversation.exchanges[at];
+            exchange.state = ExchangeState::Failed;
+            let prompt = exchange
+                .resumed
+                .clone()
+                .unwrap_or_else(|| exchange.prompt.clone());
+            conversation.goal = Some(Goal {
+                request_id: request.request_id.clone(),
+                prompt,
+            });
+            conversation.updated_ms = now_ms();
+            vault
+                .save_assistant_conversation(&conversation)
+                .map_err(storage)?;
+            Ok(())
+        })
     }
 }
 
@@ -427,7 +481,8 @@ pub(super) fn record_sources(
         }
         Ok(())
     };
-    record().map_err(|error| Failure::Failed(FfiAssistantCheckState::Rejected, error.to_string()))
+    locked(&vault, record)
+        .map_err(|error| Failure::Failed(FfiAssistantCheckState::Rejected, error.to_string()))
 }
 
 /// Earlier chats that share words with `query`, for the model's `search_conversations`. Takes the vault lock.
@@ -448,16 +503,22 @@ pub(super) fn recall(
             request.conversation_id.as_str(),
             request.request_id.as_str(),
         );
-        let matches = search_past(&vault, &digest, &now, query, skip)?;
+        let facts = vault.assistant_facts().map_err(storage)?;
+        let held = HeldBack::new(&facts, &request.excluded_fact_ids);
+        let matches = search_past(&vault, &digest, &now, &held, query, skip)?;
         if !matches.is_empty()
             && let Some((mut conversation, at)) = pending(&vault, request)?
         {
+            let current = conversation.id.clone();
             let exchange = &mut conversation.exchanges[at];
             for past in &matches {
                 absorb_past(&mut exchange.reach, past);
+                exchange.reach.earlier |= past.conversation != current;
                 exchange
                     .used
                     .insert((past.conversation.clone(), past.exchange.request_id.clone()));
+                exchange.used.extend(past.exchange.used.iter().cloned());
+                exchange.facts.extend(past.exchange.facts.iter().cloned());
             }
             vault
                 .save_assistant_conversation(&conversation)
@@ -468,7 +529,7 @@ pub(super) fn recall(
             json!({"earlier_conversations": matches.iter().map(|past| shown_past(past, &wanted)).collect::<Vec<_>>()}),
         )
     };
-    found().unwrap_or_else(|error| json!({"error": error.to_string()}))
+    locked(&vault, found).unwrap_or_else(|error| json!({"error": error.to_string()}))
 }
 
 // ---------------------------------------------------------------- what goes along
@@ -480,8 +541,57 @@ struct Past {
     stale: bool,
 }
 
+/// Saved facts the person holds back now, and the answers they were saved from. A turn that depends on either is not
+/// sent.
+struct HeldBack {
+    facts: BTreeSet<String>,
+    turns: BTreeSet<(String, String)>,
+}
+
+impl HeldBack {
+    fn new(facts: &[Fact], excluded: &[String]) -> Self {
+        let mut held = HeldBack {
+            facts: facts
+                .iter()
+                .filter(|fact| fact.paused || excluded.contains(&fact.id))
+                .map(|fact| fact.id.clone())
+                .collect(),
+            turns: BTreeSet::new(),
+        };
+        // `facts` of a fact are already everything its source depended on, so one pass reaches all of them.
+        let derived: Vec<_> = facts
+            .iter()
+            .filter(|fact| !fact.facts.is_disjoint(&held.facts))
+            .map(|fact| fact.id.clone())
+            .collect();
+        held.facts.extend(derived);
+        for fact in facts.iter().filter(|fact| held.facts.contains(&fact.id)) {
+            if let FactSource::Exchange {
+                conversation_id,
+                request_id,
+            } = &fact.source
+            {
+                held.turns
+                    .insert((conversation_id.clone(), request_id.clone()));
+            }
+        }
+        held
+    }
+
+    fn holds(&self, conversation: &str, exchange: &Exchange) -> bool {
+        !exchange.facts.is_disjoint(&self.facts)
+            || !exchange.used.is_disjoint(&self.turns)
+            || self
+                .turns
+                .iter()
+                .any(|(held, request)| held == conversation && *request == exchange.request_id)
+    }
+}
+
 struct Gathered {
     goal: Option<String>,
+    /// What the words of `goal` were asked under.
+    asked: Option<Reach>,
     /// Oldest first.
     turns: Vec<Past>,
     left_out: usize,
@@ -500,7 +610,9 @@ fn gather(
 ) -> Result<Gathered> {
     let digest = identity(config, request.account_generation);
     let now = grant_of(request);
-    let goal = resumed(conversation, request, &digest);
+    let (goal, asked) = resumed(vault, conversation, request, &digest, &now).unzip();
+    let all_facts = vault.assistant_facts().map_err(storage)?;
+    let held = HeldBack::new(&all_facts, &request.excluded_fact_ids);
     let own = own_revisions(vault, conversation);
     let scope = scope_of(&now);
     let view = scope.view(vault);
@@ -511,6 +623,7 @@ fn gather(
         }
         if exchange.shown_only
             || exchange.provider != digest
+            || held.holds(&conversation.id, exchange)
             || !permitted(vault, &now, &exchange.reach)
         {
             left_out += 1;
@@ -534,14 +647,11 @@ fn gather(
         });
     }
     turns.reverse();
-    let facts = vault
-        .assistant_facts()
-        .map_err(storage)?
+    let facts = all_facts
         .into_iter()
         .filter(|fact| {
-            !fact.paused
+            !held.facts.contains(&fact.id)
                 && fact.provider == digest
-                && !request.excluded_fact_ids.contains(&fact.id)
                 && permitted(vault, &now, &fact.reach)
         })
         .collect();
@@ -557,7 +667,7 @@ fn gather(
             request.conversation_id.as_str(),
             request.request_id.as_str(),
         );
-        earlier = search_past(vault, &digest, &now, &query, skip)?;
+        earlier = search_past(vault, &digest, &now, &held, &query, skip)?;
         earlier.retain(|found| {
             !turns.iter().any(|turn| {
                 turn.conversation == found.conversation
@@ -567,6 +677,7 @@ fn gather(
     }
     Ok(Gathered {
         goal,
+        asked,
         turns,
         left_out,
         facts,
@@ -638,21 +749,33 @@ fn messages(vault: &Vault, gathered: &Gathered) -> Vec<Message> {
     out
 }
 
-/// What the new turn is built from: what is granted and sent now, and what everything it takes along needed.
-fn reach_of(vault: &Vault, grant: &Grant, gathered: &Gathered) -> Reach {
+/// What `grant` actually hands over: a page that cannot be given is not sent, so nothing later needs it.
+fn supplied(vault: &Vault, grant: &Grant) -> Reach {
     let mut reach = Reach::of(grant);
     let scope = scope_of(grant);
     let view = scope.view(vault);
-    // A page that cannot be given was not sent, so replaying does not need it.
     reach.pages.retain(|id| view.permits(id));
     reach.roots.retain(|id| view.available(id));
-    let supplied: Vec<String> = grant.open.iter().chain(&grant.connected).cloned().collect();
-    for id in supplied.iter().filter(|id| view.permits(id)) {
-        add_source(vault, &mut reach, id);
+    reach
+}
+
+/// What the new turn is built from: what is granted and sent now, and what everything it takes along needed.
+fn reach_of(vault: &Vault, grant: &Grant, gathered: &Gathered, conversation: &str) -> Reach {
+    let mut reach = supplied(vault, grant);
+    let scope = scope_of(grant);
+    let view = scope.view(vault);
+    for id in grant.open.iter().chain(&grant.connected) {
+        if view.permits(id) {
+            add_source(vault, &mut reach, id);
+        }
     }
     for past in gathered.turns.iter().chain(&gathered.earlier) {
         absorb_past(&mut reach, past);
     }
+    reach.earlier |= gathered
+        .earlier
+        .iter()
+        .any(|past| past.conversation != conversation);
     for fact in &gathered.facts {
         let mut needed = fact.reach.clone();
         needed.revisions.clear();
@@ -694,12 +817,27 @@ fn grant_of(request: &FfiAssistantRequest) -> Grant {
             connected.push(id.clone());
         }
     }
+    let events = if workspace {
+        request.events.iter().map(event_digest).collect()
+    } else {
+        BTreeSet::new()
+    };
     Grant {
         workspace,
         open: request.page_id.clone(),
         connected,
-        events: workspace && !request.events.is_empty(),
+        events,
+        earlier: request.use_earlier,
     }
+}
+
+/// Names one calendar event as it was included, so that another selection does not stand for it.
+fn event_digest(event: &FfiAssistantEvent) -> String {
+    basa_core::ops::revision_of(
+        json!([event.title, event.start, event.end, event.calendar])
+            .to_string()
+            .as_bytes(),
+    )
 }
 
 fn scope_of(grant: &Grant) -> Scope<'_> {
@@ -721,7 +859,10 @@ fn scope_of(grant: &Grant) -> Scope<'_> {
 
 /// Whether everything `reach` needs is granted and readable now.
 fn permitted(vault: &Vault, now: &Grant, reach: &Reach) -> bool {
-    if (reach.workspace && !now.workspace) || (reach.events && !now.events) {
+    if (reach.workspace && !now.workspace)
+        || (reach.earlier && !now.earlier)
+        || !reach.events.is_subset(&now.events)
+    {
         return false;
     }
     let scope = scope_of(now);
@@ -814,48 +955,55 @@ pub(super) fn bare_retry(prompt: &str) -> bool {
     SAYS.contains(&plain.as_str())
 }
 
+/// The unanswered question this request carries on, and what it was asked under. Its words go again only while all
+/// of that is still granted. A question that already led to a change is never carried on: saying "again" is not asking
+/// for the change once more.
 fn resumed(
+    vault: &Vault,
     conversation: &Conversation,
     request: &FfiAssistantRequest,
     digest: &str,
-) -> Option<String> {
-    let differs = |goal: &String| goal.trim() != request.prompt.trim();
+    now: &Grant,
+) -> Option<(String, Reach)> {
+    let carried = |origin: &Exchange| {
+        let goal = origin
+            .resumed
+            .clone()
+            .unwrap_or_else(|| origin.prompt.clone());
+        (!origin.shown_only
+            && origin.provider == digest
+            && goal.trim() != request.prompt.trim()
+            && permitted(vault, now, &origin.asked))
+        .then(|| (goal, origin.asked.clone()))
+    };
     if let Some(reply_to) = &request.reply_to {
         // An empty id names no turn: the person took the reply away and nothing is carried on.
-        let target = conversation.exchanges.iter().find(|exchange| {
-            &exchange.request_id == reply_to && !exchange.shown_only && exchange.provider == digest
-        })?;
-        let open = target.state != ExchangeState::Answered
-            || target
-                .answer
-                .as_ref()
-                .is_some_and(|answer| unresolved(&answer.outcome));
-        return (open || continues(&request.prompt))
-            .then(|| {
-                target
-                    .resumed
-                    .clone()
-                    .unwrap_or_else(|| target.prompt.clone())
-            })
-            .filter(differs);
+        let target = conversation
+            .exchanges
+            .iter()
+            .find(|exchange| &exchange.request_id == reply_to)?;
+        let open = match &target.answer {
+            Some(answer) => unresolved(&answer.outcome) && answer.edits.is_empty(),
+            None => true,
+        };
+        return if open { carried(target) } else { None };
     }
     let goal = conversation.goal.as_ref()?;
     let origin = conversation
         .exchanges
         .iter()
         .rfind(|exchange| exchange.request_id == goal.request_id)?;
-    if origin.shown_only || origin.provider != digest {
-        return None;
-    }
     // A short reply to a question of the model carries the first question with it.
     let clarifying = origin
         .answer
         .as_ref()
         .is_some_and(|answer| answer.outcome == "needs_clarification")
         && request.prompt.chars().count() <= 40;
-    (clarifying || continues(&request.prompt))
-        .then(|| goal.prompt.clone())
-        .filter(differs)
+    if clarifying || continues(&request.prompt) {
+        carried(origin)
+    } else {
+        None
+    }
 }
 
 fn unresolved(outcome: &str) -> bool {
@@ -869,6 +1017,7 @@ fn search_past(
     vault: &Vault,
     digest: &str,
     now: &Grant,
+    held: &HeldBack,
     query: &str,
     skip: (&str, &str),
 ) -> Result<Vec<Past>> {
@@ -886,6 +1035,7 @@ fn search_past(
                 || exchange.state != ExchangeState::Answered
                 || exchange.shown_only
                 || exchange.provider != digest
+                || held.holds(&conversation.id, exchange)
                 || !permitted(vault, now, &exchange.reach)
             {
                 continue;
@@ -1152,8 +1302,10 @@ fn shorten_pages(question: &str, tokens: usize) -> String {
     };
     let wanted = terms(value["request"].as_str().unwrap_or_default());
     let mut bodies = Vec::new();
-    if value["open_page"]["text"].is_string() {
-        bodies.push("/open_page".to_owned());
+    for key in ["open_page", "page"] {
+        if value[key]["text"].is_string() {
+            bodies.push(format!("/{key}"));
+        }
     }
     for at in 0..value["added_pages"].as_array().map_or(0, Vec::len) {
         bodies.push(format!("/added_pages/{at}"));
@@ -1787,6 +1939,7 @@ fn drafted_fact(
 ) -> Result<Fact> {
     let value = fact_value(value)?;
     let digest = identity(config, account_generation);
+    let mut facts = BTreeSet::new();
     let (source, reach) = match source {
         FfiAssistantFactSource::Typed => (FactSource::Typed, Reach::default()),
         FfiAssistantFactSource::Page { page_id } => {
@@ -1813,6 +1966,7 @@ fn drafted_fact(
                 ));
             }
             let reach = exchange.reach.clone();
+            facts.clone_from(&exchange.facts);
             (
                 FactSource::Exchange {
                     conversation_id,
@@ -1828,6 +1982,7 @@ fn drafted_fact(
         value,
         source,
         reach,
+        facts,
         provider: digest,
         model: model_name(config),
         paused: false,
@@ -2244,7 +2399,12 @@ impl VaultHandle {
             .ok_or_else(unknown_fact)?;
         fact.paused = paused;
         fact.updated_ms = now_ms();
-        vault.save_assistant_facts(&facts).map_err(storage)
+        vault.save_assistant_facts(&facts).map_err(storage)?;
+        if paused {
+            // A request already running may hold it.
+            self.shared.assistant.cancel_all();
+        }
+        Ok(())
     }
 
     pub fn assistant_forget_fact(&self, fact_id: String) -> Result<()> {

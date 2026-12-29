@@ -406,6 +406,191 @@ fn filing_writes_new_answers_once_and_leaves_out_answers_whose_page_is_gone() {
 }
 
 #[test]
+fn a_question_is_carried_on_only_while_what_it_was_asked_under_is_still_granted() {
+    let (_root, handle) = vault();
+    let mut authored = connected("r1", "summarise the gate notes");
+    authored.page_authored = true;
+    start(&handle, &authored)
+        .abort(&handle.shared, &authored)
+        .unwrap();
+    let replying = |mut request: FfiAssistantRequest, to: &str| {
+        request.reply_to = Some(to.into());
+        request
+    };
+
+    // The connection was removed: the words do not go again, implicitly or as a reply.
+    assert_eq!(start(&handle, &request("r2", "try again?")).goal, None);
+    let replied = replying(request("r3", "try again"), "r1");
+    assert_eq!(start(&handle, &replied).goal, None);
+
+    let kept = replying(connected("r4", "try again"), "r1");
+    let session = start(&handle, &kept);
+    assert_eq!(session.goal.as_deref(), Some("summarise the gate notes"));
+    session.abort(&handle.shared, &kept).unwrap();
+    // Further along the chain the first question still needs what it was asked under.
+    assert_eq!(start(&handle, &request("r5", "try again")).goal, None);
+    let mut widened = request("r6", "try again");
+    widened.scope = FfiAssistantScope::Workspace;
+    assert!(start(&handle, &widened).goal.is_some());
+}
+
+#[test]
+fn a_question_that_led_to_a_change_is_not_carried_on_again() {
+    let (_root, handle) = vault();
+    let reply_to = |id: &str, to: &str| {
+        let mut request = request(id, "try again");
+        request.reply_to = Some(to.into());
+        request
+    };
+    turn(
+        &handle,
+        &request("r1", "add milk to the list"),
+        &reply("Added.", FfiAssistantOutcome::Applied, &[]),
+    );
+    assert_eq!(start(&handle, &request("r2", "try again")).goal, None);
+    assert_eq!(start(&handle, &reply_to("r3", "r1")).goal, None);
+    turn(
+        &handle,
+        &request("r4", "find the soup"),
+        &reply("I could not finish.", FfiAssistantOutcome::Incomplete, &[]),
+    );
+    assert_eq!(
+        start(&handle, &reply_to("r5", "r4")).goal.as_deref(),
+        Some("find the soup")
+    );
+}
+
+#[test]
+fn a_paused_or_skipped_fact_stays_out_of_every_turn_that_depended_on_it() {
+    let (_root, handle) = vault();
+    let fact = handle
+        .assistant_remember(
+            config(),
+            0,
+            "Lunch is at 12:00".into(),
+            FfiAssistantFactSource::Typed,
+        )
+        .unwrap();
+    turn(
+        &handle,
+        &request("r1", "when do I eat?"),
+        &reply("At 12:00.", FfiAssistantOutcome::Answered, &[]),
+    );
+    turn(
+        &handle,
+        &request("r2", "are you sure?"),
+        &reply("Yes, 12:00 sharp.", FfiAssistantOutcome::Answered, &[]),
+    );
+    let later = |id: &str| sent(&start(&handle, &request(id, "and drinks?")));
+    assert!(later("r3").contains("At 12:00."));
+
+    handle.assistant_pause_fact(fact.id.clone(), true).unwrap();
+    let paused = later("r4");
+    assert!(!paused.contains("12:00"), "{paused}");
+    handle.assistant_pause_fact(fact.id.clone(), false).unwrap();
+    assert!(later("r5").contains("sharp"));
+
+    let elsewhere = |id: &str, excluded: bool| {
+        let mut request = request(id, "when do I eat?");
+        request.conversation_id = "c2".into();
+        request.use_earlier = true;
+        if excluded {
+            request.excluded_fact_ids.push(fact.id.clone());
+        }
+        sent(&start(&handle, &request))
+    };
+    assert!(!elsewhere("r6", true).contains("12:00"));
+    assert!(elsewhere("r7", false).contains("12:00"));
+}
+
+#[test]
+fn an_answer_about_one_event_needs_that_event_again() {
+    let (_root, handle) = vault();
+    let event = |title: &str| FfiAssistantEvent {
+        title: title.into(),
+        start: "2026-01-05".into(),
+        end: "2026-01-06".into(),
+        calendar: "Work".into(),
+    };
+    let ask = |id: &str, events: Vec<FfiAssistantEvent>| {
+        let mut request = request(id, "what is on?");
+        request.scope = FfiAssistantScope::Workspace;
+        request.events = events;
+        request
+    };
+    turn(
+        &handle,
+        &ask("r1", vec![event("Alpha")]),
+        &reply("SENTINEL-A is on.", FfiAssistantOutcome::Answered, &[]),
+    );
+    let other = start(&handle, &ask("r2", vec![event("Beta")]));
+    assert!(!sent(&other).contains("SENTINEL-A"));
+    let both = start(&handle, &ask("r3", vec![event("Beta"), event("Alpha")]));
+    assert!(sent(&both).contains("SENTINEL-A"));
+}
+
+#[test]
+fn an_answer_built_from_another_chat_needs_earlier_chats_to_stay_on() {
+    let (_root, handle) = vault();
+    let ask = |conversation: &str, id: &str, prompt: &str, use_earlier| {
+        let mut request = request(id, prompt);
+        request.conversation_id = conversation.into();
+        request.use_earlier = use_earlier;
+        request
+    };
+    turn(
+        &handle,
+        &ask("c1", "r1", "where is the kimchi recipe?", false),
+        &reply("In the pantry note.", FfiAssistantOutcome::Answered, &[]),
+    );
+    // Found by the search that runs before the request.
+    turn(
+        &handle,
+        &ask("c2", "r2", "kimchi recipe please", true),
+        &reply("SENTINEL-K as before.", FfiAssistantOutcome::Answered, &[]),
+    );
+    assert!(!sent(&start(&handle, &ask("c2", "r3", "and?", false))).contains("SENTINEL-K"));
+    assert!(sent(&start(&handle, &ask("c2", "r4", "and?", true))).contains("SENTINEL-K"));
+
+    // Found by the model's own search during the request.
+    let asked = ask("c3", "r5", "bananas?", true);
+    let session = start(&handle, &asked);
+    assert!(!sent(&session).contains("pantry"));
+    let found = recall(
+        &handle.shared,
+        &config_in(config()),
+        &asked,
+        "kimchi recipe",
+    );
+    assert!(found.to_string().contains("pantry"), "{found}");
+    session
+        .finish(
+            &handle.shared,
+            &asked,
+            &reply("SENTINEL-R.", FfiAssistantOutcome::Answered, &[]),
+        )
+        .unwrap();
+    assert!(!sent(&start(&handle, &ask("c3", "r6", "and?", false))).contains("SENTINEL-R"));
+    assert!(sent(&start(&handle, &ask("c3", "r7", "and?", true))).contains("SENTINEL-R"));
+}
+
+#[test]
+fn two_openings_of_a_vault_record_one_attempt_once() {
+    let (root, handle) = vault();
+    let other = open(&root);
+    let ask = request("r1", "hello");
+    let fresh = std::thread::scope(|threads| {
+        [&handle, &other]
+            .map(|handle| {
+                let ask = &ask;
+                threads.spawn(move || start(handle, ask).duplicate.is_none())
+            })
+            .map(|run| run.join().unwrap())
+    });
+    assert_eq!(fresh.iter().filter(|fresh| **fresh).count(), 1);
+}
+
+#[test]
 fn packing_keeps_the_question_and_latest_turns_and_excerpts_long_pages() {
     let config = Config {
         base_url: "http://127.0.0.1:1/v1".into(),

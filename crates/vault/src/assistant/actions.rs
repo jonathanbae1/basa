@@ -337,6 +337,8 @@ impl Vault {
             EditState::Applying => false,
             EditState::Undoing => true,
             EditState::Applied => {
+                // While the journal can still vouch for it, take over an id a hub wrote into a moved page.
+                self.take_hub_ids(edit)?;
                 let Some(Action::Trash { manifest }) = &edit.action else {
                     return Ok(Vec::new());
                 };
@@ -424,7 +426,7 @@ impl Vault {
         }
         match edit.action {
             Some(Action::Move { .. } | Action::Rename { .. }) => self.probe_tree(edit, undo),
-            _ if edit.creates.is_some() => self.probe_created(edit, undo),
+            _ if edit.creates.is_some() => self.probe_created(edit, undo, &lines),
             _ => self.probe_text(edit, undo, &lines),
         }
     }
@@ -459,7 +461,12 @@ impl Vault {
         Ok(Probe::Done)
     }
 
-    fn probe_created(&self, edit: &mut Edit, undo: bool) -> Result<Probe> {
+    fn probe_created(
+        &self,
+        edit: &mut Edit,
+        undo: bool,
+        lines: &[(Phase, Commit)],
+    ) -> Result<Probe> {
         let page = self.index().state.pages.get(&edit.page_id);
         let trashed = page.is_some_and(|page| is_in_trash(&page.path));
         if undo {
@@ -471,20 +478,27 @@ impl Vault {
                 Probe::Unknown(INTERRUPTED.into())
             });
         }
-        if page.is_none() {
+        let Some(page) = page else {
             return Ok(Probe::Untouched);
+        };
+        // The page holds the id drawn for this proposal, so this action made it. Its creation revision is what the
+        // journal says was written there, never what the file holds now: Undo must see later writing as a change.
+        let made = [Phase::Commit, Phase::Intent]
+            .into_iter()
+            .find_map(|phase| {
+                lines
+                    .iter()
+                    .find(|(at, line)| *at == phase && line.old.is_none() && line.path == page.path)
+                    .and_then(|(_, line)| line.new.clone())
+            });
+        let Some(revision) = made else {
+            return Ok(Probe::Unknown(INTERRUPTED.into()));
+        };
+        if let Some(bytes) = self.read_revision(&revision) {
+            edit.after = text_of(bytes)?;
         }
-        match self.assistant_read(&edit.page_id) {
-            Ok((text, revision)) => {
-                edit.after = text;
-                edit.new_revision = Some(revision);
-                Ok(Probe::Done)
-            }
-            Err(AssistantError::Stale(_) | AssistantError::Refused(_)) => {
-                Ok(Probe::Unknown(INTERRUPTED.into()))
-            }
-            Err(error) => Err(error),
-        }
+        edit.new_revision = Some(revision);
+        Ok(Probe::Done)
     }
 
     fn probe_tree(&self, edit: &mut Edit, undo: bool) -> Result<Probe> {
@@ -543,4 +557,45 @@ fn change_of(lines: &[(Phase, Commit)], phase: Phase) -> Option<(&str, &Revision
 
 fn unsettled(edit: &Edit) -> AssistantError {
     AssistantError::Stale(edit.attention.clone().unwrap_or_else(|| INTERRUPTED.into()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::assistant::{Place, Source};
+    use crate::move_page::support::{fixture, open, text};
+
+    #[test]
+    fn a_recovered_creation_is_not_undone_over_what_was_written_since() {
+        let (dir, mut vault) = fixture("create-crash", &[("Note.md", "one\n")]);
+        let source = Source {
+            origin: Origin::Conversation,
+            model: "test".into(),
+            summary: "Make".into(),
+            turn: None,
+        };
+        let edit = vault
+            .propose_page("Made", Place::Top, "from the assistant\n", source)
+            .unwrap();
+        let (mut applied, _) = vault.apply_edit(&edit.id, true).unwrap();
+        let made = applied.new_revision.clone();
+        // Stopped after the page was written, before the receipt was saved; then the person wrote in it.
+        applied.state = EditState::Applying;
+        applied.new_revision = None;
+        vault.save_edit(&applied).unwrap();
+        let written = format!("{}mine\n", text(&vault, "Made.md"));
+        dir.write("vault/Made.md", written.as_bytes());
+        drop(vault);
+
+        let mut vault = open(&dir);
+        vault.reconcile_actions().unwrap();
+        let recovered = vault.assistant_edit(&edit.id).unwrap();
+        assert_eq!(recovered.state, EditState::Applied);
+        assert_eq!(recovered.new_revision, made);
+        assert!(matches!(
+            vault.undo_edit(&edit.id),
+            Err(AssistantError::Stale(_))
+        ));
+        assert_eq!(text(&vault, "Made.md"), written);
+    }
 }

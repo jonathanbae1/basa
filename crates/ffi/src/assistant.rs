@@ -692,7 +692,7 @@ impl Shared {
         running.progress("Preparing".into());
         let mut session = context::begin(self, config, request)?;
         if let Some(reply) = session.duplicate.take() {
-            return Ok(reply);
+            return Ok(*reply);
         }
         let result = self.run_turn(config, request, key, running, &mut session);
         match result {
@@ -721,6 +721,26 @@ impl Shared {
         running: &Running,
         session: &mut context::Session,
     ) -> Result<FfiAssistantReply> {
+        if !request.page_authored
+            && matches!(
+                request
+                    .prompt
+                    .trim()
+                    .trim_end_matches(['.', '?', '!'])
+                    .to_lowercase()
+                    .as_str(),
+                "undo"
+                    | "undo that"
+                    | "undo it"
+                    | "restore it"
+                    | "되돌려"
+                    | "되돌려줘"
+                    | "실행 취소"
+                    | "복원해줘"
+            )
+        {
+            return self.review_undo(request, running);
+        }
         let review = session.propose_only;
         let edits = match (request.allow_edits, review) {
             (false, _) => Edits::None,
@@ -804,6 +824,64 @@ impl Shared {
             talk.access,
             notices,
         )
+    }
+
+    /// A follow-up can bring the original controls back into view, never
+    /// authorize a model to reverse a write or silently pick an older action.
+    fn review_undo(
+        &self,
+        request: &FfiAssistantRequest,
+        running: &Running,
+    ) -> Result<FfiAssistantReply> {
+        let vault = self.settled()?;
+        let conversation = vault
+            .assistant_conversation(&request.conversation_id)
+            .map_err(|error| FfiAssistantError::Vault {
+                message: error.to_string(),
+            })?;
+        let target = conversation.as_ref().and_then(|conversation| {
+            conversation
+                .exchanges
+                .iter()
+                .rev()
+                .find(|turn| {
+                    turn.request_id != request.request_id
+                        && request
+                            .reply_to
+                            .as_ref()
+                            .is_none_or(|id| *id == turn.request_id)
+                })
+                .filter(|turn| !turn.shown_only)
+                .and_then(|turn| turn.answer.as_ref())
+        });
+        let mut edits = Vec::new();
+        for id in target.into_iter().flat_map(|answer| &answer.edits) {
+            match vault.assistant_edit(id) {
+                Ok(edit) if edit.state == EditState::Applied => edits.push(edit_out(&vault, edit)?),
+                Ok(_) | Err(AssistantError::EditNotFound(_)) => {}
+                Err(error) => return Err(error.into()),
+            }
+        }
+        running.save()?;
+        let (outcome, text) = if edits.is_empty() {
+            (
+                FfiAssistantOutcome::NeedsClarification,
+                "Which change do you mean? Reply to the change or open Inbox to review it.",
+            )
+        } else {
+            (FfiAssistantOutcome::Review, "")
+        };
+        Ok(FfiAssistantReply {
+            text: text.into(),
+            outcome,
+            edits,
+            notices: Vec::new(),
+            pages_read: Vec::new(),
+            citations: Vec::new(),
+            steps: Vec::new(),
+            lookups: Vec::new(),
+            calendar_drafts: Vec::new(),
+        })
     }
 
     /// Saves what the answer asks for and describes it.
@@ -976,9 +1054,13 @@ impl Shared {
                     Some(shown)
                 })
                 .collect();
+            let target = talk.pages[page].shown(page, PAGE_LIMIT);
+            if target["cut"] == true {
+                talk.access.seen.excerpted.insert(page.clone());
+            }
             let question = json!({
                 "request": "Look after this page.",
-                "page": talk.pages[page].shown(page, PAGE_LIMIT),
+                "page": target,
                 "related": related,
                 "declined": vault.upkeep_declined(page)?,
             });

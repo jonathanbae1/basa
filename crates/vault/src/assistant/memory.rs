@@ -38,6 +38,8 @@ pub struct Fact {
     pub source: FactSource,
     /// What a request must grant before the fact goes to a model.
     pub reach: Reach,
+    /// Saved facts its source had taken along: holding one of them back holds this back too.
+    pub facts: BTreeSet<String>,
     /// A digest of the model, account and endpoint it may go to.
     pub provider: String,
     pub model: String,

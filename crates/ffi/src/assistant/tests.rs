@@ -540,6 +540,66 @@ fn a_prompt_from_a_page_and_a_cancelled_question_write_nothing() {
 }
 
 #[test]
+fn a_follow_up_does_not_repeat_an_immediate_append() {
+    let (root, handle) = vault(&[("Note.md", NOTE)]);
+    let append =
+        json!({"type":"propose","actions":[{"kind":"append","page_id":"note","text":"One line."}]});
+    let (config, _) = model(vec![append.clone(), append], |_| {});
+    let first = handle
+        .assistant_ask(config.clone(), request("Append one line."), None)
+        .unwrap();
+    assert_eq!(first.outcome, FfiAssistantOutcome::Applied);
+    let mut follow = request("Try again?");
+    follow.request_id = "follow".into();
+    follow.reply_to = Some("r".into());
+    let second = handle.assistant_ask(config, follow, None).unwrap();
+    assert_ne!(second.outcome, FfiAssistantOutcome::Applied);
+    assert_eq!(
+        fs::read_to_string(root.path().join("vault/Note.md"))
+            .unwrap()
+            .matches("One line.")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn upkeep_cannot_edit_beyond_its_excerpt() {
+    let long = format!(
+        "{NOTE}{}\nend of document",
+        "word ".repeat(PAGE_LIMIT / 5 + 1)
+    );
+    let (root, handle) = vault(&[("Note.md", &long)]);
+    handle
+        .assistant_set_upkeep(FfiUpkeepScope::Vault, Some(true))
+        .unwrap();
+    let (config, sent) = model(
+        vec![json!({"type":"propose","actions":[
+        {"kind":"append","page_id":"note","text":"unseen append"}]})],
+        |_| {},
+    );
+    let report = handle
+        .assistant_upkeep_run(config, "upkeep".into(), None)
+        .unwrap();
+    assert!(report.proposed.is_empty());
+    assert!(
+        report
+            .notices
+            .iter()
+            .any(|notice| notice.contains("excerpt"))
+    );
+    assert!(
+        !sent.lock().unwrap()[0]
+            .to_string()
+            .contains("end of document")
+    );
+    assert_eq!(
+        fs::read_to_string(root.path().join("vault/Note.md")).unwrap(),
+        long
+    );
+}
+
+#[test]
 fn upkeep_asks_only_about_pages_that_are_on_and_only_proposes() {
     let (root, handle) = vault(&[
         ("Note.md", NOTE),
@@ -688,7 +748,9 @@ fn a_reviewed_trash_survives_restart_and_can_be_undone_only_once_from_inbox() {
     assert_eq!(reply.edits[0].operation, FfiAssistantOperation::Trash);
     assert_eq!(fs::read_to_string(&file).unwrap(), NOTE);
     let id = reply.edits[0].id.clone();
-    let duplicate = handle.assistant_ask(config, question, None).unwrap();
+    let duplicate = handle
+        .assistant_ask(config.clone(), question, None)
+        .unwrap();
     assert_eq!(duplicate.edits[0].id, id);
     assert!(
         asked.lock().unwrap().is_empty(),
@@ -697,6 +759,17 @@ fn a_reviewed_trash_survives_restart_and_can_be_undone_only_once_from_inbox() {
     handle.assistant_accept(id.clone()).unwrap();
     assert!(!file.exists());
     assert!(handle.assistant_page_ref("note".into()).is_none());
+    let mut undo = request("Undo that");
+    undo.request_id = "undo".into();
+    undo.page_id = None;
+    let receipt = handle.assistant_ask(config, undo, None).unwrap();
+    assert_eq!(receipt.edits[0].id, id);
+    assert_eq!(receipt.outcome, FfiAssistantOutcome::Review);
+    assert!(
+        !file.exists(),
+        "restoration still needs a human confirmation"
+    );
+    assert!(asked.lock().unwrap().is_empty());
     drop(handle);
     let reopened = VaultHandle::open_in(
         dir.to_string_lossy().into_owned(),
