@@ -1179,7 +1179,7 @@ private fun TaskRow(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val configuration = LocalConfiguration.current
     // Large type on a narrow screen leaves the details no room beside "Schedule", which then goes under them.
-    val stackSchedule = configuration.fontScale > 1.3f && configuration.screenWidthDp < 360
+    val stackSchedule = configuration.fontScale > 1.3f
     val leadingPx = with(density) { 96.dp.toPx() }
     val revealPx = with(density) { 150.dp.toPx() }
     var offset by remember(item.id) { mutableFloatStateOf(0f) }

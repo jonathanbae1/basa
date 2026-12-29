@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
@@ -149,7 +150,9 @@ fun PageMark(icon: String?, kind: FfiPageKind, isFolder: Boolean) {
     val colors = LocalBasaColors.current
     Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         if (!icon.isNullOrEmpty()) {
-            Text(icon, style = MaterialTheme.typography.bodyLarge)
+            // The mark has a fixed size, so its emoji keeps one too: larger text would cut it off.
+            val size = with(LocalDensity.current) { 17.dp.toSp() }
+            Text(icon, style = MaterialTheme.typography.bodyLarge.copy(fontSize = size, lineHeight = size * 1.2f), maxLines = 1, softWrap = false)
         } else {
             val (resource, tint) = when (kind) {
                 FfiPageKind.DATABASE -> R.drawable.foundation_ic_database to colors.accent
