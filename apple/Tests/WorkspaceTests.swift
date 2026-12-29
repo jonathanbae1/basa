@@ -162,6 +162,15 @@ final class WorkspaceTests: XCTestCase {
         XCTAssertEqual(workspace.taskFilter, TaskFilter())
     }
 
+    func testATimeAtTheEndOfANewTaskTitleSetsItsTime() throws {
+        let now = try XCTUnwrap(TaskDate.moment(day: "2026-12-28", time: "14:00"))
+        let timed = try XCTUnwrap(TaskDate.quick("Call Mina at 3pm ", today: "2026-12-28", now: now))
+        XCTAssertEqual([timed.title, timed.due, timed.time], ["Call Mina", "2026-12-28", "15:00"])
+        let dated = try XCTUnwrap(TaskDate.quick("Call Mina tomorrow", today: "2026-12-28", now: now))
+        XCTAssertEqual([dated.title, dated.due, dated.time], ["Call Mina", "2026-12-29", nil])
+        XCTAssertNil(TaskDate.quick("Call Mina", today: "2026-12-28", now: now))
+    }
+
     func testReschedulingInTheEditorKeepsACompletedTaskDone() {
         var task = personalNew(title: "Done")
         task.done = true

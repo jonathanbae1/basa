@@ -92,7 +92,7 @@ struct AssistantView: View {
                             VStack(alignment: .leading, spacing: 12) {
                                 question(pending.prompt, caption: conversation.scope)
                                 AssistantLiveAnswer(activity: activity, follow: following && !dragging, proxy: proxy)
-                            }.id(pending.requestId)
+                            }.id("pending") // Sharing the exchange id would keep this row in the lazy stack instead of the answer.
                         }
                         if let savedPage = conversation.savedPage {
                             Button("Open saved conversation", systemImage: "doc.text") { open(savedPage) }.frame(minHeight: 44)
