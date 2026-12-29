@@ -25,7 +25,6 @@ bindgen = ["uniffi/cli"]
 basa-core.workspace = true
 basa-vault.workspace = true
 basa-sync.workspace = true
-serde.workspace = true
 sha2.workspace = true
 serde_json.workspace = true
 uniffi = "0.33"
