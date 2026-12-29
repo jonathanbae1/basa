@@ -21,47 +21,74 @@ final class AssistantActivity {
     private(set) var requestID: String?
     private(set) var stopping = false
     private(set) var progress = ""
+    private(set) var preview = ""
+    private(set) var steps: [AssistantTurnEvent] = []
+    private(set) var sequence: UInt64 = 0
     var failure: String?
     var busy: Bool { requestID != nil }
 
-    func start<Output>(in workspace: Workspace, config: FfiAssistantConfig, edits: AssistantEdits,
+    func start<Output>(in workspace: Workspace, config: FfiAssistantConfig, generation: UInt64,
+                       id: String = UUID().uuidString, prepare: @escaping () async throws -> Void = {},
                        work: @escaping (VaultHandle, String, String?) throws -> Output,
-                       finished: @escaping (Output) -> Void) {
+                       finished: @escaping (Output?) async -> Void) {
         guard !busy else { return }
-        let id = UUID().uuidString
         let store = AssistantKeychain(root: workspace.root)
         requestID = id
         stopping = false
         failure = nil
         progress = "Connecting…"
+        sequence = 0
+        preview = ""
+        steps = []
         Task {
-            defer { requestID = nil; stopping = false }
+            var output: Output?
             do {
                 try await workspace.flushEditor?()
-                let key = try await workspace.perform { _ in try store.read(for: config.baseUrl) }
-                guard !stopping else { return }
-                let result = try await workspace.perform { vault in try work(vault, id, key) }
-                finished(result)
-            } catch { failure = assistantMessage(error) }
-            // A run that stopped or failed may have left edits before it ended.
+                let account = try await workspace.perform { _ in try store.identity(for: config.baseUrl) }
+                guard account.generation == generation else { throw VaultError.WriteRefused(message: "Account changed. Reopen Assistant.") }
+                guard !stopping else { throw CancellationError() }
+                try await prepare()
+                guard !stopping else { throw CancellationError() }
+                let observer = Task { await observe(id, in: workspace) }
+                defer { observer.cancel() }
+                output = try await workspace.perform { vault in try work(vault, id, account.key) }
+            } catch { failure = stopping ? "Stopped." : assistantMessage(error) }
+            await finished(output)
+            requestID = nil
+            stopping = false
+            preview = ""
             workspace.refresh()
-            await edits.load(in: workspace)
+            await workspace.assistantSession.edits.load(in: workspace)
         }
     }
 
-    func observe(in workspace: Workspace) async {
-        guard let id = requestID else { return }
-        while !Task.isCancelled && requestID == id {
-            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
-            guard requestID == id else { return }
-            let line = await Task.detached { [vault = workspace.vault] in vault.assistantProgress(requestId: id) }.value
-            if requestID == id, let line { progress = line }
+    private func observe(_ id: String, in workspace: Workspace) async {
+        while !Task.isCancelled && requestID == id && !stopping {
+            let after = sequence
+            let batch = await Task.detached { [vault = workspace.vault] in
+                vault.assistantEvents(requestId: id, afterSeq: after)
+            }.value
+            guard !Task.isCancelled, requestID == id, !stopping else { return }
+            for event in batch where event.seq > sequence {
+                sequence = event.seq
+                switch event.kind {
+                case .phase: progress = event.text
+                case .toolStarted: progress = event.text
+                case .toolFinished, .toolError: steps.append(event)
+                case .delta: preview.append(event.text)
+                case .reset: preview = event.text
+                case .usage: break
+                case .finished: return
+                }
+            }
+            do { try await Task.sleep(for: .milliseconds(90)) } catch { return }
         }
     }
 
     func stop(in workspace: Workspace) {
         guard let id = requestID, !stopping else { return }
         stopping = true
+        preview = ""
         Task {
             // The vault knows the request only once it has started there.
             while requestID == id {
@@ -79,9 +106,10 @@ struct AssistantProgress: View {
     var body: some View {
         HStack {
             ActivityMark(activity.stopping ? .waiting : .thinking)
-            Text(activity.stopping ? "Stopping…" : activity.progress).font(.callout)
-            Spacer()
-            Button("Stop", systemImage: "stop.fill") { activity.stop(in: workspace) }.disabled(activity.stopping)
+            Text(activity.stopping ? "Stopping…" : activity.progress).font(.callout).lineLimit(2)
+            Spacer(minLength: 4)
+            Button("Stop", systemImage: "stop.fill") { activity.stop(in: workspace) }
+                .fixedSize().frame(minHeight: 44).disabled(activity.stopping)
         }
     }
 }

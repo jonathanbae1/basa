@@ -138,14 +138,23 @@ extension Workspace {
 
     func trash(_ ids: [String]) {
         let roots = outermost(ids)
+        let gone = trashTargets(roots)
+        change(roots.map { VaultHandle.command("page.trash", ["id": $0]) }, feedback: .warning) { [self] in
+            didTrash(gone)
+        }
+    }
+
+    func trashTargets(_ roots: [String]) -> Set<String> {
         var gone = Set(roots)
         for id in roots { gone.formUnion(pages.descendants(of: id).map(\.id)) }
-        change(roots.map { VaultHandle.command("page.trash", ["id": $0]) }, feedback: .warning) { [self] in
-            if let focusedFolder, gone.contains(focusedFolder) { focus(on: nil) }
-            switch route {
-            case let .page(id), let .history(id): if gone.contains(id) { back() }
-            default: break
-            }
+        return gone
+    }
+
+    func didTrash(_ gone: Set<String>) {
+        if let focusedFolder, gone.contains(focusedFolder) { focus(on: nil) }
+        switch route {
+        case let .page(id), let .history(id): if gone.contains(id) { back() }
+        default: break
         }
     }
 

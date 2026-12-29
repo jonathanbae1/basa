@@ -334,6 +334,12 @@ mod tests {
             by_name("read_page")["inputSchema"]["properties"]["format"]["enum"],
             json!(["markdown", "blocks"])
         );
+        let passages = &by_name("find_passages")["inputSchema"];
+        assert_eq!(
+            passages["properties"]["ranking"]["enum"],
+            json!(["relevance"])
+        );
+        assert_eq!(passages["required"], json!(["query"]));
     }
 
     #[test]

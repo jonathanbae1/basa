@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 
 use super::program::{ANSWER_LIMIT, CHECK_LIMIT, Collected, OUTPUT_LIMIT, Program, collect, kill};
-use super::provider::{Failure, clip};
+use super::provider::Failure;
 
 const VERSION: u64 = 1;
 /// How long a stopped agent gets to end its request to the model, and a finished one to end itself.
@@ -31,19 +31,21 @@ pub(super) fn models(
     Ok(agent.model.map_or_else(Vec::new, |model| model.offered))
 }
 
+/// The agent's answer to `prompt`. `heard` gets each piece of the answer as it arrives, until `stop` says so.
 pub(super) fn complete(
     program: &Program,
     args: &[OsString],
     folder: &Path,
     model: &str,
     prompt: &str,
+    heard: &mut dyn FnMut(&str),
     stop: &dyn Fn() -> bool,
 ) -> Result<String, Failure> {
     let mut agent = Agent::open(program, args, folder, stop)?;
     if !model.is_empty() {
         agent.choose(model, stop)?;
     }
-    agent.ask(prompt, stop)
+    agent.ask(prompt, heard, stop)
 }
 
 /// The session's setting for the model. An agent can name one as current that it has not selected, as omp does, so a
@@ -211,17 +213,22 @@ impl<'a> Agent<'a> {
         }
     }
 
-    fn ask(&mut self, prompt: &str, stop: &dyn Fn() -> bool) -> Result<String, Failure> {
+    fn ask(
+        &mut self,
+        prompt: &str,
+        heard: &mut dyn FnMut(&str),
+        stop: &dyn Fn() -> bool,
+    ) -> Result<String, Failure> {
         let prompt =
             json!({"sessionId": self.session, "prompt": [{"type": "text", "text": prompt}]});
-        let id = self.next_id;
-        let until = Instant::now() + ANSWER_LIMIT;
-        let done = self.call("session/prompt", &prompt, until, stop);
+        let id = self.send("session/prompt", &prompt);
+        let done = self.wait(id, Instant::now() + ANSWER_LIMIT, heard, stop);
         if matches!(done, Err(Failure::Cancelled)) {
             self.cancelled = true;
             self.write(&json!({"jsonrpc": "2.0", "method": "session/cancel",
                 "params": {"sessionId": self.session}}));
-            let _ = self.wait(id, Instant::now() + END_LIMIT, &|| false);
+            // what still comes is not heard
+            let _ = self.wait(id, Instant::now() + END_LIMIT, &mut |_| {}, &|| false);
         }
         let problem = match done?["stopReason"].as_str() {
             Some("end_turn") => return Ok(std::mem::take(&mut self.text)),
@@ -241,6 +248,15 @@ impl<'a> Agent<'a> {
         }
     }
 
+    /// Sends a request and returns its number.
+    fn send(&mut self, method: &str, params: &Value) -> u64 {
+        let id = self.next_id;
+        self.next_id += 1;
+        self.write(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
+        id
+    }
+
+    /// A request outside the prompt, whose answer says nothing to the person.
     fn call(
         &mut self,
         method: &str,
@@ -248,14 +264,18 @@ impl<'a> Agent<'a> {
         until: Instant,
         stop: &dyn Fn() -> bool,
     ) -> Result<Value, Failure> {
-        let id = self.next_id;
-        self.next_id += 1;
-        self.write(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
-        self.wait(id, until, stop)
+        let id = self.send(method, params);
+        self.wait(id, until, &mut |_| {}, stop)
     }
 
     /// The result of request `id`. Handles what the agent sends before it.
-    fn wait(&mut self, id: u64, until: Instant, stop: &dyn Fn() -> bool) -> Result<Value, Failure> {
+    fn wait(
+        &mut self,
+        id: u64,
+        until: Instant,
+        heard: &mut dyn FnMut(&str),
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Value, Failure> {
         loop {
             if stop() {
                 return Err(Failure::Cancelled);
@@ -277,13 +297,10 @@ impl<'a> Agent<'a> {
                 continue;
             }
             let Ok(mut message) = serde_json::from_slice::<Value>(&line) else {
-                return Err(self.program.failed(&format!(
-                    "does not speak the Agent Client Protocol. It wrote: {}",
-                    clip(&String::from_utf8_lossy(&line))
-                )));
+                return Err(self.program.unreadable(&line));
             };
             if message["method"].is_string() {
-                self.incoming(&message);
+                self.incoming(&message, heard);
                 if self.text.len() > OUTPUT_LIMIT {
                     return Err(self.program.failed("answered with too much text."));
                 }
@@ -309,7 +326,7 @@ impl<'a> Agent<'a> {
     }
 
     /// A request or a notification from the agent.
-    fn incoming(&mut self, message: &Value) {
+    fn incoming(&mut self, message: &Value, heard: &mut dyn FnMut(&str)) {
         let params = &message["params"];
         if let Some(id) = message.get("id") {
             let reply = if message["method"] == "session/request_permission" {
@@ -332,8 +349,9 @@ impl<'a> Agent<'a> {
         } else if message["method"] == "session/update" && params["sessionId"] == self.session {
             let update = &params["update"];
             if update["sessionUpdate"] == "agent_message_chunk" {
-                self.text
-                    .push_str(update["content"]["text"].as_str().unwrap_or(""));
+                let text = update["content"]["text"].as_str().unwrap_or("");
+                self.text.push_str(text);
+                heard(text);
             }
         }
     }
@@ -375,8 +393,19 @@ next; say '"id":"f","method":"fs/read_text_file","params":{"path":"/etc/hosts"}'
 next; chunk agent_message_chunk lo
 say '"id":3,"result":{"stopReason":"end_turn"}'"#,
         );
-        let answer = complete(&program, &[], dir.path(), "b", "question", &|| false);
+        let mut heard = Vec::new();
+        let answer = complete(
+            &program,
+            &[],
+            dir.path(),
+            "b",
+            "question",
+            &mut |piece| heard.push(piece.to_owned()),
+            &|| false,
+        );
         assert_eq!(answer.ok().unwrap(), "hello");
+        // the answer arrives in pieces, without the thought
+        assert_eq!(heard, ["hel", "lo"]);
         let seen = fs::read_to_string(dir.path().join("seen")).unwrap();
         let seen: Vec<Value> = seen
             .lines()
@@ -407,12 +436,22 @@ say '"id":3,"result":{"stopReason":"end_turn"}'"#,
         let program = agent(
             dir.path(),
             r#"next; say '"id":1,"result":{"sessionId":"s"}'
-next; next; say '"id":2,"result":{"stopReason":"cancelled"}'"#,
+next; next; chunk agent_message_chunk late; say '"id":2,"result":{"stopReason":"cancelled"}'"#,
         );
         let seen = dir.path().join("seen");
         let asked = || fs::read_to_string(&seen).is_ok_and(|seen| seen.contains("session/prompt"));
-        let stopped = complete(&program, &[], dir.path(), "", "question", &asked);
+        let mut heard = 0;
+        let stopped = complete(
+            &program,
+            &[],
+            dir.path(),
+            "",
+            "question",
+            &mut |_| heard += 1,
+            &asked,
+        );
         assert!(matches!(stopped, Err(Failure::Cancelled)));
+        assert_eq!(heard, 0);
         let seen = fs::read_to_string(&seen).unwrap();
         assert!(
             seen.ends_with("\"method\":\"session/cancel\",\"params\":{\"sessionId\":\"s\"}}\n")

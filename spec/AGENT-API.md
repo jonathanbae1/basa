@@ -2514,12 +2514,19 @@ Over MCP the reply is sent as text and as `structuredContent`, so the message is
 
 ### 4.48 `find_passages`
 
-`basa page search-passages <query> [--within <page>]... [--modified-after <date>] [--modified-before <date>] [--per-page N] --workspace <dir>`
+`basa page search-passages <query> [--ranking relevance] [--within <page>]... [--modified-after <date>] [--modified-before <date>] [--per-page N] --workspace <dir>`
 
 Searches as `search_pages` does and quotes the passages that match. Each has a `spot` (a block, a property or a transcript
 line) for `read_parts`, and holds for the `revision` of its item's `source`. A page gives its best passage;
 `--per-page` asks for up to 20, or 0 for none, and `more_passages` counts those not quoted. `modified_after` and `modified_before` are
 UTC days as in section 4.3: neither day itself is in the range.
+
+Omit `ranking` for the matching and ordering of `search_pages`. The only explicit value is `"relevance"`, for example
+`{"query":"weekly review","ranking":"relevance","per_page":2}`. This mode normalizes multilingual text and ranks
+pages and passages separately. It favors distinctive terms, exact titles and passages covering more of the query.
+Relationships to a `within` page can help break ties but cannot add a page that does not match. Only pages in scope
+contribute to ranking. Quotes retain the original spelling. Keep `ranking` unchanged when following `next_cursor`;
+switching modes gives `cursor_stale`. To change modes, start again without a cursor.
 
 ### 4.49 `outline_page`
 
@@ -2773,7 +2780,11 @@ there is no MCP tool for it.
 
 ### 5.7 `doctor` and hub token identity
 
-`basa doctor --workspace <dir> [--hub <url>] [--token <token>] [--format table]`
+`basa doctor --workspace <dir> [--hub <url>] [--token <token>] [--search-index status|clear|rebuild] [--format table]`
+
+`search_index` reports the health of the local relevance index. `--search-index clear` drops derived search data;
+`--search-index rebuild` regenerates it from the current workspace. Neither command changes notes or permissions.
+If the index does not fit the storage budget, search still uses the same ranking over the visible content.
 
 Checks that the workspace opens, its state directory is writable, the workspace lock can be taken and released,
 and the journal and base store are readable. If `--hub` is omitted it uses the URL in the sync config

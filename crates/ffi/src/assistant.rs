@@ -7,24 +7,30 @@
 
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
 mod acp;
+mod context;
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
 mod orca;
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
 mod program;
 mod protocol;
 mod provider;
+mod records;
+mod registry;
 mod talk;
 mod tools;
+mod turn;
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+pub use context::*;
+pub use turn::{AssistantTurnEvent, AssistantTurnEventKind, FfiAssistantOutcome};
+
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Mutex, MutexGuard};
 
 use basa_core::diff;
 use basa_core::model::PageId;
 use basa_core::vault_paths::is_in_trash;
 use basa_vault::assistant::{
-    Action, AssistantError, Config, CustomProgram, Edit, EditState, Origin, Provider, Scope,
-    Source, Turn,
+    AssistantError, Config, CustomProgram, Edit, EditState, Origin, Provider, Scope, Source,
 };
 use basa_vault::session::Vault;
 use serde_json::json;
@@ -46,7 +52,7 @@ const UPKEEP_RULES: &str = r#"Nobody is in this conversation: you are looking af
 - text that a related page already holds in full: replace it with a link to that page
 - a statement that a related page contradicts: append a callout "> [!warning]" that names both pages and quotes both statements
 - a broken list, table or heading, or a clear typing error
-Do not restyle, shorten, translate or add knowledge. The person reviews each suggestion and dislikes being bothered, so most pages need none: answer {"reply": "", "edits": []} then. Never repeat a suggestion listed in "declined"."#;
+Do not restyle, shorten, translate or add knowledge. The person reviews each suggestion and dislikes being bothered, so most pages need none: answer with empty text then. Never repeat a suggestion listed in "declined"."#;
 
 // ---------------------------------------------------------------- records
 
@@ -200,18 +206,6 @@ pub struct AssistantCheckDetail {
     pub host_refused: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
-pub enum FfiAssistantRole {
-    Person,
-    Assistant,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
-pub struct FfiAssistantTurn {
-    pub role: FfiAssistantRole,
-    pub text: String,
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, uniffi::Enum)]
 pub enum FfiAssistantScope {
     #[default]
@@ -237,12 +231,18 @@ pub enum FfiAssistantOperation {
     Move,
     Properties,
     PersonalTask,
+    Trash,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct FfiAssistantRequest {
-    /// Names the request for `assistant_progress` and `assistant_cancel`.
+    /// Unique attempt ID for event delivery, cancellation and duplicate detection.
     pub request_id: String,
+    pub conversation_id: String,
+    pub reply_to: Option<String>,
+    pub use_earlier: bool,
+    pub account_generation: u64,
+    pub page_authored: bool,
     pub scope: FfiAssistantScope,
     /// Explicitly included by the person. Ignored outside Workspace.
     pub events: Vec<FfiAssistantEvent>,
@@ -256,11 +256,18 @@ pub struct FfiAssistantRequest {
     pub added_page_ids: Vec<String>,
     /// The text selected on it.
     pub selection: Option<String>,
-    /// The whole conversation before `prompt`.
-    pub history: Vec<FfiAssistantTurn>,
     pub allow_edits: bool,
     /// True for review and mandatory for any thread containing a page-authored request.
     pub propose_only: bool,
+    /// Explicit omissions for this turn, including otherwise approved facts.
+    #[uniffi(default = [])]
+    pub excluded_fact_ids: Vec<String>,
+    /// Only this generation may be consumed on success, even if a later draft has identical text.
+    #[uniffi(default = None)]
+    pub draft_generation: Option<u64>,
+    /// Use the current page without conversation history, saved facts or other page grants.
+    #[uniffi(default = false)]
+    pub page_only: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, uniffi::Record)]
@@ -271,8 +278,10 @@ pub struct FfiAssistantReply {
     pub edits: Vec<FfiAssistantEdit>,
     /// What the person should know about edits that were left out or not saved.
     pub notices: Vec<String>,
-    /// Unstructured prose, not an edit receipt.
-    pub plain_text: bool,
+    pub outcome: FfiAssistantOutcome,
+    /// Non-text events, including the terminal event even for calls faster than a poll.
+    pub steps: Vec<AssistantTurnEvent>,
+    pub citations: Vec<FfiPageRef>,
     pub lookups: Vec<String>,
     pub calendar_drafts: Vec<FfiAssistantEvent>,
 }
@@ -425,17 +434,10 @@ fn model_name(config: &Config) -> String {
     }
 }
 
-fn edit_out(vault: &Vault, edit: Edit) -> Result<FfiAssistantEdit> {
+pub(super) fn edit_out(vault: &Vault, edit: Edit) -> Result<FfiAssistantEdit> {
     let review = vault.review_edit(&edit)?;
     let creates_page = edit.creates.is_some();
-    let operation = match &edit.action {
-        Some(Action::PersonalTask) => FfiAssistantOperation::PersonalTask,
-        Some(Action::Properties { .. }) => FfiAssistantOperation::Properties,
-        Some(Action::Rename { .. }) => FfiAssistantOperation::Rename,
-        Some(Action::Move { .. }) => FfiAssistantOperation::Move,
-        None if creates_page => FfiAssistantOperation::Create,
-        None => FfiAssistantOperation::Text,
-    };
+    let operation = crate::inbox::operation_of(&edit);
     let side_effects = tools::effects(vault, &edit);
     let has_page = operation != FfiAssistantOperation::PersonalTask
         && (!creates_page || edit.state != EditState::Proposed);
@@ -463,11 +465,7 @@ fn edit_out(vault: &Vault, edit: Edit) -> Result<FfiAssistantEdit> {
             Origin::Conversation => FfiAssistantOrigin::Conversation,
             Origin::Upkeep => FfiAssistantOrigin::Upkeep,
         },
-        state: match edit.state {
-            EditState::Proposed => FfiAssistantEditState::Proposed,
-            EditState::Applied => FfiAssistantEditState::Applied,
-            EditState::Undone => FfiAssistantEditState::Undone,
-        },
+        state: crate::inbox::edit_state_of(edit.state),
         t_ms: edit.t_ms,
         seen: edit.seen,
         creates_page,
@@ -499,21 +497,11 @@ fn edits_out(vault: &Vault, edits: Vec<Edit>, notices: &mut Vec<String>) -> Vec<
     out
 }
 
-fn turns(history: &[FfiAssistantTurn]) -> Vec<Turn> {
-    history
-        .iter()
-        .map(|turn| Turn {
-            by_person: turn.role == FfiAssistantRole::Person,
-            text: turn.text.clone(),
-        })
-        .collect()
-}
-
 // ---------------------------------------------------------------- running requests
 
 #[derive(Default)]
 struct Run {
-    line: String,
+    events: turn::Events,
     cancelled: bool,
     /// The answer is being saved: too late to cancel.
     saving: bool,
@@ -525,7 +513,7 @@ struct Run {
 pub(crate) struct Runs {
     live: Mutex<HashMap<String, Run>>,
     /// Requests cancelled before they started, which end as they start. Taken only while `live` is held.
-    early: Mutex<HashSet<String>>,
+    early: Mutex<VecDeque<String>>,
 }
 
 impl Runs {
@@ -543,7 +531,13 @@ impl Runs {
             }
             Some(_) => false,
             None => {
-                lock(&self.early).insert(id.to_owned());
+                let mut early = lock(&self.early);
+                if !early.iter().any(|old| old == id) {
+                    if early.len() >= 256 {
+                        early.pop_front();
+                    }
+                    early.push_back(id.to_owned());
+                }
                 false
             }
         }
@@ -558,9 +552,12 @@ impl Runs {
     /// `None` for an upkeep run while another one is going.
     fn start(&self, id: &str, upkeep: bool) -> Result<Option<Running<'_>>> {
         let mut runs = self.all();
-        if lock(&self.early).remove(id) {
+        let mut early = lock(&self.early);
+        if let Some(index) = early.iter().position(|old| old == id) {
+            early.remove(index);
             return Err(FfiAssistantError::Cancelled);
         }
+        drop(early);
         if upkeep && runs.values().any(|run| run.upkeep) {
             return Ok(None);
         }
@@ -597,10 +594,25 @@ impl Running<'_> {
             .is_some_and(|run| run.cancelled)
     }
 
-    fn progress(&self, line: String) {
-        if let Some(run) = self.runs.all().get_mut(&self.id) {
-            run.line = line;
+    fn emit(&self, kind: AssistantTurnEventKind, text: String) {
+        if let Some(run) = self.runs.all().get_mut(&self.id)
+            && !run.cancelled
+        {
+            run.events.emit(kind, text);
         }
+    }
+
+    fn progress(&self, line: String) {
+        self.emit(AssistantTurnEventKind::Phase, line);
+    }
+
+    fn finish(&self, outcome: FfiAssistantOutcome) -> Vec<AssistantTurnEvent> {
+        self.runs
+            .all()
+            .get_mut(&self.id)
+            .expect("live until drop")
+            .events
+            .finish(outcome)
     }
 
     /// From here on a cancel comes too late and says so; `Cancelled` when one came before.
@@ -608,7 +620,8 @@ impl Running<'_> {
         match self.runs.all().get_mut(&self.id) {
             Some(run) if !run.cancelled => {
                 run.saving = true;
-                "Saving".clone_into(&mut run.line);
+                run.events
+                    .emit(AssistantTurnEventKind::Phase, "Saving".into());
                 Ok(())
             }
             _ => Err(FfiAssistantError::Cancelled),
@@ -635,12 +648,32 @@ impl Shared {
         Ok(vault)
     }
 
-    fn tell(&self, vault: &MutexGuard<'_, Vault>, changed: Vec<PageId>) {
+    pub(super) fn recover_assistant_actions(&self) -> Result<()> {
+        let mut vault = self.settled()?;
+        match vault.reconcile_actions() {
+            Ok(changed) => self.tell(&vault, changed),
+            // A broken local receipt is a review error, not a reason to lock a person
+            // out of their Markdown. The review feed still returns the underlying error.
+            Err(error) => vault.report_assistant_recovery(&error),
+        }
+        Ok(())
+    }
+
+    fn tell(&self, vault: &MutexGuard<'_, Vault>, mut changed: Vec<PageId>) {
         if !changed.is_empty() {
+            let mut removed = Vec::new();
+            changed.retain(|id| {
+                if vault.index().state.pages.contains_key(id) {
+                    true
+                } else {
+                    removed.push(id.clone());
+                    false
+                }
+            });
             self.publish(
                 vault,
                 changed,
-                Vec::new(),
+                removed,
                 Vec::new(),
                 FfiChangeOrigin::Coordinated,
             );
@@ -659,23 +692,60 @@ impl Shared {
                 message: "Enter a question first.".to_owned(),
             });
         }
-        let history: Vec<Message> = request
-            .history
-            .iter()
-            // A resumed conversation can contain a native tool transcript from an
-            // older client. Don't teach the model to repeat it on the next turn.
-            .filter(|turn| {
-                turn.role == FfiAssistantRole::Person || !protocol::protocol_text(&turn.text)
-            })
-            .map(|turn| Message {
-                role: match turn.role {
-                    FfiAssistantRole::Person => Role::Person,
-                    FfiAssistantRole::Assistant => Role::Assistant,
-                },
-                text: turn.text.clone(),
-            })
-            .collect();
-        let edits = match (request.allow_edits, request.propose_only) {
+        running.progress("Preparing".into());
+        let mut session = context::begin(self, config, request)?;
+        if let Some(reply) = session.duplicate.take() {
+            return Ok(*reply);
+        }
+        let result = self.run_turn(config, request, key, running, &mut session);
+        match result {
+            Ok(mut reply) => {
+                reply.steps = running.finish(reply.outcome);
+                if let Err(error) = session.finish(self, request, &reply) {
+                    // The edit may already be committed. Never invite a second send to fix history.
+                    reply
+                        .notices
+                        .push(format!("The conversation could not be saved: {error}"));
+                }
+                Ok(reply)
+            }
+            Err(error) => {
+                session.abort(self, request)?;
+                Err(error)
+            }
+        }
+    }
+
+    fn run_turn(
+        &self,
+        config: &Config,
+        request: &FfiAssistantRequest,
+        key: Option<&str>,
+        running: &Running,
+        session: &mut context::Session,
+    ) -> Result<FfiAssistantReply> {
+        if !request.page_authored
+            && matches!(
+                request
+                    .prompt
+                    .trim()
+                    .trim_end_matches(['.', '?', '!'])
+                    .to_lowercase()
+                    .as_str(),
+                "undo"
+                    | "undo that"
+                    | "undo it"
+                    | "restore it"
+                    | "되돌려"
+                    | "되돌려줘"
+                    | "실행 취소"
+                    | "복원해줘"
+            )
+        {
+            return self.review_undo(request, running);
+        }
+        let review = session.propose_only;
+        let edits = match (request.allow_edits, review) {
             (false, _) => Edits::None,
             (true, true) => Edits::Proposed,
             (true, false) => Edits::Saved,
@@ -687,15 +757,16 @@ impl Shared {
             request.scope,
             "",
         )];
-        messages.extend_from_slice(talk::recent(&history));
+        messages.append(&mut session.history);
         let stop = || running.cancelled();
-        let progress = |line| running.progress(line);
         let mut talk = Talk {
             shared: self,
             config,
             key,
             stop: &stop,
-            progress: &progress,
+            request: Some(request),
+            emit: &|kind, text| running.emit(kind, text),
+            resumed: session.goal.as_deref(),
             allow_edits: request.allow_edits,
             allow_lookups: true,
             access: Access::new(request),
@@ -711,7 +782,7 @@ impl Shared {
             match talk.give(&vault, page) {
                 Ok(()) => {
                     talk.access.include(page);
-                    question["open_page"] = talk.shown(&vault, page, usize::MAX);
+                    question["open_page"] = talk.shown(&vault, page, PAGE_LIMIT);
                 }
                 Err(problem) => notices.push(format!("The open page was not read: {problem}")),
             }
@@ -748,14 +819,79 @@ impl Shared {
         if talk.access.rows_limited && answer.reply != tools::ROW_SCOPE {
             notices.push(tools::ROW_SCOPE.into());
         }
-        self.finish(config, request, answer, &talk.order, talk.access, notices)
+        self.finish(
+            config,
+            review || answer.review,
+            answer,
+            &talk.order,
+            talk.access,
+            notices,
+        )
+    }
+
+    /// A follow-up can bring the original controls back into view, never
+    /// authorize a model to reverse a write or silently pick an older action.
+    fn review_undo(
+        &self,
+        request: &FfiAssistantRequest,
+        running: &Running,
+    ) -> Result<FfiAssistantReply> {
+        let vault = self.settled()?;
+        let conversation = vault
+            .assistant_conversation(&request.conversation_id)
+            .map_err(|error| FfiAssistantError::Vault {
+                message: error.to_string(),
+            })?;
+        let target = conversation.as_ref().and_then(|conversation| {
+            conversation
+                .exchanges
+                .iter()
+                .rev()
+                .find(|turn| {
+                    turn.request_id != request.request_id
+                        && request
+                            .reply_to
+                            .as_ref()
+                            .is_none_or(|id| *id == turn.request_id)
+                })
+                .filter(|turn| !turn.shown_only)
+                .and_then(|turn| turn.answer.as_ref())
+        });
+        let mut edits = Vec::new();
+        for id in target.into_iter().flat_map(|answer| &answer.edits) {
+            match vault.assistant_edit(id) {
+                Ok(edit) if edit.state == EditState::Applied => edits.push(edit_out(&vault, edit)?),
+                Ok(_) | Err(AssistantError::EditNotFound(_)) => {}
+                Err(error) => return Err(error.into()),
+            }
+        }
+        running.save()?;
+        let (outcome, text) = if edits.is_empty() {
+            (
+                FfiAssistantOutcome::NeedsClarification,
+                "Which change do you mean? Reply to the change or open Inbox to review it.",
+            )
+        } else {
+            (FfiAssistantOutcome::Review, "")
+        };
+        Ok(FfiAssistantReply {
+            text: text.into(),
+            outcome,
+            edits,
+            notices: Vec::new(),
+            pages_read: Vec::new(),
+            citations: Vec::new(),
+            steps: Vec::new(),
+            lookups: Vec::new(),
+            calendar_drafts: Vec::new(),
+        })
     }
 
     /// Saves what the answer asks for and describes it.
     fn finish(
         &self,
         config: &Config,
-        request: &FfiAssistantRequest,
+        review: bool,
         answer: Answer,
         read: &[PageId],
         access: Access<'_>,
@@ -763,63 +899,95 @@ impl Shared {
     ) -> Result<FfiAssistantReply> {
         let mut vault = self.settled()?;
         let mut changed = Vec::new();
-        let text = if answer.reply.is_empty() && !answer.edits.is_empty() {
-            "Review the change details.".to_owned()
-        } else {
-            answer.reply
-        };
+        let mut text = answer.reply;
         notices.extend(answer.notices);
         let mut edits = Vec::new();
-        for planned in answer.edits {
+        let planned = disjoint_roots(&vault, answer.edits);
+        let requested = planned.len();
+        let request = access.request.expect("a conversation always has a request");
+        // Validate the entire batch before applying any text. A missing destination or
+        // a disconnected root in the last action must not commit the first action.
+        for planned in planned {
             if !access.can_propose(&vault, &planned) {
                 notices
                     .push("An edit was left out because its target is no longer in scope.".into());
                 continue;
             }
-            let edit = match propose(&mut vault, config, Origin::Conversation, planned) {
-                Ok(edit) => edit,
-                Err(error) => {
-                    notices.push(format!("An edit was left out: {error}"));
+            match propose(
+                &mut vault,
+                config,
+                Some((&request.request_id, &access)),
+                planned,
+            ) {
+                Ok(edit) => edits.push(edit),
+                Err(error) => notices.push(format!("An edit was left out: {error}")),
+            }
+        }
+        if !review && edits.len() == requested {
+            for edit in &mut edits {
+                if !access.scope.direct(&edit.page_id)
+                    || edit.action.is_some()
+                    || edit.creates.is_some()
+                {
                     continue;
                 }
-            };
-            if request.propose_only
-                || !access.scope.direct(&edit.page_id)
-                || edit.action.is_some()
-                || edit.creates.is_some()
-            {
-                edits.push(edit);
-                continue;
-            }
-            match vault.apply_edit(&edit.id, false) {
-                Ok((edit, wrote)) => {
-                    changed.extend(wrote);
-                    edits.push(edit);
-                }
-                // The person changed the same text meanwhile: theirs stays, and the edit waits for them.
-                Err(AssistantError::Stale(problem)) => {
-                    notices.push(format!("{} was not changed: {problem}", edit.title));
-                    edits.push(edit);
-                }
-                Err(error) => {
-                    notices.push(format!("{} was not changed: {error}", edit.title));
-                    edits.push(edit);
+                match vault.apply_edit(&edit.id, false) {
+                    Ok((saved, wrote)) => {
+                        changed.extend(wrote);
+                        *edit = saved;
+                    }
+                    Err(error) => {
+                        notices.push(format!(
+                            "Check the change to {} before continuing: {error}",
+                            edit.title
+                        ));
+                        break;
+                    }
                 }
             }
         }
         self.tell(&vault, changed);
+        let outcome = if requested == 0 {
+            answer.outcome
+        } else if edits.is_empty() {
+            FfiAssistantOutcome::Failed
+        } else if answer.outcome == FfiAssistantOutcome::Partial
+            || edits.len() < requested
+            || edits.iter().any(|e| e.state != edits[0].state)
+        {
+            FfiAssistantOutcome::Partial
+        } else if edits[0].state == EditState::Applied {
+            FfiAssistantOutcome::Applied
+        } else {
+            FfiAssistantOutcome::Review
+        };
         let edits = edits_out(&vault, edits, &mut notices);
+        // If no card could be made, keep the actual reason in the conversation.
+        if edits.is_empty() && text.is_empty() && !notices.is_empty() {
+            text = notices.remove(0);
+        }
         let state = &vault.index().state;
+        let view = access.scope.view(&vault);
+        let reference = |id: &PageId| {
+            let page = state.pages.get(id)?;
+            if !view.permits(id) {
+                return None;
+            }
+            let mut reference = lists::page_ref(state, page);
+            // An open child is not a grant to the names of all its ancestors.
+            if !access.workspace() {
+                reference.path.clear();
+            }
+            Some(reference)
+        };
         Ok(FfiAssistantReply {
             text,
-            pages_read: read
-                .iter()
-                .filter_map(|id| state.pages.get(id))
-                .map(|page| lists::page_ref(state, page))
-                .collect(),
+            pages_read: read.iter().filter_map(reference).collect(),
             edits,
             notices,
-            plain_text: answer.plain_text,
+            outcome,
+            steps: Vec::new(),
+            citations: answer.citations.iter().filter_map(reference).collect(),
             lookups: access.lookups,
             calendar_drafts: answer.calendar_drafts,
         })
@@ -835,13 +1003,14 @@ impl Shared {
         page: &PageId,
     ) -> Result<Option<(Vec<Edit>, Vec<String>)>> {
         let stop = || running.cancelled();
-        let progress = |_| {};
         let mut talk = Talk {
             shared: self,
             config,
             key,
             stop: &stop,
-            progress: &progress,
+            request: None,
+            emit: &|kind, text| running.emit(kind, text),
+            resumed: None,
             allow_edits: true,
             allow_lookups: false,
             access: Access::default(),
@@ -888,9 +1057,13 @@ impl Shared {
                     Some(shown)
                 })
                 .collect();
+            let target = talk.pages[page].shown(page, PAGE_LIMIT);
+            if target["cut"] == true {
+                talk.access.seen.excerpted.insert(page.clone());
+            }
             let question = json!({
                 "request": "Look after this page.",
-                "page": talk.pages[page].shown(page, usize::MAX),
+                "page": target,
                 "related": related,
                 "declined": vault.upkeep_declined(page)?,
             });
@@ -919,7 +1092,7 @@ impl Shared {
             if target != page {
                 continue;
             }
-            match propose(&mut vault, config, Origin::Upkeep, planned) {
+            match propose(&mut vault, config, None, planned) {
                 Ok(edit) => proposed.push(edit),
                 Err(error) => notices.push(format!("A suggestion was left out: {error}")),
             }
@@ -962,14 +1135,45 @@ fn related(vault: &Vault, page: &PageId, title: &str) -> Result<Vec<PageId>> {
     Ok(found)
 }
 
+/// A reviewed ancestor accounts for every descendant, regardless of the order
+/// in which the model listed them. If the ancestor fails review, none of its
+/// children may be offered as a smaller, unintended deletion.
+fn disjoint_roots(vault: &Vault, mut edits: Vec<Planned>) -> Vec<Planned> {
+    if edits.len() < 2 {
+        return edits;
+    }
+    let roots: Vec<_> = edits
+        .iter()
+        .filter_map(|plan| match plan {
+            Planned::Trash { page, .. } => Some(page.clone()),
+            _ => None,
+        })
+        .collect();
+    if roots.len() > 1 {
+        let pages = &vault.index().state.pages;
+        edits.retain(|plan| match plan {
+            Planned::Trash { page, .. } => !roots.iter().any(|ancestor| {
+                page != ancestor && basa_core::tree::is_descendant_of(pages, page, ancestor)
+            }),
+            _ => true,
+        });
+    }
+    edits
+}
+
 fn propose(
     vault: &mut Vault,
     config: &Config,
-    origin: Origin,
+    conversation: Option<(&str, &Access<'_>)>,
     planned: Planned,
 ) -> std::result::Result<Edit, AssistantError> {
     let source = |summary| Source {
-        origin,
+        origin: if conversation.is_some() {
+            Origin::Conversation
+        } else {
+            Origin::Upkeep
+        },
+        turn: conversation.map(|(id, _)| id.to_owned()),
         model: model_name(config),
         summary,
     };
@@ -1010,6 +1214,27 @@ fn propose(
             fields,
             summary,
         } => vault.propose_task(before.as_deref(), &fields, source(summary)),
+        Planned::Trash {
+            page,
+            before,
+            summary,
+        } => {
+            let Some((_, access)) = conversation else {
+                return Err(AssistantError::Refused(
+                    "Upkeep cannot move pages to Trash.".into(),
+                ));
+            };
+            let view = access.scope.view(vault);
+            vault.propose_trash(
+                &page,
+                &before,
+                &|targets| {
+                    (!targets.subtree || view.subtree(&targets.root))
+                        && targets.pages.iter().all(|id| view.permits_indexed(id))
+                },
+                source(summary),
+            )
+        }
     }
 }
 
@@ -1111,10 +1336,25 @@ impl VaultHandle {
         )
     }
 
-    /// One line about what a running request is doing; `None` when it is not running.
-    pub fn assistant_progress(&self, request_id: String) -> Option<String> {
-        let runs = self.shared.assistant.all();
-        runs.get(&request_id).map(|run| run.line.clone())
+    /// Resolve a live page for navigation, independently of sidebar expansion or focus.
+    /// This does not attach it to any conversation or authorize a model to read it.
+    pub fn assistant_page_ref(&self, page_id: String) -> Option<FfiPageRef> {
+        let vault = lock(&self.shared.vault);
+        let page = vault.index().state.pages.get(&page_id)?;
+        basa_vault::retrieval::access::Scope::workspace()
+            .view(&vault)
+            .permits_indexed(&page_id)
+            .then(|| lists::page_ref(&vault.index().state, page))
+    }
+
+    /// Ordered updates since the caller's last watermark. The final reply is authoritative.
+    pub fn assistant_events(&self, request_id: String, after_seq: u64) -> Vec<AssistantTurnEvent> {
+        self.shared
+            .assistant
+            .all()
+            .get(&request_id)
+            .filter(|run| !run.cancelled)
+            .map_or_else(Vec::new, |run| run.events.after(after_seq))
     }
 
     /// Stops a request. False when a question is already saving its answer, or nothing with this id is running; a request
@@ -1176,33 +1416,14 @@ impl VaultHandle {
         edit_out(&vault, edit)
     }
 
-    /// Turns a proposal down, or removes the record of a finished edit. The page stays as it is.
+    /// Declines a proposal or clears a completed action without erasing its inverse.
     pub fn assistant_dismiss(&self, edit_id: String) -> Result<()> {
-        Ok(lock(&self.shared.vault).dismiss_edit(&edit_id)?)
+        Ok(crate::inbox::dismiss(&self.shared, &edit_id)?)
     }
 
     /// The person has looked at these edits on the page or in the chat.
     pub fn assistant_mark_seen(&self, edit_ids: Vec<String>) -> Result<()> {
         Ok(lock(&self.shared.vault).mark_edits_seen(&edit_ids)?)
-    }
-
-    /// Saves a conversation word for word in a page under Sources and returns the page. A repeat only adds the turns
-    /// that are not saved yet.
-    pub fn assistant_save_conversation(
-        &self,
-        conversation_id: String,
-        local_date: String,
-        model: String,
-        turns: Vec<FfiAssistantTurn>,
-    ) -> Result<String> {
-        convert::validate_local_date(&local_date).map_err(|error| FfiAssistantError::Vault {
-            message: error.to_string(),
-        })?;
-        let mut vault = self.shared.settled()?;
-        let (page, wrote) =
-            vault.save_conversation(&conversation_id, &local_date, &model, &self::turns(&turns))?;
-        self.shared.tell(&vault, wrote);
-        Ok(page)
     }
 
     /// The upkeep switches the person has set. Without any, upkeep is off everywhere.

@@ -68,6 +68,31 @@ fn read_page_over_http_equals_the_command_line_reply() {
 }
 
 #[test]
+fn relevance_passages_over_http_and_streamable_mcp() {
+    let (_v, server, agent) = hub();
+    let args = json!({"query": "kickoff", "ranking": "relevance"});
+    let found = as_reply(&server.call(&agent, "find_passages", &args));
+    found.expect_read();
+    let hit = &found.json["items"][0];
+    assert_eq!(hit["source"]["path"], PLAN_PATH);
+    assert!(
+        hit["passages"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Kickoff is on Monday.")
+    );
+    assert!(hit["passages"][0]["spot"].is_object());
+
+    let message = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+        "name": "find_passages", "arguments": args
+    }});
+    let reply = server
+        .post("/mcp", Some(&agent), message.to_string().as_bytes())
+        .json();
+    assert_eq!(reply["result"]["structuredContent"], found.json);
+}
+
+#[test]
 fn a_bad_request_is_answered_in_the_door_s_json() {
     let (_v, server, agent) = hub();
     let unknown = server.call(&agent, "no_such_tool", &json!({}));

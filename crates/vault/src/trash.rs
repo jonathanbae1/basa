@@ -14,7 +14,7 @@ use crate::journal::{Change as JournalChange, Kind};
 use crate::lock::{LockError, LockGuard};
 use crate::rename::{files_below, move_one, move_steps};
 use crate::session::{Vault, save_path_index};
-use crate::write::{copy_belongs_to, fold_name, is_writer_name, page_trash_stem};
+use crate::write::{copy_belongs_to, fold_name, is_writer_name, page_trash_stem, trash_name};
 use crate::{paths, read};
 use basa_core::model::{PageId, PageMeta};
 use basa_core::ops::{BaseStore, Outcome, RejectCode, Revision, revision_of};
@@ -110,7 +110,7 @@ fn push_warning(warnings: &mut Vec<String>, code: &str) {
 
 /// The vault lock, and the checks every operation starts with: a writer name and the state
 /// directory (the journal and the history live there).
-fn acquire(vault: &Vault, writer: &str) -> Result<LockGuard, Box<TrashOutcome>> {
+pub(crate) fn acquire(vault: &Vault, writer: &str) -> Result<LockGuard, Box<TrashOutcome>> {
     if !is_writer_name(writer) {
         return Err(TrashOutcome::refused(
             RejectCode::Invalid,
@@ -354,6 +354,15 @@ pub(crate) fn move_changes(
     writer: &str,
 ) -> Option<(JournalChange, JournalChange)> {
     let revision = revision_of(&read::read_file(root, from).ok()?);
+    Some(move_pair(from, to, revision, writer))
+}
+
+fn move_pair(
+    from: &str,
+    to: &str,
+    revision: Revision,
+    writer: &str,
+) -> (JournalChange, JournalChange) {
     let change = |path: &str, old: Option<Revision>, new: Option<Revision>, kind| JournalChange {
         path: path.to_owned(),
         old,
@@ -362,10 +371,10 @@ pub(crate) fn move_changes(
         writer: writer.to_owned(),
         op: None,
     };
-    Some((
+    (
         change(from, Some(revision.clone()), None, Kind::Deleted),
         change(to, None, Some(revision), Kind::Created),
-    ))
+    )
 }
 
 /// Journal lines of one phase for every change, counting a new segment.
@@ -385,6 +394,94 @@ pub(crate) fn journal_all(
         *new_segment |= appended.new_segment;
     }
     Ok(())
+}
+
+// ---------------------------------------------------------------------------------------------
+// A reviewed move, exactly as planned
+// ---------------------------------------------------------------------------------------------
+
+/// The renames that take a page into the trash, chosen now and never changed afterwards: the
+/// conflict copies, the subpage folder, then the page file (the commit point). `file` is `None`
+/// for a folder-only page. The destinations share one free stem, as `Change::Trash` picks them.
+pub(crate) fn plan_trash_moves(
+    root: &Path,
+    file: Option<&str>,
+    folder: &str,
+    copies: &[String],
+) -> io::Result<Vec<(String, String)>> {
+    let stem = page_trash_stem(root, basename(folder))?;
+    let mut moves = Vec::new();
+    for copy in copies {
+        let name = format!("{stem}{}", &basename(copy)[basename(folder).len()..]);
+        moves.push((
+            copy.clone(),
+            format!("{TRASH_DIR}/{}", trash_name(root, &name, false)?),
+        ));
+    }
+    if is_dir(root, folder) {
+        moves.push((folder.to_owned(), format!("{TRASH_DIR}/{stem}")));
+    }
+    if let Some(file) = file {
+        let extension = &file[folder.len()..];
+        moves.push((file.to_owned(), format!("{TRASH_DIR}/{stem}{extension}")));
+    }
+    Ok(moves)
+}
+
+/// Where `path` goes under `moves`, each a file or a folder rename.
+pub(crate) fn moved_path(path: &str, moves: &[(String, String)]) -> Option<String> {
+    moves.iter().find_map(|(from, to)| {
+        if path == from {
+            Some(to.clone())
+        } else {
+            path.strip_prefix(from.as_str())
+                .filter(|rest| rest.starts_with('/'))
+                .map(|rest| format!("{to}{rest}"))
+        }
+    })
+}
+
+/// Performs a planned set of renames under the caller's lock: journal intents for `files`, the
+/// renames (all of them or none), commit lines and the path index. `files` are every file that
+/// moves, by path before the move. `Ok` holds warnings from after the commit point.
+pub(crate) fn move_planned(
+    vault: &mut Vault,
+    guard: &LockGuard,
+    moves: &[(String, String)],
+    files: &[String],
+    writer: &str,
+) -> Result<Vec<String>, (RejectCode, String)> {
+    let root = vault.root.clone();
+    // Every file, whatever its size: each has to carry the action's correlation.
+    let pairs = files
+        .iter()
+        .filter_map(|from| Some((from, moved_path(from, moves)?)))
+        .map(|(from, to)| {
+            let bytes = fs::read(root.join(from))
+                .map_err(|error| (RejectCode::Io, format!("{from}: {error}")))?;
+            Ok(move_pair(from, &to, revision_of(&bytes), writer))
+        })
+        .collect::<Result<Vec<_>, (RejectCode, String)>>()?;
+    let changes: Vec<&JournalChange> = pairs
+        .iter()
+        .flat_map(|(deleted, created)| [deleted, created])
+        .collect();
+    let mut new_segment = false;
+    journal_all(vault, guard, false, &changes, &mut new_segment)
+        .map_err(|error| (RejectCode::Io, error.to_string()))?;
+    let mut warnings = Vec::new();
+    move_steps(&root, moves, &mut warnings)?;
+    // The commit point is passed.
+    if journal_all(vault, guard, true, &changes, &mut new_segment).is_err() {
+        push_warning(&mut warnings, "journal");
+    }
+    if new_segment && vault.journal.prune(guard).is_err() {
+        push_warning(&mut warnings, "cleanup");
+    }
+    if !remap_path_index(vault, moves) {
+        push_warning(&mut warnings, "index");
+    }
+    Ok(warnings)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -504,6 +601,10 @@ pub(crate) fn restore_page(vault: &mut Vault, id: &PageId, writer: &str) -> Tras
     drop(guard);
     if outcome.outcome != Outcome::Applied {
         return outcome;
+    }
+    // A move to the Trash that the assistant made is settled by this: a later one is not it.
+    if vault.note_trash_restored(id).is_err() {
+        push_warning(&mut outcome.warnings, "cleanup");
     }
     // Last among keyed siblings: the write takes the lock again.
     let Some(parent) = vault

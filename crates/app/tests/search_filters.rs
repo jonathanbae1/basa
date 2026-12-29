@@ -302,6 +302,33 @@ fn filters(door: &mut dyn SearchDoor) {
     }
 }
 
+fn passage_ranking(door: &mut dyn SearchDoor) {
+    let first = door.passages("waypoint", json!({"ranking": "relevance", "limit": 1}));
+    first.expect_read();
+    assert_eq!(first.json["items"][0]["source"]["path"], "Waypoint.md");
+    let cursor = first.json["next_cursor"].as_str().unwrap();
+
+    // Only the ranking changes. Silently dropping the option would accept this cursor.
+    let switched = door.passages("waypoint", json!({"limit": 1, "cursor": cursor}));
+    switched.expect_error("invalid");
+    assert_eq!(switched.reason(), Some("cursor_stale"));
+
+    let rest = door.passages(
+        "waypoint",
+        json!({"ranking": "relevance", "cursor": cursor, "limit": 50}),
+    );
+    rest.expect_read();
+    let items = rest.json["items"].as_array().unwrap();
+    assert_eq!(items.len(), 7);
+    assert!(
+        items
+            .iter()
+            .all(|item| item["source"]["path"] != "Waypoint.md")
+    );
+    door.passages("waypoint", json!({"ranking": "popular"}))
+        .expect_error("invalid");
+}
+
 fn block_hits(door: &mut dyn SearchDoor, vault: &TestVault) {
     let read = door.door_read(READBACK, "blocks");
     read.expect_read();
@@ -352,6 +379,7 @@ fn search_over_cli() {
     let vault = vault();
     let mut cli = vault.cli();
     filters(&mut cli);
+    passage_ranking(&mut cli);
     block_hits(&mut cli, &vault);
 }
 
@@ -360,5 +388,6 @@ fn search_over_mcp() {
     let vault = vault();
     let mut mcp = vault.mcp("search-search");
     filters(&mut mcp);
+    passage_ranking(&mut mcp);
     block_hits(&mut mcp, &vault);
 }

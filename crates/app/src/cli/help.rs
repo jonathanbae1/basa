@@ -102,7 +102,7 @@ pub fn topic(words: &[String]) -> Result<String, Failure> {
         ("guide", _) => Ok(GUIDE.to_string()),
         ("watch", _) => Ok("basa watch --workspace <dir>\n\nPrint one line of JSON per workspace change batch until interrupted, with the changed and removed paths, their class and any known writer.\n".into()),
         ("completions", _) => Ok("basa completions zsh|bash|fish\n\nGenerate shell completion definitions. Save zsh output as _basa on fpath before compinit. Source the Bash or fish output in that shell.\n".into()),
-        ("doctor", _) => Ok("basa doctor --workspace <dir> [--hub <url>] [--token <token>] [--format table]\n\nCheck workspace state and, when configured, the hub and its device bearer token. The hub URL defaults to the one stored by basa sync; the token is not stored. Print each check and how to fix any failure. Exit 1 if any check fails.\n".into()),
+        ("doctor", _) => Ok("basa doctor --workspace <dir> [--hub <url>] [--token <token>] [--search-index status|clear|rebuild] [--format table]\n\nCheck workspace state and, when configured, the hub and its device bearer token. The hub URL defaults to the one stored by basa sync; the token is not stored. The local search index is checked by default. Clear or rebuild affects only derived search data. Print each check and how to fix any failure. Exit 1 if any check fails.\n".into()),
         ("help", _) => Ok(overview()),
         (_, "") if TOOLS.iter().any(|spec| spec.command.0 == group) => Ok(group_help(group)),
         _ => Err(Failure::bad_argument(

@@ -20,7 +20,7 @@
 
 /// True when `term` matches `title` (both folded) by initial consonants or by word-boundary fuzzy matching.
 /// A substring match is the caller's business and takes precedence.
-pub(crate) fn matches_title(title: &str, term: &str) -> bool {
+pub fn matches_title(title: &str, term: &str) -> bool {
     if term.is_empty() || term.contains(char::is_whitespace) {
         return false;
     }

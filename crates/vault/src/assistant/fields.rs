@@ -406,8 +406,7 @@ impl Vault {
         edit.old_revision = Some(read.revision);
         before.clone_into(&mut edit.before);
         edit.after = after;
-        self.save_edit(&edit)?;
-        Ok(edit)
+        self.save_proposal(edit)
     }
 
     pub(super) fn fields_problem(&self, edit: &Edit) -> Result<Option<String>> {
@@ -417,7 +416,7 @@ impl Vault {
         let expected = match edit.state {
             EditState::Proposed => &edit.old_revision,
             EditState::Applied => &edit.new_revision,
-            EditState::Undone => return Ok(None),
+            EditState::Applying | EditState::Undoing | EditState::Undone => return Ok(None),
         };
         let check = || -> Result<Option<String>> {
             let (_, current) = self.assistant_read(&edit.page_id)?;
@@ -475,6 +474,7 @@ mod tests {
 
     fn source() -> Source {
         Source {
+            turn: None,
             origin: Origin::Conversation,
             model: "test".into(),
             summary: "Set fields".into(),
