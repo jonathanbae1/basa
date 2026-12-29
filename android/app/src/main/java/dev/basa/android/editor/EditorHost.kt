@@ -1145,7 +1145,11 @@ class EditorHost(
             !dirty && requestId == null && queue.snapshot() == before && queue.pending == 0 &&
                 state.saveFailure == priorFailure && state.conflict == null && services.pendingImports == 0
         }
-        if (!clean) throw EditorException(appString(R.string.foundation_save_confirm))
+        if (!clean) {
+            // The editor already shows the saved page, so the kept text must be one tap away.
+            offerKeptDraft(page)
+            throw EditorException(appString(R.string.foundation_save_confirm))
+        }
         withContext(Dispatchers.Main.immediate) {
             state.saveFailure = null
             state.keptDraft = false
@@ -1156,6 +1160,15 @@ class EditorHost(
             publish()
         }
         workspace.refresh()
+    }
+
+    /** Shows the prompt that restores the text set aside for this page, as opening the page does. */
+    private suspend fun offerKeptDraft(page: String) {
+        val active = session ?: return
+        val kept = workspace.perform { active.keptAsideDraft() }?.let { DraftIdentity(it.savedAt, it.digest) } ?: return
+        withContext(Dispatchers.Main.immediate) {
+            if (!released && openPage == page) recoveryDraft = kept
+        }
     }
 
     fun retrySave() {
@@ -1177,7 +1190,7 @@ class EditorHost(
             try {
                 flushGate.withLock { flushLocked(allowDraftLeave = true) }
                 if (!workspace.navigator.resumePendingDeparture()) {
-                    workspace.navigator.back()
+                    if (workspace.navigator.canGoBack) workspace.navigator.back() else openPage?.let { offerKeptDraft(it) }
                 }
             } catch (error: CancellationException) {
                 throw error

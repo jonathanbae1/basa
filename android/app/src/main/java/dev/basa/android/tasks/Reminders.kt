@@ -148,7 +148,9 @@ class Reminders(workspace: Workspace) {
 
     private var debounce: Job? = null
     private var requestedSerial: Long = 0L
-    private var pendingForce: Boolean = false
+    // Android drops an app's alarms when it is force-stopped and tells nobody, so the ledger alone cannot say that they
+    // are still set. The first pass of every process sets them again.
+    private var pendingForce: Boolean = true
 
     init {
         ensureReminderChannel(context)

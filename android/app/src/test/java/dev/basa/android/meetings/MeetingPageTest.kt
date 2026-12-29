@@ -212,6 +212,22 @@ class MeetingPageTest {
     }
 
     @Test
+    fun matchesDraftAcceptsTheTitleTheVaultStores() {
+        val lines = listOf(Line(clock0, "원문"))
+        fun saved(title: String) = FfiPageRead(
+            pageId = "page-id",
+            path = "Meeting.md",
+            title = title,
+            revision = "rev",
+            docJson = transcriptDoc("0:00" to "원문"),
+            readOnly = null,
+        )
+        assertTrue(matchesDraft(saved("Weekly sync"), draft(lines).copy(title = " Weekly  sync\t")))
+        assertTrue(matchesDraft(saved("Meeting"), draft(lines).copy(title = "  ")))
+        assertFalse(matchesDraft(saved("Weekly sync"), draft(lines).copy(title = "Weekly syncs")))
+    }
+
+    @Test
     fun matchesDraftRejectsSavedPageMissingEditedSections() {
         val lines = listOf(Line(clock0, "안녕하세요"), Line(clock1, "원문"))
         val digest = Digest(

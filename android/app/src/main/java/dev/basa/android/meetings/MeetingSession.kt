@@ -1103,7 +1103,7 @@ class MeetingSession(val workspace: Workspace) {
 
     fun updateTitle(value: String) {
         val draft = current ?: return
-        if (phase != MeetingPhase.Review) return
+        if (phase != MeetingPhase.Review || saving) return
         current = draft.copy(title = value)
         approval = null
         persistSoon()
@@ -1111,7 +1111,7 @@ class MeetingSession(val workspace: Workspace) {
 
     fun updateDigest(summary: String? = null, decisions: String? = null, actions: String? = null, questions: String? = null) {
         val draft = current ?: return
-        if (phase != MeetingPhase.Review) return
+        if (phase != MeetingPhase.Review || saving) return
         val base = draft.digest ?: Digest("", "", "", "")
         val digest = base.copy(
             summary = summary ?: base.summary,
@@ -1126,7 +1126,7 @@ class MeetingSession(val workspace: Workspace) {
 
     fun clearDigest() {
         val draft = current ?: return
-        if (phase != MeetingPhase.Review) return
+        if (phase != MeetingPhase.Review || saving) return
         current = draft.copy(digest = null, stale = false)
         summaryProblem = null
         approval = null

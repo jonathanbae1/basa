@@ -127,7 +127,7 @@ fun saveMeeting(vault: VaultHandle, draft: Draft, parentId: String?): SavedNote 
         .put("type", "page.createFromFolder")
         .put("id", draft.id)
         .put("parentId", chosen ?: JSONObject.NULL)
-        .put("title", draft.title)
+        .put("title", pageTitle(draft.title))
         .put("literal", true)
         .put("files", JSONArray().put(JSONObject().put("path", "Meeting.md").put("text", markdown(draft))))
         .put("now", System.currentTimeMillis())
@@ -164,10 +164,14 @@ private fun executeRequest(vault: VaultHandle, requestJson: String): JSONObject 
     } ?: throw VaultException.Internal("Unexpected response from the workspace.")
 }
 
+/** The title the vault stores: trimmed, with every run of white space as one space. A page needs one, so blank has a name. */
+internal fun pageTitle(title: String): String =
+    title.trim().split(' ', '\t', '\n', '\r').filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { "Meeting" }
+
 /** Whether a page read back from the vault holds the complete meeting note this draft describes. */
 internal fun matchesDraft(read: FfiPageRead, draft: Draft): Boolean {
     if (read.pageId != draft.id) return false
-    if (read.title != draft.title) return false
+    if (read.title != pageTitle(draft.title)) return false
     val content = parseMeetingDocument(read.docJson) ?: return false
     val lines = draft.lines.orEmpty()
     if (content.transcript.size != lines.size) return false
