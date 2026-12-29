@@ -198,13 +198,13 @@ pub(super) fn native(config: &Config) -> bool {
 /// A local Ollama model advertises capabilities individually. Ask the selected loopback
 /// installation about that exact model before choosing the turn's grammar. No prompt,
 /// credentials or page data go to discovery, and custom endpoints are never probed.
-pub(super) fn use_tools(
+pub(super) fn profile(
     config: &Config,
     key: Option<&str>,
     stop: &dyn Fn() -> bool,
-) -> Result<bool, Failure> {
+) -> Result<(bool, Option<usize>), Failure> {
     if native(config) {
-        return Ok(true);
+        return Ok((true, None));
     }
     let base = config.base_url.trim().trim_end_matches('/');
     if config.provider != Provider::OpenAiCompatible
@@ -214,10 +214,14 @@ pub(super) fn use_tools(
             "http://localhost:11434/v1" | "http://127.0.0.1:11434/v1" | "http://[::1]:11434/v1"
         )
     {
-        return Ok(false);
+        return Ok((false, None));
     }
     let server = Server::new(base.trim_end_matches("/v1"), None)?;
-    server.model_tools(config.model.trim(), stop)
+    let model = config.model.trim();
+    if !server.model_tools(model, stop)? {
+        return Ok((false, None));
+    }
+    Ok((true, Some(server.running_window(model, stop)?)))
 }
 
 /// The model's next reply in a turn. The reply's answer text is shown through `live` while it arrives, where the
@@ -617,6 +621,27 @@ impl Server {
         }
     }
 
+    /// The checkpoint's theoretical maximum is often much larger than the
+    /// context actually allocated by the local server. A cold model isn't in ps.
+    fn running_window(&self, model: &str, stop: &dyn Fn() -> bool) -> Result<usize, Failure> {
+        let mut body = Vec::new();
+        self.call("/api/ps", None, CHECK_LIMIT, stop, &mut |bytes| {
+            body.extend_from_slice(bytes);
+            Ok(())
+        })?;
+        let reply: Value = serde_json::from_slice(&body)
+            .map_err(|_| wire::rejected("Could not read the active model's context size."))?;
+        Ok(reply["models"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|entry| entry["name"] == model || entry["model"] == model)
+            .and_then(|entry| entry["context_length"].as_u64())
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|n| *n > 0)
+            .unwrap_or(4096))
+    }
+
     fn models(&self) -> Result<Vec<String>, Failure> {
         // Claude's API lists 20 models unless asked for more
         let route = if self.claude {
@@ -674,6 +699,7 @@ impl Server {
             body.as_object_mut()
                 .expect("chat request")
                 .remove("tool_choice");
+            body["max_completion_tokens"] = Value::from(1024);
         }
         // counted only when asked for; other servers may refuse the parameter
         if self.origin.eq_ignore_ascii_case("https://api.openai.com") {

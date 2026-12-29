@@ -1076,10 +1076,13 @@ pub(super) fn pack<'a>(
     config: &Config,
     messages: &'a [Message],
     extra_bytes: usize,
+    allocated: Option<usize>,
 ) -> std::result::Result<Cow<'a, [Message]>, Failure> {
-    let room = window(config)
-        .input()
-        .saturating_sub(extra_bytes.div_ceil(2));
+    let mut capacity = window(config);
+    if let Some(tokens) = allocated {
+        capacity.tokens = capacity.tokens.min(tokens);
+    }
+    let room = capacity.input().saturating_sub(extra_bytes.div_ceil(2));
     if cost(messages) <= room {
         return Ok(Cow::Borrowed(messages));
     }

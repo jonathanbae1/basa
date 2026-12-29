@@ -429,7 +429,7 @@ fn packing_keeps_the_question_and_latest_turns_and_excerpts_long_pages() {
     let question = json!({"today": "2026-01-05", "request": "what is the marker value?",
         "selected_text": "keep me", "open_page": {"id": "p", "title": "P", "text": body}});
     messages.push(message(Role::Person, question.to_string()));
-    let Ok(packed) = pack(&config, &messages, 0) else {
+    let Ok(packed) = pack(&config, &messages, 0, None) else {
         panic!("it fits once cut");
     };
     assert!(cost(&packed) <= window(&config).input());
@@ -455,7 +455,7 @@ fn packing_keeps_the_question_and_latest_turns_and_excerpts_long_pages() {
         message(Role::Person, huge.to_string()),
     ];
     assert!(matches!(
-        pack(&config, &messages, 0),
+        pack(&config, &messages, 0, None),
         Err(Failure::Failed(..))
     ));
 }

@@ -32,7 +32,11 @@ fn server(answer: impl FnOnce(&mut TcpStream) + Send + 'static) -> (String, mpsc
         }
         let mut body = vec![0; length];
         reader.read_exact(&mut body).unwrap();
-        let _ = seen.send(serde_json::from_slice(&body).unwrap());
+        let _ = seen.send(if body.is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_slice(&body).unwrap()
+        });
         answer(&mut stream);
     });
     (base, asked)
@@ -457,6 +461,20 @@ fn local_tool_support_comes_from_the_selected_model_not_the_address() {
         assert_eq!(local.model_tools("example", &|| false).ok(), Some(expected));
         assert_eq!(asked.recv().unwrap(), json!({"model":"example"}));
     }
+}
+
+#[test]
+fn local_window_is_the_running_models_allocation_not_another_checkpoint() {
+    let (base, _) = server(whole(
+        200,
+        &json!({"models":[
+            {"name":"another","context_length":128_000},{"model":"selected","context_length":3072}
+        ]}),
+    ));
+    let local = Server::new(base.trim_end_matches("/v1"), None)
+        .ok()
+        .unwrap();
+    assert_eq!(local.running_window("selected", &|| false).ok(), Some(3072));
 }
 
 #[test]
