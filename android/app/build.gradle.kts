@@ -67,7 +67,8 @@ android {
         testInstrumentationRunner = "dev.basa.android.IsolatedRunner"
         testApplicationId = "dev.basa.android.test.runner"
         manifestPlaceholders["appLabel"] = "@string/foundation_app_name"
-        ndk { abiFilters += "arm64-v8a" }
+        // scripts/build-android.sh sets this to the ABI of the libraries it built.
+        ndk { abiFilters += providers.gradleProperty("basaAbi").getOrElse("arm64-v8a") }
     }
     buildTypes {
         debug { applicationIdSuffix = ".dev" }

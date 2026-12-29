@@ -10,7 +10,14 @@ cd "$(dirname "$0")/.."
 
 API=31
 NDK_VERSION=27.1.12297006
-TARGET=aarch64-linux-android
+# An APK holds one ABI, so phones do not download the other one. BASA_ANDROID_ABI=x86_64 builds for emulators on a PC.
+export ORG_GRADLE_PROJECT_basaAbi="${BASA_ANDROID_ABI:-arm64-v8a}"
+ABI="$ORG_GRADLE_PROJECT_basaAbi"
+case "$ABI" in
+  arm64-v8a) TARGET=aarch64-linux-android ;;
+  x86_64) TARGET=x86_64-linux-android ;;
+  *) echo "BASA_ANDROID_ABI must be arm64-v8a or x86_64, not $ABI." >&2; exit 2 ;;
+esac
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION"
 if [ -z "${JAVA_HOME:-}" ] && [ -d "/Applications/Android Studio.app" ]; then
@@ -23,11 +30,13 @@ BIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/$HOST/bin"
 command -v npm >/dev/null || { echo "npm is required to build the editor bundle." >&2; exit 1; }
 [ -d editor/node_modules ] || { echo "Run 'npm ci' in editor/ first." >&2; exit 1; }
 
-export CC_aarch64_linux_android="$BIN/$TARGET$API-clang"
-export AR_aarch64_linux_android="$BIN/llvm-ar"
-export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+name="${TARGET//-/_}"
+upper="$(printf %s "$name" | tr '[:lower:]' '[:upper:]')"
+export "CC_$name=$BIN/$TARGET$API-clang"
+export "AR_$name=$BIN/llvm-ar"
+export "CARGO_TARGET_${upper}_LINKER=$BIN/$TARGET$API-clang"
 # Android devices may use 16 KB memory pages; keep both ELF segment alignment flags at 16 KB.
-export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
+export "CARGO_TARGET_${upper}_RUSTFLAGS=-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
 TARGET_DIR="${CARGO_TARGET_DIR:-target}"
 
 # Fetch every locked target dependency so the notice generator and offline builds see wasm and Android crates alike.
@@ -48,14 +57,14 @@ SPEECH_LIB="$TARGET_DIR/$TARGET/release/libbasa_speech.so"
 GEN=android/generated
 # Replace only the paths this script produces; other asset producers keep their files beside them.
 rm -rf "$GEN/kotlin" "$GEN/jniLibs" "$GEN/assets/editor"
-mkdir -p "$GEN/kotlin" "$GEN/jniLibs/arm64-v8a" "$GEN/assets/editor"
+mkdir -p "$GEN/kotlin" "$GEN/jniLibs/$ABI" "$GEN/assets/editor"
 # Bindings come from the same unstripped cdylib; only the packaged copy is stripped.
 cargo run --release --locked -q -p basa-ffi --features bindgen --bin uniffi-bindgen -- generate \
   --library "$LIB" --language kotlin --no-format --out-dir "$GEN/kotlin"
-cp "$LIB" "$GEN/jniLibs/arm64-v8a/libbasa_ffi.so"
-"$BIN/llvm-strip" --strip-unneeded "$GEN/jniLibs/arm64-v8a/libbasa_ffi.so"
-cp "$SPEECH_LIB" "$GEN/jniLibs/arm64-v8a/libbasa_speech.so"
-"$BIN/llvm-strip" --strip-unneeded "$GEN/jniLibs/arm64-v8a/libbasa_speech.so"
+cp "$LIB" "$GEN/jniLibs/$ABI/libbasa_ffi.so"
+"$BIN/llvm-strip" --strip-unneeded "$GEN/jniLibs/$ABI/libbasa_ffi.so"
+cp "$SPEECH_LIB" "$GEN/jniLibs/$ABI/libbasa_speech.so"
+"$BIN/llvm-strip" --strip-unneeded "$GEN/jniLibs/$ABI/libbasa_speech.so"
 cp -R editor/dist/. "$GEN/assets/editor/"
 
 CHECK_TASKS=(

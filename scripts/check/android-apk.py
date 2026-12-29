@@ -15,6 +15,9 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+# An APK holds the libraries of one of these.
+ABIS = ("arm64-v8a", "x86_64")
+
 ROOT = Path(__file__).resolve().parents[2]
 ARGS = None
 
@@ -118,7 +121,7 @@ def badging(apk, aapt2):
     for key, pattern in [
         ("min_sdk", r"^minSdkVersion:'([^']*)'"),
         ("target_sdk", r"^targetSdkVersion:'([^']*)'"),
-        ("native_code", r"^native-code: '([^']*)'"),
+        ("native_code", r"^native-code: (.*)"),
     ]:
         match = re.search(pattern, out, re.M)
         if match:
@@ -281,21 +284,21 @@ def main():
             if authorities and not authorities.startswith(package):
                 errors.append(f"provider {name} authority is outside the package: {authorities}")
 
+    native_code = info.get("native_code", "")
+    abi = native_code.strip("'")
     if not is_test_apk:
-        native_code = info.get("native_code", "")
-        if native_code != "arm64-v8a":
-            errors.append(f"native-code is {native_code!r}; expected only arm64-v8a")
+        if abi not in ABIS:
+            errors.append(f"native-code is {native_code!r}; expected one of {ABIS}")
 
     # ZIP contents and license / test-fixture checks.
     with zipfile.ZipFile(apk) as archive:
         entries = archive.infolist()
         names = {item.filename for item in entries}
         libs = [item.filename for item in entries if item.filename.startswith("lib/")]
-        if any(not name.startswith("lib/arm64-v8a/") for name in libs):
-            errors.append("APK contains native libraries outside lib/arm64-v8a/")
+        if any(name.split("/")[1] != abi for name in libs):
+            errors.append(f"APK contains native libraries for another ABI than {abi}")
         for required in (
-            "lib/arm64-v8a/libbasa_ffi.so",
-            "lib/arm64-v8a/libjnidispatch.so",
+            *(f"lib/{abi}/{lib}" for lib in ("libbasa_ffi.so", "libbasa_speech.so", "libjnidispatch.so")),
             "assets/editor/index.html",
             "assets/editor/basa_wasm.wasm",
             "assets/legal/NOTICE.txt",
@@ -337,7 +340,7 @@ def main():
                 category = "other"
             categories[category][0] += item.compress_size
             categories[category][1] += item.file_size
-        rust_size = archive.getinfo("lib/arm64-v8a/libbasa_ffi.so").file_size if "lib/arm64-v8a/libbasa_ffi.so" in names else 0
+        rust_size = archive.getinfo(f"lib/{abi}/libbasa_ffi.so").file_size if f"lib/{abi}/libbasa_ffi.so" in names else 0
         editor_raw = sum(item.file_size for item in entries if item.filename.startswith("assets/editor/"))
         if not is_test_apk and not any(item.filename.startswith("assets/editor/") for item in entries):
             errors.append("editor bundle is missing")

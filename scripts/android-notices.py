@@ -217,7 +217,7 @@ class NoticeBuilder:
         metadata = json.loads(run(CARGO + ["metadata", "--locked", "--offline", "--format-version", "1"], ROOT))
         packages = {(p["name"], p["version"]): p for p in metadata["packages"]}
         crates = {}
-        for target, package in [("aarch64-linux-android", "basa-ffi"), ("wasm32-unknown-unknown", "basa-wasm")]:
+        for target, package in [("aarch64-linux-android", "basa-ffi"), ("x86_64-linux-android", "basa-ffi"), ("wasm32-unknown-unknown", "basa-wasm")]:
             tree = run(
                 CARGO
                 + [
