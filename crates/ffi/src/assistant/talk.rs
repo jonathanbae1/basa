@@ -23,7 +23,7 @@ use super::provider::{self, Ask, Failure, Live, Message, Output, Preview, Role, 
 use super::registry::{self, Offer, Tool};
 use super::{
     AssistantTurnEventKind, FfiAssistantEvent, FfiAssistantOutcome, FfiAssistantRequest,
-    FfiAssistantScope, context,
+    FfiAssistantScope, context, records,
     tools::{self, Access},
 };
 use crate::{Shared, lock};
@@ -417,6 +417,11 @@ impl Talk<'_> {
             && let Ok(Value::Object(mut question)) = serde_json::from_str(&last.text)
             && question.contains_key("request")
         {
+            // A bare retry is not the search query. Give short-context models
+            // the actual task in the same position as on a first request.
+            if self.request.is_some_and(|r| context::bare_retry(&r.prompt)) {
+                question.insert("request".into(), goal.into());
+            }
             question.insert("unanswered_request".into(), goal.into());
             last.text = Value::Object(question).to_string();
         }
@@ -441,6 +446,18 @@ impl Talk<'_> {
     /// answered with a read-only correction; after that the turn ends with what is missing.
     #[allow(clippy::too_many_lines)]
     pub fn run(&mut self) -> Result<Answer, Failure> {
+        // A fully specified, local UI action needs no model access. It still
+        // goes through the same scope, inventory and mandatory review path.
+        if self.allow_edits
+            && self.allow_lookups
+            && let Some(request) = self.request.filter(|r| !r.page_authored)
+            && let Some(page) = &request.page_id
+            && let Some(read) = self.pages.get(page)
+            && protocol::trash_open_page(&request.prompt, &read.title)
+        {
+            let action = json!({"kind":"trash","page_id":page});
+            return Ok(self.propose(&[action], String::new()));
+        }
         self.phase("Thinking");
         provider::admit(self.config, self.stop)?;
         let native = provider::use_tools(self.config, self.key, self.stop)?;
@@ -570,6 +587,36 @@ impl Talk<'_> {
                     emit(AssistantTurnEventKind::Reset, String::new());
                 }
             };
+            // File timestamps are not record dates. A rejected frame also
+            // supplies no query: derive any scoped recovery from the person's
+            // question and the visible schema alone, never from rejected text.
+            let record_lookup = match &frame {
+                Some(Frame::Read(calls)) => {
+                    last || calls.iter().any(|call| {
+                        call.tool.tool == Tool::FindPassages
+                            && (call.arguments.contains_key("modified_after")
+                                || call.arguments.contains_key("modified_before"))
+                    })
+                }
+                Some(Frame::Propose { .. }) => false,
+                Some(Frame::Answer(_)) => {
+                    !state.done.iter().any(|(name, _)| *name == "query_database")
+                }
+                None => true,
+            };
+            if record_lookup && !self.access.nothing_given() && state.calls + 2 <= CALLS {
+                let mut remaining = CALLS - state.calls;
+                let answer = records::answer(self, &mut remaining);
+                state.calls = CALLS - remaining;
+                if user_stop() {
+                    return Err(Failure::Cancelled);
+                }
+                if let Some(answer) = answer {
+                    reset();
+                    self.record_sources()?;
+                    return Ok(answer);
+                }
+            }
             let shortfall = match frame {
                 None => {
                     let attempted =
@@ -958,11 +1005,14 @@ impl Talk<'_> {
             } else {
                 "No change was prepared.".to_owned()
             }
-        } else if text.is_empty()
-            || protocol::claims_change(&text)
+        } else if protocol::claims_change(&text)
             || provider::protocol_text(&text)
+            || edits
+                .iter()
+                .any(|edit| matches!(edit, Planned::Trash { .. }))
         {
-            "Review the change details.".to_owned()
+            // The live card owns the status, even after acceptance or Undo.
+            String::new()
         } else {
             text
         };

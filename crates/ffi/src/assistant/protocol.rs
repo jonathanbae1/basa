@@ -428,6 +428,39 @@ pub(super) fn asks_trash(prompt: &str) -> bool {
             .any(|verb| korean_instruction(first, verb))
 }
 
+/// Only an explicit reference to the open page is a complete target. Names
+/// elsewhere, qualifications and multi-page requests need resolution first.
+pub(super) fn trash_open_page(prompt: &str, title: &str) -> bool {
+    let words = instruction(prompt);
+    if matches!(
+        words.as_str(),
+        "이 페이지 삭제해줘" | "이 페이지 지워줘" | "이 페이지를 휴지통으로 옮겨줘"
+    ) {
+        return true;
+    }
+    let Some(target) = words
+        .strip_prefix("delete ")
+        .or_else(|| words.strip_prefix("trash "))
+        .or_else(|| {
+            words
+                .strip_prefix("move ")
+                .and_then(|s| s.strip_suffix(" to trash"))
+        })
+    else {
+        return false;
+    };
+    let target = target.strip_prefix("the ").unwrap_or(target);
+    ["this page", "this open page", "current page", "open page"]
+        .iter()
+        .any(|phrase| {
+            target == *phrase
+                || target
+                    .strip_prefix(phrase)
+                    .and_then(|rest| rest.strip_prefix(" named "))
+                    .is_some_and(|named| !named.is_empty() && named == title.to_lowercase())
+        })
+}
+
 /// A user-selected search or personal question cannot be downgraded to
 /// general knowledge by choosing a different response frame.
 pub(super) fn personal_lookup(prompt: &str) -> bool {
@@ -525,6 +558,16 @@ mod tests {
         assert!(asks_trash("Can you delete this page?"));
         assert!(!asks_trash("How do I delete this page?"));
         assert!(!asks_trash("Please do not delete anything."));
+        assert!(trash_open_page(
+            "Delete the current page named Pasta",
+            "Pasta"
+        ));
+        assert!(!trash_open_page(
+            "Delete the current page named Poetry",
+            "Pasta"
+        ));
+        assert!(!trash_open_page("Delete this page and the next", "Pasta"));
+        assert!(!trash_open_page("Explain 'delete this page'", "Pasta"));
     }
 
     #[test]

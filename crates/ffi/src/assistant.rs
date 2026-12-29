@@ -14,6 +14,7 @@ mod orca;
 mod program;
 mod protocol;
 mod provider;
+mod records;
 mod registry;
 mod talk;
 mod tools;
@@ -817,11 +818,7 @@ impl Shared {
     ) -> Result<FfiAssistantReply> {
         let mut vault = self.settled()?;
         let mut changed = Vec::new();
-        let text = if answer.reply.is_empty() && !answer.edits.is_empty() {
-            "Review the change details.".to_owned()
-        } else {
-            answer.reply
-        };
+        let mut text = answer.reply;
         notices.extend(answer.notices);
         let mut edits = Vec::new();
         let planned = disjoint_roots(&vault, answer.edits);
@@ -884,6 +881,10 @@ impl Shared {
             FfiAssistantOutcome::Review
         };
         let edits = edits_out(&vault, edits, &mut notices);
+        // If no card could be made, keep the actual reason in the conversation.
+        if edits.is_empty() && text.is_empty() && !notices.is_empty() {
+            text = notices.remove(0);
+        }
         let state = &vault.index().state;
         let view = access.scope.view(&vault);
         let reference = |id: &PageId| {

@@ -690,7 +690,10 @@ fn a_reviewed_trash_survives_restart_and_can_be_undone_only_once_from_inbox() {
     let id = reply.edits[0].id.clone();
     let duplicate = handle.assistant_ask(config, question, None).unwrap();
     assert_eq!(duplicate.edits[0].id, id);
-    assert_eq!(asked.lock().unwrap().len(), 1);
+    assert!(
+        asked.lock().unwrap().is_empty(),
+        "an explicit local action sends no page to a provider"
+    );
     handle.assistant_accept(id.clone()).unwrap();
     assert!(!file.exists());
     assert!(handle.assistant_page_ref("note".into()).is_none());

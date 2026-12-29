@@ -762,6 +762,13 @@ fn stale(vault: &Vault, view: &View<'_>, reach: &Reach, own: &BTreeSet<Revision>
 
 /// Whether `prompt` only asks to carry on with the unanswered question.
 fn continues(prompt: &str) -> bool {
+    bare_retry(prompt) || {
+        let plain = prompt.trim().to_lowercase();
+        plain.chars().count() <= 30 && (plain.contains("try again") || plain.starts_with("다시"))
+    }
+}
+
+pub(super) fn bare_retry(prompt: &str) -> bool {
     const SAYS: &[&str] = &[
         "so",
         "and",
@@ -779,6 +786,7 @@ fn continues(prompt: &str) -> bool {
         "ok",
         "okay",
         "try now",
+        "try again",
         "do it now",
         "one more time",
         "다시",
@@ -804,8 +812,6 @@ fn continues(prompt: &str) -> bool {
         .trim_end_matches(['?', '!', '.', '~', '…', ' '])
         .to_lowercase();
     SAYS.contains(&plain.as_str())
-        || (plain.chars().count() <= 30
-            && (plain.contains("try again") || plain.starts_with("다시")))
 }
 
 fn resumed(

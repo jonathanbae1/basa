@@ -124,7 +124,16 @@ impl Spec {
         let properties: Map<String, Value> = self
             .params
             .iter()
-            .map(|(name, kind, _)| ((*name).to_owned(), json!({"type": kind.name()})))
+            .map(|(name, kind, _)| {
+                let mut field = json!({"type":kind.name()});
+                if matches!(kind, Arg::List) {
+                    field["items"] = match *name {
+                        "within" | "select" => json!({"type":"string"}),
+                        _ => json!({"type":"object"}),
+                    };
+                }
+                ((*name).to_owned(), field)
+            })
             .collect();
         let required: Vec<&str> = self
             .params
@@ -141,8 +150,10 @@ pub(super) const TOOLS: &[Spec] = &[
         tool: Tool::FindPassages,
         name: call::FIND_PASSAGES,
         shape: r#"{"query":"words #tag","within":["page id"],"modified_after":"YYYY-MM-DD","modified_before":"YYYY-MM-DD"}"#,
-        note: "search note text and titles; UTC days, not in the range",
-        small: Some(r#"{"query":"words"}: search"#),
+        note: "all words required; use literal keywords, not translations. Modified dates are file timestamps, not record fields",
+        small: Some(
+            r#"{"query":"words"}: search one or two exact words from the question, untranslated"#,
+        ),
         params: &[
             ("query", Arg::Text, true),
             ("within", Arg::List, false),

@@ -428,10 +428,13 @@ fn a_trash_request_is_only_proposed_and_never_reported_as_done() {
         |_| {},
     );
     let reply = handle
-        .assistant_ask(config, request("Delete this page"), None)
+        .assistant_ask(config, request("Delete the page called Note"), None)
         .unwrap();
     assert_eq!(reply.outcome, FfiAssistantOutcome::Review);
-    assert_eq!(reply.text, "Review the change details.");
+    assert!(
+        reply.text.is_empty(),
+        "the action card owns its changing status"
+    );
     assert_eq!(reply.edits.len(), 1);
     assert_eq!(reply.edits[0].operation, FfiAssistantOperation::Trash);
     assert_eq!(reply.edits[0].state, FfiAssistantEditState::Proposed);

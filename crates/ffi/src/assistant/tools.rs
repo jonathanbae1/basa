@@ -835,7 +835,13 @@ impl Talk<'_> {
                 }
             }
         }
-        (json!({"result":reply}), count)
+        let mut delivered = json!({"result":reply});
+        if call.tool.tool == Tool::FindPassages && count == Some(0) {
+            delivered["note"] = json!(
+                "No match for all of these words together. Use fewer literal words from the original request. For records, discover the database and filter its columns instead of file dates."
+            );
+        }
+        (delivered, count)
     }
 }
 
@@ -896,9 +902,49 @@ pub(super) fn draft(action: &Map<String, Value>) -> Option<FfiAssistantEvent> {
 pub(super) fn effects(vault: &Vault, edit: &Edit) -> Vec<String> {
     let mut effects = Vec::new();
     match edit.action {
-        Some(Action::Trash { .. }) => effects.push(
-            "Moves the page and its subpages to Trash. You can restore it from Inbox.".into(),
-        ),
+        Some(Action::Trash { ref manifest }) => {
+            let root = manifest
+                .moves
+                .last()
+                .map(|(from, _)| from.as_str())
+                .or_else(|| {
+                    vault
+                        .index()
+                        .state
+                        .pages
+                        .get(&edit.page_id)
+                        .map(|page| page.path.as_str())
+                });
+            // The reviewed inventory still identifies the right descendants after a move.
+            let base = root.map(strip_extension).unwrap_or_default();
+            for file in &manifest.files {
+                if Some(file.path.as_str()) != root {
+                    let path = file
+                        .path
+                        .strip_prefix(base)
+                        .and_then(|s| s.strip_prefix('/'))
+                        .unwrap_or(&file.path);
+                    effects.push(path.strip_suffix(".md").unwrap_or(path).to_owned());
+                }
+            }
+            for dir in &manifest.dirs {
+                if dir != base {
+                    let prefix = format!("{dir}/");
+                    let first = manifest.files.partition_point(|file| file.path < prefix);
+                    if !manifest
+                        .files
+                        .get(first)
+                        .is_some_and(|file| file.path.starts_with(&prefix))
+                    {
+                        let path = dir
+                            .strip_prefix(base)
+                            .and_then(|s| s.strip_prefix('/'))
+                            .unwrap_or(dir);
+                        effects.push(format!("{path}/"));
+                    }
+                }
+            }
+        }
         Some(Action::Rename { .. } | Action::Move { .. }) => {
             effects.push("Subpages move with this page. Links and ordering may be updated.".into());
         }

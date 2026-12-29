@@ -3,6 +3,7 @@
 //! A server is reached over HTTP from here on every platform, never through a proxy or a redirect to somewhere the
 //! person did not type. Plain HTTP is for a model on this computer or the local network, and never carries a key.
 
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
 use std::borrow::Cow;
 use std::net::IpAddr;
 use std::time::Duration;
@@ -255,6 +256,7 @@ pub(super) fn ask(
 }
 
 /// The conversation as messages only, for a program, which has no native calls.
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
 fn flat<'a>(ask: &Ask<'a>) -> Cow<'a, [Message]> {
     if ask.steps.is_empty() {
         return Cow::Borrowed(ask.messages);
