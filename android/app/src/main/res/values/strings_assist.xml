@@ -4,7 +4,6 @@
     <string name="assist_quick_capture">Quick capture</string>
     <string name="assist_new_task">New task</string>
     <string name="assist_widget_description">Catch a note or task without opening the app</string>
-    <string name="assist_attachment">Attachment</string>
     <string name="assist_attachment_numbered">Attachment %1$d</string>
 
     <!-- Capture -->
@@ -33,12 +32,10 @@
     <string name="assist_no_matching_pages">No matching pages</string>
     <string name="assist_selected">Selected</string>
     <string name="assist_missing_parent">The page you chose no longer exists. Choose another place to save.</string>
-    <string name="assist_saved_in">Saved in %1$s</string>
     <string name="assist_capture_share_title">Save to Basa</string>
     <string name="assist_capture_receiving">Receiving files…</string>
     <string name="assist_capture_queued">Queued on this device</string>
     <string name="assist_capture_delivered">Saved</string>
-    <string name="assist_capture_draft">Draft</string>
     <string name="assist_capture_incomplete">Wait for every file to finish copying, or choose again or remove the ones that failed.</string>
     <string name="assist_capture_missing_parent">The page you chose no longer exists. Choose another place to save.</string>
     <string name="assist_capture_unreadable">A saved capture couldn’t be read. It remains in the queue.</string>
@@ -64,10 +61,6 @@
     <string name="assist_problem_delivery_failed">Couldn’t save this capture to the workspace.</string>
     <string name="assist_problem_storage_failed">Couldn’t store this capture on this device.</string>
     <string name="assist_problem_unavailable">This capture isn’t available.</string>
-    <plurals name="assist_attachment_count">
-        <item quantity="one">%d file</item>
-        <item quantity="other">%d files</item>
-    </plurals>
 
     <!-- Assistant sheet -->
     <string name="assist_title">Assistant</string>
@@ -75,9 +68,8 @@
     <string name="assist_new_conversation">New conversation</string>
     <string name="assist_start_new_conversation">Start new conversation</string>
     <string name="assist_start_new_title">Start a new conversation?</string>
-    <string name="assist_start_new_body">Unsaved messages and unsent text will be lost. Changes already made to pages will stay.</string>
+    <string name="assist_start_new_body">This conversation and its draft will stay in Earlier conversations.</string>
     <string name="assist_previous_conversation">Previous conversation</string>
-    <string name="assist_earlier_conversations">Earlier conversations</string>
     <string name="assist_save_conversation">Save conversation</string>
     <string name="assist_save_all">Save all conversations</string>
     <string name="assist_saving_conversation">Saving conversation…</string>
@@ -104,7 +96,6 @@
     <string name="assist_week_question">What did I write about this week?</string>
     <string name="assist_open_questions">Which questions are still open in my notes?</string>
     <string name="assist_link_ideas">Which pages should link to each other?</string>
-    <string name="assist_suggestion_hint">Fills in the message without sending it</string>
     <string name="assist_include_attached">Include attached context</string>
     <string name="assist_include_selected">Include selected text</string>
     <string name="assist_pages_read">Pages read (%1$d)</string>
@@ -113,7 +104,6 @@
     <string name="assist_remove_page">Remove page</string>
     <string name="assist_include_page">Include %1$s</string>
     <string name="assist_access">Page access</string>
-    <string name="assist_allow_suggestions">Allow suggestions</string>
     <string name="assist_suggests">Suggests</string>
     <string name="assist_read_only">Read only</string>
     <string name="assist_workspace_search">Search workspace</string>
@@ -121,21 +111,15 @@
     <string name="assist_send_title">Send to this model?</string>
     <string name="assist_send_suggestions">Send for suggestions</string>
     <string name="assist_send_read_only">Send read-only request</string>
-    <string name="assist_send_leave_workspace">Messages, included context, workspace pages, properties and tasks can leave this device.\n%1$s</string>
-    <string name="assist_send_leave_provided">Messages, included pages, their properties and selected text can leave this device.\n%1$s</string>
     <string name="assist_stop">Stop</string>
     <string name="assist_connecting">Connecting…</string>
     <string name="assist_stopping">Stopping…</string>
-    <string name="assist_no_changes">No changes were proposed.</string>
     <string name="assist_calendar_draft">Unsent calendar draft: %1$s · %2$s – %3$s · %4$s</string>
     <string name="assist_ask_again">Ask again</string>
     <string name="assist_edit_question">Edit question</string>
     <string name="assist_insert_cursor">Insert at cursor in page</string>
-    <string name="assist_inserted">Inserted in the page.</string>
     <string name="assist_insert_failed">Couldn’t insert the answer into the page.</string>
-    <string name="assist_replace_turn_title">Replace the last answer?</string>
-    <string name="assist_replace_turn_body">The earlier question and answer stay until a new answer arrives.</string>
-    <string name="assist_attachment_heading">Attached</string>
+    <string name="assist_replace_turn_body">This will add a new answer. Earlier messages will stay in this chat.</string>
     <string name="assist_retry_send">Try again</string>
 
     <!-- Context, modes and consent -->
@@ -150,7 +134,6 @@
     <string name="assist_calendar_detail">Today and the next six days, from your device’s calendar.</string>
     <string name="assist_calendar_loading">Reading calendar…</string>
     <string name="assist_calendar_events">%1$d events can be included</string>
-    <string name="assist_calendar_skipped">%1$d events were skipped.</string>
     <string name="assist_calendar_truncated">Only the first 100 events are included.</string>
     <string name="assist_calendar_denied">Calendar access was denied. Allow it or remove the calendar for this send.</string>
     <string name="assist_calendar_unavailable">Couldn’t read the calendar. Retry or remove the calendar for this send.</string>
@@ -167,7 +150,6 @@
     <string name="assist_mode_save_chat_detail">Requests in this conversation may change text on included pages. Everything else still needs review.</string>
     <string name="assist_mode_page_origin">This conversation started from a page, so changes always need your approval.</string>
     <string name="assist_mode_read_only_device">This workspace is read-only, so the assistant can’t change pages.</string>
-    <string name="assist_confirm_title">Send request?</string>
     <string name="assist_confirm_prompt">Message</string>
     <string name="assist_confirm_prompt_empty">(No message)</string>
     <string name="assist_confirm_scope">Scope</string>
@@ -180,7 +162,6 @@
     <string name="assist_confirm_destination_line">%1$s · %2$s</string>
     <string name="assist_confirm_key">Key</string>
     <string name="assist_confirm_key_saved">Saved</string>
-    <string name="assist_confirm_key_entered">Entered</string>
     <string name="assist_confirm_key_none">None</string>
     <string name="assist_confirm_access_answers">Answers only: nothing is changed.</string>
     <string name="assist_confirm_access_review">Proposed changes need your approval before saving.</string>
@@ -189,12 +170,10 @@
     <string name="assist_confirm_access_workspace_direct">Text on any accessible page may change without another confirmation.</string>
     <string name="assist_confirm_cost">The assistant may make up to six requests to this server for one message, which may cost money.</string>
     <string name="assist_confirm_calendar">Calendar events</string>
-    <string name="assist_confirm_calendar_events">%1$d events: %2$s</string>
     <string name="assist_confirm_send">Send</string>
     <string name="assist_confirm_send_review">Send for review</string>
     <string name="assist_confirm_upkeep_title">Send enabled pages for review?</string>
     <string name="assist_confirm_upkeep_body">Changed pages where upkeep is on will be sent to this server for suggestions: up to 10 changed pages, each with its ID, title and body; up to 4 enabled related pages (up to 8,000 characters each); prior declined suggestion summaries; upkeep rules, instructions and correction exchanges.\n%1$s</string>
-    <string name="assist_confirm_upkeep_scope">Upkeep is on for %1$s</string>
     <string name="assist_confirm_upkeep_scope_vault">the whole workspace</string>
     <string name="assist_confirm_upkeep_scope_line">%1$s: %2$s</string>
     <string name="assist_confirm_upkeep_cost">Checking up to 10 pages may make several requests to this server, which may cost money.</string>
@@ -215,8 +194,6 @@
     <string name="assist_error_cancelled">Stopped.</string>
     <string name="assist_error_edit_not_found">This change is no longer available.</string>
     <string name="assist_error_generic">Something went wrong.</string>
-    <string name="assist_error_stale_send">The request changed while it was being prepared. Review it again.</string>
-    <string name="assist_error_not_ready">The assistant isn’t ready yet.</string>
 
     <!-- Settings -->
     <string name="assist_settings_title">Assistant settings</string>
@@ -286,7 +263,7 @@
     <string name="assist_privacy_insecure">This connection isn’t encrypted. Use it only on a network you trust.</string>
     <string name="assist_turn_off">Turn off assistant and forget key</string>
     <string name="assist_turn_off_title">Turn off the assistant?</string>
-    <string name="assist_turn_off_body_lost">Messages that aren’t saved will be lost.</string>
+    <string name="assist_turn_off_body_lost">Chats and drafts stay on this device. Saving also adds them to workspace pages.</string>
     <string name="assist_turn_off_body_kept">Changes already made to pages will stay.</string>
     <string name="assist_turn_off_save">Save conversation and turn off</string>
     <string name="assist_turn_off_confirm">Turn off and forget key</string>
@@ -295,7 +272,6 @@
     <string name="assist_switch_body">Your messages won’t be sent to the new server or model.</string>
     <string name="assist_address_error">Enter the server address without a username, password, query or fragment. API keys require HTTPS.</string>
     <string name="assist_key_unavailable">Couldn’t access the assistant key. Unlock this device and try again.</string>
-    <string name="assist_settings_save_blocked">Finish the current assistant request or fix the saved key before saving settings.</string>
 
     <!-- Edit review -->
     <string name="assist_edits_title">Assistant changes</string>
@@ -323,10 +299,7 @@
     <string name="assist_edit_undo_edited_body">Later edits stay. If they overlap this change, nothing will be undone.</string>
     <string name="assist_edit_undo_confirm">Undo change</string>
     <string name="assist_edit_update_failed">Couldn’t update change</string>
-    <string name="assist_edit_detail_line">%1$s\n%2$s\n%3$s · %4$s</string>
-    <string name="assist_edit_loading">Loading change…</string>
     <string name="assist_edit_changed">The change was updated. Review it again before acting.</string>
-    <string name="assist_edit_actions_locked">Wait for the change to finish loading.</string>
 
     <!-- Upkeep -->
     <string name="assist_upkeep_whole">Whole workspace</string>
@@ -350,12 +323,10 @@
     <string name="assist_upkeep_checked">Checked</string>
     <string name="assist_upkeep_waiting">Waiting</string>
     <string name="assist_upkeep_loading_rules">Loading rules…</string>
-    <string name="assist_upkeep_find_page">Find a page or folder</string>
 
     <!-- Earlier conversations -->
     <string name="assist_past_title">Earlier conversations</string>
     <string name="assist_past_empty">No earlier conversations</string>
-    <string name="assist_past_resume">Continue</string>
     <string name="assist_past_forget">Forget</string>
     <string name="assist_past_forget_title">Forget this conversation?</string>
     <string name="assist_past_forget_body">It is removed from this device only. Saved pages stay.</string>
@@ -363,18 +334,13 @@
     <string name="assist_past_unsaved">Unsaved</string>
     <string name="assist_past_turns">%1$d exchanges</string>
     <string name="assist_past_foreign">Another model</string>
-    <string name="assist_past_current">Current conversation</string>
-    <string name="assist_past_load_failed">Couldn’t load earlier conversations.</string>
-    <string name="assist_past_deleted">Couldn’t remove the conversation.</string>
     <string name="assist_capture_save_title">Save capture?</string>
     <string name="assist_save_to">Save in %1$s</string>
-    <string name="assist_capture_save_body">The new page and its files may sync to your hub.</string>
     <string name="assist_access_direct">Saves directly</string>
     <string name="assist_intro_direct">The assistant can change text on included pages. Other changes still need review.</string>
     <string name="assist_foreign_notice">This conversation was written with %1$s. Its turns can’t be sent to the current model.</string>
     <string name="assist_lookups">Lookups (%1$d)</string>
     <string name="assist_uncertain">The answer may be incomplete.</string>
-    <string name="assist_confirm_history_omitted">Earlier messages were left out because their context no longer matches.</string>
     <string name="assist_confirm_calendar_none">No calendar events in this range.</string>
     <string name="assist_insert_title">Insert answer into page?</string>
     <string name="assist_insert_confirm">Insert</string>
@@ -393,7 +359,7 @@
     <string name="assist_error_no_model">Choose a model first.</string>
     <string name="assist_error_foreign">This conversation belongs to another model.</string>
     <string name="assist_error_busy">Another assistant request is still running.</string>
-    <string name="assist_error_replace_not_allowed">The last answer can’t be replaced now.</string>
+    <string name="assist_error_replace_not_allowed">You can’t retry this question right now.</string>
     <string name="assist_error_key_mismatch">The saved key doesn’t match the server address. Enter it again.</string>
     <string name="assist_error_key_restore">Couldn’t restore the saved assistant key. Enter it again.</string>
     <string name="assist_error_history">Couldn’t load earlier conversations.</string>
@@ -412,9 +378,6 @@
     <string name="assist_endpoint_bad_host">Enter a server address with a host name.</string>
     <string name="assist_endpoint_http_local">API keys require HTTPS. Plain HTTP works only on a local network.</string>
     <string name="assist_endpoint_key_http">API keys require HTTPS.</string>
-    <string name="assist_role_person">You</string>
-    <string name="assist_role_assistant">Assistant</string>
-    <string name="assist_role_line">%1$s: %2$s</string>
     <string name="assist_confirm_more_pages">and %1$d more</string>
     <string name="assist_confirm_save_title">Save conversation?</string>
     <string name="assist_confirm_save_body">The conversation is saved word for word as a page under Sources.</string>
@@ -424,7 +387,64 @@
     <string name="assist_progress_searching">Searching for %1$s…</string>
     <string name="assist_progress_reading">Reading %1$s…</string>
     <string name="assist_progress_checking">Checking %1$s…</string>
-    <string name="assist_replace_pending">Replaces the last answer</string>
+    <string name="assist_replace_pending">Asks a new question about the last answer</string>
     <string name="assist_keep_new_message">Send as a new message</string>
     <string name="assist_discard_share_body">The shared text and files won’t be saved to Basa.</string>
+    <string name="assist_op_trash">Move to Trash</string>
+    <string name="assist_trashed">Moved to Trash</string>
+    <string name="assist_trash_original">Original location: %1$s</string>
+    <string name="assist_trash_children">Subpages included: %1$d</string>
+    <string name="assist_restore">Restore</string>
+    <string name="assist_restore_title">Restore from Trash?</string>
+    <string name="assist_restore_body">Restore this exact entry and its subpages to the original location.</string>
+    <string name="assist_trash_title">Move to Trash?</string>
+    <string name="assist_open_trash">Open Trash</string>
+    <string name="assist_view_inbox">View in Inbox</string>
+    <string name="assist_this_chat">Only eligible messages from this chat may be included.</string>
+    <string name="assist_earlier">Use earlier chats</string>
+    <string name="assist_earlier_detail">Include relevant messages from other chats with this provider and account.</string>
+    <string name="assist_history_search">Search local conversations</string>
+    <string name="assist_draft_label">Draft</string>
+    <string name="assist_draft_reference">Previously attached · %1$s</string>
+    <string name="assist_reference_remove">Remove</string>
+    <string name="assist_reference_add">Connect again</string>
+    <string name="assist_reply">Reply to this question</string>
+    <string name="assist_reply_chip">Replying to: %1$s</string>
+    <string name="assist_latest">Jump to latest</string>
+    <string name="assist_no_match">No matching results</string>
+    <string name="assist_scope_choice">Choose pages or enable Workspace</string>
+    <string name="assist_clarify">More detail needed</string>
+    <string name="assist_failed">No complete answer. Review before trying again.</string>
+    <string name="assist_activity">Actions: %1$d</string>
+    <string name="assist_search_count">Searches: %1$d</string>
+    <string name="assist_read_count">Reads: %1$d</string>
+    <string name="assist_error_count">Failed: %1$d</string>
+    <string name="assist_restored">Restored from Trash</string>
+    <string name="assist_changed_source">%1$s · Current version</string>
+    <string name="assist_unavailable_source">Source unavailable</string>
+    <string name="assist_fact_heading">Saved facts</string>
+    <string name="assist_remember">Remember</string>
+    <string name="assist_fact_hint">Type a fact to use across chats</string>
+    <string name="assist_fact_preview">Preview fact</string>
+    <string name="assist_fact_edit">Correct</string>
+    <string name="assist_fact_skip">Skip this time</string>
+    <string name="assist_fact_use">Include this time</string>
+    <string name="assist_fact_pause">Pause</string>
+    <string name="assist_fact_resume">Resume</string>
+    <string name="assist_fact_forget">Forget fact</string>
+    <string name="assist_fact_forget_body">Remove this saved fact? This does not delete its source.</string>
+    <string name="assist_fact_standalone">Typed by you · Available across pages</string>
+    <string name="assist_fact_exchange">From this exchange · Source access still required</string>
+    <string name="assist_fact_page">From a page · Source access still required</string>
+    <string name="assist_fact_limit">Workspace access required</string>
+    <string name="assist_fact_audience">Only for %1$s in this workspace</string>
+    <string name="assist_scope_budget">Estimated tokens: %1$d of %2$d · %3$d exchanges included · %4$d left out</string>
+    <string name="assist_scope_earlier">Earlier chat: %1$s</string>
+    <string name="assist_preview_required">Review the following text before saving it as a page.</string>
+    <string name="assist_no_preview">Nothing can be filed.</string>
+    <string name="assist_scope_summary">%1$s · %2$d connected</string>
+    <string name="assist_scope_none">No pages</string>
+    <string name="assist_activity_more">Show activity</string>
+    <string name="assist_activity_less">Hide activity</string>
+    <string name="assist_interrupted">Interrupted. Retry or edit the question.</string>
 </resources>

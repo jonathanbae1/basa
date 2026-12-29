@@ -15,6 +15,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import uniffi.basa_ffi.FfiAssistantConfig
 import uniffi.basa_ffi.FfiAssistantEvent
+import uniffi.basa_ffi.FfiAssistantExchangeState
+import uniffi.basa_ffi.FfiAssistantFiling
 import uniffi.basa_ffi.FfiAssistantScope
 import uniffi.basa_ffi.FfiUpkeepReport
 
@@ -39,7 +41,6 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     private var loadedOnce = false
     private var savingDepth = 0
     private var returnTo: AssistantConversation? = null
-    private var pendingReplacement: PendingReplacement? = null
 
     internal var identityWho: String = ""
         private set
@@ -68,15 +69,50 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     val stopping: Boolean get() = run.stopping
     val progress: String? get() = run.progress
 
-    private data class PendingReplacement(
-        val original: AssistantConversation?,
-        val originalExchanges: List<AssistantExchange>,
-        val originalSavedPageId: String?,
-        val originalSavedCount: Int,
-        val originalId: String,
-        val targetId: String,
-        val forked: Boolean,
-    )
+    val provisional: String get() = run.provisional
+    val liveSteps get() = run.steps
+    var submitted by mutableStateOf<Sent?>(null)
+        private set
+    internal var accountGeneration: ULong = 0uL
+        private set
+
+    private suspend fun writeDraft(chat: AssistantConversation) {
+        historyGate.withLock {
+            if (chat.who != identityWho || identityWho.isEmpty() || chat.deleted) return
+            val previous = chat.lastDraft
+            val input = chat.draftInput() ?: return
+            val owner = config
+            val generation = accountGeneration
+            try {
+                val saved = workspace.perform { it.assistantSaveDraft(input, owner, generation) }
+                check(saved || input.text.isEmpty()) { "A newer draft exists. Reopen the conversation." }
+                chat.updatedAt = System.currentTimeMillis()
+            } catch (error: Throwable) {
+                chat.lastDraft = previous
+                throw error
+            }
+        }
+    }
+
+    internal suspend fun flushDraft(chat: AssistantConversation = current) {
+        try {
+            writeDraft(chat)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Throwable) {
+            historyFailure = AssistantFailure(AssistantFailureKind.HISTORY_FAILED, sanitizeDetail(error.message, null))
+            workspace.report(error)
+        }
+    }
+
+    internal suspend fun leaveVault() {
+        stopAndSettle()
+        writeDraft(current)
+    }
+
+    internal fun queueFlush(chat: AssistantConversation = current) {
+        workspace.scope.launch { flushDraft(chat) }
+    }
 
     private fun freshConversation(
         pageId: String? = null,
@@ -98,41 +134,6 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             createdAt = now,
             updatedAt = now,
         ).also { it.readOnly = { workspace.readOnly } }
-    }
-
-    private fun copyConversation(
-        source: AssistantConversation,
-        id: String,
-        exchanges: List<AssistantExchange> = source.exchanges,
-        savedPageId: String? = source.savedPageId,
-        savedCount: Int = source.savedCount,
-    ): AssistantConversation {
-        val copy = AssistantConversation(
-            id = id,
-            pageOrigin = source.pageOrigin,
-            pagePrompt = source.pagePrompt,
-            draft = source.draft,
-            pageId = source.pageId,
-            selection = source.selection,
-            exchanges = exchanges,
-            savedPageId = savedPageId,
-            savedCount = savedCount,
-            model = source.model,
-            who = source.who,
-            createdAt = source.createdAt,
-            updatedAt = source.updatedAt,
-            foreign = source.foreign,
-            includePage = source.includePage,
-            includeSelection = source.includeSelection,
-            searchWorkspace = source.searchWorkspace,
-            includeCalendar = source.includeCalendar,
-            connections = source.connections,
-            filing = source.filing,
-        )
-        copy.mode = source.mode
-        copy.nextMode = null
-        copy.readOnly = source.readOnly
-        return copy
     }
 
     internal fun enterSaving() {
@@ -161,7 +162,7 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     }
 
     private fun archiveConversation(conversation: AssistantConversation) {
-        if (conversation.exchanges.isEmpty() && conversation.draft.isBlank()) return
+        if (!conversation.worthKeeping && submitted?.conversationId != conversation.id) return
         earlier = listOf(conversation) + earlier.filterNot { it.id == conversation.id }
     }
 
@@ -216,7 +217,8 @@ class AssistantSession internal constructor(val workspace: Workspace) {
                     }
                 }
                 val nextWho = if (valid == null) "" else assistantIdentityWho(valid, generation)
-                val loaded = withContext(Dispatchers.IO) { history.load() }
+                val legacy = withContext(Dispatchers.IO) { history.load() }
+                val problems = legacy.problems.toMutableList()
 
                 if (identityWho.isEmpty()) {
                     identityWho = nextWho
@@ -230,30 +232,61 @@ class AssistantSession internal constructor(val workspace: Workspace) {
                     config = valid
                 }
 
-                val activeId = current.id
-                val existingIds = earlier.map { it.id }.toSet()
-                val merged = ArrayList<AssistantConversation>()
-                merged.addAll(earlier)
-                for (conversation in loaded.conversations) {
-                    if (conversation.id == activeId || conversation.id in existingIds) continue
-                    merged.add(conversation)
+                accountGeneration = accountNumber(generation)
+                val account = accountGeneration
+                val old = legacy.conversations.associateBy { it.id }
+                val restored = historyGate.withLock {
+                    workspace.perform { vault ->
+                        for (chat in legacy.conversations.asReversed()) {
+                            try {
+                                vault.assistantImportConversation(chat.importRecord())
+                            } catch (cancel: CancellationException) {
+                                throw cancel
+                            } catch (error: Throwable) {
+                                problems += "${chat.id}: ${sanitizeDetail(error.message, null).orEmpty()}"
+                            }
+                        }
+                        val history = vault.assistantHistory(valid, account)
+                        problems += history.problems
+                        val drafts = history.drafts.associateBy { it.conversationId }
+                        val summaries = history.conversations.associateBy { it.id }
+                        (summaries.keys + drafts.keys).mapNotNull { id ->
+                            try {
+                                val record = if (id in summaries) vault.assistantConversation(id, valid, account) else null
+                                if (record == null && id !in drafts) null
+                                else restoreConversation(record, drafts[id], nextWho, old[id])
+                            } catch (cancel: CancellationException) {
+                                throw cancel
+                            } catch (error: Throwable) {
+                                problems += "$id: ${sanitizeDetail(error.message, null).orEmpty()}"
+                                null
+                            }
+                        }
+                    }
                 }
-                merged.sortWith(compareByDescending<AssistantConversation> { it.timestamp })
-                earlier = merged
-                for (conversation in earlier) {
+                if (identityWho != nextWho) return
+                val merged = (restored + earlier).distinctBy { it.id }.sortedByDescending { it.timestamp }
+                if (!loadedOnce && !current.worthKeeping && current.selection == null && !run.busy) {
+                    val draft = merged.firstOrNull { it.draft.isNotEmpty() && !it.foreign }
+                    if (draft != null) {
+                        draft.pageId = current.pageId
+                        current = draft
+                    }
+                }
+                earlier = merged.filterNot { it.id == current.id || it.deleted }
+                for (conversation in earlier + current) {
                     conversation.refreshForeign(identityWho)
                     conversation.readOnly = { workspace.readOnly }
                 }
-                current.refreshForeign(identityWho)
                 if (problem != null) {
                     blockSends(problem, problemDetail)
                 } else if (settingsProblem != AssistantSettingsProblem.KEY_RESTORE_FAILED) {
                     clearSettingsProblem()
                 }
-                historyFailure = if (loaded.problems.isEmpty()) {
+                historyFailure = if (problems.isEmpty()) {
                     null
                 } else {
-                    AssistantFailure(AssistantFailureKind.HISTORY_FAILED, loaded.problems.joinToString("\n").take(1200))
+                    AssistantFailure(AssistantFailureKind.HISTORY_FAILED, problems.joinToString("\n").take(1200))
                 }
                 loadedOnce = true
             } catch (error: CancellationException) {
@@ -279,6 +312,8 @@ class AssistantSession internal constructor(val workspace: Workspace) {
         }
         stopAndSettle()
         val previous = current
+        flushDraft(previous)
+        accountGeneration = accountNumber(keyGeneration)
         if (previous.worthKeeping) {
             previous.foreign = identityWho.isNotEmpty() && identityWho != nextWho
             archiveConversation(previous)
@@ -321,6 +356,15 @@ class AssistantSession internal constructor(val workspace: Workspace) {
         if (stored == null || stored != approved || identityWho != expectedWho) {
             throw AssistantInputException(AssistantFailure(AssistantFailureKind.STALE_CONFIG))
         }
+        val keyGeneration = when (val state = keys.inspect(approved.baseUrl)) {
+            is AssistantKeyState.Present -> state.generation
+            AssistantKeyState.Absent -> "none"
+            is AssistantKeyState.Mismatch -> throw AssistantInputException(AssistantFailure(AssistantFailureKind.KEY_MISMATCH))
+            is AssistantKeyState.Unreadable -> throw AssistantInputException(AssistantFailure(AssistantFailureKind.KEY_UNAVAILABLE))
+        }
+        if (assistantIdentityWho(approved, keyGeneration) != expectedWho) {
+            throw AssistantInputException(AssistantFailure(AssistantFailureKind.STALE_CONFIG))
+        }
         val secret = try {
             keys.read(approved.baseUrl)
         } catch (error: CancellationException) {
@@ -340,6 +384,15 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     }
 
     fun open(pageId: String?, selection: String?, prompt: String?) {
+        if (current.pageId != pageId || prompt != null || selection != null) {
+            if (busy) stop()
+            queueFlush()
+            current.searchWorkspace = false
+            current.pendingPages = (current.pendingPages + current.connections).distinct()
+            current.pendingOpenPage = current.pageId?.takeIf { current.includePage && current.draft.isNotEmpty() }
+            current.connections = emptyList()
+            if (current.draft.isNotEmpty()) current.includePage = false
+        }
         val retain = current.worthKeeping || run.busy
         if (prompt != null) {
             if (retain) {
@@ -379,7 +432,8 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     fun newChat() {
         if (run.busy || saving) return
         val old = current
-        if (old.exchanges.isNotEmpty()) archiveConversation(old)
+        queueFlush(old)
+        if (old.worthKeeping) archiveConversation(old)
         val pageId = old.pageId
         current = freshConversation(pageId = pageId)
         returnTo = null
@@ -390,15 +444,22 @@ class AssistantSession internal constructor(val workspace: Workspace) {
         if (run.busy || saving) return
         if (current.id == id) return
         val target = earlier.firstOrNull { it.id == id } ?: return
+        queueFlush()
         if (current.worthKeeping) archiveConversation(current)
         earlier = earlier.filterNot { it.id == id }
         target.mode = AssistantEditMode.ANSWERS
         target.nextMode = null
         target.searchWorkspace = false
         target.includeCalendar = false
+        target.pendingPages = (target.pendingPages + target.connections).distinct()
+        if (target.draft.isNotEmpty() && target.includePage) target.pendingOpenPage = target.pageId
         target.connections = emptyList()
         target.filing = false
-        target.pageId = target.pageId?.takeIf { workspace.page(it) != null }
+        target.useEarlier = false
+        target.includePage = false
+        target.pageId = current.pageId
+        target.selection = null
+        target.includeSelection = false
         target.refreshForeign(identityWho)
         target.readOnly = { workspace.readOnly }
         current = target
@@ -408,15 +469,18 @@ class AssistantSession internal constructor(val workspace: Workspace) {
 
     fun forget(id: String) {
         if (run.busy || saving) return
-        earlier = earlier.filterNot { it.id == id }
-        if (current.id == id) {
-            val pageId = current.pageId
-            current = freshConversation(pageId = pageId)
-            returnTo = null
-        }
+        val chat = (earlier + current).firstOrNull { it.id == id } ?: return
+        enterSaving()
         workspace.scope.launch {
             try {
-                withContext(Dispatchers.IO) { history.forget(id) }
+                historyGate.withLock {
+                    workspace.perform { it.assistantDeleteConversation(id) }
+                    chat.deleted = true
+                    if (current.id == id) current = freshConversation(pageId = current.pageId)
+                    if (returnTo?.id == id) returnTo = null
+                    earlier = earlier.filterNot { it.id == id }
+                    withContext(Dispatchers.IO) { history.forget(id) }
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -425,6 +489,8 @@ class AssistantSession internal constructor(val workspace: Workspace) {
                     sanitizeDetail(error.message, null),
                 )
                 workspace.report(error)
+            } finally {
+                leaveSaving()
             }
         }
     }
@@ -443,6 +509,7 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     }
 
     fun removeConnection(id: String) {
+        if (busy) stop()
         current.connections = current.connections.filterNot { it == id }
     }
 
@@ -455,7 +522,7 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             else AssistantFailure(AssistantFailureKind.NOT_SET_UP, settingsProblemDetail)
         }
         if (current.foreign) return AssistantFailure(AssistantFailureKind.FOREIGN)
-        if (run.busy || saving) return AssistantFailure(AssistantFailureKind.BUSY)
+        if (run.busy || saving || loading) return AssistantFailure(AssistantFailureKind.BUSY)
         val roots = current.connections
         if (roots.size > 6 || roots.distinct().size != roots.size) {
             return AssistantFailure(AssistantFailureKind.GENERIC)
@@ -471,7 +538,7 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     fun canReplace(): Boolean {
         if (current.foreign || run.busy || saving) return false
         val last = current.exchanges.lastOrNull() ?: return false
-        if (last.filing || last.uncertain) return false
+        if (last.filing || last.shownOnly || (last.uncertain && last.editIds.isNotEmpty())) return false
         if (last.editIds.any { id ->
                 val edit = review.items.firstOrNull { it.id == id }
                 edit == null || edit.state != uniffi.basa_ffi.FfiAssistantEditState.UNDONE
@@ -558,20 +625,11 @@ class AssistantSession internal constructor(val workspace: Workspace) {
         if (selection != null && pageId == null) {
             throw AssistantInputException(AssistantFailure(AssistantFailureKind.GENERIC))
         }
-        val mode = current.editMode
+        val mode = if (askAgain) AssistantEditMode.ANSWERS else current.editMode
         val allowEdits = mode != AssistantEditMode.ANSWERS
         val proposeOnly = mode != AssistantEditMode.SAVE_TEXT || current.pageOrigin || workspace.readOnly
         val quoteFingerprint = selectionFingerprint(selection)
-        val boundary = AssistantSentContext(
-            scope = scope,
-            pageId = pageId,
-            addedPageIds = connections,
-            quoteFingerprint = quoteFingerprint,
-            calendar = eventsSnapshot.isNotEmpty(),
-            selection = selection,
-        )
-        val exchangesForHistory = if (replaceLast) current.exchanges.dropLast(1) else current.exchanges
-        val (history, omitted) = eligibleHistory(exchangesForHistory, boundary)
+        val reference = if (replaceLast) last?.id else current.replyTo
         return Sent(
             prompt = prompt,
             scope = scope,
@@ -580,12 +638,13 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             pageId = pageId,
             addedPageIds = connections.toList(),
             selection = selection,
-            history = history.map { it.copy() },
+            accountGeneration = accountGeneration,
+            replyTo = reference,
+            replyPrompt = current.exchanges.firstOrNull { it.id == reference }?.prompt,
             allowEdits = allowEdits,
             proposeOnly = proposeOnly,
             conversationId = current.id,
             replaceLast = replaceLast,
-            historyOmitted = omitted,
             filing = current.filing,
             editMode = mode,
             config = activeConfig.copy(),
@@ -638,7 +697,7 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             failure = AssistantFailure(AssistantFailureKind.STALE_CONFIG)
             return
         }
-        if (sent.prompt.isBlank()) {
+        if (sent.prompt.isBlank() || current.field.composition != null) {
             failure = AssistantFailure(AssistantFailureKind.GENERIC)
             return
         }
@@ -669,50 +728,9 @@ class AssistantSession internal constructor(val workspace: Workspace) {
 
         failure = null
 
-        var target: AssistantConversation = current
-        var pending: PendingReplacement? = null
-        if (sent.replaceLast) {
-            val original = current
-            val lastSaved = original.savedCount > original.exchanges.size - 1
-            if (lastSaved) {
-                val forked = copyConversation(
-                    original,
-                    id = UUID.randomUUID().toString(),
-                    exchanges = original.exchanges.dropLast(1),
-                    savedPageId = null,
-                    savedCount = 0,
-                )
-                pending = PendingReplacement(
-                    original = original,
-                    originalExchanges = original.exchanges,
-                    originalSavedPageId = original.savedPageId,
-                    originalSavedCount = original.savedCount,
-                    originalId = original.id,
-                    targetId = forked.id,
-                    forked = true,
-                )
-                earlier = listOf(original) + earlier.filterNot { it.id == original.id }
-                original.foreign = false
-                current = forked
-                target = forked
-            } else {
-                pending = PendingReplacement(
-                    original = null,
-                    originalExchanges = original.exchanges,
-                    originalSavedPageId = original.savedPageId,
-                    originalSavedCount = original.savedCount,
-                    originalId = original.id,
-                    targetId = original.id,
-                    forked = false,
-                )
-                original.exchanges = original.exchanges.dropLast(1)
-                target = original
-            }
-            pendingReplacement = pending
-        }
-
+        val target = current
         val requestId = UUID.randomUUID().toString()
-        val ffiRequest = request(requestId, sent)
+        submitted = sent
         val secretHolder = arrayOfNulls<String>(1)
         var committed = false
         val started = run.start(
@@ -726,49 +744,43 @@ class AssistantSession internal constructor(val workspace: Workspace) {
                 AssistantRun.PreparedKey(secret)
             },
             work = { id ->
-                val secret = secretHolder[0]
-                val reply = workspace.perform { vault -> vault.assistantAsk(sent.config, ffiRequest, secret) }
+                writeDraft(target)
+                if (run.stopping || target !== current || target.draft != sent.controls.draft ||
+                    target.field.composition != null || workspace.generation != sent.generation ||
+                    (sent.calendarGeneration != null && sent.calendarGeneration != workspace.calendar.generation)
+                ) throw AssistantInputException(AssistantFailure(AssistantFailureKind.STALE_CONFIG))
+                val ffiRequest = request(id, sent, target.lastDraft?.generation?.takeIf { target.draft.isNotEmpty() })
+                target.submitted()
+                val reply = workspace.perform { it.assistantAsk(sent.config, ffiRequest, secretHolder[0]) }
+                submitted = null
                 for (edit in reply.edits.reversed()) review.update(edit)
-                val now = System.currentTimeMillis()
-                val exchange = AssistantExchange(
-                    id = newExchangeId(),
-                    prompt = sent.prompt,
-                    answer = reply.text,
-                    pages = reply.pagesRead.map { it.copy() },
-                    editIds = reply.edits.map { it.id },
-                    notices = reply.notices.toList(),
-                    lookups = reply.lookups.toList(),
-                    drafts = reply.calendarDrafts.map { it.copy() },
-                    plainText = reply.plainText,
-                    allowEdits = sent.allowEdits,
-                    uncertain = reply.notices.isNotEmpty(),
-                    filing = sent.filing,
-                    atMs = now,
-                    context = sent.context(),
-                )
-                val conversation = if (current.id == target.id) current else earlier.firstOrNull { it.id == target.id }
-                if (conversation != null) {
-                    conversation.answered(sent.prompt, exchange)
-                    committed = true
-                    pendingReplacement = null
-                    persistConversation(conversation)
-                    if (pending?.forked == true) {
-                        pending?.original?.let { original -> persistConversation(original) }
-                    }
-                } else {
-                    committed = true
-                    pendingReplacement = null
-                }
+                target.answered(exchangeFromReply(id, sent.prompt, reply, sent.context(), System.currentTimeMillis(), filing = sent.filing))
+                committed = true
             },
             onFailure = { failureValue ->
-                this.failure = failureValue
+                if (current === target) this.failure = failureValue
             },
             onFinally = {
                 secretHolder[0] = null
-                val pendingNow = pendingReplacement
-                if (!committed && pendingNow != null) {
-                    restoreReplacement(pendingNow)
-                    pendingReplacement = null
+                submitted = null
+                if (!committed) {
+                    try {
+                        val record = workspace.perform { it.assistantConversation(target.id, sent.config, sent.accountGeneration) }
+                        val turn = record?.exchanges?.firstOrNull { it.requestId == requestId }
+                        if (turn != null) {
+                            target.answered(exchangeFromReply(requestId, sent.prompt, turn.reply, sent.context(), turn.askedMs.toLong()))
+                            if (turn.state == FfiAssistantExchangeState.ANSWERED && current === target) failure = null
+                        } else if (target.draft.isEmpty() && sent.controls.draft.isNotEmpty()) {
+                            target.draft = sent.prompt
+                            target.replyTo = sent.replyTo
+                            flushDraft(target)
+                        }
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (error: Throwable) {
+                        historyFailure = error.toAssistantFailure()
+                        workspace.report(error)
+                    }
                 }
                 try {
                     workspace.refresh()
@@ -787,42 +799,20 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             },
         )
         if (!started) {
-            this.failure = AssistantFailure(AssistantFailureKind.BUSY)
-            val pendingNow = pendingReplacement
-            if (pendingNow != null) {
-                restoreReplacement(pendingNow)
-                pendingReplacement = null
-            }
-        }
-    }
-
-    private fun restoreReplacement(pending: PendingReplacement) {
-        if (pending.forked) {
-            val original = pending.original ?: return
-            val activeIsTarget = current.id == pending.targetId
-            earlier = earlier.filterNot { it.id == pending.targetId || it.id == pending.originalId }
-            original.exchanges = pending.originalExchanges
-            original.savedPageId = pending.originalSavedPageId
-            original.savedCount = pending.originalSavedCount
-            if (activeIsTarget) {
-                current = original
-            } else {
-                original.foreign = conversationIsForeign(original, identityWho)
-                earlier = listOf(original) + earlier
-            }
-        } else {
-            val conversation = if (current.id == pending.targetId) current else earlier.firstOrNull { it.id == pending.targetId }
-            if (conversation != null) {
-                conversation.exchanges = pending.originalExchanges
-                conversation.savedPageId = pending.originalSavedPageId
-                conversation.savedCount = pending.originalSavedCount
-            }
+            submitted = null
+            failure = AssistantFailure(AssistantFailureKind.BUSY)
         }
     }
 
     fun stop() {
         run.stop()
         upkeep.stop()
+    }
+
+    internal suspend fun filingPreview(all: Boolean): List<FfiAssistantFiling> {
+        val chats = if (all) earlier + current else listOf(current)
+        val ids = chats.filter { !it.foreign && it.unsaved }.map { it.id }.distinct()
+        return workspace.perform { vault -> ids.map { vault.assistantFilingPreview(it) } }
     }
 
     suspend fun save(all: Boolean) {
@@ -859,16 +849,13 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             }
             val failures = ArrayList<Throwable>()
             val date = todayLocalDate()
-            val model = activeConfig.model
             for (conversation in targets) {
                 try {
-                    val turns = conversation.history.map { it.copy() }
                     val page = workspace.perform { vault ->
-                        vault.assistantSaveConversation(conversation.id, date, model, turns)
+                        vault.assistantSaveConversation(conversation.id, date)
                     }
                     conversation.savedPageId = page
                     conversation.savedCount = conversation.exchanges.size
-                    persistConversation(conversation)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
@@ -895,58 +882,31 @@ class AssistantSession internal constructor(val workspace: Workspace) {
     }
 
     internal suspend fun saveAllForSwitch() {
-        val activeConfig = provider ?: config?.takeIf { it.usable() } ?: return
+        if (provider == null && config?.usable() != true) return
         workspace.flushEditor()
         val targets = (earlier + current)
             .filter { !it.foreign && it.unsaved && it.exchanges.isNotEmpty() }
             .distinctBy { it.id }
         if (targets.isEmpty()) return
         val date = todayLocalDate()
-        val model = activeConfig.model
         for (conversation in targets) {
-            val turns = conversation.history.map { it.copy() }
             val page = workspace.perform { vault ->
-                vault.assistantSaveConversation(conversation.id, date, model, turns)
+                vault.assistantSaveConversation(conversation.id, date)
             }
             conversation.savedPageId = page
             conversation.savedCount = conversation.exchanges.size
-            persistConversation(conversation)
         }
     }
 
-    private suspend fun persistConversation(conversation: AssistantConversation) {
-        if (conversation.exchanges.isEmpty()) return
-        try {
-            val at = conversation.updatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
-            conversation.updatedAt = at
-            if (conversation.createdAt <= 0L) conversation.createdAt = at
-            val text = encodeConversation(conversation, at)
-            historyGate.withLock {
-                withContext(Dispatchers.IO) { history.keepEncoded(conversation.id, text.toByteArray(Charsets.UTF_8)) }
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Throwable) {
-            historyFailure = AssistantFailure(
-                AssistantFailureKind.HISTORY_FAILED,
-                sanitizeDetail(error.message, null),
-            )
-            workspace.report(error)
-        }
-    }
-
-    internal suspend fun forgetEdit(id: String) {
-        if (current.forgetEdit(id) && current.exchanges.isNotEmpty()) {
-            persistConversation(current)
-        }
-        for (conversation in earlier) {
-            if (conversation.forgetEdit(id) && conversation.exchanges.isNotEmpty()) {
-                persistConversation(conversation)
-            }
-        }
+    internal fun forgetEdit(id: String) {
+        current.forgetEdit(id)
+        for (chat in earlier) chat.forgetEdit(id)
     }
 
     fun clearFailure() {
         failure = null
     }
 }
+
+internal fun accountNumber(generation: String): ULong = if (generation == "none") 0uL else
+    requireNotNull(selectionFingerprint(generation)).take(16).toULong(16)

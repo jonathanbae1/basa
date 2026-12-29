@@ -1,18 +1,24 @@
 package dev.basa.android.assistant
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import java.io.File
 import java.nio.file.Files
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import uniffi.basa_ffi.AssistantTurnEvent
+import uniffi.basa_ffi.AssistantTurnEventKind
 import uniffi.basa_ffi.FfiAssistantCommand
 import uniffi.basa_ffi.FfiAssistantConfig
 import uniffi.basa_ffi.FfiAssistantEvent
+import uniffi.basa_ffi.FfiAssistantOutcome
 import uniffi.basa_ffi.FfiAssistantProvider
-import uniffi.basa_ffi.FfiAssistantRole
 import uniffi.basa_ffi.FfiAssistantScope
 import uniffi.basa_ffi.FfiPageRef
 
@@ -43,7 +49,7 @@ class AssistantRequestTest {
         notices = notices,
         lookups = emptyList(),
         drafts = emptyList(),
-        plainText = true,
+        outcome = FfiAssistantOutcome.ANSWERED,
         allowEdits = false,
         uncertain = uncertain,
         filing = filing,
@@ -52,64 +58,33 @@ class AssistantRequestTest {
     )
 
     @Test
-    fun narrowingDropsEarlierCalendarAndDisconnectedContext() {
-        val workspace = provided.copy(scope = FfiAssistantScope.WORKSPACE)
-        val calendar = provided.copy(calendar = true)
-        val rooted = provided.copy(addedPageIds = listOf("root"))
-
-        val (workspaceHistory, workspaceOmitted) = eligibleHistory(
-            listOf(exchange("q1", "a1", workspace), exchange("q2", "a2", workspace)),
-            provided,
-        )
-        assertTrue(workspaceHistory.isEmpty())
-        assertTrue(workspaceOmitted)
-
-        val (calendarHistory, calendarOmitted) = eligibleHistory(
-            listOf(exchange("q1", "a1", calendar), exchange("q2", "a2", provided)),
-            provided,
-        )
-        assertEquals(listOf("q2", "a2"), calendarHistory.map { it.text })
-        assertEquals(listOf(FfiAssistantRole.PERSON, FfiAssistantRole.ASSISTANT), calendarHistory.map { it.role })
-        assertTrue(calendarOmitted)
-
-        val (rootHistory, rootOmitted) = eligibleHistory(
-            listOf(exchange("q1", "a1", rooted), exchange("q2", "a2", provided)),
-            provided,
-        )
-        assertEquals(listOf("q2", "a2"), rootHistory.map { it.text })
-        assertTrue(rootOmitted)
-
-        val connected = provided.copy(addedPageIds = listOf("root"))
-        val (connectedHistory, connectedOmitted) = eligibleHistory(
-            listOf(exchange("q1", "a1", rooted), exchange("q2", "a2", provided)),
-            connected,
-        )
-        assertEquals(4, connectedHistory.size)
-        assertFalse(connectedOmitted)
-
-        val pageContext = provided.copy(pageId = "page-a", quoteFingerprint = selectionFingerprint("quote"), selection = "quote")
-        val (pageHistory, _) = eligibleHistory(listOf(exchange("q1", "a1", pageContext)), provided)
-        assertTrue(pageHistory.isEmpty())
-        val otherPage = provided.copy(pageId = "page-b", quoteFingerprint = selectionFingerprint("quote"), selection = "quote")
-        val (sameQuoteHistory, _) = eligibleHistory(listOf(exchange("q1", "a1", pageContext)), otherPage)
-        assertTrue(sameQuoteHistory.isEmpty())
-        val samePage = provided.copy(pageId = "page-a", quoteFingerprint = selectionFingerprint("quote"), selection = "quote")
-        val (sameHistory, _) = eligibleHistory(listOf(exchange("q1", "a1", pageContext)), samePage)
-        assertEquals(2, sameHistory.size)
+    fun composingTextIsNotPersistedAndTypingAheadSurvivesEvenWhenIdentical() {
+        val chat = AssistantConversation("chat", draft = "질문\n하나")
+        chat.field = chat.field.copy(composition = TextRange(3, 5))
+        assertNull(chat.draftInput())
+        chat.field = chat.field.copy(selection = TextRange(2), composition = null)
+        val sent = requireNotNull(chat.draftInput())
+        assertEquals(2u, sent.selectionEnd)
+        chat.submitted()
+        assertNull(chat.draftInput())
+        chat.field = TextFieldValue(sent.text, TextRange(2))
+        val next = requireNotNull(chat.draftInput())
+        assertTrue(next.generation > sent.generation)
+        chat.answered(exchange(sent.text, "답변"))
+        assertEquals(sent.text, chat.draft)
+        assertEquals(TextRange(2), chat.field.selection)
     }
 
     @Test
-    fun unknownScopeAndUnverifiableQuoteAreNeverReplayed() {
-        val unknown = provided.copy(scope = null)
-        val (unknownHistory, unknownOmitted) = eligibleHistory(listOf(exchange("q1", "a1", unknown)), provided)
-        assertTrue(unknownHistory.isEmpty())
-        assertTrue(unknownOmitted)
-
-        val loadedQuote = provided.copy(quoteFingerprint = selectionFingerprint("saved"), selection = null)
-        val withSelection = provided.copy(quoteFingerprint = selectionFingerprint("saved"), selection = "saved")
-        val (quoteHistory, quoteOmitted) = eligibleHistory(listOf(exchange("q1", "a1", loadedQuote)), withSelection)
-        assertTrue(quoteHistory.isEmpty())
-        assertTrue(quoteOmitted)
+    fun activityCountsCompletedLookupsNotSuppliedPagesHitsOrFailedReads() {
+        val events = listOf(
+            AssistantTurnEvent(1uL, AssistantTurnEventKind.TOOL_STARTED, "Searching for soup"),
+            AssistantTurnEvent(2uL, AssistantTurnEventKind.TOOL_FINISHED, "Searching for soup · 9 results"),
+            AssistantTurnEvent(3uL, AssistantTurnEventKind.TOOL_FINISHED, "Reading Recipe"),
+            AssistantTurnEvent(4uL, AssistantTurnEventKind.TOOL_ERROR, "Reading Ingredients"),
+            AssistantTurnEvent(5uL, AssistantTurnEventKind.TOOL_FINISHED, "Searching earlier chats for soup"),
+        )
+        assertEquals(AssistantActivity(1, 1, 1, 1), activityCounts(events))
     }
 
     @Test
@@ -284,10 +259,6 @@ class AssistantRequestTest {
     @Test
     fun requestKeepsNamedArgumentsAndSnapshotsLists() {
         val events = mutableListOf(FfiAssistantEvent("Meeting", "2026-12-28", "2026-12-29", "Work"))
-        val turns = mutableListOf(
-            uniffi.basa_ffi.FfiAssistantTurn(FfiAssistantRole.PERSON, "Hi"),
-            uniffi.basa_ffi.FfiAssistantTurn(FfiAssistantRole.ASSISTANT, "Hello"),
-        )
         val sent = Sent(
             prompt = "What is open?",
             scope = FfiAssistantScope.WORKSPACE,
@@ -296,12 +267,11 @@ class AssistantRequestTest {
             pageId = "page-1",
             addedPageIds = listOf("page-1", "root-2"),
             selection = "quote",
-            history = turns,
+            accountGeneration = 42uL, replyTo = "old-id", replyPrompt = "Hi",
             allowEdits = true,
             proposeOnly = false,
             conversationId = "conversation-7",
             replaceLast = false,
-            historyOmitted = true,
             filing = false,
             editMode = AssistantEditMode.SAVE_TEXT,
             config = FfiAssistantConfig(FfiAssistantProvider.OPEN_AI_COMPATIBLE, "https://example.com/v1", "m"),
@@ -322,13 +292,13 @@ class AssistantRequestTest {
                 includeCalendar = false,
                 filing = false,
                 draft = "What is open?",
+                replyTo = "old-id", useEarlier = true, excludedFacts = listOf("f1"),
             ),
             generation = 0uL,
             calendarGeneration = null,
         )
         val request = request("request-2", sent)
         events.clear()
-        turns.clear()
         assertEquals("request-2", request.requestId)
         assertEquals(FfiAssistantScope.WORKSPACE, request.scope)
         assertEquals(1, request.events.size)
@@ -338,7 +308,11 @@ class AssistantRequestTest {
         assertEquals("page-1", request.pageId)
         assertEquals(listOf("page-1", "root-2"), request.addedPageIds)
         assertEquals("quote", request.selection)
-        assertEquals(2, request.history.size)
+        assertEquals("conversation-7", request.conversationId)
+        assertEquals(42uL, request.accountGeneration)
+        assertEquals("old-id", request.replyTo)
+        assertTrue(request.useEarlier)
+        assertEquals(listOf("f1"), request.excludedFactIds)
         assertTrue(request.allowEdits)
         assertFalse(request.proposeOnly)
 
@@ -422,7 +396,7 @@ class AssistantRequestTest {
                         notices = listOf("notice"),
                         lookups = listOf("lookup"),
                         drafts = drafts,
-                        plainText = false,
+                        outcome = FfiAssistantOutcome.ANSWERED,
                         allowEdits = true,
                         uncertain = true,
                         filing = true,
@@ -438,7 +412,7 @@ class AssistantRequestTest {
                 updatedAt = 500L,
             )
             val history = AssistantHistory(directory)
-            history.keep(conversation)
+            File(directory, "conversations/${conversation.id}.json").apply { parentFile!!.mkdirs(); writeText(encodeConversation(conversation)) }
             val broken = File(directory, "conversations/broken.json")
             broken.writeText("{")
             val loaded = history.load()
@@ -464,7 +438,8 @@ class AssistantRequestTest {
             assertEquals("Root", item.pages.single().path.single())
             assertTrue(item.uncertain)
             assertTrue(item.filing)
-            assertFalse(item.plainText)
+            assertTrue(item.shownOnly)
+            assertEquals(2u, restored.importRecord().filedTurns)
             assertTrue(item.allowEdits)
             assertEquals(FfiAssistantScope.WORKSPACE, item.context.scope)
             assertEquals(listOf("root"), item.context.addedPageIds)
@@ -481,7 +456,7 @@ class AssistantRequestTest {
     }
 
     @Test
-    fun historyKeepsNewestFiftyAndLeavesUnreadableFiles() {
+    fun legacyImportNeverPrunesUnmigratedFiles() {
         val directory = Files.createTempDirectory("basa-assistant-history-limit").toFile()
         try {
             val history = AssistantHistory(directory)
@@ -494,14 +469,14 @@ class AssistantRequestTest {
                     updatedAt = 1000L + index,
                     createdAt = 1000L + index,
                 )
-                history.keep(conversation)
+                File(directory, "conversations/${conversation.id}.json").apply { parentFile!!.mkdirs(); writeText(encodeConversation(conversation)) }
             }
             val broken = File(folder, "broken.json")
             broken.writeText("not json")
             val loaded = history.load()
-            assertEquals(HISTORY_KEPT, loaded.conversations.size)
+            assertEquals(53, loaded.conversations.size)
             assertEquals("conversation-52", loaded.conversations.first().id)
-            assertEquals("conversation-3", loaded.conversations.last().id)
+            assertEquals("conversation-0", loaded.conversations.last().id)
             assertTrue(broken.exists())
             assertTrue(loaded.problems.isNotEmpty())
         } finally {
@@ -596,8 +571,8 @@ class AssistantRequestTest {
     fun conversationClearsDraftOnAnswerAndForgetsDismissedEdit() {
         val conversation = AssistantConversation(id = "conversation-9", draft = "prompt", selection = "quote")
         conversation.filing = true
+        conversation.submitted()
         conversation.answered(
-            "prompt",
             exchange("prompt", "answer", editIds = listOf("edit-1")),
         )
         assertEquals(1, conversation.exchanges.size)
@@ -635,12 +610,11 @@ class AssistantRequestTest {
         pageId = null,
         addedPageIds = emptyList(),
         selection = null,
-        history = emptyList(),
+        accountGeneration = 0uL, replyTo = null, replyPrompt = null,
         allowEdits = allowEdits,
         proposeOnly = proposeOnly,
         conversationId = conversation.id,
         replaceLast = false,
-        historyOmitted = false,
         filing = false,
         editMode = conversation.editMode,
         config = dummyConfig,
@@ -662,12 +636,11 @@ class AssistantRequestTest {
         pageId = pageId,
         addedPageIds = addedPageIds,
         selection = selection,
-        history = history,
+        accountGeneration = accountGeneration, replyTo = replyTo, replyPrompt = replyPrompt,
         allowEdits = allowEdits,
         proposeOnly = proposeOnly,
         conversationId = conversationId,
         replaceLast = replaceLast,
-        historyOmitted = historyOmitted,
         filing = filing,
         editMode = editMode,
         config = config,
@@ -680,4 +653,68 @@ class AssistantRequestTest {
         generation = generation,
         calendarGeneration = calendarGeneration,
     )
+}
+
+private fun encodeConversation(conversation: AssistantConversation, at: Long = conversation.timestamp): String {
+    val json = JSONObject()
+    json.put("version", 1)
+    json.put("id", conversation.id)
+    json.put("at", at)
+    json.put("who", conversation.who)
+    json.put("model", conversation.model)
+    json.put("pageOrigin", conversation.pageOrigin)
+    json.put("createdAt", conversation.createdAt)
+    json.put("savedPageId", conversation.savedPageId ?: JSONObject.NULL)
+    json.put("savedCount", conversation.savedCount)
+    val exchanges = JSONArray()
+    for (exchange in conversation.exchanges) {
+        exchanges.put(exchangeToJson(exchange))
+    }
+    json.put("exchanges", exchanges)
+    return json.toString()
+}
+
+private fun exchangeToJson(exchange: AssistantExchange): JSONObject {
+    val json = JSONObject()
+    json.put("id", exchange.id)
+    json.put("prompt", exchange.prompt)
+    json.put("answer", exchange.answer)
+    json.put("atMs", exchange.atMs)
+    val context = exchange.context
+    json.put("scope", context.scope?.name ?: JSONObject.NULL)
+    json.put("pageId", context.pageId ?: JSONObject.NULL)
+    json.put("addedPageIds", JSONArray(context.addedPageIds))
+    json.put("quoteFingerprint", context.quoteFingerprint ?: JSONObject.NULL)
+    json.put("calendar", context.calendar)
+    json.put("editIds", JSONArray(exchange.editIds))
+    json.put("notices", JSONArray(exchange.notices))
+    json.put("lookups", JSONArray(exchange.lookups))
+    val pages = JSONArray()
+    for (page in exchange.pages) {
+        pages.put(
+            JSONObject()
+                .put("id", page.id)
+                .put("title", page.title)
+                .put("icon", page.icon ?: JSONObject.NULL)
+                .put("path", JSONArray(page.path))
+                .put("updatedAt", page.updatedAt),
+        )
+    }
+    json.put("pages", pages)
+    val drafts = JSONArray()
+    for (draft in exchange.drafts) {
+        drafts.put(
+            JSONObject()
+                .put("title", draft.title)
+                .put("start", draft.start)
+                .put("end", draft.end)
+                .put("calendar", draft.calendar),
+        )
+    }
+    json.put("drafts", drafts)
+    json.put("plainText", false)
+    json.put("allowEdits", exchange.allowEdits)
+    json.put("uncertain", exchange.uncertain)
+    json.put("filing", exchange.filing)
+    return json
 }

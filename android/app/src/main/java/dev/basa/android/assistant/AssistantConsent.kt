@@ -19,6 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,7 +38,6 @@ import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.Space
 import uniffi.basa_ffi.FfiAssistantConfig
 import uniffi.basa_ffi.FfiAssistantOperation
-import uniffi.basa_ffi.FfiAssistantRole
 import uniffi.basa_ffi.FfiAssistantScope
 
 /** A scrollable confirmation so long prompts, pages and disclosures can always be read in full. */
@@ -220,6 +222,7 @@ internal fun endpointProblemMessage(context: android.content.Context, problem: A
     )
 
 internal fun operationLabel(operation: FfiAssistantOperation): Int = when (operation) {
+    FfiAssistantOperation.TRASH -> R.string.assist_op_trash
     FfiAssistantOperation.TEXT -> R.string.assist_op_text
     FfiAssistantOperation.CREATE -> R.string.assist_op_create
     FfiAssistantOperation.RENAME -> R.string.assist_op_rename
@@ -306,6 +309,7 @@ internal fun AssistantSendConsent(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
+    var ready by remember(sent) { mutableStateOf(false) }
     val activeBase = sent.config.baseUrl
     val activeModel = sent.config.model
     val service = AssistantService.matching(activeBase).first
@@ -317,6 +321,7 @@ internal fun AssistantSendConsent(
     AssistDialog(
         title = stringResource(R.string.assist_send_title),
         confirmLabel = confirmLabel,
+        confirmEnabled = ready,
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     ) {
@@ -325,22 +330,10 @@ internal fun AssistantSendConsent(
         if (sent.replaceLast) {
             DisclosureText(stringResource(R.string.assist_replace_turn_body))
         }
-        if (sent.history.isNotEmpty()) {
-            DisclosureHeading(stringResource(R.string.assist_confirm_prior))
-            for (turn in sent.history) {
-                val role = stringResource(
-                    if (turn.role == FfiAssistantRole.PERSON) {
-                        R.string.assist_role_person
-                    } else {
-                        R.string.assist_role_assistant
-                    },
-                )
-                DisclosureText(stringResource(R.string.assist_role_line, role, turn.text))
-            }
-        }
-        if (sent.historyOmitted) {
-            DisclosureText(stringResource(R.string.assist_confirm_history_omitted))
-        }
+        DisclosureHeading(stringResource(R.string.assist_confirm_prior))
+        DisclosureText(stringResource(if (sent.controls.useEarlier && !sent.replaceLast) R.string.assist_earlier_detail else R.string.assist_this_chat))
+        sent.replyPrompt?.let { DisclosureText(stringResource(R.string.assist_reply_chip, it)) }
+        ContextDisclosure(workspace.assistant, sent) { ready = it }
         DisclosureHeading(stringResource(R.string.assist_confirm_scope))
         DisclosureText(
             stringResource(

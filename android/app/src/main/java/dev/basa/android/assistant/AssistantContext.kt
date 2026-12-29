@@ -2,6 +2,7 @@ package dev.basa.android.assistant
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -287,6 +288,21 @@ internal fun AssistantContextDialog(
                                         if (!checked) calendar.clear()
                                     },
                                 )
+                                current.pageId?.let { pageId ->
+                                    val node = workspace.page(pageId)
+                                    SettingsToggleRow(
+                                        title = stringResource(
+                                            R.string.assist_include_page,
+                                            node?.title ?: stringResource(R.string.assist_unavailable_source),
+                                        ),
+                                        checked = current.includePage,
+                                        enabled = !busy && !current.foreign && node != null,
+                                        onChange = { checked ->
+                                            current.includePage = checked
+                                            if (checked) current.pendingOpenPage = null
+                                        },
+                                    )
+                                }
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(Space.heading)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -305,8 +321,38 @@ internal fun AssistantContextDialog(
                                         Text(stringResource(R.string.assist_connect_pages))
                                     }
                                 }
-                                if (current.connections.isNotEmpty()) {
+                                if (limitReached && current.connections.size >= 6) {
+                                    Text(
+                                        text = stringResource(R.string.assist_connection_limit),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.warning,
+                                    )
+                                }
+                                val openDraft = current.pendingOpenPage?.takeIf { it != current.pageId }
+                                if (openDraft != null || current.pendingPages.isNotEmpty() || current.connections.isNotEmpty()) {
                                     SettingsGroup {
+                                        if (openDraft != null) {
+                                            DraftReference(
+                                                title = workspace.page(openDraft)?.title,
+                                                enabled = !busy,
+                                                onRemove = { current.pendingOpenPage = null },
+                                            )
+                                        }
+                                        for (id in current.pendingPages) {
+                                            val node = workspace.page(id)
+                                            DraftReference(
+                                                title = node?.title,
+                                                enabled = !busy,
+                                                onRemove = { current.pendingPages = current.pendingPages - id },
+                                                onAdd = {
+                                                    if (session.addConnection(id)) {
+                                                        current.pendingPages = current.pendingPages - id
+                                                    } else {
+                                                        limitReached = true
+                                                    }
+                                                }.takeIf { node != null && !current.foreign },
+                                            )
+                                        }
                                         val missing = current.connections.filter { workspace.page(it) == null }
                                         for (id in missing) {
                                             Row(
@@ -371,6 +417,15 @@ internal fun AssistantContextDialog(
                                     color = colors.secondary,
                                 )
                             }
+                            SettingsGroup(footer = stringResource(R.string.assist_earlier_detail)) {
+                                SettingsToggleRow(
+                                    title = stringResource(R.string.assist_earlier),
+                                    checked = current.useEarlier,
+                                    enabled = !busy && !current.foreign,
+                                    onChange = { current.useEarlier = it },
+                                )
+                            }
+                            MemoryControls(session)
                             if (current.searchWorkspace) {
                                 SettingsGroup(footer = stringResource(R.string.assist_calendar_detail)) {
                                     SettingsToggleRow(
@@ -406,6 +461,34 @@ internal fun AssistantContextDialog(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** A page an earlier draft was attached to. It is not sent until the person connects it again. */
+@Composable
+private fun DraftReference(title: String?, enabled: Boolean, onRemove: () -> Unit, onAdd: (() -> Unit)? = null) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.card, vertical = Space.row),
+        verticalArrangement = Arrangement.spacedBy(Space.line),
+    ) {
+        Text(
+            text = stringResource(
+                R.string.assist_draft_reference,
+                title ?: stringResource(R.string.assist_unavailable_source),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalBasaColors.current.secondary,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.card)) {
+            if (onAdd != null) {
+                TextButton(onClick = onAdd, enabled = enabled, contentPadding = PaddingValues()) {
+                    Text(stringResource(R.string.assist_reference_add))
+                }
+            }
+            TextButton(onClick = onRemove, enabled = enabled, contentPadding = PaddingValues()) {
+                Text(stringResource(R.string.assist_reference_remove))
             }
         }
     }

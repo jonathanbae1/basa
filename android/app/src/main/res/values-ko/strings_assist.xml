@@ -4,7 +4,6 @@
     <string name="assist_quick_capture">빠른 기록</string>
     <string name="assist_new_task">새 할 일</string>
     <string name="assist_widget_description">앱을 열지 않고 메모나 할 일을 기록합니다</string>
-    <string name="assist_attachment">첨부 파일</string>
     <string name="assist_attachment_numbered">첨부 파일 %1$d</string>
 
     <!-- Capture -->
@@ -33,12 +32,10 @@
     <string name="assist_back">뒤로</string>
     <string name="assist_selected">선택됨</string>
     <string name="assist_missing_parent">선택한 페이지가 더 이상 없습니다. 저장할 다른 위치를 선택해 주세요.</string>
-    <string name="assist_saved_in">%1$s에 저장됨</string>
     <string name="assist_capture_share_title">Basa에 저장</string>
     <string name="assist_capture_receiving">파일 받는 중…</string>
     <string name="assist_capture_queued">이 기기에 대기됨</string>
     <string name="assist_capture_delivered">저장됨</string>
-    <string name="assist_capture_draft">초안</string>
     <string name="assist_capture_incomplete">모든 파일이 복사될 때까지 기다리거나, 실패한 파일을 다시 선택하거나 제거해 주세요.</string>
     <string name="assist_capture_missing_parent">선택한 페이지가 더 이상 없습니다. 저장할 다른 위치를 선택해 주세요.</string>
     <string name="assist_capture_unreadable">저장된 기록을 읽지 못했습니다. 대기열에 남아 있습니다.</string>
@@ -64,9 +61,6 @@
     <string name="assist_problem_delivery_failed">이 기록을 워크스페이스에 저장하지 못했습니다.</string>
     <string name="assist_problem_storage_failed">이 기록을 이 기기에 저장하지 못했습니다.</string>
     <string name="assist_problem_unavailable">이 기록을 사용할 수 없습니다.</string>
-    <plurals name="assist_attachment_count">
-        <item quantity="other">파일 %d개</item>
-    </plurals>
 
     <!-- Assistant sheet -->
     <string name="assist_title">어시스턴트</string>
@@ -74,9 +68,8 @@
     <string name="assist_new_conversation">새 대화</string>
     <string name="assist_start_new_conversation">새 대화 시작</string>
     <string name="assist_start_new_title">새 대화를 시작할까요?</string>
-    <string name="assist_start_new_body">저장하지 않은 메시지와 입력 중인 텍스트는 사라집니다. 페이지에 이미 반영된 변경은 유지됩니다.</string>
+    <string name="assist_start_new_body">현재 대화와 작성 중인 메시지는 이전 대화에서 다시 볼 수 있습니다.</string>
     <string name="assist_previous_conversation">이전 대화</string>
-    <string name="assist_earlier_conversations">이전 대화 목록</string>
     <string name="assist_save_conversation">대화 저장</string>
     <string name="assist_save_all">모든 대화 저장</string>
     <string name="assist_saving_conversation">대화 저장 중…</string>
@@ -103,7 +96,6 @@
     <string name="assist_week_question">이번 주에 무엇을 썼나요?</string>
     <string name="assist_open_questions">내 노트에서 아직 열린 질문은 무엇인가요?</string>
     <string name="assist_link_ideas">서로 연결하면 좋을 페이지는 무엇인가요?</string>
-    <string name="assist_suggestion_hint">보내지 않고 메시지에 채워 넣습니다</string>
     <string name="assist_include_attached">첨부된 컨텍스트 포함</string>
     <string name="assist_include_selected">선택한 텍스트 포함</string>
     <string name="assist_pages_read">읽은 페이지 (%1$d)</string>
@@ -112,7 +104,6 @@
     <string name="assist_remove_page">페이지 제거</string>
     <string name="assist_include_page">%1$s 포함</string>
     <string name="assist_access">페이지 접근</string>
-    <string name="assist_allow_suggestions">제안 허용</string>
     <string name="assist_suggests">제안</string>
     <string name="assist_read_only">읽기 전용</string>
     <string name="assist_workspace_search">워크스페이스 검색</string>
@@ -120,21 +111,15 @@
     <string name="assist_send_title">이 모델로 보낼까요?</string>
     <string name="assist_send_suggestions">제안 받기</string>
     <string name="assist_send_read_only">읽기 전용으로 보내기</string>
-    <string name="assist_send_leave_workspace">메시지, 포함된 컨텍스트, 워크스페이스 페이지, 속성과 할 일이 이 기기를 벗어날 수 있습니다.\n%1$s</string>
-    <string name="assist_send_leave_provided">메시지, 포함된 페이지와 속성, 선택한 텍스트가 이 기기를 벗어날 수 있습니다.\n%1$s</string>
     <string name="assist_stop">중지</string>
     <string name="assist_connecting">연결 중…</string>
     <string name="assist_stopping">중지 중…</string>
-    <string name="assist_no_changes">제안된 변경 사항이 없습니다.</string>
     <string name="assist_calendar_draft">보내지 않은 캘린더 초안: %1$s · %2$s – %3$s · %4$s</string>
     <string name="assist_ask_again">다시 질문</string>
     <string name="assist_edit_question">질문 수정</string>
     <string name="assist_insert_cursor">페이지의 커서 위치에 삽입</string>
-    <string name="assist_inserted">페이지에 삽입했습니다.</string>
     <string name="assist_insert_failed">답변을 페이지에 삽입하지 못했습니다.</string>
-    <string name="assist_replace_turn_title">마지막 답변을 바꿀까요?</string>
-    <string name="assist_replace_turn_body">새 답변이 도착할 때까지 이전 질문과 답변은 유지됩니다.</string>
-    <string name="assist_attachment_heading">첨부됨</string>
+    <string name="assist_replace_turn_body">이전 메시지를 그대로 두고 새 답변을 추가합니다.</string>
     <string name="assist_retry_send">다시 시도</string>
 
     <!-- Context, modes and consent -->
@@ -149,7 +134,6 @@
     <string name="assist_calendar_detail">오늘부터 6일 뒤까지, 이 기기의 캘린더에서 가져옵니다.</string>
     <string name="assist_calendar_loading">캘린더 읽는 중…</string>
     <string name="assist_calendar_events">%1$d개 일정 포함 가능</string>
-    <string name="assist_calendar_skipped">%1$d개 일정을 건너뛰었습니다.</string>
     <string name="assist_calendar_truncated">처음 100개 일정만 포함됩니다.</string>
     <string name="assist_calendar_denied">캘린더 접근이 거부되었습니다. 권한을 허용하거나 이번 요청에서 캘린더를 제거해 주세요.</string>
     <string name="assist_calendar_unavailable">캘린더를 읽지 못했습니다. 다시 시도하거나 이번 요청에서 캘린더를 제거해 주세요.</string>
@@ -166,7 +150,6 @@
     <string name="assist_mode_save_chat_detail">이 대화의 요청에서는 포함된 페이지의 텍스트를 변경할 수 있습니다. 그 밖의 변경은 여전히 검토가 필요합니다.</string>
     <string name="assist_mode_page_origin">이 대화는 페이지에서 시작되었으므로 변경 사항에는 항상 승인이 필요합니다.</string>
     <string name="assist_mode_read_only_device">이 워크스페이스는 읽기 전용이라 어시스턴트가 페이지를 변경할 수 없습니다.</string>
-    <string name="assist_confirm_title">요청을 보낼까요?</string>
     <string name="assist_confirm_prompt">메시지</string>
     <string name="assist_confirm_prompt_empty">(메시지 없음)</string>
     <string name="assist_confirm_scope">범위</string>
@@ -179,7 +162,6 @@
     <string name="assist_confirm_destination_line">%1$s · %2$s</string>
     <string name="assist_confirm_key">키</string>
     <string name="assist_confirm_key_saved">저장됨</string>
-    <string name="assist_confirm_key_entered">입력됨</string>
     <string name="assist_confirm_key_none">없음</string>
     <string name="assist_confirm_access_answers">답변만: 아무것도 변경되지 않습니다.</string>
     <string name="assist_confirm_access_review">제안된 변경 사항은 저장하기 전에 승인이 필요합니다.</string>
@@ -188,12 +170,10 @@
     <string name="assist_confirm_access_workspace_direct">접근 가능한 모든 페이지의 텍스트가 추가 확인 없이 변경될 수 있습니다.</string>
     <string name="assist_confirm_cost">한 메시지에 대해 이 서버로 최대 6번 요청할 수 있으며 비용이 발생할 수 있습니다.</string>
     <string name="assist_confirm_calendar">캘린더 일정</string>
-    <string name="assist_confirm_calendar_events">%1$d개 일정: %2$s</string>
     <string name="assist_confirm_send">보내기</string>
     <string name="assist_confirm_send_review">검토용으로 보내기</string>
     <string name="assist_confirm_upkeep_title">자동 정리가 켜진 페이지를 검토용으로 보낼까요?</string>
     <string name="assist_confirm_upkeep_body">자동 정리가 켜져 있고 변경된 페이지를 제안 받기 위해 이 서버로 보냅니다. 변경된 페이지 최대 10개(각각 ID, 제목, 본문 포함), 켜진 관련 페이지 최대 4개(각 최대 8,000자), 이전에 거부한 제안 요약, 자동 정리 규칙과 지침, 수정 대화가 포함됩니다.\n%1$s</string>
-    <string name="assist_confirm_upkeep_scope">자동 정리 켜짐: %1$s</string>
     <string name="assist_confirm_upkeep_scope_vault">전체 워크스페이스</string>
     <string name="assist_confirm_upkeep_scope_line">%1$s: %2$s</string>
     <string name="assist_confirm_upkeep_cost">페이지를 최대 10개 확인하면 이 서버로 여러 번 요청할 수 있으며 비용이 발생할 수 있습니다.</string>
@@ -214,8 +194,6 @@
     <string name="assist_error_cancelled">중지했습니다.</string>
     <string name="assist_error_edit_not_found">이 변경 사항은 더 이상 사용할 수 없습니다.</string>
     <string name="assist_error_generic">문제가 발생했습니다.</string>
-    <string name="assist_error_stale_send">요청을 준비하는 동안 내용이 변경되었습니다. 다시 검토해 주세요.</string>
-    <string name="assist_error_not_ready">아직 어시스턴트를 사용할 수 없습니다.</string>
 
     <!-- Settings -->
     <string name="assist_settings_title">어시스턴트 설정</string>
@@ -285,7 +263,7 @@
     <string name="assist_privacy_insecure">이 연결은 암호화되지 않았습니다. 신뢰하는 네트워크에서만 사용하세요.</string>
     <string name="assist_turn_off">어시스턴트 끄기 및 키 삭제</string>
     <string name="assist_turn_off_title">어시스턴트를 끌까요?</string>
-    <string name="assist_turn_off_body_lost">저장하지 않은 메시지는 사라집니다.</string>
+    <string name="assist_turn_off_body_lost">대화와 초안은 이 기기에 남습니다. 저장하면 워크스페이스에도 페이지가 추가됩니다.</string>
     <string name="assist_turn_off_body_kept">페이지에 이미 반영된 변경은 유지됩니다.</string>
     <string name="assist_turn_off_save">대화 저장 후 끄기</string>
     <string name="assist_turn_off_confirm">끄고 키 삭제</string>
@@ -294,7 +272,6 @@
     <string name="assist_switch_body">메시지는 새 서버나 모델로 전송되지 않습니다.</string>
     <string name="assist_address_error">사용자 이름, 비밀번호, 쿼리, 조각 없이 서버 주소를 입력하세요. API 키를 쓰려면 HTTPS가 필요합니다.</string>
     <string name="assist_key_unavailable">어시스턴트 키에 접근하지 못했습니다. 기기 잠금을 해제하고 다시 시도하세요.</string>
-    <string name="assist_settings_save_blocked">현재 어시스턴트 요청을 끝내거나 저장된 키 문제를 해결한 뒤 설정을 저장하세요.</string>
 
     <!-- Edit review -->
     <string name="assist_edits_title">어시스턴트 변경 사항</string>
@@ -322,10 +299,7 @@
     <string name="assist_edit_undo_edited_body">이후 편집은 유지됩니다. 이 변경과 겹치면 아무것도 되돌려지지 않습니다.</string>
     <string name="assist_edit_undo_confirm">변경 되돌리기</string>
     <string name="assist_edit_update_failed">변경 사항을 업데이트하지 못했습니다</string>
-    <string name="assist_edit_detail_line">%1$s\n%2$s\n%3$s · %4$s</string>
-    <string name="assist_edit_loading">변경 사항 불러오는 중…</string>
     <string name="assist_edit_changed">변경 사항이 업데이트되었습니다. 작업하기 전에 다시 검토하세요.</string>
-    <string name="assist_edit_actions_locked">변경 사항을 모두 불러올 때까지 기다리세요.</string>
 
     <!-- Upkeep -->
     <string name="assist_upkeep_whole">전체 워크스페이스</string>
@@ -349,12 +323,10 @@
     <string name="assist_upkeep_checked">확인함</string>
     <string name="assist_upkeep_waiting">대기 중</string>
     <string name="assist_upkeep_loading_rules">규칙 불러오는 중…</string>
-    <string name="assist_upkeep_find_page">페이지 또는 폴더 찾기</string>
 
     <!-- Earlier conversations -->
     <string name="assist_past_title">이전 대화</string>
     <string name="assist_past_empty">이전 대화 없음</string>
-    <string name="assist_past_resume">이어서 대화</string>
     <string name="assist_past_forget">삭제</string>
     <string name="assist_past_forget_title">이 대화를 삭제할까요?</string>
     <string name="assist_past_forget_body">이 기기에서만 삭제됩니다. 저장한 페이지는 유지됩니다.</string>
@@ -362,18 +334,13 @@
     <string name="assist_past_unsaved">저장 안 됨</string>
     <string name="assist_past_turns">%1$d개 주고받음</string>
     <string name="assist_past_foreign">다른 모델</string>
-    <string name="assist_past_current">현재 대화</string>
-    <string name="assist_past_load_failed">이전 대화를 불러오지 못했습니다.</string>
-    <string name="assist_past_deleted">대화를 삭제하지 못했습니다.</string>
     <string name="assist_capture_save_title">기록을 저장할까요?</string>
     <string name="assist_save_to">%1$s에 저장</string>
-    <string name="assist_capture_save_body">새 페이지와 첨부 파일이 허브에 동기화될 수 있습니다.</string>
     <string name="assist_access_direct">바로 저장</string>
     <string name="assist_intro_direct">어시스턴트가 포함된 페이지의 텍스트를 변경할 수 있습니다. 그 밖의 변경은 여전히 검토가 필요합니다.</string>
     <string name="assist_foreign_notice">이 대화는 %1$s로 작성되었습니다. 이전 내용은 현재 모델로 보낼 수 없습니다.</string>
     <string name="assist_lookups">조회 (%1$d)</string>
     <string name="assist_uncertain">답변이 불완전할 수 있습니다.</string>
-    <string name="assist_confirm_history_omitted">이전 메시지는 포함했던 범위가 더 이상 일치하지 않아 제외했습니다.</string>
     <string name="assist_confirm_calendar_none">이 기간에 캘린더 일정이 없습니다.</string>
     <string name="assist_insert_title">답변을 페이지에 삽입할까요?</string>
     <string name="assist_insert_confirm">삽입</string>
@@ -392,7 +359,7 @@
     <string name="assist_error_no_model">먼저 모델을 선택하세요.</string>
     <string name="assist_error_foreign">이 대화는 다른 모델에 속합니다.</string>
     <string name="assist_error_busy">다른 어시스턴트 요청이 아직 실행 중입니다.</string>
-    <string name="assist_error_replace_not_allowed">지금은 마지막 답변을 바꿀 수 없습니다.</string>
+    <string name="assist_error_replace_not_allowed">지금은 이 질문을 다시 보낼 수 없습니다.</string>
     <string name="assist_error_key_mismatch">저장된 키가 서버 주소와 일치하지 않습니다. 다시 입력해 주세요.</string>
     <string name="assist_error_key_restore">저장된 어시스턴트 키를 복원하지 못했습니다. 다시 입력해 주세요.</string>
     <string name="assist_error_history">이전 대화를 불러오지 못했습니다.</string>
@@ -411,9 +378,6 @@
     <string name="assist_endpoint_bad_host">호스트 이름이 있는 서버 주소를 입력하세요.</string>
     <string name="assist_endpoint_http_local">API 키를 쓰려면 HTTPS가 필요합니다. HTTP는 로컬 네트워크에서만 사용할 수 있습니다.</string>
     <string name="assist_endpoint_key_http">API 키를 쓰려면 HTTPS가 필요합니다.</string>
-    <string name="assist_role_person">나</string>
-    <string name="assist_role_assistant">어시스턴트</string>
-    <string name="assist_role_line">%1$s: %2$s</string>
     <string name="assist_confirm_more_pages">외 %1$d개</string>
     <string name="assist_confirm_save_title">대화를 저장할까요?</string>
     <string name="assist_confirm_save_body">대화가 Sources 아래 페이지로 그대로 저장됩니다.</string>
@@ -423,7 +387,64 @@
     <string name="assist_progress_searching">%1$s 검색 중…</string>
     <string name="assist_progress_reading">%1$s 읽는 중…</string>
     <string name="assist_progress_checking">%1$s 확인 중…</string>
-    <string name="assist_replace_pending">마지막 답변을 바꿉니다</string>
+    <string name="assist_replace_pending">마지막 답변에 이어서 질문합니다</string>
     <string name="assist_keep_new_message">새 메시지로 보내기</string>
     <string name="assist_discard_share_body">공유한 텍스트와 파일은 Basa에 저장되지 않습니다.</string>
+    <string name="assist_op_trash">휴지통으로 이동</string>
+    <string name="assist_trashed">휴지통으로 이동했습니다</string>
+    <string name="assist_trash_original">원래 위치: %1$s</string>
+    <string name="assist_trash_children">함께 이동하는 하위 페이지: %1$d개</string>
+    <string name="assist_restore">복원</string>
+    <string name="assist_restore_title">휴지통에서 복원할까요?</string>
+    <string name="assist_restore_body">이 항목과 하위 페이지를 원래 위치에 복원합니다.</string>
+    <string name="assist_trash_title">휴지통으로 이동할까요?</string>
+    <string name="assist_open_trash">휴지통 열기</string>
+    <string name="assist_view_inbox">받은 편지함에서 보기</string>
+    <string name="assist_this_chat">현재 대화에서 접근이 허용된 메시지만 포함할 수 있습니다.</string>
+    <string name="assist_earlier">이전 대화 사용</string>
+    <string name="assist_earlier_detail">같은 제공업체와 계정으로 나눈 다른 대화에서 관련 메시지를 포함합니다.</string>
+    <string name="assist_history_search">이 기기의 대화 검색</string>
+    <string name="assist_draft_label">초안</string>
+    <string name="assist_draft_reference">이전에 첨부한 페이지 · %1$s</string>
+    <string name="assist_reference_remove">제거</string>
+    <string name="assist_reference_add">다시 연결</string>
+    <string name="assist_reply">이 질문에 답장</string>
+    <string name="assist_reply_chip">답장할 질문: %1$s</string>
+    <string name="assist_latest">최신 메시지로 이동</string>
+    <string name="assist_no_match">일치하는 결과가 없습니다.</string>
+    <string name="assist_scope_choice">페이지 선택 또는 워크스페이스 검색 허용</string>
+    <string name="assist_clarify">조금 더 자세히 알려 주세요.</string>
+    <string name="assist_failed">답변이 완료되지 않았습니다. 다시 시도하기 전에 내용을 확인해 주세요.</string>
+    <string name="assist_activity">작업 %1$d건</string>
+    <string name="assist_search_count">검색 %1$d회</string>
+    <string name="assist_read_count">읽기 %1$d회</string>
+    <string name="assist_error_count">실패 %1$d건</string>
+    <string name="assist_restored">휴지통에서 복원했습니다</string>
+    <string name="assist_changed_source">%1$s · 현재 버전</string>
+    <string name="assist_unavailable_source">출처를 열 수 없습니다.</string>
+    <string name="assist_fact_heading">저장한 정보</string>
+    <string name="assist_remember">기억하기</string>
+    <string name="assist_fact_hint">여러 대화에서 사용할 정보를 입력하세요.</string>
+    <string name="assist_fact_preview">저장할 정보 미리 보기</string>
+    <string name="assist_fact_edit">수정</string>
+    <string name="assist_fact_skip">이번에는 제외</string>
+    <string name="assist_fact_use">이번에는 포함</string>
+    <string name="assist_fact_pause">사용 중지</string>
+    <string name="assist_fact_resume">다시 사용</string>
+    <string name="assist_fact_forget">정보 삭제</string>
+    <string name="assist_fact_forget_body">저장한 정보를 삭제할까요? 원본은 삭제되지 않습니다.</string>
+    <string name="assist_fact_standalone">직접 입력한 정보 · 여러 페이지에서 사용할 수 있습니다.</string>
+    <string name="assist_fact_exchange">이 대화에서 가져온 정보 · 원본에 접근할 수 있어야 합니다.</string>
+    <string name="assist_fact_page">페이지에서 가져온 정보 · 원본에 접근할 수 있어야 합니다.</string>
+    <string name="assist_fact_limit">워크스페이스 접근 권한이 필요합니다.</string>
+    <string name="assist_fact_audience">이 워크스페이스의 %1$s 모델에서만 사용합니다.</string>
+    <string name="assist_scope_budget">예상 토큰 %1$d개 / 한도 %2$d개 · 문답 %3$d개 포함 · %4$d개 제외</string>
+    <string name="assist_scope_earlier">이전 대화: %1$s</string>
+    <string name="assist_preview_required">페이지로 저장할 내용을 확인해 주세요.</string>
+    <string name="assist_no_preview">저장할 대화가 없습니다.</string>
+    <string name="assist_scope_summary">%1$s · 연결된 페이지 %2$d개</string>
+    <string name="assist_scope_none">포함된 페이지 없음</string>
+    <string name="assist_activity_more">활동 보기</string>
+    <string name="assist_activity_less">활동 숨기기</string>
+    <string name="assist_interrupted">요청이 중단되었습니다. 다시 시도하거나 질문을 수정해 주세요.</string>
 </resources>

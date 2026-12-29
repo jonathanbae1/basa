@@ -53,12 +53,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
-import uniffi.basa_ffi.FfiAgentChange
 import uniffi.basa_ffi.FfiChangeEvent
 import uniffi.basa_ffi.FfiChangeOrigin
-import uniffi.basa_ffi.FfiInboxEntry
 import uniffi.basa_ffi.FfiPageNode
 import uniffi.basa_ffi.FfiPersonalTasks
+import uniffi.basa_ffi.FfiReviewItem
 import uniffi.basa_ffi.FfiTask
 import uniffi.basa_ffi.FfiWorkspaceSettings
 import uniffi.basa_ffi.VaultException
@@ -151,15 +150,13 @@ class Workspace internal constructor(
     private var _settingsFailure by mutableStateOf<String?>(null)
     val settingsFailure: String? get() = _settingsFailure
 
-    private var _agentChanges by mutableStateOf<List<FfiAgentChange>>(emptyList())
-    val agentChanges: List<FfiAgentChange> get() = _agentChanges
-    private var _inboxState by mutableStateOf<List<FfiInboxEntry>>(emptyList())
-    val inboxState: List<FfiInboxEntry> get() = _inboxState
+    private var _reviewFeed by mutableStateOf<List<FfiReviewItem>>(emptyList())
+    val reviewFeed: List<FfiReviewItem> get() = _reviewFeed
     private var _inboxReady by mutableStateOf(false)
     val inboxReady: Boolean get() = _inboxReady
     private var _inboxFailure by mutableStateOf<String?>(null)
     val inboxFailure: String? get() = _inboxFailure
-    val unreadInbox: Int get() = if (_inboxReady) unreadCount(_agentChanges, _inboxState) else 0
+    val unreadInbox: Int get() = if (_inboxReady) unreadCount(_reviewFeed) else 0
 
     private var _working by mutableStateOf(false)
     val working: Boolean get() = _working
@@ -354,8 +351,7 @@ class Workspace internal constructor(
         val personalFailure: String?,
         val settings: FfiWorkspaceSettings?,
         val settingsFailure: String?,
-        val changes: List<FfiAgentChange>?,
-        val inboxEntries: List<FfiInboxEntry>?,
+        val changes: List<FfiReviewItem>?,
         val inboxFailure: String?,
     )
 
@@ -403,28 +399,16 @@ class Workspace internal constructor(
         }
         var inboxFailure: String? = null
         val changes = try {
-            vault.agentChanges(0uL)
+            vault.reviewFeed(0uL)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
             inboxFailure = vaultErrorMessage(application, error)
             null
         }
-        val entries = if (changes == null) {
-            null
-        } else {
-            try {
-                vault.inboxState()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                inboxFailure = vaultErrorMessage(application, error)
-                null
-            }
-        }
         return Snapshot(
             generation, pages, favorites, tasks, tasksFailure,
-            personal, personalFailure, settings, settingsFailure, changes, entries, inboxFailure,
+            personal, personalFailure, settings, settingsFailure, changes, inboxFailure,
         )
     }
 
@@ -434,8 +418,8 @@ class Workspace internal constructor(
         val sharedChanged =
             (snapshot.personal != null && snapshot.personal != _personal) ||
                 (snapshot.settings != null && snapshot.settings != _settings) ||
-                (snapshot.changes != null && snapshot.inboxEntries != null &&
-                    (_agentChanges != snapshot.changes || _inboxState != snapshot.inboxEntries))
+                (snapshot.changes != null &&
+                    _reviewFeed != snapshot.changes)
         _generation = snapshot.generation
         _pages = snapshot.pages
         _favorites = snapshot.favorites
@@ -455,9 +439,8 @@ class Workspace internal constructor(
         } else {
             _settingsFailure = snapshot.settingsFailure
         }
-        if (snapshot.changes != null && snapshot.inboxEntries != null) {
-            _agentChanges = snapshot.changes
-            _inboxState = snapshot.inboxEntries
+        if (snapshot.changes != null) {
+            _reviewFeed = snapshot.changes
             _inboxFailure = null
             _inboxReady = true
         } else {
@@ -605,20 +588,18 @@ class Workspace internal constructor(
     suspend fun reloadInbox() {
         val result = withContext(Dispatchers.IO) {
             try {
-                val changes = vault.agentChanges(0uL)
-                val entries = vault.inboxState()
-                Result.success(changes to entries)
+                val changes = vault.reviewFeed(0uL)
+                Result.success(changes)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                Result.failure<Pair<List<FfiAgentChange>, List<FfiInboxEntry>>>(error)
+                Result.failure<List<FfiReviewItem>>(error)
             }
         }
         withContext(Dispatchers.Main.immediate) {
             result.fold(
-                onSuccess = { (changes, entries) ->
-                    _agentChanges = changes
-                    _inboxState = entries
+                onSuccess = { changes ->
+                    _reviewFeed = changes
                     _inboxFailure = null
                     _inboxReady = true
                 },

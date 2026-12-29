@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.app.Workspace
+import dev.basa.android.assistant.AssistantEditDetailDialog
 import dev.basa.android.library.LoadRevisionDiff
 import dev.basa.android.library.libraryDate
 import dev.basa.android.shell.Navigator
@@ -50,20 +52,37 @@ import dev.basa.android.ui.canvasBackground
 import dev.basa.android.ui.feedback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import uniffi.basa_ffi.FfiAssistantEdit
 import uniffi.basa_ffi.FfiInboxState
 import uniffi.basa_ffi.FfiRevertOutcome
+import uniffi.basa_ffi.FfiReviewDetail
+import uniffi.basa_ffi.FfiReviewId
 
-internal suspend fun markInbox(workspace: Workspace, keys: List<String>, state: FfiInboxState) {
+internal suspend fun markInbox(workspace: Workspace, keys: List<FfiReviewId>, state: FfiInboxState) {
     if (keys.isEmpty()) return
-    workspace.perform { it.inboxMark(keys, state) }
+    val results = workspace.perform { it.reviewMark(keys, state) }
     workspace.reloadInbox()
+    val errors = results.mapNotNull { it.error }
+    val previous = if (state == FfiInboxState.CLEARED) clearedGroups(results) else emptyMap()
+    if (previous.isNotEmpty()) {
+        val message = (listOf(workspace.application.getString(R.string.inbox_cleared)) + errors).joinToString(" · ")
+        workspace.notice(message, workspace.application.getString(R.string.assist_edit_undo), 10000L) {
+            workspace.scope.launch {
+                for ((prior, entries) in previous) {
+                    retryMark(workspace, entries, prior, R.string.inbox_review_failed)
+                }
+            }
+        }
+    } else if (errors.isNotEmpty()) {
+        error(errors.joinToString("\n"))
+    }
     workspace.scheduleSync()
 }
 
 private data class PendingMark(
     val state: FfiInboxState,
     val outcome: FfiRevertOutcome?,
-    val key: String,
+    val key: FfiReviewId,
 )
 
 @Composable
@@ -75,7 +94,25 @@ internal fun ChangeReader(
     onReviewed: () -> Unit,
 ) {
     val colors = LocalBasaColors.current
-    val change = item.change
+    val change = item.row.change
+    if (change == null) {
+        val review = workspace.assistant.review
+        var opened by remember(item.id) { mutableStateOf<FfiAssistantEdit?>(null) }
+        LaunchedEffect(item.row) {
+            try {
+                val detail = workspace.perform { it.reviewDetail(item.id) } as FfiReviewDetail.AssistantAction
+                review.update(detail.edit)
+                opened = detail.edit
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Throwable) {
+                workspace.report(error)
+                onDismiss()
+            }
+        }
+        opened?.let { AssistantEditDetailDialog(workspace, review, it, onDismiss) }
+        return
+    }
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val stacked = LocalDensity.current.fontScale >= 1.3f
@@ -88,7 +125,7 @@ internal fun ChangeReader(
     var menuOpen by remember { mutableStateOf(false) }
     val available = workspace.page(change.pageId) != null
 
-    fun offerUndo(outcome: FfiRevertOutcome, key: String) {
+    fun offerUndo(outcome: FfiRevertOutcome, key: FfiReviewId) {
         val message = workspace.application.getString(R.string.inbox_reverted)
         val label = workspace.application.getString(R.string.inbox_undo_revert)
         workspace.notice(message, label, 10000L) {
@@ -158,19 +195,19 @@ internal fun ChangeReader(
                 }
             }
             try {
-                markInbox(workspace, listOf(item.key), state)
+                markInbox(workspace, listOf(item.id), state)
                 if (!revert) view.feedback(Feedback.Selection)
                 busy = false
                 onReviewed()
                 onDismiss()
-                outcome?.let { offerUndo(it, item.key) }
+                outcome?.let { offerUndo(it, item.id) }
             } catch (error: CancellationException) {
                 busy = false
                 throw error
             } catch (error: Throwable) {
                 busy = false
                 if (outcome != null) {
-                    pendingMark = PendingMark(state, outcome, item.key)
+                    pendingMark = PendingMark(state, outcome, item.id)
                     failureTitle = R.string.inbox_reverted_mark_failed
                 } else {
                     failureTitle = R.string.inbox_review_failed
@@ -250,7 +287,7 @@ internal fun ChangeReader(
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (change.newRevision != null) {
-                    val actionText = inboxActionLabel(item.action)
+                    val actionText = inboxActionLabel(actionOf(change))
                     val detail = stringResource(
                         R.string.inbox_action_by,
                         actionText,
@@ -262,7 +299,7 @@ internal fun ChangeReader(
                         from = change.oldRevision,
                         to = change.newRevision,
                         snapshot = false,
-                        heading = pageTitle(change),
+                        heading = item.title,
                         detail = detail,
                         onLoaded = { loaded = it },
                     )
@@ -433,7 +470,7 @@ private fun RemovedChange(change: uniffi.basa_ffi.FfiAgentChange, onOpenTrash: (
 private suspend fun undoRevert(
     workspace: Workspace,
     pageId: String,
-    key: String,
+    key: FfiReviewId,
     outcome: FfiRevertOutcome,
 ) {
     val failedPrefix = workspace.application.getString(R.string.inbox_undo_revert_failed)
@@ -453,7 +490,7 @@ private suspend fun undoRevert(
 
 private suspend fun retryMark(
     workspace: Workspace,
-    keys: List<String>,
+    keys: List<FfiReviewId>,
     state: FfiInboxState,
     failureRes: Int,
 ) {

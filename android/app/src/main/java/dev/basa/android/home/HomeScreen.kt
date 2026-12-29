@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -36,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,7 +51,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -63,7 +60,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -80,13 +76,11 @@ import dev.basa.android.shell.SettingsSection
 import dev.basa.android.shell.Sheet
 import dev.basa.android.shell.Tab
 import dev.basa.android.tasks.TaskFilter
-import dev.basa.android.tasks.TaskItem
 import dev.basa.android.ui.BasaDropdownMenu
 import dev.basa.android.ui.GlassButton
 import dev.basa.android.ui.HomeSkyStamp
 import dev.basa.android.ui.LocalBasaColors
 import dev.basa.android.ui.LocalGlassBackdrop
-import dev.basa.android.ui.LocalReduceMotion
 import dev.basa.android.ui.PageMark
 import dev.basa.android.ui.PixelField
 import dev.basa.android.ui.Space
@@ -103,7 +97,6 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import org.json.JSONObject
 import uniffi.basa_ffi.FfiPageNode
 
 private data class HomeClock(val date: LocalDate, val hour: Int, val zone: ZoneId)
@@ -1406,8 +1399,11 @@ private fun ActivitySection(ui: HomeUi) {
         if (ui.workspace.inboxFailure == null) return
     }
     val since = (ui.nowMs - 7L * 24 * 60 * 60 * 1000).coerceAtLeast(0L).toULong()
-    val changes = remember(ui.workspace.agentChanges, ui.nowMs) {
-        ui.workspace.agentChanges.filter { it.tMs >= since }.sortedByDescending { it.tMs }.take(3)
+    val changes = remember(ui.workspace.reviewFeed, since) {
+        ui.workspace.reviewFeed.asSequence()
+            .takeWhile { it.tMs >= since }
+            .filter { it.mark != uniffi.basa_ffi.FfiInboxState.CLEARED }
+            .take(3).toList()
     }
     if (changes.isEmpty() && ui.workspace.inboxFailure == null) return
     SectionHeading(stringResource(R.string.home_section_activity), stringResource(R.string.home_inbox)) {
@@ -1426,7 +1422,8 @@ private fun ActivitySection(ui: HomeUi) {
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
                         Text(
-                            text = change.title.ifEmpty { change.path },
+                            text = change.title.ifEmpty { change.path ?: change.action?.summary.orEmpty() }
+                                .ifEmpty { stringResource(R.string.home_untitled) },
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.ink,
                             maxLines = 1,
@@ -1933,14 +1930,15 @@ private fun RhythmInboxRow(ui: HomeUi) {
     val colors = LocalBasaColors.current
     val ready = ui.workspace.inboxReady
     val unread = ui.workspace.unreadInbox
-    val latest = remember(ui.workspace.agentChanges) { ui.workspace.agentChanges.maxByOrNull { it.tMs } }
+    val latest = ui.workspace.reviewFeed.firstOrNull { it.mark != uniffi.basa_ffi.FfiInboxState.CLEARED }
     val parts = ArrayList<String>()
     parts.add(stringResource(R.string.home_inbox))
     if (ready && latest != null) {
         parts.add(
             stringResource(
                 R.string.home_rhythm_inbox_detail_change,
-                latest.title.ifEmpty { latest.path.ifEmpty { stringResource(R.string.home_untitled) } },
+                latest.title.ifEmpty { latest.path ?: latest.action?.summary.orEmpty() }
+                    .ifEmpty { stringResource(R.string.home_untitled) },
                 latest.writer,
             ),
         )

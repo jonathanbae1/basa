@@ -52,6 +52,7 @@ import dev.basa.android.settings.RowIcon
 import dev.basa.android.settings.SettingsGroup
 import dev.basa.android.settings.dividerInset
 import dev.basa.android.shell.Navigator
+import dev.basa.android.shell.Route
 import dev.basa.android.shell.Sheet
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.ActivityMark
@@ -66,6 +67,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.basa_ffi.FfiAssistantEdit
 import uniffi.basa_ffi.FfiAssistantEditState
+import uniffi.basa_ffi.FfiAssistantOperation
 import uniffi.basa_ffi.FfiAssistantOrigin
 
 /** A page-level banner that opens the proposals and applied changes touching this page. */
@@ -93,10 +95,10 @@ fun AssistantEditNotice(workspace: Workspace, navigator: Navigator, pageId: Stri
         loading = false
     }
 
-    LaunchedEffect(pageId, workspace.generation, assistantOpen) {
+    LaunchedEffect(pageId, workspace.generation, workspace.sharedGeneration, assistantOpen) {
         if (!assistantOpen) reload()
     }
-    LaunchedEffect(visible, workspace.generation) {
+    LaunchedEffect(visible, workspace.generation, workspace.sharedGeneration) {
         if (visible) reload()
     }
 
@@ -252,7 +254,14 @@ internal fun AssistantEditRow(edit: FfiAssistantEdit, enabled: Boolean = true, o
             .padding(horizontal = Space.card, vertical = Space.row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowIcon(if (edit.createsPage) R.drawable.foundation_ic_add else R.drawable.foundation_ic_doc)
+        val trash = edit.operation == FfiAssistantOperation.TRASH
+        RowIcon(
+            when {
+                trash -> R.drawable.foundation_ic_trash
+                edit.createsPage -> R.drawable.foundation_ic_add
+                else -> R.drawable.foundation_ic_doc
+            },
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.line)) {
             Text(
                 text = edit.title,
@@ -263,7 +272,7 @@ internal fun AssistantEditRow(edit: FfiAssistantEdit, enabled: Boolean = true, o
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = edit.summary,
+                text = if (trash) stringResource(operationLabel(edit.operation)) else edit.summary,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.ink,
                 maxLines = 3,
@@ -286,7 +295,11 @@ internal fun AssistantEditRow(edit: FfiAssistantEdit, enabled: Boolean = true, o
 
 internal fun editStatusLabel(edit: FfiAssistantEdit): Int = when (edit.state) {
     FfiAssistantEditState.PROPOSED -> R.string.assist_edit_proposed
-    FfiAssistantEditState.APPLIED -> if (edit.createsPage) R.string.assist_edit_created else R.string.assist_edit_edited
+    FfiAssistantEditState.APPLIED -> when {
+        edit.operation == FfiAssistantOperation.TRASH -> R.string.assist_trashed
+        edit.createsPage -> R.string.assist_edit_created
+        else -> R.string.assist_edit_edited
+    }
     FfiAssistantEditState.UNDONE -> R.string.assist_edit_undone
 }
 
@@ -312,6 +325,8 @@ internal fun AssistantEditDetailContent(
     val status = stringResource(editStatusLabel(current))
     val reviewFailure = assistantFailureMessage(context, review.failure)
     val problem = current.problem
+    val trash = current.operation == FfiAssistantOperation.TRASH
+    val acceptLabel = stringResource(if (trash) R.string.assist_op_trash else R.string.assist_edit_accept)
 
     LaunchedEffect(current) {
         val changed = context.getString(R.string.assist_edit_changed)
@@ -415,6 +430,19 @@ internal fun AssistantEditDetailContent(
                 }
             } else {
                 val actionsEnabled = loaded && !review.busy
+                if (trash && problem != null) {
+                    GlassButton(
+                        text = stringResource(R.string.assist_open_trash),
+                        modifier = Modifier.fillMaxWidth(),
+                        icon = R.drawable.foundation_ic_trash,
+                        minHeight = 48.dp,
+                        onClick = {
+                            onBack()
+                            workspace.navigator.dismiss()
+                            workspace.navigator.go(Route.Trash)
+                        },
+                    )
+                }
                 val writesBlocked = workspace.readOnly
                 if (writesBlocked) {
                     Text(
@@ -435,7 +463,7 @@ internal fun AssistantEditDetailContent(
                 }
                 val accept: @Composable (Modifier) -> Unit = { modifier ->
                     GlassButton(
-                        text = stringResource(R.string.assist_edit_accept),
+                        text = acceptLabel,
                         modifier = modifier,
                         prominent = true,
                         enabled = actionsEnabled && problem == null && !writesBlocked,
@@ -445,9 +473,9 @@ internal fun AssistantEditDetailContent(
                 }
                 val undo: @Composable (Modifier) -> Unit = { modifier ->
                     GlassButton(
-                        text = stringResource(R.string.assist_edit_undo),
+                        text = stringResource(if (trash) R.string.assist_restore else R.string.assist_edit_undo),
                         modifier = modifier,
-                        destructive = true,
+                        destructive = !trash,
                         enabled = actionsEnabled && problem == null && !writesBlocked,
                         minHeight = 48.dp,
                         onClick = { confirmUndo = current },
@@ -515,8 +543,8 @@ internal fun AssistantEditDetailContent(
 
     confirmUndo?.let { target ->
         AssistDialog(
-            title = stringResource(R.string.assist_edit_undo_title),
-            confirmLabel = stringResource(R.string.assist_edit_undo_confirm),
+            title = stringResource(if (trash) R.string.assist_restore_title else R.string.assist_edit_undo_title),
+            confirmLabel = stringResource(if (trash) R.string.assist_restore else R.string.assist_edit_undo_confirm),
             onConfirm = {
                 confirmUndo = null
                 if (target != current) {
@@ -526,11 +554,11 @@ internal fun AssistantEditDetailContent(
                 }
             },
             onDismiss = { confirmUndo = null },
-            destructive = true,
+            destructive = !trash,
         ) {
             DisclosureText(
                 stringResource(
-                    if (target.createsPage) R.string.assist_edit_undo_created_body else R.string.assist_edit_undo_edited_body,
+                    if (trash) R.string.assist_restore_body else if (target.createsPage) R.string.assist_edit_undo_created_body else R.string.assist_edit_undo_edited_body,
                 ),
             )
             VaultWriteNotice(workspace)
@@ -539,8 +567,9 @@ internal fun AssistantEditDetailContent(
 
     confirmAccept?.let { target ->
         AssistDialog(
-            title = stringResource(R.string.assist_edit_accept_title),
-            confirmLabel = stringResource(R.string.assist_edit_accept),
+            title = stringResource(if (trash) R.string.assist_trash_title else R.string.assist_edit_accept_title),
+            destructive = trash,
+            confirmLabel = acceptLabel,
             onConfirm = {
                 confirmAccept = null
                 if (target != current) {
@@ -552,7 +581,10 @@ internal fun AssistantEditDetailContent(
             onDismiss = { confirmAccept = null },
         ) {
             DisclosureText(target.title)
-            if (!target.summary.isBlank()) {
+            if (trash) trashDetails(context, target).forEach { DisclosureText(it) }
+            else target.sideEffects.forEach { DisclosureText(it) }
+            target.warnings.forEach { DisclosureText(it) }
+            if (!trash && target.summary.isNotBlank()) {
                 DisclosureText(target.summary)
             }
             VaultWriteNotice(workspace)
@@ -574,6 +606,16 @@ internal fun AssistantEditDetailContent(
     }
 }
 
+private fun trashDetails(context: android.content.Context, edit: FfiAssistantEdit): List<String> = buildList {
+    edit.destination?.takeIf { it.isNotBlank() }?.let {
+        add(context.getString(R.string.assist_trash_original, it))
+    }
+    if (edit.sideEffects.isNotEmpty()) {
+        add(context.getString(R.string.assist_trash_children, edit.sideEffects.size))
+        for (title in edit.sideEffects) add("• $title")
+    }
+}
+
 private fun editDetailText(context: android.content.Context, edit: FfiAssistantEdit): String {
     val lines = mutableListOf<String>()
     lines += context.getString(operationLabel(edit.operation))
@@ -583,10 +625,14 @@ private fun editDetailText(context: android.content.Context, edit: FfiAssistantE
     } else {
         lines += context.getString(R.string.assist_edit_chat)
     }
-    if (!edit.summary.isBlank()) lines += edit.summary
-    if (!edit.destination.isNullOrBlank()) lines += edit.destination.orEmpty()
+    if (edit.operation != FfiAssistantOperation.TRASH && edit.summary.isNotBlank()) lines += edit.summary
+    if (edit.operation == FfiAssistantOperation.TRASH) {
+        lines += trashDetails(context, edit)
+    } else {
+        if (!edit.destination.isNullOrBlank()) lines += edit.destination.orEmpty()
+        lines += edit.sideEffects
+    }
     lines += edit.model + " · " + assistantDate(edit.tMs)
-    lines += edit.sideEffects
     lines += edit.warnings
     return lines.filter { it.isNotBlank() }.joinToString("\n")
 }

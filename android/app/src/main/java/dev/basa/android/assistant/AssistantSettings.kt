@@ -488,9 +488,11 @@ fun AssistantSettings(workspace: Workspace, onHoldChange: (Boolean) -> Unit = {}
     }
 
     if (confirmSwitch) {
+        var ready by remember { mutableStateOf(false) }
         AssistDialog(
             title = stringResource(R.string.assist_start_new_title),
             confirmLabel = stringResource(R.string.assist_save_and_switch),
+            confirmEnabled = ready,
             onConfirm = {
                 confirmSwitch = false
                 submit(SettingsAction.Save, keeping = true)
@@ -504,12 +506,15 @@ fun AssistantSettings(workspace: Workspace, onHoldChange: (Boolean) -> Unit = {}
             dismissActionDestructive = true,
         ) {
             DisclosureText(stringResource(R.string.assist_switch_body))
+            FilingDisclosure(session, true) { ready = it }
         }
     }
 
     if (confirmOff) {
+        var ready by remember { mutableStateOf(false) }
         AssistDialog(
             title = stringResource(R.string.assist_turn_off_title),
+            confirmEnabled = !unsaved || ready,
             confirmLabel = if (unsaved) {
                 stringResource(R.string.assist_turn_off_save)
             } else {
@@ -532,6 +537,7 @@ fun AssistantSettings(workspace: Workspace, onHoldChange: (Boolean) -> Unit = {}
             },
             dismissActionDestructive = true,
         ) {
+            if (unsaved) FilingDisclosure(session, true) { ready = it }
             DisclosureText(
                 stringResource(if (unsaved) R.string.assist_turn_off_body_lost else R.string.assist_turn_off_body_kept),
             )

@@ -1,8 +1,10 @@
 package dev.basa.android.inbox
 
 import uniffi.basa_ffi.FfiAgentChange
-import uniffi.basa_ffi.FfiInboxEntry
 import uniffi.basa_ffi.FfiInboxState
+import uniffi.basa_ffi.FfiReviewId
+import uniffi.basa_ffi.FfiReviewItem
+import uniffi.basa_ffi.FfiReviewMarkResult
 
 /**
  * A run route selects one writer over an inclusive millisecond window. Page ids never contain a colon,
@@ -15,19 +17,7 @@ fun runRoute(agent: String, start: Double, finish: Double): String? {
     return "run:$start:$finish:$agent"
 }
 
-/** Unique unread changes that still have a revision to review, for the tab badge. */
-fun unreadCount(changes: List<FfiAgentChange>, states: List<FfiInboxEntry>): Int {
-    val byKey = states.associate { it.key to it.state }
-    val seen = HashSet<String>()
-    var count = 0
-    for (change in changes) {
-        val key = changeKey(change)
-        if (!seen.add(key)) continue
-        if (change.newRevision == null) continue
-        if ((byKey[key] ?: FfiInboxState.UNREAD) == FfiInboxState.UNREAD) count++
-    }
-    return count
-}
+fun unreadCount(items: List<FfiReviewItem>): Int = items.count { it.mark == FfiInboxState.UNREAD }
 
 internal enum class ReviewFilter(val routeName: String) {
     All("All"),
@@ -47,15 +37,21 @@ internal enum class ReviewFilter(val routeName: String) {
 
 internal enum class ReviewAction { Removed, Created, Merged, Edited }
 
-internal data class ReviewItem(val change: FfiAgentChange, val state: FfiInboxState) {
-    val key: String get() = changeKey(change)
-    val needsReview: Boolean get() = state == FfiInboxState.UNREAD && change.newRevision != null
-    val action: ReviewAction get() = actionOf(change)
+internal data class ReviewItem(val row: FfiReviewItem) {
+    val id: FfiReviewId get() = row.id
+    val key: String get() = when (val tag = id) {
+        is FfiReviewId.AssistantAction -> "action:${tag.id}"
+        is FfiReviewId.JournalChange -> "revision:${tag.key}"
+    }
+    val title: String get() = row.title.ifEmpty { row.path ?: row.action?.summary.orEmpty() }
+    val state: FfiInboxState get() = row.mark
+    val needsReview: Boolean get() = state == FfiInboxState.UNREAD
 }
 
-internal data class ReviewGroup(val pageId: String, val items: List<ReviewItem>) {
+internal data class ReviewGroup(val items: List<ReviewItem>) {
     val first: ReviewItem get() = items.first()
-    val unreadKeys: List<String> get() = items.filter { it.needsReview }.map { it.key }
+    val pageId: String? get() = first.row.pageId
+    val unreadKeys: List<FfiReviewId> get() = items.filter { it.needsReview }.map { it.id }
 }
 
 internal sealed interface ReviewScope {
@@ -64,7 +60,7 @@ internal sealed interface ReviewScope {
     data class Run(val agent: String, val start: Double, val finish: Double) : ReviewScope
     data object Invalid : ReviewScope
 
-    fun matches(change: FfiAgentChange): Boolean = when (this) {
+    fun matches(change: FfiReviewItem): Boolean = when (this) {
         AllChanges -> true
         Invalid -> false
         is Page -> change.pageId == pageId
@@ -79,9 +75,6 @@ internal sealed interface ReviewScope {
         else -> null
     }
 }
-
-internal fun changeKey(change: FfiAgentChange): String =
-    "${change.pageId}@${change.newRevision ?: "removed-${change.tMs}"}"
 
 internal fun actionOf(change: FfiAgentChange): ReviewAction = when {
     change.newRevision == null -> ReviewAction.Removed
@@ -113,43 +106,20 @@ internal fun parseScope(route: String?): ReviewScope {
     return ReviewScope.Page(null, route)
 }
 
-internal fun buildFeed(
-    changes: List<FfiAgentChange>,
-    states: List<FfiInboxEntry>,
-    route: String?,
-): List<ReviewItem> {
+internal fun buildFeed(changes: List<FfiReviewItem>, route: String?): List<ReviewItem> {
     val scope = parseScope(route)
-    if (scope is ReviewScope.Invalid) return emptyList()
-    val byKey = states.associate { it.key to it.state }
-    val seen = HashSet<String>()
-    val items = ArrayList<ReviewItem>()
-    for (change in changes) {
-        if (!scope.matches(change)) continue
-        val key = changeKey(change)
-        if (!seen.add(key)) continue
-        val item = ReviewItem(change, byKey[key] ?: FfiInboxState.UNREAD)
-        val filter = scope.filter()
-        if (filter != null && !filter.includes(item)) continue
-        items.add(item)
+    val filter = scope.filter()
+    val seen = HashSet<FfiReviewId>()
+    return changes.mapNotNull { row ->
+        if (!scope.matches(row) || !seen.add(row.id)) null else ReviewItem(row).takeUnless { filter?.includes(it) == false }
     }
-    return items
 }
 
-internal fun groupByPage(items: List<ReviewItem>): List<ReviewGroup> {
-    val order = ArrayList<String>()
-    val grouped = HashMap<String, MutableList<ReviewItem>>()
-    for (item in items) {
-        val id = item.change.pageId
-        val list = grouped[id]
-        if (list == null) {
-            order.add(id)
-            grouped[id] = mutableListOf(item)
-        } else {
-            list.add(item)
-        }
-    }
-    return order.map { ReviewGroup(it, grouped.getValue(it)) }
-}
+internal fun groupByPage(items: List<ReviewItem>): List<ReviewGroup> = items
+    .groupBy { item -> item.row.pageId?.let { "page:$it" } ?: item.key }
+    .values.map(::ReviewGroup)
 
-internal fun pageTitle(change: FfiAgentChange): String =
-    change.title.ifEmpty { change.path }
+/** Only successful state transitions belong to this clear's inverse. */
+internal fun clearedGroups(results: List<FfiReviewMarkResult>): Map<FfiInboxState, List<FfiReviewId>> =
+    results.filter { it.error == null && it.previous != FfiInboxState.CLEARED }
+        .groupBy({ it.previous }, { it.id })

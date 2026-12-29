@@ -3,15 +3,18 @@ package dev.basa.android.assistant
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import java.security.MessageDigest
 import java.time.LocalDate
 import java.util.UUID
+import uniffi.basa_ffi.AssistantTurnEvent
 import uniffi.basa_ffi.FfiAssistantConfig
+import uniffi.basa_ffi.FfiAssistantDraftInput
 import uniffi.basa_ffi.FfiAssistantEvent
+import uniffi.basa_ffi.FfiAssistantOutcome
 import uniffi.basa_ffi.FfiAssistantRequest
-import uniffi.basa_ffi.FfiAssistantRole
 import uniffi.basa_ffi.FfiAssistantScope
-import uniffi.basa_ffi.FfiAssistantTurn
 import uniffi.basa_ffi.FfiPageRef
 
 enum class AssistantEditMode { ANSWERS, REVIEW, SAVE_TEXT }
@@ -80,6 +83,9 @@ internal data class AssistantControlState(
     val includeCalendar: Boolean,
     val filing: Boolean,
     val draft: String,
+    val replyTo: String?,
+    val useEarlier: Boolean,
+    val excludedFacts: List<String>,
 )
 
 data class AssistantExchange(
@@ -91,7 +97,11 @@ data class AssistantExchange(
     val notices: List<String>,
     val lookups: List<String>,
     val drafts: List<FfiAssistantEvent>,
-    val plainText: Boolean,
+    val outcome: FfiAssistantOutcome,
+    val steps: List<AssistantTurnEvent> = emptyList(),
+    val citations: List<FfiPageRef> = emptyList(),
+    val shownOnly: Boolean = false,
+    val interrupted: Boolean = false,
     val allowEdits: Boolean,
     val uncertain: Boolean,
     val filing: Boolean,
@@ -131,7 +141,45 @@ class AssistantConversation internal constructor(
         internal set
     var savedCount: Int by mutableStateOf(savedCount)
         internal set
-    var draft: String by mutableStateOf(draft)
+    var field by mutableStateOf(TextFieldValue(draft, TextRange(draft.length)))
+    var draft: String
+        get() = this.field.text
+        set(value) { this.field = TextFieldValue(value, TextRange(value.length)) }
+    var replyTo by mutableStateOf<String?>(null)
+    var useEarlier by mutableStateOf(false)
+    var excludedFacts by mutableStateOf<List<String>>(emptyList())
+    var pendingPages by mutableStateOf<List<String>>(emptyList())
+    var pendingOpenPage by mutableStateOf<String?>(null)
+    internal var draftGeneration = 0uL
+    internal var lastDraft: FfiAssistantDraftInput? = null
+    internal var sentGeneration: ULong? = null
+    internal var deleted = false
+
+    internal fun draftInput(): FfiAssistantDraftInput? {
+        if (foreign || deleted || field.composition != null) return null
+        val input = FfiAssistantDraftInput(
+            conversationId = id, generation = draftGeneration, text = draft,
+            selectionStart = field.selection.start.toUInt(), selectionEnd = field.selection.end.toUInt(),
+            replyTo = replyTo, pageAuthored = pageOrigin,
+            openPageId = if (draft.isEmpty()) null else pageId?.takeIf { includePage } ?: pendingOpenPage,
+            attachedPageIds = if (draft.isEmpty()) emptyList() else (connections + pendingPages).distinct(),
+        )
+        if ((input == lastDraft && sentGeneration != draftGeneration) || (draft.isEmpty() && (lastDraft == null || sentGeneration == draftGeneration))) return null
+        draftGeneration = maxOf(draftGeneration + 1uL, System.currentTimeMillis().toULong())
+        return input.copy(generation = draftGeneration).also { lastDraft = it }
+    }
+
+    internal fun submitted() {
+        sentGeneration = draftGeneration
+        field = TextFieldValue()
+        replyTo = null
+        excludedFacts = emptyList()
+        pendingPages = emptyList()
+        pendingOpenPage = null
+        selection = null
+        includeSelection = true
+        filing = false
+    }
     var pageId: String? by mutableStateOf(pageId)
     var selection: String? by mutableStateOf(selection)
     var includePage: Boolean by mutableStateOf(includePage)
@@ -201,15 +249,7 @@ class AssistantConversation internal constructor(
     val proposeOnly: Boolean get() = editMode != AssistantEditMode.SAVE_TEXT
     val unsaved: Boolean get() = exchanges.size > savedCount
     val worthKeeping: Boolean
-        get() = exchanges.isNotEmpty() || (draft != (pagePrompt ?: "") && draft.isNotBlank())
-
-    val history: List<FfiAssistantTurn>
-        get() = exchanges.flatMap { exchange ->
-            listOf(
-                FfiAssistantTurn(FfiAssistantRole.PERSON, exchange.prompt),
-                FfiAssistantTurn(FfiAssistantRole.ASSISTANT, exchange.answer),
-            )
-        }
+        get() = exchanges.isNotEmpty() || draft.isNotEmpty()
 
     internal fun chooseMode(mode: AssistantEditMode, once: Boolean) {
         if (once) {
@@ -240,6 +280,9 @@ class AssistantConversation internal constructor(
         includeCalendar = includeCalendar,
         filing = filing,
         draft = draft,
+        replyTo = replyTo,
+        useEarlier = useEarlier,
+        excludedFacts = excludedFacts,
     )
 
     /** Atomically checks the exact controls a preview was made from and consumes any one-send grant. */
@@ -257,13 +300,10 @@ class AssistantConversation internal constructor(
         }
     }
 
-    internal fun answered(@Suppress("UNUSED_PARAMETER") prompt: String, exchange: AssistantExchange) {
+    internal fun answered(exchange: AssistantExchange) {
         exchanges = exchanges + exchange
         updatedAt = exchange.atMs
-        draft = ""
-        selection = null
-        includeSelection = true
-        filing = false
+        if (exchange.outcome == FfiAssistantOutcome.NEEDS_SCOPE && draft.isEmpty()) replyTo = exchange.id
     }
 
     internal fun forgetEdit(id: String): Boolean {
@@ -288,12 +328,13 @@ class Sent internal constructor(
     val pageId: String?,
     val addedPageIds: List<String>,
     val selection: String?,
-    val history: List<FfiAssistantTurn>,
+    val accountGeneration: ULong,
+    val replyTo: String?,
+    val replyPrompt: String?,
     val allowEdits: Boolean,
     val proposeOnly: Boolean,
     val conversationId: String,
     val replaceLast: Boolean,
-    val historyOmitted: Boolean,
     val filing: Boolean,
     val editMode: AssistantEditMode,
     internal val config: FfiAssistantConfig,
@@ -316,8 +357,9 @@ class Sent internal constructor(
     )
 }
 
-internal fun request(id: String, sent: Sent): FfiAssistantRequest = FfiAssistantRequest(
+internal fun request(id: String, sent: Sent, draftGeneration: ULong? = null): FfiAssistantRequest = FfiAssistantRequest(
     requestId = id,
+    draftGeneration = draftGeneration,
     scope = sent.scope,
     events = if (sent.scope == FfiAssistantScope.WORKSPACE) sent.events.map { it.copy() } else emptyList(),
     localDate = sent.localDate,
@@ -325,50 +367,15 @@ internal fun request(id: String, sent: Sent): FfiAssistantRequest = FfiAssistant
     pageId = sent.pageId,
     addedPageIds = sent.addedPageIds.toList(),
     selection = sent.selection,
-    history = sent.history.map { it.copy() },
+    conversationId = sent.conversationId,
+    replyTo = sent.replyTo,
+    accountGeneration = sent.accountGeneration,
+    useEarlier = sent.controls.useEarlier && !sent.replaceLast,
+    pageAuthored = sent.pageOrigin,
+    excludedFactIds = sent.controls.excludedFacts,
     allowEdits = sent.allowEdits,
     proposeOnly = sent.proposeOnly,
 )
-
-/** The contiguous suffix of completed pairs that can safely follow the current request's context. */
-internal fun eligibleHistory(
-    exchanges: List<AssistantExchange>,
-    current: AssistantSentContext,
-): Pair<List<FfiAssistantTurn>, Boolean> {
-    if (exchanges.isEmpty()) return emptyList<FfiAssistantTurn>() to false
-    var start = exchanges.size
-    for (index in exchanges.indices.reversed()) {
-        if (!contextCompatible(exchanges[index].context, current)) break
-        start = index
-    }
-    val turns = exchanges.subList(start, exchanges.size).flatMap { exchange ->
-        listOf(
-            FfiAssistantTurn(FfiAssistantRole.PERSON, exchange.prompt),
-            FfiAssistantTurn(FfiAssistantRole.ASSISTANT, exchange.answer),
-        )
-    }
-    return turns to (start > 0)
-}
-
-internal fun contextCompatible(prior: AssistantSentContext, current: AssistantSentContext): Boolean {
-    val priorScope = prior.scope ?: return false
-    val currentScope = current.scope ?: return false
-    if (priorScope == FfiAssistantScope.WORKSPACE && currentScope != FfiAssistantScope.WORKSPACE) return false
-    if (prior.calendar) return false
-    if (prior.quoteFingerprint != null || prior.selection != null) {
-        // A quote is only replayed when both sides are provably the same text.
-        if (prior.selection == null || current.selection == null) return false
-        if (prior.selection != current.selection) return false
-        if (prior.quoteFingerprint != null && current.quoteFingerprint != null &&
-            prior.quoteFingerprint != current.quoteFingerprint
-        ) {
-            return false
-        }
-    }
-    if (prior.addedPageIds.any { it !in current.addedPageIds }) return false
-    if (prior.pageId != null && current.pageId != prior.pageId && prior.pageId !in current.addedPageIds) return false
-    return true
-}
 
 internal fun newExchangeId(): String = UUID.randomUUID().toString()
 
