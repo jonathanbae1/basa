@@ -522,7 +522,7 @@ struct ShellTasks: View {
                     .frame(minHeight: 44).disabled(saving).accessibilityIdentifier("todos.quick")
             }
             Group {
-                if let parsed = quickDue(text: quick, today: today) {
+                if let parsed = TaskDate.quick(quick, today: today) {
                     // What the date in the text will become, before it is added.
                     let day = TaskDate.relative(parsed.due, today: today) + (parsed.time.map { " " + TaskDate.displayTime($0) } ?? "")
                     Label(parsed.title.isEmpty ? "\(day) · Enter a task name" : day, systemImage: "calendar")
@@ -546,7 +546,7 @@ struct ShellTasks: View {
         let text = quick.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !saving else { return }
         let today = TaskDate.day(.now)
-        let parsed = quickDue(text: text, today: today)
+        let parsed = TaskDate.quick(text, today: today)
         // A date alone still needs a name: the field keeps it for the rest of the text.
         guard parsed?.title.isEmpty != true else { return }
         var task = draft(parsed?.title ?? text)
@@ -742,6 +742,11 @@ enum TaskDate {
         case self.day(today, plus: -1): String(localized: "Yesterday")
         default: label(day: day, time: nil)
         }
+    }
+    /// The date at either end of a new task's title, or the time it ends in.
+    static func quick(_ text: String, today: String = TaskDate.day(.now), now: Date = .now) -> FfiQuickDue? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return quickDue(text: text, today: today) ?? trailingTaskTime(text: text, now: "\(today) \(time(now))")
     }
     static func parse(_ day: String?) -> Date { day.flatMap(civil.date(from:)) ?? .now }
     static func parseTime(_ time: String?) -> Date { time.flatMap(clock.date(from:)) ?? .now }
