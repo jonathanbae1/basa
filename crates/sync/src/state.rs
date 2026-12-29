@@ -57,6 +57,11 @@ pub struct State {
     /// its absence can never produce a delete, even for a reader unaware of this field.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub large_files: Vec<ManifestEntry>,
+    /// The hub URL whose last completed exchange reconciled this catalogue and base. Eviction
+    /// requires it to match the configured hub, so a failed hand-off to another hub cannot
+    /// delete the last local copy of a file the new hub has never held.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confirmed_hub: Option<String>,
     /// The `seq_no` of the next op; never reused.
     pub next_op: u64,
     pub pending: Vec<Pending>,
@@ -72,6 +77,7 @@ impl Default for State {
             seq: 0,
             base: Base::default(),
             large_files: Vec::new(),
+            confirmed_hub: None,
             next_op: 1,
             pending: Vec::new(),
             acked_through: 0,
@@ -171,6 +177,14 @@ impl HubConfig {
     }
 
     pub fn store(&self, state_dir: &Path) -> io::Result<()> {
+        // A new configuration has not completed an exchange yet. Clear any confirmation the
+        // previous hub left before naming the new one, so an interrupted hand-off cannot evict
+        // content against a hub that never confirmed it.
+        if let Ok(mut state) = State::load(state_dir)
+            && state.confirmed_hub.take().is_some()
+        {
+            state.store(state_dir)?;
+        }
         let bytes = serde_json::to_vec_pretty(self).map_err(io::Error::other)?;
         write_atomic(&hub_file(state_dir), &bytes)
     }

@@ -9,6 +9,7 @@
 #   editor   the editor on that module: its size on record, the editor bundle (wasm-opt, size budgets), the editor's
 #            tests and the guard that the TypeScript stand-in is gone; the editor typecheck and the no-`any` check
 #   freeze   the release binary, then the format freeze on it and that module (scripts/check/format-freeze.sh)
+#   android  the unsigned release APK and the Android build checks (scripts/build-android.sh --check)
 #
 # `checks` runs last on every run and passes only when none of the others failed or was cancelled: it is the one check
 # branch protection requires. `changes` decides which jobs a pull request needs (scripts/ci/changes.sh: a path runs
@@ -56,6 +57,7 @@ jobs:
     outputs:
       rust: ${{ steps.paths.outputs.rust }}
       editor: ${{ steps.paths.outputs.editor }}
+      android: ${{ steps.paths.outputs.android }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,9 +73,9 @@ jobs:
           elif [ "${{ github.event_name }}" = schedule ] \
               && [ -z "$(git log --since='25 hours ago' --format=%H -1)" ]; then
             echo "main has not moved since the last nightly run"
-            printf 'rust=false\neditor=false\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'rust=false\neditor=false\nandroid=false\n' | tee -a "$GITHUB_OUTPUT"
           else
-            printf 'rust=true\neditor=true\n' | tee -a "$GITHUB_OUTPUT"
+            printf 'rust=true\neditor=true\nandroid=true\n' | tee -a "$GITHUB_OUTPUT"
           fi
 
   rust:
@@ -173,6 +175,7 @@ jobs:
       # Rust files a change writes are rustfmt-clean; the files it does not touch are not checked. When there is no
       # usable base commit (a nightly or manual run), every tracked Rust file is checked instead. rustfmt also reads
       # the modules a file declares, so only the reports about the checked files count.
+      # Vendored code keeps its upstream formatting.
       - name: rustfmt (changed files)
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -180,10 +183,10 @@ jobs:
           set -eo pipefail
           if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] \
               && git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
-            files_text="$(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.rs')"
+            files_text="$(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- '*.rs' ':!android/speech/vendor')"
           else
             echo "no usable base commit; checking every tracked Rust file"
-            files_text="$(git ls-files -- '*.rs')"
+            files_text="$(git ls-files -- '*.rs' ':!android/speech/vendor')"
           fi
           if [ -z "$files_text" ]; then echo "no Rust files changed"; exit 0; fi
           mapfile -t files <<<"$files_text"
@@ -205,7 +208,7 @@ jobs:
 
   wasm:
     needs: changes
-    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.editor == 'true'
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.editor == 'true' || needs.changes.outputs.android == 'true'
     runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
@@ -326,10 +329,73 @@ jobs:
         if: always()
         run: df -h / "$GITHUB_WORKSPACE"
 
+  android:
+    needs: [changes, wasm]
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BASA_WASM: /tmp/basa-wasm/basa_wasm.wasm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rust toolchain
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: basa-wasm
+          path: /tmp/basa-wasm
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+
+      - name: JDK 21
+        run: |
+          test -n "${JAVA_HOME_21_X64:-}"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+
+      - name: Android SDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-37.2" "build-tools;36.0.0" "ndk;27.1.12297006" >/dev/null
+
+      - name: Editor dependencies
+        working-directory: editor
+        run: npm ci
+
+      - name: Android build and checks
+        run: scripts/build-android.sh --check
+
+      - name: Inspect unsigned release APK
+        run: python3 scripts/check/android-apk.py android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Unsigned release APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: basa-android-release-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Disk space
+        if: always()
+        run: df -h / "$GITHUB_WORKSPACE"
+
   # The one result of the workflow: it runs on every run, and passes only when no job it waits for
   # failed or was cancelled; a job the change does not need is skipped, and a skip passes.
   checks:
-    needs: [changes, rust, lints, wasm, editor, freeze]
+    needs: [changes, rust, lints, wasm, editor, freeze, android]
     if: always()
     runs-on: ${{ vars.BASA_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5

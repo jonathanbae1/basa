@@ -1,0 +1,113 @@
+{
+  "licenses": {
+    "0BSD": "licenses/0BSD.txt",
+    "Apache-2.0": "licenses/Apache-2.0.txt",
+    "Apache-2.0 WITH LLVM-exception": "licenses/Apache-2.0-LLVM-exception.txt",
+    "BSD-3-Clause": "licenses/BSD-3-Clause.txt",
+    "BSL-1.0": "licenses/BSL-1.0.txt",
+    "CC0-1.0": "licenses/CC0-1.0.txt",
+    "CDLA-Permissive-2.0": "licenses/CDLA-Permissive-2.0.txt",
+    "ISC": "licenses/ISC.txt",
+    "MIT": "licenses/MIT.txt",
+    "MIT-0": "licenses/MIT-0.txt",
+    "MPL-2.0": "licenses/MPL-2.0.txt",
+    "OFL-1.1": "licenses/OFL-1.1.txt",
+    "Unicode-3.0": "licenses/Unicode-3.0.txt",
+    "Unlicense": "licenses/Unlicense.txt",
+    "Zlib": "licenses/Zlib.txt",
+    "GPL-3.0-or-later": "../speech/LICENSE"
+  },
+  "extraNotices": {
+    "jna": {
+      "title": "Java Native Access (JNA) license notice",
+      "file": "extra/jna.txt"
+    },
+    "libffi": {
+      "title": "libffi license notice",
+      "file": "extra/libffi.txt"
+    },
+    "ridi-batang": {
+      "title": "RIDI Batang font license",
+      "file": "extra/ridi-batang.txt"
+    }
+  },
+  "cargoCopyrights": {
+    "convert_case": "Copyright David Purdum",
+    "saphyr-parser": "Copyright Ethiraric, David Aguilar and Yuheng Chen",
+    "uniffi": "Copyright Mozilla Foundation",
+    "uniffi_core": "Copyright Mozilla Foundation",
+    "uniffi_internal_macros": "Copyright Mozilla Foundation",
+    "uniffi_macros": "Copyright Mozilla Foundation",
+    "uniffi_meta": "Copyright Mozilla Foundation",
+    "uniffi_pipeline": "Copyright Mozilla Foundation",
+    "webpki-roots": "Copyright the webpki-roots contributors",
+    "winnow": "Copyright the winnow authors"
+  },
+  "androidGroups": [
+    {
+      "prefix": "androidx.",
+      "license": "Apache-2.0",
+      "copyright": "Copyright (C) The Android Open Source Project"
+    },
+    {
+      "prefix": "com.google.guava:",
+      "license": "Apache-2.0",
+      "copyright": "Copyright (C) The Guava Authors"
+    },
+    {
+      "prefix": "com.squareup.okio:",
+      "license": "Apache-2.0",
+      "copyright": "Copyright (C) Square, Inc."
+    },
+    {
+      "prefix": "net.java.dev.jna:jna",
+      "license": "Apache-2.0",
+      "copyright": "Copyright (c) 2007-2026 Timothy Wall and contributors",
+      "extras": [
+        "jna",
+        "libffi"
+      ]
+    },
+    {
+      "prefix": "org.jetbrains.kotlin:",
+      "license": "Apache-2.0",
+      "copyright": "Copyright JetBrains s.r.o. and Kotlin Programming Language contributors"
+    },
+    {
+      "prefix": "org.jetbrains.kotlinx:",
+      "license": "Apache-2.0",
+      "copyright": "Copyright JetBrains s.r.o. and contributors"
+    },
+    {
+      "prefix": "org.jetbrains:",
+      "license": "Apache-2.0",
+      "copyright": "Copyright JetBrains s.r.o."
+    },
+    {
+      "prefix": "org.jspecify:",
+      "license": "Apache-2.0",
+      "copyright": "Copyright The JSpecify Authors"
+    }
+  ],
+  "bundledComponents": [
+    {
+      "section": "Bundled speech engine (Android)",
+      "name": "TinyASR",
+      "version": "0.1.0",
+      "license": "GPL-3.0-or-later",
+      "copyrights": [
+        "Copyright the TinyASR authors"
+      ],
+      "note": "The Korean and English speech models downloaded on request are also part of TinyASR under GPL-3.0-or-later."
+    },
+    {
+      "section": "Bundled speech engine (Android)",
+      "name": "Silero VAD",
+      "license": "MIT",
+      "copyrights": [
+        "Copyright (c) 2020-present Silero Team"
+      ],
+      "note": "Voice-activity model silero_vad.onnx, downloaded on request with each speech model."
+    }
+  ]
+}

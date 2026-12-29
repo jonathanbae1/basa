@@ -35,7 +35,7 @@ use basa_vault::read::read_file;
 use basa_vault::session::{PageRead, PageRef, Vault, VaultError as CoreError};
 use serde_json::{Map, Value, json};
 
-use crate::{FfiChangeOrigin, Shared, VaultError, convert, lock};
+use crate::{FfiChangeOrigin, FfiKeptAside, Shared, VaultError, convert, lock};
 
 /// The writer name of every write the app makes (decision F).
 const WRITER: &str = "app";
@@ -317,6 +317,17 @@ fn newest_kept_aside(state_dir: &std::path::Path, page_id: &str) -> Option<(Stri
         .max_by_key(|(_, saved_at)| *saved_at)
 }
 
+/// The newest kept-aside document with the bytes on disk and their content revision, all read together.
+fn newest_kept_aside_with_digest(
+    state_dir: &std::path::Path,
+    page_id: &str,
+) -> Option<(String, i64, Vec<u8>, String)> {
+    let (name, saved_at) = newest_kept_aside(state_dir, page_id)?;
+    let bytes = std::fs::read(state_dir.join(&name)).ok()?;
+    let digest = revision_of(&bytes);
+    Some((name, saved_at, bytes, digest))
+}
+
 // ---------------------------------------------------------------- the write path
 
 /// What `submit` found out under the vault lock. A value that lives for one call.
@@ -430,8 +441,11 @@ impl PageSession {
     /// Keeps `doc`, the whole tree of a write the page refused, in the state folder with the
     /// bytes and revision it was built on, and reads the file back. `Ok` only when the file on
     /// disk holds exactly that record: the reader may then leave the page without losing it.
-    fn keep_aside(&self, session: &mut Session, doc: &DocNode) -> io::Result<()> {
-        let state_dir = lock(&self.shared.vault).state_dir().to_path_buf();
+    /// The vault lock guards the kept-aside folder against another session writing or replacing a
+    /// draft while restore or discard selects it.
+    fn keep_aside(&self, session: &mut Session, doc: &DocNode) -> io::Result<FfiKeptAside> {
+        let vault = lock(&self.shared.vault);
+        let state_dir = vault.state_dir().to_path_buf();
         let saved_at = convert::now_ms() as i64;
         let base = std::str::from_utf8(&session.base_bytes)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
@@ -448,13 +462,23 @@ impl PageSession {
             .kept_aside
             .get_or_insert_with(|| format!("{KEPT_ASIDE}/{}/{saved_at}.json", self.page_id))
             .clone();
+        let kept_at = path
+            .rsplit('/')
+            .next()
+            .and_then(|name| name.strip_suffix(".json"))
+            .and_then(|stem| stem.parse::<i64>().ok())
+            .unwrap_or(saved_at);
         basa_vault::ops::write_atomic(&state_dir, &path, &bytes)?;
-        if std::fs::read(state_dir.join(&path))? != bytes {
+        let stored = std::fs::read(state_dir.join(&path))?;
+        if stored != bytes {
             return Err(io::Error::other(
                 "the kept-aside document did not read back",
             ));
         }
-        Ok(())
+        Ok(FfiKeptAside {
+            saved_at: kept_at,
+            digest: revision_of(&stored),
+        })
     }
 
     /// The write after a refused one saved the page: the document this session kept aside is in
@@ -475,12 +499,14 @@ impl PageSession {
     /// a write already in flight when the leave began misses what was typed after it.
     fn refuse_kept_aside(&self, session: &mut Session, doc: &DocNode, ack: &mut Value) {
         match self.keep_aside(session, doc) {
-            Ok(()) => {
+            Ok(kept) => {
                 let updated = session.kept_doc.as_ref() != Some(doc);
                 session.kept_doc = Some(doc.clone());
                 if let Some(object) = ack.as_object_mut() {
                     object.insert("keptAside".into(), json!(true));
                     object.insert("keptAsideUpdated".into(), json!(updated));
+                    object.insert("keptAsideAt".into(), json!(kept.saved_at));
+                    object.insert("keptAsideDigest".into(), json!(kept.digest));
                 }
             }
             Err(error) => eprintln!("basa: cannot keep the refused document aside: {error}"),
@@ -1111,14 +1137,36 @@ impl PageSession {
     /// When the newest document kept aside for this page was written (milliseconds since the
     /// epoch), or `None` when there is none.
     pub fn kept_aside(&self) -> Option<i64> {
-        let state_dir = lock(&self.shared.vault).state_dir().to_path_buf();
-        newest_kept_aside(&state_dir, &self.page_id).map(|(_, saved_at)| saved_at)
+        self.kept_aside_draft().map(|draft| draft.saved_at)
+    }
+
+    /// The newest kept-aside draft's timestamp and content digest.
+    pub fn kept_aside_draft(&self) -> Option<FfiKeptAside> {
+        let vault = lock(&self.shared.vault);
+        let state_dir = vault.state_dir();
+        let (_, saved_at, _, digest) = newest_kept_aside_with_digest(state_dir, &self.page_id)?;
+        Some(FfiKeptAside { saved_at, digest })
     }
 
     /// Writes the newest kept-aside document as the page, on the revision it was built on, so the
     /// vault merges it with what the file got since, or keeps it as a conflict copy. The document
     /// is removed once it is in the vault. Returns the `loadPage` JSON of the page after the write.
     pub fn restore_kept_aside(&self) -> Result<String, VaultError> {
+        let vault = lock(&self.shared.vault);
+        let state_dir = vault.state_dir();
+        let (_, saved_at, _, digest) = newest_kept_aside_with_digest(state_dir, &self.page_id)
+            .ok_or_else(|| refused("nothing was kept aside for this page"))?;
+        drop(vault);
+        self.restore_kept_aside_at(saved_at, digest)
+    }
+
+    /// Writes the kept-aside document with this timestamp and digest as the page, refusing when
+    /// the newest draft for this page is a different record.
+    pub fn restore_kept_aside_at(
+        &self,
+        expected_ms: i64,
+        expected_digest: String,
+    ) -> Result<String, VaultError> {
         let mut slot = lock(&self.state);
         if slot
             .as_ref()
@@ -1126,26 +1174,28 @@ impl PageSession {
         {
             return Err(refused("conflicted: resolve the conflict first"));
         }
-        let state_dir = lock(&self.shared.vault).state_dir().to_path_buf();
-        let (name, _) = newest_kept_aside(&state_dir, &self.page_id)
-            .ok_or_else(|| refused("nothing was kept aside for this page"))?;
-        let record: Value = std::fs::read(state_dir.join(&name))
-            .map_err(|error| internal(format!("cannot read {name}: {error}")))
-            .and_then(|bytes| {
-                serde_json::from_slice(&bytes)
-                    .map_err(|error| internal(format!("cannot read {name}: {error}")))
-            })?;
-        let (Some(base), Some(base_revision), Some(doc)) = (
-            record["base"].as_str(),
-            record["baseRevision"].as_str(),
-            record.get("doc").cloned(),
-        ) else {
-            return Err(internal(format!("{name} is not a kept-aside document")));
-        };
-        let doc: DocNode = serde_json::from_value(doc)
-            .map_err(|error| internal(format!("{name} holds no tree: {error}")))?;
         let outcome = {
             let mut vault = lock(&self.shared.vault);
+            let state_dir = vault.state_dir().to_path_buf();
+            let (name, saved_at, bytes, digest) =
+                newest_kept_aside_with_digest(&state_dir, &self.page_id)
+                    .ok_or_else(|| refused("nothing was kept aside for this page"))?;
+            if saved_at != expected_ms || digest != expected_digest {
+                return Err(refused(format!(
+                    "the kept-aside document changed: expected {expected_ms}:{expected_digest}, newest is {saved_at}:{digest}"
+                )));
+            }
+            let record: Value = serde_json::from_slice(&bytes)
+                .map_err(|error| internal(format!("cannot read {name}: {error}")))?;
+            let (Some(base), Some(base_revision), Some(doc)) = (
+                record["base"].as_str(),
+                record["baseRevision"].as_str(),
+                record.get("doc").cloned(),
+            ) else {
+                return Err(internal(format!("{name} is not a kept-aside document")));
+            };
+            let doc: DocNode = serde_json::from_value(doc)
+                .map_err(|error| internal(format!("{name} holds no tree: {error}")))?;
             let path = vault
                 .index()
                 .state
@@ -1194,6 +1244,12 @@ impl PageSession {
                     FfiChangeOrigin::Coordinated,
                 );
             }
+            // Applied, merged, or kept by the vault as a conflict copy of the page: it is in the vault.
+            if !matches!(outcome.outcome, Outcome::Rejected)
+                && let Err(error) = std::fs::remove_file(state_dir.join(&name))
+            {
+                eprintln!("basa: cannot remove the restored document {name}: {error}");
+            }
             outcome
         };
         if matches!(outcome.outcome, Outcome::Rejected) {
@@ -1203,10 +1259,6 @@ impl PageSession {
                 outcome.message.unwrap_or_default()
             )));
         }
-        // Applied, merged, or kept by the vault as a conflict copy of the page: it is in the vault.
-        if let Err(error) = std::fs::remove_file(state_dir.join(&name)) {
-            eprintln!("basa: cannot remove the restored document {name}: {error}");
-        }
         let read = self.read()?;
         let (fresh, message) = self.start(read)?;
         *slot = Some(fresh);
@@ -1215,11 +1267,40 @@ impl PageSession {
 
     /// Deletes the newest document kept aside for this page.
     pub fn discard_kept_aside(&self) -> Result<(), VaultError> {
-        let state_dir = lock(&self.shared.vault).state_dir().to_path_buf();
-        let (name, _) = newest_kept_aside(&state_dir, &self.page_id)
+        let vault = lock(&self.shared.vault);
+        let state_dir = vault.state_dir();
+        let (_, saved_at, _, digest) = newest_kept_aside_with_digest(state_dir, &self.page_id)
             .ok_or_else(|| refused("nothing was kept aside for this page"))?;
+        drop(vault);
+        self.discard_kept_aside_at(saved_at, digest)
+    }
+
+    /// Deletes the kept-aside document with this timestamp and digest, refusing when the newest
+    /// draft for this page is a different record.
+    pub fn discard_kept_aside_at(
+        &self,
+        expected_ms: i64,
+        expected_digest: String,
+    ) -> Result<(), VaultError> {
+        let mut slot = lock(&self.state);
+        let vault = lock(&self.shared.vault);
+        let state_dir = vault.state_dir().to_path_buf();
+        let (name, saved_at, _, digest) = newest_kept_aside_with_digest(&state_dir, &self.page_id)
+            .ok_or_else(|| refused("nothing was kept aside for this page"))?;
+        if saved_at != expected_ms || digest != expected_digest {
+            return Err(refused(format!(
+                "the kept-aside document changed: expected {expected_ms}:{expected_digest}, newest is {saved_at}:{digest}"
+            )));
+        }
         std::fs::remove_file(state_dir.join(&name))
-            .map_err(|error| internal(format!("cannot remove {name}: {error}")))
+            .map_err(|error| internal(format!("cannot remove {name}: {error}")))?;
+        if let Some(session) = slot.as_mut()
+            && session.kept_aside.as_deref() == Some(name.as_str())
+        {
+            session.kept_aside = None;
+            session.kept_doc = None;
+        }
+        Ok(())
     }
 }
 

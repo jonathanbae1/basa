@@ -11,7 +11,7 @@ import {
 import { slashItems, slashSearch, youtubeId, type InsertNode, type SlashAction } from '../../core/loader';
 import { fetchLinkPreview } from '../../host/desktop';
 import type { LinkPreview } from '../../host/EditorHost';
-import { pickFiles } from '../../host/files';
+import { pickFiles, settlePickedFiles } from '../../host/files';
 import { openDialog, toast } from '../../host/ui';
 import { getState } from '../../host/workspace';
 import { openLinkedViewPicker } from '../components/database/LinkedViewPicker';
@@ -117,7 +117,12 @@ function runAction(editor: Editor, action: SlashAction, options: SlashOptions) {
       break;
     case 'pickFiles':
       void pickFiles(action.accept, action.multiple).then((files) => {
-        if (files.length && !editor.isDestroyed) return insertFiles(editor, files);
+        if (!files.length) return;
+        if (editor.isDestroyed) {
+          settlePickedFiles(files, 'failed');
+          return;
+        }
+        return insertFiles(editor, files);
       });
       break;
     case 'sourceDialog':

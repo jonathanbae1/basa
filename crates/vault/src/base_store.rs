@@ -283,12 +283,56 @@ fn pinned_revisions(state_dir: &Path) -> io::Result<HashSet<String>> {
 /// moved copy is deleted. A hard link fails on an existing target, which a rename would
 /// silently replace.
 fn restore(moved: &Path, path: &Path) -> io::Result<()> {
-    match fs::hard_link(moved, path) {
-        Ok(()) => {}
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
-        Err(e) => return Err(e),
+    restore_with(moved, path, |moved, path| fs::hard_link(moved, path))
+}
+
+/// `restore` with the link attempt injectable so tests can force the Android refusal. A hard
+/// link or an existing destination removes only `moved`. On Android a refused link falls back
+/// to a same-filesystem rename that never replaces, so a reader never sees a partial entry.
+fn restore_with(
+    moved: &Path,
+    path: &Path,
+    link: impl FnOnce(&Path, &Path) -> io::Result<()>,
+) -> io::Result<()> {
+    match link(moved, path) {
+        Ok(()) => fs::remove_file(moved),
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => fs::remove_file(moved),
+        Err(e) => {
+            #[cfg(any(
+                target_os = "android",
+                all(test, any(target_os = "macos", target_os = "linux"))
+            ))]
+            if matches!(
+                e.kind(),
+                io::ErrorKind::PermissionDenied | io::ErrorKind::Unsupported
+            ) {
+                return restore_by_rename(moved, path);
+            }
+            Err(e)
+        }
     }
-    fs::remove_file(moved)
+}
+
+/// Android refuses hard links to app storage. `renameat2`/`renameatx_np` with `RENAME_NOREPLACE`
+/// moves `moved` atomically only when `path` does not exist; an existing destination keeps its
+/// bytes and only `moved` is removed.
+#[cfg(any(
+    target_os = "android",
+    all(test, any(target_os = "macos", target_os = "linux"))
+))]
+fn restore_by_rename(moved: &Path, path: &Path) -> io::Result<()> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    match renameat_with(CWD, moved, CWD, path, RenameFlags::NOREPLACE) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            let error = io::Error::from(error);
+            if error.kind() == io::ErrorKind::AlreadyExists {
+                fs::remove_file(moved)
+            } else {
+                Err(error)
+            }
+        }
+    }
 }
 
 impl FileBaseStore {
@@ -974,6 +1018,38 @@ mod tests {
         fs::write(&moved, b"moved").unwrap();
         restore(&moved, &path).unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"moved");
+        assert!(!moved.exists());
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[test]
+    fn restore_uses_a_noreplace_rename_when_linking_is_refused() {
+        let (_dir, store) = store("restore-rename-race");
+        let path = store.dir().join("entry");
+        let moved = store.tmp_dir().join("moved");
+        fs::write(&moved, b"moved").unwrap();
+        restore_with(&moved, &path, |_, path| {
+            fs::write(path, b"new").unwrap();
+            Err(io::Error::from(io::ErrorKind::PermissionDenied))
+        })
+        .unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
+        assert!(!moved.exists());
+    }
+
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    #[test]
+    fn restore_renames_into_an_absent_entry_when_linking_is_refused() {
+        let (_dir, store) = store("restore-rename");
+        let path = store.dir().join("entry");
+        let moved = store.tmp_dir().join("moved");
+        let bytes = b"\xef\xbb\xbf---\r\nid: a\r\n---\r\n\xff not utf8";
+        fs::write(&moved, bytes).unwrap();
+        restore_with(&moved, &path, |_, _| {
+            Err(io::Error::from(io::ErrorKind::PermissionDenied))
+        })
+        .unwrap();
+        assert_eq!(fs::read(&path).unwrap(), bytes);
         assert!(!moved.exists());
     }
 

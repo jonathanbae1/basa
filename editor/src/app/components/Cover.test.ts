@@ -9,7 +9,7 @@ import { CoverBanner, CoverPicker } from './Cover';
 
 afterEach(cleanup);
 
-const host = { pickFiles: vi.fn(), storeFiles: vi.fn(), fileUrl: vi.fn(), toast: vi.fn() };
+const host = { pickFiles: vi.fn(), settlePickedFiles: vi.fn(), storeFiles: vi.fn(), fileUrl: vi.fn(), toast: vi.fn() };
 const original = getHost();
 const onClose = vi.fn();
 let mounted: ReturnType<typeof mountDatabase>;

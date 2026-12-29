@@ -155,13 +155,15 @@ fn minutes_of_day(text: &str) -> Option<i32> {
 
 fn shifted(zone: &TimeZone, at: Timestamp, delta: SignedDuration) -> Option<i64> {
     let target = zone.to_datetime(at).checked_add(delta).ok()?;
+    stored_instant(zone, target)
+}
+
+/// The instant of a local wall time, skipping missing minutes rather than shifting by the full
+/// gap, and taking the earlier occurrence of a repeated one.
+fn stored_instant(zone: &TimeZone, at: jiff::civil::DateTime) -> Option<i64> {
     (0..=1440).find_map(|minutes| {
-        let local = target
-            .checked_add(SignedDuration::from_mins(minutes))
-            .ok()?;
+        let local = at.checked_add(SignedDuration::from_mins(minutes)).ok()?;
         let instant = zone.to_ambiguous_timestamp(local);
-        // Skip missing minutes rather than shifting by the full gap. In a fold,
-        // the first occurrence is the one that fires the reminder.
         if matches!(instant.offset(), AmbiguousOffset::Gap { .. }) {
             return None;
         }
@@ -271,21 +273,82 @@ pub const PRIORITIES: [&str; 4] = ["none", "low", "medium", "high"];
 
 const LOCAL_TIME: &str = "%Y-%m-%d %H:%M";
 
+/// The device's time zone, or `None` when it cannot be read instead of assuming UTC.
+fn system_zone() -> Option<TimeZone> {
+    TimeZone::try_system().ok()
+}
+
+fn local_datetime(text: &str) -> Option<jiff::civil::DateTime> {
+    let at = jiff::civil::DateTime::strptime(LOCAL_TIME, text).ok()?;
+    (at.strftime(LOCAL_TIME).to_string() == text).then_some(at)
+}
+
 /// The instant `ms` as this device's clock shows it, `YYYY-MM-DD HH:MM`.
 pub fn local_time(ms: i64) -> Option<String> {
-    let zoned = TimeZone::system().to_datetime(Timestamp::from_millisecond(ms).ok()?);
+    let zoned = system_zone()?.to_datetime(Timestamp::from_millisecond(ms).ok()?);
     Some(zoned.strftime(LOCAL_TIME).to_string())
 }
 
 /// The instant of a local `YYYY-MM-DD HH:MM`, or `None` when it is not one, or when the clock
 /// skips or repeats that minute.
 pub fn parse_local_time(text: &str) -> Option<i64> {
-    let at = jiff::civil::DateTime::strptime(LOCAL_TIME, text).ok()?;
-    if at.strftime(LOCAL_TIME).to_string() != text {
-        return None;
-    }
-    let instant = TimeZone::system().to_ambiguous_timestamp(at);
+    let at = local_datetime(text)?;
+    let instant = system_zone()?.to_ambiguous_timestamp(at);
     Some(instant.unambiguous().ok()?.as_millisecond())
+}
+
+/// The instant of a local `day` and `time`, or `None` when the device's zone cannot be read or
+/// the day or time is not one. A strict clock rejects a minute the clock skips or repeats; a
+/// stored clock moves forward from a skipped minute and takes the earlier repeated occurrence.
+pub fn task_instant(day: &str, time: &str, stored: bool) -> Option<i64> {
+    let text = format!("{day} {time}");
+    if !stored {
+        return parse_local_time(&text);
+    }
+    let at = local_datetime(&text)?;
+    stored_instant(&system_zone()?, at)
+}
+
+/// Drops the cached system time zone so the next local time read finds the device's zone again.
+pub fn reset_task_clock() -> Result<(), String> {
+    jiff::tz::reset_system_time_zone_cache();
+    TimeZone::try_system()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// A reminder time offered for a task, with the minute offset from its due time or from now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReminderChoice {
+    pub kind: &'static str,
+    pub at_ms: i64,
+}
+
+/// Reminder times still ahead of `now_ms` for a task due on `due` at `time`. A task with a day
+/// but no time is due at 09:00; a task with no resolved due date offers times from now.
+pub fn reminder_choices(due: Option<&str>, time: Option<&str>, now_ms: i64) -> Vec<ReminderChoice> {
+    const MINUTE: i64 = 60_000;
+    let due_at = due.and_then(|day| task_instant(day, time.unwrap_or("09:00"), false));
+    let (base, rules): (i64, &[(&'static str, i64)]) = match (due_at, time) {
+        (Some(at), Some(_)) => (
+            at,
+            &[
+                ("due", 0),
+                ("before10", -10),
+                ("before60", -60),
+                ("beforeDay", -1440),
+            ],
+        ),
+        (Some(at), None) => (at, &[("day9", 0), ("previous9", -1440)]),
+        _ => (now_ms, &[("in10", 10), ("in60", 60)]),
+    };
+    rules
+        .iter()
+        .filter_map(|(kind, delta)| {
+            let at_ms = base.checked_add(delta.checked_mul(MINUTE)?)?;
+            (at_ms > now_ms).then_some(ReminderChoice { kind, at_ms })
+        })
+        .collect()
 }
 
 /// A task as a list of tasks shows it: what the person can sort and filter by. What a task does
@@ -511,6 +574,38 @@ mod tests {
                 Some(expected.parse::<Timestamp>().unwrap().as_millisecond())
             );
         }
+    }
+
+    #[test]
+    fn a_stored_time_in_a_gap_moves_forward_and_in_a_fold_takes_the_first() {
+        let zone = TimeZone::posix("EST5EDT,M3.2.0,M11.1.0").unwrap();
+        let instant = |local: &str| local_datetime(local).and_then(|at| stored_instant(&zone, at));
+        let stamp = |utc: &str| Some(utc.parse::<Timestamp>().unwrap().as_millisecond());
+        assert_eq!(instant("2026-03-08 02:30"), stamp("2026-03-08T07:00:00Z"));
+        assert_eq!(instant("2026-11-01 01:30"), stamp("2026-11-01T05:30:00Z"));
+    }
+
+    #[test]
+    fn reminder_choices_follow_due_time_and_filter_past_times() {
+        let due = task_instant("2099-01-02", "15:00", false).unwrap();
+        let now = due - 2 * 1440 * 60_000;
+        let kinds = |due, time, now| -> Vec<&'static str> {
+            reminder_choices(due, time, now)
+                .into_iter()
+                .map(|choice| choice.kind)
+                .collect()
+        };
+        assert_eq!(
+            kinds(Some("2099-01-02"), Some("15:00"), now),
+            ["due", "before10", "before60", "beforeDay"]
+        );
+        assert_eq!(
+            reminder_choices(Some("2099-01-02"), Some("15:00"), now)[0].at_ms,
+            due
+        );
+        assert_eq!(kinds(Some("2099-01-02"), None, now), ["day9", "previous9"]);
+        assert_eq!(kinds(None, None, now), ["in10", "in60"]);
+        assert!(kinds(Some("2099-01-02"), Some("15:00"), due).is_empty());
     }
 
     #[test]

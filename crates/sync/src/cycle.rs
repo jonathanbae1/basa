@@ -34,7 +34,9 @@ use crate::planner::{Adopt, Advance, Base, BaseEntry, Entry, Plan, Reason, Side,
 use crate::protocol::{
     ItemRef, Manifest, ManifestEntry, Op, OpResult, Outcome, PushRequest, Revision,
 };
-use crate::state::{self, Pending, Phase, State, download_dir, lock_file, outgoing_dir, sync_dir};
+use crate::state::{
+    self, HubConfig, Pending, Phase, State, download_dir, lock_file, outgoing_dir, sync_dir,
+};
 use crate::transport::{BlobFetch, Transport, TransportError};
 
 /// How many times a cycle starts over because a blob it wanted changed on the hub.
@@ -368,6 +370,12 @@ fn transfer(vault: &Mutex<Vault>, transport: Option<&dyn Transport>, path: &str)
         return state.store(&dir);
     }
 
+    let configured = HubConfig::load(&dir)?.map(|config| config.url);
+    if state.confirmed_hub.is_none() || state.confirmed_hub != configured {
+        return Err(io::Error::other(
+            "Sync with this hub before removing the download.",
+        ));
+    }
     let base = state
         .base
         .entries
@@ -398,6 +406,10 @@ fn run(
         (guard.root().to_path_buf(), guard.state_dir().to_path_buf())
     };
     let lock = cycle_lock(&state_dir)?;
+    let hub_url = HubConfig::load(&state_dir)
+        .ok()
+        .flatten()
+        .map(|config| config.url);
     let state = State::load(&state_dir)?;
     if let Some(hold) = hold::load(&state_dir)? {
         report.held = Some(hold.status(hold::now_ms()));
@@ -425,6 +437,7 @@ fn run(
         on_demand,
         root,
         state_dir,
+        hub_url,
         state,
         synced,
         retain: HashMap::new(),
@@ -624,6 +637,7 @@ struct Engine<'a> {
     on_demand: bool,
     root: PathBuf,
     state_dir: PathBuf,
+    hub_url: Option<String>,
     state: State,
     /// Markdown revisions known to be in the base store with `fsync`: what the persisted state names.
     synced: HashSet<Revision>,
@@ -1620,6 +1634,7 @@ impl Engine<'_> {
         if clean {
             self.state.seq = hub.seq;
         }
+        self.state.confirmed_hub = if clean { self.hub_url.clone() } else { None };
         self.report.complete = clean;
         self.save("settled")?;
         self.retain.clear();

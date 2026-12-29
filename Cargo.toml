@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/core", "crates/vault", "crates/sync", "crates/app", "crates/wasm", "crates/ffi"]
+exclude = ["android/speech"]
 default-members = ["crates/core", "crates/vault", "crates/sync", "crates/app", "crates/ffi"]
 
 [workspace.package]

@@ -19,15 +19,17 @@ use crate::read::sha256_hex;
 use crate::session::{FileMeta, Vault, VaultError};
 use crate::write::{Fault, fail_point, fold_name};
 use basa_core::vault_paths::{ATTACHMENTS_DIR, safe_file_name};
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
-use std::fs;
-use std::io;
-use std::path::PathBuf;
+use std::fs::{self, File};
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// The largest attachment `store_attachment` takes.
 const MAX_ATTACHMENT_BYTES: usize = 100 * 1024 * 1024;
 const STEM_UNITS: usize = 80;
+const RECEIPT_UNITS: usize = 24;
 const EXTENSION_CHARS: usize = 9;
 /// How long a store waits for the vault lock.
 const LOCK_WAIT: Duration = Duration::from_secs(10);
@@ -60,8 +62,15 @@ fn mime_of(extension: &str) -> &'static str {
     known.map_or("application/octet-stream", |(_, mime)| mime)
 }
 
-/// The name `name` is stored under before a number makes it unique: the stem and the extension, if it had a dot.
-fn clean(name: &str) -> (String, Option<String>) {
+/// The raw stem and cleaned extension of `name`, if the name can be stored at all.
+fn name_parts(name: &str) -> Result<(&str, Option<String>), &'static str> {
+    let unusable = name.is_empty()
+        || matches!(name, "." | "..")
+        || name.contains(['/', '\\', '\0'])
+        || name.len() > MAX_PATH_BYTES;
+    if unusable {
+        return Err("invalid attachment name");
+    }
     let (stem, extension) = match name.rfind('.') {
         Some(dot) if dot > 0 => (&name[..dot], Some(&name[dot + 1..])),
         _ => (name, None),
@@ -73,26 +82,35 @@ fn clean(name: &str) -> (String, Option<String>) {
             .map(|c| c.to_ascii_lowercase())
             .collect()
     });
-    (safe_file_name(stem, STEM_UNITS), extension)
-}
-
-/// Why `name` and `size` cannot be stored, if they cannot, with the stored name.
-fn refusal(name: &str, size: usize) -> Result<(String, Option<String>), &'static str> {
-    let unusable = name.is_empty()
-        || matches!(name, "." | "..")
-        || name.contains(['/', '\\', '\0'])
-        || name.len() > MAX_PATH_BYTES;
-    if unusable {
-        return Err("invalid attachment name");
-    }
-    let (stem, extension) = clean(name);
     if matches!(extension.as_deref(), Some("md" | "canvas")) {
         return Err("a .md or .canvas file is a page, not an attachment");
     }
-    if size > MAX_ATTACHMENT_BYTES {
+    Ok((stem, extension))
+}
+
+/// Why `name` and `size` cannot be stored, if they cannot, with the stored name.
+fn refusal(name: &str, size: u64) -> Result<(String, Option<String>), &'static str> {
+    let (stem, extension) = name_parts(name)?;
+    if size > MAX_ATTACHMENT_BYTES as u64 {
         return Err("attachment exceeds 100 MiB");
     }
-    Ok((stem, extension))
+    Ok((safe_file_name(stem, STEM_UNITS), extension))
+}
+
+/// The deterministic name for slot `slot` of capture `receipt`: the receipt and slot prefix plus
+/// the original stem fit in the attachment stem budget, so a replay computes the same name.
+fn capture_name(
+    receipt: &str,
+    slot: usize,
+    name: &str,
+) -> Result<(String, Option<String>), &'static str> {
+    let (stem, extension) = name_parts(name)?;
+    let prefix = format!("{}-{slot}-", safe_file_name(receipt, RECEIPT_UNITS));
+    let budget = STEM_UNITS
+        .saturating_sub(prefix.encode_utf16().count())
+        .max(1);
+    let stem = safe_file_name(stem, budget);
+    Ok((format!("{prefix}{stem}"), extension))
 }
 
 /// The first free name among `stem.ext`, `stem 2.ext`, ... in `taken`, compared as one filesystem
@@ -114,6 +132,227 @@ fn io_error(path: impl Into<PathBuf>, source: io::Error) -> VaultError {
     }
 }
 
+/// One file a capture stores beside its new page: the staged source and its display name.
+#[derive(Debug, Clone)]
+pub struct CaptureFile {
+    pub path: PathBuf,
+    pub name: String,
+}
+
+struct PreparedCapture {
+    source: PathBuf,
+    size: u64,
+    stored: String,
+    extension: Option<String>,
+}
+
+fn acquire_lock(root: &Path, timeout: Duration) -> Result<LockGuard, VaultError> {
+    LockGuard::acquire_within(root, timeout).map_err(|error| match error {
+        LockError::Timeout { .. } => io_error(root, io::Error::new(io::ErrorKind::TimedOut, error)),
+        error => io_error(root, io::Error::other(error)),
+    })
+}
+
+fn same_bytes(a: &Path, b: &Path) -> io::Result<bool> {
+    let mut a = File::open(a)?;
+    let mut b = File::open(b)?;
+    if a.metadata()?.len() != b.metadata()?.len() {
+        return Ok(false);
+    }
+    let mut left = vec![0u8; 64 * 1024];
+    let mut right = vec![0u8; 64 * 1024];
+    loop {
+        let count = a.read(&mut left)?;
+        if count != b.read(&mut right)? || left[..count] != right[..count] {
+            return Ok(false);
+        }
+        if count == 0 {
+            return Ok(true);
+        }
+    }
+}
+
+fn copy_with_hash(source: &mut File, target: &mut File, size: u64) -> io::Result<String> {
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 64 * 1024];
+    let mut total = 0u64;
+    loop {
+        let count = source.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        total += count as u64;
+        if total > size {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "staged capture file changed while it was read",
+            ));
+        }
+        hasher.update(&buffer[..count]);
+        target.write_all(&buffer[..count])?;
+    }
+    if total != size {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "staged capture file changed while it was read",
+        ));
+    }
+    target.sync_all()?;
+    Ok(basa_core::ops::hex(&hasher.finalize()))
+}
+
+fn store_capture_file(
+    vault: &mut Vault,
+    guard: &LockGuard,
+    root: &Path,
+    dir: &Path,
+    id: &str,
+    item: &PreparedCapture,
+    writer: &str,
+) -> Result<FileMeta, VaultError> {
+    let mut source = File::open(&item.source).map_err(|e| io_error(&item.source, e))?;
+    let (temp, mut target) = crate::ops::create_temp(dir).map_err(|e| io_error(dir, e))?;
+    let staged = copy_with_hash(&mut source, &mut target, item.size);
+    drop(target);
+    let revision = match staged {
+        Ok(revision) => revision,
+        Err(error) => {
+            let _ = fs::remove_file(&temp);
+            return Err(io_error(&item.source, error));
+        }
+    };
+    let change = Change {
+        path: id.to_owned(),
+        old: None,
+        new: Some(revision),
+        kind: Kind::Created,
+        writer: writer.to_owned(),
+        op: None,
+    };
+    let appended = match vault.journal.intent(guard, &change) {
+        Ok(appended) => appended,
+        Err(error) => {
+            let _ = fs::remove_file(&temp);
+            return Err(io_error(root, error));
+        }
+    };
+    let file = root.join(id);
+    let renamed = fs::rename(&temp, &file)
+        .and_then(|()| crate::ops::sync_dir(dir))
+        .and_then(|()| fail_point(Fault::DirSync));
+    // The rename is the commit point: an error that came after it leaves the new file in place.
+    if let Err(error) = renamed
+        && !fs::symlink_metadata(&file).is_ok_and(|meta| meta.is_file())
+    {
+        let _ = fs::remove_file(&temp);
+        return Err(io_error(&file, error));
+    }
+    // Nothing reports these two failures: `FileMeta` has no warnings, and the file is stored.
+    let _ = fail_point(Fault::JournalCommit).and_then(|()| vault.journal.commit(guard, &change));
+    if appended.new_segment {
+        let _ = vault.journal.prune(guard);
+    }
+    Ok(FileMeta {
+        kind: mime_of(item.extension.as_deref().unwrap_or("")).to_owned(),
+        id: id.to_owned(),
+        name: item.stored.clone(),
+        size: item.size,
+        created_at: journal::unix_ms() as i64,
+    })
+}
+
+/// Store `files` under `attachments/`, named deterministically from the capture `receipt` and each
+/// file's slot. Preflights every staged file before any write; a path already holding the same
+/// bytes is reused, and one holding different bytes is refused rather than overwritten.
+pub(crate) fn store_capture_files(
+    vault: &mut Vault,
+    receipt: &str,
+    files: &[CaptureFile],
+    writer: &str,
+) -> Result<Vec<FileMeta>, VaultError> {
+    let root = vault.root.clone();
+    let folder = root.join(ATTACHMENTS_DIR);
+    let mut prepared = Vec::with_capacity(files.len());
+    for (slot, file) in files.iter().enumerate() {
+        let meta = fs::symlink_metadata(&file.path).map_err(|e| io_error(&file.path, e))?;
+        if !meta.file_type().is_file() {
+            return Err(io_error(
+                &file.path,
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "staged capture file is not a regular file",
+                ),
+            ));
+        }
+        File::open(&file.path).map_err(|e| io_error(&file.path, e))?;
+        let size = meta.len();
+        let (stem, extension) = capture_name(receipt, slot, &file.name)
+            .map_err(|text| io_error(&folder, io::Error::new(io::ErrorKind::InvalidInput, text)))?;
+        if size > MAX_ATTACHMENT_BYTES as u64 {
+            return Err(io_error(
+                &folder,
+                io::Error::new(io::ErrorKind::InvalidInput, "attachment exceeds 100 MiB"),
+            ));
+        }
+        let stored = format!(
+            "{stem}{}",
+            extension
+                .as_deref()
+                .map_or(String::new(), |extension| format!(".{extension}"))
+        );
+        prepared.push(PreparedCapture {
+            source: file.path.clone(),
+            size,
+            stored,
+            extension,
+        });
+    }
+    if prepared.is_empty() {
+        return Ok(Vec::new());
+    }
+    let guard = acquire_lock(&root, LOCK_WAIT)?;
+    let dir = paths::resolve(&root, ATTACHMENTS_DIR).map_err(|error| match error {
+        paths::Error::Io { source, .. } => io_error(&folder, source),
+        error => io_error(&folder, io::Error::new(io::ErrorKind::InvalidInput, error)),
+    })?;
+    fs::create_dir_all(&dir).map_err(|error| io_error(&folder, error))?;
+    let mut metas = Vec::with_capacity(prepared.len());
+    for item in prepared {
+        let id = format!("{ATTACHMENTS_DIR}/{}", item.stored);
+        let file = root.join(&id);
+        match fs::symlink_metadata(&file) {
+            Ok(meta) => {
+                let reuse = meta.file_type().is_file()
+                    && meta.len() == item.size
+                    && same_bytes(&file, &item.source).map_err(|error| io_error(&file, error))?;
+                if !reuse {
+                    return Err(io_error(
+                        &file,
+                        io::Error::new(
+                            io::ErrorKind::AlreadyExists,
+                            "capture attachment exists with different contents",
+                        ),
+                    ));
+                }
+                metas.push(FileMeta {
+                    kind: mime_of(item.extension.as_deref().unwrap_or("")).to_owned(),
+                    id,
+                    name: item.stored,
+                    size: meta.len(),
+                    created_at: journal::unix_ms() as i64,
+                });
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                metas.push(store_capture_file(
+                    vault, &guard, &root, &dir, &id, &item, writer,
+                )?);
+            }
+            Err(error) => return Err(io_error(&file, error)),
+        }
+    }
+    Ok(metas)
+}
+
 pub(crate) fn store_attachment(
     vault: &mut Vault,
     name: &str,
@@ -132,14 +371,9 @@ fn store(
 ) -> Result<FileMeta, VaultError> {
     let root = vault.root.clone();
     let folder = root.join(ATTACHMENTS_DIR);
-    let (stem, extension) = refusal(name, bytes.len())
+    let (stem, extension) = refusal(name, bytes.len() as u64)
         .map_err(|text| io_error(&folder, io::Error::new(io::ErrorKind::InvalidInput, text)))?;
-    let guard = LockGuard::acquire_within(&root, lock_wait).map_err(|error| match error {
-        LockError::Timeout { .. } => {
-            io_error(&root, io::Error::new(io::ErrorKind::TimedOut, error))
-        }
-        error => io_error(&root, io::Error::other(error)),
-    })?;
+    let guard = acquire_lock(&root, lock_wait)?;
     let dir = paths::resolve(&root, ATTACHMENTS_DIR).map_err(|error| match error {
         paths::Error::Io { source, .. } => io_error(&folder, source),
         error => io_error(&folder, io::Error::new(io::ErrorKind::InvalidInput, error)),

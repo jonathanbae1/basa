@@ -1,6 +1,7 @@
 import { Node } from '@tiptap/core';
 import { getHost } from '../../host/EditorHost';
 import type { Transport } from '../../host/hostContext';
+import { resourceBase } from '../../host/resourceBases';
 import { t } from '../i18n';
 
 let transport: Pick<Transport, 'request'> | null = null;
@@ -54,7 +55,7 @@ export async function embedFileSource(path: string): Promise<string | null> {
   const id = `f${embedId(folder)}`;
   const reply = await transport.request({ type: 'embedFolder', embedId: id, folder });
   if (!reply || typeof reply !== 'object' || !('ok' in reply) || reply.ok !== true) return null;
-  return `basa://embed/${id}/${encodeURIComponent(path.slice(slash + 1))}`;
+  return `${resourceBase('embed')}${id}/${encodeURIComponent(path.slice(slash + 1))}`;
 }
 
 // Whether the vault holds the file at `path` (vault-relative) now. A page can link a file that sync has not adopted yet,
@@ -112,7 +113,7 @@ export const HtmlEmbed = Node.create({
         if (!transport) return;
         void transport.request({ type: 'embedContent', embedId: id, html }).then((reply) => {
           if (!destroyed && version === generation && reply && typeof reply === 'object' && 'ok' in reply && reply.ok === true) {
-            frame.src = `basa://embed/${id}`;
+            frame.src = `${resourceBase('embed')}${id}`;
           }
         }).catch((error: unknown) => {
           console.error('Failed to register HTML embed', error);

@@ -22,9 +22,11 @@ mod repeat;
 mod trash;
 mod tree_ops;
 mod versions;
+mod when;
 mod workspace;
 
 pub use assistant::*;
+pub use capture::FfiCaptureFile;
 pub use edit::PageSession;
 pub use hub_sync::{
     FfiHubConfig, FfiSyncConflict, FfiSyncCounts, FfiSyncDeferred, FfiSyncExcluded, FfiSyncHold,
@@ -37,7 +39,11 @@ pub use inbox::{
 #[cfg(any(target_vendor = "apple", target_os = "linux", windows))]
 pub use notion_import::import_notion_vault;
 pub use personal::{FfiPersonalTasks, FfiQuickDue, FfiSubtask, FfiTodo};
-pub use workspace::FfiWorkspaceSettings;
+pub use when::{
+    FfiReminderChoice, FfiWhen, read_task_when, reset_task_clock, task_instant,
+    task_reminder_choices, trailing_task_time,
+};
+pub use workspace::{FfiFolderConnection, FfiFolderLayout, FfiWorkspaceSettings};
 
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -221,6 +227,13 @@ pub struct FfiPageRead {
     pub doc_json: String,
     /// `Some` when this page cannot be edited; the field describes the reason.
     pub read_only: Option<FfiReadOnly>,
+}
+
+/// The identity of a kept-aside draft: its timestamp and the SHA-256 revision of the stored record.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct FfiKeptAside {
+    pub saved_at: i64,
+    pub digest: String,
 }
 
 /// The result of `revert_change`: the revision the revert wrote, and the one it was built on.
@@ -669,14 +682,16 @@ impl VaultHandle {
     }
 
     /// Task indices are positions, not identities. Bind each native checkbox
-    /// write to the same indexed snapshot used to match the visible rows.
+    /// write to the same indexed snapshot used to match the visible rows or a
+    /// reminder, including hidden pages.
     pub fn task_bases(&self, expected: &[FfiTask]) -> Option<serde_json::Value> {
         let vault = lock(&self.shared.vault);
         let state = &vault.index().state;
         let current = lists::tasks(state);
+        let reminders = lists::reminders(state);
         let mut bases = serde_json::Map::new();
         for task in expected {
-            if !current.contains(task) {
+            if !current.contains(task) && !reminders.contains(task) {
                 return None;
             }
             if !bases.contains_key(&task.page_id) {
@@ -1068,6 +1083,12 @@ impl VaultHandle {
         lists::reminders(&lock(&self.shared.vault).index().state)
     }
 
+    /// Every checkbox of every active non-template page, including rows hidden from Tasks
+    /// and completed rows. Reminder identity checks use this history.
+    pub fn task_history(&self) -> Vec<FfiTask> {
+        lists::task_history(&lock(&self.shared.vault).index().state)
+    }
+
     /// The starred pages that are not in the trash, in favorite order (FORMAT FAV-2).
     pub fn favorites(&self) -> Vec<FfiPageRef> {
         lists::favorite_pages(&lock(&self.shared.vault).index().state)
@@ -1094,6 +1115,18 @@ impl VaultHandle {
     /// are gone, or a read-only page, is `WriteRefused`.
     pub fn restore_version(&self, page_id: String, revision: String) -> Result<String, VaultError> {
         versions::restore_version(&self.shared, page_id, revision)
+    }
+
+    /// Puts a version back as the app's write only when the page is still at
+    /// `expected_current`, the revision that was reviewed; a changed page is `WriteRefused`
+    /// and nothing is overwritten.
+    pub fn restore_version_if_current(
+        &self,
+        page_id: String,
+        revision: String,
+        expected_current: String,
+    ) -> Result<String, VaultError> {
+        versions::restore_version_if_current(&self.shared, page_id, revision, expected_current)
     }
 
     /// Undoes the change `old_revision` to `new_revision` on the file as it is now, keeping

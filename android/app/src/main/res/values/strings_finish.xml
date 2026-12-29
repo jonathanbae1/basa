@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finish_notices">License and notices</string>
+    <string name="finish_test_app">Basa Test</string>
+    <string name="finish_collect_app">Basa Profile</string>
+    <string name="finish_benchmark_app">Basa Benchmark</string>
+    <string name="finish_preview_app">Basa Dev</string>
+</resources>

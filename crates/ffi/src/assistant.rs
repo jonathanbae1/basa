@@ -1315,6 +1315,27 @@ impl VaultHandle {
             .ask(&config_in(config), &request, api_key.as_deref(), &running)
     }
 
+    /// Has the model write from `text` alone, after `rules`: it is told nothing about the vault or a conversation, and
+    /// nothing is saved. `config` is what the person agreed to: once another one is stored for this vault, nothing more
+    /// is sent and this ends as `Cancelled`, as it does when `assistant_cancel` stops it.
+    pub fn assistant_write_text(
+        &self,
+        config: FfiAssistantConfig,
+        api_key: Option<String>,
+        request_id: String,
+        rules: String,
+        text: String,
+    ) -> Result<String, FfiAssistantError> {
+        self.assistant_write(
+            config,
+            api_key.as_deref(),
+            &request_id,
+            &rules,
+            &text,
+            &|| false,
+        )
+    }
+
     /// Resolve a live page for navigation, independently of sidebar expansion or focus.
     /// This does not attach it to any conversation or authorize a model to read it.
     pub fn assistant_page_ref(&self, page_id: String) -> Option<FfiPageRef> {
@@ -1356,6 +1377,31 @@ impl VaultHandle {
     /// Saves a proposed edit. `Stale` when the page changed in the same place.
     pub fn assistant_accept(&self, edit_id: String) -> Result<FfiAssistantEdit> {
         let mut vault = self.shared.settled()?;
+        let (edit, wrote) = vault.apply_edit(&edit_id, true)?;
+        self.shared.tell(&vault, wrote);
+        edit_out(&vault, edit)
+    }
+
+    /// Saves a proposed edit only if its reviewed diff is still exactly what the person saw.
+    pub fn assistant_accept_reviewed(
+        &self,
+        edit_id: String,
+        reviewed: FfiPageDiff,
+    ) -> Result<FfiAssistantEdit> {
+        let mut vault = self.shared.settled()?;
+        let edit = vault.assistant_edit(&edit_id)?;
+        if edit.state == EditState::Proposed {
+            let review = vault.review_edit(&edit)?;
+            let current = versions::page_diff_record(diff::diff_pages(
+                review.before.as_bytes(),
+                review.after.as_bytes(),
+            ));
+            if current != reviewed {
+                return Err(FfiAssistantError::Stale {
+                    message: "The suggestion changed since you reviewed it.".to_owned(),
+                });
+            }
+        }
         let (edit, wrote) = vault.apply_edit(&edit_id, true)?;
         self.shared.tell(&vault, wrote);
         edit_out(&vault, edit)

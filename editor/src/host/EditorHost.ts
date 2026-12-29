@@ -146,6 +146,8 @@ export interface EditorHost {
   saveFile(name: string, data: ArrayBuffer, type: string): void;
   copyImage(fileId: string): Promise<boolean>;
   pickFiles(accept: string, multiple: boolean): Promise<File[]>;
+  // ends the host picker operation that produced these files once the editor has inserted or dropped them
+  settlePickedFiles(files: File[], outcome: 'inserted' | 'cancelled' | 'failed'): void;
   fetchImage(url: string): Promise<{ type: string; data: ArrayBuffer } | null>;
   // the title and description of the web page at `url`, read by the host on request; null when it cannot be read
   fetchLinkPreview(url: string): Promise<LinkPreview | null>;

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_status_loading">Checking…</string>
+    <string name="sync_status_local">On this device only</string>
+    <string name="sync_status_updating">Syncing…</string>
+    <string name="sync_status_attention">Sync needs attention</string>
+    <string name="sync_status_held">Sync paused</string>
+    <string name="sync_status_offline">Offline</string>
+    <string name="sync_status_metered">Waiting for Wi‑Fi</string>
+    <string name="sync_status_connected">Connected</string>
+    <string name="sync_status_pending">Some changes are pending</string>
+    <string name="sync_status_synced">Synced</string>
+
+    <string name="sync_problem_credential">Check the HTTPS hub address, connection and device token. Use a device token, not an agent token.</string>
+    <string name="sync_problem_address">Enter a secure hub address without a username, password, query or fragment.</string>
+    <string name="sync_problem_unlock">Basa couldn’t access the device token. Unlock this device and try again.</string>
+    <string name="sync_problem_configuration">Basa couldn’t read or save the hub settings. Check available storage.</string>
+    <string name="sync_problem_connection">Sync didn’t finish. Your local edits are saved. Check the connection, device token and storage, then try again.</string>
+    <string name="sync_problem_storage">Basa couldn’t save sync data on this device. Check available storage and try again.</string>
+    <string name="sync_problem_inbox">Inbox changes are saved locally. Sync again to exchange them with the hub.</string>
+    <string name="sync_problem_stale_hold">The sync hold changed. Check the current hold before releasing it.</string>
+    <string name="sync_problem_stale_file">This file changed. Finish syncing, then open it again.</string>
+    <string name="sync_problem_transfer">The download didn’t finish. Check your connection, sync and open the file again.</string>
+    <string name="sync_problem_metered">This needs an unmetered connection. Allow mobile data to continue.</string>
+    <string name="sync_problem_offline">Connect to the internet and try again.</string>
+
+    <string name="sync_hold_detail">%1$s: %2$s</string>
+    <string name="sync_hold_expires">Expires %1$s</string>
+    <string name="sync_hold_expired">Expired</string>
+    <string name="sync_hold_release_warning">%1$s may still be working. Syncing now can publish unfinished changes.</string>
+    <string name="sync_hold_expired_release_warning">The hold expired, but it stays until you release it. %1$s may still be working.</string>
+    <string name="sync_last_completed">Last sync: %1$s</string>
+    <string name="sync_retry">Try again</string>
+</resources>

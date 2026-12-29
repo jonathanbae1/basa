@@ -22,8 +22,15 @@ export function CoverPicker({ page, anchor, onClose }: { page: PageMeta; anchor:
     const [file] = await getHost().pickFiles('image/*', false);
     if (!file) return;
     const stored = await getHost().storeFiles([file]);
-    if (!stored.ok) toast(stored.error, { tone: 'error' });
-    else if (stored.value[0]) choose(stored.value[0].id);
+    if (!stored.ok) {
+      toast(stored.error, { tone: 'error' });
+      getHost().settlePickedFiles([file], 'failed');
+    } else if (stored.value[0]) {
+      choose(stored.value[0].id);
+      getHost().settlePickedFiles([file], 'inserted');
+    } else {
+      getHost().settlePickedFiles([file], 'failed');
+    }
   };
 
   return (

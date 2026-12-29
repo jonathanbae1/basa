@@ -67,11 +67,20 @@ export default function MenuPanel(props: MenuProps) {
 
   useEffect(() => {
     const away = () => leave();
+    // On a touch screen the soft keyboard showing or hiding changes only the height, and focus moving to the menu
+    // closes the keyboard: closing on that resize would tear the menu down as it opens. A width change still closes.
+    let width = window.innerWidth;
+    const resized = () => {
+      const next = window.innerWidth;
+      if (window.matchMedia?.('(pointer: coarse)').matches && next === width) return;
+      width = next;
+      away();
+    };
     window.addEventListener('blur', away);
-    window.addEventListener('resize', away);
+    window.addEventListener('resize', resized);
     return () => {
       window.removeEventListener('blur', away);
-      window.removeEventListener('resize', away);
+      window.removeEventListener('resize', resized);
     };
   }, []);
 

@@ -5,8 +5,10 @@ import type { EditorView } from '@tiptap/pm/view';
 import { mediaKind, resolveMediaPath, vaultFileUrl, youtubeId } from '../../core/loader';
 import type { FileMeta } from '../../core/model';
 import { downloadFile, fileUrlNow, formatBytes, getFile, onFilesChanged, storeFiles } from '../../host/attachments';
+import { settlePickedFiles } from '../../host/files';
 import { copyRich, fetchImage } from '../../host/desktop';
-import type { StoredFile } from '../../host/EditorHost';
+import { getHost, type StoredFile } from '../../host/EditorHost';
+import { resourceBase } from '../../host/resourceBases';
 import { currentPagePath } from '../../host/workspace';
 import { t } from '../i18n';
 import { audioPlayer } from './AudioPlayer';
@@ -80,7 +82,7 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
   dom.className = `media-block media-${kind}`;
   const html = kind === 'html' ? createEmbedFrame(title) : undefined;
   const sound = kind === 'audio' ? audioPlayer() : undefined;
-  let surface: HTMLMediaElement | HTMLIFrameElement;
+  let surface: HTMLMediaElement | HTMLIFrameElement | undefined;
   let open: HTMLButtonElement | undefined;
   if (html) {
     surface = html.frame;
@@ -89,15 +91,31 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
     const save = row.querySelector('.file-save');
     row.insertBefore(open, save);
   } else if (kind === 'pdf') {
-    surface = document.createElement('iframe');
-    surface.title = title;
+    const host = typeof window !== 'undefined' && window.basaResourceBases ? getHost() : null;
+    if (host && typeof host.openVaultLink === 'function') {
+      open = button('file-open', t('editor.openHtmlFile'), () => {
+        const encoded = path.split('/').map(encodeURIComponent).join('/');
+        void host.openVaultLink(`/${encoded}`, null).then((opened) => {
+          if (!opened) host.toast(t('toasts.fileMissing'), { tone: 'error' });
+        }, (error: unknown) => {
+          console.error('Failed to open PDF', error);
+        });
+      });
+      open.disabled = true;
+      const save = row.querySelector('.file-save');
+      row.insertBefore(open, save);
+    } else {
+      surface = document.createElement('iframe');
+      surface.title = title;
+    }
   } else surface = sound?.audio ?? videoPlayer();
   // what stands in the block: an audio element sits inside its player
   const box = sound?.dom ?? surface;
   const note = document.createElement('div');
   note.className = 'file-unsynced';
   note.textContent = t('editor.fileNotSynced');
-  dom.append(row, box);
+  dom.append(row);
+  if (box) dom.append(box);
   let revision = 0;
   let disposed = false;
   let waiting = true;
@@ -111,16 +129,16 @@ function filePlayer(path: string, kind: 'audio' | 'video' | 'pdf' | 'html', row:
       if (!exists) {
         dom.classList.add('is-missing');
         if (open) open.disabled = true;
-        surface.removeAttribute('src');
-        dom.insertBefore(note, box);
+        surface?.removeAttribute('src');
+        dom.insertBefore(note, box ?? null);
         return;
       }
     } else waiting = false;
     note.remove();
     const url = kind === 'html' ? await embedFileSource(path) : fileUrlNow(path);
     if (disposed || token !== revision) return;
-    if (url !== null) surface.src = url;
-    else surface.removeAttribute('src');
+    if (url !== null) { if (surface) surface.src = url; }
+    else surface?.removeAttribute('src');
     dom.classList.toggle('is-missing', url === null);
     if (open) open.disabled = url === null;
   }
@@ -383,7 +401,7 @@ export const FileAttachment = Node.create({
       if (size > 0 || !fileId) meta.textContent = formatBytes(size);
       else {
         const url = fileUrlNow(fileId);
-        if (url?.startsWith('basa://files/')) {
+        if (url?.startsWith(resourceBase('files'))) {
           void fetch(url, { method: 'HEAD' }).then(response => {
             const bytes = response.headers.get('Content-Length');
             if (response.ok && bytes !== null) meta.textContent = formatBytes(Number(bytes));
@@ -411,18 +429,40 @@ export function mediaNodes(files: FileMeta[]): JSONContent[] {
 // stores `files` and inserts what the vault made of them: at `at` (a document position, moved along with the edits made
 // while the files are being stored), or at the selection without one
 export async function insertFiles(editor: Editor, files: File[], at?: number): Promise<void> {
-  if (editor.isDestroyed || !editor.isEditable || !files.length) return;
+  if (!files.length) return;
+  if (editor.isDestroyed || !editor.isEditable) {
+    settlePickedFiles(files, 'failed');
+    return;
+  }
   let target = at;
   const follow = ({ transaction }: { transaction: Transaction }) => {
     if (target !== undefined && transaction.docChanged) target = transaction.mapping.map(target);
   };
   editor.on('transaction', follow);
   let stored: FileMeta[];
-  try { stored = await storeFiles(files); } finally { editor.off('transaction', follow); }
-  if (!stored.length || editor.isDestroyed || !editor.isEditable) return;
+  try {
+    stored = await storeFiles(files);
+  } catch (error) {
+    settlePickedFiles(files, 'failed');
+    throw error;
+  } finally {
+    editor.off('transaction', follow);
+  }
+  if (!stored.length || editor.isDestroyed || !editor.isEditable) {
+    settlePickedFiles(files, 'failed');
+    return;
+  }
   const nodes = mediaNodes(stored);
-  if (target === undefined) editor.commands.insertContent(nodes);
-  else editor.commands.insertContentAt(Math.min(target, editor.state.doc.content.size), nodes);
+  let inserted: boolean;
+  try {
+    inserted = target === undefined
+      ? editor.commands.insertContent(nodes)
+      : editor.commands.insertContentAt(Math.min(target, editor.state.doc.content.size), nodes);
+  } catch (error) {
+    settlePickedFiles(files, 'failed');
+    throw error;
+  }
+  settlePickedFiles(files, inserted ? 'inserted' : 'failed');
 }
 
 function clipboardFile(source: string): Promise<File | null> | File | null {

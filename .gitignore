@@ -10,3 +10,10 @@ __pycache__/
 .DS_Store
 /editor/public/basa_wasm.wasm
 .omp
+/android/generated/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.kotlin/
+/android/app/.cxx/

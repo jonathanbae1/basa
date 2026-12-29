@@ -614,6 +614,58 @@ fn hidden_tasks_keep_reminders_but_templates_and_completed_tasks_do_not() {
 }
 
 #[test]
+fn hidden_reminder_revision_binds_only_the_current_indexed_row() {
+    let timed = "- [ ] Call 📅 2027-06-01 09:00\n- [x] Done 📅 2027-06-01 10:00\n";
+    let folder = Folder::new(&[("A.md", &page("pa", "hideTasks: true\n", timed))]);
+    let handle = folder.open();
+    assert!(handle.tasks().is_empty());
+    let reminder = handle.reminders().remove(0);
+    assert!(handle.task_revision(reminder.clone()).is_some());
+
+    // Every row, including the completed one, is readable for identity checks.
+    let history: Vec<(u32, bool)> = handle
+        .task_history()
+        .into_iter()
+        .map(|task| (task.index, task.checked))
+        .collect();
+    assert_eq!(history, [(0, false), (1, true)]);
+
+    // A row inserted above shifts the index; the old snapshot can no longer bind.
+    let inserted = "- [ ] New 📅 2027-06-01 08:00\n- [ ] Call 📅 2027-06-01 09:00\n- [x] Done 📅 2027-06-01 10:00\n";
+    fs::write(
+        folder.vault().join("A.md"),
+        page("pa", "hideTasks: true\n", inserted),
+    )
+    .unwrap();
+    let reopened = folder.open();
+    assert!(reopened.task_revision(reminder).is_none());
+}
+
+#[test]
+fn task_history_keeps_checked_rows_and_skips_templates() {
+    let timed = "- [ ] Open 📅 2027-06-01 09:00\n- [x] Closed 📅 2027-06-01 10:00\n- [ ] No date\n";
+    let folder = Folder::new(&[
+        ("A.md", &page("pa", "", timed)),
+        ("Templates.md", &page("templates", "kind: templates\n", "")),
+        ("Templates/Copy.md", &page("copy", "", timed)),
+    ]);
+    let handle = folder.open();
+    let rows: Vec<(String, u32, bool, Option<String>)> = handle
+        .task_history()
+        .into_iter()
+        .map(|task| (task.page_id, task.index, task.checked, task.remind_at))
+        .collect();
+    assert_eq!(
+        rows,
+        vec![
+            ("pa".to_string(), 0, false, Some("09:00".to_string())),
+            ("pa".to_string(), 1, true, Some("10:00".to_string())),
+            ("pa".to_string(), 2, false, None),
+        ]
+    );
+}
+
+#[test]
 fn task_dates_are_separate_and_checking_preserves_the_marker() {
     let folder = Folder::new(&[(
         "A.md",

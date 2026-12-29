@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finish_notices">라이선스 및 고지 사항</string>
+    <string name="finish_test_app">Basa 테스트</string>
+    <string name="finish_collect_app">Basa 프로필</string>
+    <string name="finish_benchmark_app">Basa 성능 측정</string>
+    <string name="finish_preview_app">Basa Dev</string>
+</resources>

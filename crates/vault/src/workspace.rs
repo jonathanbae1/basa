@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::{lock::LockGuard, ops, read::read_file};
 
+pub mod records;
+
 pub const DIR: &str = "Basa Workspace";
 pub const LABEL: &str = "Basa Workspace/name.json";
 pub const ICON: &str = "Basa Workspace/icon.json";

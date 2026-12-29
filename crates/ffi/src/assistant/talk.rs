@@ -271,7 +271,7 @@ pub(super) fn system(
         brief(small || !extra.is_empty()),
     ];
     if extra.is_empty() {
-        parts.push(if cfg!(target_os = "ios") {
+        parts.push(if cfg!(any(target_os = "ios", target_os = "android")) {
             PLACES_IPHONE
         } else {
             PLACES_COMPUTER

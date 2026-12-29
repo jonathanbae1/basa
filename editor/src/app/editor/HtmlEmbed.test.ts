@@ -10,7 +10,22 @@ import { DEFAULT_PREFERENCES } from '../../host/preferences';
 import type { EditorHost } from '../../host/EditorHost';
 
 let editor: Editor | undefined;
-afterEach(() => { editor?.destroy(); editor = undefined; });
+afterEach(() => {
+  editor?.destroy();
+  editor = undefined;
+  Reflect.deleteProperty(window, 'basaResourceBases');
+  vi.unstubAllGlobals();
+});
+
+const FILES_BASE = 'https://files.test/내 파일 #%/dir/';
+const EMBED_BASE = 'https://embed.test/내 파일 #%/frames/';
+function injectBases() {
+  Object.defineProperty(window, 'basaResourceBases', {
+    value: Object.freeze({ files: FILES_BASE, embed: EMBED_BASE }),
+    configurable: true,
+  });
+}
+const flushMicrotasks = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 
 function mount(html = '<script>test()</script>') {
   editor = new Editor({
@@ -53,6 +68,36 @@ describe('HTML embed', () => {
     send(250); expect(frame.style.height).toBe('250px');
     send(Infinity); send(-1); send('500'); send(500, window); expect(frame.style.height).toBe('250px');
     send(20000); expect(frame.style.height).toBe('10000px');
+  });
+
+  it('loads embeds under an injected embed base, refusing failures and stale replies', async () => {
+    injectBases();
+    const request = vi.fn().mockResolvedValue({ ok: true });
+    setEmbedTransport({ request });
+    const instance = mount();
+    const frame = instance.view.dom.querySelector('iframe')!;
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    await flushMicrotasks();
+    const message = request.mock.calls[0]![0] as { embedId: string };
+    expect(frame.getAttribute('src')).toBe(`${EMBED_BASE}${message.embedId}`);
+    request.mockResolvedValueOnce({ ok: false });
+    instance.view.dispatch(instance.state.tr.setNodeMarkup(0, undefined, { html: '<p>refused</p>' }));
+    await flushMicrotasks();
+    expect(frame.hasAttribute('src')).toBe(false);
+    const promiseConstructor = Promise as unknown as { withResolvers<T>(): { promise: Promise<T>; resolve(value: T): void } };
+    const { promise: stale, resolve: resolveStale } = promiseConstructor.withResolvers<unknown>();
+    request.mockReturnValueOnce(stale);
+    instance.view.dispatch(instance.state.tr.setNodeMarkup(0, undefined, { html: '<p>first</p>' }));
+    instance.view.dispatch(instance.state.tr.setNodeMarkup(0, undefined, { html: '<p>second</p>' }));
+    await flushMicrotasks();
+    const calls = request.mock.calls.map((call) => call[0] as { embedId: string; html: string });
+    const first = calls.find((entry) => entry.html === '<p>first</p>')!;
+    const second = calls.find((entry) => entry.html === '<p>second</p>')!;
+    expect(frame.getAttribute('src')).toBe(`${EMBED_BASE}${second.embedId}`);
+    resolveStale({ ok: true });
+    await flushMicrotasks();
+    expect(frame.getAttribute('src')).toBe(`${EMBED_BASE}${second.embedId}`);
+    expect(frame.getAttribute('src')).not.toBe(`${EMBED_BASE}${first.embedId}`);
   });
 
   it('edits the source via the host dialog', () => {
@@ -134,6 +179,20 @@ describe('HTML file embed', () => {
     expect(bar.compareDocumentPosition(frame) & Node.DOCUMENT_POSITION_FOLLOWING, 'the file row is above its frame').toBeTruthy();
   });
 
+  it('serves an .html attachment from an injected embed base with the same sandbox and encoding', async () => {
+    injectBases();
+    const request = vi.fn((_message: Record<string, unknown>) => Promise.resolve({ ok: true }));
+    setEmbedTransport({ request });
+    setHost({ getPreferences: () => DEFAULT_PREFERENCES } as unknown as EditorHost);
+    const instance = mountFile('attachments/my #1%한.html', 'my #1%한.html');
+    await flushMicrotasks();
+    const frame = instance.view.dom.querySelector('iframe')!;
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    const message = request.mock.calls.map((call) => call[0]).find((m) => m.type === 'embedFolder') as { embedId: string; folder: string };
+    expect(message.folder).toBe('attachments');
+    expect(frame.getAttribute('src')).toBe(`${EMBED_BASE}${message.embedId}/my%20%231%25%ED%95%9C.html`);
+  });
+
   it('leaves the frame empty and marks the block when the host refuses the folder', async () => {
     setEmbedTransport({ request: vi.fn((message: Record<string, unknown>) => Promise.resolve({ ok: message.type === 'fileExists' })) });
     setHost({ getPreferences: () => DEFAULT_PREFERENCES } as unknown as EditorHost);
@@ -182,12 +241,83 @@ describe('HTML file embed', () => {
     expect(request.mock.calls.at(-1)![0]).toEqual({ type: 'openHtmlFile', path: 'dash.html' });
   });
 
+  it('measures a file size with HEAD only under the injected files base, never another HTTPS URL', async () => {
+    injectBases();
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, headers: { get: (name: string) => name === 'Content-Length' ? '2048' : null } });
+    vi.stubGlobal('fetch', fetchMock);
+    setEmbedTransport({ request: vi.fn().mockResolvedValue({ ok: true }) });
+    setHost({
+      getPreferences: () => DEFAULT_PREFERENCES,
+      fileUrl: (id: string) => `${FILES_BASE}${id.split('/').map(encodeURIComponent).join('/')}`,
+    } as unknown as EditorHost);
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [StarterKit, FileAttachment],
+      content: { type: 'doc', content: [{ type: 'fileAttachment', attrs: { fileId: 'attachments/notes #1%.txt', name: 'notes #1%.txt', size: 0 } }] },
+    });
+    await flushMicrotasks();
+    expect(fetchMock).toHaveBeenCalledWith(`${FILES_BASE}attachments/notes%20%231%25.txt`, { method: 'HEAD' });
+    expect(editor.view.dom.querySelector('.file-meta')!.textContent).toBe('2 KB');
+    editor.destroy();
+    editor = undefined;
+    fetchMock.mockClear();
+    setHost({ getPreferences: () => DEFAULT_PREFERENCES, fileUrl: () => 'https://example.com/notes.txt' } as unknown as EditorHost);
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [StarterKit, FileAttachment],
+      content: { type: 'doc', content: [{ type: 'fileAttachment', attrs: { fileId: 'attachments/remote.txt', name: 'remote.txt', size: 0 } }] },
+    });
+    await flushMicrotasks();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(editor.view.dom.querySelector('.file-meta')!.textContent).toBe('');
+  });
+
   it('says so when the host does not open the file', async () => {
     const toast = vi.fn();
     setEmbedTransport({ request: vi.fn().mockResolvedValue({ ok: false }) });
     setHost({ getPreferences: () => DEFAULT_PREFERENCES, toast } as unknown as EditorHost);
     await openHtmlFile('gone.html');
     expect(toast).toHaveBeenCalledWith('This file is missing from your workspace.', { tone: 'error' });
+  });
+});
+
+describe('PDF attachment under injected bases', () => {
+  it('offers Open instead of an iframe, gates it while unsynced, and keeps the row and Save a copy', async () => {
+    injectBases();
+    const path = 'attachments/my #1%한.pdf';
+    const there = new Set<string>();
+    const request = vi.fn((message: Record<string, unknown>) =>
+      Promise.resolve({ ok: message.type === 'fileExists' ? there.has(String(message.path)) : true }));
+    const openVaultLink = vi.fn().mockResolvedValue(true);
+    setEmbedTransport({ request });
+    setHost({
+      getPreferences: () => DEFAULT_PREFERENCES,
+      fileUrl: (id: string) => `${FILES_BASE}${id.split('/').map(encodeURIComponent).join('/')}`,
+      openVaultLink,
+      toast: vi.fn(),
+    } as unknown as EditorHost);
+    editor = new Editor({
+      element: document.createElement('div'),
+      extensions: [StarterKit, FileAttachment],
+      content: { type: 'doc', content: [{ type: 'fileAttachment', attrs: { fileId: path, name: 'my #1%한.pdf', size: 10 } }] },
+    });
+    await flushMicrotasks();
+    const row = editor.view.dom.querySelector('.file-block')!;
+    expect([...row.querySelectorAll<HTMLButtonElement>('button')].map((button) => button.textContent)).toEqual(['Open', 'Save a copy']);
+    const open = row.querySelector<HTMLButtonElement>('.file-open')!;
+    expect(open.disabled).toBe(true);
+    expect(editor.view.dom.querySelector('iframe')).toBeNull();
+    expect(editor.view.dom.querySelector('.file-unsynced')!.textContent).toBe('Not synced yet');
+    open.click();
+    await flushMicrotasks();
+    expect(openVaultLink).not.toHaveBeenCalled();
+    there.add(path);
+    notifyFilesChanged([path]);
+    await flushMicrotasks();
+    expect(editor.view.dom.querySelector('.file-unsynced')).toBeNull();
+    expect(open.disabled).toBe(false);
+    open.click();
+    expect(openVaultLink).toHaveBeenCalledWith('/attachments/my%20%231%25%ED%95%9C.pdf', null);
   });
 });
 

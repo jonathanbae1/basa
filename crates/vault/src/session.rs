@@ -1008,6 +1008,26 @@ impl Vault {
         crate::versions::restore_version(self, page, revision, writer, on_conflict)
     }
 
+    /// Put the bytes of `revision` back only when the page is still at `expected_current`, the
+    /// revision that was reviewed; otherwise refuse with `conflict` and change nothing.
+    pub fn restore_version_if_current(
+        &mut self,
+        page: &PageId,
+        revision: &str,
+        expected_current: &str,
+        writer: &str,
+        on_conflict: OnConflict,
+    ) -> WriteOutcome {
+        crate::versions::restore_version_if_current(
+            self,
+            page,
+            revision,
+            expected_current,
+            writer,
+            on_conflict,
+        )
+    }
+
     /// Undo the change `old` to `new` on the file as it is now, by a three-way merge with
     /// `new` as the base. A creation (`old` is `None`) and a conflict are refused and
     /// change nothing.
@@ -1110,6 +1130,18 @@ impl Vault {
         writer: &str,
     ) -> Result<FileMeta, VaultError> {
         crate::attach::store_attachment(self, name, bytes, writer)
+    }
+
+    /// Store the files of a capture under `attachments/`, named from the capture receipt and each
+    /// file's slot so a replay reuses them. Preflights every source before any write and never
+    /// overwrites an existing different file (`attach::store_capture_files`).
+    pub fn store_capture_files(
+        &mut self,
+        receipt: &str,
+        files: &[crate::attach::CaptureFile],
+        writer: &str,
+    ) -> Result<Vec<FileMeta>, VaultError> {
+        crate::attach::store_capture_files(self, receipt, files, writer)
     }
 
     /// A page id (ID-2) that no indexed page has, for the write path's lazy and daily-note ids, and for the pages

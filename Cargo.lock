@@ -303,6 +303,7 @@ dependencies = [
  "jiff",
  "markdown-it",
  "notify",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",

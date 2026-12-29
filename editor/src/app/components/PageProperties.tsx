@@ -254,10 +254,14 @@ function ExtraValue({
   );
 }
 
-// the keys of the page's frontmatter that are not shown beside the values: those a template of repeating pages
-// keeps for the scheduler, and on a template of a database, the keys that are properties and the link to the database
+// when a recording started, in milliseconds: the meeting list reads it to order the notes
+const MEETING_STARTED_KEY = 'meetingStartedMs';
+
+// the keys of the page's frontmatter that are not shown beside the values: the start time of a meeting note, those a
+// template of repeating pages keeps for the scheduler, and on a template of a database, the keys that are properties
+// and the link to the database
 function hiddenKeys(page: PageMeta, repeating: boolean, shownAsProperties: Extra | null): Set<string> {
-  const hidden = new Set<string>();
+  const hidden = new Set<string>([MEETING_STARTED_KEY]);
   if (repeating) {
     for (const name of RECURRENCE_KEYS) {
       const key = findKey(page.extra, name);

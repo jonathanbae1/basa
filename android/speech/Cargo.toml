@@ -1,0 +1,32 @@
+[workspace]
+
+[package]
+name = "basa-speech"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "basa_speech"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Exact version, vendored from https://github.com/dkaraush/tinyasr at
+# 39021c5372df3d311c9968583c60331e03ab097b. The crates.io 0.1.0 release predates the streaming
+# Transcription API and file-backed model loading this app needs. Local changes from that commit:
+# the unused tinylid module was removed, and a stream waiting in silence keeps one second of leading
+# silence so a chunk boundary gives the same piece as reading the whole recording.
+tinyasr = { version = "=0.1.0", path = "vendor/tinyasr" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "=0.21.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# The host test decodes a few minutes of speech; optimize it instead of running the model unoptimized.
+[profile.test]
+opt-level = 3

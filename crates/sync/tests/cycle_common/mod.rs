@@ -19,6 +19,7 @@ use basa_sync::cycle::{CycleOptions, CycleReport, Hooks, cycle};
 use basa_sync::protocol::{
     ItemRef, Manifest, ManifestEntry, Op, OpResult, Outcome, PushReply, PushRequest,
 };
+use basa_sync::state::HubConfig;
 use basa_sync::transport::{BlobFetch, Transport, TransportError};
 use basa_vault::session::{OpenOptions, PageRef, Vault};
 use basa_vault::sync_ops::SyncMove;
@@ -652,6 +653,12 @@ impl Rig {
                 let state_root = dir.join("state");
                 let vault = Device::open(&root, &state_root);
                 let root = lock(&vault).root().to_path_buf();
+                HubConfig {
+                    url: "https://hub.test".to_owned(),
+                    device: (*name).to_owned(),
+                }
+                .store(lock(&vault).state_dir())
+                .unwrap();
                 Device {
                     name: (*name).to_owned(),
                     root,

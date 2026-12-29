@@ -12,9 +12,21 @@ function setup(reply: unknown) {
   return { host: new HostFiles(hostContext({ request, post: vi.fn() }, new Dispatch(() => {}))), request };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  Reflect.deleteProperty(window, 'basaResourceBases');
+  vi.restoreAllMocks();
+});
 
 describe('HostFiles bridge', () => {
+  it('serves a file under the default base and an injected files base', () => {
+    const { host } = setup(null);
+    expect(host.fileUrl('attachments/my #1%한.pdf')).toBe('basa://files/attachments/my%20%231%25%ED%95%9C.pdf');
+    expect(host.fileUrl('a/b/c')).toBe('basa://files/a/b/c');
+    const files = 'https://files.test/내 파일 #%/dir/';
+    Object.defineProperty(window, 'basaResourceBases', { value: Object.freeze({ files, embed: 'https://embed.test/' }), configurable: true });
+    expect(host.fileUrl('attachments/my #1%한.pdf')).toBe(`${files}attachments/my%20%231%25%ED%95%9C.pdf`);
+  });
+
   it('stores files as base64 and returns the host result, including refusal', async () => {
     const { host, request } = setup({ ok: true, value: [meta] });
     const file = new File([bytes()], 'a.bin', { type: meta.type });

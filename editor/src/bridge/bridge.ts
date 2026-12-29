@@ -36,6 +36,9 @@ export interface LoadedPage {
   conflictCopies?: string[];
   // the host just made this page (New page) and nothing was written to it: the shell offers its templates
   fresh?: boolean;
+  // an explicit locator for a first arrival; never carried on a reload of the open page or a history restore
+  find?: string;
+  anchor?: string;
   session: PageSession;
 }
 
@@ -180,7 +183,7 @@ export class EditorBridge {
   }
 
   private loadPage(message: Record<string, unknown>): void {
-    const { pageId, revision, doc, readOnly, readOnlyReason, conflictCopies, generation, restore, fresh, focus } = message;
+    const { pageId, revision, doc, readOnly, readOnlyReason, conflictCopies, generation, restore, fresh, focus, find, anchor } = message;
     if (typeof pageId !== 'string' || typeof revision !== 'string' ||
         typeof doc !== 'object' || doc === null || Array.isArray(doc) ||
         !('type' in doc) || doc.type !== 'doc' || typeof readOnly !== 'boolean' ||
@@ -193,15 +196,27 @@ export class EditorBridge {
       throw new Error('loadPage conflictCopies is a list of file names');
     if (fresh !== undefined && typeof fresh !== 'boolean') throw new Error('loadPage fresh is a boolean');
     if (focus !== undefined && focus !== 'start') throw new Error('loadPage focus is "start"');
+    if (find !== undefined && typeof find !== 'string') throw new Error('loadPage find is a string');
+    if (anchor !== undefined && typeof anchor !== 'string') throw new Error('loadPage anchor is a string');
     const view = restore === undefined ? null : parseViewState(restore);
     if (restore !== undefined && !view) throw new Error('loadPage restore is a scrollTop and an optional selection');
+    const locator = this.page?.pageId !== pageId && restore === undefined
+      ? { ...(find === undefined ? {} : { find }), ...(anchor === undefined ? {} : { anchor }) }
+      : {};
     const load: PageLoad = {
       pageId, revision, doc: doc as DocNode, readOnly, generation,
       ...(readOnlyReason === undefined ? {} : { readOnlyReason }),
       ...(conflictCopies === undefined ? {} : { conflictCopies: conflictCopies as string[] }),
       ...(fresh === true ? { fresh: true } : {}),
+      ...locator,
     };
     if (this.page?.pageId === pageId) {
+      // a reload is not a first arrival: the locator of the arrival has served and a new one is not replayed
+      if (this.page.find !== undefined || this.page.anchor !== undefined) {
+        const { find: _find, anchor: _anchor, ...rest } = this.page;
+        this.page = rest;
+        this.changed();
+      }
       // applied now, or when the composition in progress ends: SessionOutput.loaded then updates the snapshot
       const applied = this.page.session.receiveLoad(load);
       // a reload of the open page is not the host's new page any more: what filled it (a template) or changed it leaves
@@ -358,5 +373,7 @@ function pageOf(load: PageLoad): Omit<LoadedPage, 'session'> {
     readOnlyReason: load.readOnlyReason,
     ...(load.conflictCopies ? { conflictCopies: load.conflictCopies } : {}),
     ...(load.fresh ? { fresh: true } : {}),
+    ...(load.find === undefined ? {} : { find: load.find }),
+    ...(load.anchor === undefined ? {} : { anchor: load.anchor }),
   };
 }
