@@ -216,7 +216,9 @@ fn check_database(db: &DatabaseDef) -> Result<(), String> {
                     .as_deref()
                     .and_then(|id| db.properties.iter().find(|p| p.id == id));
                 if !date.is_some_and(|p| p.kind == PropType::Date) {
-                    return Err(at(&format!("a timeline needs a date property for its {end}")));
+                    return Err(at(&format!(
+                        "a timeline needs a date property for its {end}"
+                    )));
                 }
             }
         }
