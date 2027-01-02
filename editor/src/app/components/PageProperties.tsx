@@ -86,6 +86,9 @@ function numberOrText(text: string): number | string {
 
 // the picker for the values of a list key, or the one value of a select key: the values it has, each of which a click
 // takes away, and a row that adds what was typed
+const chipClass = (name: string, value: string) =>
+  name.toLowerCase() === 'tags' ? 'chip tag-chip' : `chip color-${tagColor(value)}`;
+
 function ValuePicker({
   name,
   values,
@@ -124,7 +127,7 @@ function ValuePicker({
       isSelected={() => true} onToggle={toggle} onEnter={first}
       renderItem={(value) => (
         <>
-          <span className={`chip color-${tagColor(value)}`}>{value}</span>
+          <span className={chipClass(name, value)}>{value}</span>
           <Check className="option-check" size={14} strokeWidth={2} />
         </>
       )}
@@ -134,7 +137,7 @@ function ValuePicker({
           <button type="button" className="option-row" onClick={add}>
             <Plus size={14} strokeWidth={2} />
             {t('database.create')}
-            <span className={`chip color-${tagColor(typed)}`}>{typed}</span>
+            <span className={chipClass(name, typed)}>{typed}</span>
           </button>
         </div>
       ) : null}
@@ -142,13 +145,13 @@ function ValuePicker({
   );
 }
 
-const Chips = ({ items }: { items: string[] }) =>
+const Chips = ({ name, items }: { name: string; items: string[] }) =>
   items.length === 0 ? (
     <span className="prop-empty">{t('database.empty')}</span>
   ) : (
     <>
       {items.map((item, index) => (
-        <span key={index} className={`chip color-${tagColor(item)}`}>
+        <span key={index} className={chipClass(name, item)}>
           {item}
         </span>
       ))}
@@ -194,7 +197,7 @@ function ExtraValue({
     return (
       <>
         <button type="button" className="prop-select" aria-label={label} disabled={!editable} onClick={(event) => setPicker(event.currentTarget)}>
-          <Chips items={chipsOf()} />
+          <Chips name={name} items={chipsOf()} />
         </button>
         {picker && (
           <ValuePicker

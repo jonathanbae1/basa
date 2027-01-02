@@ -41,7 +41,7 @@ struct MeetingWave: View {
                 let level = paused ? 0 : CGFloat(trace.latest)
                 if level > 0.02 {
                     let lit = CGRect(x: bar.minX, y: bar.minY, width: max(height, bar.width * level), height: height)
-                    context.fill(Capsule().path(in: lit), with: .color(Color("AccentColor")))
+                    context.fill(Capsule().path(in: lit), with: .color(Color.basaAccent))
                 }
             }
         }
@@ -88,7 +88,7 @@ struct MeetingWave: View {
             }
             // History fades out towards the leading edge.
             let fade = 0.2 + 0.8 * min(1, (1 - Double(back) / Double(columns)) / 0.45)
-            context.fill(lit, with: .color(Color("AccentColor").opacity(fade)))
+            context.fill(lit, with: .color(Color.basaAccent.opacity(fade)))
             context.fill(rest, with: .color(.secondary.opacity(fade)))
         }
     }

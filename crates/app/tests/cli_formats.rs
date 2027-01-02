@@ -432,7 +432,7 @@ fn doctor_rebuilds_or_clears_only_local_search_data() {
     std::fs::write(&note, original).unwrap();
     let index = basa_vault::base_store::state_dir_for(&vault.vault, Some(&vault.state))
         .unwrap()
-        .join("search/manifest.json");
+        .join("search/manifest.zip");
     let rebuild = || text(run(&vault, &["doctor", "--search-index", "rebuild"]));
     assert!(rebuild().contains("index readable"));
     std::fs::write(&index, "{").unwrap();

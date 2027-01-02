@@ -11,8 +11,8 @@ struct ShellTrash: View {
         case page(FfiTrashedPage), all
         var question: String {
             switch self {
-            case .page(let item): "Permanently delete “\(item.title)” and its subpages?"
-            case .all: "Permanently delete everything in Trash?"
+            case .page(let item): String(localized: "Permanently delete “\(item.title)” and its subpages?")
+            case .all: String(localized: "Permanently delete everything in Trash?")
             }
         }
         var command: [String: Any] {
@@ -38,7 +38,7 @@ struct ShellTrash: View {
                                     Text(page.title).font(.body.weight(.medium)).lineLimit(2)
                                     Text("Deleted \(Date(timeIntervalSince1970: page.trashedAt / 1000), format: .dateTime.month().day().year())")
                                         .font(.caption).foregroundStyle(.secondary)
-                                    Text("Restores to \(page.restoreTo ?? "the top level")")
+                                    Text("Restores to \(page.restoreTo ?? String(localized: "the top level"))")
                                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                                     Button { restore(page) } label: {
                                         Label("Restore", systemImage: "arrow.uturn.backward")
@@ -93,7 +93,7 @@ struct ShellTrash: View {
                 if !Task.isCancelled { pages = result }
             } catch { workspace.report(error) }
         }
-        .confirmationDialog(deletion?.question ?? "Delete permanently?", isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }), titleVisibility: .visible, presenting: deletion) { target in
+        .confirmationDialog(deletion?.question ?? String(localized: "Delete permanently?"), isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }), titleVisibility: .visible, presenting: deletion) { target in
             Button("Delete permanently", role: .destructive) { apply(target.command, destructive: true) }
                 .accessibilityIdentifier("trash.deleteConfirm")
         } message: { _ in Text("This cannot be undone.") }

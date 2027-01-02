@@ -442,6 +442,7 @@ private fun RootSettings(
         context.getString(R.string.settings_notices),
         context.getString(R.string.settings_alias_notices),
     )
+    val guideWords = listOf(context.getString(R.string.guide_settings_row), context.getString(R.string.guide_settings_alias))
     val versionWords = listOf(context.getString(R.string.settings_alias_version), versionText)
 
     val showSync = matchesSetting(query, syncWords)
@@ -456,11 +457,12 @@ private fun RootSettings(
     val showPages = matchesSetting(query, pagesWords)
     val showFiles = matchesSetting(query, filesWords)
     val showTrash = matchesSetting(query, trashWords)
+    val showGuide = matchesSetting(query, guideWords)
     val showNotices = matchesSetting(query, noticesWords)
     val showVersion = matchesSetting(query, versionWords)
     val anyVisible = showSync || showConflicts || showAssistant || showMeetings || showWorkspace || showCalendar ||
-        showAppearance || showEditor || showReminders || showPages || showFiles || showTrash || showNotices ||
-        showVersion
+        showAppearance || showEditor || showReminders || showPages || showFiles || showTrash || showGuide ||
+        showNotices || showVersion
 
     SettingsHeader(title = stringResource(R.string.settings_title)) {
         GlassButton(
@@ -691,6 +693,19 @@ private fun RootSettings(
                             },
                         )
                     }
+                }
+            }
+        }
+        if (showGuide) {
+            item(key = "guide") {
+                SettingsGroup {
+                    SettingsActionRow(
+                        title = stringResource(R.string.guide_settings_row),
+                        icon = R.drawable.foundation_ic_doc,
+                        chevron = true,
+                        enabled = !sheetLocked,
+                        onClick = { navigator.show(Sheet.Guide) },
+                    )
                 }
             }
         }

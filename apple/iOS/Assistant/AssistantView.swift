@@ -21,6 +21,9 @@ struct AssistantView: View {
     @State private var following = true
     @State private var target: String?
     @State private var dragging = false
+    @State private var pages = false
+    /// The answer last written into the page.
+    @State private var inserted: String?
 
     private var session: AssistantSession { workspace.assistantSession }
     private var conversation: AssistantConversation { session.current }
@@ -43,6 +46,12 @@ struct AssistantView: View {
             .navigationDestination(isPresented: $history) { AssistantHistory(session: session, target: $target) }
             .navigationDestination(isPresented: $filing) { AssistantFiling(session: session) }
             .sheet(isPresented: $context) { AssistantContext(session: session) }
+            .sheet(isPresented: $pages) {
+                NavigationStack {
+                    AssistantConnections(session: session)
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { pages = false } } }
+                }
+            }
             .safeAreaBar(edge: .bottom) {
                 if session.upkeep.busy { AssistantProgress(activity: session.upkeep).padding() }
                 else if let provider = session.provider, !loading, !conversation.otherProvider {
@@ -115,6 +124,15 @@ struct AssistantView: View {
                 if following { proxy.scrollTo("tail", anchor: .bottom) }
             }
             .onChange(of: conversation.exchanges.last?.id) { if following && target == nil { proxy.scrollTo("tail", anchor: .bottom) } }
+            // A proposal card appears after its answer, once the changes are read: it scrolls clear of the composer.
+            .onChange(of: lastCards) {
+                guard following, target == nil, lastCards > 0 else { return }
+                Task {
+                    // After the row has its new height.
+                    try? await Task.sleep(for: .milliseconds(60))
+                    withAnimation(reduced ? nil : .easeOut(duration: 0.18)) { proxy.scrollTo("tail", anchor: .bottom) }
+                }
+            }
             .onAppear {
                 if let target { following = false; proxy.scrollTo(target, anchor: .top); self.target = nil }
                 else if following { proxy.scrollTo("tail", anchor: .bottom) }
@@ -137,8 +155,8 @@ struct AssistantView: View {
             Button("Save conversation as page", systemImage: "square.and.arrow.down") { filing = true }
                 .disabled(conversation.exchanges.isEmpty)
             Button("File into Topics", systemImage: "folder.badge.plus") {
-                session.current.compose("File this conversation: put what is worth keeping into pages under Topics.")
-                session.current.allowEdits = true
+                session.current.compose(String(localized: "File this conversation: put what is worth keeping into pages under Topics."))
+                session.current.access = .review
                 composing = true
             }.disabled(conversation.otherProvider || conversation.exchanges.isEmpty || !conversation.draft.isEmpty)
             Divider()
@@ -166,7 +184,11 @@ struct AssistantView: View {
             if conversation.pageAuthored {
                 Text("This conversation started from a page. Check the message and attached context before sending. Changes need your approval.").foregroundStyle(.secondary)
             } else if conversation.draft.isEmpty {
-                let suggestions = conversation.openPage != nil ? ["Summarize this page", "List what is still open on this page", "Correct spelling and grammar on this page"] : ["What did I write about this week?", "Which questions are still open in my notes?", "Which pages should link to each other?"]
+                let suggestions: [String] = conversation.openPage != nil
+                    ? [String(localized: "Summarize this page"), String(localized: "List what is still open on this page"),
+                       String(localized: "Correct spelling and grammar on this page")]
+                    : [String(localized: "What did I write about this week?"), String(localized: "Which questions are still open in my notes?"),
+                       String(localized: "Which pages should link to each other?")]
                 ForEach(suggestions, id: \.self) { suggestion in
                     Button { Feedback.selection(); session.current.compose(suggestion); composing = true } label: {
                         Label(suggestion, systemImage: "text.bubble").multilineTextAlignment(.leading).frame(minHeight: 44)
@@ -215,7 +237,9 @@ struct AssistantView: View {
                             .padding(12).background(.primary.opacity(0.05), in: .rect(cornerRadius: 12))
                     } else if edits.loaded { Text("Change no longer available").font(.caption).foregroundStyle(.secondary) }
                 }
-            } else { problem(exchange.interrupted ? "Interrupted before completion." : "No answer received.") }
+            } else {
+                problem(exchange.interrupted ? String(localized: "Interrupted before completion.") : String(localized: "No answer received."))
+            }
             responseActions(exchange)
             Divider()
         }
@@ -228,9 +252,9 @@ struct AssistantView: View {
         case .needsClarification:
             Button("Clarify or choose a page", systemImage: "questionmark.bubble") { context = true }.buttonStyle(.bordered).disabled(busy)
         case .noMatch: Label("No matches in this scope", systemImage: "magnifyingglass").font(.callout)
-        case .incomplete: problem("Incomplete answer")
-        case .partial: problem("Some changes need attention")
-        case .failed: problem("Couldn’t complete this request")
+        case .incomplete: problem(String(localized: "Incomplete answer"))
+        case .partial: problem(String(localized: "Some changes need attention"))
+        case .failed: problem(String(localized: "Couldn’t complete this request"))
         case .answered, .applied, .review: EmptyView()
         }
     }
@@ -244,12 +268,36 @@ struct AssistantView: View {
                 if recoverable {
                     Button("Retry") { session.current.retry(exchange); send() }
                         .disabled(!conversation.draft.isEmpty && conversation.draft != exchange.prompt)
-                    Button("Edit") { session.current.compose(exchange.prompt); session.current.replyTo = ""; composing = true }
+                    Button("Edit") { editQuestion(exchange) }
                         .disabled(!conversation.draft.isEmpty && conversation.draft != exchange.prompt)
                 } else if let reply = exchange.reply, !reply.text.isEmpty {
                     NavigationLink("Remember") {
                         AssistantFactEditor(session: session, source: .exchange(conversationId: conversation.id, requestId: exchange.id), value: reply.text)
                     }
+                }
+                let last = exchange.id == conversation.exchanges.last?.id && !recoverable
+                let answer = workspace.insertMarkdown == nil ? "" : exchange.reply?.text ?? ""
+                if last || !answer.isEmpty {
+                    Menu {
+                        if !answer.isEmpty {
+                            Button("Insert into page", systemImage: "text.insert") { insert(answer, from: exchange.id) }
+                                .accessibilityIdentifier("assistant.insert")
+                        }
+                        if last {
+                            // Never once it proposed or made a change.
+                            if exchange.reply?.edits.isEmpty == true {
+                                Button("Ask again", systemImage: "arrow.clockwise") { askAgain(exchange) }
+                                    .disabled(!conversation.draft.isEmpty)
+                            }
+                            Button("Edit last question", systemImage: "pencil") { editQuestion(exchange) }
+                                .disabled(!conversation.draft.isEmpty)
+                        }
+                    } label: {
+                        Label(inserted == exchange.id ? "Inserted into page" : "More actions",
+                              systemImage: inserted == exchange.id ? "checkmark" : "ellipsis")
+                            .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityIdentifier("assistant.answer.actions")
                 }
                 NavigationLink {
                     AssistantUsedContext(session: session, exchange: exchange)
@@ -299,9 +347,9 @@ struct AssistantView: View {
         .padding(.horizontal, 12).padding(.vertical, 8)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26, style: .continuous))
         .confirmationDialog("Send to this model?", isPresented: $confirmSend, titleVisibility: .visible) {
-            Button(conversation.allowEdits ? "Send for review" : "Send read-only request") { session.ask(in: workspace); composing = true }
+            Button(sendTitle) { session.ask(in: workspace); composing = true }
         } message: {
-            Text("\(conversation.scope) · \(conversation.events.count) events. Messages, selected text, included pages, properties and eligible saved facts can leave this iPhone.\(conversation.searchWorkspace ? " Includes workspace pages and tasks." : "")\(conversation.useEarlier ? " Earlier chats may be included." : "")\n\(provider.transmissionNotice)")
+            Text(verbatim: sendSummary(provider))
         }
     }
 
@@ -316,18 +364,80 @@ struct AssistantView: View {
                 Menu {
                     Toggle("Workspace pages and tasks", isOn: $session.current.searchWorkspace)
                     if conversation.pageID != nil { Toggle("Include current page", isOn: $session.current.includePage) }
-                } label: { Label(conversation.scope, systemImage: "doc.text").frame(minHeight: 44) }
-                Menu {
-                    Picker("Changes", selection: $session.current.allowEdits) {
-                        Text("Review first").tag(true)
-                        Text("Answers only").tag(false)
+                    if workspace.events.connected {
+                        Toggle("Next 7 days of calendar events", isOn: Binding(get: { conversation.weekAhead }, set: { on in
+                            Task { await session.includeWeek(on, in: workspace) }
+                        }))
                     }
-                } label: { Label(conversation.allowEdits ? "Review" : "Answers only", systemImage: conversation.allowEdits ? "pencil" : "eye").frame(minHeight: 44) }
+                    Button("Connect pages…", systemImage: "link") { composing = false; pages = true }
+                } label: { Label(conversation.scope, systemImage: "doc.text").frame(minHeight: 44) }
+                    .accessibilityIdentifier("assistant.scope")
+                let access = conversation.access.effective(pageAuthored: conversation.pageAuthored)
+                Menu {
+                    Picker("Changes", selection: $session.current.access) {
+                        ForEach(AssistantAccess.choices(pageAuthored: conversation.pageAuthored)) { choice in
+                            Label { Text(verbatim: choice.title) } icon: { Image(systemName: choice.symbol) }.tag(choice)
+                        }
+                    }
+                } label: { Label { Text(verbatim: access.title) } icon: { Image(systemName: access.symbol) }.frame(minHeight: 44) }
                     .accessibilityIdentifier("assistant.access")
                 if let id = conversation.openPage { AssistantPageLabel(id: id).id(id) }
             }.font(.subheadline).disabled(busy || marked)
         }.scrollIndicators(.hidden).fixedSize(horizontal: false, vertical: true)
-        .onChange(of: conversation.searchWorkspace) { if !conversation.searchWorkspace { session.current.events = [] } }
+        .onChange(of: conversation.searchWorkspace) {
+            if !conversation.searchWorkspace {
+                session.current.events = []
+                session.current.weekAhead = false
+            }
+        }
+    }
+
+    /// The changes of the last answer that can be shown as cards.
+    private var lastCards: Int {
+        guard let reply = conversation.exchanges.last?.reply else { return 0 }
+        return reply.edits.count { edit in edits.rows.contains { $0.action?.editId == edit.id } }
+    }
+
+    private func sendSummary(_ provider: FfiAssistantConfig) -> String {
+        var parts = [String(localized: "\(conversation.scope) · \(conversation.events.count) events. Messages, selected text, included pages, properties and eligible saved facts can leave this iPhone.")]
+        if conversation.searchWorkspace { parts.append(String(localized: "Includes workspace pages and tasks.")) }
+        if conversation.useEarlier { parts.append(String(localized: "Earlier chats may be included.")) }
+        return parts.joined(separator: " ") + "\n" + provider.transmissionNotice
+    }
+
+    private var sendTitle: LocalizedStringKey {
+        switch conversation.access.effective(pageAuthored: conversation.pageAuthored) {
+        case .answers: "Send read-only request"
+        case .review: "Send for review"
+        case .saveOnce, .saveInChat: "Send and save page text"
+        }
+    }
+
+    private func editQuestion(_ exchange: AssistantConversation.Exchange) {
+        session.current.compose(exchange.prompt)
+        session.current.replyTo = ""
+        composing = true
+    }
+
+    /// The same question once more, read-only and with no more than it had.
+    private func askAgain(_ exchange: AssistantConversation.Exchange) {
+        session.current.retry(exchange)
+        session.current.replyTo = ""
+        send()
+    }
+
+    private func insert(_ markdown: String, from id: String) {
+        guard let insert = workspace.insertMarkdown else { return }
+        Task {
+            do {
+                guard try await insert(markdown) else {
+                    activity.failure = String(localized: "This page can’t be edited.")
+                    return
+                }
+                inserted = id
+                Feedback.success()
+            } catch { activity.failure = assistantMessage(error) }
+        }
     }
 
     private func send() {
@@ -363,7 +473,8 @@ private struct AssistantLiveAnswer: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 ActivityMark(activity.stopping ? .waiting : .thinking)
-                Text(activity.stopping ? "Stopping…" : activity.progress).font(.callout).foregroundStyle(.secondary)
+                Text(verbatim: activity.stopping ? String(localized: "Stopping…") : activity.progress)
+                    .font(.callout).foregroundStyle(.secondary)
             }.onChange(of: activity.progress) { _, status in
                 if !activity.stopping { UIAccessibility.post(notification: .announcement, argument: status) }
             }

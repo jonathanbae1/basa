@@ -109,6 +109,17 @@ fn dispatch(args: &[String], input: &dyn Input) -> Result<Executed, Failure> {
             }
             return Ok(Executed::Reply(basa_core::rich_blocks::schema()));
         }
+        "version" | "--version" | "-V" => {
+            if let Some(extra) = rest.get(1) {
+                return Err(Failure::bad_argument(
+                    "positional",
+                    format!("unexpected argument {extra}: version takes no arguments"),
+                ));
+            }
+            return Ok(Executed::Text(
+                concat!("basa ", env!("CARGO_PKG_VERSION"), "\n").to_string(),
+            ));
+        }
         "guide" => {
             if let Some(extra) = rest.get(1) {
                 return Err(Failure::bad_argument(
@@ -362,6 +373,18 @@ mod tests {
         assert!(primer.contains("base_revision"));
         let r = reply(&["guide", "extra"]);
         assert_eq!(exit_code(&r), 2);
+    }
+
+    #[test]
+    fn every_spelling_of_version_prints_it_as_text() {
+        let expected = format!("basa {}\n", env!("CARGO_PKG_VERSION"));
+        for spelling in ["version", "--version", "-V"] {
+            assert_eq!(text(&[spelling]), expected, "{spelling}");
+        }
+        assert_eq!(exit_code(&reply(&["--version", "extra"])), 2);
+        assert!(text(&["help", "version"]).contains("basa --version"));
+        assert!(text(&["--version", "--help"]).contains("basa --version"));
+        assert!(text(&["help", "all"]).contains("--version"));
     }
 
     #[test]

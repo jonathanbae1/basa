@@ -18,6 +18,7 @@ import { propLabel } from '../../i18n/labels';
 import { PageIcon } from '../PageIcon';
 import { Combobox } from '../Combobox';
 import { DateField } from '../DateField';
+import { Select } from '../Select';
 import { CellEditor, isTruncated } from './CellEditor';
 import { insertProperty, isFormulaError, runPropertyButton, setOptionValue, setRelationLink, setReverseLink, setValue, useCellValue, WrapContext } from './actions';
 
@@ -167,6 +168,7 @@ export function UrlChip({ url }: { url: string }) {
 export function PropertyDisplay({ prop, value }: { prop: PropDef; value: CellValue }) {
   if (!hasDisplay(prop, value)) return null;
   if (isFormulaError(value)) return <FormulaError message={value.error} />;
+  if (prop.type === 'id') return <span className="prop-text prop-id">{formatValue(prop, value)}</span>;
   if (prop.type === 'url' && typeof value === 'string') return <UrlChip url={value} />;
   if (prop.type === 'select' || prop.type === 'multiSelect') return <Chips prop={prop} selected={checkedIds(value)} />;
   if (prop.type === 'relation') return <RelationChips targets={linksOf(value)} prop={prop} />;
@@ -412,6 +414,7 @@ export function PropertyInput(props: CellProps) {
     return <button className="button small prop-button" type="button" disabled={!editable || !prop.button} title={!prop.button ? t('database.buttonInvalid') : undefined} aria-label={t('database.runButton', { name, title: row.title })} onClick={() => void runPropertyButton(dbId, prop, row.id, editable)}>{name}</button>;
   }
   if (prop.type === 'relation') return <RelationCell {...props} label={label} value={isFormulaError(value) ? null : value} />;
+  if (prop.type === 'id') return <span className="prop-computed" aria-label={label}><PropertyDisplay prop={prop} value={value} /></span>;
   if (isComputedProp(prop)) return <span className="prop-computed" aria-label={label}>
     {isFormulaError(value) ? <FormulaError message={value.error} /> : prop.type === 'formula' && prop.result === 'checkbox'
       ? <input className="prop-checkbox" aria-label={label} type="checkbox" disabled readOnly checked={value === true} />
@@ -433,6 +436,7 @@ export function PropertyInput(props: CellProps) {
 export function NewProperty({ dbId, database, onDone }: { dbId: PageId; database: DatabaseDef; onDone?: () => void }) {
   const [name, setName] = useState('');
   const [type, setType] = useState<PropType>('text');
+  const [prefix, setPrefix] = useState('');
   return <form className="db-rule" onSubmit={(e) => {
     e.preventDefault();
     const clean = name.trim();
@@ -441,15 +445,17 @@ export function NewProperty({ dbId, database, onDone }: { dbId: PageId; database
       toast(t('toasts.propNameDuplicate', { name: clean }), { tone: 'error' });
       return;
     }
-    if (insertProperty(dbId, { id: newId(), name: clean, type, options: [] }, { id: '', side: 'after' })) {
+    const prop: PropDef = { id: newId(), name: clean, type, options: [] };
+    if (type === 'id' && prefix.trim()) prop.prefix = prefix.trim();
+    if (insertProperty(dbId, prop, { id: '', side: 'after' })) {
       setName('');
+      setPrefix('');
       onDone?.();
     }
   }}>
     <input className="text-input small" aria-label={t('page.newPropertyNameAria')} placeholder={t('database.newProperty')} value={name} onChange={(e) => setName(e.target.value)} />
-    <select className="text-input small" aria-label={t('database.type')} value={type} onChange={(e) => setType(e.target.value as PropType)}>
-      {PICKER_TYPES.map((item) => <option key={item} value={item}>{propLabel(item)}</option>)}
-    </select>
+    <Select label={t('database.type')} value={type} options={PICKER_TYPES.map((item) => ({ value: item, label: propLabel(item) }))} onChange={setType} />
+    {type === 'id' && <input className="text-input small" aria-label={t('database.idPrefix')} placeholder={t('database.idPrefix')} value={prefix} onChange={(e) => setPrefix(e.target.value)} />}
     <button className="button small" type="submit" disabled={!name.trim()}>{t('common.add')}</button>
   </form>;
 }

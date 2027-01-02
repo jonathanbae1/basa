@@ -13,7 +13,10 @@ struct BasaApp: App {
         WindowGroup {
             Group {
                 if let workspace = session.workspace {
+                    // Nothing on screen outlives its workspace.
                     WorkspaceRoot(workspace: workspace)
+                        .id(ObjectIdentifier(workspace))
+                        .environment(session)
                 } else if let failure = session.failure {
                     ContentUnavailableView {
                         Label("Couldn’t open the workspace", systemImage: "folder.badge.questionmark")
@@ -21,13 +24,20 @@ struct BasaApp: App {
                         Text(failure)
                     } actions: {
                         Button("Try again") { Task { await session.activate() } }
+                        if session.registry.current != WorkspaceRegistry.defaultID {
+                            Button("Open the default workspace") {
+                                Task { await session.switchTo(WorkspaceRegistry.defaultID) }
+                            }
+                        }
                     }
                 } else {
                     DelayedActivityMark(.waiting, label: "Opening workspace…")
                 }
             }
             .tint(Color.basaAccent)
-            .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
+            // A colour theme brings its own appearance.
+            .preferredColorScheme(ThemeStore.shared.active.map { $0.dark ? .dark : .light }
+                                  ?? (appearance == "dark" ? .dark : appearance == "light" ? .light : nil))
             .onOpenURL { session.open($0) }
             .onChange(of: phase, initial: true) { _, next in
                 switch next {
@@ -56,7 +66,7 @@ private struct WorkspaceRoot: View {
             .overlay(alignment: .bottom) {
                 VStack(spacing: 8) {
                     if let saved = workspace.savedCapture, !workspace.showCapture {
-                        notice("Saved in \(saved.destination)", action: "Open", id: "capture.open") {
+                        notice(String(localized: "Saved in \(saved.destination)"), action: "Open", id: "capture.open") {
                             workspace.savedCapture = nil
                             workspace.open(saved.id)
                         }
@@ -116,7 +126,7 @@ private struct WorkspaceRoot: View {
 
 /// A background launch and an activation may overlap. They must use the same vault lock.
 @MainActor @Observable
-private final class AppSession {
+final class AppSession {
     static let refreshID = "dev.basa.ios.refresh"
     private(set) var workspace: Workspace?
     private(set) var failure: String?
@@ -124,8 +134,13 @@ private final class AppSession {
     private var captureOnOpen = false
     private var pageOnOpen: String?
     private let responses = ReminderResponses()
+    private let library = WorkspaceLibrary.standard
+    private(set) var registry: WorkspaceRegistry
+    /// The folder outside the app that is held open, until another workspace takes over.
+    private var scoped: URL?
 
     init() {
+        registry = library.load()
         // Set before launch ends, or a tap that starts the app is lost.
         UNUserNotificationCenter.current().delegate = responses
         TaskReminders.registerActions()
@@ -135,17 +150,14 @@ private final class AppSession {
     private func load() async -> Workspace? {
         if let workspace { return workspace }
         failure = nil
-        let task = opening ?? Task {
-            try await Workspace.load(
-                root: URL.documentsDirectory.appending(path: "Vault", directoryHint: .isDirectory),
-                state: URL.applicationSupportDirectory.appending(path: "Basa", directoryHint: .isDirectory)
-            )
-        }
+        let task = opening ?? Task { try await self.openWorkspace(self.registry.currentEntry) }
         opening = task
         defer { opening = nil }
         do {
             let loaded = try await task.value
             workspace = loaded
+            registry.open(registry.current)
+            record(loaded)
             if captureOnOpen { requestCapture() }
             if let pageOnOpen { openPage(pageOnOpen) }
             return loaded
@@ -153,6 +165,92 @@ private final class AppSession {
             failure = error.localizedDescription
             return nil
         }
+    }
+
+    private func openWorkspace(_ entry: WorkspaceEntry) async throws -> Workspace {
+        let place = try library.resolve(entry)
+        let held = entry.folder == nil && place.url.startAccessingSecurityScopedResource()
+        do {
+            let loaded = try await Workspace.load(
+                root: place.url,
+                state: URL.applicationSupportDirectory.appending(path: "Basa", directoryHint: .isDirectory)
+            )
+            release()
+            if held { scoped = place.url }
+            if let renewed = place.renewed { registry.updateBookmark(entry.id, renewed) }
+            return loaded
+        } catch {
+            if held { place.url.stopAccessingSecurityScopedResource() }
+            throw error
+        }
+    }
+
+    private func release() {
+        scoped?.stopAccessingSecurityScopedResource()
+        scoped = nil
+    }
+
+    /// Keeps the list's name of the open workspace up to date.
+    private func record(_ workspace: Workspace) {
+        let name = workspace.settings.name.flatMap { $0.isEmpty ? nil : $0 }
+            ?? (registry.current == WorkspaceRegistry.defaultID ? "" : workspace.root.lastPathComponent)
+        registry.rename(registry.current, to: name)
+        do { try library.save(registry) }
+        catch { workspace.report(error) }
+    }
+
+    /// Saves and closes the open workspace and opens another. The open one stays when either fails.
+    func switchTo(_ id: String) async {
+        guard id != registry.current || workspace == nil, opening == nil,
+              registry.entries.contains(where: { $0.id == id }) else { return }
+        let previous = registry.current
+        if let open = workspace {
+            guard !open.meetings.isActive else {
+                open.errorMessage = String(localized: "Finish the meeting before switching workspaces.")
+                return
+            }
+            open.assistantSession.stop(in: open)
+            await open.assistantSession.persist(in: open)
+            do { try await open.flushEditor?() }
+            catch { open.report(error); return }
+        }
+        let old = workspace
+        workspace = nil
+        failure = nil
+        registry.open(id)
+        if await load() == nil, let old {
+            let reason = failure
+            registry.open(previous)
+            failure = nil
+            // The old vault, and its folder's access, are still open, so it comes straight back.
+            workspace = old
+            old.errorMessage = reason
+        }
+        do { try library.save(registry) }
+        catch { workspace?.report(error) }
+    }
+
+    /// A new workspace in Documents, then switched to.
+    func createWorkspace(named name: String) async throws {
+        var next = registry
+        let entry = try library.create(named: name, in: &next)
+        registry = next
+        try library.save(registry)
+        await switchTo(entry.id)
+    }
+
+    /// A folder chosen in Files becomes a workspace, then switched to.
+    func openFolder(_ url: URL) async throws {
+        var next = registry
+        let entry = try library.add(url, to: &next)
+        registry = next
+        try library.save(registry)
+        await switchTo(entry.id)
+    }
+
+    func forgetWorkspace(_ id: String) throws {
+        registry.forget(id)
+        try library.save(registry)
     }
 
     func requestCapture() {

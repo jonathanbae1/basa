@@ -112,8 +112,8 @@ pub fn default_database(new_id: &mut dyn FnMut() -> String) -> DatabaseDef {
 
 pub fn type_name(kind: PropType) -> &'static str {
     use PropType::{
-        Button, Checkbox, Created, Date, Edited, Formula, MultiSelect, Number, Relation, Rollup,
-        Select, Text, Url,
+        Button, Checkbox, Created, Date, Edited, Formula, Id, MultiSelect, Number, Relation,
+        Rollup, Select, Text, Url,
     };
     match kind {
         Text => "text",
@@ -129,6 +129,7 @@ pub fn type_name(kind: PropType) -> &'static str {
         Edited => "edited",
         Rollup => "rollup",
         Button => "button",
+        Id => "id",
     }
 }
 

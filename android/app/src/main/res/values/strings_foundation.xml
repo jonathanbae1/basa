@@ -119,6 +119,7 @@
     <string name="foundation_conflict_keep_both">Keep both</string>
     <string name="foundation_conflict_use_mine">Use my edits</string>
     <string name="foundation_conflict_file">Conflict copy</string>
+    <string name="foundation_restore_conflict">Your draft no longer fit the page, so it was saved as a conflict copy: %1$s</string>
 
     <string name="foundation_draft_restore">Restore draft</string>
     <string name="foundation_draft_discard">Discard draft</string>

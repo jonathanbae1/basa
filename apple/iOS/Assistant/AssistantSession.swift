@@ -1,5 +1,40 @@
 import SwiftUI
 
+/// What the next request may do with the workspace.
+enum AssistantAccess: String, CaseIterable, Identifiable {
+    case answers, review, saveOnce, saveInChat
+    var id: String { rawValue }
+
+    var allowEdits: Bool { self != .answers }
+    /// Whether page text is saved without approval. Never in a thread that a page's request started.
+    var saves: Bool { self == .saveOnce || self == .saveInChat }
+    func proposeOnly(pageAuthored: Bool) -> Bool { pageAuthored || !saves }
+    /// What this mode does in a thread: saving becomes review where saving is not allowed.
+    func effective(pageAuthored: Bool) -> AssistantAccess { pageAuthored && saves ? .review : self }
+
+    var title: String {
+        switch self {
+        case .answers: String(localized: "Answers only")
+        case .review: String(localized: "Review first")
+        case .saveOnce: String(localized: "Save once")
+        case .saveInChat: String(localized: "Save in chat")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .answers: "eye"
+        case .review: "pencil"
+        case .saveOnce: "square.and.arrow.down"
+        case .saveInChat: "bolt"
+        }
+    }
+
+    static func choices(pageAuthored: Bool) -> [AssistantAccess] {
+        pageAuthored ? [.answers, .review] : allCases
+    }
+}
+
 /// A display projection, never a transcript to send to a provider.
 struct AssistantConversation {
     struct Exchange: Identifiable {
@@ -70,7 +105,9 @@ struct AssistantConversation {
     var generation = UInt64(Date.now.timeIntervalSince1970 * 1_000_000)
     var pageAuthored = false
     var otherProvider = false
-    var allowEdits = false
+    var access = AssistantAccess.answers
+    /// The events of the next seven days are attached to the next request.
+    var weekAhead = false
     var searchWorkspace = false
     var includePage = true
     var includeSelection = true
@@ -85,8 +122,11 @@ struct AssistantConversation {
     var dirty = false
 
     static func caption(_ scope: FfiAssistantScope, page: String?, connections: Int) -> String {
-        let base = scope == .workspace ? "Workspace" : page == nil ? "Message only" : "Current page"
-        return connections == 0 ? base : "\(scope == .provided && page == nil ? "Pages" : base) · \(connections) connected"
+        let base = scope == .workspace ? String(localized: "Workspace")
+            : page == nil ? String(localized: "Message only") : String(localized: "Current page")
+        if connections == 0 { return base }
+        let name = scope == .provided && page == nil ? String(localized: "Pages") : base
+        return String(localized: "\(name) · \(connections) connected")
     }
 
     var openPage: String? { includePage ? pageID : nil }
@@ -100,9 +140,10 @@ struct AssistantConversation {
         includePage = includePage && pageID == exchange.openPage
         includeSelection = includeSelection && selection == exchange.selection
         connections.removeAll { !exchange.connections.contains($0) }
-        allowEdits = false
+        access = .answers
         useEarlier = false
         events = []
+        weekAhead = false
         excluded.formUnion(exchange.exclusions)
     }
 
@@ -124,7 +165,8 @@ struct AssistantConversation {
                             scope: searchWorkspace ? .workspace : .provided, events: searchWorkspace ? events : [],
                             localDate: date, prompt: draft, pageId: openPage, addedPageIds: connections,
                             selection: openPage != nil && includeSelection ? selection : nil,
-                            allowEdits: allowEdits, proposeOnly: true, excludedFactIds: excluded.sorted(), draftGeneration: generation)
+                            allowEdits: access.allowEdits, proposeOnly: access.proposeOnly(pageAuthored: pageAuthored),
+                            excludedFactIds: excluded.sorted(), draftGeneration: generation)
     }
 
     mutating func restore(_ record: FfiAssistantConversation?, draft stored: FfiAssistantDraft?) {
@@ -270,7 +312,7 @@ final class AssistantSession {
 
     func persist(in workspace: Workspace) async {
         do { try await flush(in: workspace) }
-        catch { draftFailure = "Draft not saved. \(assistantMessage(error))" }
+        catch { draftFailure = String(localized: "Draft not saved. \(assistantMessage(error))") }
     }
 
     func flush(in workspace: Workspace) async throws {
@@ -285,7 +327,9 @@ final class AssistantSession {
                 let saved = try await workspace.perform {
                     try $0.assistantSaveDraft(draft: input, config: config, accountGeneration: account)
                 }
-                if !saved { throw VaultError.WriteRefused(message: "A newer draft already exists. Open History to review it.") }
+                if !saved {
+                    throw VaultError.WriteRefused(message: String(localized: "A newer draft already exists. Open History to review it."))
+                }
             }
         }
         defer { if writing == input { writing = nil; write = nil } }
@@ -310,7 +354,9 @@ final class AssistantSession {
             guard current.id == attempt.conversationId, current.generation == attempt.draftGeneration else { throw CancellationError() }
             if attempt.selection != nil, let page = attempt.pageId {
                 let latest = try await workspace.perform { try $0.readPage(pageId: page).revision }
-                guard latest == revision else { throw VaultError.WriteRefused(message: "The page changed. Remove the selection or select it again.") }
+                guard latest == revision else {
+                    throw VaultError.WriteRefused(message: String(localized: "The page changed. Remove the selection or select it again."))
+                }
             }
             guard !chat.stopping else { throw CancellationError() }
             installing = true
@@ -319,6 +365,9 @@ final class AssistantSession {
             current.selection = nil
             current.excluded = []
             current.events = []
+            current.weekAhead = false
+            // One save, then changes are reviewed again.
+            if current.access == .saveOnce { current.access = .review }
             installing = false
             preparing = false
         }) { vault, _, key in
@@ -364,12 +413,36 @@ final class AssistantSession {
         try await workspace.flushEditor?()
         let page = try await workspace.perform { vault in
             guard try vault.assistantFilingPreview(conversationId: id) == preview else {
-                throw VaultError.WriteRefused(message: "This conversation changed. Review the page again.")
+                throw VaultError.WriteRefused(message: String(localized: "This conversation changed. Review the page again."))
             }
             return try vault.assistantSaveConversation(conversationId: id, localDate: date)
         }
         if current.id == id { current.savedPage = page }
         workspace.refresh()
+    }
+
+    /// Attaches the events of today and the six days after it, or takes them out. Events only go along with the
+    /// workspace, so attaching them includes it.
+    func includeWeek(_ on: Bool, in workspace: Workspace) async {
+        current.weekAhead = on
+        guard on else { current.events = []; return }
+        current.searchWorkspace = true
+        let start = Calendar.current.startOfDay(for: .now)
+        guard let end = Calendar.current.date(byAdding: .day, value: 7, to: start) else { return }
+        let events = await workspace.events.events(in: start..<end)
+        guard current.weekAhead else { return }
+        current.events = events.map { Self.snapshot($0, in: workspace) }
+    }
+
+    /// What of an event goes to the model: its title, times and calendar.
+    static func snapshot(_ event: CalendarEvent, in workspace: Workspace) -> FfiAssistantEvent {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.dateFormat = event.allDay ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm"
+        let source = workspace.events.calendars.first { $0.id == event.calendarID }?.title ?? ""
+        return .init(title: event.name, start: formatter.string(from: event.start), end: formatter.string(from: event.end),
+                     calendar: source)
     }
 
     private func localDate() -> String {

@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use crate::database::row_ids;
 use crate::envelope::{LIMITS, Page, parse_page};
 use crate::markdown::{NoResolver, Resolver};
 use crate::model::{DatabaseDef, PageId, PageKind, PageMeta, PropType, PropValue, WorkspaceState};
@@ -492,6 +493,22 @@ fn reject_managed<'a>(keys: impl IntoIterator<Item = &'a str>) -> Result<(), Rej
     Ok(())
 }
 
+/// Only Basa writes an ID: a person's edit of a value is refused.
+fn reject_assigned(database: Option<&DatabaseDef>, values: &Properties) -> Result<(), Rejection> {
+    let assigned = database
+        .into_iter()
+        .flat_map(|db| &db.properties)
+        .find(|prop| prop.kind == PropType::Id && values.contains_key(&prop.id));
+    match assigned {
+        Some(prop) => Err(invalid(
+            "computed_property",
+            format!("{} is assigned by Basa and cannot be set", prop.name),
+        )
+        .with("name", prop.name.as_str())),
+        None => Ok(()),
+    }
+}
+
 fn check_schema(database: &DatabaseDef) -> Result<(), Rejection> {
     reject_managed(database.properties.iter().map(|prop| prop.name.as_str()))
 }
@@ -617,6 +634,15 @@ fn create_meta(pages: &Pages, command: &Command, strict: bool) -> Result<PageMet
     if let Some(values) = properties {
         check_properties(schema(pages, &created), values, strict)?;
         update_properties(&mut created.properties, values);
+    }
+    if let Some(database) = schema(pages, &created) {
+        row_ids::assign(
+            database,
+            pages
+                .values()
+                .filter(|page| page.parent_id == created.parent_id),
+            &mut created.properties,
+        );
     }
     Ok(created)
 }
@@ -765,6 +791,7 @@ pub fn plan(
         Command::PageSetProperties { values, .. } => {
             let file = require_file(files, id)?;
             parse_writable(file)?;
+            reject_assigned(schema(pages, page), values)?;
             let set = property_patch(page, schema(pages, page), values, false)?;
             write(file, Change::FrontmatterPatch { set })
         }
@@ -869,6 +896,7 @@ fn reduce_one(pages: &mut Pages, command: &Command) -> Result<Vec<PageId>, Rejec
             page.updated_at = *now;
         }
         Command::PageSetProperties { values, now, .. } => {
+            reject_assigned(schema(pages, page), values)?;
             check_properties(schema(pages, page), values, false)?;
             let page = pages.get_mut(id).unwrap();
             update_properties(&mut page.properties, values);

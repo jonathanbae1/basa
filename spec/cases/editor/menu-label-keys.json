@@ -40,7 +40,7 @@
   "Code block": {
    "key": "slash.items.code.title"
   },
-  "Colour": {
+  "Color": {
    "key": "editor.colour"
   },
   "Column options": {
@@ -58,7 +58,7 @@
   "Danger": {
    "key": "editor.danger"
   },
-  "Default text colour": {
+  "Default text color": {
    "key": "editor.defaultTextColor"
   },
   "Delete": {
@@ -202,7 +202,7 @@
   "Text": {
    "key": "slash.items.text.title"
   },
-  "Text colour": {
+  "Text color": {
    "key": "editor.textColour"
   },
   "Tip": {

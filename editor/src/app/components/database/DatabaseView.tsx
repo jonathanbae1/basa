@@ -12,6 +12,7 @@ import { viewLabel } from '../../i18n/labels';
 import { monthGrid } from '../calendarGrid';
 import { Menu } from '../Menu';
 import { Popover } from '../Popover';
+import { Select } from '../Select';
 import { addColumnsFromPages, ViewCells, createRow, databaseOf, setDescription, setValue, updateDatabase, updateView, useViewCells } from './actions';
 import { BoardView } from './BoardView';
 import { Card, DRAG } from './Cards';
@@ -215,12 +216,12 @@ function DatabaseBody({ dbId, database, editable, linkedView, embedded }: { dbId
     {editable && panel?.kind === 'settings' && settings && <Popover anchor={panel.anchor} label={t('database.viewSettings')} onClose={close}>
       <label className="field"><span>{t('database.name')}</span><DraftInput type="text" label={t('database.viewName')} className="text-input small" editable value={settings.name}
         onCommit={(name) => updateView(dbId, settings.id, (view) => ({ ...view, name }))} /></label>
-      <label className="field"><span>{t('slash.sections.layout')}</span><select className="text-input small" value={settings.type} onChange={(e) => {
-        const type = e.target.value as ViewType;
+      <div className="field"><span>{t('slash.sections.layout')}</span><Select label={t('slash.sections.layout')} value={settings.type}
+        options={VIEW_TYPES.map((type) => ({ value: type, label: viewLabel(type) }))} onChange={(type) => {
         const defaults = newView(type, database, () => settings.id);
         updateView(dbId, settings.id, (view) => ({ ...view, type, groupBy: view.groupBy ?? defaults.groupBy, dateProp: view.dateProp ?? defaults.dateProp,
           ...(defaults.zoom && !view.zoom ? { zoom: defaults.zoom } : {}), ...(defaults.chart && !view.chart ? { chart: defaults.chart } : {}) }));
-      }}>{VIEW_TYPES.map((type) => <option key={type} value={type}>{viewLabel(type)}</option>)}</select></label>
+      }} /></div>
       <div className="popover-actions">
         <button className="button small" type="button" onClick={() => {
           const original = panel.snapshot;

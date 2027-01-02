@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 
 use basa_vault::session::OpenOptions;
@@ -12,8 +12,11 @@ use super::*;
 
 mod access;
 mod connected;
+mod echo;
 mod recovery;
 mod retrieve;
+mod short_window;
+mod stop;
 
 const NOTE: &str = "---\nid: \"note\"\n---\nfirst\n\nmiddle\n\nlast\n";
 
@@ -34,41 +37,69 @@ fn vault(files: &[(&str, &str)]) -> (tempfile::TempDir, Arc<VaultHandle>) {
     (root, handle)
 }
 
+/// The body of the request on `stream`.
+fn received(stream: &TcpStream) -> Value {
+    let mut reader = BufReader::new(stream.try_clone().unwrap());
+    let mut length = 0;
+    loop {
+        let mut line = String::new();
+        reader.read_line(&mut line).unwrap();
+        if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+            length = value.trim().parse().unwrap();
+        }
+        if line.trim().is_empty() {
+            break;
+        }
+    }
+    let mut body = vec![0; length];
+    reader.read_exact(&mut body).unwrap();
+    serde_json::from_slice(&body).unwrap()
+}
+
+fn local(listener: &TcpListener) -> FfiAssistantConfig {
+    FfiAssistantConfig {
+        provider: FfiAssistantProvider::OpenAiCompatible,
+        base_url: format!("http://{}/v1", listener.local_addr().unwrap()),
+        model: "m".into(),
+        command: None,
+        via_orca: false,
+    }
+}
+
 /// A server that gives `answers` in turn, calling `before` ahead of each. Returns its config and what it was asked.
 fn model(
     answers: Vec<Value>,
     before: impl Fn(usize) + Send + 'static,
 ) -> (FfiAssistantConfig, Arc<Mutex<Vec<Value>>>) {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let base_url = format!("http://{}/v1", listener.local_addr().unwrap());
-    let asked = Arc::new(Mutex::new(Vec::new()));
-    let seen = Arc::clone(&asked);
-    std::thread::spawn(move || {
-        for (index, answer) in answers.into_iter().enumerate() {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut reader = BufReader::new(stream.try_clone().unwrap());
-            let mut length = 0;
-            loop {
-                let mut line = String::new();
-                reader.read_line(&mut line).unwrap();
-                if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
-                    length = value.trim().parse().unwrap();
-                }
-                if line.trim().is_empty() {
-                    break;
-                }
-            }
-            let mut body = vec![0; length];
-            reader.read_exact(&mut body).unwrap();
-            seen.lock()
-                .unwrap()
-                .push(serde_json::from_slice(&body).unwrap());
-            before(index);
+    let messages = answers
+        .into_iter()
+        .map(|answer| {
             let content = match answer {
                 Value::String(raw) => raw,
                 other => other.to_string(),
             };
-            let reply = json!({"choices": [{"message": {"content": content}}]}).to_string();
+            json!({"content": content})
+        })
+        .collect();
+    server(messages, before)
+}
+
+/// As `model`, with each reply's whole message.
+fn server(
+    messages: Vec<Value>,
+    before: impl Fn(usize) + Send + 'static,
+) -> (FfiAssistantConfig, Arc<Mutex<Vec<Value>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let config = local(&listener);
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::clone(&asked);
+    std::thread::spawn(move || {
+        for (index, message) in messages.into_iter().enumerate() {
+            let (mut stream, _) = listener.accept().unwrap();
+            let body = received(&stream);
+            seen.lock().unwrap().push(body);
+            before(index);
+            let reply = json!({"choices": [{"message": message}]}).to_string();
             let _ = write!(
                 stream,
                 "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
@@ -76,13 +107,6 @@ fn model(
             );
         }
     });
-    let config = FfiAssistantConfig {
-        provider: FfiAssistantProvider::OpenAiCompatible,
-        base_url,
-        model: "m".into(),
-        command: None,
-        via_orca: false,
-    };
     (config, asked)
 }
 

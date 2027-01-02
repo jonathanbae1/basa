@@ -60,7 +60,7 @@ struct PageMark: View {
             } else {
                 switch kind {
                 case .database:
-                    Image(systemName: "tablecells").fontWeight(.regular).foregroundStyle(Color("AccentColor").opacity(0.88))
+                    Image(systemName: "tablecells").fontWeight(.regular).foregroundStyle(Color.basaAccent.opacity(0.88))
                 case .canvas:
                     Image(systemName: "scribble.variable").fontWeight(.regular).foregroundStyle(.orange.opacity(0.88))
                 case .journal:
@@ -140,7 +140,7 @@ struct WorkspaceDrawer: View {
                             Text(icon).font(.title2).frame(width: 30, height: 30)
                                 .background(accent.opacity(0.18), in: .rect(cornerRadius: 7))
                         } else { BasaMark(size: 30) }
-                        Text(workspace.settings.name ?? "Basa").font(.title3.bold()).lineLimit(1)
+                        Text(verbatim: workspace.settings.name ?? "Basa").font(.title3.bold()).lineLimit(1)
                     }.frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .accessibilityHint("Changes the name, icon and color").accessibilityIdentifier("drawer.workspace")
@@ -157,7 +157,7 @@ struct WorkspaceDrawer: View {
                         Feedback.selection()
                         workspace.today()
                     } label: {
-                        row("Today", "sun.max", selected: false)
+                        row(String(localized: "Today"), "sun.max", selected: false)
                     }
                     .accessibilityIdentifier("drawer.today")
 
@@ -168,14 +168,14 @@ struct WorkspaceDrawer: View {
                         Feedback.selection()
                         workspace.askAssistant(about: nil)
                     } label: {
-                        row("Ask assistant", "sparkles", selected: false)
+                        row(String(localized: "Ask assistant"), "sparkles", selected: false)
                     }
                     .accessibilityIdentifier("drawer.assistant")
 
                     link(.templates, "templates", "rectangle.stack")
 
                     if !favorites.isEmpty {
-                        heading("Favorites")
+                        heading(String(localized: "Favorites"))
                         ForEach(favorites, id: \.id) { page in
                             pageLink(page, key: "favorite", leading: Self.rowLeading)
                                 .background(selection(.page(page.id)))
@@ -203,7 +203,7 @@ struct WorkspaceDrawer: View {
                         }
                     }
 
-                    heading("Library")
+                    heading(String(localized: "Library"))
                     link(.tags, "tags", "number")
                     link(.graph(nil), "graph", "point.3.connected.trianglepath.dotted")
                     link(.files, "files", "folder")
@@ -236,7 +236,7 @@ struct WorkspaceDrawer: View {
             .padding(.horizontal, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.sidebar).ignoresSafeArea())
+        .background(Color.basaSidebar.ignoresSafeArea())
         .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
         .accessibilityAction(.escape, close)
     }
@@ -250,7 +250,7 @@ struct WorkspaceDrawer: View {
             workspace.showSettings = true
         } label: {
             HStack(spacing: 8) {
-                row("Settings", "gearshape", selected: false)
+                row(String(localized: "Settings"), "gearshape", selected: false)
                 Text(status.title).font(.footnote).lineLimit(1)
                     .foregroundStyle(workspace.sync.errorMessage == nil ? Color.secondary : .red)
                     .padding(.trailing, 12)

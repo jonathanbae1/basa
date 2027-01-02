@@ -78,6 +78,34 @@ pub(super) struct Batch {
     blocks: Vec<Value>,
 }
 
+impl Batch {
+    /// What sending these calls back takes, their results aside.
+    pub fn bytes(&self) -> usize {
+        /// The wrapping of a call and of its result.
+        const WRAPPING: usize = 128;
+        let wrapping = self.calls.len() * WRAPPING;
+        if !self.blocks.is_empty() {
+            // Claude's own content holds the calls, and comes back whole
+            return wrapping
+                + self
+                    .blocks
+                    .iter()
+                    .map(|block| block.to_string().len())
+                    .sum::<usize>();
+        }
+        wrapping
+            + self.text.len()
+            + self
+                .calls
+                .iter()
+                .map(|call| {
+                    let arguments = serde_json::to_string(&call.arguments);
+                    2 * call.id.len() + call.name.len() + arguments.map_or(0, |text| text.len())
+                })
+                .sum::<usize>()
+    }
+}
+
 /// What this turn added after the conversation.
 #[derive(Clone)]
 pub(super) enum Step {

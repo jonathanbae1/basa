@@ -403,7 +403,7 @@ fn page_tuples(mirror: &[Value]) -> Vec<(String, String, String, String, String)
 #[test]
 fn every_shipped_starter_is_copied_whole_into_a_vault_and_reads_back_after_reopening() {
     let names = starter_names();
-    assert_eq!(names.len(), 10, "{names:?}");
+    assert_eq!(names.len(), 11, "{names:?}");
     let (handle, root) = fixture(&[]);
     let ids: Vec<String> = (0..names.len())
         .map(|n| format!("St{n:02}_x9Lm-0aBcD2e"))
@@ -1365,7 +1365,13 @@ fn every_shipped_starter_fills_an_empty_page_the_way_it_makes_a_new_one() {
         ] {
             assert_eq!(page[key], twin[key], "{name}: {key}");
         }
-        assert_eq!(page["database"], twin["database"], "{name}");
+        // a database with self relations names itself by its own page id
+        let own = |database: &Value, page: &str| database.to_string().replace(page, "self");
+        assert_eq!(
+            own(&page["database"], id),
+            own(&twin["database"], &made_id),
+            "{name}"
+        );
         assert!(page["parent"].is_null(), "{name}");
         // the same rows and subpages below, the same row templates under the Templates page
         let below = |mirror: &[Value], root: &str| -> Vec<(String, String, String)> {

@@ -395,7 +395,7 @@ private class SpeechAssets(
 
     private fun verifyNow() {
         _state.value = ModelState.Checking
-        cleanupParts()
+        cleanupModelParts()
         if (!modelFile.isFile || !vadFile.isFile) {
             _state.value = ModelState.Absent
             return
@@ -415,9 +415,14 @@ private class SpeechAssets(
         }
     }
 
-    private fun cleanupParts() {
+    private fun cleanupModelParts() {
         modelGzPart.delete()
         modelUnpackedPart.delete()
+    }
+
+    /** The voice-detection parts are shared by every language, so only the holder of [downloadLock] removes them. */
+    private fun cleanupParts() {
+        cleanupModelParts()
         vadGzPart.delete()
         vadUnpackedPart.delete()
     }
@@ -490,7 +495,10 @@ private class SpeechCatalog(private val root: File) {
         assets.getValue(code).remove()
         // The voice-detection file is shared; keep it while another language is installed.
         downloadLock.withLock {
-            val anyReady = SPEECH_LANGUAGES.any { other -> assets.getValue(other).state.value is ModelState.Ready }
+            // A model still being checked counts: it may turn out to be installed.
+            val anyReady = SPEECH_LANGUAGES.any { other ->
+                assets.getValue(other).state.first { it !is ModelState.Checking } is ModelState.Ready
+            }
             if (!anyReady && vadFile.exists() && !vadFile.delete()) {
                 throw SpeechException(SpeechFailure.STORAGE)
             }

@@ -1,6 +1,6 @@
 //! Plans for editing a database, its rows, and its templates. Dispatch lives at the host.
 use crate::commands::Command;
-use crate::database::{new_option, rows_of, would_cycle};
+use crate::database::{new_option, row_ids, rows_of, would_cycle};
 use crate::model::{
     DatabaseDef, PageId, PageMeta, PropDef, PropType, PropValue, RelationDef, UNTITLED,
     WorkspaceState,
@@ -13,7 +13,7 @@ use crate::view_columns::{Anchor, move_shown, remove_visibility, with_added};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 
-pub const PICKER_TYPES: [PropType; 10] = [
+pub const PICKER_TYPES: [PropType; 11] = [
     PropType::Text,
     PropType::Number,
     PropType::Select,
@@ -22,6 +22,7 @@ pub const PICKER_TYPES: [PropType; 10] = [
     PropType::Checkbox,
     PropType::Url,
     PropType::Relation,
+    PropType::Id,
     PropType::Rollup,
     PropType::Button,
 ];
@@ -36,7 +37,7 @@ pub fn is_computed_prop(prop: &PropDef) -> bool {
     if prop.kind == PropType::Relation {
         is_reverse_relation(prop)
     } else {
-        prop.is_computed()
+        prop.is_read_only()
     }
 }
 
@@ -105,6 +106,7 @@ pub fn plan_database_set(
         .collect();
     let mut adoption = adopt_rows(&after, &rows, new_id, add_keys);
     reconcile_views(before, &mut adoption.database);
+    number_rows(before, &adoption.database, &rows, &mut adoption.rows);
     let mut commands = Vec::with_capacity(adoption.rows.len() + 1);
     commands.push(Command::DatabaseSet {
         id: db_id.into(),
@@ -118,6 +120,45 @@ pub fn plan_database_set(
         now,
     }));
     Some(commands)
+}
+
+/// Writes the IDs a new `id` property, or a new prefix of one, gives the rows. `changed` holds the
+/// rows the adoption already rewrites.
+fn number_rows(
+    before: &DatabaseDef,
+    after: &DatabaseDef,
+    rows: &[RowFields],
+    changed: &mut Vec<RowFields>,
+) {
+    for prop in after.properties.iter().filter(|p| p.kind == PropType::Id) {
+        let was = before.properties.iter().find(|p| p.id == prop.id);
+        let adopted: BTreeMap<&str, usize> = changed
+            .iter()
+            .enumerate()
+            .map(|(at, row)| (row.id.as_str(), at))
+            .collect();
+        let current: Vec<&RowFields> = rows
+            .iter()
+            .map(|row| adopted.get(row.id.as_str()).map_or(row, |&at| &changed[at]))
+            .collect();
+        let values: Vec<_> = current
+            .iter()
+            .map(|row| row.properties.get(&prop.id))
+            .collect();
+        let writes: Vec<_> = row_ids::rewrites(was, prop, &values)
+            .into_iter()
+            .map(|(index, value)| (index, adopted.get(rows[index].id.as_str()).copied(), value))
+            .collect();
+        for (index, at, value) in writes {
+            let at = at.unwrap_or_else(|| {
+                changed.push(rows[index].clone());
+                changed.len() - 1
+            });
+            changed[at]
+                .properties
+                .insert(prop.id.clone(), PropValue::Text(value));
+        }
+    }
 }
 
 pub fn plan_move_view_property(

@@ -13,7 +13,7 @@ private enum SyncFailure: String, LocalizedError {
     case exchange = "Inbox changes are saved locally. Sync again to exchange them with the hub."
     case sync = "Sync didn’t finish. Your local edits are saved. Check the connection and device token, then try again."
 
-    var errorDescription: String? { rawValue }
+    var errorDescription: String? { String(localized: String.LocalizationValue(rawValue)) }
 }
 
 /// Never take an address from hub.json and send an unrelated Keychain token to it.
@@ -177,7 +177,7 @@ final class HubSync {
     init(vault: VaultHandle, root: URL) {
         worker = HubWorker(vault: vault, root: root)
         do { configuration = try vault.syncConfig() }
-        catch { errorMessage = SyncFailure.configuration.rawValue }
+        catch { errorMessage = SyncFailure.configuration.errorDescription }
     }
 
     func connect(address: String, device: String, token: String) async throws {
@@ -218,10 +218,10 @@ final class HubSync {
                     conflicts.append(conflict)
                 }
                 if result.inboxChanged { inboxGeneration &+= 1 }
-                errorMessage = result.error?.rawValue
+                errorMessage = result.error?.errorDescription
                 largeFiles = try await worker.files()
             } catch {
-                errorMessage = (error as? SyncFailure ?? .configuration).rawValue
+                errorMessage = (error as? SyncFailure ?? .configuration).errorDescription
             }
         } while requested && !Task.isCancelled
     }

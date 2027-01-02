@@ -17,6 +17,22 @@ class SyncGate {
     suspend fun <T> exclusive(block: suspend () -> T): T = mutex.withLock { block() }
 }
 
+/** Keeps sync quiet while some work runs, and lifts that however the work ends, failure included. */
+internal class SyncPause {
+    @Volatile
+    var active = false
+        private set
+
+    suspend fun <T> during(block: suspend () -> T): T {
+        active = true
+        try {
+            return block()
+        } finally {
+            active = false
+        }
+    }
+}
+
 internal class SyncQueue(
     private val gate: SyncGate,
     private val scope: CoroutineScope,
@@ -111,7 +127,14 @@ internal class SyncQueue(
                     waitThenRetry = true
                 } else if (active != null) {
                     val dirty = cycleIsDirtyLocked(active)
-                    if (dirty || trailing != null) {
+                    // Consent to use mobile data goes with a cycle that has not started yet; one already running
+                    // without it cannot take it, so the request gets a cycle of its own.
+                    val lacksConsent = allowPending && !active.allowMetered
+                    if (lacksConsent && !active.started) {
+                        active.trigger = Trigger.MANUAL
+                        active.allowMetered = true
+                    }
+                    if (dirty || (lacksConsent && active.started) || trailing != null) {
                         val t = if (trailing != null) trailing!! else newCycle(trigger, allowPending).also { trailing = it }
                         if (trigger == Trigger.MANUAL) t.trigger = Trigger.MANUAL
                         if (allowPending) t.allowMetered = true
@@ -231,10 +254,7 @@ internal class SyncQueue(
                 if (captured == null) {
                     SyncResult.LOCAL
                 } else {
-                    val allowMetered = synchronized(lock) {
-                        cycle.allowMetered.also { cycle.allowMetered = false }
-                    }
-                    run(cycle.trigger, allowMetered, captured)
+                    run(cycle.trigger, synchronized(lock) { cycle.allowMetered }, captured)
                 }
             }
         } catch (error: CancellationException) {

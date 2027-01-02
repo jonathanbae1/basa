@@ -8,6 +8,26 @@ internal fun renameCommand(id: String, title: String): JSONObject =
 internal fun duplicateCommand(id: String, newId: String): JSONObject =
     command("page.duplicate", JSONObject().put("id", id).put("newId", newId))
 
+/**
+ * A folder without a page file cannot take a page's fields. The commands that write one come after the command that
+ * gives such a folder its file.
+ */
+internal fun withPageFiles(commands: List<JSONObject>, hasFile: (String) -> Boolean): List<JSONObject> {
+    val created = commands.filter { it.optString("type") == "page.setFolder" && it.optBoolean("folder") }
+        .mapTo(mutableSetOf()) { it.optString("id") }
+    val markers = ArrayList<JSONObject>()
+    for (command in commands) {
+        val writesFields = when (command.optString("type")) {
+            "page.setFavorite", "page.setIcon", "page.setCover" -> true
+            "page.setFolder" -> !command.optBoolean("folder")
+            else -> false
+        }
+        val id = command.optString("id")
+        if (writesFields && !hasFile(id) && created.add(id)) markers.add(folderCommand(id, true))
+    }
+    return if (markers.isEmpty()) commands else markers + commands
+}
+
 internal fun moveCommand(id: String, parentId: String?): JSONObject =
     command("page.move", JSONObject().put("id", id).put("parentId", parentId ?: JSONObject.NULL))
 

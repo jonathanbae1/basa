@@ -52,10 +52,50 @@ describe('reading a file for its waveform', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-  it('does not ask for the bytes of a file over the size limit, and takes no more than the size it was told', async () => {
-    named = MAX_DECODE_BYTES + 1;
-    expect(await loadWave('basa://files/huge.wav', 60, wanted)).toBeNull();
-    expect(asked).toEqual(['HEAD basa://files/huge.wav']);
+  it('streams a long stereo WAV in bounded ranges, including a split frame and a padded chunk', async () => {
+    const frames = 14 * 1024 * 1024;
+    const size = 54 + frames * 4;
+    const header = new DataView(new ArrayBuffer(54));
+    header.setUint32(0, 0x52494646);
+    header.setUint32(4, size - 8, true);
+    header.setUint32(8, 0x57415645);
+    header.setUint32(12, 0x4a554e4b); // JUNK, one byte and a pad byte
+    header.setUint32(16, 1, true);
+    header.setUint32(22, 0x666d7420);
+    header.setUint32(26, 16, true);
+    header.setUint16(30, 1, true);
+    header.setUint16(32, 2, true);
+    header.setUint32(34, 16000, true);
+    header.setUint32(38, 64000, true);
+    header.setUint16(42, 4, true);
+    header.setUint16(44, 16, true);
+    header.setUint32(46, 0x64617461);
+    header.setUint32(50, frames * 4, true);
+    let read = 0;
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      if (init.method === 'HEAD') return new Response(null, { headers: { 'Content-Length': String(size) } });
+      const range = /^bytes=(\d+)-(\d+)$/.exec(new Headers(init.headers).get('Range')!)!;
+      const start = Number(range[1]);
+      const length = Number(range[2]) + 1 - start;
+      expect(start).toBe(read);
+      expect(length).toBeLessThanOrEqual(1024 * 1024);
+      const bytes = new Uint8Array(length);
+      if (!start) bytes.set(new Uint8Array(header.buffer));
+      read += length;
+      if (read === size) bytes[length - 1] = 0x80; // only the right channel of the last frame
+      return new Response(bytes, { status: 206 });
+    });
+    const decode = vi.spyOn(OfflineAudioContext.prototype, 'decodeAudioData');
+    const wave = await loadWave('basa://files/huge.wav', frames / 16000, wanted);
+    expect(read).toBe(size);
+    expect(size).toBeGreaterThan(MAX_DECODE_BYTES);
+    expect(wave?.peak[0]).toBe(0);
+    expect(wave?.peak.at(-1)).toBe(1);
+    expect(wave?.rms.at(-1)).toBeCloseTo(1 / Math.sqrt(2 * frames / wave!.peak.length), 6);
+    expect(decode).not.toHaveBeenCalled();
+  });
+
+  it('takes no more than the size it was told', async () => {
     named = 4;
     sent = 5;
     expect(await loadWave('basa://files/growing.wav', 60, wanted)).toBeNull();
@@ -64,8 +104,8 @@ describe('reading a file for its waveform', () => {
     expect(await loadWave('basa://files/growing.wav', 60, wanted)).not.toBeNull();
   });
 
-  it('leaves a sound over the length limit, or of unknown length, unread', async () => {
-    for (const seconds of [MAX_DECODE_SECONDS + 1, Number.POSITIVE_INFINITY, Number.NaN]) {
+  it('waits for a finite duration', async () => {
+    for (const seconds of [Number.POSITIVE_INFINITY, Number.NaN]) {
       expect(await loadWave('basa://files/long.m4a', seconds, wanted)).toBeNull();
     }
     expect(asked).toEqual([]);

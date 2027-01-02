@@ -47,14 +47,14 @@ final class WorkspaceTests: XCTestCase {
         }
         let metadata = FolderMetadata.load(root: root, folderID: folder, children: [])
         XCTAssertEqual(metadata.connections.map(\.id), [id])
-        XCTAssertEqual(metadata.connections.first?.url?.absoluteString, "https://example.com/")
+        XCTAssertEqual(metadata.connections.first?.link?.absoluteString, "https://example.com/")
     }
 
     func testBundledStartersPreviewWithoutWritingThenCreateAndReopen() throws {
         let (root, state) = try paths()
         let starters = try Starter.catalog()
         let names: Set<String> = ["Daily journal", "Project brief", "Meeting notes", "Personal budget",
-                                  "Habit tracker", "Reading list", "Recipe book", "Travel planner", "Job tracker", "CRM"]
+                                  "Habit tracker", "Reading list", "Recipe book", "Travel planner", "Job tracker", "CRM", "Roadmap"]
         XCTAssertEqual(Set(starters.map(\.id)), names)
         var installed: [String: String] = [:]
         do {
@@ -273,7 +273,7 @@ final class WorkspaceTests: XCTestCase {
         let session = workspace.assistantSession
         session.adopt(config, in: workspace)
         session.current.connections = [id]
-        session.current.allowEdits = true
+        session.current.access = .review
         session.current.searchWorkspace = true
         session.current.useEarlier = true
         session.current.compose("첫째 줄\n다음 질문", range: NSRange(location: 5, length: 2))

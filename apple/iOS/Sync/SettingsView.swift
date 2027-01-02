@@ -5,6 +5,7 @@ import SwiftUI
 /// by what it does.
 struct SettingsView: View {
     @Environment(Workspace.self) private var workspace
+    @Environment(AppSession.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,6 +16,8 @@ struct SettingsView: View {
     /// The model the assistant uses, once the vault has said; empty while the assistant is off.
     @State private var assistantModel: String?
     @State private var speechLanguages: Int?
+    @State private var language = AppLanguage.stored()
+    @State private var languageChanged = false
 
     private var sync: HubSync { workspace.sync }
     private var busy: Bool { sync.syncing || changingConnection }
@@ -27,8 +30,9 @@ struct SettingsView: View {
                 if show.sync { syncSection }
                 if show.conflicts { conflictsSection }
                 if show.assistant || show.meetings { assistantSection(show) }
-                if show.workspace || show.calendar { workspaceSection(show) }
-                if show.appearance || show.editor { appearanceSection(show) }
+                if show.workspace || show.calendar || show.workspaces { workspaceSection(show) }
+                if show.appearance || show.editor || show.theme { appearanceSection(show) }
+                if show.language { languageSection }
                 if show.reminders { TaskReminderSettings() }
                 if show.pages || show.files || show.trash { vaultSection(show) }
                 if show.version { versionSection }
@@ -76,10 +80,11 @@ struct SettingsView: View {
     private struct Visible {
         var sync = true, conflicts = true, assistant = true, meetings = true, workspace = true, calendar = true
         var appearance = true, editor = true, reminders = true, pages = true, files = true, trash = true, version = true
+        var theme = true, language = true, workspaces = true
 
         var any: Bool {
             sync || conflicts || assistant || meetings || workspace || calendar || appearance || editor || reminders
-                || pages || files || trash || version
+                || pages || files || trash || version || theme || language || workspaces
         }
     }
 
@@ -109,6 +114,10 @@ struct SettingsView: View {
         show.meetings = matches(String(localized: "Meetings"), "Speech", "Transcription", "Recording", "Languages",
                                 "Summaries", "Apple Intelligence", "AI")
         show.version = matches(String(localized: "Version"), versionText)
+        show.theme = matches(String(localized: "Color theme"), String(localized: "Appearance"), "Theme", "테마")
+            || ThemeStore.shared.all.contains { matches($0.name) }
+        show.language = matches(String(localized: "App language"), "Language", "언어", "English", "한국어")
+        show.workspaces = matches(String(localized: "Workspaces"), String(localized: "Workspace"), "Vault")
         return show
     }
 
@@ -187,7 +196,7 @@ struct SettingsView: View {
                         SettingsIcon("exclamationmark.triangle.fill", tint: .orange)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(conflict.path).foregroundStyle(.primary)
-                            Text(conflict.conflictFile ?? "Open original")
+                            Text(verbatim: conflict.conflictFile ?? String(localized: "Open original"))
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 4)
@@ -269,6 +278,14 @@ struct SettingsView: View {
 
     private func workspaceSection(_ show: Visible) -> some View {
         Section {
+            if show.workspaces {
+                NavigationLink { WorkspacesView() } label: {
+                    LabeledContent {
+                        Text(verbatim: WorkspacesView.name(of: app.registry.currentEntry)).lineLimit(1)
+                    } label: { settingsLabel("Workspaces", "tray.2") }
+                }
+                .accessibilityIdentifier("settings.workspaces")
+            }
             if show.workspace {
                 Button { leave { workspace.pageSheet = .appearance } } label: {
                     vaultLinkLabel("Name, icon and color", systemImage: "paintpalette")
@@ -301,9 +318,25 @@ struct SettingsView: View {
 
     // MARK: - Appearance (schematic previews, custom selection)
 
+    private var languageSection: some View {
+        Section {
+            Picker(selection: Binding(get: { language }, set: { next in
+                guard next != language else { return }
+                language = next
+                next.store()
+                languageChanged = true
+            })) {
+                ForEach(AppLanguage.allCases) { Text(verbatim: $0.name).tag($0) }
+            } label: { settingsLabel("App language", "globe") }
+            .accessibilityIdentifier("settings.language")
+        } footer: {
+            if languageChanged { Text("Close Basa and open it again to use this language.") }
+        }
+    }
+
     private func appearanceSection(_ show: Visible) -> some View {
         Section {
-            if show.appearance {
+            if show.appearance, ThemeStore.shared.active == nil {
                 if dynamicTypeSize.isAccessibilitySize {
                     appearancePicker
                 } else {
@@ -318,12 +351,22 @@ struct SettingsView: View {
                     .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 10, trailing: 16))
                 }
             }
+            if show.theme || show.appearance {
+                NavigationLink { ThemeSettings() } label: {
+                    LabeledContent {
+                        if let theme = ThemeStore.shared.active { Text(verbatim: theme.name) } else { Text("Default") }
+                    } label: { settingsLabel("Color theme", "swatchpalette") }
+                }
+                .accessibilityIdentifier("settings.theme")
+            }
             if show.editor {
                 NavigationLink { EditorSettings() } label: { settingsLabel("Editor", "textformat") }
                     .accessibilityIdentifier("settings.editor")
             }
         } header: {
             Text("Appearance")
+        } footer: {
+            if ThemeStore.shared.active != nil { Text("Appearance and accent color are set by the color theme.") }
         }
     }
 
@@ -469,7 +512,7 @@ private struct AppearancePreview: View {
         }
         .padding(compact ? 5 : 8)
         .frame(maxWidth: .infinity)
-        .background(Color(.canvas))
+        .background(Color.basaCanvas)
         .environment(\.colorScheme, dark ? .dark : .light)
     }
 }
@@ -488,8 +531,9 @@ private struct EditorSettings: View {
                     Text("Monospaced").tag("mono")
                 }
                 Picker("Accent color", selection: value("accent", WorkspaceAccent.sage.rawValue)) {
-                    ForEach(WorkspaceAccent.allCases) { Text($0.rawValue.capitalized).tag($0.rawValue) }
+                    ForEach(WorkspaceAccent.allCases) { Text(verbatim: $0.title).tag($0.rawValue) }
                 }
+                .disabled(ThemeStore.shared.active != nil)
                 Toggle("Colorful tags and options", isOn: value("colorful", true))
             }
             Section {

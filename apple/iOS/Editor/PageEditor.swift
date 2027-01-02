@@ -12,7 +12,7 @@ struct PageEditor: View {
     var body: some View {
         // Each editor is a web view of its own. Only the open page and the one a swipe back uncovers have one.
         if workspace.path.dropLast(2).contains(visit) {
-            Color(.canvas)
+            Color.basaCanvas
         } else {
             EditorHolder(workspace: workspace, visit: visit, pageID: pageID, title: title, editors: editors,
                          interactive: interactive)
@@ -200,7 +200,7 @@ private struct EditorSurface: View {
                         } actions: {
                             Button("Try Again") { host.retry() }
                         }
-                        .background(Color(.canvas))
+                        .background(Color.basaCanvas)
                     } else if let date = host.recoveryDate {
                         ContentUnavailableView {
                             Label("Unsaved edits", systemImage: "doc.badge.clock")
@@ -214,10 +214,10 @@ private struct EditorSurface: View {
                             }
                             Button("Decide Later") { host.recoveryDate = nil }
                         }
-                        .background(Color(.canvas))
+                        .background(Color.basaCanvas)
                     } else if host.loading {
                         DelayedActivityMark(.writing, label: "Opening page…")
-                            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(.canvas))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.basaCanvas)
                             .transition(.asymmetric(insertion: .identity, removal: .opacity))
                     }
                 }

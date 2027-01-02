@@ -53,6 +53,10 @@ pub enum ArrayItems {
     BatchCall,
     Class,
     ReadPart,
+    /// An entry of `create_database`'s properties.
+    Property,
+    /// An entry of `create_database`'s views.
+    View,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -355,6 +359,147 @@ const PROPERTY_DESCRIPTION: ArgSpec = arg(
     false,
     "The tooltip on the property's column header, up to 2000 characters. An empty string clears it.",
 );
+
+const NEW_PROPERTY_NAME: ArgSpec = arg(
+    "name",
+    Kind::Text,
+    true,
+    "The new property's name, 1 to 200 characters. It must not be taken by another property of the database (letter case ignored) or be a key Basa manages (id, order, title, tags ...): call an ID column something like Item ID.",
+);
+const NEW_PROPERTY_TYPE: ArgSpec = arg(
+    "type",
+    Kind::Choice(super::schema::NEW_PROPERTY_TYPES),
+    true,
+    "text, number, select, multiSelect, date, checkbox, url, id, relation, subItems or dependencies. id numbers every row (see prefix). relation links rows to rows of target. subItems and dependencies make the database's own pair of self relations: name is the link a row holds (for example Parent item, or Blocked by) and reverse the other side (Sub-items or Blocking when left out). Formula, rollup, button, created and edited properties are set up in the app.",
+);
+const NEW_OPTIONS: ArgSpec = arg(
+    "options",
+    Kind::JsonArray(ArrayItems::NewOption),
+    false,
+    "select and multiSelect only: the options, for example [{\"name\":\"High\",\"color\":\"red\"},{\"name\":\"Low\"}]. A colour left out takes the next one of the palette.",
+);
+const ID_PREFIX: ArgSpec = arg(
+    "prefix",
+    Kind::Text,
+    false,
+    "An id property only: what comes before each row's number, up to 32 characters, so BUG gives BUG-1, BUG-2. Left out or empty, rows are numbered 1, 2.",
+);
+const RELATION_TARGET: ArgSpec = arg(
+    "target",
+    Kind::Page,
+    false,
+    "A relation only: the database whose rows it links to, by id or path. This database when left out.",
+);
+const RELATION_REVERSE: ArgSpec = arg(
+    "reverse",
+    Kind::Text,
+    false,
+    "A relation, subItems or dependencies only: the name of the property added to the target database that shows the links back. A relation without it is one-way.",
+);
+const RELATION_LIMIT: ArgSpec = arg(
+    "limit",
+    Kind::Int { min: 1, max: 500 },
+    false,
+    "A relation only: the most rows one row may link to; no limit when left out.",
+);
+const VIEW_TYPE: ArgSpec = arg(
+    "type",
+    Kind::Choice(&[
+        "table", "board", "calendar", "list", "gallery", "chart", "timeline",
+    ]),
+    false,
+    "The view's layout. A replaced view keeps its type when left out; a new view is a table.",
+);
+const VIEW_FILTER: ArgSpec = arg(
+    "filter",
+    Kind::JsonArray(ArrayItems::Filter),
+    false,
+    "Conditions, all of which must match, as in list_rows, for example [{\"property\":\"Status\",\"op\":\"is\",\"value\":\"Applied\"}].",
+);
+const VIEW_SORT: ArgSpec = arg(
+    "sort",
+    Kind::JsonArray(ArrayItems::Sort),
+    false,
+    "Sort keys, in order, as in list_rows.",
+);
+const VIEW_GROUP_BY: ArgSpec = arg(
+    "group_by",
+    Kind::Text,
+    false,
+    "A select, multiSelect or checkbox property name to group by (a board's columns).",
+);
+const VIEW_SUB_GROUP: ArgSpec = arg(
+    "sub_group",
+    Kind::Text,
+    false,
+    "A select, multiSelect or checkbox property name that splits the groups into lanes (a board's sub-groups); needs group_by. An empty string removes it; left out, a replaced view keeps its own while it is still grouped.",
+);
+const VIEW_DATE_PROPERTY: ArgSpec = arg(
+    "date_property",
+    Kind::Text,
+    false,
+    "A date property name: what a calendar or timeline places rows by.",
+);
+const VIEW_FILTER_MODE: ArgSpec = arg(
+    "filter_mode",
+    Kind::Choice(&["and", "or"]),
+    false,
+    "and (all filters match) or or (any does); and when left out.",
+);
+const VIEW_VISIBLE: ArgSpec = arg(
+    "visible",
+    Kind::TextList,
+    false,
+    "The shown property names, in order; the title is always shown. The CLI repeats the flag. Not with hidden.",
+);
+const VIEW_HIDDEN: ArgSpec = arg(
+    "hidden",
+    Kind::TextList,
+    false,
+    "Property names to hide; the rest are shown. The CLI repeats the flag. Not with visible.",
+);
+
+/// One entry of `create_database`'s properties: what `add_property` takes of a property.
+pub(super) const PROPERTY_ENTRY: Signature = Signature {
+    name: "a properties entry",
+    positional: None,
+    args: &[
+        NEW_PROPERTY_NAME,
+        NEW_PROPERTY_TYPE,
+        NEW_OPTIONS,
+        NUMBER_FORMAT,
+        CURRENCY,
+        DECIMALS,
+        DATE_FORMAT,
+        PROPERTY_DESCRIPTION,
+        ID_PREFIX,
+        RELATION_TARGET,
+        RELATION_REVERSE,
+        RELATION_LIMIT,
+    ],
+};
+/// One entry of `create_database`'s views: what `save_view` takes of a view.
+pub(super) const VIEW_ENTRY: Signature = Signature {
+    name: "a views entry",
+    positional: None,
+    args: &[
+        arg(
+            "name",
+            Kind::Text,
+            true,
+            "The view's name, 1 to 200 characters; unique in the database.",
+        ),
+        VIEW_TYPE,
+        VIEW_FILTER,
+        VIEW_SORT,
+        VIEW_GROUP_BY,
+        VIEW_SUB_GROUP,
+        VIEW_DATE_PROPERTY,
+        VIEW_FILTER_MODE,
+        VIEW_VISIBLE,
+        VIEW_HIDDEN,
+    ],
+};
 
 /// The revision of `Projects/Plan.md` in `spec/AGENT-API.md` section 2.3, used in the examples.
 const EXAMPLE_REVISION: &str = "722d8895ec9b3c45e4913f3d08cfb2a69e38ef0e6b6836eea320d1309315c0f9";
@@ -1160,14 +1305,18 @@ base_revision: the trash holds exactly the version that was trashed.",
             args: &[
                 SCHEMA_DATABASE,
                 BASE_REVISION,
-                arg("name", Kind::Text, true, "The new property's name, 1 to 200 characters. It must not be taken by another property of the database (letter case ignored) or be a key Basa manages (id, order, title, tags ...)."),
-                arg("type", Kind::Choice(super::schema::PROPERTY_TYPES), true, "text, number, select, multiSelect, date, checkbox or url. Formula, relation, rollup, button, created and edited properties are set up in the app."),
-                arg("options", Kind::JsonArray(ArrayItems::NewOption), false, "select and multiSelect only: the options, for example [{\"name\":\"High\",\"color\":\"red\"},{\"name\":\"Low\"}]. A colour left out takes the next one of the palette."),
+                NEW_PROPERTY_NAME,
+                NEW_PROPERTY_TYPE,
+                NEW_OPTIONS,
                 NUMBER_FORMAT,
                 CURRENCY,
                 DECIMALS,
                 DATE_FORMAT,
                 PROPERTY_DESCRIPTION,
+                ID_PREFIX,
+                RELATION_TARGET,
+                RELATION_REVERSE,
+                RELATION_LIMIT,
                 ON_CONFLICT,
                 RESOLVES,
                 IDEMPOTENCY_KEY,
@@ -1182,7 +1331,9 @@ base_revision: a stale base merges when the schema has not changed since, and ot
 write does (on_conflict as in edit_page). The property gets a stable id made from its name; views, formulas and \
 relations refer to that id. Rows keep their values; a row whose frontmatter already has a key of this name now \
 holds that value in the new property. A view that lists its columns shows the new one. The reply is a write \
-outcome plus property, the new property as describe_database shows it.",
+outcome plus property, the new property as describe_database shows it. An id property then numbers the rows \
+that have no value (rows_rewritten). A relation, subItems or dependencies with a reverse side also replies with \
+reverse; when the other database cannot be written the first property stays and reverse_failed says why.",
         example: || json!({
             "database": "Pipeline.md",
             "base_revision": EXAMPLE_REVISION,
@@ -1212,6 +1363,7 @@ outcome plus property, the new property as describe_database shows it.",
                 DECIMALS,
                 DATE_FORMAT,
                 PROPERTY_DESCRIPTION,
+                ID_PREFIX,
                 ON_CONFLICT,
                 RESOLVES,
                 IDEMPOTENCY_KEY,
@@ -1226,7 +1378,8 @@ add_property). A rename rewrites the key of every row that holds a value, and a 
 convert_value true converts every row's value, each row as a write of its own after the schema has landed; the \
 reply's rows_rewritten counts them and rows_failed lists a row that changed while it was rewritten (its value \
 then stays under the old name). A rename is refused (invalid, row_key_exists) when a row already has another \
-frontmatter key of the new name. A formula that names the property by its old name is not rewritten. The reply is a \
+frontmatter key of the new name. A formula that names the property by its old name is not rewritten. A new \
+prefix of an id property rewrites each row's ID, keeping its number. The reply is a \
 write outcome plus property (as describe_database shows it) and rows_rewritten.",
         example: || json!({
             "database": "Pipeline.md",
@@ -1249,14 +1402,15 @@ write outcome plus property (as describe_database shows it) and rows_rewritten."
                 BASE_REVISION,
                 arg("view", Kind::Text, true, "The view to replace, by its id or its name (letter case ignored), as describe_database shows them. A view that does not exist is created and named this, unless name says otherwise."),
                 arg("name", Kind::Text, false, "The view's name, 1 to 200 characters; unique in the database. Renames a replaced view."),
-                arg("type", Kind::Choice(&["table", "board", "calendar", "list", "gallery", "chart", "timeline"]), false, "The view's layout. A replaced view keeps its type when left out; a new view is a table."),
-                arg("filter", Kind::JsonArray(ArrayItems::Filter), false, "Conditions, all of which must match, as in list_rows, for example [{\"property\":\"Status\",\"op\":\"is\",\"value\":\"Applied\"}]."),
-                arg("sort", Kind::JsonArray(ArrayItems::Sort), false, "Sort keys, in order, as in list_rows."),
-                arg("group_by", Kind::Text, false, "A select, multiSelect or checkbox property name to group by (a board's columns)."),
-                arg("date_property", Kind::Text, false, "A date property name: what a calendar or timeline places rows by."),
-                arg("filter_mode", Kind::Choice(&["and", "or"]), false, "and (all filters match) or or (any does); and when left out."),
-                arg("visible", Kind::TextList, false, "The shown property names, in order; the title is always shown. The CLI repeats the flag. Not with hidden."),
-                arg("hidden", Kind::TextList, false, "Property names to hide; the rest are shown. The CLI repeats the flag. Not with visible."),
+                VIEW_TYPE,
+                VIEW_FILTER,
+                VIEW_SORT,
+                VIEW_GROUP_BY,
+                VIEW_SUB_GROUP,
+                VIEW_DATE_PROPERTY,
+                VIEW_FILTER_MODE,
+                VIEW_VISIBLE,
+                VIEW_HIDDEN,
                 ON_CONFLICT,
                 RESOLVES,
                 IDEMPOTENCY_KEY,
@@ -1285,6 +1439,40 @@ The reply is a write outcome plus view (as describe_database shows it) and creat
         reply: output::save_view,
         cli_table: None,
         call: Door::save_view,
+    },
+    ToolSpec {
+        signature: Signature {
+            name: "create_database",
+            positional: None,
+            args: &[
+                arg("title", Kind::Text, false, "The database page's title, 1 to 500 characters; Untitled when left out."),
+                arg("parent", Kind::Page, false, "A page to create the database under: its id, or its workspace-relative path ending in .md. Top level when left out; not a database."),
+                arg("properties", Kind::JsonArray(ArrayItems::Property), false, "The columns, in order, each as add_property takes one, for example [{\"name\":\"Status\",\"type\":\"select\",\"options\":[{\"name\":\"To do\"}]},{\"name\":\"Item ID\",\"type\":\"id\",\"prefix\":\"BUG\"}]. A relation left without target links the new database to itself."),
+                arg("views", Kind::JsonArray(ArrayItems::View), false, "The views, in order, each as save_view takes one, for example [{\"name\":\"Board\",\"type\":\"board\",\"group_by\":\"Status\"}]. One table view when left out."),
+                IDEMPOTENCY_KEY,
+            ],
+        },
+        command: ("db", "create"),
+        title: "Create a database",
+        description: "Create a database page with its properties and views in one call. The person must have granted \
+this writer schema changes: without the grant the call is rejected as invalid with detail.reason \
+schema_not_granted and nothing is written. Never replaces a file; a name already taken gets a numeric suffix. Fill \
+it with create_row. The reply is a write outcome plus, when it landed, properties and views as describe_database \
+shows them; a relation's reverse side in another database that could not be written is listed in reverse_failed.",
+        example: || json!({
+            "title": "Bugs",
+            "parent": "Projects/Plan.md",
+            "properties": [
+                { "name": "Item ID", "type": "id", "prefix": "BUG" },
+                { "name": "Status", "type": "select", "options": [{ "name": "Open" }, { "name": "Fixed" }] },
+                { "name": "Blocked by", "type": "dependencies" }
+            ],
+            "views": [{ "name": "Board", "type": "board", "group_by": "Status" }]
+        }),
+        effect: Effect::Write,
+        reply: output::create_database,
+        cli_table: None,
+        call: Door::create_database,
     },
     ToolSpec {
         signature: Signature {
@@ -1840,6 +2028,8 @@ impl ArrayItems {
     /// The schema of each item of this array argument.
     pub fn schema(self) -> Value {
         match self {
+            Self::Property => crate::mcp::schema::object_schema(PROPERTY_ENTRY.args),
+            Self::View => crate::mcp::schema::object_schema(VIEW_ENTRY.args),
             Self::BlockOp => json!({
                 "type": "object",
                 "properties": {

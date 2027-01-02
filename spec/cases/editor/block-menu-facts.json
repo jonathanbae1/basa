@@ -938,14 +938,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -1200,14 +1200,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -1462,14 +1462,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -1724,14 +1724,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -1986,14 +1986,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -2846,14 +2846,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -3287,14 +3287,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -3476,14 +3476,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -3665,14 +3665,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -3854,14 +3854,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -4043,14 +4043,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -4232,14 +4232,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -4421,14 +4421,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -4840,14 +4840,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -5097,14 +5097,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -5460,14 +5460,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -5633,14 +5633,14 @@
     "separator": true
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -6484,14 +6484,14 @@
     "heading": "Numbered list"
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -6635,14 +6635,14 @@
     "heading": "To-do list"
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {
@@ -6892,14 +6892,14 @@
     ]
    },
    {
-    "label": "Colour",
+    "label": "Color",
     "icon": "Palette",
     "submenu": [
      {
-      "heading": "Text colour"
+      "heading": "Text color"
      },
      {
-      "label": "Default text colour",
+      "label": "Default text color",
       "icon": null
      },
      {

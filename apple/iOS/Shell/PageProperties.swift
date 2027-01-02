@@ -50,7 +50,7 @@ struct PageProperties: View {
                         return options.first { $0["id"] as? String == string }?["name"] as? String ?? string
                     }
                     if let number = item as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
-                        return number.boolValue ? "Yes" : "No"
+                        return number.boolValue ? String(localized: "Yes") : String(localized: "No")
                     }
                     if let dictionary = item as? Object {
                         return dictionary.keys.sorted().compactMap { k in dictionary[k].map { "\(k): \(display($0))" } }.joined(separator: ", ")

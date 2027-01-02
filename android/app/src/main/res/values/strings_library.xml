@@ -105,6 +105,8 @@
     <string name="library_starter_job_tracker_summary">Move applications from shortlist to offer, prepare for interviews and see when the next action is due.</string>
     <string name="library_starter_crm">CRM</string>
     <string name="library_starter_crm_summary">Keep client conversations together and see whose quote, introduction or proof needs a reply today.</string>
+    <string name="library_starter_roadmap">Roadmap</string>
+    <string name="library_starter_roadmap_summary">Plan a release as epics and work items with IDs, see what blocks what on a timeline and pick up what is next.</string>
 
     <string name="library_starter_collection">Collection</string>
     <string name="library_starter_your_templates">Your templates</string>

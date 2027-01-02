@@ -35,6 +35,10 @@ pub struct FfiTodo {
     pub subtasks: Vec<FfiSubtask>,
     pub done: bool,
     pub order: i64,
+    /// The day of the month (29 to 31) a monthly or yearly task is set for, while `due` is a
+    /// shorter month's last day.
+    #[uniffi(default = None)]
+    pub repeat_day: Option<u8>,
 }
 
 /// Every personal task in its order, and the names of the lists.
@@ -47,6 +51,7 @@ pub struct FfiPersonalTasks {
 impl From<Todo> for FfiTodo {
     fn from(task: Todo) -> Self {
         Self {
+            repeat_day: task.repeat_day,
             id: task.id,
             title: task.title,
             notes: task.notes,
@@ -72,6 +77,7 @@ impl From<Todo> for FfiTodo {
 impl From<FfiTodo> for Todo {
     fn from(task: FfiTodo) -> Self {
         Self {
+            repeat_day: task.repeat_day,
             id: task.id,
             title: task.title,
             notes: task.notes,

@@ -14,10 +14,11 @@ pub struct TemplateValues {
     pub extra: Map<String, Value>,
 }
 
+/// Whether a template leaves this property to each page made from it.
 pub fn is_computed(prop: &PropDef) -> bool {
     matches!(
         prop.kind,
-        PropType::Formula | PropType::Created | PropType::Edited
+        PropType::Formula | PropType::Created | PropType::Edited | PropType::Id
     )
 }
 

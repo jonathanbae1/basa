@@ -105,6 +105,8 @@
     <string name="library_starter_job_tracker_summary">지원 현황을 후보에서 합격 제안까지 관리하고, 면접을 준비하며, 다음 할 일 마감을 확인합니다.</string>
     <string name="library_starter_crm">고객 관리</string>
     <string name="library_starter_crm_summary">고객과의 대화를 한곳에 모으고, 오늘 답해야 할 견적, 소개, 증빙이 누구 것인지 확인합니다.</string>
+    <string name="library_starter_roadmap">로드맵</string>
+    <string name="library_starter_roadmap_summary">릴리스를 에픽과 ID가 붙은 작업 항목으로 계획하고, 타임라인에서 무엇이 무엇을 막는지 확인하며 다음 작업을 고릅니다.</string>
 
     <string name="library_starter_collection">기본 템플릿</string>
     <string name="library_starter_your_templates">내 템플릿</string>

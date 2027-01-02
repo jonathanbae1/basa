@@ -321,6 +321,7 @@ internal fun AssistantEditDetailContent(
     var loaded by remember { mutableStateOf(false) }
     var confirmUndo by remember { mutableStateOf<FfiAssistantEdit?>(null) }
     var confirmAccept by remember { mutableStateOf<FfiAssistantEdit?>(null) }
+    var confirmHide by remember { mutableStateOf<FfiAssistantEdit?>(null) }
     var failureMessage by remember { mutableStateOf<String?>(null) }
     val status = stringResource(editStatusLabel(current))
     val reviewFailure = assistantFailureMessage(context, review.failure)
@@ -336,6 +337,10 @@ internal fun AssistantEditDetailContent(
         }
         if (confirmUndo != null && confirmUndo != current) {
             confirmUndo = null
+            failureMessage = changed
+        }
+        if (confirmHide != null && confirmHide != current) {
+            confirmHide = null
             failureMessage = changed
         }
     }
@@ -487,7 +492,11 @@ internal fun AssistantEditDetailContent(
                         modifier = modifier,
                         enabled = actionsEnabled,
                         minHeight = 48.dp,
-                        onClick = { act(current, ReviewAction.DISMISS) },
+                        onClick = {
+                            // Hiding deletes the record that undo needs, so an applied change asks first.
+                            if (current.state == FfiAssistantEditState.APPLIED) confirmHide = current
+                            else act(current, ReviewAction.DISMISS)
+                        },
                     )
                 }
                 when (current.state) {
@@ -562,6 +571,21 @@ internal fun AssistantEditDetailContent(
                 ),
             )
             VaultWriteNotice(workspace)
+        }
+    }
+
+    confirmHide?.let { target ->
+        AssistDialog(
+            title = stringResource(R.string.assist_edit_hide_title),
+            confirmLabel = stringResource(R.string.assist_edit_hide),
+            onConfirm = {
+                confirmHide = null
+                act(target, ReviewAction.DISMISS)
+            },
+            onDismiss = { confirmHide = null },
+            destructive = true,
+        ) {
+            DisclosureText(stringResource(R.string.assist_edit_hide_body))
         }
     }
 

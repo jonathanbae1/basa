@@ -757,7 +757,7 @@ pub fn search_relevance(reader: &Reader, request: &SearchRequest) -> Result<List
     let mut key = String::new();
     for hit in &ranked {
         key.clear();
-        for (unit, _) in hit.units.iter().take(request.per_page) {
+        for unit in hit.units.iter().take(request.per_page) {
             let _ = write!(key, "{unit},");
         }
         result.record(
@@ -769,12 +769,17 @@ pub fn search_relevance(reader: &Reader, request: &SearchRequest) -> Result<List
     let window = request.paging.window(ranked.len(), result)?;
     let hits = ranked[window.range()]
         .iter()
-        .map(|hit| relevance_hit(reader, hit, request.per_page))
+        .map(|hit| relevance_hit(reader, &query, hit, request.per_page))
         .collect();
     Ok(Listing::new(window, hits, skipped.into_inner().gaps(scope)))
 }
 
-fn relevance_hit(reader: &Reader, hit: &rank::Hit, per_page: usize) -> PageHit {
+fn relevance_hit(
+    reader: &Reader,
+    query: &rank::Query,
+    hit: &rank::Hit,
+    per_page: usize,
+) -> PageHit {
     let body = Body::of_doc(reader.doc(&hit.page.id));
     let mut chosen = hit.units[..hit.units.len().min(per_page)].to_vec();
     chosen.sort_unstable();
@@ -784,10 +789,10 @@ fn relevance_hit(reader: &Reader, hit: &rank::Hit, per_page: usize) -> PageHit {
     }
     let passages: Vec<_> = chosen
         .into_iter()
-        .filter_map(|(unit, start)| {
+        .filter_map(|unit| {
             let (block, line, text) = all.get(unit as usize)?;
             Some(passage(&body, *block, *line, text, || {
-                word_at(text, start as usize)
+                word_at(text, hit.match_start(query, unit, text))
             }))
         })
         .collect();

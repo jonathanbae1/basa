@@ -1,16 +1,25 @@
 import SwiftUI
 
-// The grounds of brand/BRAND.md, from the asset catalog: Canvas is what the editor's page paints, Card is a raised
-// card or grouped row on it, and Sidebar is the drawer.
+// The grounds of brand/BRAND.md, from the asset catalog or from the chosen colour theme: Canvas is what the editor's
+// page paints, Card is a raised card or grouped row on it, and Sidebar is the drawer.
 
 extension Color {
-    static var basaAccent: Color { Color("AccentColor") }
+    static var basaAccent: Color {
+        ThemeStore.shared.active?.token("accent").map { Color(uiColor: UIColor(rgba: $0)) } ?? Color("AccentColor")
+    }
+    static var basaCanvas: Color { Color(uiColor: .basaCanvas) }
+    static var basaCard: Color { Color(uiColor: .basaCard) }
+    static var basaSidebar: Color { Color(uiColor: .basaSidebar) }
+    /// Headings and titles: the theme's text colour.
+    static var basaInk: Color {
+        ThemeStore.shared.active?.token("text").map { Color(uiColor: UIColor(rgba: $0)) } ?? .primary
+    }
 }
 
 extension View {
     /// A screen, list or form on the canvas.
     func canvasBackground() -> some View {
-        scrollContentBackground(.hidden).background(Color(.canvas).ignoresSafeArea())
+        scrollContentBackground(.hidden).background(Color.basaCanvas.ignoresSafeArea())
     }
 
     /// A raised card or panel on the canvas, matching the desktop section panel's ground and hairline edge.
@@ -25,7 +34,7 @@ private struct SurfaceCard: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(Color(.card), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .background(Color.basaCard, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.08), lineWidth: 0.5)
@@ -52,13 +61,13 @@ struct CanvasForm<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        Form { Group { content }.listRowBackground(RowGround(color: UIColor(resource: .card))) }.canvasBackground()
+        Form { Group { content }.listRowBackground(RowGround(color: .basaCard)) }.canvasBackground()
     }
 }
 
 /// A list on the canvas. Grouped rows are cards; a plain list passes `.clear`.
 struct CanvasList<Content: View>: View {
-    var rows = UIColor(resource: .card)
+    var rows = UIColor.basaCard
     @ViewBuilder let content: Content
 
     var body: some View {

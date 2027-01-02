@@ -55,8 +55,7 @@ final class MeetingModels {
             } catch {
                 await MeetingSpeech.release(locale)
                 if !Task.isCancelled {
-                    problem = "The speech model for \(Self.name(locale)) couldn’t be downloaded. "
-                        + "Check the internet connection and the free space, then try again."
+                    problem = String(localized: "The speech model for \(Self.name(locale)) couldn’t be downloaded. Check the internet connection and the free space, then try again.")
                 }
             }
             downloads[key] = nil
@@ -91,9 +90,10 @@ struct MeetingModelRow: View {
     var body: some View {
         switch models.state(locale) {
         case .installed:
-            LabeledContent("Speech model", value: "Ready, works offline")
+            LabeledContent("Speech model", value: String(localized: "Ready, works offline"))
         case let .downloading(fraction):
-            MeetingDownload(models: models, locale: locale, title: "Downloading speech model…", fraction: fraction)
+            MeetingDownload(models: models, locale: locale, title: String(localized: "Downloading speech model…"),
+                            fraction: fraction)
         case .available:
             Button("Download speech model", systemImage: "arrow.down.circle") { models.download(locale) }
                 .frame(minHeight: 44).accessibilityIdentifier("meeting.download")
@@ -160,9 +160,7 @@ struct MeetingSettingsView: View {
                     Section {
                         ForEach(present, id: \.self) { row($0) }
                     } header: { Text("On this iPhone") } footer: {
-                        Text("Basa can keep \(AssetInventory.maximumReservedLocales) languages at a time; downloading "
-                            + "one more lets go of the oldest. After you remove a language, iOS deletes its model "
-                            + "when nothing else uses it.")
+                        Text("Basa can keep \(AssetInventory.maximumReservedLocales) languages at a time; downloading one more lets go of the oldest. After you remove a language, iOS deletes its model when nothing else uses it.")
                     }
                 }
                 if !available.isEmpty {
@@ -182,10 +180,11 @@ struct MeetingSettingsView: View {
     private var summaries: some View {
         let problem = MeetingSummary.problem(for: session.language ?? .current)
         return Section {
-            LabeledContent("Apple Intelligence", value: problem == nil ? "Ready, works offline" : "Not available")
+            LabeledContent("Apple Intelligence",
+                           value: problem == nil ? String(localized: "Ready, works offline") : String(localized: "Not available"))
         } header: { Text("Summaries") } footer: {
-            Text(problem.map { "\($0.localizedDescription) Notes will have the transcript only." }
-                ?? "Apple’s model on this iPhone writes the summary. Nothing is sent anywhere.")
+            Text(verbatim: problem.map { String(localized: "\($0.localizedDescription) Notes will have the transcript only.") }
+                ?? String(localized: "Apple’s model on this iPhone writes the summary. Nothing is sent anywhere."))
         }
     }
 

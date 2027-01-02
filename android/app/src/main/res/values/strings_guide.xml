@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_title">How Basa works</string>
+    <string name="guide_close">Close</string>
+    <string name="guide_intro">Basa keeps your notes as plain Markdown files on this phone. It needs no account.</string>
+    <string name="guide_home">Your starting page, with today’s events and tasks and the pages you pinned. The menu at the top left opens every page and folder.</string>
+    <string name="guide_tasks">To-dos written on your pages and ones you add here, with due dates and reminders.</string>
+    <string name="guide_meetings">Records a meeting and turns the speech into a transcript on this phone, which you can save as a note. Open it from the menu.</string>
+    <string name="guide_assistant">Answers questions about your pages and helps edit them, using a model you choose. Nothing is sent until you send a message. Open it from the menu.</string>
+    <string name="guide_inbox">Changes the assistant or another agent made or proposed, for you to review and undo.</string>
+    <string name="guide_sync_title">Hub sync</string>
+    <string name="guide_sync">Optional. Run a Basa hub on your computer and connect it in Settings to keep your phone and computer in step. The hub needs an https address.</string>
+    <string name="guide_start">Start using Basa</string>
+    <string name="guide_settings_row">Guide</string>
+    <string name="guide_settings_alias">guide help how to use intro introduction</string>
+</resources>

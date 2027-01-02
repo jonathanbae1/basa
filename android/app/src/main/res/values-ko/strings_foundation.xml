@@ -119,6 +119,7 @@
     <string name="foundation_conflict_keep_both">둘 다 유지</string>
     <string name="foundation_conflict_use_mine">내 수정 사항 사용</string>
     <string name="foundation_conflict_file">충돌 사본</string>
+    <string name="foundation_restore_conflict">초안이 지금 페이지 내용에 맞지 않아 충돌 사본으로 저장했습니다: %1$s</string>
 
     <string name="foundation_draft_restore">초안 복원</string>
     <string name="foundation_draft_discard">초안 삭제</string>

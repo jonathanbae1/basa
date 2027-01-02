@@ -17,7 +17,7 @@ use basa_core::tags::tag_matches;
 use basa_core::title_match::matches_title;
 
 use super::index::PageEntry;
-use super::normalize::{cjk_pairs, normalize, phrase_text};
+use super::normalize::{cjk_pairs, normalize, phrase_text, words};
 use super::passages::{self, Body};
 use super::reader::Reader;
 
@@ -74,8 +74,31 @@ impl Query {
 pub(super) struct Hit<'a> {
     pub page: &'a PageMeta,
     pub title_match: bool,
-    /// `(unit, byte of the unit's text where its first match starts)`, best first.
-    pub units: Vec<(u32, u32)>,
+    /// The matching units, best first.
+    pub units: Vec<u32>,
+    found: BTreeMap<u32, Vec<Found>>,
+}
+
+impl Hit<'_> {
+    /// The byte of `text`, the text of unit `unit`, where its first word that holds a term of `query` starts.
+    pub fn match_start(&self, query: &Query, unit: u32, text: &str) -> usize {
+        let Some(found) = self.found.get(&unit) else {
+            return 0;
+        };
+        let mut needles = Vec::new();
+        for (term, found) in query.terms.iter().zip(found) {
+            if found.tf > 0.0 {
+                if found.exact {
+                    needles.extend(term.text.split(' ').next());
+                } else {
+                    needles.append(&mut cjk_pairs(&term.text));
+                }
+            }
+        }
+        words(text)
+            .find(|(_, word)| needles.iter().any(|needle| word.contains(needle)))
+            .map_or(0, |(start, _)| start)
+    }
 }
 
 /// How a term stands in one unit.
@@ -84,8 +107,6 @@ struct Found {
     /// Occurrences, or less than one for a match by pairs.
     tf: f64,
     exact: bool,
-    /// The byte of the unit's text where the first matching word starts.
-    start: u32,
 }
 
 /// What one page holds of the query, before anything is scored.
@@ -98,8 +119,8 @@ struct Scan {
     excluded: bool,
 }
 
-/// The units that hold `needle`, which has no space, with how often and where the first word that holds it starts.
-fn holding(entry: &PageEntry, needle: &str) -> BTreeMap<u32, (u32, u32)> {
+/// The units that hold `needle`, which has no space, with how often.
+fn holding(entry: &PageEntry, needle: &str) -> BTreeMap<u32, u32> {
     let mut found = BTreeMap::new();
     if !entry.grams.may_hold(needle) {
         return found;
@@ -109,10 +130,8 @@ fn holding(entry: &PageEntry, needle: &str) -> BTreeMap<u32, (u32, u32)> {
         if times == 0 {
             continue;
         }
-        for &(unit, count, start) in at {
-            let held = found.entry(unit).or_insert((0, start));
-            held.0 += count * times;
-            held.1 = held.1.min(start);
+        for &(unit, count) in at {
+            *found.entry(unit).or_insert(0) += count * times;
         }
     }
     found
@@ -149,7 +168,7 @@ fn find(entry: &PageEntry, term: &str, texts: &Texts) -> BTreeMap<u32, Found> {
     }
     let mut found: BTreeMap<u32, Found> = held
         .into_iter()
-        .filter_map(|(unit, (times, start))| {
+        .filter_map(|(unit, times)| {
             let times = if phrase {
                 texts.get(unit).matches(term).count() as u32
             } else {
@@ -160,7 +179,6 @@ fn find(entry: &PageEntry, term: &str, texts: &Texts) -> BTreeMap<u32, Found> {
                 Found {
                     tf: f64::from(times),
                     exact: true,
-                    start,
                 },
             ))
         })
@@ -168,20 +186,17 @@ fn find(entry: &PageEntry, term: &str, texts: &Texts) -> BTreeMap<u32, Found> {
 
     let pairs = if phrase { Vec::new() } else { cjk_pairs(term) };
     if !pairs.is_empty() {
-        let mut partial: BTreeMap<u32, (usize, u32)> = BTreeMap::new();
+        let mut partial: BTreeMap<u32, usize> = BTreeMap::new();
         for pair in &pairs {
-            for (unit, (_, start)) in holding(entry, pair) {
-                let held = partial.entry(unit).or_insert((0, start));
-                held.0 += 1;
-                held.1 = held.1.min(start);
+            for unit in holding(entry, pair).into_keys() {
+                *partial.entry(unit).or_insert(0) += 1;
             }
         }
-        for (unit, (present, start)) in partial {
+        for (unit, present) in partial {
             if present * 2 >= pairs.len() {
                 found.entry(unit).or_insert(Found {
                     tf: PARTIAL * present as f64 / pairs.len() as f64,
                     exact: false,
-                    start,
                 });
             }
         }
@@ -437,13 +452,7 @@ pub(super) fn rank<'a>(
                     weight * idf * saturated(f.tf, f64::from(held.words), block_average)
                 })
                 .sum();
-            let start = found
-                .iter()
-                .filter(|f| f.tf > 0.0)
-                .map(|f| f.start)
-                .min()
-                .unwrap_or_default();
-            blocks.push((phrase, covered, score, unit, start));
+            blocks.push((phrase, covered, score, unit));
         }
         blocks.sort_by(|a, b| {
             (b.0, b.1)
@@ -490,7 +499,8 @@ pub(super) fn rank<'a>(
             Hit {
                 page,
                 title_match: scan.title.iter().any(Option::is_some),
-                units: blocks.into_iter().map(|b| (b.3, b.4)).collect(),
+                units: blocks.into_iter().map(|b| b.3).collect(),
+                found: scan.units,
             },
         ));
     }

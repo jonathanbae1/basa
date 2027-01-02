@@ -82,7 +82,7 @@ struct ShellSearch: View {
                                                    description: Text("Search by title or by a phrase from your notes."))
                                 .frame(maxWidth: .infinity).padding(.vertical, 24)
                         } else {
-                            ShellHeading("Recently opened")
+                            ShellHeading(String(localized: "Recently opened"))
                             ForEach(recent, id: \.id) { page in
                                 ShellPageLink(page: page, prefix: "search.recent")
                                 if page.id != recent.last?.id {
@@ -136,6 +136,8 @@ struct ShellSearch: View {
                 .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
+                // A page listed both in the results and in Recently opened must not keep the row it had, snippet and all.
+                .id(term.isEmpty)
             }
             .scrollEdgeEffectStyle(.soft, for: .all)
             .scrollDismissesKeyboard(.interactively)

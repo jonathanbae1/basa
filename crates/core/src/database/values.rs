@@ -125,8 +125,8 @@ fn text_value(text: String) -> PropValue {
 
 pub fn convert_value(from: &PropDef, to: &PropDef, value: &PropValue) -> PropValue {
     use PropType::{
-        Button, Checkbox, Created, Date, Edited, Formula, MultiSelect, Number, Relation, Rollup,
-        Select, Text, Url,
+        Button, Checkbox, Created, Date, Edited, Formula, Id, MultiSelect, Number, Relation,
+        Rollup, Select, Text, Url,
     };
     if matches!(value, PropValue::Null)
         || matches!(to.kind, Formula | Created | Edited | Rollup | Button)
@@ -139,7 +139,7 @@ pub fn convert_value(from: &PropDef, to: &PropDef, value: &PropValue) -> PropVal
     }
     let shown = format_value(Some(from), value);
     match to.kind {
-        Text | Url => text_value(shown),
+        Text | Url | Id => text_value(shown),
         Number => number_fragment(&shown).map_or(PropValue::Null, PropValue::Number),
         Date => calendar_day(shown.trim()).map_or(PropValue::Null, PropValue::Text),
         Checkbox => PropValue::Bool(matches!(

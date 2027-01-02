@@ -5,6 +5,7 @@ use crate::commands::{
     Command, PageFiles, Planned, apply_keys, check_new_id, folder_of, free_path, invalid,
     reorder_error, require_page,
 };
+use crate::database::row_ids;
 use crate::model::{PageId, PageKind, PageMeta, WorkspaceState};
 use crate::ops::Rejection;
 use crate::reorder::{KeyWrite, ReorderError, SiblingKey, plan_reorder};
@@ -274,6 +275,19 @@ pub(crate) fn reduce(
             copy.path = free_path(pages, dirname(&source.path), &copy.title);
             copy.created_at = *now;
             copy.updated_at = *now;
+            if let Some(database) = copy
+                .parent_id
+                .as_ref()
+                .and_then(|parent| pages.get(parent)?.database.as_ref())
+            {
+                row_ids::assign(
+                    database,
+                    pages
+                        .values()
+                        .filter(|page| page.parent_id == copy.parent_id),
+                    &mut copy.properties,
+                );
+            }
             copy.id_stored = true;
             copy.favorite = false;
             copy.favorite_key = None;

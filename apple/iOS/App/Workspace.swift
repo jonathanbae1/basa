@@ -94,6 +94,8 @@ final class Workspace {
     @ObservationIgnored var fillPage: ((_ id: String, _ fields: [String: Any]) async throws -> Void)?
     /// The open page draws again with the editor preferences of this iPhone.
     @ObservationIgnored var preferencesChanged: (() -> Void)?
+    /// Writes Markdown at the cursor of the open page; false when it cannot be edited. Set while the editor is mounted.
+    @ObservationIgnored var insertMarkdown: ((_ markdown: String) async throws -> Bool)?
     @ObservationIgnored private var subscription: UInt64?
     private var history: [Visit] = []
     private var future: [Visit] = []
@@ -160,9 +162,9 @@ final class Workspace {
     static func message(for error: Error) -> String {
         switch error as? VaultError {
         case let .Io(_, message), let .InvalidArgument(_, message), let .WriteRefused(message): message
-        case .PageNotFound: "This page no longer exists."
-        case .NotADirectory: "The workspace is not a folder."
-        case .Internal: "Basa couldn’t complete the change. Reopen the page and try again."
+        case .PageNotFound: String(localized: "This page no longer exists.")
+        case .NotADirectory: String(localized: "The workspace is not a folder.")
+        case .Internal: String(localized: "Basa couldn’t complete the change. Reopen the page and try again.")
         default: error.localizedDescription
         }
     }

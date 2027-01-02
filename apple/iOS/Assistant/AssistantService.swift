@@ -18,18 +18,18 @@ enum AssistantService: String, CaseIterable, Identifiable {
         case .openRouter: "OpenRouter"
         case .ollama: "Ollama"
         case .lmStudio: "LM Studio"
-        case .other: "Another server"
+        case .other: String(localized: "Another server")
         }
     }
 
     var detail: String {
         switch self {
-        case .openAI: "Needs an OpenAI API key"
-        case .claude: "Needs an Anthropic API key"
-        case .gemini: "Needs a Google AI Studio key"
-        case .openRouter: "Models of many providers with one key"
-        case .ollama, .lmStudio: "Runs on your computer, over your network"
-        case .other: "Any address with the OpenAI chat API"
+        case .openAI: String(localized: "Needs an OpenAI API key")
+        case .claude: String(localized: "Needs an Anthropic API key")
+        case .gemini: String(localized: "Needs a Google AI Studio key")
+        case .openRouter: String(localized: "Models of many providers with one key")
+        case .ollama, .lmStudio: String(localized: "Runs on your computer, over your network")
+        case .other: String(localized: "Any address with the OpenAI chat API")
         }
     }
 

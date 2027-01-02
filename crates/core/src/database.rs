@@ -4,6 +4,7 @@ mod display;
 mod group;
 pub mod number_format;
 mod query;
+pub mod row_ids;
 mod rows;
 mod schema;
 pub mod sub_items;

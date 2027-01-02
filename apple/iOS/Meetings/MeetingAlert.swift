@@ -18,12 +18,13 @@ final class MeetingAlert {
     /// Waits a few seconds: most interruptions, such as an alarm, end by themselves. iOS delivers it even if
     /// the app is suspended meanwhile.
     func paused() {
-        send("Meeting recording paused", "Open Basa to continue recording.",
+        send(String(localized: "Meeting recording paused"), String(localized: "Open Basa to continue recording."),
              after: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false))
     }
 
     func stopped() {
-        send("Meeting recording stopped", "What was recorded is kept. Open Basa to see why.", after: nil)
+        send(String(localized: "Meeting recording stopped"), String(localized: "What was recorded is kept. Open Basa to see why."),
+             after: nil)
     }
 
     func clear() {

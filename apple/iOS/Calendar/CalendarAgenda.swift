@@ -76,6 +76,9 @@ struct CalendarAgenda {
 
     func pages(on day: String) -> [DatedPage] { pages.filter { $0.first <= day && $0.last >= day } }
 
+    /// Calendar without tasks shows events, dated pages and daily notes only.
+    mutating func removeTasks() { tasks.removeAll() }
+
     /// Only what the days from `first` to `last` show, so that drawing them does not go through the whole vault.
     func narrowed(from first: String, to last: String) -> CalendarAgenda {
         var result = self

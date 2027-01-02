@@ -378,6 +378,7 @@ private fun ModalSheetHost(workspace: Workspace, navigator: Navigator) {
         null -> Unit
         is Sheet.Settings -> SettingsScreen(workspace, navigator)
         Sheet.Workspaces -> WorkspaceSwitcher(workspace, navigator)
+        Sheet.Guide -> GuideSheet(navigator)
         is Sheet.Capture -> dev.basa.android.capture.CaptureSheet(workspace, navigator, sheet.id)
         Sheet.Assistant -> dev.basa.android.assistant.AssistantSheet(workspace, navigator)
         Sheet.Meeting -> MeetingSheet(workspace, navigator)

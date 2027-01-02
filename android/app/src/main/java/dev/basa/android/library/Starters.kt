@@ -116,6 +116,12 @@ private val starterDefinitions = listOf(
         R.string.library_starter_crm_summary,
         R.drawable.library_ic_starter_crm,
     ),
+    StarterDefinition(
+        "Roadmap",
+        R.string.library_starter_roadmap,
+        R.string.library_starter_roadmap_summary,
+        R.drawable.library_ic_starter_roadmap,
+    ),
 )
 
 private val starterDefinitionById: Map<String, StarterDefinition> = starterDefinitions.associateBy { it.id }

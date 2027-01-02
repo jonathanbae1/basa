@@ -61,7 +61,7 @@ struct AssistantKeychain {
 private enum SettingsError: String, LocalizedError {
     case keychain = "Couldn’t access the assistant key. Unlock this iPhone and try again."
     case address = "Enter the server address without a username, password, query or fragment. API keys require HTTPS."
-    var errorDescription: String? { rawValue }
+    var errorDescription: String? { String(localized: String.LocalizationValue(rawValue)) }
 }
 
 struct AssistantSettings: View {
@@ -113,7 +113,8 @@ struct AssistantSettings: View {
                     privacy
                     if original != nil { offSection }
                 } else {
-                    services("Hosted", AssistantService.hosted, footer: "Your messages go to the company you choose, under its terms and prices.")
+                    services("Hosted", AssistantService.hosted,
+                             footer: "Your messages go to the company you choose, under its terms and prices.")
                     services("Your own server", AssistantService.own,
                              footer: "Codex, Claude Code and other command-line agents run only in Basa on a computer.")
                 }
@@ -307,9 +308,9 @@ struct AssistantSettings: View {
         // The answer is about the model that was entered then; another one may have been chosen from the list since.
         let model = config.model
         let (ready, message) = if check.models.isEmpty { (check.state == .ready, check.message) }
-            else if model.isEmpty { (true, "Connected. Choose one of \(check.models.count) models.") }
-            else if check.models.contains(model) { (true, "Connected. This model is available.") }
-            else { (false, "The server has no model named \(model).") }
+            else if model.isEmpty { (true, String(localized: "Connected. Choose one of \(check.models.count) models.")) }
+            else if check.models.contains(model) { (true, String(localized: "Connected. This model is available.")) }
+            else { (false, String(localized: "The server has no model named \(model).")) }
         return Label {
             Text(verbatim: message)
         } icon: {

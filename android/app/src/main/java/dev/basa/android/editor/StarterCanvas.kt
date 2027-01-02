@@ -115,7 +115,7 @@ fun StarterCanvas(
                         "getFile", "fetchImage", "fetchLinkPreview" -> reply(null, null)
                         "fileExists", "openHtmlFile", "openVaultLink", "copyImage" -> reply(false, null)
                         "embedContent", "embedFolder" -> reply(JSONObject().put("ok", false), null)
-                        "write", "execute", "storeFiles", "saveFile", "embedFrame" -> reply(null, readOnly)
+                        "write", "execute", "stageFile", "storeFiles", "saveFile", "embedFrame" -> reply(null, readOnly)
                         else -> reply(null, null)
                     }
                 }

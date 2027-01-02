@@ -12,6 +12,7 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
+import java.io.SequenceInputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
@@ -19,6 +20,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import uniffi.basa_ffi.legacyTempMarker
 
@@ -640,6 +642,9 @@ internal class ResourceServer(
         }
     }
 
+    /** The address under which the editor reads the vault file at `relative`, streamed by [serve]. */
+    fun fileUrl(relative: String): String = filesBase + relative.split('/').joinToString("/", transform = ::encodePathSegment)
+
     fun registerPick(file: File, name: String, mimeType: String, ttlMs: Long = 60_000L): String? {
         prunePicks()
         if (!file.isFile || !file.canRead()) return null
@@ -701,7 +706,8 @@ internal class ResourceServer(
         val rootDir = root ?: return plain(404, "Not Found", filesHeaders())
         return when (val outcome = confine(rootDir, segments, marker)) {
             is Confined.Forbidden -> plain(403, "Forbidden", filesHeaders())
-            is Confined.Missing -> plain(404, "Not Found", filesHeaders(), missingDownload = outcome.relative)
+            // A HEAD only asks for headers, so it never starts an on-demand download of the whole file.
+            is Confined.Missing -> plain(404, "Not Found", filesHeaders(), missingDownload = outcome.relative.takeIf { request.method == "GET" })
             is Confined.Found -> serveFile(outcome.file, request, null, filesHeaders(), null)
         }
     }
@@ -745,8 +751,8 @@ internal class ResourceServer(
         if (rawParts.size == 1) {
             val html = synchronized(embedsLock) { contentEmbeds[id] } ?: return embedNotFound()
             val cleaned = if (html.startsWith("\uFEFF")) html.substring(1) else html
-            val body = embedDocument(cleaned.toByteArray(StandardCharsets.UTF_8), request, embedHeaders(null))
-            return body
+            val bytes = cleaned.toByteArray(StandardCharsets.UTF_8)
+            return embedDocument(ByteArrayInputStream(bytes), bytes.size.toLong(), request, embedHeaders(null))
         }
         val relativeRaw = rawParts.drop(1)
         val relative = decodeEncodedSegments(relativeRaw, marker) ?: return embedNotFound()
@@ -764,16 +770,7 @@ internal class ResourceServer(
                 if (vaultInternal(outcome.relative, marker)) return embedNotFound()
                 val headers = embedHeaders("$embedBase$id/")
                 val ext = outcome.file.name.substringAfterLast('.', "").lowercase()
-                if (ext == "html" || ext == "htm") {
-                    val bytes = try {
-                        FileInputStream(outcome.file).use { it.readBytes() }
-                    } catch (_: FileNotFoundException) {
-                        return embedNotFound()
-                    } catch (_: IOException) {
-                        return plain(500, "Internal Server Error", embedHeaders(null))
-                    }
-                    return embedDocument(bytes, request, headers)
-                }
+                if (ext == "html" || ext == "htm") return embedHtmlFile(outcome.file, request, headers)
                 serveFile(outcome.file, request, null, headers, null)
             }
         }
@@ -781,18 +778,44 @@ internal class ResourceServer(
 
     private fun embedNotFound(): ServedResource = plain(404, "Not Found", embedHeaders(null))
 
-    private fun embedDocument(bytes: ByteArray, request: ResourceRequest, headers: Map<String, String>): ServedResource {
-        val hasBom = bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()
-        val content = if (hasBom) bytes.copyOfRange(3, bytes.size) else bytes
+    /** Streams an HTML file inside the embed wrapper; the file is never held in memory, whatever its size. */
+    private fun embedHtmlFile(file: File, request: ResourceRequest, headers: Map<String, String>): ServedResource {
+        val handle = try {
+            FileInputStream(file)
+        } catch (_: FileNotFoundException) {
+            return embedNotFound()
+        }
+        return try {
+            val channel = handle.channel
+            val head = ByteBuffer.allocate(3)
+            while (head.hasRemaining() && channel.read(head, head.position().toLong()) > 0) Unit
+            val hasBom = head.position() == 3 && head[0] == 0xEF.toByte() && head[1] == 0xBB.toByte() && head[2] == 0xBF.toByte()
+            val skip = if (hasBom) 3L else 0L
+            channel.position(skip)
+            val length = channel.size() - skip
+            embedDocument(BoundedInputStream(handle, length), length, request, headers)
+        } catch (_: IOException) {
+            closeQuietly(handle)
+            plain(500, "Internal Server Error", embedHeaders(null))
+        }
+    }
+
+    private fun embedDocument(
+        content: InputStream,
+        contentLength: Long,
+        request: ResourceRequest,
+        headers: Map<String, String>,
+    ): ServedResource {
         val doctype = "<!doctype html>\n".toByteArray(StandardCharsets.UTF_8)
         val reporter = EMBED_HEIGHT_REPORTER.toByteArray(StandardCharsets.UTF_8)
-        val body = ByteArray(doctype.size + content.size + reporter.size)
-        System.arraycopy(doctype, 0, body, 0, doctype.size)
-        System.arraycopy(content, 0, body, doctype.size, content.size)
-        System.arraycopy(reporter, 0, body, doctype.size + content.size, reporter.size)
         val out = headers.toMutableMap()
-        out["Content-Length"] = body.size.toString()
-        val stream = if (request.method == "HEAD") emptyStream() else ByteArrayInputStream(body)
+        out["Content-Length"] = (doctype.size + contentLength + reporter.size).toString()
+        val stream = if (request.method == "HEAD") {
+            closeQuietly(content)
+            emptyStream()
+        } else {
+            SequenceInputStream(Collections.enumeration(listOf(ByteArrayInputStream(doctype), content, ByteArrayInputStream(reporter))))
+        }
         return ServedResource(200, "OK", "text/html", "utf-8", out, stream)
     }
 

@@ -323,6 +323,38 @@ class ResourceServerTest {
         assertNull(resolveAssetPath("assets/app.js"))
     }
 
+    @Test
+    fun aHeadForAMissingAttachmentNeverAsksForADownload() {
+        val head = server.serve(files("attachments/missing.png", method = "HEAD"))
+        assertEquals(404, head.status)
+        assertNull(head.missingDownload)
+    }
+
+    @Test
+    fun theAddressOfAVaultFileStreamsItsBytes() {
+        write("attachments/100% done #1?.bin", byteArrayOf(9, 8, 7))
+        val url = server.fileUrl("attachments/100% done #1?.bin")
+        val served = server.serve(filesRaw(url.removePrefix("https://$FILES_HOST")))
+        assertEquals(200, served.status)
+        assertTrue(byteArrayOf(9, 8, 7).contentEquals(served.stream.use { it.readBytes() }))
+    }
+
+    @Test
+    fun anHtmlFileIsWrappedWithoutItsByteOrderMarkAndTheLengthMatches() {
+        write("attachments/bom.html", byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "<p>한글</p>".toByteArray())
+        assertTrue(server.registerEmbedFolder("f1", "attachments"))
+
+        val served = server.serve(embed("f1/bom.html"))
+        val body = served.stream.use { it.readBytes() }
+        val text = body.decodeToString()
+
+        assertTrue(text.startsWith("<!doctype html>\n<p>한글</p>"))
+        assertEquals(body.size.toString(), served.headers["Content-Length"])
+        val head = server.serve(embed("f1/bom.html", method = "HEAD"))
+        assertEquals(served.headers["Content-Length"], head.headers["Content-Length"])
+        assertEquals(0, head.stream.use { it.readBytes() }.size)
+    }
+
     private fun write(path: String, bytes: ByteArray) {
         val file = File(root, path)
         file.parentFile?.mkdirs()

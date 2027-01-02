@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -257,7 +258,7 @@ class EditorQueueTest {
         val scope = CoroutineScope(SupervisorJob() + inline)
         val state = EditState()
         val failures = ArrayList<Throwable>()
-        val queue = EditorQueue(scope, state) { failures.add(it) }
+        val queue = EditorQueue(scope, state) { error, _ -> failures.add(error) }
         val gate = CompletableDeferred<Unit>()
         queue.enqueue { gate.await() }
         var parked = true
@@ -360,6 +361,47 @@ class EditorQueueTest {
         assertFalse("another generation cannot receive the ack", ackScopeMatches(scope, session, session, 3, "p1", "w7"))
         assertFalse("another page cannot receive the ack", ackScopeMatches(scope, session, session, 2, "p2", "w7"))
         assertFalse("another request cannot receive the ack", ackScopeMatches(scope, session, session, 2, "p1", "w8"))
+    }
+
+    @Test(timeout = 5_000)
+    fun onlyAFailedChangeKeepsACleanPageFromBeingLeft() {
+        val inline = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+        }
+        val state = EditState()
+        val queue = EditorQueue(CoroutineScope(SupervisorJob() + inline), state) { _, _ -> }
+
+        queue.enqueue { throw IllegalStateException("the editor took too long to answer a patch") }
+        assertEquals(FlushVerdict.Clean, verdict(state, flush(dirty = false), state.snapshot()))
+
+        queue.enqueueChange { throw IllegalStateException("the write did not reach the vault") }
+        assertEquals(
+            FlushVerdict.Refuse("the write did not reach the vault"),
+            verdict(state, flush(dirty = false), state.snapshot()),
+        )
+    }
+
+    @Test
+    fun useMineFollowsTheCopyASecondChangeProduced() {
+        val state = EditState()
+        assertTrue(state.applyAck(ack("w1", "conflict", conflictFile = "a (conflict 1).md"), "w1", "failed"))
+        assertTrue(state.markConflictSaved("w1"))
+
+        val replaced = replacedConflictCopy("conflict: a (conflict 2).md")!!
+        state.replaceConflictCopy("w1", replaced)
+
+        assertTrue(state.conflictCopyMatches("w1", "a (conflict 2).md"))
+        assertNull(replacedConflictCopy("conflict: no conflict copy"))
+        assertNull(replacedConflictCopy("rejected read_only: no"))
+    }
+
+    @Test
+    fun aRestoreThatConflictedNamesTheNewCopy() {
+        val before = conflictCopiesOf(JSONObject().put("conflictCopies", JSONArray(listOf("a (conflict 1).md"))))
+        val after = conflictCopiesOf(
+            JSONObject().put("conflictCopies", JSONArray(listOf("a (conflict 1).md", "a (conflict 2).md"))),
+        )
+        assertEquals(setOf("a (conflict 2).md"), after - before)
     }
 
     @Test

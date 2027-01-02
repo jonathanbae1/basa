@@ -37,7 +37,7 @@ enum CalendarFailure: String, LocalizedError {
     case dates = "Choose an end after the start."
     case save = "The event could not be saved. Check the calendar and try again."
 
-    var errorDescription: String? { rawValue }
+    var errorDescription: String? { String(localized: String.LocalizationValue(rawValue)) }
     var inSettings: Bool { self == .denied || self == .writeOnly }
 }
 

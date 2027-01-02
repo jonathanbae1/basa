@@ -71,7 +71,7 @@ struct BasaShell: View {
         .sheet(isPresented: $workspace.showSettings) {
             SettingsView()
                 .presentationDetents([.fraction(0.72), .large])
-                .presentationBackground(Color(.canvas))
+                .presentationBackground(Color.basaCanvas)
                 .presentationDragIndicator(.visible)
         }
         .modifier(PageSheets())
@@ -85,7 +85,7 @@ struct BasaShell: View {
                 if reduceMotion || visible?.route.isDetail == true { CaptureView() }
                 else { CaptureView().navigationTransition(.zoom(sourceID: captureID(tab, visible), in: captureSource)) }
             }
-            .presentationBackground(Color(.canvas))
+            .presentationBackground(Color.basaCanvas)
         }
     }
 
@@ -140,7 +140,7 @@ struct BasaShell: View {
     private func screen(_ route: Route) -> some View {
         content(route)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.canvas))
+            .background(Color.basaCanvas)
             .shellTitle(route.shellTitle)
     }
 
@@ -189,7 +189,7 @@ private struct ShellPage: View {
 
     var body: some View {
         let page = workspace.page(pageID)
-        let title = page?.title ?? "Page"
+        let title = page?.title ?? String(localized: "Page")
         let isFolder = page?.isFolder == true
         let isCurrent = workspace.current == visit
         // A task to show is in the folder's own page, not in its overview.
@@ -272,7 +272,7 @@ private struct AssistantSheet: View {
                     }
                 }
         }
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
         .presentationDragIndicator(.visible)
     }
 }
@@ -298,21 +298,21 @@ extension Route {
 
     var shellTitle: String {
         switch self {
-        case .home: "Home"
-        case .page: "Page"
-        case .search: "Search"
-        case .tasks: "Tasks"
-        case .tags: "Tags"
+        case .home: String(localized: "Home")
+        case .page: String(localized: "Page")
+        case .search: String(localized: "Search")
+        case .tasks: String(localized: "Tasks")
+        case .tags: String(localized: "Tags")
         case let .tag(name): "#\(name)"
-        case .trash: "Trash"
-        case .inbox: "Inbox"
-        case .templates: "Starters"
-        case .history: "Page history"
-        case let .run(id): AgentRun.scope(id) == nil ? "Page changes" : "Run"
-        case .files: "Files"
-        case .calendar: "Calendar"
-        case .meetings: "Meetings"
-        case .graph: "Graph"
+        case .trash: String(localized: "Trash")
+        case .inbox: String(localized: "Inbox")
+        case .templates: String(localized: "Starters")
+        case .history: String(localized: "Page history")
+        case let .run(id): AgentRun.scope(id) == nil ? String(localized: "Page changes") : String(localized: "Run")
+        case .files: String(localized: "Files")
+        case .calendar: String(localized: "Calendar")
+        case .meetings: String(localized: "Meetings")
+        case .graph: String(localized: "Graph")
         }
     }
 }

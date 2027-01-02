@@ -441,6 +441,11 @@ impl Program {
                 }
             }
         };
+        // it may have ended just as it was stopped
+        if stop() {
+            kill(&mut child);
+            return Err(Failure::Cancelled);
+        }
         // Something the program left running can hold the pipes open; what it wrote is here by then.
         let text = |from: mpsc::Receiver<Collected>| from.recv_timeout(Duration::from_secs(5)).ok();
         let out = text(out);

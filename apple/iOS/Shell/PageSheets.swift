@@ -29,7 +29,7 @@ struct PageSheets: ViewModifier {
                     case .homeSections: HomeSections()
                     }
                 }
-                .presentationBackground(Color(.canvas))
+                .presentationBackground(Color.basaCanvas)
             }
             .onChange(of: workspace.pagePrompt) { _, prompt in
                 guard let prompt else { return }
@@ -67,8 +67,8 @@ struct PageSheets: ViewModifier {
 
     private var entered: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trashTitle: String {
-        trashing.count > 1 ? "Move \(trashing.count) pages and their subpages to Trash?"
-            : "Move “\(trashing.first.map(workspace.title) ?? "this page")” and its subpages to Trash?"
+        trashing.count > 1 ? String(localized: "Move \(trashing.count) pages and their subpages to Trash?")
+            : String(localized: "Move “\(trashing.first.map(workspace.title) ?? String(localized: "this page"))” and its subpages to Trash?")
     }
 }
 
@@ -192,12 +192,12 @@ struct MovePages: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollEdgeEffectStyle(.soft, for: .all)
-            .navigationTitle(title ?? (ids.count > 1 ? "Move \(ids.count) pages to" : "Move to"))
+            .navigationTitle(title ?? (ids.count > 1 ? String(localized: "Move \(ids.count) pages to") : String(localized: "Move to")))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Find a parent page")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
     }
 
     private func move(_ parent: String?) {
@@ -228,7 +228,7 @@ struct IconPicker: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 12) {
                         Text(current?.isEmpty == false ? current! : "–").font(.largeTitle).frame(width: 56, height: 56)
-                            .accessibilityLabel(current?.isEmpty == false ? "Current icon \(current!)" : "No icon")
+                            .accessibilityLabel(current?.isEmpty == false ? Text("Current icon \(current!)") : Text("No icon"))
                         EmojiField(choose: pick).frame(height: 44).accessibilityIdentifier("icon.field")
                     }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 44))], spacing: 6) {
@@ -250,7 +250,7 @@ struct IconPicker: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
     }
 
     private func pick(_ emoji: String) {
@@ -328,7 +328,7 @@ private struct Backlinks: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
         .task(id: workspace.generation) {
             do {
                 let (found, named) = try await workspace.perform { vault in
@@ -375,7 +375,8 @@ private struct TemplatePicker: View {
                 if !templates.isEmpty {
                     Section("Your templates") {
                         ForEach(templates) { template in
-                            choice(template.page.title.isEmpty ? "Untitled template" : template.page.title, detail: nil) { use(template) }
+                            choice(template.page.title.isEmpty ? String(localized: "Untitled template") : template.page.title,
+                                   detail: nil) { use(template) }
                         }
                     }
                 }
@@ -391,7 +392,7 @@ private struct TemplatePicker: View {
                 Button("OK") { failure = nil }
             } message: { Text(failure ?? "") }
         }
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
         .interactiveDismissDisabled(busy)
         .task {
             do {
@@ -432,7 +433,7 @@ private struct TemplatePicker: View {
             do {
                 switch purpose {
                 case let .fill(id):
-                    guard let fill = workspace.fillPage else { throw EditorError("Open the page before filling it.") }
+                    guard let fill = workspace.fillPage else { throw EditorError(String(localized: "Open the page before filling it.")) }
                     try await fill(id, try fields())
                     dismiss()
                 case let .create(parent):
@@ -496,7 +497,8 @@ struct WorkspaceAppearance: View {
                 }
                 Section("Icon") {
                     Button { choosingIcon = true } label: {
-                        LabeledContent("Icon") { Text(icon?.isEmpty == false ? icon! : "Default") }.foregroundStyle(.primary)
+                        LabeledContent("Icon") { Text(verbatim: icon?.isEmpty == false ? icon! : String(localized: "Default")) }
+                            .foregroundStyle(.primary)
                     }
                 }
                 Section("Color") {
@@ -518,7 +520,7 @@ struct WorkspaceAppearance: View {
                 Button("OK") { failure = nil }
             } message: { Text(failure ?? "") }
         }
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
         .interactiveDismissDisabled(saving)
         .holdsArrival(when: saving || changed)
         .onAppear { if base == nil { read() } }
@@ -531,7 +533,8 @@ struct WorkspaceAppearance: View {
                 .overlay { if chosen { Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white) } }
                 .frame(width: 48, height: 48).contentShape(Rectangle())
         }
-        .accessibilityLabel(value.capitalized).accessibilityAddTraits(chosen ? .isSelected : [])
+        .accessibilityLabel(Text(verbatim: WorkspaceAccent(rawValue: value)?.title ?? String(localized: "Automatic")))
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     private func save() {

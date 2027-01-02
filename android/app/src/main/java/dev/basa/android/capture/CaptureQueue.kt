@@ -97,6 +97,19 @@ internal sealed interface SharedItem {
     data class Attachment(val uri: Uri?, val problem: CaptureProblem?) : SharedItem
 }
 
+private const val VAULT_EXTENSION_CHARS = 9
+
+/** The vault's own rule: everything but ASCII letters and digits is dropped from the extension first. */
+internal fun isPageName(name: String): Boolean {
+    val dot = name.lastIndexOf('.')
+    if (dot <= 0) return false
+    val extension = name.substring(dot + 1)
+        .filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }
+        .take(VAULT_EXTENSION_CHARS)
+        .lowercase()
+    return extension == "md" || extension == "canvas"
+}
+
 /**
  * Process-owned capture controller. Drafts arrive before a vault opens; only an explicit
  * save binds one to a workspace and queues it for replay.
@@ -230,8 +243,21 @@ object CaptureQueue {
             parts = parts,
             problem = manifestProblem,
         )
-        shareJobs[id] = application.processScope.launch(Dispatchers.IO) {
-            stageShare(application, id)
+        // Written before returning: a process killed right after a share still holds it at the next launch.
+        try {
+            store.createDraft(records.getValue(id))
+            persistedDrafts.add(id)
+            shareJobs[id] = application.processScope.launch(Dispatchers.IO) {
+                stageShare(application, id)
+            }
+        } catch (error: Exception) {
+            synchronized(stateLock(id)) {
+                val flow = flows.getValue(id)
+                val next = flow.value.copy(stage = CaptureStage.Draft, problem = CaptureProblem.StorageFailed)
+                flow.value = next
+                records[id] = receiptFor(next, records[id])
+            }
+            reportError(application, localized(application, R.string.assist_capture_storage_failed, error))
         }
         offerPresentation(id)
         return id
@@ -557,26 +583,7 @@ object CaptureQueue {
     }
 
     private suspend fun stageShare(application: BasaApplication, id: String) {
-        val store = store ?: return
         try {
-            val record = records[id] ?: return
-            try {
-                withContext(Dispatchers.IO) {
-                    store.createDraft(record)
-                    persistedDrafts.add(id)
-                }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Throwable) {
-                synchronized(stateLock(id)) {
-                    val flow = flows[id] ?: return
-                    val next = flow.value.copy(stage = CaptureStage.Draft, problem = CaptureProblem.StorageFailed)
-                    flow.value = next
-                    records[id] = receiptFor(next, records[id])
-                }
-                reportError(application, localized(application, R.string.assist_capture_storage_failed, error))
-                return
-            }
             val slots = flows[id]?.value?.slots.orEmpty()
             for (slot in slots) {
                 val uri = slot.uri ?: continue
@@ -1304,11 +1311,6 @@ object CaptureQueue {
         if (dot <= 0 || dot == name.length - 1) return ""
         val extension = name.substring(dot)
         return if (extension.length <= 12 && extension.drop(1).all { it.isLetterOrDigit() }) extension else ""
-    }
-
-    private fun isPageName(name: String): Boolean {
-        val extension = extensionOf(name).removePrefix(".").lowercase()
-        return extension == "md" || extension == "canvas"
     }
 
     private fun isNoSpace(error: Throwable): Boolean {

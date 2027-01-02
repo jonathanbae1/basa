@@ -320,9 +320,9 @@ export function PageEditor(props: Props): JSX.Element {
         },
         handleDOMEvents: {
           contextmenu(pm, event) {
-            const request = blockMenuAt(pm, event);
-            if (!request) return false;
             event.preventDefault();
+            const request = blockMenuAt(pm, event);
+            if (!request) return true;
             openBlock(request);
             return true;
           },

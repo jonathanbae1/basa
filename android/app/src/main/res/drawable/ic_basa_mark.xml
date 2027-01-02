@@ -4,6 +4,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!--
+        The brand mark at the share of the visible icon the desktop and iOS icons give it (49% wide, 59% tall of the
+        72dp an adaptive icon shows): larger, it crowds the edge of a round launcher mask.
+    -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.852"
+        android:scaleY="0.852">
     <path
         android:fillColor="@color/launcher_bone"
         android:pathData="M45.46,28.99 L73.825,28.99 A0.915,0.915 0 0,1 74.74,29.905 L74.74,44.24 A0.61,0.61 0 0,1 74.13,44.85 L33.87,44.85 A0.61,0.61 0 0,1 33.26,44.24 L33.26,41.19 Z" />
@@ -13,4 +22,5 @@
     <path
         android:fillColor="@color/launcher_sage"
         android:pathData="M44.24,63.15 L74.13,63.15 A0.61,0.61 0 0,1 74.74,63.76 L74.74,68.03 L63.76,79.01 L33.87,79.01 A0.61,0.61 0 0,1 33.26,78.4 L33.26,74.13 Z" />
+    </group>
 </vector>

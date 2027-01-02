@@ -142,6 +142,17 @@ class HomeDataTest {
     }
 
     @Test
+    fun laterListsExactlyWhatTheBalanceCountsAsLater() {
+        val personal = FfiPersonalTasks(
+            listOf(todo("six", "week", today.plusDays(6).toString()), todo("seven", "later", today.plusDays(7).toString())),
+            emptyList(),
+        )
+        val later = laterTasks(personal, emptyList(), today)
+        assertEquals(balanceCounts(personal, emptyList(), today).later, later.size)
+        assertEquals(listOf("seven"), later.map { (it as dev.basa.android.tasks.TaskItem.Own).task.id })
+    }
+
+    @Test
     fun weekTalliesCountMultiDayEventsAndOverdueOnTodayOnly() {
         val yesterday = today.minusDays(1)
         val d7 = today.plusDays(7)

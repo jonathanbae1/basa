@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guide_title">Basa 사용 안내</string>
+    <string name="guide_close">닫기</string>
+    <string name="guide_intro">Basa는 노트를 이 휴대전화에 일반 마크다운 파일로 저장합니다. 계정은 필요하지 않습니다.</string>
+    <string name="guide_home">앱을 열면 처음 보이는 화면입니다. 오늘의 일정과 할 일, 고정한 페이지가 표시됩니다. 왼쪽 위 메뉴에서 모든 페이지와 폴더를 열 수 있습니다.</string>
+    <string name="guide_tasks">페이지에 적은 할 일과 여기에서 추가한 할 일을 마감일, 알림과 함께 관리합니다.</string>
+    <string name="guide_meetings">회의를 녹음해 이 휴대전화에서 받아쓰고, 받아쓴 내용을 노트로 저장할 수 있습니다. 메뉴에서 엽니다.</string>
+    <string name="guide_assistant">직접 선택한 모델로 페이지에 관한 질문에 답하고 편집을 돕습니다. 메시지를 보내기 전에는 아무것도 전송되지 않습니다. 메뉴에서 엽니다.</string>
+    <string name="guide_inbox">어시스턴트나 다른 에이전트가 변경했거나 제안한 내용을 검토하고 되돌릴 수 있습니다.</string>
+    <string name="guide_sync_title">허브 동기화</string>
+    <string name="guide_sync">선택 사항입니다. 컴퓨터에서 Basa 허브를 실행하고 설정에서 연결하면 휴대전화와 컴퓨터의 내용이 같게 유지됩니다. 허브에는 https 주소가 필요합니다.</string>
+    <string name="guide_start">Basa 시작하기</string>
+    <string name="guide_settings_row">사용 안내</string>
+    <string name="guide_settings_alias">사용 안내 도움말 설명 guide help</string>
+</resources>

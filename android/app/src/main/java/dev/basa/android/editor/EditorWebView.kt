@@ -355,12 +355,80 @@ class EditorWebView(
       function (value) { answer(message.id, value === undefined ? null : value); },
       function (error) { answer(message.id, null, text(error)); });
   };
-  var basa = { postMessage: function (body) {
+  function send(body) {
     return new Promise(function (resolve, reject) {
       var id = ++seq;
       pending.set(id, { resolve: resolve, reject: reject });
       post({ kind: 'message', id: id, body: body });
     });
+  }
+  /* File bytes do not cross the bridge as one string: the app answers with an address on the files origin, which this
+     page reads itself, and receives uploads in pieces. The editor's messages keep their shape. */
+  var PIECE = 524288; /* base64 characters; a multiple of four, so every piece decodes on its own */
+  var handed = null;  /* the file getFile answered last, so that saving it can name it instead of sending it back */
+  function base64(buffer) {
+    var bytes = new Uint8Array(buffer), parts = [];
+    for (var i = 0; i < bytes.length; i += 24576) parts.push(btoa(String.fromCharCode.apply(null, bytes.subarray(i, i + 24576))));
+    return parts.join('');
+  }
+  function read(url) {
+    return fetch(url, { method: 'GET', credentials: 'omit' }).then(function (response) {
+      if (!response.ok) throw new Error('read failed');
+      return response.arrayBuffer();
+    }).then(base64);
+  }
+  function getFile(body) {
+    return send(body).then(function (reply) {
+      if (!reply || !reply.url) return reply;
+      return read(reply.url).then(function (data) {
+        var file = { fileId: body.fileId, data: data };
+        handed = file;
+        setTimeout(function () { if (handed === file) handed = null; }, 0);
+        return { meta: reply.meta, data: data };
+      }, function () { return null; });
+    });
+  }
+  function fetchImage(body) {
+    return send(body).then(function (reply) {
+      if (!reply || !reply.url) return reply;
+      return read(reply.url).then(function (data) { return { type: reply.type, data: data }; }, function () { return null; });
+    });
+  }
+  function stage(data, stages) {
+    var at = 0, id = null;
+    function next() {
+      var piece = { type: 'stageFile', data: data.slice(at, at + PIECE) };
+      if (id !== null) piece.stage = id;
+      return send(piece).then(function (reply) {
+        if (id === null) { id = reply.stage; stages.push(id); }
+        at += PIECE;
+        return at < data.length ? next() : id;
+      });
+    }
+    return next();
+  }
+  function storeFiles(body) {
+    var stages = [], files = [];
+    var staged = body.files.reduce(function (previous, file) {
+      return previous.then(function () { return stage(file.data, stages); }).then(function (id) {
+        files.push({ name: file.name, type: file.type, stage: id });
+      });
+    }, Promise.resolve());
+    return staged.then(function () { return send({ type: 'storeFiles', files: files }); }).catch(function (error) {
+      stages.forEach(failImport);
+      throw error;
+    });
+  }
+  var basa = { postMessage: function (body) {
+    if (body.type === 'getFile') return getFile(body);
+    if (body.type === 'fetchImage') return fetchImage(body);
+    if (body.type === 'storeFiles') return storeFiles(body);
+    if (body.type === 'saveFile' && handed && body.data === handed.data) {
+      var fileId = handed.fileId;
+      handed = null;
+      return send({ type: 'saveFile', name: body.name, mimeType: body.mimeType, fileId: fileId });
+    }
+    return send(body);
   } };
   Object.defineProperty(window, 'webkit', { value: { messageHandlers: { basa: basa } }, configurable: false });
   function start() {

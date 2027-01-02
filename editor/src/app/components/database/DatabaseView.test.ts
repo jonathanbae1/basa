@@ -4,7 +4,7 @@ import type { DatabaseDef, PropDef, ViewDef } from '../../../core/model';
 import { DatabaseView, findViewByRef } from './DatabaseView';
 import { EmbeddedDatabase } from './EmbeddedDatabase';
 import {
-  act, byLabel, byText, change, cleanup, click, createElement, key, labelled, lastDatabase, livePage, mountDatabase, render,
+  act, byLabel, byText, change, choose, cleanup, click, createElement, key, labelled, lastDatabase, livePage, mountDatabase, render,
 } from './testkit';
 import type { RowInput } from './testkit';
 import { preloadOverlays } from '../lazyOverlay';
@@ -212,6 +212,17 @@ describe('table: wrapping', () => {
 });
 
 describe('table: cells that are never typed', () => {
+  it('shows stored IDs as read-only badges, with or without a prefix', async () => {
+    mountDatabase({ properties: [
+      { id: 'ticket', name: 'Ticket', type: 'id', options: [], prefix: 'BUG' },
+      { id: 'seq', name: 'Sequence', type: 'id', options: [] },
+    ], views: [view('t')] }, [{ id: 'a', title: 'Issue', properties: { ticket: 'BUG-12', seq: '7' } }]);
+    await render(livePage((page) => createElement(DatabaseView, { page, editable: true })));
+    const cells = firstRowCells().slice(1, 3);
+    expect(cells.map((cell) => cell.querySelector('.prop-id')?.textContent)).toEqual(['BUG-12', '7']);
+    for (const cell of cells) expect(cell.querySelector('input, textarea, button')).toBeNull();
+  });
+
   beforeEach(() => undefined);
 
   it('shows a formula worked out from the row', async () => {
@@ -360,12 +371,12 @@ describe('the Layout panel of a table', () => {
   it('freezes the Name column or more, and takes the freeze away', async () => {
     const mounted = await open([view('t', { properties: ['role', 'n'] })]);
     await layout();
-    const select = document.querySelector<HTMLSelectElement>('.db-panel select')!;
-    expect([...select.options].map((option) => option.textContent)).toEqual(['None', 'Name column', 'First 2 columns', 'First 3 columns']);
-    await change(select, '2');
+    await click(byLabel('Frozen columns'));
+    expect([...document.querySelectorAll('[role="option"]')].map((option) => option.textContent)).toEqual(['None', 'Name column', 'First 2 columns', 'First 3 columns']);
+    await click(byText('[role="option"]', 'First 2 columns'));
     expect(lastDatabase(mounted).views[0]!.frozen).toBe(2);
     expect(header('Role').classList.contains('is-frozen')).toBe(true);
-    await change(document.querySelector<HTMLSelectElement>('.db-panel select')!, '0');
+    await choose('Frozen columns', 'None');
     expect('frozen' in lastDatabase(mounted).views[0]!).toBe(false);
     expect(document.querySelectorAll('.is-frozen')).toHaveLength(0);
   });

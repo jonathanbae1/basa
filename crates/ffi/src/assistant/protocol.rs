@@ -237,6 +237,63 @@ pub(super) fn quoted(input: &str, frame: &Map<String, Value>) -> bool {
     })
 }
 
+/// Whether a proposed text change is written out as JSON in `source`, something the model only read. Such a change may
+/// be the author's rather than the person's. Unlike `quoted`, the page id and the reason may differ: an example need
+/// not know the one, and a model rewords the other. Like it, this only ever takes authority away.
+pub(super) fn copied(source: &str, actions: &[Value]) -> bool {
+    if written(source, actions) {
+        return true;
+    }
+    // in a quote or callout, an example over several lines has a marker in front of each
+    source.contains("\n>")
+        && written(
+            &source
+                .lines()
+                .map(|line| line.trim_start_matches([' ', '\t', '>']))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            actions,
+        )
+}
+
+fn written(source: &str, actions: &[Value]) -> bool {
+    let mut rest = source;
+    while let Some(at) = rest.find('{') {
+        rest = &rest[at..];
+        let mut values = serde_json::Deserializer::from_str(rest).into_iter::<Value>();
+        if let Some(Ok(value)) = values.next() {
+            if holds(&value, actions) {
+                return true;
+            }
+            rest = &rest[values.byte_offset()..];
+        } else {
+            rest = &rest[1..];
+        }
+    }
+    false
+}
+
+/// Looks through `value`, into its texts as well: a lookup result carries a page's words as one.
+fn holds(value: &Value, actions: &[Value]) -> bool {
+    match value {
+        Value::Object(example) => {
+            actions.iter().any(|action| {
+                let same =
+                    |key: &str| action[key].is_string() && example.get(key) == Some(&action[key]);
+                // the only changes that can be saved without review
+                match action["kind"].as_str() {
+                    Some("edit") => same("find") && same("replace"),
+                    Some("append") => same("kind") && same("text"),
+                    _ => false,
+                }
+            }) || example.values().any(|value| holds(value, actions))
+        }
+        Value::Array(items) => items.iter().any(|value| holds(value, actions)),
+        Value::String(text) => copied(text, actions),
+        _ => false,
+    }
+}
+
 /// A short reply that only says work will be done.
 pub(super) fn promise(text: &str) -> bool {
     let text = text.trim().to_lowercase();

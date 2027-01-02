@@ -78,83 +78,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"Hello brave new world\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} paragraph{\"Hello brave new world\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
@@ -365,83 +365,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"Title\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} heading[level=1]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
@@ -558,83 +558,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"Title\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} heading[level=2]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
@@ -751,83 +751,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"Title\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} heading[level=6]{\"Title\"*} paragraph{\"after\"}",
     "selection": "NodeSelection:8-15"
    },
@@ -868,83 +868,83 @@
    }
   },
   "bulletList": {
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} bulletList{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
@@ -966,83 +966,83 @@
    }
   },
   "orderedList": {
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"}} listItem{paragraph{\"two\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} orderedList[start=3]{listItem{paragraph{\"one\"*}} listItem{paragraph{\"two\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-24"
    },
@@ -1064,83 +1064,83 @@
    }
   },
   "taskList": {
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"}} taskItem[checked=true]{paragraph{\"done\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"}} taskItem[checked=true]{paragraph{\"done\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} taskList{taskItem[checked=false]{paragraph{\"todo\"*}} taskItem[checked=true]{paragraph{\"done\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-26"
    },
@@ -1238,83 +1238,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"quoted\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} blockquote{paragraph{\"quoted\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-18"
    },
@@ -1412,83 +1412,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
@@ -1586,83 +1586,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"javascript\"]{\"let a = 1;\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
@@ -1760,83 +1760,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} codeBlock[language=\"mermaid\"]{\"flowchart LR\\n A --> B\"} paragraph{\"after\"}",
     "selection": "NodeSelection:8-31"
    },
@@ -1917,83 +1917,83 @@
     "doc": "paragraph{\"before\"} callout[tone=\"note\",title=\"\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "TextSelection:10-10"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"note\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
@@ -2056,83 +2056,83 @@
     "doc": "paragraph{\"before\"} callout[tone=\"tip\",title=\"\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "TextSelection:10-10"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"tip\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
@@ -2195,83 +2195,83 @@
     "doc": "paragraph{\"before\"} callout[tone=\"warning\",title=\"\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "TextSelection:10-10"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"warning\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
@@ -2334,83 +2334,83 @@
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",title=\"\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "TextSelection:10-10"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} callout[tone=\"danger\",icon=\"\\ud83d\\udd25\"]{paragraph{\"careful\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-19"
    },
@@ -2508,83 +2508,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
@@ -2682,83 +2682,83 @@
     "doc": "paragraph{\"before\"} codeBlock{\"Summary\"} paragraph{\"inside\"} paragraph{\"after\"}",
     "selection": "TextSelection:9-9"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"} detailsContent{paragraph{\"inside\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} details[open=true]{detailsSummary[level=2]{\"Summary\"*} detailsContent{paragraph{\"inside\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-29"
    },
@@ -2883,83 +2883,83 @@
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
     "selection": "TextSelection:11-11"
    },
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} figure[align=\"right\"]{image[src=\"https://example.com/a.png\",alt=\"A\"] figcaption{\"caption\"*}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-20"
    },
@@ -2981,83 +2981,83 @@
    }
   },
   "table": {
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} table{tableRow{tableHeader[colspan=1,rowspan=1]{paragraph{\"h1\"*}} tableHeader[colspan=1,rowspan=1]{paragraph{\"h2\"*}}} tableRow{tableCell[colspan=1,rowspan=1]{paragraph{\"a\"*}} tableCell[colspan=1,rowspan=1]{paragraph{\"b\"*}}}} paragraph{\"after\"}",
     "selection": "CellSelection:30-33"
    },
@@ -3205,83 +3205,83 @@
    }
   },
   "columns": {
-   "Colour > Default text colour": {
+   "Color > Default text color": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"}} column{paragraph{\"right\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Grey text": {
+   "Color > Grey text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Brown text": {
+   "Color > Brown text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Orange text": {
+   "Color > Orange text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Yellow text": {
+   "Color > Yellow text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Green text": {
+   "Color > Green text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Blue text": {
+   "Color > Blue text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Purple text": {
+   "Color > Purple text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Pink text": {
+   "Color > Pink text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Red text": {
+   "Color > Red text": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > No highlight": {
+   "Color > No highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"}} column{paragraph{\"right\"}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Grey highlight": {
+   "Color > Grey highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Brown highlight": {
+   "Color > Brown highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Orange highlight": {
+   "Color > Orange highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Yellow highlight": {
+   "Color > Yellow highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Green highlight": {
+   "Color > Green highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Blue highlight": {
+   "Color > Blue highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Purple highlight": {
+   "Color > Purple highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Pink highlight": {
+   "Color > Pink highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },
-   "Colour > Red highlight": {
+   "Color > Red highlight": {
     "doc": "paragraph{\"before\"} columns{column{paragraph{\"left\"*}} column{paragraph{\"right\"*}}} paragraph{\"after\"}",
     "selection": "NodeSelection:8-27"
    },

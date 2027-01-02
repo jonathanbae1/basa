@@ -1315,7 +1315,7 @@ private fun UpcomingSection(ui: HomeUi, options: HomeOptions) {
     }
     val agenda = state.agenda
     val days = (1..7).map { ui.today.plusDays(it.toLong()) }.filter { agenda.items(it).isNotEmpty() }
-    if (days.isEmpty()) return
+    if (days.isEmpty() && agenda.failure == null) return
     var expandedDays by remember(days, options.limit) { mutableStateOf(emptySet<LocalDate>()) }
     SectionHeading(title, stringResource(R.string.home_calendar)) { ui.navigator.showCalendar() }
     HomeCard {

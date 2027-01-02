@@ -301,7 +301,8 @@ private fun MediaPreview(file: File, video: Boolean) {
                     }
                     setMediaController(MediaController(controllerContext))
                     setOnPreparedListener { player -> player.isLooping = false }
-                    setVideoPath(file.path)
+                    // A file URI keeps `%`, `#` and `?` in the name; a bare path is parsed and decoded as a URI.
+                    setVideoURI(Uri.fromFile(file))
                 }
             },
             onRelease = { view -> view.stopPlayback() },
@@ -555,11 +556,16 @@ private fun createPreviewWebView(
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val scheme = request.url.scheme?.lowercase()
             if (scheme != "http" && scheme != "https") return null
-            val converted = request.toResourceRequest()
-            if (converted.host != EMBED_HOST || !server.allowsFrame(converted.encodedPath)) {
-                return blockedAssetResponse()
+            return try {
+                val converted = request.toResourceRequest()
+                if (converted.host != EMBED_HOST || !server.allowsFrame(converted.encodedPath)) {
+                    blockedAssetResponse()
+                } else {
+                    server.serve(converted).toWebResourceResponse()
+                }
+            } catch (_: Throwable) {
+                blockedAssetResponse()
             }
-            return server.serve(converted).toWebResourceResponse()
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

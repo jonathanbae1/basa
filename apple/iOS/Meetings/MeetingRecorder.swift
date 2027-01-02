@@ -5,10 +5,10 @@ enum MeetingError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .microphone: "The microphone isn’t available. Another app may be using it."
-        case .conversion: "The microphone’s sound couldn’t be recorded."
-        case .storage: "The recording couldn’t be written. This iPhone may be out of space."
-        case .noteInTrash: "Its note is in the Trash. The recording is still on this iPhone."
+        case .microphone: String(localized: "The microphone isn’t available. Another app may be using it.")
+        case .conversion: String(localized: "The microphone’s sound couldn’t be recorded.")
+        case .storage: String(localized: "The recording couldn’t be written. This iPhone may be out of space.")
+        case .noteInTrash: String(localized: "Its note is in the Trash. The recording is still on this iPhone.")
         }
     }
 }

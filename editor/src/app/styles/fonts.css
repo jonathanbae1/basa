@@ -2,6 +2,13 @@
    only the characters it is meant for, so a Hangul syllable always comes from RIDI Batang and Latin text from Libron,
    whichever the browser tries first. Licences: editor/public/licenses/ (shipped in the app bundle). Fonts load only when the Serif font is in use. */
 
+/* Prefer a monochrome arrow even in engines without font-variant-emoji. */
+@font-face {
+  font-family: 'Basa Arrows';
+  src: local("Apple Symbols"), local("Segoe UI Symbol"), local("DejaVu Sans"), local("Noto Sans Symbols");
+  unicode-range: U+2194;
+}
+
 /* Hangul-only derivatives; Latin and emoji do not trigger a Korean download. */
 @font-face {
   font-family: 'Basa Sans KR';

@@ -57,8 +57,8 @@ private struct FolderTree {
     }
 }
 
-/// A folder of the workspace: its drawn cover, what is inside it, the open tasks of its pages and what is connected to
-/// it. The order of the sections and the cover are chosen on the desktop.
+/// A folder of the workspace: its cover, what is inside it, the open tasks of its pages and what is connected to it.
+/// Customize folder chooses the sections, their order and the cover.
 struct FolderOverview: View {
     private enum Mode: String {
         case overview, pages, tasks, connections
@@ -96,6 +96,12 @@ struct FolderOverview: View {
     @State private var showsCompleted = false
     /// The large title has scrolled under the bar, which then shows it.
     @State private var titlePassed = false
+    @State private var customizing = false
+    @State private var connecting: ConnectionEditor.Draft?
+    @State private var disconnecting: FolderConnection?
+    /// The page's own cover, which is the folder's picture while the layout follows it.
+    @State private var picture: String?
+    @State private var width: CGFloat = 390
 
     var body: some View {
         if let folder = workspace.page(pageID) {
@@ -108,28 +114,35 @@ struct FolderOverview: View {
         let open = tasks.filter { !$0.done }
         let connections = metadata?.connections ?? []
         let hasContent = !tree.nodes.isEmpty || !tasks.isEmpty || !connections.isEmpty
-        let titleEnd: CGFloat = metadata?.cover == .hidden ? 56 : Self.coverHeight + 72
+        let titleEnd: CGFloat = metadata?.cover == .hidden || beside ? 72 : Self.coverHeight + 72
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 hero(folder, summary: summary(pages: tree.nodes.count, tasks: open.count, connections: connections.count))
                 actions(folder).padding(.top, 18)
-                if hasContent {
-                    modePicker(connected: !connections.isEmpty).padding(.top, 20)
-                    // Connections can be removed on another device while they are shown.
-                    switch mode == .connections && connections.isEmpty ? .overview : mode {
-                    case .overview: overview(tree, tasks: open, connections: connections)
-                    case .pages: pages(tree)
-                    case .tasks: tasksList(tasks)
-                    case .connections: connectionsList(connections)
-                    }
-                } else if metadata != nil, pageTasks != nil {
-                    empty
+                modePicker.padding(.top, 20)
+                switch mode {
+                case .overview:
+                    if hasContent { overview(tree, tasks: open, connections: connections) }
+                    else if metadata != nil, pageTasks != nil { empty }
+                case .pages: pages(tree)
+                case .tasks: tasksList(tasks)
+                case .connections: connectionsList(connections)
                 }
             }
             .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color(.canvas).ignoresSafeArea())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .background(Color.basaCanvas.ignoresSafeArea())
+        .sheet(isPresented: $customizing, onDismiss: { Task { await load() } }) { FolderCustomize(folderID: pageID) }
+        .sheet(item: $connecting) { draft in
+            ConnectionEditor(draft: draft) { next, old in try await connect(next, replacing: old) }
+        }
+        .confirmationDialog("Remove this connection?",
+                            isPresented: Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } }),
+                            titleVisibility: .visible, presenting: disconnecting) { connection in
+            Button("Remove connection", role: .destructive) { disconnect(connection) }
+        } message: { Text(verbatim: $0.name) }
         .buttonStyle(PressHighlightButtonStyle(cornerRadius: 10))
         .scrollEdgeEffectStyle(.soft, for: .all)
         .scrollDismissesKeyboard(.interactively)
@@ -161,11 +174,16 @@ struct FolderOverview: View {
         let inside = workspace.pages.descendants(of: id)
         let children = inside.filter { $0.parentId == id }.map(\.id)
         let pages = Set(inside.map(\.id)).union([id])
-        let stored = await Task.detached(priority: .userInitiated) {
+        var stored = await Task.detached(priority: .userInitiated) {
             FolderMetadata.load(root: root, folderID: id, children: children)
         }.value
         guard !Task.isCancelled else { return }
+        stored.add(local: localConnections.list(folderID: id))
         if stored != metadata { withAnimation(change) { metadata = stored } }
+        do {
+            let cover = try await workspace.perform { $0.pageCover(pageId: id) }
+            if !Task.isCancelled { picture = cover }
+        } catch { workspace.report(error) }
         do {
             let found = try await workspace.perform { vault in vault.tasks().filter { pages.contains($0.pageId) } }
             guard !Task.isCancelled else { return }
@@ -174,6 +192,51 @@ struct FolderOverview: View {
     }
 
     private var change: Animation? { reduceMotion ? nil : .snappy(duration: 0.22) }
+
+    private var localConnections: LocalConnections { LocalConnections(vaultKey: workspace.vault.stateKey()) }
+
+    /// A cover that is not across the top stands beside the title where there is room, as on the desktop.
+    private var beside: Bool { metadata?.layout.wide == false && width >= 680 }
+
+    private func connect(_ next: FolderConnection, replacing old: FolderConnection?) async throws {
+        let root = workspace.root, id = pageID
+        if !next.local, workspace.page(id)?.hasFile == false {
+            // A folder that is only a directory has no page for other devices to know it by.
+            try await workspace.perform { vault in
+                _ = try vault.apply([VaultHandle.command("page.setFolder", ["id": id, "folder": true])])
+            }
+        }
+        if let old, old.local {
+            localConnections.remove(id: old.id, folderID: id)
+        } else if let old, next.local {
+            try await workspace.perform { _ in try FolderRecords.remove(root: root, folderID: id, connection: old) }
+        }
+        if next.local {
+            localConnections.save(next, folderID: id)
+        } else {
+            let previous = old?.local == true ? nil : old
+            try await workspace.perform { _ in
+                try FolderRecords.save(root: root, folderID: id, connection: next, replacing: previous)
+            }
+        }
+        workspace.scheduleSync()
+        await load()
+    }
+
+    private func disconnect(_ connection: FolderConnection) {
+        let root = workspace.root, id = pageID
+        Task {
+            do {
+                if connection.local { localConnections.remove(id: connection.id, folderID: id) }
+                else {
+                    try await workspace.perform { _ in try FolderRecords.remove(root: root, folderID: id, connection: connection) }
+                    workspace.scheduleSync()
+                }
+                Feedback.warning()
+            } catch { workspace.report(error) }
+            await load()
+        }
+    }
 
     /// The person's own tasks that are linked to a page of this folder, and the to-dos written in its pages.
     private func tasks(in tree: FolderTree) -> [TaskItem] {
@@ -188,12 +251,16 @@ struct FolderOverview: View {
         }.map(\.element)
     }
 
-    private func count(_ number: Int, _ one: String, _ many: String) -> String { "\(number) \(number == 1 ? one : many)" }
+    private func pageCount(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 page") : String(localized: "\(count) pages")
+    }
 
     private func summary(pages: Int, tasks: Int, connections: Int) -> String {
-        var parts = [pages == 0 ? "Empty folder" : count(pages, "page", "pages")]
-        if tasks > 0 { parts.append(count(tasks, "open task", "open tasks")) }
-        if connections > 0 { parts.append(count(connections, "connection", "connections")) }
+        var parts = [pages == 0 ? String(localized: "Empty folder") : pageCount(pages)]
+        if tasks > 0 { parts.append(tasks == 1 ? String(localized: "1 open task") : String(localized: "\(tasks) open tasks")) }
+        if connections > 0 {
+            parts.append(connections == 1 ? String(localized: "1 connection") : String(localized: "\(connections) connections"))
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -220,23 +287,34 @@ struct FolderOverview: View {
 
     // MARK: Header
 
-    @ViewBuilder private func hero(_ folder: FfiPageNode, summary: String) -> some View {
-        if metadata?.cover != .hidden {
-            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-            ZStack {
-                FolderColor.color(for: pageID).opacity(colorScheme == .dark ? 0.08 : 0.12)
-                // The ground alone while the choice is read, so that one drawing never replaces another.
-                if let metadata {
-                    FolderCoverView(folderID: pageID, art: art(metadata.cover), height: Self.coverHeight).transition(.opacity)
+    private func cover(height: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return ZStack {
+            FolderColor.color(for: pageID).opacity(colorScheme == .dark ? 0.08 : 0.12)
+            // The ground alone while the choice is read, so that one drawing never replaces another.
+            if let metadata {
+                let drawn = AnyView(FolderCoverView(folderID: pageID, art: art(metadata.cover), height: height))
+                if metadata.cover == .automatic, let picture, !picture.isEmpty {
+                    Color.clear.overlay { FolderCoverImage(cover: picture, fallback: drawn) }.clipped()
+                } else {
+                    drawn.transition(.opacity)
                 }
             }
-            .frame(height: Self.coverHeight)
-            .clipShape(shape)
-            .overlay { shape.strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.08), lineWidth: 0.5) }
-            .padding(.bottom, 16)
-            .accessibilityHidden(true)
+        }
+        .frame(height: height)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.08), lineWidth: 0.5) }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func hero(_ folder: FfiPageNode, summary: String) -> some View {
+        if metadata?.cover != .hidden && !beside {
+            cover(height: Self.coverHeight).padding(.bottom, 16)
         }
         HStack(spacing: 12) {
+            if metadata?.cover != .hidden && beside {
+                cover(height: 72).frame(width: 150)
+            }
             if metadata?.showsIcon != false {
                 if let icon = folder.icon, !icon.isEmpty {
                     Text(icon).font(.system(size: 34)).accessibilityHidden(true)
@@ -246,14 +324,17 @@ struct FolderOverview: View {
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(folder.title).font(.title.bold()).tracking(-0.4).lineLimit(3)
+                Text(folder.title).font(.title.bold()).tracking(-0.4).lineLimit(3).foregroundStyle(Color.basaInk)
                     .accessibilityAddTraits(.isHeader)
                 Text(summary).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             }
+            Spacer(minLength: 0)
+            Button { customizing = true } label: { ShellSymbol("slider.horizontal.3").foregroundStyle(.secondary) }
+                .accessibilityLabel("Customize folder").accessibilityIdentifier("folder.customize")
         }
     }
 
-    private func art(_ cover: FolderMetadata.Cover) -> FolderCoverArt {
+    private func art(_ cover: FolderLayout.Cover) -> FolderCoverArt {
         if case let .drawn(art) = cover { art } else { .automatic(folderID: pageID) }
     }
 
@@ -296,12 +377,12 @@ struct FolderOverview: View {
         .accessibilityIdentifier(id)
     }
 
-    private func modePicker(connected: Bool) -> some View {
+    private var modePicker: some View {
         Picker("Show", selection: $mode.animation(change)) {
             Text(Mode.overview.title).tag(Mode.overview)
             Text(Mode.pages.title).tag(Mode.pages)
             Text(Mode.tasks.title).tag(Mode.tasks)
-            if connected { Text(Mode.connections.title).tag(Mode.connections) }
+            Text(Mode.connections.title).tag(Mode.connections)
         }
         .pickerStyle(.segmented)
         .accessibilityIdentifier("folder.mode")
@@ -310,22 +391,22 @@ struct FolderOverview: View {
     // MARK: Overview
 
     @ViewBuilder
-    private func overview(_ tree: FolderTree, tasks: [TaskItem], connections: [FolderMetadata.Connection]) -> some View {
-        let sections = metadata?.sections ?? FolderMetadata.Section.allCases
+    private func overview(_ tree: FolderTree, tasks: [TaskItem], connections: [FolderConnection]) -> some View {
+        let sections = metadata?.sections ?? FolderLayout.Section.allCases
         if sections.isEmpty {
-            note("Every section is hidden", "Choose what this folder shows in Basa on your computer.")
+            note("Every section is hidden", "Choose what this folder shows in Customize folder.")
         }
         ForEach(sections) { section in
             switch section {
             case .pages: pagesPreview(tree)
             case .tasks:
                 if !tasks.isEmpty {
-                    ShellHeading("Open tasks")
+                    ShellHeading(String(localized: "Open tasks"))
                     card {
                         taskRows(Array(tasks.prefix(Self.rowLimit)))
                         if tasks.count > Self.rowLimit {
                             Divider()
-                            more("All \(tasks.count) tasks", id: "folder.allTasks") {
+                            more(String(localized: "All \(tasks.count) tasks"), id: "folder.allTasks") {
                                 showsCompleted = false
                                 show(.tasks)
                             }
@@ -334,12 +415,14 @@ struct FolderOverview: View {
                 }
             case .connections:
                 if !connections.isEmpty {
-                    ShellHeading("Connections")
+                    ShellHeading(String(localized: "Connections"))
                     card {
                         connectionRows(Array(connections.prefix(Self.rowLimit)))
                         if connections.count > Self.rowLimit {
                             Divider()
-                            more("All \(connections.count) connections", id: "folder.allConnections") { show(.connections) }
+                            more(String(localized: "All \(connections.count) connections"), id: "folder.allConnections") {
+                                show(.connections)
+                            }
                         }
                     }
                 }
@@ -353,7 +436,7 @@ struct FolderOverview: View {
         let cards = top.filter { $0.page.isFolder || (pageCards && $0.below > 0) }
         let rest = top.filter { !($0.page.isFolder || (pageCards && $0.below > 0)) }
         if !cards.isEmpty {
-            ShellHeading(cards.allSatisfy(\.page.isFolder) ? "Folders" : "Folders and pages")
+            ShellHeading(cards.allSatisfy(\.page.isFolder) ? String(localized: "Folders") : String(localized: "Folders and pages"))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 1 : 2),
                       spacing: 12) {
                 ForEach(cards.prefix(Self.pageLimit)) { folderCard($0) }
@@ -361,7 +444,7 @@ struct FolderOverview: View {
         }
         let hidden = cards.count > Self.pageLimit || rest.count > Self.pageLimit
         if !rest.isEmpty {
-            ShellHeading("Pages")
+            ShellHeading(String(localized: "Pages"))
         } else if hidden {
             Color.clear.frame(height: 12)
         }
@@ -370,7 +453,7 @@ struct FolderOverview: View {
                 pageRows(tree.lines(Array(rest.prefix(Self.pageLimit)), expanded: expanded))
                 if hidden {
                     if !rest.isEmpty { Divider() }
-                    more("Show all \(tree.nodes.count) pages", id: "folder.allPages") { show(.pages) }
+                    more(String(localized: "Show all \(tree.nodes.count) pages"), id: "folder.allPages") { show(.pages) }
                 }
             }
         }
@@ -393,7 +476,7 @@ struct FolderOverview: View {
                         }
                         Text(page.title).fontWeight(.medium).lineLimit(1)
                     }
-                    Text(line.below == 0 ? "Empty" : count(line.below, "page", "pages"))
+                    Text(verbatim: line.below == 0 ? String(localized: "Empty") : pageCount(line.below))
                         .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
@@ -500,8 +583,8 @@ struct FolderOverview: View {
             }
             .padding(.horizontal, 8).frame(minWidth: 44, minHeight: 46, alignment: .trailing).contentShape(Rectangle())
         }
-        .accessibilityLabel("\(isOpen ? "Collapse" : "Expand") \(line.page.title)")
-        .accessibilityValue(count(line.below, "page", "pages"))
+        .accessibilityLabel(isOpen ? Text("Collapse \(line.page.title)") : Text("Expand \(line.page.title)"))
+        .accessibilityValue(Text(verbatim: pageCount(line.below)))
         .accessibilityIdentifier("folder.expand.\(line.id)")
     }
 
@@ -510,7 +593,7 @@ struct FolderOverview: View {
     @ViewBuilder private func tasksList(_ tasks: [TaskItem]) -> some View {
         let shown = tasks.filter { $0.done == showsCompleted }
         HStack(spacing: 8) {
-            filterChip("Open", count: tasks.count { !$0.done }, completed: false)
+            filterChip("To do", count: tasks.count { !$0.done }, completed: false)
             filterChip("Completed", count: tasks.count(where: \.done), completed: true)
         }
         .padding(.top, 12).padding(.bottom, 8)
@@ -577,21 +660,46 @@ struct FolderOverview: View {
 
     // MARK: Connections
 
-    @ViewBuilder private func connectionsList(_ connections: [FolderMetadata.Connection]) -> some View {
-        card { connectionRows(connections) }.padding(.top, 16)
-        Text("Connections are added in Basa on your computer. Repositories and directories open there.")
+    @ViewBuilder private func connectionsList(_ connections: [FolderConnection]) -> some View {
+        if connections.isEmpty {
+            note("No connections yet", "Keep the website, repository or folder of this project here.")
+        } else {
+            card { connectionRows(connections) }.padding(.top, 16)
+        }
+        Menu {
+            ForEach(FolderConnection.Kind.allCases, id: \.self) { kind in
+                Button {
+                    connecting = ConnectionEditor.Draft(kind: kind)
+                } label: { Label { Text(verbatim: kind.title) } icon: { Image(systemName: kind.symbol) } }
+            }
+        } label: {
+            Label("Connect", systemImage: "plus").font(.subheadline.weight(.medium))
+                .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+        }
+        .surfaceCard(cornerRadius: 14)
+        .padding(.top, 12)
+        .accessibilityIdentifier("folder.connect")
+        Text("Connection names and website links sync with the workspace. Repositories and folders open on your computer.")
             .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.top, 8)
     }
 
-    private func connectionRows(_ connections: [FolderMetadata.Connection]) -> some View {
+    private func connectionRows(_ connections: [FolderConnection]) -> some View {
         ForEach(connections) { connection in
             VStack(spacing: 0) {
-                if let url = connection.url {
-                    Link(destination: url) { connectionLabel(connection, detail: url.absoluteString) }
-                        .accessibilityHint("Opens the website")
-                } else {
-                    connectionLabel(connection, detail: connection.kind == .repo ? "Repository" : "Directory")
-                        .accessibilityElement(children: .combine)
+                Group {
+                    if let url = connection.link {
+                        Link(destination: url) { connectionLabel(connection, detail: url.absoluteString) }
+                            .accessibilityHint("Opens the website")
+                    } else {
+                        connectionLabel(connection, detail: connection.kind.title)
+                            .accessibilityElement(children: .combine)
+                    }
+                }
+                .contextMenu {
+                    Button("Edit", systemImage: "pencil") {
+                        connecting = ConnectionEditor.Draft(kind: connection.kind, old: connection)
+                    }
+                    Button("Remove", systemImage: "trash", role: .destructive) { disconnecting = connection }
                 }
                 if connection.id != connections.last?.id { Divider() }
             }
@@ -599,17 +707,12 @@ struct FolderOverview: View {
         }
     }
 
-    private func connectionLabel(_ connection: FolderMetadata.Connection, detail: String) -> some View {
-        let icon = switch connection.kind {
-        case .web: "globe"
-        case .repo: "chevron.left.forwardslash.chevron.right"
-        case .directory: "folder.badge.gearshape"
-        }
-        return HStack(spacing: 12) {
-            Image(systemName: icon).foregroundStyle(.secondary).frame(width: 24).accessibilityHidden(true)
+    private func connectionLabel(_ connection: FolderConnection, detail: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: connection.kind.symbol).foregroundStyle(.secondary).frame(width: 24).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(connection.name).foregroundStyle(Color.primary).lineLimit(1)
-                Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text(verbatim: connection.name).foregroundStyle(Color.primary).lineLimit(1)
+                Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 0)
             if connection.url != nil {

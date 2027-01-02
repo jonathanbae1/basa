@@ -18,7 +18,7 @@ enum TaskItem: Identifiable, Hashable {
         case let .page(task): task.text
         case let .own(task): task.title
         }
-        return text.isEmpty ? "Untitled task" : text
+        return text.isEmpty ? String(localized: "Untitled task") : text
     }
 
     var done: Bool {
@@ -114,6 +114,84 @@ struct TaskFilter: Equatable {
     }
 }
 
+/// How Tasks groups its lines.
+enum TaskGroupBy: String, CaseIterable, Identifiable {
+    case due, page, tag
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .due: "Due date"
+        case .page: "Page"
+        case .tag: "Tag"
+        }
+    }
+}
+
+struct TaskSection: Identifiable, Equatable {
+    /// The due bucket of a due-date group.
+    enum Due: String, CaseIterable {
+        case overdue, today, upcoming, undated
+
+        var title: String {
+            switch self {
+            case .overdue: String(localized: "Overdue")
+            case .today: String(localized: "Today")
+            case .upcoming: String(localized: "Upcoming")
+            case .undated: String(localized: "No date")
+            }
+        }
+    }
+
+    let id: String
+    let title: String
+    var due: Due?
+    var items: [TaskItem]
+
+    /// `items` grouped as the desktop groups them: pages and lists in the order their first task shows, tags by name
+    /// with untagged tasks last, due dates from overdue to none. The order within a group is the order given.
+    static func group(_ items: [TaskItem], by: TaskGroupBy, today: String) -> [TaskSection] {
+        var groups: [TaskSection] = []
+        var index: [String: Int] = [:]
+        for item in items {
+            let key: String, title: String
+            var due: Due?
+            switch by {
+            case .due:
+                let bucket: Due = if let day = item.due { day < today ? .overdue : day == today ? .today : .upcoming }
+                    else { .undated }
+                (key, title, due) = ("due.\(bucket.rawValue)", bucket.title, bucket)
+            case .page:
+                switch item {
+                case let .page(task): (key, title) = ("page.\(task.pageId)", task.pageTitle)
+                case let .own(task):
+                    (key, title) = ("list.\(task.list)", task.list.isEmpty ? String(localized: "Inbox") : task.list)
+                }
+            case .tag:
+                let tags: [String] = switch item {
+                case let .page(task): task.ownTags.first.map { [$0] } ?? task.pageTags
+                case let .own(task): Array(task.tags.prefix(1))
+                }
+                key = "tag.\(tags.joined(separator: " ").lowercased())"
+                title = tags.isEmpty ? String(localized: "No tag") : tags.map { "#\($0)" }.joined(separator: " ")
+            }
+            if let at = index[key] { groups[at].items.append(item) }
+            else {
+                index[key] = groups.count
+                groups.append(TaskSection(id: key, title: title, due: due, items: [item]))
+            }
+        }
+        switch by {
+        case .page: break
+        case .due:
+            groups.sort { Due.allCases.firstIndex(of: $0.due ?? .undated)! < Due.allCases.firstIndex(of: $1.due ?? .undated)! }
+        case .tag:
+            groups.sort { ($0.id == "tag." ? 1 : 0, $0.id) < ($1.id == "tag." ? 1 : 0, $1.id) }
+        }
+        return groups
+    }
+}
+
 /// The last tick, as it can be taken back.
 enum CompletedTask: Hashable {
     /// The to-do as it was ticked.
@@ -156,15 +234,6 @@ struct ShellTasks: View {
         }
     }
 
-    private enum Grouping: String, CaseIterable {
-        case overdue = "Overdue", today = "Today", upcoming = "Upcoming", undated = "No date"
-
-        init(_ item: TaskItem, today: String) {
-            if let due = item.due { self = due < today ? .overdue : due == today ? .today : .upcoming }
-            else { self = .undated }
-        }
-    }
-
     private struct Editing: Identifiable {
         let task: FfiTodo
         let isNew: Bool
@@ -174,6 +243,9 @@ struct ShellTasks: View {
     @Environment(Workspace.self) private var workspace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("tasks.order") private var order = Order.due
+    @AppStorage("tasks.group") private var groupBy = TaskGroupBy.due
+    /// The folded groups, one per line.
+    @AppStorage("tasks.collapsed") private var collapsed = ""
     @State private var pageTasks: [FfiTask]?
     @State private var searching = false
     @State private var choosingPages = false
@@ -288,6 +360,10 @@ struct ShellTasks: View {
             Picker("Sort by", selection: $order) {
                 ForEach(Order.allCases, id: \.self) { Text($0.name).tag($0) }
             }.pickerStyle(.menu)
+            Picker("Group by", selection: $groupBy) {
+                ForEach(TaskGroupBy.allCases) { Text($0.title).tag($0) }
+            }.pickerStyle(.menu)
+                .disabled(order == .manual)
             if !tags.isEmpty {
                 Picker("Filter by tag", selection: $workspace.taskFilter.tag) {
                     Text("All tags").tag(String?.none)
@@ -322,17 +398,18 @@ struct ShellTasks: View {
             } else if filter.scope != .completed {
                 quickEntry(today: today).taskListRow()
             }
-            if order == .due, filter.scope != .completed {
-                let sections = Dictionary(grouping: items) { Grouping($0, today: today) }
-                ForEach(Grouping.allCases, id: \.self) { group in
-                    if let items = sections[group] {
-                        Section {
+            // Manual order is dragged, so it stays one list.
+            if order != .manual, filter.scope != .completed {
+                let folded = Set(collapsed.split(separator: "\n").map(String.init))
+                ForEach(TaskSection.group(items, by: groupBy, today: today)) { group in
+                    Section {
+                        if !folded.contains(group.id) {
                             // A rescheduled row must capture the new date, not the
                             // previous section's snapshot.
-                            ForEach(items, id: \.self) { row($0, today: today, group: group).taskListRow() }
-                        } header: { heading(group, count: items.count) }
-                            .listSectionSeparator(.hidden)
-                    }
+                            ForEach(group.items, id: \.self) { row($0, today: today, group: group.due).taskListRow() }
+                        }
+                    } header: { heading(group, folded: folded.contains(group.id)) }
+                        .listSectionSeparator(.hidden)
                 }
             } else {
                 ForEach(items) { item in
@@ -347,20 +424,35 @@ struct ShellTasks: View {
         .refreshable { await workspace.sync.synchronize() }
     }
 
-    private func heading(_ group: Grouping, count: Int) -> some View {
-        HStack(spacing: 6) {
-            Text(group.rawValue)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(group == .overdue ? Color.red : group == .today ? .primary : .secondary)
-            Text(count, format: .number)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.tertiary)
-                .monospacedDigit()
+    private func heading(_ group: TaskSection, folded: Bool) -> some View {
+        Button {
+            Feedback.selection()
+            var keys = Set(collapsed.split(separator: "\n").map(String.init))
+            keys.formSymmetricDifference([group.id])
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { collapsed = keys.sorted().joined(separator: "\n") }
+        } label: {
+            HStack(spacing: 6) {
+                Text(verbatim: group.title)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(group.due == .overdue ? Color.red : group.due == .today ? .primary : .secondary)
+                    .lineLimit(1)
+                Text(group.items.count, format: .number)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.tertiary)
+                    .monospacedDigit()
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(folded ? 0 : 90))
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .textCase(nil)
         .padding(.top, 10)
         .padding(.bottom, 2)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(folded ? Text("Collapsed") : Text("Expanded"))
+        .accessibilityIdentifier("tasks.group.\(group.id)")
     }
 
     @ViewBuilder private func empty(none: Bool) -> some View {
@@ -389,7 +481,7 @@ struct ShellTasks: View {
         }
     }
 
-    private func row(_ item: TaskItem, today: String, group: Grouping?) -> some View {
+    private func row(_ item: TaskItem, today: String, group: TaskSection.Due?) -> some View {
         HStack(alignment: .top, spacing: 4) {
             TaskCheck(item: item)
                 .accessibilityIdentifier("tasks.toggle.\(item.id)")
@@ -555,7 +647,7 @@ struct ShellTasks: View {
             task.time = parsed.time
             if let time = parsed.time {
                 guard let moment = TaskDate.moment(day: parsed.due, time: time), TaskDate.time(moment) == time else {
-                    workspace.errorMessage = "This time does not exist on that day. Choose another time."
+                    workspace.errorMessage = String(localized: "This time does not exist on that day. Choose another time.")
                     return
                 }
                 if moment > .now { task.reminder = Int64(moment.timeIntervalSince1970 * 1_000) }
@@ -826,7 +918,7 @@ private struct TaskSchedule: View {
         }
         .holdsArrival(when: TaskDate.day(date) != (task.due ?? TaskDate.day(.now))
                       || (includeTime ? TaskDate.time(time) : nil) != task.remindAt)
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
         .presentationDetents(choosingDate || typeSize.isAccessibilitySize ? [.large] : [.height(formHeight), .large])
     }
 }

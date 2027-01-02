@@ -61,7 +61,7 @@ struct AssistantComposer: UIViewRepresentable {
         field.delegate = context.coordinator
         field.font = .preferredFont(forTextStyle: .body)
         field.adjustsFontForContentSizeCategory = true
-        field.accessibilityLabel = "Ask the assistant"
+        field.accessibilityLabel = String(localized: "Ask the assistant")
         field.accessibilityIdentifier = "assistant.message"
         return field
     }

@@ -46,11 +46,11 @@ enum CaptureError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "Basa can’t access shared captures. Check the app group configuration."
-        case .invalidText: "Enter some text without null characters."
-        case .unreadable: "A saved capture couldn’t be read. It remains in the queue."
-        case .unsupported: "Share a web link or plain text with Basa."
-        case .missingParent: "The page you chose no longer exists. Choose another place to save."
+        case .unavailable: String(localized: "Basa can’t access shared captures. Check the app group configuration.")
+        case .invalidText: String(localized: "Enter some text without null characters.")
+        case .unreadable: String(localized: "A saved capture couldn’t be read. It remains in the queue.")
+        case .unsupported: String(localized: "Share a web link or plain text with Basa.")
+        case .missingParent: String(localized: "The page you chose no longer exists. Choose another place to save.")
         }
     }
 }

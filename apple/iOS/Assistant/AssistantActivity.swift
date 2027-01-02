@@ -3,16 +3,17 @@ import SwiftUI
 func assistantMessage(_ error: Error) -> String {
     switch error as? FfiAssistantError {
     case let .NotSetUp(message), let .Provider(message), let .Stale(message), let .Vault(message): return message
-    case .EditNotFound: return "This change is no longer available."
-    case .Cancelled: return "Stopped."
+    case .EditNotFound: return String(localized: "This change is no longer available.")
+    case .Cancelled: return String(localized: "Stopped.")
     default: return error.localizedDescription
     }
 }
 
 extension FfiAssistantConfig {
     var transmissionNotice: String {
-        let warning = URL(string: baseUrl)?.scheme?.lowercased() == "http" ? " This connection is not encrypted." : ""
-        return "Server: \(baseUrl)\nModel: \(model).\(warning)"
+        let warning = URL(string: baseUrl)?.scheme?.lowercased() == "http"
+            ? " " + String(localized: "This connection is not encrypted.") : ""
+        return String(localized: "Server: \(baseUrl)\nModel: \(model).") + warning
     }
 }
 
@@ -36,7 +37,7 @@ final class AssistantActivity {
         requestID = id
         stopping = false
         failure = nil
-        progress = "Connecting…"
+        progress = String(localized: "Connecting…")
         sequence = 0
         preview = ""
         steps = []
@@ -45,14 +46,16 @@ final class AssistantActivity {
             do {
                 try await workspace.flushEditor?()
                 let account = try await workspace.perform { _ in try store.identity(for: config.baseUrl) }
-                guard account.generation == generation else { throw VaultError.WriteRefused(message: "Account changed. Reopen Assistant.") }
+                guard account.generation == generation else {
+                    throw VaultError.WriteRefused(message: String(localized: "Account changed. Reopen Assistant."))
+                }
                 guard !stopping else { throw CancellationError() }
                 try await prepare()
                 guard !stopping else { throw CancellationError() }
                 let observer = Task { await observe(id, in: workspace) }
                 defer { observer.cancel() }
                 output = try await workspace.perform { vault in try work(vault, id, account.key) }
-            } catch { failure = stopping ? "Stopped." : assistantMessage(error) }
+            } catch { failure = stopping ? String(localized: "Stopped.") : assistantMessage(error) }
             await finished(output)
             requestID = nil
             stopping = false
@@ -106,7 +109,7 @@ struct AssistantProgress: View {
     var body: some View {
         HStack {
             ActivityMark(activity.stopping ? .waiting : .thinking)
-            Text(activity.stopping ? "Stopping…" : activity.progress).font(.callout).lineLimit(2)
+            Text(verbatim: activity.stopping ? String(localized: "Stopping…") : activity.progress).font(.callout).lineLimit(2)
             Spacer(minLength: 4)
             Button("Stop", systemImage: "stop.fill") { activity.stop(in: workspace) }
                 .fixedSize().frame(minHeight: 44).disabled(activity.stopping)

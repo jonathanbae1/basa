@@ -5,7 +5,7 @@ import Suggestion from '@tiptap/suggestion';
 import {
   Activity, Bookmark, CalendarDays, CalendarRange, ChartArea, ChartColumn, ChartLine, ChartNetwork, ChartPie,
   ChartRadar, ChartScatter, ChevronRight, CircleDot, Cloud, CodeXml, Columns2, Columns3, Grid3x3, Heading, Heading1,
-  Heading2, Heading3, Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus,
+  Heading2, Heading3, Heading4, Heading5, Heading6, Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus,
   Paperclip, Pilcrow, Quote, Radar, Scale, Sigma, Table, Table2, Workflow, type LucideIcon,
 } from 'lucide-react';
 import { slashItems, slashSearch, youtubeId, type InsertNode, type SlashAction } from '../../core/loader';
@@ -30,7 +30,7 @@ export interface SlashOptions {
 const icons: Readonly<Record<string, LucideIcon>> = {
   Activity, Bookmark, CalendarDays, CalendarRange, ChartArea, ChartColumn, ChartLine, ChartNetwork, ChartPie,
   ChartRadar, ChartScatter, ChevronRight, CircleDot, Cloud, CodeXml, Columns2, Columns3, Grid3x3, Heading, Heading1,
-  Heading2, Heading3, Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus,
+  Heading2, Heading3, Heading4, Heading5, Heading6, Highlighter, Image, Info, Link2, List, ListChecks, ListOrdered, ListTodo, ListTree, Minus,
   Paperclip, Pilcrow, Quote, Radar, Scale, Sigma, Table, Table2, Workflow,
 };
 
@@ -56,6 +56,11 @@ export const SlashCommand = Extension.create<SlashOptions>({
       pluginKey: slashKey,
       char: '/',
       allowSpaces: true,
+      // A selection change can continue a query, but cannot start one in existing text.
+      shouldShow: ({ transaction, range }) => {
+        const previous = slashKey.getState(editor.state);
+        return transaction.docChanged || (previous?.active && previous.range.from === range.from);
+      },
       allow: ({ state }) => !state.selection.$from.parent.type.spec.code
         && !(state.storedMarks ?? state.selection.$from.marks()).some((mark) => mark.type.spec.code),
       findSuggestionMatch: ({ $position }) => {

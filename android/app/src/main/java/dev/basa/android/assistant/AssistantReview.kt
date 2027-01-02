@@ -133,14 +133,13 @@ class AssistantReview internal constructor(
                 workspace.reloadInbox()
                 remove(edit.id)
                 if (workspace.assistant.review !== this) workspace.assistant.review.removeItem(edit.id)
-                if (edit.state == FfiAssistantEditState.PROPOSED) {
-                    try {
-                        onEditForgotten(edit.id)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Throwable) {
-                        workspace.report(error)
-                    }
+                // The record is gone in every state, so no exchange may go on waiting for it.
+                try {
+                    onEditForgotten(edit.id)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Throwable) {
+                    workspace.report(error)
                 }
             } else if (result != null) {
                 update(result)

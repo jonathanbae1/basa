@@ -324,10 +324,15 @@ fn grammar(native: bool, offer: Offer) -> String {
     parts.join("\n\n")
 }
 
+/// What the request spends on the tools it offers, the wrapping each is sent in included.
 fn spec_bytes(specs: &[ToolSpec]) -> usize {
+    const WRAPPING: usize =
+        r#"{"type":"function","function":{"name":"","description":"","parameters":}},"#.len();
     specs
         .iter()
-        .map(|spec| spec.name.len() + spec.description.len() + spec.schema.to_string().len())
+        .map(|spec| {
+            WRAPPING + spec.name.len() + spec.description.len() + spec.schema.to_string().len()
+        })
         .sum()
 }
 
@@ -444,9 +449,27 @@ impl Talk<'_> {
             .any(|text| protocol::quoted(text, frame))
     }
 
+    /// Whether a proposed text change is written out in something the model only read: a page, a lookup result or an
+    /// earlier reply.
+    fn copied(&self, actions: &[Value], steps: &[Step]) -> bool {
+        let pages = self.pages.values().map(|page| page.text.as_str());
+        let messages = self
+            .messages
+            .iter()
+            .filter(|message| message.role != Role::System)
+            .map(|message| message.text.as_str());
+        let results = steps.iter().flat_map(|step| match step {
+            Step::Tools { results, .. } => results.as_slice(),
+            Step::Message(_) => &[],
+        });
+        pages
+            .chain(messages)
+            .chain(results.map(String::as_str))
+            .any(|source| protocol::copied(source, actions))
+    }
+
     /// Asks until the model gives an answer or a proposal Basa can stand behind. One reply that cannot be used is
     /// answered with a read-only correction; after that the turn ends with what is missing.
-    #[allow(clippy::too_many_lines)]
     pub fn run(&mut self) -> Result<Answer, Failure> {
         // A fully specified, local UI action needs no model access. It still
         // goes through the same scope, inventory and mandatory review path.
@@ -463,11 +486,24 @@ impl Talk<'_> {
         self.phase("Thinking");
         provider::admit(self.config, self.stop)?;
         let (native, allocated) = provider::profile(self.config, self.key, self.stop)?;
+        self.rounds(native, allocated)
+    }
+
+    /// The rounds of a turn, for the route and the context window the model was found to have.
+    #[allow(clippy::too_many_lines)]
+    pub(super) fn rounds(
+        &mut self,
+        native: bool,
+        allocated: Option<usize>,
+    ) -> Result<Answer, Failure> {
         let mut offer = self.offer();
-        let short_window = allocated.is_some_and(|n| n <= 8192);
+        let short_window = allocated.is_some_and(|n| n <= context::SHORT_WINDOW);
         if short_window
             && self.request.is_some_and(|request| {
-                !protocol::asks_change(&request.prompt) && !protocol::asks_trash(&request.prompt)
+                // "try again" asks for whatever the question it finishes asked for
+                !std::iter::once(request.prompt.as_str())
+                    .chain(self.resumed)
+                    .any(|words| protocol::asks_change(words) || protocol::asks_trash(words))
             })
         {
             // A small model answering a question needs room for evidence, not
@@ -596,15 +632,13 @@ impl Talk<'_> {
                 )
             };
             let output = match output {
-                Err(Failure::Cancelled) if !user_stop() => {
+                // neither an answer nor an error that came with the cancel is used
+                _ if user_stop() => return Err(Failure::Cancelled),
+                Err(Failure::Cancelled) => {
                     return Ok(Answer::of(FfiAssistantOutcome::Incomplete, TOOK_TOO_LONG));
                 }
                 output => output?,
             };
-            // an answer that came with the cancel is not used
-            if user_stop() {
-                return Err(Failure::Cancelled);
-            }
             let last = round == ROUNDS;
             let (raw, batch) = match output {
                 Output::Frame(raw) => (raw, None),
@@ -726,27 +760,40 @@ impl Talk<'_> {
                         }
                         let note =
                             (round + 2 > ROUNDS).then_some("This was the last lookup. Answer now.");
-                        if let Some(batch) = batch {
+                        // what goes along beside the results is counted before they are fitted
+                        if let Some(batch) = &batch {
                             if let (Some(note), Some(result)) = (note, results.last_mut()) {
                                 result["note"] = note.into();
                             }
+                            state.step_bytes += batch.bytes();
+                        } else {
+                            self.say(Role::Assistant, raw);
+                        }
+                        let cut = context::fit_results(
+                            self.config,
+                            &self.messages,
+                            tool_bytes + state.step_bytes,
+                            allocated,
+                            batch.is_some(),
+                            &mut results,
+                        );
+                        for at in cut {
+                            if let Some(id) = results[at]["read"]["id"].as_str() {
+                                self.access.seen.excerpted.insert(id.to_owned());
+                            } else {
+                                self.access.seen.gaps = true;
+                            }
+                        }
+                        if let Some(batch) = batch {
                             let results: Vec<String> =
                                 results.iter().map(Value::to_string).collect();
-                            state.step_bytes += results.iter().map(String::len).sum::<usize>()
-                                + batch
-                                    .calls
-                                    .iter()
-                                    .map(|call| {
-                                        Value::Object(call.arguments.clone()).to_string().len()
-                                    })
-                                    .sum::<usize>();
+                            state.step_bytes += results.iter().map(String::len).sum::<usize>();
                             state.steps.push(Step::Tools { batch, results });
                         } else {
                             let mut told = json!({"results": results});
                             if let Some(note) = note {
                                 told["note"] = note.into();
                             }
-                            self.say(Role::Assistant, raw);
                             self.say(Role::Person, told.to_string());
                         }
                         continue;
@@ -771,7 +818,16 @@ impl Talk<'_> {
                             "Editing is off for this question. Nothing was changed.",
                         ));
                     } else {
-                        return Ok(self.propose(&actions, text));
+                        let mut answer = self.propose(&actions, text);
+                        // The person asked for a change, but this one may be the page's, not theirs.
+                        if !answer.review && self.copied(&actions, &state.steps) {
+                            answer.review = true;
+                            answer.notices.push(
+                                "This change is written out in something Basa read, so it waits for your review."
+                                    .into(),
+                            );
+                        }
+                        return Ok(answer);
                     }
                 }
             };

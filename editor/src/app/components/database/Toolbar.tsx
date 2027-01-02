@@ -39,7 +39,8 @@ function LayoutPanel(props: PanelProps) {
   if (view.type === 'timeline') return <TimelinePanel {...props} />;
   const columns = view.type === 'table' ? shownProps(database, view).length : 0;
   const groups = view.type === 'board' ? database.properties.filter((p) => p.type === 'select' || p.type === 'multiSelect' || p.type === 'checkbox') : [];
-  const none = <option value="">{t('database.none')}</option>;
+  const none = { value: '', label: t('database.none') };
+  const option = ({ id, name }: { id: string; name: string }) => ({ value: id, label: name });
   return <Popover anchor={anchor} onClose={onClose} className="db-panel" label={t('slash.sections.layout')}>
     {view.type === 'table' && <ViewSwitch label={t('database.wrapCells')} on={!!view.wrap} toggle={() => updateView(dbId, view.id, (v) => {
       const { wrap, ...rest } = v;
@@ -52,29 +53,26 @@ function LayoutPanel(props: PanelProps) {
         if (Number(value)) next.frozen = Number(value);
         else delete next.frozen;
         return next;
-      })}>
-        <option value="0">{t('database.none')}</option><option value="1">{t('database.frozenName')}</option>
-        {Array.from({ length: columns }, (_, i) => i + 2).map((count) => <option key={count} value={count}>{t('database.frozenUpTo', { count })}</option>)}
-      </ViewField>
-      {database.subItems && <ViewField label={t('database.subItemsView')} value={view.subItems ?? 'nested'} change={(subItems) => updateView(dbId, view.id, (v) => ({ ...v, subItems: subItems as 'nested' | 'flat' }))}>
-        <option value="nested">{t('database.subItemsNested')}</option><option value="flat">{t('database.subItemsFlat')}</option>
-      </ViewField>}
+      })} options={[
+        { value: '0', label: none.label }, { value: '1', label: t('database.frozenName') },
+        ...Array.from({ length: columns }, (_, i) => ({ value: String(i + 2), label: t('database.frozenUpTo', { count: i + 2 }) })),
+      ]} />
+      {database.subItems && <ViewField label={t('database.subItemsView')} value={view.subItems ?? 'nested'} change={(subItems) => updateView(dbId, view.id, (v) => ({ ...v, subItems: subItems as 'nested' | 'flat' }))}
+        options={[{ value: 'nested', label: t('database.subItemsNested') }, { value: 'flat', label: t('database.subItemsFlat') }]} />}
     </>}
     {view.type === 'board' && <>
-      <ViewField label={t('database.groupCardsBy')} value={view.groupBy ?? ''} change={(id) => updateView(dbId, view.id, (v) => ({ ...v, groupBy: id || null }))}>{none}
-        {groups.map((prop) => <option key={prop.id} value={prop.id}>{prop.name}</option>)}
-      </ViewField>
+      <ViewField label={t('database.groupCardsBy')} value={view.groupBy ?? ''} change={(id) => updateView(dbId, view.id, (v) => ({ ...v, groupBy: id || null }))}
+        options={[none, ...groups.map(option)]} />
       <ViewField label={t('database.subGroupBy')} value={view.subGroupBy ?? ''} change={(id) => updateView(dbId, view.id, (v) => {
         const next = { ...v };
         if (id) next.subGroupBy = id;
         else delete next.subGroupBy;
         return next;
-      })}>{none}{groups.map((prop) => prop.id !== view.groupBy && <option key={prop.id} value={prop.id}>{prop.name}</option>)}</ViewField>
+      })} options={[none, ...groups.filter((prop) => prop.id !== view.groupBy).map(option)]} />
       <BoardOptions dbId={dbId} viewId={view.id} />
     </>}
-    {view.type === 'calendar' && <ViewField label={t('database.placeRowsBy')} value={view.dateProp ?? ''} change={(id) => updateView(dbId, view.id, (v) => ({ ...v, dateProp: id || null }))}>{none}
-      {database.properties.map((prop) => prop.type === 'date' && <option key={prop.id} value={prop.id}>{prop.name}</option>)}
-    </ViewField>}
+    {view.type === 'calendar' && <ViewField label={t('database.placeRowsBy')} value={view.dateProp ?? ''} change={(id) => updateView(dbId, view.id, (v) => ({ ...v, dateProp: id || null }))}
+      options={[none, ...database.properties.filter((prop) => prop.type === 'date').map(option)]} />}
   </Popover>;
 }
 

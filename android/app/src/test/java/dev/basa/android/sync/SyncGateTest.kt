@@ -13,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -196,6 +197,54 @@ class SyncGateTest {
             assertEquals(SyncResult.DONE, first.await())
             delay(80)
             assertEquals(1, runs.size)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun aFailedDisconnectLeavesSyncRunning() = runBlocking {
+        val pause = SyncPause()
+        val failure = runCatching {
+            pause.during {
+                assertTrue(pause.active)
+                throw IllegalStateException("the keystore is locked")
+            }
+        }
+        assertTrue(failure.isFailure)
+        assertFalse(pause.active)
+    }
+
+    @Test
+    fun meteredConsentGivenDuringAnotherCycleIsHonoured() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        try {
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val queue = SyncQueue(
+                gate = SyncGate(),
+                scope = scope,
+                debounceMs = 60,
+                onError = { throw AssertionError(it) },
+                run = { _, allowMetered, _ ->
+                    if (!entered.isCompleted) {
+                        entered.complete(Unit)
+                        release.await()
+                    }
+                    if (allowMetered) SyncResult.DONE else SyncResult.WAITING
+                },
+            )
+            queue.open()
+            queue.setForeground(true)
+
+            val poll = async(Dispatchers.Default) { queue.request(Trigger.POLL, false) }
+            entered.await()
+            val manual = async(Dispatchers.Default) { queue.request(Trigger.MANUAL, true) }
+            delay(100)
+            release.complete(Unit)
+
+            assertEquals(SyncResult.WAITING, withTimeout(2000) { poll.await() })
+            assertEquals(SyncResult.DONE, withTimeout(2000) { manual.await() })
         } finally {
             scope.cancel()
         }

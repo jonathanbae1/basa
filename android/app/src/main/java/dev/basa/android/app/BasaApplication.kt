@@ -37,6 +37,15 @@ val Context.basaApplication: BasaApplication
 
 class BasaApplication : Application() {
     val processScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal val screen = ScreenPresence()
+
+    /** True once, on the first run of a fresh install, when the introduction should open. */
+    internal fun takeGuidePending(): Boolean {
+        val prefs = getSharedPreferences("foundation", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(WorkspaceRegistry.GUIDE_PENDING, false)) return false
+        prefs.edit().remove(WorkspaceRegistry.GUIDE_PENDING).apply()
+        return true
+    }
 
     private var _workspace by mutableStateOf<Workspace?>(null)
     val workspace: Workspace? get() = _workspace
@@ -134,14 +143,15 @@ class BasaApplication : Application() {
             val entry = currentRegistry.entries.firstOrNull { it.id == activeId }
                 ?: throw IllegalStateException(getString(R.string.foundation_workspace_corrupt))
             val lease = acquire(entry, foreground = true)
-            val updated = currentRegistry.copy(
-                entries = currentRegistry.entries.map {
-                    if (it.id == activeId) it.copy(lastOpenedMs = System.currentTimeMillis()) else it
-                },
-                recent = (listOf(activeId) + currentRegistry.recent).distinct().take(20),
-            )
             try {
-                commitRegistry(updated)
+                updateRegistry { latest ->
+                    latest.copy(
+                        entries = latest.entries.map {
+                            if (it.id == activeId) it.copy(lastOpenedMs = System.currentTimeMillis()) else it
+                        },
+                        recent = (listOf(activeId) + latest.recent).distinct().take(20),
+                    )
+                }
             } catch (error: Throwable) {
                 releaseLease(activeId, foreground = true)
                 throw error
@@ -177,7 +187,7 @@ class BasaApplication : Application() {
     suspend fun createWorkspace(name: String): String {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) throw IllegalStateException(getString(R.string.foundation_workspace_name_required))
-        val currentRegistry = loadRegistry()
+        loadRegistry()
         val id = UUID.randomUUID().toString()
         val root = registry.rootFor(id)
         val parent = root.parentFile
@@ -195,11 +205,12 @@ class BasaApplication : Application() {
                     vault.close()
                 }
             }
-            val updated = currentRegistry.copy(
-                entries = currentRegistry.entries + RegisteredWorkspace(id, trimmed, System.currentTimeMillis()),
-                recent = (listOf(id) + currentRegistry.recent).distinct().take(20),
-            )
-            commitRegistry(updated)
+            updateRegistry { latest ->
+                latest.copy(
+                    entries = latest.entries + RegisteredWorkspace(id, trimmed, System.currentTimeMillis()),
+                    recent = (listOf(id) + latest.recent).distinct().take(20),
+                )
+            }
             return id
         } catch (error: Throwable) {
             root.deleteRecursively()
@@ -229,15 +240,16 @@ class BasaApplication : Application() {
             current.flushEditor()
         }
         val target = acquire(targetEntry, foreground = true)
-        val updated = currentRegistry.copy(
-            active = workspaceId,
-            entries = currentRegistry.entries.map {
-                if (it.id == workspaceId) it.copy(lastOpenedMs = System.currentTimeMillis()) else it
-            },
-            recent = (listOf(workspaceId) + currentRegistry.recent).distinct().take(20),
-        )
         try {
-            commitRegistry(updated)
+            updateRegistry { latest ->
+                latest.copy(
+                    active = workspaceId,
+                    entries = latest.entries.map {
+                        if (it.id == workspaceId) it.copy(lastOpenedMs = System.currentTimeMillis()) else it
+                    },
+                    recent = (listOf(workspaceId) + latest.recent).distinct().take(20),
+                )
+            }
         } catch (error: Throwable) {
             releaseLease(workspaceId, foreground = true)
             throw error
@@ -290,13 +302,12 @@ class BasaApplication : Application() {
     }
 
     internal fun updateWorkspaceName(workspaceId: String, name: String) {
-        val current = registry.peek() ?: return
-        val updatedEntries = current.entries.map { if (it.id == workspaceId) it.copy(name = name) else it }
-        if (updatedEntries == current.entries) return
-        val updated = current.copy(entries = updatedEntries)
+        if (registry.peek() == null) return
         processScope.launch {
             try {
-                commitRegistry(updated)
+                updateRegistry { latest ->
+                    latest.copy(entries = latest.entries.map { if (it.id == workspaceId) it.copy(name = name) else it })
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -408,9 +419,9 @@ class BasaApplication : Application() {
         return loaded
     }
 
-    private suspend fun commitRegistry(value: RegistryState) {
-        registry.commit(value)
-        withContext(Dispatchers.Main.immediate) { publishWorkspaces(value) }
+    private suspend fun updateRegistry(change: (RegistryState) -> RegistryState) {
+        registry.update(change)
+        withContext(Dispatchers.Main.immediate) { publishWorkspaces(checkNotNull(registry.peek())) }
     }
 
     private fun publishWorkspaces(value: RegistryState) {

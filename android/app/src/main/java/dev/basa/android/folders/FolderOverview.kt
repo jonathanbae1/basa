@@ -205,6 +205,8 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
                 } catch (_: Throwable) {
                     workspace.notice(connectionErrorMessage(context, ConnectionError.SaveFailed))
                 }
+                // Keeps the grant only when the relocation saved a binding to it.
+                releaseGrantIfUnused(context, uri.toString())
             }
         }
     }
@@ -277,14 +279,14 @@ fun FolderOverview(workspace: Workspace, navigator: Navigator, pageId: String, o
     LaunchedEffect(workspace.stateKey, pageId, workspace.sharedGeneration, workspace.generation, connectionsReload) {
         val key = workspace.stateKey
         try {
-            val (views, local) = readFolderConnections(workspace, pageId)
+            val (views, _) = readFolderConnections(workspace, pageId)
             ensureActive()
             if (workspace.stateKey != key) return@LaunchedEffect
             connections = views
             connectionsError = null
             connectionsStale = false
             try {
-                pruneOrphanBindings(workspace, pageId, views.filter { !it.localOnly }.map { it.record }, local)
+                pruneOrphanBindings(workspace, pageId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Throwable) {

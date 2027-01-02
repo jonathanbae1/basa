@@ -50,6 +50,7 @@ sealed interface Sheet : Serializable {
     data class Document(val path: String) : Sheet
     data class ConflictCopy(val path: String) : Sheet
     data class NewPersonal(val pageId: String) : Sheet
+    data object Guide : Sheet
 }
 
 internal fun Tab.rootRoute(): Route = when (this) {

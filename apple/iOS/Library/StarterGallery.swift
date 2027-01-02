@@ -51,7 +51,7 @@ struct StarterGallery: View {
                             }
                         } label: {
                             HStack(spacing: 6) {
-                                Text(category ?? "All categories")
+                                Text(verbatim: category ?? String(localized: "All categories"))
                                 Image(systemName: "chevron.down").font(.caption.weight(.medium))
                             }.font(.subheadline.weight(.medium)).frame(minHeight: 44).contentShape(Rectangle())
                         }
@@ -109,10 +109,10 @@ struct StarterGallery: View {
                             Image(systemName: template.databaseID == nil ? "doc.on.doc" : "tablecells")
                                 .foregroundStyle(.secondary).frame(width: 24)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(template.page.title.isEmpty ? "Untitled template" : template.page.title)
+                                Text(verbatim: template.page.title.isEmpty ? String(localized: "Untitled template") : template.page.title)
                                     .lineLimit(2)
                                 if let id = template.databaseID {
-                                    Text(workspace.pages.first { $0.id == id }?.title ?? "Database unavailable")
+                                    Text(verbatim: workspace.pages.first { $0.id == id }?.title ?? String(localized: "Database unavailable"))
                                         .font(.subheadline).foregroundStyle(.secondary)
                                 }
                             }
@@ -198,11 +198,13 @@ private struct TemplateSheet: View {
         NavigationStack {
             CanvasForm {
                 if let template {
-                    Section(template.page.title.isEmpty ? "New page" : "New page from \(template.page.title)") {
+                    Section(template.page.title.isEmpty ? String(localized: "New page")
+                        : String(localized: "New page from \(template.page.title)")) {
                         TextField("Page title", text: $title, prompt: Text(template.page.title.isEmpty ? "Page title" : template.page.title))
                             .submitLabel(.done)
                         if let id = template.databaseID {
-                            LabeledContent("Database", value: databases.first { $0.id == id }?.title ?? "Unavailable")
+                            LabeledContent("Database",
+                                           value: databases.first { $0.id == id }?.title ?? String(localized: "Unavailable"))
                         }
                     }
                     Button("Edit template", systemImage: "pencil") {

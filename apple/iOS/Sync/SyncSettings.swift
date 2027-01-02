@@ -79,7 +79,7 @@ struct SyncSettings: View {
         if !pending.isEmpty || !report.warnings.isEmpty {
             Section("Last sync") {
                 ForEach(pending.indices, id: \.self) { index in
-                    Label(pending[index].isEmpty ? "Workspace folder" : pending[index], systemImage: "clock")
+                    Label(pending[index].isEmpty ? String(localized: "Workspace folder") : pending[index], systemImage: "clock")
                 }
                 if !report.warnings.isEmpty {
                     Text("Some files need attention. Check storage and file permissions before syncing again.")

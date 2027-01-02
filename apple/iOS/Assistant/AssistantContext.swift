@@ -55,6 +55,12 @@ struct AssistantContext: View {
                 DisclosureGroup("Selected text") { Text(verbatim: selection).textSelection(.enabled) }
             }
             Toggle("Workspace pages and tasks", isOn: $session.current.searchWorkspace)
+            if workspace.events.connected {
+                Toggle("Next 7 days of calendar events", isOn: Binding(get: { conversation.weekAhead }, set: { on in
+                    Task { await session.includeWeek(on, in: workspace) }
+                }))
+                .accessibilityIdentifier("assistant.events.week")
+            }
             if conversation.searchWorkspace && workspace.events.connected {
                 NavigationLink("Include calendar events (\(conversation.events.count))") { AssistantEventPicker(session: session) }
                 ForEach(conversation.events, id: \.self) { event in
@@ -65,11 +71,10 @@ struct AssistantContext: View {
                     }
                 }
             }
-            Picker("Changes", selection: $session.current.allowEdits) {
-                Text("Answers only").tag(false)
-                Text("Review first").tag(true)
+            Picker("Changes", selection: $session.current.access) {
+                ForEach(AssistantAccess.choices(pageAuthored: conversation.pageAuthored)) { Text(verbatim: $0.title).tag($0) }
             }
-        } header: { Text(session.provider?.model ?? "Included inputs") }
+        } header: { Text(verbatim: session.provider?.model ?? String(localized: "Included inputs")) }
         footer: { Text("The current page grants only that page. Workspace includes pages and tasks, not calendar access. Nothing is sent until you confirm.") }
         Section {
             ForEach(conversation.connections, id: \.self) { id in
@@ -139,7 +144,7 @@ struct AssistantContext: View {
         init(_ c: AssistantConversation, _ reload: Int, _ generation: UInt64) {
             input = c.input
             connections = c.connections
-            flags = [c.includePage, c.includeSelection, c.searchWorkspace, c.allowEdits, c.useEarlier]
+            flags = [c.includePage, c.includeSelection, c.searchWorkspace, c.access.allowEdits, c.access.saves, c.useEarlier]
             excluded = c.excluded
             events = c.events
             self.reload = reload
@@ -239,11 +244,12 @@ private extension FfiAssistantFact {
     var audience: String {
         let origin: String
         switch source {
-        case .typed: origin = "Typed here"
-        case .exchange: origin = "From a conversation"
-        case .page: origin = "From a page"
+        case .typed: origin = String(localized: "Typed here")
+        case .exchange: origin = String(localized: "From a conversation")
+        case .page: origin = String(localized: "From a page")
         }
-        let scope = needsWorkspace ? "Workspace required" : pageIds.isEmpty ? "Across pages" : "Requires \(pageIds.count) source pages"
+        let scope = needsWorkspace ? String(localized: "Workspace required")
+            : pageIds.isEmpty ? String(localized: "Across pages") : String(localized: "Requires \(pageIds.count) source pages")
         return "\(origin) · \(model) · \(scope)"
     }
 }
@@ -312,7 +318,7 @@ struct AssistantPageLabel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let prefix { Text(prefix).font(.caption).foregroundStyle(.secondary) }
-            Text(page?.title ?? workspace.page(id)?.title ?? "Page unavailable")
+            Text(verbatim: page?.title ?? workspace.page(id)?.title ?? String(localized: "Page unavailable"))
             if let page, !page.path.isEmpty { Text(page.path.joined(separator: " / ")).font(.caption).foregroundStyle(.secondary) }
         }.task(id: workspace.generation) {
             let result = await Task.detached { [vault = workspace.vault] in vault.assistantPageRef(pageId: id) }.value
@@ -321,7 +327,7 @@ struct AssistantPageLabel: View {
     }
 }
 
-private struct AssistantConnections: View {
+struct AssistantConnections: View {
     @Bindable var session: AssistantSession
     @Environment(Workspace.self) private var workspace
     @State private var query = ""
@@ -334,7 +340,7 @@ private struct AssistantConnections: View {
             })) {
                 VStack(alignment: .leading) { Text(page.title); Text(page.path).font(.caption).foregroundStyle(.secondary) }
             }
-        }.navigationTitle("Include subpages").searchable(text: $query, prompt: "Page or folder")
+        }.navigationTitle("Connect pages").searchable(text: $query, prompt: "Page or folder")
     }
 }
 
@@ -350,7 +356,7 @@ private struct AssistantEventPicker: View {
             Text("Only the events you select are included. Locations and notes stay private.").font(.footnote)
             if let failure = workspace.events.failure { Text(failure.localizedDescription).foregroundStyle(.red) }
             ForEach(events) { event in
-                let snapshot = snapshot(event)
+                let snapshot = AssistantSession.snapshot(event, in: workspace)
                 Toggle(isOn: Binding(get: { session.current.events.contains(snapshot) }, set: { on in
                     if on { session.current.events.append(snapshot) } else { session.current.events.removeAll { $0 == snapshot } }
                 })) {
@@ -365,12 +371,4 @@ private struct AssistantEventPicker: View {
         }
     }
 
-    private func snapshot(_ event: CalendarEvent) -> FfiAssistantEvent {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.dateFormat = event.allDay ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm"
-        let source = workspace.events.calendars.first { $0.id == event.calendarID }?.title ?? ""
-        return .init(title: event.name, start: formatter.string(from: event.start), end: formatter.string(from: event.end), calendar: source)
-    }
 }

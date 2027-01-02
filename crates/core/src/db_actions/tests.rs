@@ -782,7 +782,7 @@ fn free_name_compares_ignoring_case() {
 }
 
 #[test]
-fn picker_types_are_the_eight_plus_rollup_and_button() {
+fn picker_types_are_the_nine_plus_rollup_and_button() {
     assert_eq!(
         json!(PICKER_TYPES),
         json!([
@@ -794,6 +794,7 @@ fn picker_types_are_the_eight_plus_rollup_and_button() {
             "checkbox",
             "url",
             "relation",
+            "id",
             "rollup",
             "button"
         ])
@@ -801,14 +802,14 @@ fn picker_types_are_the_eight_plus_rollup_and_button() {
 }
 
 #[test]
-fn is_computed_prop_equals_prop_def_is_computed() {
+fn a_person_edits_no_computed_or_assigned_property() {
     for kind in
         PICKER_TYPES
             .into_iter()
             .chain([PropType::Formula, PropType::Created, PropType::Edited])
     {
         let p = prop("a", "A", kind);
-        assert_eq!(is_computed_prop(&p), p.is_computed(), "{kind:?}");
+        assert_eq!(is_computed_prop(&p), p.is_read_only(), "{kind:?}");
     }
     assert!(is_computed_prop(&relation("r", "x", Some("forward"), None)));
     assert!(!is_computed_prop(&relation("r", "x", Some(""), None)));

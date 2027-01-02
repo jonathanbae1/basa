@@ -19,6 +19,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.OutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -35,14 +37,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.json.JSONTokener
 
-internal class FetchedBytes(val mimeType: String, val bytes: ByteArray)
-
 /**
  * The small ephemeral HTTP client behind image and link-preview fetches. Only the requested URL is fetched, with no
  * cookies, credentials, app token or referrer, and every redirect hop is revalidated before it is followed.
  */
 internal object EditorFetch {
-    const val IMAGE_LIMIT_BYTES: Long = 100L * 1024L * 1024L
+    // A remote image is decoded in the editor's renderer, so it is held to a size a phone can decode.
+    const val IMAGE_LIMIT_BYTES: Long = 32L * 1024L * 1024L
     const val HTML_LIMIT_BYTES: Long = 512L * 1024L
     const val IMAGE_TIMEOUT_MS: Long = 30_000L
     const val HTML_TIMEOUT_MS: Long = 5_000L
@@ -74,14 +75,25 @@ internal object EditorFetch {
         return true
     }
 
-    fun fetchImage(url: URL): FetchedBytes? = fetch(url, IMAGE_TIMEOUT_MS, IMAGE_LIMIT_BYTES, image = true)
-
-    fun fetchHtml(url: URL): String? {
-        val fetched = fetch(url, HTML_TIMEOUT_MS, HTML_LIMIT_BYTES, image = false) ?: return null
-        return String(fetched.bytes, Charsets.UTF_8)
+    /** Streams the image at `url` into `target` and answers its type; on failure `target` is removed. */
+    fun fetchImage(url: URL, target: File): String? {
+        var mime: String? = null
+        try {
+            mime = fetch(url, IMAGE_TIMEOUT_MS, IMAGE_LIMIT_BYTES, image = true) { target.outputStream() }
+        } finally {
+            if (mime == null) target.delete()
+        }
+        return mime
     }
 
-    private fun fetch(url: URL, timeoutMs: Long, limit: Long, image: Boolean): FetchedBytes? {
+    fun fetchHtml(url: URL): String? {
+        val output = ByteArrayOutputStream()
+        fetch(url, HTML_TIMEOUT_MS, HTML_LIMIT_BYTES, image = false) { output } ?: return null
+        return String(output.toByteArray(), Charsets.UTF_8)
+    }
+
+    /** Writes the body of the final 2xx answer into `sink` and answers its type, or null when it was refused. */
+    private fun fetch(url: URL, timeoutMs: Long, limit: Long, image: Boolean, sink: () -> OutputStream): String? {
         if (!allowed(url)) return null
         val deadline = System.nanoTime() + timeoutMs * 1_000_000L
         var current = url
@@ -128,24 +140,27 @@ internal object EditorFetch {
                 val declared = connection.contentLengthLong
                 if (image && declared >= limit) return null
                 val input = connection.inputStream ?: return null
-                val output = ByteArrayOutputStream()
                 val buffer = ByteArray(16 * 1024)
+                var total = 0L
                 input.use { stream ->
-                    while (true) {
-                        if (System.nanoTime() >= deadline) return null
-                        val remainingBytes = limit - output.size().toLong()
-                        if (remainingBytes <= 0L) {
-                            if (image) return null
-                            break
+                    sink().use { output ->
+                        while (true) {
+                            if (System.nanoTime() >= deadline) return null
+                            val remainingBytes = limit - total
+                            if (remainingBytes <= 0L) {
+                                if (image) return null
+                                break
+                            }
+                            val want = if (image) buffer.size else minOf(buffer.size.toLong(), remainingBytes).toInt()
+                            val read = stream.read(buffer, 0, want)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            total += read
+                            if (image && total >= limit) return null
                         }
-                        val want = if (image) buffer.size else minOf(buffer.size.toLong(), remainingBytes).toInt()
-                        val read = stream.read(buffer, 0, want)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        if (image && output.size().toLong() >= limit) return null
                     }
                 }
-                return FetchedBytes(mime, output.toByteArray())
+                return mime
             } catch (_: IOException) {
                 return null
             } catch (_: SecurityException) {

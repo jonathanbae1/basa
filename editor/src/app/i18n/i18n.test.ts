@@ -213,7 +213,7 @@ describe('keys built from a value exist', () => {
     // the whole types (PROP_TYPES lists only the types a user can add), checked by tsc to be complete
     const propTypes = Object.keys({
       text: 0, number: 0, select: 0, multiSelect: 0, date: 0, checkbox: 0, url: 0, relation: 0,
-      formula: 0, created: 0, edited: 0, rollup: 0, button: 0,
+      formula: 0, created: 0, edited: 0, rollup: 0, button: 0, id: 0,
     } satisfies Record<PropType, 0>) as PropType[];
     const viewTypes = Object.keys({
       table: 0, board: 0, calendar: 0, list: 0, gallery: 0, chart: 0, timeline: 0,
@@ -240,6 +240,7 @@ describe('label tables', () => {
       relation: 'Relation',
       formula: 'Formula',
       created: 'Created time',
+      id: 'ID',
       edited: 'Last edited time',
       rollup: 'Rollup',
       button: 'Button',

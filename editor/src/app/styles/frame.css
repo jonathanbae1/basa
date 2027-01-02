@@ -60,10 +60,10 @@
   font-weight: 710;
   line-height: var(--lh-title);
   letter-spacing: var(--tracking-title);
-  word-break: keep-all;
+  word-break: normal;
   white-space: pre-wrap;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   resize: none;
   cursor: text;
 }

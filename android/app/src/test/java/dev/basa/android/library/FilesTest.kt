@@ -141,6 +141,8 @@ class FilesTest {
         assertEquals("notes.md", pageImportPath("notes.md"))
         assertEquals("notes.md", pageImportPath("notes.markdown"))
         assertEquals("notes.md", pageImportPath("notes.txt"))
+        assertEquals("Notes.md", pageImportPath("Notes.MD"))
+        assertEquals("a.b.md", pageImportPath("a.b.Md"))
     }
 
     @Test

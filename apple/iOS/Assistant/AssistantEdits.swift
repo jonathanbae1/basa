@@ -3,13 +3,13 @@ import SwiftUI
 extension FfiAssistantOperation {
     var label: String {
         switch self {
-        case .text: "Edit text"
-        case .create: "Create page"
-        case .rename: "Rename page"
-        case .move: "Move page"
-        case .properties: "Change properties"
-        case .personalTask: "Update task"
-        case .trash: "Move to Trash"
+        case .text: String(localized: "Edit text")
+        case .create: String(localized: "Create page")
+        case .rename: String(localized: "Rename page")
+        case .move: String(localized: "Move page")
+        case .properties: String(localized: "Change properties")
+        case .personalTask: String(localized: "Update task")
+        case .trash: String(localized: "Move to Trash")
         }
     }
 
@@ -28,11 +28,13 @@ extension FfiAssistantOperation {
 
 extension FfiReviewAction {
     var status: String {
-        if needsAttention { return "Needs attention" }
+        if needsAttention { return String(localized: "Needs attention") }
         switch state {
-        case .proposed: return "Proposed"
-        case .applied: return operation == .trash ? "Moved to Trash" : createsPage ? "Created" : "Applied"
-        case .undone: return operation == .trash ? "Restored" : "Undone"
+        case .proposed: return String(localized: "Proposed")
+        case .applied:
+            return operation == .trash ? String(localized: "Moved to Trash")
+                : createsPage ? String(localized: "Created") : String(localized: "Applied")
+        case .undone: return operation == .trash ? String(localized: "Restored") : String(localized: "Undone")
         }
     }
 }
@@ -90,7 +92,8 @@ struct AssistantEditNotice: View {
         VStack {
             if pending > 0 || edits.failure != nil {
                 Button { reviewing = true } label: {
-                    Label(edits.failure != nil ? "Couldn’t load assistant changes" : pending == 1 ? "Review assistant change" : "Review \(pending) assistant changes",
+                    Label(edits.failure != nil ? "Couldn’t load assistant changes"
+                        : pending == 1 ? "Review assistant change" : "Review \(pending) assistant changes",
                           systemImage: "doc.text.magnifyingglass")
                 }.buttonStyle(.glass).padding(.horizontal)
             }
@@ -195,7 +198,7 @@ struct AssistantEditDetail: View {
                     }
             } else { ProgressView("Loading change…") }
         }
-        .navigationTitle(item?.action?.status ?? "Review change").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(item?.action?.status ?? String(localized: "Review change")).navigationBarTitleDisplayMode(.inline)
         .task(id: [workspace.generation, workspace.sync.inboxGeneration]) { if !busy { await load() } }
         .interactiveDismissDisabled(busy)
         .toolbar {
@@ -248,7 +251,9 @@ struct AssistantEditDetail: View {
         do {
             let result = try await workspace.perform { try $0.reviewDetail(id: id) }
             guard !Task.isCancelled else { return }
-            guard case let .assistantAction(edit) = result else { throw VaultError.WriteRefused(message: "This assistant change is unavailable.") }
+            guard case let .assistantAction(edit) = result else {
+                throw VaultError.WriteRefused(message: String(localized: "This assistant change is unavailable."))
+            }
             detail = edit
         } catch { if !Task.isCancelled { loadError = assistantMessage(error) } }
     }

@@ -52,8 +52,8 @@ struct HistoryView: View {
     }
 
     private func description(_ version: FfiVersion) -> String {
-        let author = version.writer == "app" ? "You" : version.writer
-        let source = version.source == .snapshot ? "Snapshot" : version.kind.capitalized
+        let author = version.writer == "app" ? String(localized: "You") : version.writer
+        let source = version.source == .snapshot ? String(localized: "Snapshot") : version.kind.capitalized
         return [version.source == .current ? libraryDate(version.tMs) : source, author]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -86,7 +86,7 @@ private struct VersionReader: View {
 
     private var title: String {
         let name = workspace.pages.first { $0.id == pageID }?.title ?? ""
-        return name.isEmpty ? "Untitled" : name
+        return name.isEmpty ? String(localized: "Untitled") : name
     }
 
     var body: some View {
@@ -230,7 +230,7 @@ struct RevisionDiff: View {
             if !snapshot {
                 Text(kind == .context ? " " : kind == .added ? "+" : "−")
                     .font(.body.monospaced().bold())
-                    .accessibilityLabel(kind == .context ? "" : kind == .added ? "Added" : "Removed")
+                    .accessibilityLabel(kind == .context ? Text(verbatim: "") : kind == .added ? Text("Added") : Text("Removed"))
             }
             Group {
                 if whitespace {
@@ -259,7 +259,7 @@ struct RevisionDiff: View {
     }
 
     private func whitespaceDescription(_ text: String) -> String {
-        guard !text.isEmpty else { return "Blank line" }
+        guard !text.isEmpty else { return String(localized: "Blank line") }
         var runs: [String] = []
         var start = text.startIndex
         while start != text.endIndex {
@@ -267,9 +267,10 @@ struct RevisionDiff: View {
             let end = text[start...].firstIndex { $0 != character } ?? text.endIndex
             let count = text.distance(from: start, to: end)
             switch character {
-            case " ": runs.append(count == 1 ? "1 space" : "\(count) spaces")
-            case "\t": runs.append(count == 1 ? "1 tab" : "\(count) tabs")
-            case "\n", "\r", "\r\n": runs.append(count == 1 ? "1 line break" : "\(count) line breaks")
+            case " ": runs.append(count == 1 ? String(localized: "1 space") : String(localized: "\(count) spaces"))
+            case "\t": runs.append(count == 1 ? String(localized: "1 tab") : String(localized: "\(count) tabs"))
+            case "\n", "\r", "\r\n":
+                runs.append(count == 1 ? String(localized: "1 line break") : String(localized: "\(count) line breaks"))
             default:
                 let codes = character.unicodeScalars.map { String(format: "U+%04X", $0.value) }.joined(separator: " ")
                 runs.append("\(count) × \(codes)")

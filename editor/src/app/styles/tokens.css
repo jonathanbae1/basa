@@ -69,9 +69,9 @@
   --c-red-column: color-mix(in srgb, var(--c-red-chip) 9%, var(--surface-page));
 
   /* type */
-  --font-sans: "Inter Variable", "Basa Sans KR", "Basa Jamo", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: Libron, "RIDI Batang", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Iowan Old Style", AppleMyungjo, Georgia, serif;
-  --font-mono: "JetBrains Mono Variable", "Basa Mono KR", "Basa Jamo", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-sans: "Inter Variable", "Basa Sans KR", "Basa Jamo", "Basa Arrows", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: Libron, "RIDI Batang", "Basa Arrows", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Iowan Old Style", AppleMyungjo, Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", "Basa Mono KR", "Basa Jamo", "Basa Arrows", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", ui-monospace, "Cascadia Code", Consolas, monospace;
   --fs-title: 38px; --lh-title: 1.18;
   --fs-pane-title: 24px;
   --fs-pane: 20px;
@@ -218,6 +218,7 @@ button:disabled { cursor: default; }
 
 /* The editor root: caret in the accent, no focus outline, the placeholder of the empty current block. */
 .tiptap {
+  font-variant-emoji: text;
   position: relative;
   min-height: 40vh;
   border-radius: var(--r-4);
