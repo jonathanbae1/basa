@@ -140,18 +140,18 @@ answers automatically is the next stage and is not built yet.
 
 ## Download Basa
 
-Basa 0.3.4 adds an early Android app, and an assistant that shows its sources and lets you undo what it changed. [See what changed](CHANGELOG.md#034).
+Basa 0.3.5 adds auto-numbered database IDs, agent database tools, Windows background sync and CLI setup, and editor and assistant hardening. [See what changed](CHANGELOG.md#035).
 Choose a download from the [latest release](https://github.com/jonathanbae1/basa/releases/latest).
 
 | Platform | Install |
 |---|---|
-| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.4.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
-| Windows 11 · x64 | Run `Basa-Setup-0.3.4.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
-| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.4-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.4-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
-| Android 12 or later · 64-bit ARM · early version | Open `Basa-Android-0.3.4.apk` on the phone and allow the installation. Back up your notes first. For an x86_64 emulator, use `Basa-Android-0.3.4-x86_64.apk`. |
+| Mac · Apple silicon · macOS 13 or later | Open `Basa-0.3.5.dmg` and drag **Basa** to **Applications**. The app and disk image are signed and notarized. |
+| Windows 11 · x64 | Run `Basa-Setup-0.3.5.exe`. It installs for your account, upgrades earlier versions in place and downloads WebView2 if missing. |
+| Linux · x86_64 · Wayland | Run `chmod +x Basa-Linux-0.3.5-x86_64.AppImage`, then launch the AppImage. Or extract `Basa-Linux-0.3.5-x86_64.tar.gz` and run `./install.sh` in the extracted folder. |
+| Android 12 or later · 64-bit ARM · early version | Available from source in 0.3.5; the early-version `Basa-Android-0.3.4.apk` remains on the [0.3.4 release](https://github.com/jonathanbae1/basa/releases/tag/v0.3.4). Back up your notes first. |
 
 **Windows SmartScreen:** The installer is unsigned. If Windows shows **Windows protected your PC**, run
-`Get-FileHash .\Basa-Setup-0.3.4.exe` in PowerShell in the download folder. Only if the file came from the
+`Get-FileHash .\Basa-Setup-0.3.5.exe` in PowerShell in the download folder. Only if the file came from the
 official release and its hash matches `SHA256SUMS`, choose **More info** → **Run anyway**.
 
 
