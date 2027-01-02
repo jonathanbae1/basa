@@ -54,7 +54,7 @@ final class WorkspaceTests: XCTestCase {
         let (root, state) = try paths()
         let starters = try Starter.catalog()
         let names: Set<String> = ["Daily journal", "Project brief", "Meeting notes", "Personal budget",
-                                  "Habit tracker", "Reading list", "Recipe book", "Travel planner", "Job tracker", "CRM"]
+                                  "Habit tracker", "Reading list", "Recipe book", "Travel planner", "Job tracker", "CRM", "Roadmap"]
         XCTAssertEqual(Set(starters.map(\.id)), names)
         var installed: [String: String] = [:]
         do {
