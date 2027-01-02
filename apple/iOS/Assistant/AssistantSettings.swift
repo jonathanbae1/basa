@@ -113,10 +113,10 @@ struct AssistantSettings: View {
                     privacy
                     if original != nil { offSection }
                 } else {
-                    services(String(localized: "Hosted"), AssistantService.hosted,
-                             footer: String(localized: "Your messages go to the company you choose, under its terms and prices."))
-                    services(String(localized: "Your own server"), AssistantService.own,
-                             footer: String(localized: "Codex, Claude Code and other command-line agents run only in Basa on a computer."))
+                    services("Hosted", AssistantService.hosted,
+                             footer: "Your messages go to the company you choose, under its terms and prices.")
+                    services("Your own server", AssistantService.own,
+                             footer: "Codex, Claude Code and other command-line agents run only in Basa on a computer.")
                 }
             }
             if let failure { Text(failure).foregroundStyle(.red).accessibilityIdentifier("assistant.failure") }

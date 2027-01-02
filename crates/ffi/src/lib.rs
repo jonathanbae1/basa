@@ -706,17 +706,6 @@ impl VaultHandle {
         Some(serde_json::Value::Object(bases))
     }
 
-    /// Read just the indexed cover, without constructing the full editor mirror.
-    pub fn page_cover(&self, page_id: &str) -> Option<String> {
-        lock(&self.shared.vault)
-            .index()
-            .state
-            .pages
-            .get(page_id)?
-            .cover
-            .clone()
-    }
-
     /// Desktop folder search. The tree already has the set of visible descendants.
     pub fn search_in_pages(
         &self,
@@ -774,6 +763,17 @@ impl VaultHandle {
 
 #[uniffi::export]
 impl VaultHandle {
+    /// Read just the indexed cover, without constructing the full editor mirror.
+    pub fn page_cover(&self, page_id: &str) -> Option<String> {
+        lock(&self.shared.vault)
+            .index()
+            .state
+            .pages
+            .get(page_id)?
+            .cover
+            .clone()
+    }
+
     /// Opens the folder, scans it and builds the index before returning.
     #[uniffi::constructor]
     pub fn open(path: String) -> Result<Arc<Self>, VaultError> {
