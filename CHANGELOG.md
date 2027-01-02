@@ -4,6 +4,62 @@ What changes in each release of Basa. Versions follow [Semantic Versioning](http
 is below 1.0, a minor version may change the agent tools or the workspace format, and its notes say how older workspaces and
 agents keep working.
 
+## [0.3.5]
+
+Auto-numbered database IDs, agent database tools, Windows background sync and CLI setup, and editor and assistant hardening.
+
+### Install Basa
+
+- **Mac (Apple silicon, macOS 13 or later):** Open the signed and notarized `Basa-0.3.5.dmg` and drag **Basa**
+  to **Applications**. If you already use Basa, check **Settings → About** for the update.
+- **Windows 11 (x64):** Run `Basa-Setup-0.3.5.exe`. It upgrades your installation in place and downloads
+  Microsoft Edge WebView2 if needed. The installer is unsigned. If SmartScreen warns you, check that the file
+  came from this release and its SHA-256 matches `SHA256SUMS` before choosing **More info** → **Run anyway**.
+- **Linux (x86_64, Wayland):** Quit Basa before updating. Run `chmod +x Basa-Linux-0.3.5-x86_64.AppImage`
+  and launch the AppImage. For an application menu entry, extract `Basa-Linux-0.3.5-x86_64.tar.gz` and run
+  `./install.sh` inside the extracted folder.
+- **Command line:** The three `basa-v0.3.5-*.tar.gz` archives contain the CLI for Apple silicon, Intel Mac
+  and x86_64 Linux. `SHA256SUMS` covers all seven downloads.
+
+### New
+
+- **Database ID properties and Roadmap starter.** Add an `ID` property with an optional prefix (such as `BASA-1`) that
+  auto-numbers new rows, duplicated rows and template instances. A new **Roadmap** starter ships with Board, Timeline,
+  Table and List views.
+- **Windows background sync and CLI setup.** Closing the window on Windows can keep Basa running in the system tray,
+  start at sign-in and focus the existing window on relaunch. **Settings → Agents** now installs the `basa` command-line
+  tool and connects Claude Code, Codex, Claude Desktop and Cursor on Windows.
+- **Desktop Inbox block summaries.** Changes to status, source, stats, timeline, chart and agent-run blocks show a
+  one-line summary in Inbox diffs instead of raw block settings.
+- **CLI version command.** `basa --version`, `basa -V` and `basa version` print the installed version.
+
+### Better and fixed
+
+- **Repeating tasks and reminders.** Monthly and yearly tasks scheduled on the 29th–31st return to their original day
+  after shorter months, and "1 day before" reminders keep the same local clock time across daylight-saving changes.
+- **Assistant safety and stability.** Direct-save mode now requires review if a proposed edit echoes JSON from a page
+  or lookup result. Short-window local models (4,096 tokens) fit requests within budget, and stopping mid-stream halts
+  delivery and cleans up agent subprocesses.
+- **Editor polish.** Right-clicking anywhere in the editor no longer opens the web engine's native menu, `↔` renders as
+  a monochrome text glyph, the remaining database select menus use Basa's own `Select`, US "Color" spelling is used
+  throughout, and long WAV recordings over 10 minutes or 50 MB draw waveforms via bounded streaming reads.
+- **Compact search index.** The local search index uses compressed manifests and binary postings so 10,000-page
+  workspaces stay under the 2 MiB budget.
+
+### Format and compatibility
+
+- Devices running Basa 0.3.4 or earlier cannot load **My Tasks** while a task file carries `repeat_day` (written only
+  when a 29th–31st monthly or yearly date is shortened for a shorter month) and do not recognize the new `id` property
+  type. Update all devices to 0.3.5 before using those features across synced workspaces.
+- The iPhone and Android apps are available **from source only** in this release. There are no mobile installers in
+  0.3.5.
+
+### For agents
+
+- New `create_database` tool (`basa db create`).
+- `add_property` now creates `id`, `relation`, `subItems` and `dependencies` properties.
+- `save_view` accepts `sub_group` for board lanes.
+
 ## [0.3.4]
 
 An early Android app, and an assistant that shows what it read and lets you undo what it changed.
