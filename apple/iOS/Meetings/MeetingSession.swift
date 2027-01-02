@@ -201,7 +201,7 @@ final class MeetingSession {
                     // Keep what was written; the person decides what to do with it.
                     finishRecording()
                     alert.stopped()
-                    phase = .stuck("The recording stopped. \(failure.localizedDescription) What was recorded is kept.")
+                    phase = .stuck(String(localized: "The recording stopped. \(failure.localizedDescription) What was recorded is kept."))
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(100))
@@ -231,7 +231,7 @@ final class MeetingSession {
         guard current.seconds > 0 else {
             discard(current)
             phase = .setup
-            notice = "Nothing was recorded."
+            notice = String(localized: "Nothing was recorded.")
             return
         }
         makeNote(current)
@@ -341,7 +341,7 @@ final class MeetingSession {
                     await models.load()
                     wanted = locale
                 } else {
-                    notice = "\(error.localizedDescription) Your note is unchanged."
+                    notice = String(localized: "\(error.localizedDescription) Your note is unchanged.")
                 }
                 if !Task.isCancelled { phase = .review }
                 return

@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,8 @@ import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -307,6 +310,13 @@ internal class ConnectionsLocalStore(context: Context, private val stateKey: Str
     private val alias = "basa.folders.connections"
     private val binding = "folders.connections:$stateKey"
 
+    companion object {
+        private val changes = Mutex()
+
+        /** Every change reads the state and writes it back, so changes run one after another. */
+        suspend fun <T> exclusive(change: suspend () -> T): T = changes.withLock { change() }
+    }
+
     suspend fun load(): LocalConnectionState = withContext(Dispatchers.IO) {
         val sealed = prefs.getString(key, null) ?: return@withContext LocalConnectionState()
         val json = try {
@@ -406,7 +416,7 @@ internal suspend fun addWebsiteConnection(
     if (duplicateWebsite(existing, address.url)) throw ConnectionFailure(ConnectionError.Duplicate)
     val id = newPageId()
     val sharedUrl = sharedWebUrl(address)
-    if (sharedUrl == null) {
+    if (sharedUrl == null) ConnectionsLocalStore.exclusive {
         val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
         val current = try {
             store.load()
@@ -454,61 +464,58 @@ internal suspend fun addTreeConnection(
 ) {
     if (kind == ConnectionKind.Web) throw ConnectionFailure(ConnectionError.KindMismatchDir)
     if (duplicateTree(existing, treeUri)) throw ConnectionFailure(ConnectionError.Duplicate)
-    val id = newPageId()
-    val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
-    val current = try {
-        store.load()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        throw ConnectionFailure(ConnectionError.SaveFailed)
-    }
-    val key = recordKey(workspace.stateKey, folderId, id, kind.wire, name, null)
-    val next = current.copy(bindings = current.bindings + (bindingMapKey(folderId, key) to treeUri))
-    try {
-        store.save(next)
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        releaseGrantIfUnused(workspace.application, treeUri)
-        throw ConnectionFailure(ConnectionError.SaveFailed)
-    }
-    try {
-        publishSharedConnection(
-            workspace,
-            folderId,
-            hasFile,
-            FfiFolderConnection(id, kind.wire, name, null),
-        )
-    } catch (error: CancellationException) {
-        withContext(kotlinx.coroutines.NonCancellable) {
-            var restored = false
+    ConnectionsLocalStore.exclusive {
+        val id = newPageId()
+        val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
+        val current = try {
+            store.load()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ConnectionFailure(ConnectionError.SaveFailed)
+        }
+        val key = recordKey(workspace.stateKey, folderId, id, kind.wire, name, null)
+        val next = current.copy(bindings = current.bindings + (bindingMapKey(folderId, key) to treeUri))
+        try {
+            store.save(next)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ConnectionFailure(ConnectionError.SaveFailed)
+        }
+        try {
+            publishSharedConnection(
+                workspace,
+                folderId,
+                hasFile,
+                FfiFolderConnection(id, kind.wire, name, null),
+            )
+        } catch (error: CancellationException) {
+            withContext(kotlinx.coroutines.NonCancellable) {
+                try {
+                    store.save(current)
+                } catch (_: Throwable) {
+                    // The binding is left behind for a crash clean-up.
+                }
+            }
+            throw error
+        } catch (error: Throwable) {
             try {
                 store.save(current)
-                restored = true
             } catch (_: Throwable) {
-                // The binding is left behind for a crash clean-up; the grant is kept.
+                // A stale binding is inert without its record.
             }
-            if (restored) releaseGrantIfUnused(workspace.application, treeUri)
+            throw ConnectionFailure(ConnectionError.SaveFailed)
         }
-        throw error
-    } catch (error: Throwable) {
         try {
-            store.save(current)
-        } catch (_: Throwable) {
-            // A stale binding is inert without its record.
+            workspace.reloadShared()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ConnectionFailure(ConnectionError.SaveFailed)
         }
-        releaseGrantIfUnused(workspace.application, treeUri)
-        throw ConnectionFailure(ConnectionError.SaveFailed)
+        workspace.scheduleSync()
     }
-    try {
-        workspace.reloadShared()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        throw ConnectionFailure(ConnectionError.SaveFailed)
-    }
-    workspace.scheduleSync()
 }
 
 internal suspend fun relocateConnection(
@@ -518,32 +525,69 @@ internal suspend fun relocateConnection(
     newTreeUri: String,
 ) {
     if (view.kind == ConnectionKind.Web) return
-    val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
-    val current = try {
-        store.load()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        throw ConnectionFailure(ConnectionError.SaveFailed)
-    }
-    val storageKey = bindingMapKey(folderId, view.key)
-    val oldUri = current.bindings[storageKey]
-    val next = current.copy(bindings = current.bindings + (storageKey to newTreeUri))
-    try {
-        store.save(next)
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        throw ConnectionFailure(ConnectionError.SaveFailed)
-    }
-    if (oldUri != null && oldUri != newTreeUri) {
-        releaseGrantIfUnused(workspace.application, oldUri)
+    ConnectionsLocalStore.exclusive {
+        val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
+        val current = try {
+            store.load()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ConnectionFailure(ConnectionError.SaveFailed)
+        }
+        val storageKey = bindingMapKey(folderId, view.key)
+        val oldUri = current.bindings[storageKey]
+        val next = current.copy(bindings = current.bindings + (storageKey to newTreeUri))
+        try {
+            store.save(next)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ConnectionFailure(ConnectionError.SaveFailed)
+        }
+        if (oldUri != null && oldUri != newTreeUri) {
+            releaseGrantIfUnused(workspace.application, oldUri)
+        }
     }
 }
 
 internal suspend fun removeConnection(workspace: Workspace, folderId: String, view: FolderConnectionView) {
-    val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
-    if (view.localOnly) {
+    ConnectionsLocalStore.exclusive {
+        val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
+        if (view.localOnly) {
+            val current = try {
+                store.load()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                throw ConnectionFailure(ConnectionError.RemovalFailed)
+            }
+            val next = current.copy(local = current.local.filter { it.id != view.record.id })
+            try {
+                store.save(next)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                throw ConnectionFailure(ConnectionError.RemovalFailed)
+            }
+            return@exclusive
+        }
+        try {
+            workspace.pageAction {
+                workspace.perform { it.removeFolderConnection(folderId, view.record) }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ConnectionFailure(ConnectionError.RemovalFailed)
+        }
+        try {
+            workspace.reloadShared()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            throw ConnectionFailure(ConnectionError.RemovalFailed)
+        }
+        workspace.scheduleSync()
         val current = try {
             store.load()
         } catch (error: CancellationException) {
@@ -551,7 +595,9 @@ internal suspend fun removeConnection(workspace: Workspace, folderId: String, vi
         } catch (error: Throwable) {
             throw ConnectionFailure(ConnectionError.RemovalFailed)
         }
-        val next = current.copy(local = current.local.filter { it.id != view.record.id })
+        val storageKey = bindingMapKey(folderId, view.key)
+        val uri = current.bindings[storageKey]
+        val next = current.copy(bindings = current.bindings - storageKey)
         try {
             store.save(next)
         } catch (error: CancellationException) {
@@ -559,67 +605,27 @@ internal suspend fun removeConnection(workspace: Workspace, folderId: String, vi
         } catch (error: Throwable) {
             throw ConnectionFailure(ConnectionError.RemovalFailed)
         }
-        return
+        if (uri != null) releaseGrantIfUnused(workspace.application, uri)
     }
-    try {
-        workspace.pageAction {
-            workspace.perform { it.removeFolderConnection(folderId, view.record) }
-        }
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        throw ConnectionFailure(ConnectionError.RemovalFailed)
-    }
-    try {
-        workspace.reloadShared()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        throw ConnectionFailure(ConnectionError.RemovalFailed)
-    }
-    workspace.scheduleSync()
-    val current = try {
-        store.load()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        throw ConnectionFailure(ConnectionError.RemovalFailed)
-    }
-    val storageKey = bindingMapKey(folderId, view.key)
-    val uri = current.bindings[storageKey]
-    val next = current.copy(bindings = current.bindings - storageKey)
-    try {
-        store.save(next)
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Throwable) {
-        throw ConnectionFailure(ConnectionError.RemovalFailed)
-    }
-    if (uri != null) releaseGrantIfUnused(workspace.application, uri)
 }
 
 /** Drops bindings whose shared records are no longer in the folder and releases their unused grants. */
-internal suspend fun pruneOrphanBindings(
-    workspace: Workspace,
-    folderId: String,
-    shared: List<FfiFolderConnection>,
-    local: LocalConnectionState,
-): LocalConnectionState {
+internal suspend fun pruneOrphanBindings(workspace: Workspace, folderId: String) = ConnectionsLocalStore.exclusive {
+    val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
+    val local = store.load()
     val prefix = "$folderId/"
-    val active = shared.map { record ->
+    if (local.bindings.keys.none { it.startsWith(prefix) }) return@exclusive
+    val active = workspace.perform { it.folderConnections(folderId) }.map { record ->
         bindingMapKey(
             folderId,
             recordKey(workspace.stateKey, folderId, record.id, record.kind, record.name, record.url),
         )
     }.toSet()
     val orphanKeys = local.bindings.keys.filter { it.startsWith(prefix) && it !in active }
-    if (orphanKeys.isEmpty()) return local
+    if (orphanKeys.isEmpty()) return@exclusive
     val removedUris = orphanKeys.mapNotNull { local.bindings[it] }
-    val next = local.copy(bindings = local.bindings.filterKeys { it !in orphanKeys })
-    val store = ConnectionsLocalStore(workspace.application, workspace.stateKey)
-    store.save(next)
+    store.save(local.copy(bindings = local.bindings.filterKeys { it !in orphanKeys }))
     for (uri in removedUris) releaseGrantIfUnused(workspace.application, uri)
-    return next
 }
 
 internal fun openWebsite(context: Context, url: String): Boolean {
@@ -718,6 +724,14 @@ internal fun ConnectSheet(
                 return@launch
             }
             picked = PickedTree(currentMode.kind, name, uri.toString())
+        }
+    }
+
+    // The sheet holds a picked tree's grant until a saved binding does: closing it or picking again lets it go.
+    DisposableEffect(picked?.uri) {
+        val uri = picked?.uri
+        onDispose {
+            if (uri != null) workspace.scope.launch { releaseGrantIfUnused(workspace.application, uri) }
         }
     }
 

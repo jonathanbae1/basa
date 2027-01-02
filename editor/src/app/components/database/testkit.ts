@@ -175,5 +175,5 @@ export async function blur(element: HTMLElement): Promise<void> {
 // picks an option of a Select by its label
 export async function choose(selectLabel: string, optionText: string): Promise<void> {
   await click(byLabel(selectLabel));
-  await click(byText('[role="option"]', optionText));
+  await click(byText('.select-popover[data-open] [role="option"]', optionText));
 }

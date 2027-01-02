@@ -36,6 +36,8 @@ async function main(): Promise<void> {
 
   const meter = new KeystrokeMeter(document);
   const bridge = new EditorBridge(createTransport(), meter);
+  // Portals and suggestion menus live outside the editor root. Let block handlers run first.
+  document.addEventListener('contextmenu', (event) => event.preventDefault());
   const view = createRoot(document.getElementById('root')!);
   const render = () => view.render(<App bridge={bridge} />);
 

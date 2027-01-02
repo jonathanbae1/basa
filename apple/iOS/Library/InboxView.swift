@@ -15,12 +15,12 @@ enum AgentRun {
 
 extension FfiReviewItem: Identifiable {
     var needsReview: Bool { mark == .unread }
-    var pageTitle: String { title.isEmpty ? path ?? "Untitled" : title }
+    var pageTitle: String { title.isEmpty ? path ?? String(localized: "Untitled") : title }
     var descriptionLine: String {
         if let action { return "\(action.status) · \(action.operation.label)" }
-        guard let change, change.newRevision != nil else { return "Removed" }
-        if change.oldRevision == nil { return "Created" }
-        return change.kind == "merged" ? "Merged" : "Edited"
+        guard let change, change.newRevision != nil else { return String(localized: "Removed") }
+        if change.oldRevision == nil { return String(localized: "Created") }
+        return change.kind == "merged" ? String(localized: "Merged") : String(localized: "Edited")
     }
 }
 
@@ -75,7 +75,7 @@ private struct ReviewList: View {
                 } else if let id = route.split(separator: ":").last.map(String.init) {
                     let page = workspace.pages.first { $0.id == id }
                     HStack {
-                        Text(items.first?.pageTitle ?? page?.title ?? "Page unavailable")
+                        Text(verbatim: items.first?.pageTitle ?? page?.title ?? String(localized: "Page unavailable"))
                             .font(.title2.bold()).accessibilityAddTraits(.isHeader)
                         Spacer()
                         if page != nil {
@@ -86,7 +86,9 @@ private struct ReviewList: View {
                 }
             } else {
                 Picker("Inbox", selection: $filter) {
-                    ForEach(ReviewFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(ReviewFilter.allCases, id: \.self) {
+                        Text(verbatim: String(localized: String.LocalizationValue($0.rawValue))).tag($0)
+                    }
                 }.pickerStyle(.segmented).listRowSeparator(.hidden)
             }
             if let cleared = feed.cleared {
@@ -193,7 +195,8 @@ private struct ChangeReader: View {
             Group {
                 if change.newRevision != nil {
                     RevisionDiff(pageID: change.pageId, from: change.oldRevision, to: change.newRevision,
-                                 heading: item.pageTitle, detail: "\(item.descriptionLine) by \(change.writer) · \(libraryDate(change.tMs))",
+                                 heading: item.pageTitle,
+                                 detail: String(localized: "\(item.descriptionLine) by \(change.writer) · \(libraryDate(change.tMs))"),
                                  loaded: $loaded)
                 } else {
                     ContentUnavailableView {

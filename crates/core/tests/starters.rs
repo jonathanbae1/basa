@@ -203,9 +203,22 @@ fn check_database(db: &DatabaseDef) -> Result<(), String> {
         if !view_ids.insert(&view.id) {
             return Err(at("id twice"));
         }
-        if !["table", "board", "calendar", "list", "gallery", "chart"].contains(&view.kind.as_str())
+        if ![
+            "table", "board", "calendar", "list", "gallery", "chart", "timeline",
+        ]
+        .contains(&view.kind.as_str())
         {
             return Err(at("unknown type"));
+        }
+        if view.kind == "timeline" {
+            for (end, id) in [("start", &view.date_prop), ("end", &view.end_prop)] {
+                let date = id
+                    .as_deref()
+                    .and_then(|id| db.properties.iter().find(|p| p.id == id));
+                if !date.is_some_and(|p| p.kind == PropType::Date) {
+                    return Err(at(&format!("a timeline needs a date property for its {end}")));
+                }
+            }
         }
         for id in view.properties.iter().flatten().chain(&view.hidden) {
             if !known(id) {
@@ -626,6 +639,7 @@ fn every_starter_folder_is_a_valid_starter() {
             "Project brief",
             "Reading list",
             "Recipe book",
+            "Roadmap",
             "Travel planner",
         ]
     );
@@ -652,7 +666,7 @@ fn every_starter_folder_is_a_valid_starter() {
         CATEGORIES.len(),
         "{categories:?}: every category has a starter"
     );
-    assert_eq!((databases, pages), (8, 2));
+    assert_eq!((databases, pages), (9, 2));
 }
 
 #[test]

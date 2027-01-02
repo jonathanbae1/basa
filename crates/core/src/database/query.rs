@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use super::display::plain;
 use super::schema::property;
-use super::{CREATED_PROP, TITLE_PROP, UPDATED_PROP, format_value, result_type};
+use super::{CREATED_PROP, TITLE_PROP, UPDATED_PROP, format_value, result_type, row_ids};
 use crate::aggregate::is_empty_cell;
 use crate::formula::{Formulas, Moment};
 use crate::model::{
@@ -286,6 +286,13 @@ impl Key {
                 PropValue::Text(id) => p.options.iter().position(|o| o.id == *id),
                 _ => None,
             });
+        }
+        if prop.is_some_and(|p| p.kind == PropType::Id)
+            && let Some(number) = row_ids::sequence(&v)
+        {
+            // IDs are ordered by their number, whatever their prefix.
+            #[expect(clippy::cast_precision_loss, reason = "a row number is far below 2^53")]
+            return Self::Number(number as f64);
         }
         match v {
             PropValue::Text(t) if prop.is_some_and(|p| result_type(p) == "date") => {

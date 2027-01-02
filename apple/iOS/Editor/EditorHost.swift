@@ -86,6 +86,8 @@ final class EditorHost: NSObject, ObservableObject {
     private var pendingImports = 0
     private var processLost = false
     private var mounted = false
+    /// The theme the editor was last told about (`ThemeStore.revision`).
+    var themeRevision = -1
     private var chrome: (top: CGFloat, bottom: CGFloat)?
     private var scrollReport: (page: String, top: CGFloat)?
 
@@ -95,6 +97,9 @@ final class EditorHost: NSObject, ObservableObject {
         mounted = true
         workspace.flushEditor = { [weak self] in try await self?.flush() }
         workspace.preferencesChanged = { [weak self] in self?.updateAppearance() }
+        workspace.insertMarkdown = { [weak self] markdown in try await self?.insert(markdown) == true }
+        // The theme may have changed while another editor was the open one.
+        if pageID != nil, themeRevision != ThemeStore.shared.revision { updateAppearance() }
         workspace.selectedText = { [weak self] in await self?.selectedText() }
         workspace.printPage = { [weak self] title in
             guard let self else { throw CancellationError() }
@@ -116,6 +121,7 @@ final class EditorHost: NSObject, ObservableObject {
         draggingBlock = false
         workspace.flushEditor = nil
         workspace.preferencesChanged = nil
+        workspace.insertMarkdown = nil
         workspace.selectedText = nil
         workspace.printPage = nil
         workspace.fillPage = nil
@@ -159,7 +165,7 @@ final class EditorHost: NSObject, ObservableObject {
         enqueue { [self] in
             guard wanted == id, pageID != id else { return }
             // Not when the editor loads: one that waits in `EditorPool` would miss later changes.
-            if pageID == nil { updateAppearance() }
+            if pageID == nil || themeRevision != ThemeStore.shared.revision { updateAppearance() }
             do {
                 let (next, load, mirror, kept) = try await workspace.perform { vault in
                     let next = try vault.openPage(pageId: id)
@@ -196,7 +202,7 @@ final class EditorHost: NSObject, ObservableObject {
 
     @discardableResult
     func send(_ message: EditorMessage) async throws -> Any? {
-        guard let webView, ready else { throw EditorError("The editor is unavailable.") }
+        guard let webView, ready else { throw EditorError(String(localized: "The editor is unavailable.")) }
         let script = "const result = window.basa.receive(message); return (result === undefined || result === null) ? false : result;"
         let args = ["message": message]
         if let type = message["type"] as? String, type == "flush" || type == "patch" {
@@ -204,7 +210,7 @@ final class EditorHost: NSObject, ObservableObject {
                 let reply = EditorReply(continuation)
                 let timeout = Task {
                     do { try await Task.sleep(for: .seconds(5)) } catch { return }
-                    reply.finish(.failure(EditorError("The editor didn’t respond. Your page is still open.")))
+                    reply.finish(.failure(EditorError(String(localized: "The editor didn’t respond. Your page is still open."))))
                 }
                 webView.callAsyncJavaScript(script, arguments: args, in: nil, in: .page) { result in
                     timeout.cancel()
@@ -259,6 +265,12 @@ final class EditorHost: NSObject, ObservableObject {
         }
     }
 
+    /// Writes `markdown` at the cursor of the open page. False when the page cannot be edited.
+    func insert(_ markdown: String) async throws -> Bool {
+        guard mounted, let id = pageID, wanted == id, ready, !loading, failure == nil else { return false }
+        return try await send(["type": "insertMarkdown", "pageId": id, "markdown": markdown]) as? Bool == true
+    }
+
     /// The page's scroll offset, as the editor reports it. It names its page: a report of any page but the one wanted
     /// is from one that is being left, and the shell is not told of it.
     func scrolled(_ message: EditorMessage) {
@@ -288,23 +300,25 @@ final class EditorHost: NSObject, ObservableObject {
 
     func mutate(_ message: EditorMessage) {
         enqueue { [self] in
-            guard let session else { throw EditorError("No page is open.") }
+            guard let session else { throw EditorError(String(localized: "No page is open.")) }
             let json = try editorJSON(message)
             if message["type"] as? String == "execute" {
                 let (result, mirror) = try await workspace.perform { vault in
                     (try editorObject(vault.execute(requestJson: json)), vault.mirrorJson())
                 }
                 if result["ok"] as? Bool != true {
-                    commandFailure = result["error"] as? String ?? "The change was refused."
+                    commandFailure = result["error"] as? String ?? String(localized: "The change was refused.")
                 }
                 try await send(result)
                 try await sendMirror(mirror)
                 try await reconcile(session)
             } else {
-                guard message["pageId"] as? String == pageID else { throw EditorError("The page changed before this edit was saved.") }
+                guard message["pageId"] as? String == pageID else {
+                    throw EditorError(String(localized: "The page changed before this edit was saved."))
+                }
                 let replies = try await workspace.perform { _ in try session.write(writeJson: json).map(editorObject) }
                 guard let ack = replies.first, ack["type"] as? String == "ack", let request = ack["requestId"] as? String else {
-                    throw EditorError("The workspace didn’t acknowledge the edit.")
+                    throw EditorError(String(localized: "The workspace didn’t acknowledge the edit."))
                 }
                 keptDraft = ack["keptAside"] as? Bool == true
                 verifiedDraft = keptDraft && ack["keptAsideUpdated"] as? Bool == false ? request : nil
@@ -314,8 +328,8 @@ final class EditorHost: NSObject, ObservableObject {
                     let file = (ack["conflict"] as? EditorMessage)?["file"] as? String
                     conflict = Conflict(file: file ?? "", request: request)
                 default:
-                    let message = ack["error"] as? String ?? "Couldn’t save the page."
-                    saveFailure = keptDraft ? message + " A local draft was kept on this iPhone." : message
+                    let message = ack["error"] as? String ?? String(localized: "Couldn’t save the page.")
+                    saveFailure = keptDraft ? message + " " + String(localized: "A local draft was kept on this iPhone.") : message
                 }
                 try await send(ack)
                 for reply in replies.dropFirst() { try await accept(reply, session) }
@@ -328,12 +342,16 @@ final class EditorHost: NSObject, ObservableObject {
     /// Fills the open, empty page from a template or a starter (`page.applyTemplate`), then loads it with the caret at
     /// its start. The core refuses a page that has content.
     func fill(_ id: String, with fields: EditorMessage) async throws {
-        guard id == pageID, session != nil else { throw EditorError("The page changed before the template was applied.") }
+        guard id == pageID, session != nil else {
+            throw EditorError(String(localized: "The page changed before the template was applied."))
+        }
         try await flush()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             enqueue { [self] in
                 do {
-                    guard let session, id == pageID else { throw EditorError("The page changed before the template was applied.") }
+                    guard let session, id == pageID else {
+                        throw EditorError(String(localized: "The page changed before the template was applied."))
+                    }
                     let now = Date.now
                     var command = VaultHandle.command("page.applyTemplate", fields)
                     command["id"] = id
@@ -365,13 +383,15 @@ final class EditorHost: NSObject, ObservableObject {
 
     /// The open page laid out by its print styles on A4, or Letter where that is the paper in use.
     private func printedPage(title: String) throws -> URL {
-        guard let webView, ready, !loading, failure == nil else { throw EditorError("Wait for the page to open before exporting it.") }
+        guard let webView, ready, !loading, failure == nil else {
+            throw EditorError(String(localized: "Wait for the page to open before exporting it."))
+        }
         let letter = ["US", "CA", "MX"].contains(Locale.current.region?.identifier ?? "")
         let paper = CGRect(x: 0, y: 0, width: letter ? 612 : 595.2, height: letter ? 792 : 841.8)
         let renderer = PaperRenderer(paper: paper)
         renderer.addPrintFormatter(webView.viewPrintFormatter(), startingAtPageAt: 0)
         let pages = renderer.numberOfPages
-        guard pages > 0 else { throw EditorError("The page could not be laid out as a PDF.") }
+        guard pages > 0 else { throw EditorError(String(localized: "The page could not be laid out as a PDF.")) }
         let data = UIGraphicsPDFRenderer(bounds: paper).pdfData { context in
             renderer.prepare(forDrawingPages: NSRange(location: 0, length: pages))
             for page in 0..<pages {
@@ -388,7 +408,7 @@ final class EditorHost: NSObject, ObservableObject {
     func refreshCopy(_ message: EditorMessage) async throws -> EditorMessage {
         guard let session, let conflict, !conflict.file.isEmpty,
               message["pageId"] as? String == pageID, message["requestId"] as? String == conflict.request,
-              let doc = message["doc"] else { throw EditorError("Couldn’t identify the conflict copy.") }
+              let doc = message["doc"] else { throw EditorError(String(localized: "Couldn’t identify the conflict copy.")) }
         let json = try editorJSON(doc)
         try await workspace.perform { _ in try session.refreshConflictCopy(copy: conflict.file, docJson: json) }
         self.conflict?.saved = true
@@ -489,7 +509,9 @@ final class EditorHost: NSObject, ObservableObject {
             if !applied && (reply?["reason"] as? String ?? "stale") == "stale" { needsReload = true }
         case "reload": needsReload = true
         case "conflictCopies":
-            if let files = message["copies"] as? [String], !files.isEmpty { showNotice("Conflict copies: " + files.joined(separator: ", ")) }
+            if let files = message["copies"] as? [String], !files.isEmpty {
+                showNotice(String(localized: "Conflict copies: \(files.joined(separator: ", "))"))
+            }
         default: throw CocoaError(.coderReadCorrupt)
         }
     }
@@ -507,7 +529,7 @@ final class EditorHost: NSObject, ObservableObject {
 
     private func flushReply(_ id: String) async throws -> EditorMessage {
         guard let reply = try await send(["type": "flush", "pageId": id]) as? EditorMessage,
-              reply["dirty"] is Bool else { throw EditorError("Couldn’t confirm that your edits were saved.") }
+              reply["dirty"] is Bool else { throw EditorError(String(localized: "Couldn’t confirm that your edits were saved.")) }
         return reply
     }
 
@@ -524,9 +546,11 @@ final class EditorHost: NSObject, ObservableObject {
     // Flush may synchronously post both a title command and a body write. Wait for their Rust replies,
     // then ask again: the first ack can expose edits made while that write was outstanding.
     func flush() async throws {
-        guard !processLost else { throw EditorError("The editor stopped. Reopen the page to check its last saved version.") }
+        guard !processLost else {
+            throw EditorError(String(localized: "The editor stopped. Reopen the page to check its last saved version."))
+        }
         guard let pageID, ready else { return }
-        guard pendingImports == 0 else { throw EditorError("Wait for the attachment to finish importing.") }
+        guard pendingImports == 0 else { throw EditorError(String(localized: "Wait for the attachment to finish importing.")) }
         webView?.endEditing(true)
         webView?.isUserInteractionEnabled = false
         defer { webView?.isUserInteractionEnabled = true }
@@ -551,13 +575,14 @@ final class EditorHost: NSObject, ObservableObject {
                 throw EditorError(saveFailure)
             }
             if let conflict {
-                throw EditorError(conflict.saved ? "Choose which version to keep before leaving." : "The conflict copy hasn’t been saved yet.")
+                throw EditorError(conflict.saved ? String(localized: "Choose which version to keep before leaving.")
+                    : String(localized: "The conflict copy hasn’t been saved yet."))
             }
             if reply["dirty"] as? Bool == false, serial == before, tail == nil {
                 workspace.editorViews[pageID] = reply["view"] as? EditorMessage
                 return
             }
         }
-        throw EditorError("Edits are still pending. Finish typing and try again.")
+        throw EditorError(String(localized: "Edits are still pending. Finish typing and try again."))
     }
 }

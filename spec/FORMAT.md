@@ -29,7 +29,9 @@ as it is. Conflict copies are not active settings.
 
 **Personal tasks.** `Basa Tasks/` contains one synced JSON file per personal task and `lists.json` for
 the lists. These are distinct from checkboxes stored in Markdown page bodies. Preserve both directories
-when moving or backing up a workspace.
+when moving or backing up a workspace. A monthly or yearly task set for the 29th, 30th or 31st falls on
+the last day of a shorter month. While `due` is such a shortened day the task file holds `repeat_day`, the
+day it is set for, so the next longer month returns to it; otherwise the key is left out.
 
 **Trash.** A page in `.trash/` keeps its bytes, its `id:` and its subpage folder, and the folder and its conflict copies take the name the page got there (`A 2.md`, `A 2/`, `A 2 (conflict ...).md`). Only a page directly in `.trash/` is a trash entry; what is below it went with it. The index's `trashed_at` of an entry is its file's modification time, which a move keeps; the Trash view shows the journal's time of the move when the journal still has it. There is no registry of where a trashed page was: a restore reads the old path from the journal's `deleted` and `created` lines of the move and puts the page there if a page outside the trash still has that folder, else at the top level, with a numeric suffix on a name that is taken. Deleting a trash entry for good removes the file, the folder, the copies and the local history, never an attachment.
 
@@ -1155,6 +1157,7 @@ keys: an unknown function, a number format that is not listed, `decimals` over 6
 |---|---|---|
 | property | `type: rollup`, `rollup: {relation, property, function}` | `function` (a name of DB-10) over `property` (a property id, or `title`) of the rows the relation property `relation` leads to. Never stored in a row. |
 | property | `type: button`, `button` | The button's `{label, actions}`, stored as it is (the "Button block" section has the action schema). No value. |
+| property | `type: id`, `prefix` | A row's identifier, stored in the row under the property's name as `PREFIX-7`, or `7` without a prefix. A new row takes one more than the highest number any row holds. |
 | property (relation) | `relation: {database, reverseOf, limit}` | `database` is the id of the database page the links point to. With `reverseOf` (the id of a relation property of that database) the property is the other side of that relation: computed, never stored in a row. `limit` is the most links a row may hold (1 for the sub-items parent). |
 | property (number, formula, rollup) | `numberFormat`, `currency`, `decimals` | How a number shows (DB-11). The stored number never changes. |
 | view | `calcs` | A mapping of property id (or `title`) to a function of DB-10: the footer under a table (DB-12). |

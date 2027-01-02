@@ -95,11 +95,11 @@ struct MeetingView: View {
 
     private var title: String {
         switch session.phase {
-        case .setup: session.saved == nil ? "Record a meeting" : "Note saved"
-        case .recording: session.paused ? "Paused" : "Recording"
-        case .transcribing, .summarizing: "Making the note"
-        case .review: "Review the note"
-        case .stuck: "No note yet"
+        case .setup: session.saved == nil ? String(localized: "Record a meeting") : String(localized: "Note saved")
+        case .recording: session.paused ? String(localized: "Paused") : String(localized: "Recording")
+        case .transcribing, .summarizing: String(localized: "Making the note")
+        case .review: String(localized: "Review the note")
+        case .stuck: String(localized: "No note yet")
         }
     }
 }
@@ -189,7 +189,7 @@ private struct MeetingSetup: View {
             }
         }
         .sheet(isPresented: $choosing) {
-            MovePages(ids: [], title: "Save new meeting notes to…", current: .some(place)) {
+            MovePages(ids: [], title: String(localized: "Save new meeting notes to…"), current: .some(place)) {
                 workspace.meetingNotesParent = $0
             }
         }
@@ -239,8 +239,8 @@ private struct MeetingSaved: View {
 extension Workspace {
     /// A place for a meeting note, by its name.
     func placeName(_ id: String?) -> String {
-        guard let title = page(id)?.title else { return "Top level" }
-        return title.isEmpty ? "Untitled" : title
+        guard let title = page(id)?.title else { return String(localized: "Top level") }
+        return title.isEmpty ? String(localized: "Untitled") : title
     }
 }
 
@@ -260,11 +260,13 @@ private struct MeetingRecordingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var status: String {
-        if session.interrupted { return "A call or another app took the microphone. Recording continues when it is free, or tap Resume." }
-        if session.paused { return "Nothing is being recorded." }
-        return "Keeps recording when the screen is locked or you use the rest of Basa. A call can pause it: "
-            + (session.alertsAllowed ? "you get a notification if it stays paused."
-                : "notifications are off, so check here afterwards.")
+        if session.interrupted {
+            return String(localized: "A call or another app took the microphone. Recording continues when it is free, or tap Resume.")
+        }
+        if session.paused { return String(localized: "Nothing is being recorded.") }
+        return session.alertsAllowed
+            ? String(localized: "Keeps recording when the screen is locked or you use the rest of Basa. A call can pause it: you get a notification if it stays paused.")
+            : String(localized: "Keeps recording when the screen is locked or you use the rest of Basa. A call can pause it: notifications are off, so check here afterwards.")
     }
 
     var body: some View {
@@ -293,7 +295,8 @@ private struct MeetingRecordingView: View {
     }
 
     private var captions: some View {
-        Text(session.captions.problem ?? (session.captions.text.isEmpty ? "Listening…" : session.captions.text))
+        Text(verbatim: session.captions.problem
+            ?? (session.captions.text.isEmpty ? String(localized: "Listening…") : session.captions.text))
             .font(.title3)
             .foregroundStyle(session.captions.text.isEmpty ? .secondary : .primary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -311,7 +314,7 @@ private struct MeetingRecordingView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(Color(.card), in: .rect(cornerRadius: 16, style: .continuous))
+            .background(Color.basaCard, in: .rect(cornerRadius: 16, style: .continuous))
             HStack(spacing: 12) {
                 Button { session.togglePause() } label: {
                     Label(session.paused ? "Resume" : "Pause", systemImage: session.paused ? "play.fill" : "pause.fill")
@@ -328,7 +331,7 @@ private struct MeetingRecordingView: View {
             }
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
-        .background(Color(.canvas))
+        .background(Color.basaCanvas)
     }
 }
 
@@ -348,17 +351,16 @@ private struct MeetingProgress: View {
                 Text(meetingClock(session.current?.seconds ?? 0))
                     .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary).padding(.top, 4)
                 VStack(spacing: 0) {
-                    row("Recorded", done: true)
+                    row(String(localized: "Recorded"), done: true)
                     Divider()
-                    row("Turning speech into text", done: fraction == nil, progress: fraction)
+                    row(String(localized: "Turning speech into text"), done: fraction == nil, progress: fraction)
                     Divider()
-                    row("Writing the summary", done: false, waiting: fraction != nil)
+                    row(String(localized: "Writing the summary"), done: false, waiting: fraction != nil)
                 }
                 .padding(.horizontal, 16)
-                .background(Color(.card), in: .rect(cornerRadius: 16, style: .continuous))
+                .background(Color.basaCard, in: .rect(cornerRadius: 16, style: .continuous))
                 .padding(.vertical, 24)
-                Text("Keep Basa open. You can close this screen and use the rest of Basa meanwhile. "
-                    + "If Basa closes, the recording is kept and you can continue later.")
+                Text("Keep Basa open. You can close this screen and use the rest of Basa meanwhile. If Basa closes, the recording is kept and you can continue later.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             .padding(20).frame(maxWidth: .infinity, alignment: .leading)
@@ -450,9 +452,9 @@ private struct MeetingReview: View {
                 } header: { Text("Summary") } footer: {
                     Text("Written by a small model on this iPhone. Check it before you save.")
                 }
-                list("Decisions", digest(\.decisions))
-                list("Actions", digest(\.actions))
-                list("Open questions", digest(\.questions))
+                list(String(localized: "Decisions"), digest(\.decisions))
+                list(String(localized: "Actions"), digest(\.actions))
+                list(String(localized: "Open questions"), digest(\.questions))
             }
             Section {
                 DisclosureGroup("Transcript") {
@@ -479,8 +481,7 @@ private struct MeetingReview: View {
                     }
                 }
             } footer: {
-                Text("Saving adds a page with the summary and the transcript, then deletes the sound. "
-                    + "If you close this without saving, the note waits in Meetings.")
+                Text("Saving adds a page with the summary and the transcript, then deletes the sound. If you close this without saving, the note waits in Meetings.")
             }
         }
         .scrollDismissesKeyboard(.interactively)

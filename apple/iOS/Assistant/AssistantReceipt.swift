@@ -16,12 +16,16 @@ struct AssistantProof {
         let reads = completed.count { $0.text.hasPrefix("Reading ") }
         let errors = steps.count - completed.count
         var parts: [String] = []
-        if searches > 0 { parts.append(searches == 1 ? "1 search" : "\(searches) searches") }
-        if reads > 0 { parts.append(reads == 1 ? "1 read" : "\(reads) reads") }
-        if parts.isEmpty && !completed.isEmpty { parts.append(completed.count == 1 ? "1 step" : "\(completed.count) steps") }
-        if errors > 0 { parts.append(errors == 1 ? "1 failed step" : "\(errors) failed steps") }
-        if !sources.isEmpty { parts.append(sources.count == 1 ? "1 source" : "\(sources.count) sources") }
-        summary = parts.isEmpty ? "Included pages" : parts.joined(separator: " · ")
+        if searches > 0 { parts.append(searches == 1 ? String(localized: "1 search") : String(localized: "\(searches) searches")) }
+        if reads > 0 { parts.append(reads == 1 ? String(localized: "1 read") : String(localized: "\(reads) reads")) }
+        if parts.isEmpty && !completed.isEmpty {
+            parts.append(completed.count == 1 ? String(localized: "1 step") : String(localized: "\(completed.count) steps"))
+        }
+        if errors > 0 { parts.append(errors == 1 ? String(localized: "1 failed step") : String(localized: "\(errors) failed steps")) }
+        if !sources.isEmpty {
+            parts.append(sources.count == 1 ? String(localized: "1 source") : String(localized: "\(sources.count) sources"))
+        }
+        summary = parts.isEmpty ? String(localized: "Included pages") : parts.joined(separator: " · ")
     }
 }
 
@@ -52,7 +56,8 @@ struct AssistantReceipt: View {
                     ForEach(proof.steps, id: \.seq) { step in
                         let failed = step.kind == .toolError
                         Label {
-                            Text(verbatim: privateSteps ? (failed ? "Step failed · outside current scope" : "Completed · outside current scope") : step.text)
+                            Text(verbatim: privateSteps ? (failed ? String(localized: "Step failed · outside current scope")
+                                : String(localized: "Completed · outside current scope")) : step.text)
                         } icon: { Image(systemName: failed ? "exclamationmark.triangle" : "checkmark") }
                             .foregroundStyle(failed ? Color.orange : Color.secondary)
                     }

@@ -56,7 +56,7 @@ struct ShellGraph: View {
                     Spacer(minLength: 8)
                     Button("Show all") { workspace.go(.graph(nil)) }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
                 } else {
-                    Text(scene.map { "\($0.nodes.count) pages · \($0.links.count) links" } ?? " ")
+                    Text(verbatim: scene.map { String(localized: "\($0.nodes.count) pages · \($0.links.count) links") } ?? " ")
                         .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                     Spacer(minLength: 8)
                 }

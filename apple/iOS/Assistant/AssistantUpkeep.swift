@@ -30,12 +30,12 @@ struct AssistantUpkeep: View {
                 NavigationLink {
                     UpkeepPagePicker { id in selectedID = id; reload() }
                 } label: {
-                    LabeledContent("Page or folder", value: selected?.title ?? "Choose")
+                    LabeledContent("Page or folder", value: selected?.title ?? String(localized: "Choose"))
                 }
                 if let selected {
-                    rulePicker("Page and subpages", scope: .folder(pageId: selected.id))
+                    rulePicker(String(localized: "Page and subpages"), scope: .folder(pageId: selected.id))
                     if selected.hasFile {
-                        rulePicker("This page only", scope: .page(pageId: selected.id))
+                        rulePicker(String(localized: "This page only"), scope: .page(pageId: selected.id))
                         Text(pageEnabled ? "Upkeep is on for this page." : "Upkeep is off for this page.")
                             .font(.callout).foregroundStyle(.secondary)
                     }

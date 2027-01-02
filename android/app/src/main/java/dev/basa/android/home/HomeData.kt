@@ -240,7 +240,8 @@ internal fun laterTasks(
     pageTasks: List<FfiTask>,
     today: LocalDate,
 ): List<TaskItem> {
-    val cutoff = today.plusDays(7).toString()
+    // "Later" is everything past this week, on the same boundary the balance counts use.
+    val cutoff = today.plusDays(6).toString()
     val result = ArrayList<TaskItem>()
     for (todo in personal.tasks) {
         if (!todo.done && (todo.due ?: "") > cutoff) result.add(TaskItem.Own(todo))

@@ -62,11 +62,12 @@ struct MeetingMiniBar: View {
 
     private var title: String {
         switch session.phase {
-        case .recording: session.paused ? "Paused" : "Recording"
-        case let .transcribing(fraction): "Turning speech into text, \(Int(min(1, max(0, fraction)) * 100))%"
-        case .summarizing: "Writing the summary"
-        case .review, .setup: "Meeting note ready to review"
-        case .stuck: "Meeting needs attention"
+        case .recording: session.paused ? String(localized: "Paused") : String(localized: "Recording")
+        case let .transcribing(fraction):
+            String(localized: "Turning speech into text, \(Int(min(1, max(0, fraction)) * 100))%")
+        case .summarizing: String(localized: "Writing the summary")
+        case .review, .setup: String(localized: "Meeting note ready to review")
+        case .stuck: String(localized: "Meeting needs attention")
         }
     }
 }

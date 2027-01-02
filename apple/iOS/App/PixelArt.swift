@@ -110,9 +110,9 @@ struct PixelField: View {
                     }
                 }
             }
-            context.fill(sage, with: .color(Color("AccentColor")))
+            context.fill(sage, with: .color(Color.basaAccent))
             context.fill(upper, with: .color(Color(.ink)))
-            context.fill(bright, with: .color(Color("AccentColor").opacity(0.85)))
+            context.fill(bright, with: .color(Color.basaAccent.opacity(0.85)))
             // The secondary label is already a reduced ink.
             context.fill(dim, with: .color(.secondary))
         }
@@ -196,7 +196,7 @@ struct HomeSkyStamp: View {
 
         /// The level and ink of a cell, nil where the sky is empty.
         func cell(_ x: Int, _ y: Int, _ mark: UInt8, _ elapsed: TimeInterval?) -> (Int, Color)? {
-            let accent = Color("AccentColor")
+            let accent = Color.basaAccent
             // The secondary label already is the desktop's muted ink at 0.6.
             func muted(_ alpha: Double) -> Color { .secondary.opacity(min(1, alpha / 0.6)) }
             let isLit = mark == UInt8(ascii: "#")
@@ -281,7 +281,7 @@ struct AssistantNotebookMascot: View {
                     }
                 }
             }
-            let accent = Color("AccentColor")
+            let accent = Color.basaAccent
             context.fill(ink, with: .color(Color(.ink)))
             context.fill(cover, with: .color(accent.opacity(coverAlpha)))
             context.fill(bookmark, with: .color(accent))

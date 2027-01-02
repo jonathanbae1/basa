@@ -57,6 +57,7 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.util.Base64
 import java.util.Collections
 import java.util.LinkedHashMap
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
@@ -133,6 +134,7 @@ internal class MediaServices(
     private val importSeq = AtomicInteger(0)
     private val imports: MutableMap<String, Int> = Collections.synchronizedMap(LinkedHashMap())
     private val importActivity = ImportActivity()
+    private val uploads = UploadStage(File(appContext.cacheDir, "upload"))
     override val pendingImports: Int get() = imports.size
     override val importRevision: Long get() = importActivity.current
     private val isClosed = AtomicBoolean(false)
@@ -167,6 +169,7 @@ internal class MediaServices(
     }
 
     override fun endImport(importId: String) {
+        uploads.discard(importId)
         if (imports.remove(importId) != null) importActivity.finished()
     }
 
@@ -376,6 +379,7 @@ internal class MediaServices(
             if (fullscreen != null) hideFullscreen()
             router.clearEmbeds()
             router.clearPicks()
+            uploads.clear()
             picker?.cancel()
             Unit
         }
@@ -395,6 +399,7 @@ internal class MediaServices(
             if (fullscreen != null) hideFullscreen()
             router.clearEmbeds()
             router.clearPicks()
+            uploads.clear()
             picker?.close()
             cancelFetches()
             parser.destroy()
@@ -408,19 +413,21 @@ internal class MediaServices(
         for (job in jobs) job.cancel()
     }
 
-    override suspend fun request(type: String, body: JSONObject, generation: Int): Any? {
+    override suspend fun request(type: String, body: JSONObject, generation: Int, live: () -> Boolean): Any? {
         if (isClosed.get()) throw IOException(appString(R.string.foundation_editor_unavailable))
+        val current = { !isClosed.get() && live() }
         return when (type) {
             "fileExists" -> fileExists(body)
-            "openHtmlFile" -> openHtmlFile(body)
+            "openHtmlFile" -> openHtmlFile(body, current)
             "getFile" -> getFile(body)
             "copyImage" -> copyImage(body)
+            "stageFile" -> stageFile(body, generation)
             "storeFiles" -> storeFiles(body, generation)
             "saveFile" -> {
-                saveFile(body)
+                saveFile(body, current)
                 null
             }
-            "openVaultLink" -> openVaultLink(body)
+            "openVaultLink" -> openVaultLink(body, current)
             "fetchImage" -> fetchImage(body)
             "fetchLinkPreview" -> fetchLinkPreview(body)
             "embedContent" -> embedContent(body)
@@ -446,14 +453,14 @@ internal class MediaServices(
         }
     }
 
-    private suspend fun openHtmlFile(body: JSONObject): JSONObject {
+    private suspend fun openHtmlFile(body: JSONObject, live: () -> Boolean): JSONObject {
         val path = body.opt("path") as? String ?: return JSONObject().put("ok", false)
         val ext = path.substringAfterLast('.', "").lowercase()
         if (ext != "html" && ext != "htm") return JSONObject().put("ok", false)
         return try {
             workspace.attachment(path, download = true, allowMetered = false)
             val accepted = withContext(Dispatchers.Main.immediate) {
-                if (workspace.navigator.navigating) {
+                if (workspace.navigator.navigating || !live()) {
                     false
                 } else {
                     workspace.navigator.show(Sheet.Document(path))
@@ -473,24 +480,24 @@ internal class MediaServices(
         val path = body.opt("fileId") as? String ?: body.opt("path") as? String ?: return null
         return try {
             val file = workspace.attachment(path, download = true, allowMetered = false)
-            val (bytes, created) = withContext(Dispatchers.IO) {
-                val data = file.inputStream().use { it.readBytes() }
+            val (size, created) = withContext(Dispatchers.IO) {
                 val createdMs = try {
                     Files.readAttributes(file.toPath(), BasicFileAttributes::class.java).creationTime().toMillis()
                 } catch (_: Throwable) {
                     0L
                 }
-                data to createdMs
+                file.length() to createdMs
             }
             val meta = JSONObject()
                 .put("id", path)
                 .put("name", file.name)
                 .put("type", mimeForFileName(file.name))
-                .put("size", bytes.size.toLong())
+                .put("size", size)
                 .put("createdAt", created)
+            // The bytes are never loaded here: the document-start shim reads them from the files origin.
             JSONObject()
                 .put("meta", meta)
-                .put("data", Base64.getEncoder().encodeToString(bytes))
+                .put("url", router.fileUrl(path))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
@@ -534,19 +541,41 @@ internal class MediaServices(
         }
     }
 
+    /**
+     * Takes one piece of a file the editor is sending. The first piece opens a stage, which counts as an import until
+     * `storeFiles` consumes it or the shim reports that it failed, so the page is not left while bytes are still coming.
+     */
+    private suspend fun stageFile(body: JSONObject, generation: Int): JSONObject {
+        val data = body.opt("data") as? String ?: throw IOException(appString(R.string.foundation_editor_malformed))
+        val opened = body.opt("stage") as? String
+        val stage = opened ?: beginImport(generation)
+        try {
+            withContext(Dispatchers.IO) {
+                if (opened == null) uploads.begin(stage)
+                uploads.append(stage, data)
+            }
+        } catch (error: Throwable) {
+            endImport(stage)
+            throw error
+        }
+        return JSONObject().put("stage", stage)
+    }
+
     private suspend fun storeFiles(body: JSONObject, generation: Int): JSONObject {
+        val files = body.optJSONArray("files")
+        val stages = (0 until (files?.length() ?: 0)).mapNotNull { files?.optJSONObject(it)?.opt("stage") as? String }
         val importId = beginImport(generation)
         try {
-            val files = body.optJSONArray("files") ?: throw IOException(appString(R.string.foundation_editor_malformed))
+            if (files == null) throw IOException(appString(R.string.foundation_editor_malformed))
             val metas = JSONArray()
             for (index in 0 until files.length()) {
                 val entry = files.optJSONObject(index) ?: throw IOException(appString(R.string.foundation_editor_malformed))
                 val name = entry.opt("name") as? String ?: throw IOException(appString(R.string.foundation_editor_malformed))
-                val encoded = entry.opt("data") as? String ?: throw IOException(appString(R.string.foundation_editor_malformed))
+                val stage = entry.opt("stage") as? String ?: throw IOException(appString(R.string.foundation_editor_malformed))
                 if (!isSingleFileName(name)) throw invalidFile(name)
-                if (encoded.length.toLong() > maxEncodedLength()) throw invalidFile(name)
-                val bytes = withContext(Dispatchers.IO) { decodeBase64(encoded, name) }
+                val bytes = withContext(Dispatchers.IO) { uploads.file(stage)?.readBytes() } ?: throw invalidFile(name)
                 metas.put(workspace.storeAttachment(name, bytes))
+                endImport(stage)
             }
             return JSONObject().put("ok", true).put("value", metas)
         } catch (error: CancellationException) {
@@ -555,29 +584,38 @@ internal class MediaServices(
             // Files already accepted before the failure stay stored; report the failure without deleting or retrying.
             return JSONObject().put("ok", false).put("error", workspace.message(error))
         } finally {
+            stages.forEach(::endImport)
             endImport(importId)
         }
     }
 
-    private suspend fun saveFile(body: JSONObject) {
+    private suspend fun saveFile(body: JSONObject, live: () -> Boolean) {
         val name = body.opt("name") as? String
+        // A vault file the editor just read is named by its id, so its bytes are copied here instead of sent back.
+        val fileId = body.opt("fileId") as? String
         val encoded = body.opt("data") as? String
         val mimeType = (body.opt("mimeType") as? String)?.takeIf { it.isNotBlank() }
         try {
             if (name == null || !isSingleFileName(name)) throw invalidFile(name.orEmpty())
-            if (encoded == null || encoded.length.toLong() > maxEncodedLength()) throw invalidFile(name)
+            if (fileId == null && (encoded == null || encoded.length.toLong() > maxEncodedLength())) throw invalidFile(name)
             val context = hostContextProvider() ?: appContext
-            val file = withContext(Dispatchers.IO) {
-                val bytes = decodeBase64(encoded, name)
-                val target = File(freshShareDir(context), sanitizeFileName(name, context.getString(R.string.foundation_page)))
-                try {
-                    target.writeBytes(bytes)
-                } catch (error: Throwable) {
-                    target.delete()
-                    throw error
+            val file = if (fileId != null) {
+                val source = workspace.attachment(fileId, download = true, allowMetered = false)
+                shareableCopy(context, source, sanitizeFileName(name, context.getString(R.string.foundation_page)))
+            } else {
+                withContext(Dispatchers.IO) {
+                    val bytes = decodeBase64(encoded!!, name)
+                    val target = File(freshShareDir(context), sanitizeFileName(name, context.getString(R.string.foundation_page)))
+                    try {
+                        target.writeBytes(bytes)
+                    } catch (error: Throwable) {
+                        target.delete()
+                        throw error
+                    }
+                    target
                 }
-                target
             }
+            if (!live()) return
             FileExchange.shareFile(context, file, mimeType ?: mimeForFileName(file.name))
         } catch (error: CancellationException) {
             throw error
@@ -587,7 +625,7 @@ internal class MediaServices(
         }
     }
 
-    private suspend fun openVaultLink(body: JSONObject): Boolean {
+    private suspend fun openVaultLink(body: JSONObject, live: () -> Boolean): Boolean {
         val href = body.opt("href") as? String ?: return false
         val pagePath = body.opt("pagePath") as? String
         val decoded = percentDecode(href) ?: return false
@@ -597,13 +635,16 @@ internal class MediaServices(
             workspace.pages.firstOrNull { it.path == key }
         }
         if (page != null) {
-            withContext(Dispatchers.Main.immediate) { workspace.navigator.open(page.id) }
-            return true
+            return withContext(Dispatchers.Main.immediate) {
+                if (!live()) return@withContext false
+                workspace.navigator.open(page.id)
+                true
+            }
         }
         return try {
             workspace.attachment(key, download = true, allowMetered = false)
             withContext(Dispatchers.Main.immediate) {
-                if (workspace.navigator.navigating) return@withContext false
+                if (workspace.navigator.navigating || !live()) return@withContext false
                 workspace.navigator.show(Sheet.Document(key))
                 workspace.navigator.sheet is Sheet.Document
             }
@@ -642,10 +683,20 @@ internal class MediaServices(
         val raw = body.opt("url") as? String ?: return null
         val url = EditorFetch.parseUrl(raw) ?: return null
         return tracked {
-            val result = withContext(Dispatchers.IO) { EditorFetch.fetchImage(url) } ?: return@tracked null
-            JSONObject()
-                .put("type", result.mimeType)
-                .put("data", Base64.getEncoder().encodeToString(result.bytes))
+            val target = File(appContext.cacheDir, "pick/${UUID.randomUUID()}/image")
+            var served = false
+            try {
+                val mime = withContext(Dispatchers.IO) {
+                    target.parentFile?.mkdirs()
+                    EditorFetch.fetchImage(url, target)
+                } ?: return@tracked null
+                // The shim reads the image from this one-shot address instead of receiving it as text.
+                val address = registerPick(target, "image", mime) ?: return@tracked null
+                served = true
+                JSONObject().put("type", mime).put("url", address)
+            } finally {
+                if (!served) target.delete()
+            }
         }
     }
 

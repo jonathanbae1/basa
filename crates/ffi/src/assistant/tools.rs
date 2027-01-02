@@ -54,7 +54,7 @@ pub(super) struct Seen {
     /// Something without a page was read: tasks, events or earlier conversations.
     pub unpaged: bool,
     /// Something a search or count covered was left out.
-    gaps: bool,
+    pub(super) gaps: bool,
     /// Databases whose word search was cut short, and those counted completely.
     cut: BTreeSet<String>,
     counted: BTreeSet<String>,

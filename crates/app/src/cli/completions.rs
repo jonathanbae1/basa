@@ -79,6 +79,11 @@ pub(super) const CLI_ONLY: &[CliCommand] = &[
         title: "Print the agent primer",
     },
     CliCommand {
+        paths: &["version"],
+        usage: "version | --version | -V",
+        title: "Print the version of basa",
+    },
+    CliCommand {
         paths: &["help all"],
         usage: "help [all | <group> [<command>]]",
         title: "Show the overview, full reference or one help topic",

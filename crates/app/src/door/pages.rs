@@ -15,6 +15,7 @@ use super::table::{
     GRAPH_DEPTH_DEFAULT, GRAPH_HIERARCHY_DEFAULT, GRAPH_ORPHANS_DEFAULT, GRAPH_TAGS_DEFAULT,
     OFFSET_DEFAULT, PAGE_LIMIT_DEFAULT, SEARCH_LIMIT_DEFAULT,
 };
+use basa_core::database::row_ids;
 use basa_core::doc::doc_to_plain_text;
 use basa_core::envelope::{self, LIMITS, Page, SpanKind};
 use basa_core::favorites::favorites;
@@ -24,7 +25,7 @@ use basa_core::graph::{GraphOptions, build_graph};
 use basa_core::markdown::NoResolver;
 use basa_core::model::{DatabaseDef, DocNode, MAX_TITLE_LENGTH, PageKind, PageMeta};
 use basa_core::ops::{BlockOp, Change, Outcome, RejectCode, WriterClass};
-use basa_core::page_file::{read_page_text, take_properties};
+use basa_core::page_file::{read_page_text, take_properties, write_property};
 use basa_core::{
     address, commands, database, meetings, order_key, rich_blocks, search, tags, tree, vault_paths,
 };
@@ -32,7 +33,7 @@ use basa_vault::personal;
 use basa_vault::retrieval::call::modified_range;
 use basa_vault::session::{PageRead, PageRef};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A page a write acts on.
 pub(super) struct Target {
@@ -585,6 +586,16 @@ impl Door {
         m: &Map<String, Value>,
         row_of: Option<&basa_core::model::DatabaseDef>,
     ) -> Value {
+        self.create_page_with(m, row_of, &mut |_, _| empty_database())
+    }
+
+    /// `create_page_in`, where a new database takes the schema `database` builds from its page id.
+    pub(super) fn create_page_with(
+        &mut self,
+        m: &Map<String, Value>,
+        row_of: Option<&basa_core::model::DatabaseDef>,
+        database: NewDatabase<'_>,
+    ) -> Value {
         if arg_str(m, "kind") == Some("database")
             && let Err(failure) = self.require_schema()
         {
@@ -604,7 +615,7 @@ impl Door {
             .read_reply();
         }
         let content = arg_str(m, "content").unwrap_or_default();
-        let prepared = match self.prepare_create(m, content) {
+        let prepared = match self.prepare_create(m, content, database) {
             Ok(p) => p,
             Err(f) => return fail(f),
         };
@@ -680,7 +691,12 @@ impl Door {
 
     /// Everything `create_page` decides before it names a file: the parent's folder, the bytes of
     /// the new file and the paths already taken.
-    fn prepare_create(&self, m: &Map<String, Value>, content: &str) -> Result<Prepared, Failure> {
+    fn prepare_create(
+        &self,
+        m: &Map<String, Value>,
+        content: &str,
+        database: NewDatabase<'_>,
+    ) -> Result<Prepared, Failure> {
         check_input_size(content, "content")?;
         let index = self.vault.index();
         let state = &index.state;
@@ -733,6 +749,20 @@ impl Door {
         while state.pages.contains_key(&id) {
             id = random_id(16)?;
         }
+        if let Some(parent) = parent.filter(|p| p.kind == PageKind::Database)
+            && let Some(schema) = &parent.database
+        {
+            let mut assigned = BTreeMap::new();
+            let rows = state
+                .pages
+                .values()
+                .filter(|row| row.parent_id.as_ref() == Some(&parent.id));
+            row_ids::assign(schema, rows, &mut assigned);
+            entries.extend(schema.properties.iter().filter_map(|prop| {
+                let value = write_property(prop, assigned.get(&prop.id))?;
+                Some((prop.name.clone(), value))
+            }));
+        }
         if arg_str(m, "kind") == Some("database") {
             if parent.is_some_and(|p| p.kind == PageKind::Database) {
                 return Err(Failure::invalid(
@@ -742,7 +772,8 @@ impl Door {
                 .with("argument", "kind"));
             }
             entries.push(("kind".into(), json!("database")));
-            entries.push(("database".into(), empty_database(&id)?));
+            let schema = database(self, &id)?;
+            entries.push(("database".into(), database_entry(&id, &schema)));
         }
         let mut front = String::new();
         if !tag_list.is_empty() {
@@ -1082,6 +1113,9 @@ fn frontmatter_tags(frontmatter: Option<&Map<String, Value>>) -> Vec<String> {
     }
 }
 
+/// Builds a new database's schema once its page id is drawn.
+type NewDatabase<'a> = &'a mut dyn FnMut(&Door, &str) -> Result<DatabaseDef, Failure>;
+
 struct Prepared {
     dir: String,
     bytes: Vec<u8>,
@@ -1118,16 +1152,19 @@ fn yaml_string(s: &str) -> String {
     }
 }
 
-/// `key: value` lines of one frontmatter entry (block sequence for arrays).
-/// The schema of a new database, as the app makes one: no properties and one table view.
-fn empty_database(id: &str) -> Result<Value, Failure> {
-    let database: DatabaseDef = serde_json::from_value(json!({
+/// The schema of a database made with no properties: one table view.
+pub(super) fn empty_database() -> Result<DatabaseDef, Failure> {
+    serde_json::from_value(json!({
         "properties": [],
         "views": [{ "id": random_id(16)?, "name": "Table", "type": "table" }],
     }))
-    .map_err(|e| Failure::internal(format!("the empty database schema: {e}")))?;
+    .map_err(|e| Failure::internal(format!("the empty database schema: {e}")))
+}
+
+/// A database page's `database:` frontmatter value.
+fn database_entry(id: &str, database: &DatabaseDef) -> Value {
     let page = PageMeta::new(id.to_owned(), None, String::new());
-    Ok(commands::database_value(&page, &database))
+    commands::database_value(&page, database)
 }
 
 /// When a meeting was recorded, in milliseconds since 1970 and as local `YYYY-MM-DD HH:MM`: what the
@@ -1144,6 +1181,7 @@ fn meeting_started(page: &PageMeta) -> (i64, String) {
     (at, personal::local_time(at).unwrap_or_default())
 }
 
+/// `key: value` lines of one frontmatter entry (block sequence for arrays).
 fn yaml_entry(key: &str, value: &Value) -> String {
     let key = yaml_string(key);
     match value {

@@ -27,7 +27,7 @@ export type FileId = string;
 export type PageKind = 'page' | 'journal' | 'templates' | 'database' | 'canvas';
 export type PropType =
   'text' | 'number' | 'select' | 'multiSelect' | 'date' | 'checkbox' | 'url' | 'relation' | 'formula' | 'created' | 'edited'
-  | 'rollup' | 'button';
+  | 'rollup' | 'button' | 'id';
 export type ColorName = 'gray' | 'brown' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'red';
 export type CalloutTone = 'note' | 'tip' | 'warning' | 'danger';
 export type ViewType = 'table' | 'board' | 'calendar' | 'list' | 'gallery' | 'chart' | 'timeline';
@@ -58,6 +58,8 @@ export interface PropDef {
   max?: number;
   // tooltip on the column header
   description?: string;
+  // what an `id` property writes before each row's number (`BUG` gives `BUG-1`)
+  prefix?: string;
   // Moment tokens (YYYY MM DD M D MMM MMMM ddd dddd HH mm ss), and a lone d for the day of the month
   dateFormat?: string;
   // what a formula gives

@@ -7,7 +7,7 @@ import { charts, type FakeChart } from '../../charts/testkit';
 import { SCHEMES } from '../../charts/schemes';
 import { PALETTE } from '../../charts/spec';
 import { DatabaseView } from './DatabaseView';
-import { act, byLabel, byText, change, click, cleanup, createElement, lastDatabase, livePage, mountDatabase, render } from './testkit';
+import { act, byLabel, byText, choose, click, cleanup, createElement, lastDatabase, livePage, mountDatabase, render } from './testkit';
 import type { RowInput } from './testkit';
 import { preloadOverlays } from '../lazyOverlay';
 
@@ -80,7 +80,7 @@ const values = async (index = 0) => (await series(index)).data.map(item => item.
 const labelsOf = async () => (await drawn()).last().xAxis.data;
 const press = (label: string) => click(byText('.chart-points button', label));
 const field = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>('label.field')].find((label) => label.querySelector('span')?.textContent === name)?.querySelector('select') ?? null;
+  document.querySelector(`.db-panel .select-button[aria-label="${name}"]`);
 const switchOf = (name: string) => document.querySelector<HTMLElement>(`[role="switch"][aria-label="${name}"]`);
 
 describe('a chart view', () => {
@@ -276,17 +276,17 @@ describe('the chart settings', () => {
   it('write the kind, the grouping, the calculation and the order into the view\'s chart', async () => {
     const mounted = await open(chart('column'));
     await click(byText('.text-tool', 'Chart'));
-    await change(field('Chart type')!, 'donut');
+    await choose('Chart type', 'Donut');
     expect(lastDatabase(mounted).views[0]!.chart).toMatchObject({ kind: 'donut', x: 'status' });
-    await change(field('Value')!, 'amount');
+    await choose('Value', 'Amount');
     expect(lastDatabase(mounted).views[0]!.chart!.y).toEqual({ function: 'sum', property: 'amount' });
-    await change(field('Calculation')!, 'average');
+    await choose('Calculation', 'Average');
     expect(lastDatabase(mounted).views[0]!.chart!.y).toEqual({ function: 'average', property: 'amount' });
-    await change(field('Order')!, 'value');
+    await choose('Order', 'By value');
     expect(lastDatabase(mounted).views[0]!.chart!.sort).toBe('value');
     await click(byLabel('Hide empty groups'));
     expect(lastDatabase(mounted).views[0]!.chart!.hideEmpty).toBe(true);
-    await change(field('Value')!, '');
+    await choose('Value', 'Count of rows');
     expect(lastDatabase(mounted).views[0]!.chart!.y).toEqual({ function: 'countAll' });
   });
 
@@ -294,15 +294,15 @@ describe('the chart settings', () => {
     const mounted = await open(chart('column'));
     await click(byText('.text-tool', 'Chart'));
     const written = () => lastDatabase(mounted).views[0]!.chart!;
-    await change(field('Split by')!, 'team');
+    await choose('Split by', 'Team');
     await click(switchOf('Stacked')!);
-    await change(field('Colors')!, 'purple');
+    await choose('Colors', 'Purple');
     await click(switchOf('Animation')!);
     await click(switchOf('Play button')!);
     expect(written()).toMatchObject({ by: 'team', stacked: true, scheme: 'purple', animate: { duration: 0, play: true } });
-    await change(field('Split by')!, '');
+    await choose('Split by', 'None');
     await click(switchOf('Stacked')!);
-    await change(field('Colors')!, '');
+    await choose('Colors', 'None');
     await click(switchOf('Animation')!);
     await click(switchOf('Play button')!);
     expect(Object.keys(written()).sort()).toEqual(['kind', 'sort', 'x', 'y']);
@@ -312,26 +312,26 @@ describe('the chart settings', () => {
     const mounted = await open(chart('column', { x: 'due' }));
     await click(byText('.text-tool', 'Chart'));
     expect(field('Group dates by')).not.toBeNull();
-    await change(field('Group dates by')!, 'week');
+    await choose('Group dates by', 'Week');
     expect(lastDatabase(mounted).views[0]!.chart!.xGroup).toBe('week');
-    await change(field('Chart type')!, 'calendar');
+    await choose('Chart type', 'Calendar');
     expect(field('Group dates by')).toBeNull();
-    await change(field('Chart type')!, 'pie');
+    await choose('Chart type', 'Pie');
     expect(field('Split by')).toBeNull();
     expect(switchOf('Stacked')).toBeNull();
-    await change(field('Chart type')!, 'cloud');
+    await choose('Chart type', 'Word cloud');
     expect(switchOf('Animation')).toBeNull();
   });
 
   it('give a scatter and a bubble chart number properties for their axes and size', async () => {
     const mounted = await open(chart('column'));
     await click(byText('.text-tool', 'Chart'));
-    await change(field('Chart type')!, 'bubble');
+    await choose('Chart type', 'Bubble');
     expect(lastDatabase(mounted).views[0]!.chart).toMatchObject({ kind: 'bubble', x: 'amount', y: { property: 'cost' }, size: expect.any(String) });
     expect(field('X axis')).not.toBeNull();
     expect(field('Split by')).toBeNull();
     expect(field('Bubble size')).not.toBeNull();
-    await change(field('Chart type')!, 'scatter');
+    await choose('Chart type', 'Scatter');
     expect(lastDatabase(mounted).views[0]!.chart).not.toHaveProperty('size');
     expect(field('Bubble size')).toBeNull();
   });
@@ -339,9 +339,9 @@ describe('the chart settings', () => {
   it('turn a chart into a calendar over the first date, and a heatmap over a second property', async () => {
     const mounted = await open(chart('column'));
     await click(byText('.text-tool', 'Chart'));
-    await change(field('Chart type')!, 'calendar');
+    await choose('Chart type', 'Calendar');
     expect(lastDatabase(mounted).views[0]!.chart).toMatchObject({ kind: 'calendar', x: 'due' });
-    await change(field('Chart type')!, 'heatmap');
+    await choose('Chart type', 'Heatmap');
     expect(lastDatabase(mounted).views[0]!.chart!.by).toBeTruthy();
   });
 });

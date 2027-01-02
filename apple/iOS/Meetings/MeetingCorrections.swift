@@ -17,8 +17,8 @@ struct MeetingCorrection: Sendable {
         fileprivate let blocks: [Int: String]
     }
 
-    private static let changed = EditorError("The meeting changed. Review the latest transcript before editing again.")
-    private static let unsupported = EditorError("This turn has formatting that can’t be changed here. Open the page to edit it.")
+    private static let changed = EditorError(String(localized: "The meeting changed. Review the latest transcript before editing again."))
+    private static let unsupported = EditorError(String(localized: "This turn has formatting that can’t be changed here. Open the page to edit it."))
 
     func save(in vault: VaultHandle, pageID: String, revision: String) throws -> Undo {
         try Self.write(in: vault, pageID: pageID, revision: revision) { doc, blocks in
@@ -42,7 +42,7 @@ struct MeetingCorrection: Sendable {
         guard page["revision"] as? String == revision, page["pageId"] as? String == pageID,
               let generation = page["generation"] as? Int, let doc = page["doc"] as? EditorMessage,
               let blocks = doc["content"] as? [EditorMessage] else { throw changed }
-        guard page["readOnly"] as? Bool == false else { throw EditorError("This page is read-only.") }
+        guard page["readOnly"] as? Bool == false else { throw EditorError(String(localized: "This page is read-only.")) }
         let updates = try edit(doc, blocks)
         var originals = [Int: String]()
         var replacements = [EditorMessage]()
@@ -60,10 +60,10 @@ struct MeetingCorrection: Sendable {
         guard ack["type"] as? String == "ack", ack["requestId"] as? String == request,
               ack["outcome"] as? String == "applied", let saved = ack["revision"] as? String else {
             if ack["outcome"] as? String == "merged" {
-                throw EditorError("Your edit was merged with another change. Review the latest transcript. Undo is unavailable.")
+                throw EditorError(String(localized: "Your edit was merged with another change. Review the latest transcript. Undo is unavailable."))
             }
             if ack["outcome"] as? String == "conflict" { throw changed }
-            throw EditorError(ack["error"] as? String ?? "The workspace didn’t accept the transcript edit.")
+            throw EditorError(ack["error"] as? String ?? String(localized: "The workspace didn’t accept the transcript edit."))
         }
         return Undo(revision: saved, blocks: originals)
     }
@@ -86,7 +86,9 @@ struct MeetingCorrection: Sendable {
                     switch change {
                     case let .rename(value, _):
                         let name = value.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !name.contains(where: \.isNewline) else { throw EditorError("Use one line for the speaker name.") }
+                        guard !name.contains(where: \.isNewline) else {
+                            throw EditorError(String(localized: "Use one line for the speaker name."))
+                        }
                         nodes[0]["text"] = content.transcript[row].clock + (name.isEmpty ? "" : " " + name)
                     case let .split(after):
                         let (left, right) = try Self.split(nodes, line: selected, after: after)

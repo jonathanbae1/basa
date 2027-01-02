@@ -219,9 +219,9 @@ catalog! {
     H1: "h1", "Heading1", Some("#"), Basic, turn(TurnKind::Heading, Some(1));
     H2: "h2", "Heading2", Some("##"), Basic, turn(TurnKind::Heading, Some(2));
     H3: "h3", "Heading3", Some("###"), Basic, turn(TurnKind::Heading, Some(3));
-    H4: "h4", "Heading", Some("####"), Basic, turn(TurnKind::Heading, Some(4));
-    H5: "h5", "Heading", Some("#####"), Basic, turn(TurnKind::Heading, Some(5));
-    H6: "h6", "Heading", Some("######"), Basic, turn(TurnKind::Heading, Some(6));
+    H4: "h4", "Heading4", Some("####"), Basic, turn(TurnKind::Heading, Some(4));
+    H5: "h5", "Heading5", Some("#####"), Basic, turn(TurnKind::Heading, Some(5));
+    H6: "h6", "Heading6", Some("######"), Basic, turn(TurnKind::Heading, Some(6));
     BULLET: "bullet", "List", Some("-"), Basic, turn(TurnKind::BulletList, None);
     ORDERED: "ordered", "ListOrdered", Some("1."), Basic, turn(TurnKind::OrderedList, None);
     TASK: "task", "ListChecks", Some("[ ]"), Basic, turn(TurnKind::TaskList, None);

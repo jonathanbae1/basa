@@ -139,6 +139,7 @@ fn property(object: &Fields) -> Option<PropDef> {
         "edited" => PropType::Edited,
         "rollup" => PropType::Rollup,
         "button" => PropType::Button,
+        "id" => PropType::Id,
         _ => return None,
     };
     let mut property = PropDef {
@@ -168,6 +169,7 @@ fn property(object: &Fields) -> Option<PropDef> {
                 .filter(|value| value.is_object())
                 .cloned();
         }
+        PropType::Id => property.prefix = text(object, "prefix", 32),
         _ => (),
     }
     if matches!(

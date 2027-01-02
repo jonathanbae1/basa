@@ -421,11 +421,9 @@ class AssistantSession internal constructor(val workspace: Workspace) {
             }
             returnTo = null
         }
-        val samePage = current.pageId == pageId
-        if (selection != null || !samePage) {
-            current.selection = selection
-            current.includeSelection = true
-        }
+        // Only what is selected now goes with the question; an earlier selection would be sent unnoticed.
+        current.selection = selection
+        current.includeSelection = true
         current.pageId = pageId
     }
 

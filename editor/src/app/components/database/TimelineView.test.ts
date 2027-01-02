@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DatabaseDef, PropDef, ViewDef } from '../../../core/model';
 import { DatabaseView } from './DatabaseView';
 import { DAY_WIDTH } from '../../../core/database';
-import { act, byLabel, byText, change, click, cleanup, createElement, lastDatabase, livePage, mountDatabase, render } from './testkit';
+import { act, byLabel, byText, choose, click, cleanup, createElement, lastDatabase, livePage, mountDatabase, render } from './testkit';
 import type { RowInput } from './testkit';
 import { preloadOverlays } from '../lazyOverlay';
 
@@ -171,13 +171,11 @@ describe('the timeline settings', () => {
   it('write the date properties and the zoom into the view', async () => {
     const mounted = await open(timeline());
     await click(byText('.text-tool', 'Timeline'));
-    const field = (name: string) =>
-      [...document.querySelectorAll<HTMLElement>('label.field')].find((label) => label.querySelector('span')?.textContent === name)!.querySelector('select')!;
-    await change(field('End date'), 'end');
+    await choose('End date', 'End');
     expect(lastDatabase(mounted).views[0]!.endProp).toBe('end');
-    await change(field('Zoom'), 'quarter');
+    await choose('Zoom', 'Quarter');
     expect(lastDatabase(mounted).views[0]!.zoom).toBe('quarter');
-    await change(field('End date'), '');
+    await choose('End date', 'None');
     expect('endProp' in lastDatabase(mounted).views[0]!).toBe(false);
   });
 });

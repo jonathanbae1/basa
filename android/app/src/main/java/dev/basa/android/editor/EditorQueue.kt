@@ -12,6 +12,16 @@ import org.json.JSONObject
  */
 internal data class EditConflict(val file: String, val request: String, val saved: Boolean)
 
+/** The new copy named by a refused "Use mine" (`conflict: <file>`), if that is what `detail` says. */
+internal fun replacedConflictCopy(detail: String): String? =
+    detail.removePrefix("conflict: ").takeIf { it != detail && it.endsWith(".md") }
+
+/** The conflict copies a `loadPage` message lists. */
+internal fun conflictCopiesOf(load: JSONObject): Set<String> {
+    val copies = load.optJSONArray("conflictCopies") ?: return emptySet()
+    return (0 until copies.length()).mapNotNull { copies.opt(it) as? String }.toSet()
+}
+
 internal data class DraftIdentity(val savedAt: Long, val digest: String)
 
 internal sealed interface FlushVerdict {
@@ -242,6 +252,12 @@ internal class EditState {
         return file == null || live.file == file
     }
 
+    /** The vault replaced the conflict copy of `requestId` with `file`; resolution now works on that one. */
+    fun replaceConflictCopy(requestId: String, file: String) {
+        val live = conflict ?: return
+        if (live.request == requestId) conflict = live.copy(file = file)
+    }
+
     fun markConflictSaved(requestId: String): Boolean {
         val live = conflict ?: return false
         if (live.file.isEmpty() || live.request != requestId) return false
@@ -297,7 +313,8 @@ internal class EditState {
 internal class EditorQueue(
     private val scope: CoroutineScope,
     private val state: EditState,
-    private val onFailure: (Throwable) -> Unit,
+    private val describe: (Throwable) -> String = { it.message.orEmpty() },
+    private val onFailure: (error: Throwable, lostChange: Boolean) -> Unit,
 ) {
     private var tail: CompletableDeferred<Unit>? = null
 
@@ -305,7 +322,13 @@ internal class EditorQueue(
 
     val pending: Int get() = state.pending
 
-    fun enqueue(work: suspend () -> Unit) {
+    /** Queues upkeep, such as a patch or a reload: its failure loses nothing the user typed. */
+    fun enqueue(work: suspend () -> Unit) = add(false, work)
+
+    /** Queues a task that carries the user's change: its failure leaves the page with a save that did not happen. */
+    fun enqueueChange(work: suspend () -> Unit) = add(true, work)
+
+    private fun add(change: Boolean, work: suspend () -> Unit) {
         state.enqueued()
         val previous = tail
         val done = CompletableDeferred<Unit>()
@@ -317,7 +340,8 @@ internal class EditorQueue(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                onFailure(error)
+                if (change) state.saveFailure = describe(error)
+                onFailure(error, change)
             } finally {
                 state.settled()
                 if (tail === done) tail = null

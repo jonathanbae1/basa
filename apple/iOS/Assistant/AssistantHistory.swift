@@ -20,15 +20,18 @@ struct AssistantHistory: View {
                 if !drafts.isEmpty {
                     Section("Unsent drafts") {
                         ForEach(drafts, id: \.conversationId) { draft in
-                            row(draft.conversationId, title: draft.text.isEmpty ? "Attached pages" : draft.text,
-                                detail: draft.otherProvider ? "Another model or account · view only" : "Draft · \(libraryDate(draft.updatedMs))")
+                            row(draft.conversationId, title: draft.text.isEmpty ? String(localized: "Attached pages") : draft.text,
+                                detail: draft.otherProvider ? String(localized: "Another model or account · view only")
+                                    : String(localized: "Draft · \(libraryDate(draft.updatedMs))"))
                         }
                     }
                 }
                 if query.isEmpty {
                     Section("Conversations on this iPhone") {
                         ForEach(history.conversations, id: \.id) { summary in
-                            row(summary.id, title: summary.title, detail: "\(summary.model) · \(libraryDate(summary.updatedMs))" + (summary.sameProvider ? "" : " · View only") + (summary.interrupted ? " · Interrupted" : ""))
+                            row(summary.id, title: summary.title, detail: "\(summary.model) · \(libraryDate(summary.updatedMs))"
+                                + (summary.sameProvider ? "" : " · " + String(localized: "View only"))
+                                + (summary.interrupted ? " · " + String(localized: "Interrupted") : ""))
                         }
                     }
                 } else {

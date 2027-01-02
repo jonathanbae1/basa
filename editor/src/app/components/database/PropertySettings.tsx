@@ -29,7 +29,8 @@ function changeType(dbId: PageId, id: string, type: PropType) {
   const plan = planDatabaseSet(state, dbId, { ...database, properties: database.properties.map((item) => item.id === id ? next : item) }, [], newId, now);
   if (!plan || !('commands' in plan)) return;
   const commands = plan.commands as Command[];
-  rows.forEach((row, index) => commands.push({ type: 'page.setProperties', id: row.id, values: { [id]: convertValue(prop, next, values[index]!) }, now }));
+  // The database assigns IDs during the schema change; don't overwrite them with converted values.
+  if (type !== 'id') rows.forEach((row, index) => commands.push({ type: 'page.setProperties', id: row.id, values: { [id]: convertValue(prop, next, values[index]!) }, now }));
   runAll(commands);
 }
 
@@ -67,6 +68,12 @@ export function PropertySettings({ dbId, database, prop, view, visible, anchor, 
       if (description === (prop.description ?? '')) return;
       update((item) => { const next = { ...item }; if (description) next.description = description; else delete next.description; return next; });
     }} /></label>
+    {prop.type === 'id' && <label className="field"><span>{t('database.idPrefix')}</span>
+      <DraftInput type="text" className="text-input small" label={t('database.idPrefix')} value={prop.prefix ?? ''} editable onCommit={(text) => {
+        const prefix = text.trim();
+        if (prefix !== (prop.prefix ?? '')) update((item) => ({ ...item, prefix: prefix || undefined }));
+      }} />
+    </label>}
     {prop.type === 'formula' && <FormulaEditor dbId={dbId} database={database} prop={prop} />}
     {showsDates(prop) && <DateFormatField dbId={dbId} prop={prop} />}
     {showsNumbers(prop) && <NumberFormatField dbId={dbId} prop={prop} />}

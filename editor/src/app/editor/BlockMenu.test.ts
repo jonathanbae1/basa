@@ -223,9 +223,9 @@ describe('the block menu', () => {
     make([p('Hello brave new world')]);
     await open(rightClick(0)!);
     const rows = items().map(labelOf);
-    expect(rows).toEqual(['Turn into', 'Colour', 'Copy link to block', 'Duplicate', 'Move up', 'Move down', 'Delete']);
+    expect(rows).toEqual(['Turn into', 'Color', 'Copy link to block', 'Duplicate', 'Move up', 'Move down', 'Delete']);
     expect(item('Turn into').getAttribute('aria-haspopup')).toBe('menu');
-    expect(item('Colour').getAttribute('aria-haspopup')).toBe('menu');
+    expect(item('Color').getAttribute('aria-haspopup')).toBe('menu');
     expect(item('Duplicate').querySelector('.menu-shortcut')?.textContent).toBe('Ctrl+D');
     expect(item('Delete').querySelector('.menu-shortcut')?.textContent).toBe('Del');
   });
@@ -269,9 +269,9 @@ describe('the block menu', () => {
   it('opens a submenu when the pointer enters its row, and closes it for another row', async () => {
     make([p('Hello')]);
     await open(rightClick(0)!);
-    act(() => item('Colour').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 5 })));
+    act(() => item('Color').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 5 })));
     await until(() => expect(menus()).toHaveLength(2));
-    expect(menus()[1]!.getAttribute('aria-label')).toBe('Colour');
+    expect(menus()[1]!.getAttribute('aria-label')).toBe('Color');
     act(() => item('Duplicate').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 6, clientY: 6 })));
     await until(() => expect(menus()).toHaveLength(1));
   });
@@ -335,7 +335,7 @@ describe('the block menu', () => {
     press(search, { key: 'ArrowDown' });
     expect(highlighted()).toBe(item('Turn into'));
     press(search, { key: 'ArrowDown' });
-    expect(highlighted()).toBe(item('Colour'));
+    expect(highlighted()).toBe(item('Color'));
     press(search, { key: 'ArrowUp' });
     expect(highlighted()).toBe(item('Turn into'));
     expect(document.activeElement).toBe(search);

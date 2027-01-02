@@ -130,6 +130,8 @@ pub enum PropType {
     Edited,
     Rollup,
     Button,
+    /// A short identifier Basa assigns to each row, such as `BUG-12`.
+    Id,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -244,6 +246,9 @@ pub struct PropDef {
     pub decimals: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub button: Option<Value>,
+    /// What an `id` property writes before the number of each row, if anything.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
 }
 
 impl PropDef {
@@ -264,6 +269,11 @@ impl PropDef {
             PropType::Button,
         ];
         self.is_reverse_relation() || derived.contains(&self.kind)
+    }
+
+    /// Whether no person or agent sets this column's value: it is computed, or Basa assigns it.
+    pub fn is_read_only(&self) -> bool {
+        self.kind == PropType::Id || self.is_computed()
     }
 }
 

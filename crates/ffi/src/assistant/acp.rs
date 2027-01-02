@@ -229,6 +229,8 @@ impl<'a> Agent<'a> {
                 "params": {"sessionId": self.session}}));
             // what still comes is not heard
             let _ = self.wait(id, Instant::now() + END_LIMIT, &mut |_| {}, &|| false);
+            // Having been told, it is ended with everything it started, and no reader is left on its output.
+            kill(&mut self.running.child);
         }
         let problem = match done?["stopReason"].as_str() {
             Some("end_turn") => return Ok(std::mem::take(&mut self.text)),
@@ -293,6 +295,10 @@ impl<'a> Agent<'a> {
                         .refused(&said.map_or_else(|_| String::new(), |said| said.text)));
                 }
             };
+            // a line that came with the stop is not heard
+            if stop() {
+                return Err(Failure::Cancelled);
+            }
             if line.trim_ascii().is_empty() {
                 continue;
             }
@@ -456,5 +462,46 @@ next; next; chunk agent_message_chunk late; say '"id":2,"result":{"stopReason":"
         assert!(
             seen.ends_with("\"method\":\"session/cancel\",\"params\":{\"sessionId\":\"s\"}}\n")
         );
+    }
+
+    #[test]
+    fn a_stop_mid_answer_hears_no_more_and_ends_what_the_agent_started() {
+        let dir = tempfile::tempdir().unwrap();
+        let helper = dir.path().join("helper");
+        // it keeps a helper running, and would outlive the end of its input
+        let program = agent(
+            dir.path(),
+            &format!(
+                r#"next; say '"id":1,"result":{{"sessionId":"s"}}'
+sleep 60 & echo $! > '{}'
+next; chunk agent_message_chunk first
+next; chunk agent_message_chunk late; say '"id":2,"result":{{"stopReason":"cancelled"}}'
+wait"#,
+                helper.display()
+            ),
+        );
+        let stopped = std::cell::Cell::new(false);
+        let mut heard = Vec::new();
+        let answer = complete(
+            &program,
+            &[],
+            dir.path(),
+            "",
+            "question",
+            &mut |piece| {
+                heard.push(piece.to_owned());
+                stopped.set(true);
+            },
+            &|| stopped.get(),
+        );
+        assert!(matches!(answer, Err(Failure::Cancelled)));
+        assert_eq!(heard, ["first"]);
+        let pid: libc::pid_t = fs::read_to_string(helper).unwrap().trim().parse().unwrap();
+        let start = Instant::now();
+        // SAFETY: signal 0 only asks whether the process is there.
+        while unsafe { libc::kill(pid, 0) } == 0 {
+            assert!(start.elapsed() < Duration::from_secs(5), "still running");
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 }

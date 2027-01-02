@@ -318,6 +318,8 @@ export const ko: Readonly<Record<TranslationKey, string>> = {
   'database.typeDate': '날짜',
   'database.typeEdited': '최종 편집 일시',
   'database.typeFormula': '수식',
+  'database.typeId': 'ID',
+  'database.idPrefix': '접두사',
   'database.typeMultiSelect': '다중 선택',
   'database.typeNumber': '숫자',
   'database.typeRelation': '관계형',

@@ -248,10 +248,10 @@ internal fun isMarkdownName(name: String): Boolean {
 
 internal fun isCanvasName(name: String): Boolean = name.lowercase().endsWith(".canvas")
 
+/** The core accepts only a lower-case `.md` path, whatever case or extension the picked file had. */
 internal fun pageImportPath(name: String): String {
-    if (name.lowercase().endsWith(".md")) return name
     val dot = name.lastIndexOf('.')
-    return if (dot > 0) name.substring(0, dot) + ".md" else "$name.md"
+    return (if (dot > 0) name.substring(0, dot) else name) + ".md"
 }
 
 internal fun decodeStrictUtf8(bytes: ByteArray): String? = try {

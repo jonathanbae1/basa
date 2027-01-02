@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.basa.android.R
 import dev.basa.android.shell.Route
 import dev.basa.android.shell.Shell
+import dev.basa.android.shell.Sheet
 import dev.basa.android.ui.ActivityKind
 import dev.basa.android.ui.BasaMark
 import dev.basa.android.ui.BasaTheme
@@ -63,6 +64,12 @@ fun BasaApp(application: BasaApplication) {
                 if (route == Route.Home && !application.fullyDrawnReported) {
                     application.fullyDrawnReported = true
                     activity?.reportFullyDrawn()
+                }
+            }
+            val navigator = workspace.navigator
+            LaunchedEffect(workspace.workspaceId, navigator.sheet, navigator.navigating) {
+                if (navigator.sheet == null && !navigator.navigating && application.takeGuidePending()) {
+                    navigator.show(Sheet.Guide)
                 }
             }
             key(workspace.workspaceId) {

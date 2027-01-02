@@ -24,7 +24,7 @@ struct DrawerHost<Content: View>: View {
     // never evaluates the drawer or the content again.
     var body: some View {
         ZStack(alignment: .leading) {
-            Color(.sidebar).ignoresSafeArea()
+            Color.basaSidebar.ignoresSafeArea()
             if motion.presented || isOpen {
                 WorkspaceDrawer(expanded: $expanded, close: { isOpen = false })
                     .frame(width: container.drawerWidth)
@@ -37,7 +37,7 @@ struct DrawerHost<Content: View>: View {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // Runs past the trailing edge, for a drag beyond closed.
-                .background(Color(.canvas).padding(.trailing, -80).ignoresSafeArea())
+                .background(Color.basaCanvas.padding(.trailing, -80).ignoresSafeArea())
                 .allowsHitTesting(!isOpen)
                 .accessibilityHidden(isOpen)
                 .overlay { scrim.ignoresSafeArea() }

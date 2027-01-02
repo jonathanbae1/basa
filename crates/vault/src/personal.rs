@@ -40,6 +40,10 @@ pub struct Todo {
     pub subtasks: Vec<(String, bool)>,
     pub done: bool,
     pub order: i64,
+    /// The day of the month (29 to 31) a monthly or yearly task is set for, while `due` is the
+    /// last day of a shorter month. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat_day: Option<u8>,
 }
 
 impl Todo {
@@ -63,6 +67,10 @@ impl Todo {
     }
 
     fn move_to(&mut self, due: Option<String>, minutes: Option<i32>) {
+        // A new day is a new anchor for a repeating task.
+        if due != self.due {
+            self.repeat_day = None;
+        }
         if due.is_none() {
             self.time = None;
             self.reminder = None;
@@ -109,10 +117,19 @@ impl Todo {
             .and_then(|s| s.parse::<Date>().ok())
             .or_else(|| reminder.map(|at| zone.to_datetime(at).date()))
             .unwrap_or(today);
-        let Some(next) = next_date(anchor, today, &self.repeat) else {
+        // The stored day counts only while `due` is still the month end it was shortened to.
+        let day = self
+            .repeat_day
+            .and_then(|day| i8::try_from(day).ok())
+            .filter(|&day| anchor.day() == anchor.days_in_month() && day > anchor.day())
+            .unwrap_or(anchor.day());
+        let Some(next) = next_date(anchor, today, &self.repeat, day) else {
             self.done = true;
             return;
         };
+        self.repeat_day = u8::try_from(day)
+            .ok()
+            .filter(|_| matches!(self.repeat.as_str(), "monthly" | "yearly") && next.day() < day);
         // Keep the reminder's lead in calendar days and local wall time across DST.
         // For a missing spring-forward time use the first valid minute afterwards.
         self.reminder = reminder.and_then(|at| shifted(&zone, at, next.duration_since(anchor)));
@@ -138,6 +155,7 @@ impl Todo {
             || self
                 .reminder
                 .is_some_and(|ms| Timestamp::from_millisecond(ms).is_err())
+            || self.repeat_day.is_some_and(|day| !(29..=31).contains(&day))
         {
             return Err(format!("Invalid task settings: {}", self.id));
         }
@@ -171,9 +189,10 @@ fn stored_instant(zone: &TimeZone, at: jiff::civil::DateTime) -> Option<i64> {
     })
 }
 
-fn next_date(anchor: Date, today: Date, repeat: &str) -> Option<Date> {
-    // Skip missed occurrences without iterating over every day or drifting
-    // after a short month when catching up from the 29th, 30th or 31st.
+/// The first occurrence after both `anchor` and `today`. A monthly or yearly one falls on `day`
+/// of its month, or on the last day of a month too short for it.
+fn next_date(anchor: Date, today: Date, repeat: &str, day: i8) -> Option<Date> {
+    // Skip missed occurrences without iterating over every day.
     let today = today.max(anchor);
     match repeat {
         "daily" | "weekly" => {
@@ -187,12 +206,16 @@ fn next_date(anchor: Date, today: Date, repeat: &str) -> Option<Date> {
             let months = i32::from(today.year() - anchor.year()) * 12
                 + i32::from(today.month() - anchor.month());
             let offset = months / step * step;
-            let candidate = anchor.checked_add(Span::new().months(offset)).ok()?;
+            let occurrence = |offset: i32| {
+                let span = Span::new().try_months(offset).ok()?;
+                let month = anchor.first_of_month().checked_add(span).ok()?;
+                Date::new(month.year(), month.month(), day.min(month.days_in_month())).ok()
+            };
+            let candidate = occurrence(offset)?;
             if candidate > today {
                 Some(candidate)
             } else {
-                let span = Span::new().try_months(offset + step).ok()?;
-                anchor.checked_add(span).ok()
+                occurrence(offset + step)
             }
         }
         _ => None,
@@ -301,12 +324,16 @@ pub fn parse_local_time(text: &str) -> Option<i64> {
 /// the day or time is not one. A strict clock rejects a minute the clock skips or repeats; a
 /// stored clock moves forward from a skipped minute and takes the earlier repeated occurrence.
 pub fn task_instant(day: &str, time: &str, stored: bool) -> Option<i64> {
-    let text = format!("{day} {time}");
-    if !stored {
-        return parse_local_time(&text);
+    instant_in(&system_zone()?, day, time, stored)
+}
+
+fn instant_in(zone: &TimeZone, day: &str, time: &str, stored: bool) -> Option<i64> {
+    let at = local_datetime(&format!("{day} {time}"))?;
+    if stored {
+        return stored_instant(zone, at);
     }
-    let at = local_datetime(&text)?;
-    stored_instant(&system_zone()?, at)
+    let instant = zone.to_ambiguous_timestamp(at).unambiguous().ok()?;
+    Some(instant.as_millisecond())
 }
 
 /// Drops the cached system time zone so the next local time read finds the device's zone again.
@@ -327,25 +354,47 @@ pub struct ReminderChoice {
 /// Reminder times still ahead of `now_ms` for a task due on `due` at `time`. A task with a day
 /// but no time is due at 09:00; a task with no resolved due date offers times from now.
 pub fn reminder_choices(due: Option<&str>, time: Option<&str>, now_ms: i64) -> Vec<ReminderChoice> {
+    choices_in(system_zone().as_ref(), due, time, now_ms)
+}
+
+fn choices_in(
+    zone: Option<&TimeZone>,
+    due: Option<&str>,
+    time: Option<&str>,
+    now_ms: i64,
+) -> Vec<ReminderChoice> {
     const MINUTE: i64 = 60_000;
-    let due_at = due.and_then(|day| task_instant(day, time.unwrap_or("09:00"), false));
-    let (base, rules): (i64, &[(&'static str, i64)]) = match (due_at, time) {
+    let clock = time.unwrap_or("09:00");
+    let due_at = zone
+        .zip(due)
+        .and_then(|(zone, day)| instant_in(zone, day, clock, false));
+    // A day before is the previous calendar day at the same wall time, not 24 hours earlier:
+    // the day of a clock change is 23 or 25 hours long.
+    let day_before = || {
+        let day = due?.parse::<Date>().ok()?.yesterday().ok()?;
+        instant_in(zone?, &day.to_string(), clock, true)
+    };
+    // Minutes from the base instant; `None` is a day before the due day.
+    let (base, rules): (i64, &[(&'static str, Option<i64>)]) = match (due_at, time) {
         (Some(at), Some(_)) => (
             at,
             &[
-                ("due", 0),
-                ("before10", -10),
-                ("before60", -60),
-                ("beforeDay", -1440),
+                ("due", Some(0)),
+                ("before10", Some(-10)),
+                ("before60", Some(-60)),
+                ("beforeDay", None),
             ],
         ),
-        (Some(at), None) => (at, &[("day9", 0), ("previous9", -1440)]),
-        _ => (now_ms, &[("in10", 10), ("in60", 60)]),
+        (Some(at), None) => (at, &[("day9", Some(0)), ("previous9", None)]),
+        _ => (now_ms, &[("in10", Some(10)), ("in60", Some(60))]),
     };
     rules
         .iter()
-        .filter_map(|(kind, delta)| {
-            let at_ms = base.checked_add(delta.checked_mul(MINUTE)?)?;
+        .filter_map(|&(kind, minutes)| {
+            let at_ms = match minutes {
+                Some(minutes) => base.checked_add(minutes.checked_mul(MINUTE)?)?,
+                None => day_before()?,
+            };
             (at_ms > now_ms).then_some(ReminderChoice { kind, at_ms })
         })
         .collect()
@@ -609,6 +658,87 @@ mod tests {
     }
 
     #[test]
+    fn a_day_before_keeps_the_wall_time_across_a_clock_change() {
+        let zone = TimeZone::posix("EST5EDT,M3.2.0,M11.1.0").unwrap();
+        let stamp = |utc: &str| utc.parse::<Timestamp>().unwrap().as_millisecond();
+        let at = |due: &str, time: Option<&str>, kind: &str| {
+            choices_in(Some(&zone), Some(due), time, 0)
+                .into_iter()
+                .find(|choice| choice.kind == kind)
+                .map(|choice| choice.at_ms)
+        };
+        // 09:00 the day before spring forward is EST, the due day EDT: 23 hours apart.
+        assert_eq!(
+            at("2026-03-08", Some("09:00"), "beforeDay"),
+            Some(stamp("2026-03-07T14:00:00Z"))
+        );
+        assert_eq!(
+            at("2026-03-08", None, "previous9"),
+            Some(stamp("2026-03-07T14:00:00Z"))
+        );
+        // Falling back they are 25 hours apart.
+        assert_eq!(
+            at("2026-11-01", Some("09:00"), "beforeDay"),
+            Some(stamp("2026-10-31T13:00:00Z"))
+        );
+        // The previous day skips 02:30: the reminder moves to the first minute after.
+        assert_eq!(
+            at("2026-03-09", Some("02:30"), "beforeDay"),
+            Some(stamp("2026-03-08T07:00:00Z"))
+        );
+    }
+
+    #[test]
+    fn a_month_end_task_returns_to_its_day_after_a_short_month() {
+        let dues = |start: &str, repeat: &str, times: usize| {
+            let mut task = Todo::new("Rent".into());
+            task.due = Some(start.into());
+            task.repeat = repeat.into();
+            (0..times)
+                .map(|_| {
+                    // Each completion happens on the day the task is due.
+                    let today = task.due.as_deref().unwrap().parse().unwrap();
+                    // Through the file format, as between two launches.
+                    task = serde_json::from_slice(&serde_json::to_vec(&task).unwrap()).unwrap();
+                    task.toggle_on(today);
+                    task.validate().unwrap();
+                    task.due.clone().unwrap()
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            dues("2024-01-31", "monthly", 4),
+            ["2024-02-29", "2024-03-31", "2024-04-30", "2024-05-31"]
+        );
+        assert_eq!(
+            dues("2026-01-30", "monthly", 2),
+            ["2026-02-28", "2026-03-30"]
+        );
+        assert_eq!(
+            dues("2024-02-29", "yearly", 4),
+            ["2025-02-28", "2026-02-28", "2027-02-28", "2028-02-29"]
+        );
+        // A task set for the 28th stays there.
+        assert_eq!(
+            dues("2026-02-28", "monthly", 2),
+            ["2026-03-28", "2026-04-28"]
+        );
+    }
+
+    #[test]
+    fn a_new_due_day_replaces_the_remembered_one() {
+        let mut task = Todo::new("Rent".into());
+        task.due = Some("2026-01-31".into());
+        task.repeat = "monthly".into();
+        task.toggle_on("2026-01-31".parse().unwrap());
+        assert_eq!(task.repeat_day, Some(31));
+        task.reschedule(Some("2026-04-30".into()));
+        assert_eq!(task.repeat_day, None);
+        task.toggle_on("2026-04-30".parse().unwrap());
+        assert_eq!(task.due.as_deref(), Some("2026-05-30"));
+    }
+
+    #[test]
     fn moving_a_completed_task_preserves_wall_time_and_reopens_it() {
         let mut task = Todo::new("Follow up".into());
         task.done = true;
@@ -739,7 +869,12 @@ mod tests {
             ("yearly", "2025-02-28"),
         ] {
             let leap = Date::new(2024, 2, 29).unwrap();
-            assert_eq!(next_date(leap, leap, repeat).unwrap().to_string(), expected);
+            assert_eq!(
+                next_date(leap, leap, repeat, leap.day())
+                    .unwrap()
+                    .to_string(),
+                expected
+            );
         }
     }
 }

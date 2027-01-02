@@ -5,10 +5,10 @@
   "seed": 744176,
   "wasm_docs": 1200,
   "vault_docs": 90,
-  "docs": 1615,
-  "vaults": 38
+  "docs": 1623,
+  "vaults": 39
  },
- "recorded_seconds": 38,
+ "recorded_seconds": 7,
  "docs": {
   "gen/01080": {
    "input": "773fff2441ca74e87e409c5dfd919331a9eea039242070529270bb4aa0422eba",
@@ -497,6 +497,15 @@
    "writeback": "19e26a110d1268ca66231ce4a7a02a31949dcb9af0af89e7081f512a44240448",
    "fmpatch": "6de55b932ed04bdb693042c22353218f644434c81951a64c022cf4b68b9a15fd"
   },
+  "resources/Starters/Roadmap/Roadmap/Offline mode.md": {
+   "input": "5366accb35d390f506543c4c744897796defe958b25b826e1a0b43ef03923444",
+   "doc": "8368b0fd38cc9596c9717e78bb9a8bf2e9129e52b4d2578caf6da92f380fee8d",
+   "md": "ba2cc3118a80e0fe3e877eeb3fa27e55d003a9a0c054732f27322c27273fe465",
+   "blocks": "ee3d8345e7cd63c37c7c7ced879409b278064c5bce8150351aed5140ebc3ef8c",
+   "tree": "337c5160e21014c41e2c83bfa7a8a43e85a27fdf3c17d3ddf01ba5e0fc371a86",
+   "writeback": "d8bec789ec46fbf3d7c94be3556bc549ec18c5920eee88b44eb49fbc1eea2afc",
+   "fmpatch": "e6aca938a33633e86ce30dd9747e5dfc1161565e05814786c3911d43dfa24af0"
+  },
   "gen/00850": {
    "input": "2873f01348801cd2c7109295d20ea91d6d0174076bcad8995eb9de687326f8f9",
    "doc": "f04bfb80d497ddf69d939e61dc6f551dd70ef5d8e87722a30df28600cb6320ea",
@@ -580,6 +589,15 @@
    "input": "16be9123e7a0209fcf83d416c345c8c5398cd84e504d45f09b729eca9d728488",
    "doc": "7a12f931343c0162cbb08e57e6a841c718c35d567ea7f2b9fa0b01716eea5152",
    "md": "68e3e14427ff052066cf995b271d5bf39ab1ad329c28f5c73b2caaee5de38bf1"
+  },
+  "resources/Starters/Roadmap/Roadmap/Conflict review screen.md": {
+   "input": "5c32c70038ca4d98d88f5d9bc5ebc7c1f005256005d97298ac8cc954b8adbe52",
+   "doc": "e3ca01dbffd3ae722c3b34c76a57f22c339e91d21c59d0ce3928839d440bad86",
+   "md": "a19b926ae471d47ac35753e4b470085521bdefc3530925057d0a8f6ec910a395",
+   "blocks": "96b0755566a81ff521a1adcc6d7c111d0011acec8ed587b202f9835d88c4fad5",
+   "tree": "c545be9fa069097fdbc9ec803240223aa829ba1f75500d0f547c99cbf049eaf6",
+   "writeback": "501b1c86ad890fc10194fa1ee6749ce61d8059acb40372704f4b905e634e1d45",
+   "fmpatch": "82097874f15bc0771b0fb3e8a2a960ea2cb48393edda05851a9f2b82b4d7f3b2"
   },
   "gen/00417": {
    "input": "46454b01a4b34d1126b11e176922812e9a9fe4fd21f23d4d537e9b0cf351151f",
@@ -926,6 +944,15 @@
    "input": "9a22fae392c6f6648baef8790aeae7ee9fe6327651bf406f1422326f35d6f9bb",
    "doc": "803d50fa3020bc9506486a77f8064f18b0a5da438e521d5f5e655c1e2ec7bbda",
    "md": "5ff7c5285e04acb467c29ffc9396d19033f0889e2c7409f09856d891ffe7831b"
+  },
+  "resources/Starters/Roadmap/Roadmap/Beta invitations.md": {
+   "input": "239dd3e9586200fed451185f2bfcf0e0500e967d9e48a9ace63e9ea39c3e2cd1",
+   "doc": "620a698a13c141aade2ac8a5b5ae1e7b04660451b20bec24efcfdfd8ec68c89a",
+   "md": "03dddfd24233d4c27bbe54b9136b55ab238e28bb9ff9ef29e0279450a090ac96",
+   "blocks": "2b009a0587dfe5c358615b0cb900e82feff75d29e096f8ea55217b72c116a7c5",
+   "tree": "527853b0803d4a959b62934b9496b908cb04e803757c735fb8b8fdf7bc3da8f2",
+   "writeback": "f98bf08191d0384548b89c827187a23cc87cb6a708a2d0b1780b688dff421df1",
+   "fmpatch": "f40e7424d81cf3aa8daec3c0aeb126605ab3984a97fcd8a2521c5addcbc8787f"
   },
   "gen/00257": {
    "input": "38f89c667023d7f1cbdc1e607247db314b0917022a805ea653bb01def9a53f94",
@@ -4345,6 +4372,15 @@
    "writeback": "af844530631f84c0931aa9dbcd8c13fa4984d01843a9eef50138ac90c4651555",
    "fmpatch": "437f7af41d3c068e5fa068e247d3f30634f2b3fbc97850a59e95993991366324"
   },
+  "resources/Starters/Roadmap/Roadmap/Local change queue.md": {
+   "input": "1da507f7e88e504bb5924ac1901c6f77e57fbc7c2019b87e42ad4850f6242861",
+   "doc": "5870298421d5c1b3d5f2e831251844b51c50b1125c38f400aff85abaccd00e32",
+   "md": "baf4a8185aa400bbe1a98827ad551a5cba54e6dd9ada563003d64d79ad621b29",
+   "blocks": "4c97595138fa759b94605a24498ae6df74d6b94fc693db5e936d8d90e0d34519",
+   "tree": "1a2465cb4014ca613ec240dd614996212026b3bab0b36221ee8673794217678a",
+   "writeback": "669784ed983501abb72715c1dedeab17cc1598a70382e18f37810dccdbb4270f",
+   "fmpatch": "432ef0a1ce9af24c4c098185eeec5b2d628b4318b4dc004f70b768336ee9f510"
+  },
   "spec/fixtures/vaults/display-blocks/input/Blocks.md": {
    "input": "14a55d473ee28f6bf1295e8491fb783927d6cb980245578360f079cc7b798e19",
    "doc": "14fee54e018fb92bc9ed8c3dad4a899838f3ea4e5c357120f6c73c2fd8b765ee",
@@ -5035,6 +5071,15 @@
    "doc": "b905e0a3cec794e03ac82f65dbb70eb5bb97a9eb15ca16497411eb866fc78aab",
    "md": "3ea3be37b8b4f1de5ddce31d8f71a986f52916a302ec7a9ff7e3b1abe9d60def"
   },
+  "resources/Starters/Roadmap/Roadmap/Usage guide.md": {
+   "input": "394022af2aba3c42142ac1713cd8240b22f084d0c7e3d3ec770afecec5a7ed37",
+   "doc": "20b70ddd49fe1ecef832fa7e37024c6aa95d34e7eae090d5333910dd43a54069",
+   "md": "e084436d8a035ed7fb10fcc0a790ae13d7c2ccc8a2c94273ccc55cac32bfc569",
+   "blocks": "4852a20085a2d8c8602842a9b2262066b80d9b669dfdc1a69e7fd5fa27ae65d6",
+   "tree": "36f1c6ad170add5fa42ca876290ee8d72ffed9d977a45c5a5ed4187a20438c17",
+   "writeback": "b9e4dafbcc4970803cdf6ada78f905608b035271332869a13ddd7f9c536e69c1",
+   "fmpatch": "b97ee98654d06d033060d079d03796ca5caa3f171867cdb0abf5815b4a86ecc6"
+  },
   "spec/fixtures/vaults/m4-edit/Long.md": {
    "input": "927fb3f36f407a25a5b682b7acfc76cb747f97c5defa57374078363c3ae44570",
    "doc": "5e0263791070d6518652b2d7d6e8df39fd473e61fe5d4c8bdb0032741bfdad19",
@@ -5562,6 +5607,15 @@
    "doc": "b8c500917cf27b61c64c550a433d219adc5628736ab59233eb0d93cc5066df16",
    "md": "6b8629842ff8181a6f6a42f452daf14f379b8bb9d63a71b145f6e0b3b2abbb53"
   },
+  "resources/Starters/Roadmap/Roadmap.md": {
+   "input": "62aa00d5464d568ea45d65ad7848a42aae325748c933bc8487472bd2b588afcd",
+   "doc": "96052ab0313e1271317e646462d5c34093eb0643dfb68995d368d93eccec0ad6",
+   "md": "b8fd49f3097991de9bf7352cd5ff8a8184ecc23de5cd55ae0bce7f942b0be667",
+   "blocks": "e435e5035b33e975ea41a8a1abddfcb64a1838e73a3470fa2d4494eb9a4c4c40",
+   "tree": "486dc48022e9148d4be6d6f8c61d7a008691a58ffbed592138393dbd78362210",
+   "writeback": "a69358c3e7d3393e8fd0134b728156a05375bcab8fa819d36aa74b4faf814e0d",
+   "fmpatch": "4e52888c1b75cb5599ebd59ea5b56d59f5fec29a60a555cc9189bf10527f793c"
+  },
   "gen/01013": {
    "input": "c3a3b70793627c050c7d7f1a786ce2f452bb5d385b6e6a1b5bd7816513b15dc4",
    "doc": "cae74ceb3cb6a6f8e59ee0a0850e6665b161ca81d73b6ca7c76df7a5523a3470",
@@ -5911,6 +5965,15 @@
    "input": "a6fcd52ca365c7042953a340827f035cee0b5153f320a4975c6649f342dddab1",
    "doc": "d039b6ca87e0dedb34ef1df04403ac82d4e98600b56fa813cc3fd6459612cdd6",
    "md": "2ab68726525a65f1de00762ec974d750f0f999688ac1a1b9705d459b752fbb99"
+  },
+  "resources/Starters/Roadmap/Templates/Roadmap item.md": {
+   "input": "9402e0ed434a5af72167d707f6de32609be6dab5865ae27cbcbbc54e16e22706",
+   "doc": "05fe4ca80687e2f8a028fe2a8acc8e9feaf39ee78c112b4ef2d6e36d9ed77c57",
+   "md": "0224a0025b8c0b8bc0993327b82f67560a7b1829cdec980a13e91112328b398e",
+   "blocks": "1fc94b0d26aea9e123239f45e1535db114a31cc5aa881466ca3686d77c0ec325",
+   "tree": "666c300d411360bf85f44c3e34d1e997717183df57ced66020da66379dea5375",
+   "writeback": "79a843fda1599eb714cd2ca75f501e12d78c023d8da96fae6419b58c923c5c66",
+   "fmpatch": "24a06b4eb3518b275a57da0ea4becda922e09cc017d47feb1b9abca2eca168e5"
   },
   "resources/Starters/Job tracker/Job tracker/Field Editions.md": {
    "input": "c69e4764fee5a8ea2e7fb3ccdb77e469f7bbbec828f73d149c159e9ab42be570",
@@ -7674,6 +7737,15 @@
    "tree": "4bc2b6028f5f0c09bda92926281d6fde79f8cc73fd88384642dcfbe28d4e8658",
    "writeback": "3a69ba820968b380a931adab866ca135db6049daa398da085d9aaacc5fc36a79",
    "fmpatch": "eddbc7c464322fc5ea3feec518f2098f874873a8f7fdc84a58838d3787c49aa4"
+  },
+  "resources/Starters/Roadmap/Roadmap/Sync status indicator.md": {
+   "input": "3fef896955dca6fffb2c730b623e61293038a2561c7a5de75214d46625d5c39e",
+   "doc": "958c5944c3fbaa13d5c46a93a027171149efeb3e6d89c117b4bda3212b2d75a6",
+   "md": "22f64530f86d6a454aa4e592a55c1f2ac1db8f7c20468965e90cdbdf047312bf",
+   "blocks": "7a8be6546254fe6d15efb30c7ccf8ce4cd9d4ec884b627cbb97cd28debca4e0c",
+   "tree": "6199d894af113e5537f3f191f39d08a7b68647ab44c65e2b10008415efd90dd3",
+   "writeback": "792a091c27c3a20b9c24c5e77122667838b58d3cfe4ec623c496f70fd788ce8b",
+   "fmpatch": "8f7c8a2958d3bb4bc1f6c65a3a44e84a8a34afc2316ab0092d9e6fb4efe0ad7c"
   },
   "resources/Starters/Recipe book/Templates/Recipe.md": {
    "input": "1062170c841a5e4cfda15d6d681f5c96c19b2c5e268595ef2924dadfdeb7d875",
@@ -10352,6 +10424,14 @@
    "get_graph": "dc726b575e79571fa5d27c47cc7db98c49f1df78df7864bf2b4c0851c4167e48",
    "list_rows": "709449442f4e74439606e1c07198a1ffc2383ca21011033a22fd52133fd44487",
    "conflict_copy": "f83cfd3074a861ca2c4c6f9493f469d11aa89bdfbf1f9c6c74df63c822b8ec06"
+  },
+  "starter-Roadmap": {
+   "list_pages": "162de9673424260c3664e00e33f310f1139962ea6c1b26c1683b11f95a644dac",
+   "search_pages": "192f3621d488052e97ba96b091e63bf7f2be367f95a5c05fd9c8dfad93418671",
+   "list_tags": "b35b1ec1c0c72c4bbd16bd9d6c2cbcac8224272cd7e6ecf504a78f2c7e989b2a",
+   "get_graph": "d498138ef95b326cf7566bd8e9043006d6314380a243a174a540e18b46fb4952",
+   "list_rows": "f4af7ac8a11aad1af7f566b8d11255b8c9861ada284c52334e91207feda48403",
+   "conflict_copy": "e2be72062f908f5a7c2e0c0285e6af4fc3a0e372c81fb5e9ab40830f628c93f1"
   },
   "starter-Travel-planner": {
    "list_pages": "5527e35eb97fef4a63b87e75d891a88a59c4634b241dec6c9a5d954e879e3bd4",

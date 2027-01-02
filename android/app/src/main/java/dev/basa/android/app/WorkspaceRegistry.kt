@@ -42,10 +42,17 @@ internal class WorkspaceRegistry(private val application: BasaApplication) {
         }
     }
 
-    suspend fun commit(value: RegistryState) {
+    /**
+     * Changes the registry as it stands now: the read and the write happen under one lock, so a change made from an
+     * older reading cannot undo one made in between. Call after [load].
+     */
+    suspend fun update(change: (RegistryState) -> RegistryState) {
         mutex.withLock {
-            withContext(Dispatchers.IO) { writeOnIo(value) }
-            cached = value
+            val current = checkNotNull(cached)
+            val next = change(current)
+            if (next == current) return@withLock
+            withContext(Dispatchers.IO) { writeOnIo(next) }
+            cached = next
         }
     }
 
@@ -59,6 +66,8 @@ internal class WorkspaceRegistry(private val application: BasaApplication) {
             throw IllegalStateException(application.getString(R.string.foundation_workspace_failed))
         }
         if (!existed) {
+            // Only a fresh install has no workspace yet: it gets the introduction once.
+            prefs().edit().putBoolean(GUIDE_PENDING, true).apply()
             val vault = VaultHandle.openIn(root.path, stateRoot().path)
             try {
                 val before = vault.workspaceSettings()
@@ -140,5 +149,6 @@ internal class WorkspaceRegistry(private val application: BasaApplication) {
 
     companion object {
         const val DEFAULT_ID = "default"
+        const val GUIDE_PENDING = "guide_pending"
     }
 }

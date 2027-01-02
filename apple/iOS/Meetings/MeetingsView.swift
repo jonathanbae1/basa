@@ -31,8 +31,8 @@ struct MeetingsView: View {
         let calendar = Calendar.current
         var result: [Period] = []
         for note in notes {
-            let name = calendar.isDateInToday(note.date) ? "Today"
-                : calendar.isDateInYesterday(note.date) ? "Yesterday"
+            let name = calendar.isDateInToday(note.date) ? String(localized: "Today")
+                : calendar.isDateInYesterday(note.date) ? String(localized: "Yesterday")
                 : note.date.formatted(.dateTime.month(.wide).year())
             if result.last?.id == name { result[result.count - 1].notes.append(note) }
             else { result.append(Period(id: name, notes: [note])) }
@@ -129,7 +129,7 @@ struct MeetingsView: View {
                 Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.card), in: .rect(cornerRadius: 16, style: .continuous))
+            .background(Color.basaCard, in: .rect(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).padding(.bottom, 12).accessibilityIdentifier("meetings.record")
@@ -147,11 +147,11 @@ struct MeetingsView: View {
             }
         }
         .padding(.leading, 14).frame(minHeight: 46)
-        .background(Color(.card), in: .capsule)
+        .background(Color.basaCard, in: .capsule)
     }
 
     @ViewBuilder private func unsaved(_ recordings: [MeetingRecording]) -> some View {
-        ShellHeading("Not saved yet")
+        ShellHeading(String(localized: "Not saved yet"))
         ForEach(recordings) { recording in
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
@@ -205,8 +205,7 @@ struct MeetingsView: View {
             VStack(spacing: 6) {
                 PixelField(around: "waveform").padding(.bottom, 10)
                 Text("No meetings yet").font(.title3.weight(.semibold))
-                Text("Saved meeting notes appear here with their summary and transcript, whether you record them "
-                    + "on this iPhone or on your computer.")
+                Text("Saved meeting notes appear here with their summary and transcript, whether you record them on this iPhone or on your computer.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center).frame(maxWidth: .infinity)
@@ -223,8 +222,11 @@ private struct MeetingRow: View {
     private var facts: String {
         var facts: [String] = []
         if note.hasTime { facts.append(note.date.formatted(date: .omitted, time: .shortened)) }
-        facts.append("About \(note.minutes) min")
-        if note.openActions > 0 { facts.append(note.openActions == 1 ? "1 open action" : "\(note.openActions) open actions") }
+        facts.append(String(localized: "About \(note.minutes) min"))
+        if note.openActions > 0 {
+            facts.append(note.openActions == 1 ? String(localized: "1 open action")
+                : String(localized: "\(note.openActions) open actions"))
+        }
         let calendar = Calendar.current
         if !calendar.isDateInToday(note.date), !calendar.isDateInYesterday(note.date) {
             facts.insert(note.date.formatted(.dateTime.month(.abbreviated).day()), at: 0)
@@ -348,7 +350,7 @@ private struct MeetingDetail: View {
         Task {
             await load()
             guard let content, content.target(for: source, pageID: note.id) != nil else {
-                editFailure = "Source unavailable"
+                editFailure = String(localized: "Source unavailable")
                 return
             }
             query = ""
@@ -368,11 +370,11 @@ private struct MeetingDetail: View {
             if undo?.revision != current { undo = nil }
             if let highlighted, next?.target(for: highlighted, pageID: note.id) == nil {
                 self.highlighted = nil
-                editFailure = "Source unavailable"
+                editFailure = String(localized: "Source unavailable")
             }
             guard let next else {
                 content = nil
-                failure = "Its transcript was removed. Open the page to see what is left."
+                failure = String(localized: "Its transcript was removed. Open the page to see what is left.")
                 return
             }
             if content == nil {
@@ -406,8 +408,8 @@ private struct MeetingDetail: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 Text(note.title).font(.title2.weight(.bold)).textSelection(.enabled)
                     .accessibilityAddTraits(.isHeader)
-                Text(note.date.formatted(date: .long, time: note.hasTime ? .shortened : .omitted)
-                    + " · About \(note.minutes) min")
+                Text(verbatim: note.date.formatted(date: .long, time: note.hasTime ? .shortened : .omitted)
+                    + " · " + String(localized: "About \(note.minutes) min"))
                     .font(.subheadline).foregroundStyle(.secondary).padding(.top, 4)
                 if !content.speakers.isEmpty {
                     Label(content.speakers.formatted(.list(type: .and)), systemImage: "person.2")
@@ -475,7 +477,7 @@ private struct MeetingDetail: View {
             }
         }
         .padding(.leading, 14).frame(minHeight: 46)
-        .background(Color(.card), in: .capsule).padding(.bottom, 8)
+        .background(Color.basaCard, in: .capsule).padding(.bottom, 8)
         if lines.isEmpty {
             Text(content.transcript.isEmpty ? "Source unavailable" : "Nothing in this transcript matches.")
                 .foregroundStyle(.secondary).padding(.vertical, 24)
@@ -484,7 +486,7 @@ private struct MeetingDetail: View {
         ForEach(lines, id: \.offset) { index, line in
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(line.speaker ?? "Unknown").font(.subheadline.weight(.semibold))
+                    Text(verbatim: line.speaker ?? String(localized: "Unknown")).font(.subheadline.weight(.semibold))
                     Text(line.clock).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
                     Spacer()
                     Button {

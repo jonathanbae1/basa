@@ -143,7 +143,7 @@ struct MoveDatedPage: View {
                 DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden()
             }
             .holdsArrival(when: TaskDate.day(date) != page.first)
-            .navigationTitle(page.title.isEmpty ? "Untitled" : page.title).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(page.title.isEmpty ? String(localized: "Untitled") : page.title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

@@ -368,6 +368,8 @@ fn every_advertised_tool_validates_success_and_refusal_over_stdio() {
         Case::example("save_view", json!({ "database": SCHEMA_VIEW, "base_revision": view_revision, "view": "X", "group_by": "Notes" }))
             .with_args(json!({ "database": SCHEMA_VIEW, "base_revision": view_revision }))
             .rejects("invalid").populated("/view/id").populated("/created"),
+        Case::example("create_database", json!({ "properties": [{ "name": "ID", "type": "id" }] }))
+            .rejects("invalid").populated("/properties/0/prefix").populated("/views/0/id"),
         Case::example("duplicate_page", json!({ "page": "Missing.md" }))
             .rejects("not_found").populated("/revisions"),
         Case::example("update_page_settings", json!({ "page": "Missing.md", "base_revision": R1_HASH, "favorite": true }))

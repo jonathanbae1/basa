@@ -33,7 +33,7 @@ reads an agent needs.
 | Index reads | search, tags, graph, changes since a cursor, conflict copies |
 | Files | add a text file under `attachments/`; on a device list files and read a text file |
 | Sync | pause this device's sync for a job, release the pause, show this device's sync state |
-| CLI only | `blocks --schema`, `import notion`, `workspace check`, `skill`, `mcp` (starts the server), `serve`, `sync`, `watch`, `completions`, `doctor`, `help` and `guide` (print text) |
+| CLI only | `blocks --schema`, `import notion`, `workspace check`, `skill`, `mcp` (starts the server), `serve`, `sync`, `watch`, `completions`, `doctor`, `help`, `guide` and `version` (print text) |
 
 Not in the API:
 
@@ -166,6 +166,7 @@ What an agent needs to call the API correctly is part of the API, not of a separ
   id or workspace-relative `.md` path. Add `--markdown` to print a Markdown link with the page title as its text.
   These URLs are for opening Basa from another app. Use a wikilink such as `[[Projects/Plan]]` in the
   workspace for backlinks, graph edges and automatic retargeting on rename.
+- `basa version` (also `--version` and `-V`) prints `basa <version>` as text.
 - `basa guide` prints the agent primer, `docs/agent-guide.md`, compiled into the binary: the read, edit, check
   loop and where `base_revision` comes from, what to do after a conflict, block addresses and the shape of
   `ops`, the Markdown Basa understands (tasks `- [ ]`, due dates `📅 YYYY-MM-DD`, `#tags`, `[[Page Title]]`
@@ -2183,7 +2184,10 @@ written. The grant is checked in the door's tool handlers, so every transport an
 | `database` | the database page: its id or its path ending in `.md` |
 | `base_revision` | required: the database page's revision, from `read_page` or from your last write to it. The schema is the page's `database:` key and is written as that page's frontmatter, so a stale base merges when the schema has not changed since and conflicts when it has (section 3.3) |
 | `name` | the new property's name, 1 to 200 characters without control characters; not another property's name (letter case ignored: `invalid`, `property_exists`) and not a key Basa manages (`invalid`, `managed_key`) |
-| `type` | `text`, `number`, `select`, `multiSelect`, `date`, `checkbox` or `url`. Formula, relation, rollup, button, created and edited properties connect databases or run code and are made in the app |
+| `type` | `text`, `number`, `select`, `multiSelect`, `date`, `checkbox`, `url`, `id`, `relation`, `subItems` or `dependencies`. Formula, rollup, button, created and edited properties are made in the app |
+| `prefix` | `id` only: what comes before each row's number, up to 32 characters (`BUG` gives `BUG-1`); left out or `""`, rows are numbered `1`, `2`. Rows without a value are numbered when the property is added (`rows_rewritten`); a row's ID is then assigned on creation and no tool sets it (`invalid`, `computed_property`) |
+| `target`, `limit` | `relation` only: the database the rows link to (this one when left out), and the most links a row holds |
+| `reverse` | `relation`: the property added to `target` that shows the links back (one-way when left out). `subItems`, `dependencies`: the other side's name (`Sub-items`, `Blocking`), while `name` is the link a row holds. The reply carries `reverse`; when another database cannot be written after the first, `reverse_failed` says why |
 | `options` | `select` and `multiSelect` only: `[{"name":"High","color":"red"},{"name":"Low"}]`. A colour is one of `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red` (`invalid`, `bad_color`); one left out is the palette's colour at the option's position |
 | `number_format`, `currency`, `decimals` | `number` only: `number`, `commas`, `percent` or `currency`; an ISO 4217 code; 0 to 6. Display only |
 | `date_format` | `date` only: the app's display pattern; `""` clears it |
@@ -2222,6 +2226,7 @@ property by its name (letter case ignored) or its id (`invalid`, `unknown_proper
 | Tool argument | Meaning |
 |---|---|
 | `name` | rename the property; the same rules as `add_property`'s |
+| `prefix` | `id` only: a new prefix rewrites each row's ID and keeps its number |
 | `type` | change the type to another of section 4.30's. Only a text, number, select, multiSelect, date, checkbox or url property can change (`invalid`, `unsupported_type`). What only the old type reads (a number format) is dropped, as in the app |
 | `convert_value` | required with a `type` that differs from the current one (`invalid`, `convert_value_required`), refused without a `type` (`bad_argument`). `true` converts each row's value as the app does (`database::convert_value`: an option becomes its name, text with a number becomes that first number, a checkbox is true for yes, true, x or 1, a date keeps its first ten characters when they are a day; a value that does not fit is cleared) and, to a select or multiSelect from another type, makes the options of the distinct values. `false` changes the type and leaves every row's value as the file holds it |
 | `options` | `select` and `multiSelect` only, applied after the type change: `{"name":"Applied","color":"green"}` adds the option or recolours it, `{"name":"Applied","rename_to":"Submitted"}` renames it, `{"name":"Old","remove":true}` removes it (`remove` is not combined with the others; `invalid`, `unknown_option` for a name it does not have, `option_exists`) |
@@ -2262,6 +2267,7 @@ The grant, `database`, `base_revision`, `on_conflict` and `resolves` are as in s
 | `type` | `table`, `board`, `calendar`, `list`, `gallery`, `chart` or `timeline`. A replaced view keeps its type when it is left out; a new view is a table |
 | `filter`, `sort` | as in `list_rows` (section 4.9); property names become ids, and a select value an option id |
 | `group_by` | a select, multiSelect or checkbox property (`invalid`, `not_groupable`) |
+| `sub_group` | a select, multiSelect or checkbox property that splits the groups into lanes; needs `group_by` (`invalid`, `sub_group_without_group`). `""` removes it; left out, a replaced view keeps its own while it is still grouped |
 | `date_property` | a date property (`invalid`, `not_a_date_property`) |
 | `filter_mode` | `and` or `or`; `and` when left out |
 | `visible` | the shown properties in order (the view's `properties`; the title is always shown) |
@@ -2281,6 +2287,17 @@ shows it, and `created`.
 ```json
 {"outcome":"applied","path":"Opportunities.md","revision":"b9be349c6fcc7dd9121403f530558782af2ad28e9aca8f69c37efcd71474698c","base":"372ec9a11d441f80641776b592eb8439b2e3e1eaf6d56911810d4dbda21e2f83","noop":false,"cleared":[],"id":"-rHt5P9rporNZY6G","id_persisted":true,"title":"Opportunities","view":{"id":"open-by-fit","name":"Open by fit","type":"table","filters":[{"id":"f0","prop":"status","op":"isNot","value":"status-closed"}],"sorts":[{"prop":"fit-score","dir":"desc"}],"groupBy":null,"dateProp":null,"hidden":["notes"]},"created":true}
 ```
+
+#### `create_database`
+
+`basa db create [--title <title>] [--parent <page>] [--properties <json>] [--views <json>] [--writer <w>] --workspace <dir>`
+
+Makes a database page in one write, under the grant of section 4.30. `title` is `Untitled` when left out; `parent` is
+a page that is not a database. Each entry of `properties` takes `add_property`'s `name`, `type` and settings, and each
+entry of `views` takes `save_view`'s `name`, `type`, `filter`, `sort`, `group_by`, `sub_group`, `date_property`,
+`filter_mode`, `visible` and `hidden`; an error names the entry (`properties[1]: ...`). Without `views` the database has
+one table view. The reply is `create_page`'s write outcome plus `properties` and `views` as `describe_database` shows
+them, and `reverse_failed` for a relation whose other side could not be written.
 
 ### 4.33 `apply_batch`
 
@@ -2952,7 +2969,8 @@ The tools in the order `tools/list` returns them.
 | `rename_page` | `page rename` | write | none: `Vault::rename_page` (the app's `page.rename`) after a check of the file's revision | rewrites links that stop resolving |
 | `untrash_page` | `page untrash` | write | none: `Vault::restore_page` (the app's `page.restore`) | the trash's restore, not `restore_page` |
 | `add_property` | `db add-property` | write | `FrontmatterPatch` of `database`, planned by the core's `database.set`; only for a writer holding the schema grant | |
-| `update_property` | `db update-property` | write | as `add_property`, then one `FrontmatterPatch` per row that a rename, a conversion or an option edit moves | |
+| `update_property` | `db update-property` | write | as `add_property`, then one `FrontmatterPatch` per row that a rename, a conversion, an option edit or a new ID prefix moves | |
+| `create_database` | `db create` | write | `create_page` with a `database:` schema; only for a writer holding the schema grant | |
 | `save_view` | `db save-view` | write | as `add_property` | |
 | `list_templates` | `template list` | read | | the workspace's templates |
 | `apply_template` | `template apply` | write | `Replace`, `base: None` | creates a new page or row from a template |

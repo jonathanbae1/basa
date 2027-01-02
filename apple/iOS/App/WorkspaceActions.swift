@@ -63,7 +63,7 @@ extension Workspace {
         return pages.first { $0.id == id }
     }
 
-    func title(of id: String) -> String { page(id)?.title ?? "this page" }
+    func title(of id: String) -> String { page(id)?.title ?? String(localized: "this page") }
 
     /// Goes where a notification or a link leads. A form with unsaved text stays open: the visit follows when the
     /// person has saved or discarded it.
@@ -201,7 +201,7 @@ extension Workspace {
     func shareText(_ id: String) {
         act { [self] in
             let body = try await perform { try $0.pageMarkdown(pageId: id) }
-            let heading = page(id)?.title ?? "Untitled"
+            let heading = page(id)?.title ?? String(localized: "Untitled")
             pageSheet = .share([body.isEmpty ? heading : "\(heading)\n\n\(body)"])
         }
     }
@@ -217,7 +217,9 @@ extension Workspace {
 
     func exportPDF(_ id: String) {
         act { [self] in
-            guard route == .page(id), let printPage else { throw EditorError("Open the page before exporting it as a PDF.") }
+            guard route == .page(id), let printPage else {
+                throw EditorError(String(localized: "Open the page before exporting it as a PDF."))
+            }
             pageSheet = .share([try await printPage(title(of: id))])
         }
     }
@@ -270,7 +272,7 @@ extension Workspace {
                 // The bridge addresses checkboxes by position. A reordered list must not
                 // silently turn the tapped row into a different task.
                 guard let revision = vault.taskRevision(task: task) else {
-                    throw VaultError.WriteRefused(message: "This task changed. Check the updated list and try again.")
+                    throw VaultError.WriteRefused(message: String(localized: "This task changed. Check the updated list and try again."))
                 }
                 var command = fields
                 command["pageId"] = task.pageId
@@ -437,6 +439,20 @@ extension View {
 enum WorkspaceAccent: String, CaseIterable, Identifiable {
     case sage, ember, ocean, aqua, violet, forest, rose, amber, graphite
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .sage: String(localized: "Sage")
+        case .ember: String(localized: "Ember")
+        case .ocean: String(localized: "Ocean")
+        case .aqua: String(localized: "Aqua")
+        case .violet: String(localized: "Violet")
+        case .forest: String(localized: "Forest")
+        case .rose: String(localized: "Rose")
+        case .amber: String(localized: "Amber")
+        case .graphite: String(localized: "Graphite")
+        }
+    }
 
     private var values: (light: UInt32, dark: UInt32) {
         switch self {

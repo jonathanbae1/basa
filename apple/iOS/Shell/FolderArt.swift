@@ -1,4 +1,3 @@
-import CryptoKit
 import SwiftUI
 
 /// The color of a folder. It follows the folder's id, so it is the same on every device and survives a rename.
@@ -139,6 +138,28 @@ struct FolderCoverArt: Hashable {
             }
         }
         return cells
+    }
+}
+
+extension FolderCoverArt {
+    /// `ridge_pixel_0a1b2c3d`
+    var encoded: String { "\(scene.rawValue)_\(ink.rawValue)_\(String(format: "%08x", seed))" }
+
+    /// The drawn covers offered for a folder, one of every scene. The first batch holds the one the folder had when the
+    /// chooser opened, as the desktop app offers them.
+    static func offer(folderID: String, ink: Ink, batch: UInt32, opened: FolderCoverArt?) -> [FolderCoverArt] {
+        let automatic = FolderCoverArt.automatic(folderID: folderID)
+        let round = automatic.seed &+ batch
+        var arts = Scene.allCases.enumerated().map { index, scene in
+            FolderCoverArt(scene: scene, ink: ink, seed: mix(round &* 31 &+ UInt32(index)))
+        }
+        if batch == 0 {
+            let first = opened ?? automatic
+            if let index = Scene.allCases.firstIndex(of: first.scene) {
+                arts[index] = FolderCoverArt(scene: first.scene, ink: ink, seed: first.seed)
+            }
+        }
+        return arts
     }
 }
 
@@ -494,129 +515,5 @@ struct FolderCoverView: View {
         }
         .frame(maxWidth: .infinity).frame(height: height)
         .accessibilityHidden(true)
-    }
-}
-
-/// What the desktop stores about a folder in `Basa Workspace/`: how its overview is laid out and what is connected to
-/// it. A record that is missing or cannot be read counts as not customized. This iPhone only reads them.
-struct FolderMetadata: Equatable {
-    enum Section: String, CaseIterable, Identifiable {
-        case pages, tasks, connections
-        var id: String { rawValue }
-    }
-
-    enum Cover: Equatable {
-        /// The drawing that follows the folder's id.
-        case automatic
-        case drawn(FolderCoverArt)
-        case hidden
-    }
-
-    struct Connection: Identifiable, Equatable {
-        enum Kind: String, Decodable { case web, repo, directory }
-        let id: String
-        let kind: Kind
-        let name: String
-        /// Only a website has one: local paths stay on the computer they belong to.
-        let url: URL?
-    }
-
-    /// The shown sections, in order.
-    private(set) var sections = Section.allCases
-    private(set) var showsIcon = true
-    private(set) var cover = Cover.automatic
-    /// Pages that hold other pages are cards, as subfolders always are here.
-    private(set) var pageCards = false
-    private(set) var connections: [Connection] = []
-    /// The chosen drawings of the pages directly inside, by page id.
-    private(set) var childCovers: [String: FolderCoverArt] = [:]
-
-    /// Reads files: call it off the main thread.
-    static func load(root: URL, folderID: String, children: [String]) -> FolderMetadata {
-        let directory = root.appending(path: "Basa Workspace", directoryHint: .isDirectory)
-        guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return FolderMetadata() }
-        let files = Set(names)
-        var metadata = FolderMetadata(layout: layout(of: folderID, in: directory, files: files))
-        for child in children {
-            if case let .drawn(art) = FolderMetadata(layout: layout(of: child, in: directory, files: files)).cover {
-                metadata.childCovers[child] = art
-            }
-        }
-        metadata.connections = names
-            .compactMap { name -> Connection? in
-                guard name.hasPrefix("connection-"), name.hasSuffix(".json"),
-                      let record = read(ConnectionRecord.self, at: directory.appending(path: name)),
-                      let connection = record.connection(of: folderID),
-                      name == connectionFile(folderID: folderID, id: connection.id) else { return nil }
-                return connection
-            }
-            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
-        return metadata
-    }
-
-    private init(layout entries: [String] = []) {
-        var order: [(section: Section, shown: Bool)] = []
-        for entry in entries {
-            let shown = !entry.hasPrefix("-")
-            let id = shown ? entry : String(entry.dropFirst())
-            if let section = Section(rawValue: id) {
-                if !order.contains(where: { $0.section == section }) { order.append((section, shown)) }
-                continue
-            }
-            switch id {
-            case "icon": showsIcon = shown
-            case "cover_none": cover = .hidden
-            case "pages_cards": pageCards = true
-            // Entries of a newer version are left alone.
-            default: if let art = FolderCoverArt.parse(id) { cover = .drawn(art) }
-            }
-        }
-        for section in Section.allCases where !order.contains(where: { $0.section == section }) { order.append((section, true)) }
-        sections = order.filter(\.shown).map(\.section)
-    }
-
-    private struct LayoutRecord: Decodable {
-        let version: Int
-        let folder: String
-        let sections: [String]
-    }
-
-    private struct ConnectionRecord: Decodable {
-        let version: Int
-        let folder: String
-        let id: String
-        let kind: Connection.Kind
-        let name: String
-        let url: String?
-
-        func connection(of folderID: String) -> Connection? {
-            guard version == 1, folder == folderID, !name.isEmpty else { return nil }
-            guard kind == .web else { return Connection(id: id, kind: kind, name: name, url: nil) }
-            guard let url = url.flatMap(URL.init(string:)), let scheme = url.scheme?.lowercased(),
-                  scheme == "https" || scheme == "http", url.host() != nil else { return nil }
-            return Connection(id: id, kind: kind, name: name, url: url)
-        }
-    }
-
-    /// The one file name a connection record may have; conflict copies and renamed records are not settings.
-    private static func connectionFile(folderID: String, id: String) -> String {
-        var bytes = Data(folderID.utf8)
-        bytes.append(0)
-        bytes.append(contentsOf: id.utf8)
-        let key = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-        return "connection-\(key).json"
-    }
-
-    private static func layout(of folderID: String, in directory: URL, files: Set<String>) -> [String] {
-        let key = SHA256.hash(data: Data(folderID.utf8)).map { String(format: "%02x", $0) }.joined()
-        let name = "folder-\(key).json"
-        guard files.contains(name), let record = read(LayoutRecord.self, at: directory.appending(path: name)),
-              record.version == 1, record.folder == folderID else { return [] }
-        return record.sections
-    }
-
-    private static func read<Record: Decodable>(_ type: Record.Type, at file: URL) -> Record? {
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
     }
 }

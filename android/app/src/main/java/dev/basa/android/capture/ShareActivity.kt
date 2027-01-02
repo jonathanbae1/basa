@@ -98,9 +98,10 @@ object ShareActivity {
         }
         val subject = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
         if (subject != null) {
-            if (textParts.isEmpty() && attachments.isEmpty()) {
+            if (textParts.isEmpty()) {
+                // A shared file with a subject and no text keeps the subject as its note.
                 textParts.add(subject)
-            } else if (textParts.isNotEmpty()) {
+            } else {
                 val joined = textParts.joinToString("\n")
                 if (!joined.trimStart().startsWith(subject)) textParts.add(0, subject)
             }

@@ -7,9 +7,9 @@ enum MeetingSpeechError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unsupported: "This iPhone can’t turn this language into text."
-        case .notInstalled: "The speech model for this language isn’t on this iPhone yet. Download it, then try again."
-        case .noSpeech: "No speech was found in this recording."
+        case .unsupported: String(localized: "This iPhone can’t turn this language into text.")
+        case .notInstalled: String(localized: "The speech model for this language isn’t on this iPhone yet. Download it, then try again.")
+        case .noSpeech: String(localized: "No speech was found in this recording.")
         }
     }
 }

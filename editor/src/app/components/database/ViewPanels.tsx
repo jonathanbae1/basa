@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Select, type SelectOption } from '../Select';
 import { DEFAULT_ZOOM, ZOOMS } from '../../../core/database';
 import type { DatabaseDef, PageId, ViewDef } from '../../../core/model';
 import { t, type TranslationKey } from '../../i18n';
@@ -12,8 +12,8 @@ export function ViewSwitch({ label, on, toggle }: { label: string; on: boolean; 
   return <div className="field-inline"><span>{label}</span><button type="button" className={`switch${on ? ' is-on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={toggle}><span className="switch-thumb" /></button></div>;
 }
 
-export function ViewField({ label, value, change, children }: { label: string; value: string | number; change(value: string): void; children: ReactNode }) {
-  return <label className="field"><span>{label}</span><select className="text-input small" value={value} onChange={(e) => change(e.target.value)}>{children}</select></label>;
+export function ViewField({ label, value, change, options }: { label: string; value: string | number; change(value: string): void; options: SelectOption<string>[] }) {
+  return <div className="field"><span>{label}</span><Select label={label} value={String(value)} options={options} onChange={change} /></div>;
 }
 
 export function PageIconsSwitch({ dbId, view }: { dbId: PageId; view: ViewDef }) {
@@ -51,19 +51,15 @@ export function TimelinePanel({ dbId, database, view, anchor, onClose }: PanelPr
     (prop.type === 'formula' && prop.result === 'date'));
   return <Popover anchor={anchor} onClose={onClose} label={t('database.timelineSettings')} className="db-panel">
     <PageIconsSwitch dbId={dbId} view={view} />
-    <ViewField label={t('database.timelineStart')} value={view.dateProp ?? ''} change={(id) => updateView(dbId, view.id, (v) => ({ ...v, dateProp: id || null }))}>
-      <option value="">{t('database.none')}</option>{dates.map((prop) => <option key={prop.id} value={prop.id}>{prop.name}</option>)}
-    </ViewField>
+    <ViewField label={t('database.timelineStart')} value={view.dateProp ?? ''} change={(id) => updateView(dbId, view.id, (v) => ({ ...v, dateProp: id || null }))}
+      options={[{ value: '', label: t('database.none') }, ...dates.map((prop) => ({ value: prop.id, label: prop.name }))]} />
     <ViewField label={t('database.timelineEnd')} value={view.endProp ?? ''} change={(id) => updateView(dbId, view.id, (v) => {
       const next = { ...v };
       if (id) next.endProp = id;
       else delete next.endProp;
       return next;
-    })}>
-      <option value="">{t('database.none')}</option>{dates.map((prop) => prop.id !== view.dateProp && <option key={prop.id} value={prop.id}>{prop.name}</option>)}
-    </ViewField>
-    <ViewField label={t('database.zoom')} value={view.zoom ?? DEFAULT_ZOOM} change={(zoom) => updateView(dbId, view.id, (v) => ({ ...v, zoom: zoom as NonNullable<ViewDef['zoom']> }))}>
-      {ZOOMS.map((zoom) => <option key={zoom} value={zoom}>{t(ZOOM_LABELS[zoom])}</option>)}
-    </ViewField>
+    })} options={[{ value: '', label: t('database.none') }, ...dates.filter((prop) => prop.id !== view.dateProp).map((prop) => ({ value: prop.id, label: prop.name }))]} />
+    <ViewField label={t('database.zoom')} value={view.zoom ?? DEFAULT_ZOOM} change={(zoom) => updateView(dbId, view.id, (v) => ({ ...v, zoom: zoom as NonNullable<ViewDef['zoom']> }))}
+      options={ZOOMS.map((zoom) => ({ value: zoom, label: t(ZOOM_LABELS[zoom]) }))} />
   </Popover>;
 }

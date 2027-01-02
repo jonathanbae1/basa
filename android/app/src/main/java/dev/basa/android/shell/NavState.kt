@@ -245,6 +245,14 @@ internal class NavMachine(
         editingFolderNote = false
         folderTitlePassed = false
         revealTask = null
+        forgetLeftVisits()
+    }
+
+    /** A visit that has left every stack cannot be returned to, so what was kept for it goes with it. */
+    private fun forgetLeftVisits() {
+        val held = (stacks.values.flatten() + futures.values.flatten()).mapTo(HashSet()) { it.id }
+        if (views.keys.any { it !in held }) views = views.filterKeys { it in held }
+        if (freshVisits.any { it !in held }) freshVisits = freshVisits.filterTo(HashSet()) { it in held }
     }
 
     fun consumeTask(target: TaskTarget) {
@@ -571,6 +579,7 @@ private fun sheetToBundle(sheet: Sheet): Bundle {
         is Sheet.Capture -> { b.putString("type", "capture"); b.putString("arg", sheet.id) }
         is Sheet.Settings -> { b.putString("type", "settings"); b.putString("arg", sheet.section.name) }
         Sheet.Workspaces -> b.putString("type", "workspaces")
+        Sheet.Guide -> b.putString("type", "guide")
         Sheet.Meeting -> b.putString("type", "meeting")
         Sheet.Assistant -> b.putString("type", "assistant")
         Sheet.Appearance -> b.putString("type", "appearance")
@@ -600,6 +609,7 @@ private fun sheetFromBundle(b: Bundle): Sheet? {
         "capture" -> arg?.let { Sheet.Capture(it) }
         "settings" -> Sheet.Settings(runCatching { SettingsSection.valueOf(arg ?: "") }.getOrNull() ?: SettingsSection.Root)
         "workspaces" -> Sheet.Workspaces
+        "guide" -> Sheet.Guide
         "meeting" -> Sheet.Meeting
         "assistant" -> Sheet.Assistant
         "appearance" -> Sheet.Appearance

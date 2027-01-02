@@ -27,6 +27,7 @@ import dev.basa.android.app.createFolder
 import dev.basa.android.app.newPageId
 import dev.basa.android.editor.EditorWebView
 import dev.basa.android.shell.Route
+import dev.basa.android.shell.Sheet
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -160,6 +161,11 @@ internal class Journey : AutoCloseable {
         }
         verifyWorkspaceRoot(opened.root, target)
         workspaceRef = opened
+        // The first-run introduction would cover the screens the journeys drive.
+        onMain {
+            app.takeGuidePending()
+            if (opened.navigator.sheet == Sheet.Guide) opened.navigator.dismiss()
+        }
         return next
     }
 

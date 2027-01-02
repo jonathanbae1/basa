@@ -68,48 +68,40 @@ export function ChartPanel({ dbId, database, view, anchor, onClose }: PanelProps
   };
   const scheme = chart.scheme ?? '';
   const duration = chart.animate?.duration;
-  const props = (list: PropDef[]) => list.map((prop) => <option key={prop.id} value={prop.id}>{prop.name}</option>);
+  const props = (list: PropDef[]) => list.map((prop) => ({ value: prop.id, label: prop.name }));
+  const none = { value: '', label: t('database.none') };
   return <Popover anchor={anchor} onClose={onClose} label={t('database.chartSettings')} className="db-panel">
-    <ViewField label={t('database.chartKind')} value={kind} change={(next) => changeKind(next as ChartKind)}>
-      {Object.entries(KINDS).map(([name, label]) => <option key={name} value={name}>{t(label)}</option>)}
-    </ViewField>
+    <ViewField label={t('database.chartKind')} value={kind} change={(next) => changeKind(next as ChartKind)}
+      options={Object.entries(KINDS).map(([value, label]) => ({ value, label: t(label) }))} />
     {isPoints(kind) ? <>
-      <ViewField label={t('database.chartXAxis')} value={chart.x} change={(x) => patch({ x })}>{props(numbers)}</ViewField>
-      <ViewField label={t('database.chartYAxis')} value={chart.y.property ?? ''} change={(id) => patch({ y: { ...chart.y, property: id || undefined } })}>
-        <option value="">{t('database.none')}</option>{props(numbers)}
-      </ViewField>
-      {kind === 'bubble' && <ViewField label={t('database.chartSize')} value={chart.size ?? ''} change={(size) => patch({ size: size || undefined })}>
-        <option value="">{t('database.none')}</option>{props(numbers)}
-      </ViewField>}
+      <ViewField label={t('database.chartXAxis')} value={chart.x} change={(x) => patch({ x })} options={props(numbers)} />
+      <ViewField label={t('database.chartYAxis')} value={chart.y.property ?? ''} change={(id) => patch({ y: { ...chart.y, property: id || undefined } })}
+        options={[none, ...props(numbers)]} />
+      {kind === 'bubble' && <ViewField label={t('database.chartSize')} value={chart.size ?? ''} change={(size) => patch({ size: size || undefined })}
+        options={[none, ...props(numbers)]} />}
     </> : <>
-      <ViewField label={t('database.chartX')} value={chart.x} change={(x) => patch({ x })}>
-        <option value={TITLE_PROP}>{t('database.name')}</option>{props(database.properties)}
-      </ViewField>
-      {xProp && isDate(xProp) && kind !== 'calendar' && <ViewField label={t('database.chartDates')} value={chart.xGroup ?? 'month'} change={(group) => patch({ xGroup: group as ChartDef['xGroup'] })}>
-        {GROUPS.map((group) => <option key={group} value={group}>{t(ZOOM_LABELS[group])}</option>)}
-      </ViewField>}
-      {SPLITS.includes(kind) && <ViewField label={t('database.chartBy')} value={chart.by ?? ''} change={(by) => patch({ by: by || undefined })}>
-        <option value="">{t('database.none')}</option>{props(database.properties.filter((prop) => prop.id !== chart.x))}
-      </ViewField>}
+      <ViewField label={t('database.chartX')} value={chart.x} change={(x) => patch({ x })}
+        options={[{ value: TITLE_PROP, label: t('database.name') }, ...props(database.properties)]} />
+      {xProp && isDate(xProp) && kind !== 'calendar' && <ViewField label={t('database.chartDates')} value={chart.xGroup ?? 'month'} change={(group) => patch({ xGroup: group as ChartDef['xGroup'] })}
+        options={GROUPS.map((group) => ({ value: group, label: t(ZOOM_LABELS[group]) }))} />}
+      {SPLITS.includes(kind) && <ViewField label={t('database.chartBy')} value={chart.by ?? ''} change={(by) => patch({ by: by || undefined })}
+        options={[none, ...props(database.properties.filter((prop) => prop.id !== chart.x))]} />}
       <ViewField label={t('database.chartY')} value={chart.y.property ?? ''} change={(id) => {
         const found = database.properties.find((prop) => prop.id === id);
         const functions = found ? chartFunctions(found) : [];
         const fn = chart.y.property && functions.includes(chart.y.function) ? chart.y.function
           : functions.includes('sum') ? 'sum' : functions[0] ?? 'countAll';
         patch({ y: found ? { property: id, function: fn } : { function: 'countAll' } });
-      }}><option value="">{t('database.chartCountRows')}</option>{props(database.properties)}</ViewField>
-      {property && <ViewField label={t('database.chartCalculation')} value={chart.y.function} change={(fn) => patch({ y: { ...chart.y, function: fn as AggregateFunction } })}>
-        {chartFunctions(property).map((fn) => <option key={fn} value={fn}>{aggregateLabel(fn)}</option>)}
-      </ViewField>}
-      <ViewField label={t('database.chartSort')} value={chart.sort ?? 'x'} change={(sort) => patch({ sort: sort as ChartDef['sort'] })}>
-        <option value="x">{t('database.chartSortX')}</option><option value="value">{t('database.chartSortValue')}</option>
-      </ViewField>
+      }} options={[{ value: '', label: t('database.chartCountRows') }, ...props(database.properties)]} />
+      {property && <ViewField label={t('database.chartCalculation')} value={chart.y.function} change={(fn) => patch({ y: { ...chart.y, function: fn as AggregateFunction } })}
+        options={chartFunctions(property).map((fn) => ({ value: fn, label: aggregateLabel(fn) }))} />}
+      <ViewField label={t('database.chartSort')} value={chart.sort ?? 'x'} change={(sort) => patch({ sort: sort as ChartDef['sort'] })}
+        options={[{ value: 'x', label: t('database.chartSortX') }, { value: 'value', label: t('database.chartSortValue') }]} />
       <ViewSwitch label={t('database.chartHideEmpty')} on={!!chart.hideEmpty} toggle={() => patch({ hideEmpty: !chart.hideEmpty })} />
       {STACKS.includes(kind) && <ViewSwitch label={t('database.chartStacked')} on={!!chart.stacked} toggle={() => patch({ stacked: chart.stacked ? undefined : true })} />}
     </>}
-    <ViewField label={t('database.chartScheme')} value={scheme} change={(next) => patch({ scheme: (next || undefined) as ChartDef['scheme'] })}>
-      <option value="">{t('database.none')}</option>{SCHEMES.map((name) => <option key={name} value={name}>{colorLabel(name)}</option>)}
-    </ViewField>
+    <ViewField label={t('database.chartScheme')} value={scheme} change={(next) => patch({ scheme: (next || undefined) as ChartDef['scheme'] })}
+      options={[none, ...SCHEMES.map((name) => ({ value: name, label: colorLabel(name) }))]} />
     {kind !== 'cloud' && <>
       <ViewSwitch label={t('database.chartAnimation')} on={duration !== 0} toggle={() => animate({ duration: duration === 0 ? undefined : 0 })} />
       <ViewSwitch label={t('database.chartPlay')} on={!!chart.animate?.play} toggle={() => animate({ play: !chart.animate?.play })} />

@@ -138,6 +138,13 @@ it('opens on a populated update with no anchor, uses the latest command, and sta
 const title = (row: HTMLButtonElement) => row.querySelector('.suggestion-title')?.textContent;
 
 describe('the slash suggestion adapter', () => {
+  it('does not open when the caret enters an existing slash paragraph', async () => {
+    const live = start('<p>/heading</p><p>Next</p>');
+    await act(async () => { live.commands.setTextSelection(2); });
+    expect(document.querySelector('[role=listbox]')).toBeNull();
+    expect(live.view.dom.querySelector('.suggestion')).toBeNull();
+  });
+
   it('renders the observed blank groups and converts the live range selected by Tab', async () => {
     const live = start({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'prefix ' }] }] });
     await act(async () => { live.commands.insertContent('/'); });

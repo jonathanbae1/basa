@@ -515,7 +515,43 @@ pub(super) fn update_row() -> Value {
 }
 
 pub(super) fn add_property() -> Value {
-    write_outcome(object([("property", property_definition())]))
+    write_outcome(optional(
+        object([("property", property_definition())]),
+        [
+            ("reverse", property_definition()),
+            reverse_failed(),
+            ("rows_rewritten", index()),
+            rows_failed(),
+        ],
+    ))
+}
+
+pub(super) fn create_database() -> Value {
+    write_outcome(optional(
+        object([operation_results()]),
+        [
+            ("properties", property_definitions()),
+            ("views", array(view_definition())),
+            reverse_failed(),
+        ],
+    ))
+}
+
+fn reverse_failed() -> Field {
+    (
+        "reverse_failed",
+        array(object([("database", text()), ("error", text())])),
+    )
+}
+
+fn rows_failed() -> Field {
+    (
+        "rows_failed",
+        array(optional(
+            object([("id", text()), ("error", text())]),
+            [("path", text())],
+        )),
+    )
 }
 
 pub(super) fn update_property() -> Value {
@@ -524,13 +560,7 @@ pub(super) fn update_property() -> Value {
             ("property", property_definition()),
             ("rows_rewritten", index()),
         ]),
-        [(
-            "rows_failed",
-            array(optional(
-                object([("id", text()), ("error", text())]),
-                [("path", text())],
-            )),
-        )],
+        [rows_failed()],
     ))
 }
 

@@ -37,7 +37,9 @@ struct CaptureView: View {
     var body: some View {
         CaptureComposer(text: "", parent: parent, cancel: { dismiss() }, save: { receipt in
             // Name the place before the write: the tree may refresh while it runs.
-            let place = receipt.parent.map { id in workspace.pages.first { $0.id == id }?.title ?? "the page you chose" }
+            let place = receipt.parent.map { id in
+                workspace.pages.first { $0.id == id }?.title ?? String(localized: "the page you chose")
+            }
             do {
                 try await workspace.perform { try $0.saveCapture(receipt) }
             } catch VaultError.PageNotFound {
@@ -45,7 +47,7 @@ struct CaptureView: View {
             }
             Feedback.success()
             workspace.refresh()
-            workspace.savedCapture = SavedCapture(id: receipt.id, destination: place ?? "Top level")
+            workspace.savedCapture = SavedCapture(id: receipt.id, destination: place ?? String(localized: "Top level"))
             dismiss()
         }) { empty in
             CaptureDestinationRow(parent: $parent, empty: empty) {
@@ -86,7 +88,7 @@ private struct CaptureDestinationRow: View {
     private var link: some View {
         let page = parent.flatMap { id in workspace.pages.first { $0.id == id } }
         let missing = parent != nil && page == nil
-        let name = missing ? "Page no longer exists" : page?.title ?? "Top level"
+        let name = missing ? String(localized: "Page no longer exists") : page?.title ?? String(localized: "Top level")
         return NavigationLink {
             CaptureDestinationPicker(parent: $parent)
         } label: {

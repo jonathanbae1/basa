@@ -24,7 +24,7 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.scrollView.keyboardDismissMode = .interactive
         view.isOpaque = false
-        view.backgroundColor = UIColor(resource: .canvas)
+        view.backgroundColor = UIColor.basaCanvas
         view.load(URLRequest(url: Hosting.editorIndexURL))
         return view
     }
@@ -40,7 +40,8 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { failed(error) }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { failed(error) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        failed(EditorError("The editor stopped. Reopen the page to check the last saved version. Recent edits may not have been saved."), terminated: true)
+        failed(EditorError(String(localized: "The editor stopped. Reopen the page to check the last saved version. Recent edits may not have been saved.")),
+               terminated: true)
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
@@ -87,7 +88,9 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
         case "openLink":
             if let href = body["href"] as? String, let url = URL(string: href),
                ["https", "http", "mailto", "tel"].contains(url.scheme?.lowercased()) {
-                UIApplication.shared.open(url) { [weak self] ok in if !ok { self?.showNotice("Couldn’t open this link.") } }
+                UIApplication.shared.open(url) { [weak self] ok in
+                    if !ok { self?.showNotice(String(localized: "Couldn’t open this link.")) }
+                }
             }
         case "askAgent":
             // Page content wrote this, on a click: only the open page may ask, and the person still sends it.
@@ -147,7 +150,7 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
             do {
                 guard let name = body["starter"] as? String else { throw CocoaError(.coderReadCorrupt) }
                 guard let starter = try Starter.catalog().first(where: { $0.id == name }) else {
-                    throw EditorError("This starter is not part of this version of Basa.")
+                    throw EditorError(String(localized: "This starter is not part of this version of Basa."))
                 }
                 try await fill(id, with: starter.fields())
                 return ["ok": true] as EditorMessage
@@ -163,6 +166,8 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
 
     func updateAppearance() {
         guard let webView else { return }
+        themeRevision = ThemeStore.shared.revision
+        webView.backgroundColor = .basaCanvas
         let size = UIFont.preferredFont(forTextStyle: .body).pointSize
         Task {
             do {
@@ -180,7 +185,9 @@ extension EditorHost: WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
         }
         values["vaultKey"] = workspace.vault.stateKey()
         values["reduceMotion"] = UIAccessibility.isReduceMotionEnabled
-        values["locale"] = Locale.preferredLanguages.first?.hasPrefix("ko") == true ? "ko" : "en"
+        values["locale"] = AppLanguage.running
+        // The theme is one for every workspace, so it is not part of what is stored here.
+        values["colorTheme"] = ThemeStore.shared.active?.editorValue ?? NSNull()
         values["canOpenPageInNewTab"] = false
         return values
     }

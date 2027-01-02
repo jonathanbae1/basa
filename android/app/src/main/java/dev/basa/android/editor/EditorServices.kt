@@ -13,7 +13,8 @@ interface EditorServices {
     fun endImport(importId: String)
     fun intercept(request: WebResourceRequest): WebResourceResponse?
     fun allowFrame(uri: Uri): Boolean
-    suspend fun request(type: String, body: JSONObject, generation: Int): Any?
+    /** `live` says whether the page that asked is still on screen; a sheet or chooser is shown only while it is. */
+    suspend fun request(type: String, body: JSONObject, generation: Int, live: () -> Boolean): Any?
     fun positionPlayer(body: JSONObject)
     fun reset()
     fun detachActivity()

@@ -1227,6 +1227,18 @@ pub(super) fn tool_result_bytes(config: &Config) -> usize {
     window(config).reserve() * 2
 }
 
+/// A model with no more room than this gets shorter rules, fewer tools and lookup results cut to fit.
+pub(super) const SHORT_WINDOW: usize = 8_192;
+
+/// The window of the chosen model, no wider than what its server allocated.
+fn capacity(config: &Config, allocated: Option<usize>) -> Window {
+    let mut capacity = window(config);
+    if let Some(tokens) = allocated {
+        capacity.tokens = capacity.tokens.min(tokens);
+    }
+    capacity
+}
+
 /// A generous count without a tokenizer: three bytes of ASCII or two of anything else make a token.
 fn estimate(text: &str) -> usize {
     let ascii = text.bytes().filter(u8::is_ascii).count();
@@ -1250,11 +1262,9 @@ pub(super) fn pack<'a>(
     extra_bytes: usize,
     allocated: Option<usize>,
 ) -> std::result::Result<Cow<'a, [Message]>, Failure> {
-    let mut capacity = window(config);
-    if let Some(tokens) = allocated {
-        capacity.tokens = capacity.tokens.min(tokens);
-    }
-    let room = capacity.input().saturating_sub(extra_bytes.div_ceil(2));
+    let room = capacity(config, allocated)
+        .input()
+        .saturating_sub(extra_bytes.div_ceil(2));
     if cost(messages) <= room {
         return Ok(Cow::Borrowed(messages));
     }
@@ -1295,12 +1305,110 @@ pub(super) fn pack<'a>(
     }
     if cost(&packed) > room {
         let others = cost(&packed) - estimate(&packed[question].text);
-        packed[question].text = shorten_pages(&whole, room.saturating_sub(others));
+        let mut target = room.saturating_sub(others);
+        loop {
+            packed[question].text = shorten_pages(&whole, target);
+            // escaping can make a cut page longer than its share, so ask for less until it fits
+            let over = cost(&packed).saturating_sub(room);
+            if over == 0 || target == 0 {
+                break;
+            }
+            target = target.saturating_sub(over.max(target / 8));
+        }
     }
     if cost(&packed) > room {
         return Err(too_long());
     }
     Ok(Cow::Owned(packed))
+}
+
+/// Cuts this round's lookup results, the largest first, until together they fit what a short window has left beside
+/// the rules, the question without its pages, this turn's rounds and `extra_bytes`. Earlier turns and page text give
+/// way before they do, in `pack`. Every call keeps its result. Returns the places of the results that were cut.
+pub(super) fn fit_results(
+    config: &Config,
+    messages: &[Message],
+    extra_bytes: usize,
+    allocated: Option<usize>,
+    native: bool,
+    results: &mut [Value],
+) -> BTreeSet<usize> {
+    let mut cut = BTreeSet::new();
+    let capacity = capacity(config, allocated);
+    if capacity.tokens > SHORT_WINDOW {
+        return cut;
+    }
+    let Some(question) = messages.iter().rposition(is_question) else {
+        return cut;
+    };
+    let rules = messages
+        .first()
+        .filter(|message| message.role == Role::System)
+        .map_or(0, |message| estimate(&message.text) + MESSAGE_TOKENS);
+    let fixed = rules
+        + estimate(&shorten_pages(&messages[question].text, 0))
+        + MESSAGE_TOKENS
+        + cost(&messages[question + 1..])
+        + extra_bytes.div_ceil(2);
+    let room = capacity.input().saturating_sub(fixed);
+    let wanted = serde_json::from_str::<Value>(&messages[question].text)
+        .ok()
+        .and_then(|value| value["request"].as_str().map(terms))
+        .unwrap_or_default();
+    // counted as `pack` counts them: tool messages by their bytes, a written reply by its words
+    let size = |result: &Value| {
+        let text = result.to_string();
+        if native {
+            text.len().div_ceil(2)
+        } else {
+            estimate(&text)
+        }
+    };
+    let mut sizes: Vec<usize> = results.iter().map(size).collect();
+    let mut whole: Vec<usize> = (0..results.len()).collect();
+    while sizes.iter().sum::<usize>() > room {
+        let Some(&at) = whole.iter().max_by_key(|&&at| sizes[at]) else {
+            break;
+        };
+        let result = &mut results[at];
+        // a cut block catalog would describe blocks that do not exist
+        if result.get("widget_schema").is_none()
+            && let Some((_, long)) = longest(result)
+        {
+            match long {
+                Value::String(text) => *text = parts(text, &wanted, text.len() / 2),
+                Value::Array(items) => items.truncate(items.len() / 2),
+                _ => unreachable!("only texts and lists are cut"),
+            }
+            result["cut"] = true.into();
+            sizes[at] = size(result);
+            cut.insert(at);
+        } else {
+            whole.retain(|&other| other != at);
+        }
+    }
+    cut
+}
+
+/// The biggest text or list in `value` that can lose half: a list of several, or a text longer than an id or a title.
+fn longest(value: &mut Value) -> Option<(usize, &mut Value)> {
+    const SHORT: usize = 200;
+    match value {
+        Value::String(text) if text.len() > SHORT => Some((text.len(), value)),
+        Value::Array(items) if items.len() > 1 => {
+            let size = items.iter().map(|item| item.to_string().len()).sum();
+            Some((size, value))
+        }
+        Value::Array(items) => items
+            .iter_mut()
+            .filter_map(longest)
+            .max_by_key(|(size, _)| *size),
+        Value::Object(object) => object
+            .values_mut()
+            .filter_map(longest)
+            .max_by_key(|(size, _)| *size),
+        _ => None,
+    }
 }
 
 fn too_long() -> Failure {

@@ -98,7 +98,7 @@ class HubSync(private val workspace: Workspace) {
     @Volatile private var foregroundActive = false
     @Volatile private var returnPending = false
     @Volatile private var retired = false
-    @Volatile private var disconnecting = false
+    private val disconnecting = SyncPause()
     @Volatile private var access = Access.OFFLINE
     @Volatile private var validated = false
     @Volatile private var autoEligibleNow = false
@@ -144,7 +144,7 @@ class HubSync(private val workspace: Workspace) {
             workspace.scope.launch {
                 try {
                     ensureInitialized(forWorker = false)
-                    if (!retired && foregroundActive && !disconnecting) runRequest(Trigger.RETURN, false)
+                    if (!retired && foregroundActive && !disconnecting.active) runRequest(Trigger.RETURN, false)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Throwable) {
@@ -162,7 +162,7 @@ class HubSync(private val workspace: Workspace) {
     }
 
     fun edited() {
-        if (retired || disconnecting) return
+        if (retired || disconnecting.active) return
         waitingForSync = true
         queue.edited()
         mutate { it }
@@ -170,7 +170,7 @@ class HubSync(private val workspace: Workspace) {
             workspace.scope.launch {
                 try {
                     ensureInitialized(forWorker = false)
-                    if (!foregroundActive && !retired && !disconnecting && _state.value.connected) {
+                    if (!foregroundActive && !retired && !disconnecting.active && _state.value.connected) {
                         SyncWork(app).catchUp(workspace.stateKey)
                     }
                 } catch (error: CancellationException) {
@@ -185,7 +185,7 @@ class HubSync(private val workspace: Workspace) {
     suspend fun leaving() {
         queue.cancelDebounce()
         workspace.flushEditor()
-        if (!foregroundActive && !retired && !disconnecting) {
+        if (!foregroundActive && !retired && !disconnecting.active) {
             ensureInitialized(forWorker = false)
             if (_state.value.connected) {
                 try {
@@ -232,7 +232,7 @@ class HubSync(private val workspace: Workspace) {
     }
 
     private suspend fun runRequest(trigger: Trigger, allowMetered: Boolean): SyncResult {
-        if (retired || disconnecting) return SyncResult.LOCAL
+        if (retired || disconnecting.active) return SyncResult.LOCAL
         ensureInitialized(forWorker = trigger == Trigger.WORKER)
         val allow = trigger == Trigger.MANUAL && allowMetered
         return busy { queue.request(trigger, allow) }
@@ -293,7 +293,6 @@ class HubSync(private val workspace: Workspace) {
                     throw HubFailure(HubProblem.CONFIGURATION)
                 }
                 queue.invalidate()
-                disconnecting = false
                 networkWait = null
                 waitingForSync = true
                 // Launch the first exchange before publishing the new configuration: a setup surface
@@ -302,7 +301,7 @@ class HubSync(private val workspace: Workspace) {
                 workspace.scope.launch {
                     try {
                         ensureInitialized(forWorker = false)
-                        if (!retired && !disconnecting) runRequest(Trigger.MANUAL, launchConsent)
+                        if (!retired && !disconnecting.active) runRequest(Trigger.MANUAL, launchConsent)
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Throwable) {
@@ -331,61 +330,60 @@ class HubSync(private val workspace: Workspace) {
 
     suspend fun disconnect() {
         ensureInitialized(forWorker = false)
-        disconnecting = true
-        queue.invalidate()
-        busy {
-            gate.exclusive {
-                val removalError: HubFailure? = try {
-                    credential.remove()
-                    null
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: HubFailure) {
-                    error
-                } catch (error: Throwable) {
-                    HubFailure(HubProblem.STORAGE)
-                }
-                if (removalError != null) {
-                    mutate { it.copy(problem = removalError.problem) }
-                    storeProblem(removalError.problem)
-                    throw removalError
-                }
-                var workError: Throwable? = null
-                try {
-                    SyncWork(app).cancel(workspace.stateKey)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Throwable) {
-                    workError = error
-                }
-                if (workError != null) {
-                    disconnecting = false
+        disconnecting.during {
+            queue.invalidate()
+            busy {
+                gate.exclusive {
+                    val removalError: HubFailure? = try {
+                        credential.remove()
+                        null
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: HubFailure) {
+                        error
+                    } catch (error: Throwable) {
+                        HubFailure(HubProblem.STORAGE)
+                    }
+                    if (removalError != null) {
+                        mutate { it.copy(problem = removalError.problem) }
+                        storeProblem(removalError.problem)
+                        throw removalError
+                    }
+                    var workError: Throwable? = null
+                    try {
+                        SyncWork(app).cancel(workspace.stateKey)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Throwable) {
+                        workError = error
+                    }
+                    if (workError != null) {
+                        mutate {
+                            it.copy(
+                                connected = false,
+                                problem = HubProblem.STORAGE,
+                                report = null,
+                                conflicts = emptyList(),
+                                catalogueConfirmed = false,
+                            )
+                        }
+                        storeProblem(HubProblem.STORAGE)
+                        throw HubFailure(HubProblem.STORAGE)
+                    }
+                    networkWait = null
+                    waitingForSync = false
+                    workDirty = false
                     mutate {
                         it.copy(
                             connected = false,
-                            problem = HubProblem.STORAGE,
+                            problem = null,
                             report = null,
                             conflicts = emptyList(),
                             catalogueConfirmed = false,
                         )
                     }
-                    storeProblem(HubProblem.STORAGE)
-                    throw HubFailure(HubProblem.STORAGE)
+                    storeProblem(null)
                 }
-                disconnecting = false
-                networkWait = null
-                waitingForSync = false
-                workDirty = false
-                mutate {
-                    it.copy(
-                        connected = false,
-                        problem = null,
-                        report = null,
-                        conflicts = emptyList(),
-                        catalogueConfirmed = false,
-                    )
-                }
-                storeProblem(null)
             }
         }
     }
@@ -429,7 +427,7 @@ class HubSync(private val workspace: Workspace) {
     }
 
     suspend fun download(path: String, allowMetered: Boolean = false) {
-        if (retired || disconnecting) throw HubFailure(HubProblem.CREDENTIAL)
+        if (retired || disconnecting.active) throw HubFailure(HubProblem.CREDENTIAL)
         ensureInitialized(forWorker = false)
         val deferred: CompletableDeferred<Unit>
         val owner: Boolean
@@ -467,7 +465,7 @@ class HubSync(private val workspace: Workspace) {
     }
 
     suspend fun evict(path: String) {
-        if (retired || disconnecting) throw HubFailure(HubProblem.CREDENTIAL)
+        if (retired || disconnecting.active) throw HubFailure(HubProblem.CREDENTIAL)
         ensureInitialized(forWorker = false)
         busy {
             gate.exclusive {
@@ -525,7 +523,7 @@ class HubSync(private val workspace: Workspace) {
     }
 
     private suspend fun downloadLocked(path: String, allowMetered: Boolean) {
-        if (retired || disconnecting) throw HubFailure(HubProblem.CREDENTIAL)
+        if (retired || disconnecting.active) throw HubFailure(HubProblem.CREDENTIAL)
         val net = refreshAccess()
         if (net.access == Access.OFFLINE) throw HubFailure(HubProblem.OFFLINE)
         if (net.access == Access.METERED && !allowMetered) throw HubFailure(HubProblem.METERED)
@@ -610,7 +608,7 @@ class HubSync(private val workspace: Workspace) {
         return busy {
             returnPending = false
             ensureInitialized(forWorker = trigger == Trigger.WORKER)
-            if (retired || disconnecting) return@busy SyncResult.LOCAL
+            if (retired || disconnecting.active) return@busy SyncResult.LOCAL
             val config = try {
                 workspace.perform { it.syncConfig() }
             } catch (error: CancellationException) {
@@ -666,7 +664,7 @@ class HubSync(private val workspace: Workspace) {
                 return@busy SyncResult.WAITING
             }
             networkWait = null
-            if (retired || disconnecting) return@busy SyncResult.LOCAL
+            if (retired || disconnecting.active) return@busy SyncResult.LOCAL
 
             val report: FfiSyncReport = try {
                 workspace.perform { it.syncMobile(hub.url, token) }
@@ -697,7 +695,7 @@ class HubSync(private val workspace: Workspace) {
             var inboxProblem: HubProblem? = null
             var inboxSkippedForNetwork = false
             if (report.errors.isEmpty()) {
-                if (retired || disconnecting) {
+                if (retired || disconnecting.active) {
                     inboxSkippedForNetwork = true
                 } else {
                     val after = refreshAccess()
@@ -988,7 +986,7 @@ class HubSync(private val workspace: Workspace) {
 
     private suspend fun reconcileWork(): Boolean {
         return try {
-            if (_state.value.connected && !disconnecting) {
+            if (_state.value.connected && !disconnecting.active) {
                 SyncWork(app).schedule(workspace.stateKey)
             } else {
                 SyncWork(app).cancel(workspace.stateKey)
@@ -1100,7 +1098,7 @@ class HubSync(private val workspace: Workspace) {
         val now = refreshAccess()
         if (autoEligibleNow) networkWait = null
         mutate { it }
-        if (foregroundActive && !retired && !disconnecting && autoEligibleNow && !wasEligible &&
+        if (foregroundActive && !retired && !disconnecting.active && autoEligibleNow && !wasEligible &&
             _state.value.connected
         ) {
             workspace.scope.launch {
@@ -1120,7 +1118,7 @@ class HubSync(private val workspace: Workspace) {
         pollJob = workspace.scope.launch {
             while (currentCoroutineContext().isActive && foregroundActive) {
                 delay(POLL_MS)
-                if (foregroundActive && !retired && !disconnecting && _state.value.connected) {
+                if (foregroundActive && !retired && !disconnecting.active && _state.value.connected) {
                     try {
                         synchronize(Trigger.POLL)
                     } catch (error: CancellationException) {
@@ -1164,13 +1162,15 @@ class HubSync(private val workspace: Workspace) {
     }
 
     private fun HubState.recomputed(): HubState {
+        // Read once: the network callback clears it on its own thread.
+        val waiting = networkWait
         val wanted = when {
             !initialized -> HubStatus.LOADING
             busy -> HubStatus.UPDATING
             problem != null -> HubStatus.ATTENTION
             !connected -> HubStatus.LOCAL
             hold != null -> HubStatus.HELD
-            networkWait != null -> networkWait!!
+            waiting != null -> waiting
             access == Access.OFFLINE -> HubStatus.OFFLINE
             access == Access.METERED && waitingForSync -> HubStatus.METERED
             report == null -> HubStatus.CONNECTED

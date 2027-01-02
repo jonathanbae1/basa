@@ -11,7 +11,8 @@
 //! the body and in the strings of the frontmatter of every copied page.
 
 use crate::commands::{Command, PageFiles, Planned, normalize_title};
-use crate::model::{PageId, PageKind, PageMeta, WorkspaceState};
+use crate::database::row_ids;
+use crate::model::{DatabaseDef, PageId, PageKind, PageMeta, PropType, WorkspaceState};
 use crate::ops::{RejectCode, Rejection, WriteRequest};
 use crate::page_file::{read_page_text, take_properties};
 use crate::starter::{Starter, expand_day_offsets, read_starter, read_starter_for_copy};
@@ -178,19 +179,27 @@ fn check_database(pages: &Pages, id: &str) -> Result<(), Rejection> {
 }
 
 /// Whether the file of a page says nothing yet: no body and no frontmatter key but the ones a page made with
-/// `page.create` has (`id`, `title`, `order`, `favorite`). `page.applyTemplate` fills only such a page. A file
-/// that is not UTF-8 or whose frontmatter cannot be read is not blank.
-pub fn is_blank_page(bytes: &[u8]) -> bool {
+/// `page.create` has (`id`, `title`, `order`, `favorite`, and for a row of `row_of` the IDs it was
+/// given). `page.applyTemplate` fills only such a page. A file that is not UTF-8 or whose
+/// frontmatter cannot be read is not blank.
+pub fn is_blank_page(bytes: &[u8], row_of: Option<&DatabaseDef>) -> bool {
     let Ok(text) = std::str::from_utf8(bytes) else {
         return false;
     };
     let read = read_page_text(text);
+    let assigned = |key: &str| {
+        row_of.is_some_and(|database| {
+            database
+                .properties
+                .iter()
+                .any(|p| p.kind == PropType::Id && p.name.eq_ignore_ascii_case(key))
+        })
+    };
     read.error.is_none()
         && read.body.trim().is_empty()
-        && read
-            .data
-            .keys()
-            .all(|key| matches!(key.as_str(), "id" | "title" | "order" | "favorite"))
+        && read.data.keys().all(|key| {
+            matches!(key.as_str(), "id" | "title" | "order" | "favorite") || assigned(key)
+        })
 }
 
 /// A title nobody chose: what New page gives, `Untitled`, or `Untitled 2` when the name was taken.
@@ -490,7 +499,11 @@ pub(crate) fn plan(
             let file = files
                 .get(id)
                 .ok_or_else(|| reject(RejectCode::NotFound, "not_found", "page file not found"))?;
-            if !is_blank_page(&file.bytes) {
+            let row_of = page
+                .parent_id
+                .as_ref()
+                .and_then(|parent| pages.get(parent)?.database.as_ref());
+            if !is_blank_page(&file.bytes, row_of) {
                 return Err(not_empty());
             }
             let blank = values_at(*now, *tz_offset_minutes, "");
@@ -837,6 +850,13 @@ pub(crate) fn reduce(
             page.extra.shift_remove("templateFor");
             fresh(&mut page, *now);
             adopt_properties(parent.as_ref(), &mut page);
+            if let Some(database) = parent.as_ref().and_then(|p| p.database.as_ref()) {
+                row_ids::assign(
+                    database,
+                    pages.values().filter(|row| row.parent_id == page.parent_id),
+                    &mut page.properties,
+                );
+            }
             pages.insert(id.clone(), page);
             Ok(vec![id.clone()])
         })(),
@@ -946,6 +966,18 @@ pub(crate) fn reduce(
             filled.properties = std::collections::BTreeMap::default();
             filled.updated_at = *now;
             adopt_properties(parent.as_ref(), &mut filled);
+            // a row keeps the IDs it already has
+            if let Some(database) = parent.as_ref().and_then(|p| p.database.as_ref()) {
+                for prop in database
+                    .properties
+                    .iter()
+                    .filter(|p| p.kind == PropType::Id)
+                {
+                    if let Some(value) = page.properties.get(&prop.id) {
+                        filled.properties.insert(prop.id.clone(), value.clone());
+                    }
+                }
+            }
             pages.insert(id.clone(), filled);
             Ok(vec![id.clone()])
         })(),

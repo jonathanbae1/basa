@@ -27,8 +27,8 @@ PropType: "rollup"
 PropType: "button"
 PageKind bad: ERR unknown variant `note`, expected one of `page`, `journal`, `templates`, `database`, `canvas`   input="note"
 PageKind upper: ERR unknown variant `Page`, expected one of `page`, `journal`, `templates`, `database`, `canvas`   input="Page"
-PropType bad: ERR unknown variant `multiselect`, expected one of `text`, `number`, `select`, `multiSelect`, `date`, `checkbox`, `url`, `relation`, `formula`, `created`, `edited`, `rollup`, `button`   input="multiselect"
-PropType multi_select: ERR unknown variant `multi_select`, expected one of `text`, `number`, `select`, `multiSelect`, `date`, `checkbox`, `url`, `relation`, `formula`, `created`, `edited`, `rollup`, `button`   input="multi_select"
+PropType bad: ERR unknown variant `multiselect`, expected one of `text`, `number`, `select`, `multiSelect`, `date`, `checkbox`, `url`, `relation`, `formula`, `created`, `edited`, `rollup`, `button`, `id`   input="multiselect"
+PropType multi_select: ERR unknown variant `multi_select`, expected one of `text`, `number`, `select`, `multiSelect`, `date`, `checkbox`, `url`, `relation`, `formula`, `created`, `edited`, `rollup`, `button`, `id`   input="multi_select"
 PageKind default? 1
 ## PropValue
 PropValue: null

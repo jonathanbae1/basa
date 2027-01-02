@@ -100,6 +100,7 @@ pub fn topic(words: &[String]) -> Result<String, Failure> {
         ("sync", _) => Ok(SYNC.to_string()),
         ("blocks", _) => Ok("basa blocks --schema\n\nPrint the JSON schema for rich Markdown callouts and fences without opening a vault. MCP clients can read the same JSON at basa://blocks/schema.\n".into()),
         ("guide", _) => Ok(GUIDE.to_string()),
+        ("version" | "--version" | "-V", _) => Ok("basa version\nbasa --version\nbasa -V\n\nPrint this build's version as plain text. Needs no workspace.\n".into()),
         ("watch", _) => Ok("basa watch --workspace <dir>\n\nPrint one line of JSON per workspace change batch until interrupted, with the changed and removed paths, their class and any known writer.\n".into()),
         ("completions", _) => Ok("basa completions zsh|bash|fish\n\nGenerate shell completion definitions. Save zsh output as _basa on fpath before compinit. Source the Bash or fish output in that shell.\n".into()),
         ("doctor", _) => Ok("basa doctor --workspace <dir> [--hub <url>] [--token <token>] [--search-index status|clear|rebuild] [--format table]\n\nCheck workspace state and, when configured, the hub and its device bearer token. The hub URL defaults to the one stored by basa sync; the token is not stored. The local search index is checked by default. Clear or rebuild affects only derived search data. Print each check and how to fix any failure. Exit 1 if any check fails.\n".into()),
@@ -194,8 +195,8 @@ basa mcp --workspace <dir> [--writer <name>] [--tools <name,...>]
 Start the MCP server (protocol 2025-11-25) on standard input and output. The tools are the same as the
 commands: search_pages, read_page, edit_page, ... Each tool's description carries a worked example, and
 the server's instructions summarise the agent primer. --writer names this agent in the history and the
-app's Inbox (default mcp); run one server per agent. Schema changes (add_property, update_property,
-save_view) need the person's grant for this writer in writers.json in Basa's state directory; without it
+app's Inbox (default mcp); run one server per agent. Schema changes (create_database, add_property,
+update_property, save_view) need the person's grant for this writer in writers.json in Basa's state directory; without it
 those tools are refused with schema_not_granted. No flag or argument of a call grants it.
 
 The server also offers prompts, which a client shows as ready-made requests: weekly_review (what changed
@@ -230,7 +231,7 @@ For /mcp, requests with an Origin header are forbidden by default. Repeat --allo
 specific origins, such as https://agent.example. Requests without Origin need no allowlist entry.
 `token add` prints the token once; the hub keeps its hash. The token's name is the writer of every write
 it makes. `--agent` marks a token for the HTTP door and /mcp: it cannot use the sync routes. `--schema` lets the
-token's writer change a database's schema (add_property, update_property, save_view); no token has it
+token's writer change a database's schema (create_database, add_property, update_property, save_view); no token has it
 unless the person sets it. `token revoke`
 takes effect on the next request. `device remove` revokes the token and deletes the device's receipts. The
 hub commits to git after a change settles (5 s); files over 15 MB stay out of git and the commit records

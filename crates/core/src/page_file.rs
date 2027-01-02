@@ -610,6 +610,11 @@ fn prop_to_yaml(prop: &PropDef) -> Value {
     {
         out.insert("button".into(), button.clone());
     }
+    if prop.kind == PropType::Id
+        && let Some(prefix) = non_empty(prop.prefix.as_deref())
+    {
+        out.insert("prefix".into(), Value::String(prefix.to_string()));
+    }
     Value::Object(out)
 }
 
@@ -956,7 +961,7 @@ pub fn write_property(prop: &PropDef, value: Option<&PropValue>) -> Option<Value
         return None;
     }
     match prop.kind {
-        PropType::Text | PropType::Url | PropType::Date => match value {
+        PropType::Text | PropType::Url | PropType::Date | PropType::Id => match value {
             PropValue::Text(text) => (!text.is_empty()).then(|| Value::String(text.clone())),
             PropValue::Bool(flag) => Some(Value::String(flag.to_string())),
             PropValue::Number(number) => Some(Value::String(number_text(*number))),
@@ -1153,7 +1158,7 @@ pub fn read_property(
 ) -> ReadProperty {
     let mut added = Vec::new();
     let value = match prop.kind {
-        PropType::Text | PropType::Url => match raw {
+        PropType::Text | PropType::Url | PropType::Id => match raw {
             Value::String(text) => Some(js_trim(text).to_string())
                 .filter(|text| !text.is_empty())
                 .map(PropValue::Text),

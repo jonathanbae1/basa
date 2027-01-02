@@ -31,7 +31,7 @@ struct StarterPreview: View {
                         .overlay {
                             if renderedID != selected {
                                 ZStack {
-                                    Color(.canvas)
+                                    Color.basaCanvas
                                     ProgressView("Opening preview…")
                                 }
                             }
@@ -41,7 +41,9 @@ struct StarterPreview: View {
             }
             .canvasBackground()
             .navigationTitle(starter.id).navigationBarTitleDisplayMode(.inline)
-            .navigationSubtitle(snapshot.map { "Preview · \($0.pages.count) \($0.pages.count == 1 ? "page" : "pages")" } ?? "Preview")
+            .navigationSubtitle(Text(verbatim: snapshot.map {
+                $0.pages.count == 1 ? String(localized: "Preview · 1 page") : String(localized: "Preview · \($0.pages.count) pages")
+            } ?? String(localized: "Preview")))
             .toolbarTitleMenu {
                 if let snapshot {
                     Section("Included pages") {
@@ -128,7 +130,7 @@ private struct StarterCanvas: UIViewRepresentable {
         view.accessibilityIdentifier = "starter.preview"
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.isOpaque = false
-        view.backgroundColor = UIColor(resource: .canvas)
+        view.backgroundColor = UIColor.basaCanvas
         view.load(URLRequest(url: Hosting.editorIndexURL))
         return view
     }
@@ -154,7 +156,9 @@ private struct StarterCanvas: UIViewRepresentable {
 
         func webView(_ view: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { canvas.failure = error.localizedDescription }
         func webView(_ view: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { canvas.failure = error.localizedDescription }
-        func webViewWebContentProcessDidTerminate(_ view: WKWebView) { canvas.failure = "The preview stopped unexpectedly." }
+        func webViewWebContentProcessDidTerminate(_ view: WKWebView) {
+            canvas.failure = String(localized: "The preview stopped unexpectedly.")
+        }
 
         func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
             Task {

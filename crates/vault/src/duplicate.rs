@@ -37,11 +37,12 @@ use crate::read;
 use crate::rename::{Linking, applied, merge_warnings, push_warning, write_page};
 use crate::session::{PageRef, RenameOutcome, Vault};
 use basa_core::commands::normalize_title;
+use basa_core::database::row_ids;
 use basa_core::envelope::MAX_PAGE_BYTES;
 use basa_core::frontmatter_patch::patch_frontmatter;
-use basa_core::model::{PageId, PageKind};
+use basa_core::model::{PageId, PageKind, PropType};
 use basa_core::ops::{Change, Outcome, RejectCode, Revision, Snapshot, WriteOutcome, WriteRequest};
-use basa_core::page_file::is_valid_id;
+use basa_core::page_file::{is_valid_id, write_property};
 use basa_core::reorder::{KeyWrite, ReorderError, SiblingKey, plan_reorder};
 use basa_core::retarget;
 use basa_core::templates::{TEMPLATES_TITLE, TemplateValues, fill_bytes, find_templates_page};
@@ -418,6 +419,41 @@ struct Copy {
     bytes: Option<Vec<u8>>,
 }
 
+/// The ID keys of the copy's root when it is a row of a database: its own next IDs, or those the
+/// page a template fills (`onto`, whose id is `new_id`) already has.
+fn root_row_ids(
+    vault: &Vault,
+    onto: bool,
+    new_id: &PageId,
+    parent: Option<&PageId>,
+) -> Vec<(String, Value)> {
+    let pages = &vault.index.state.pages;
+    let filled = if onto { pages.get(new_id) } else { None };
+    let parent = filled.map_or(parent, |page| page.parent_id.as_ref());
+    let Some(database) = parent.and_then(|id| pages.get(id)?.database.as_ref()) else {
+        return Vec::new();
+    };
+    let values = if let Some(page) = filled {
+        page.properties.clone()
+    } else {
+        let mut values = BTreeMap::new();
+        let rows = pages
+            .values()
+            .filter(|row| row.parent_id.as_ref() == parent);
+        row_ids::assign(database, rows, &mut values);
+        values
+    };
+    database
+        .properties
+        .iter()
+        .filter(|prop| prop.kind == PropType::Id)
+        .filter_map(|prop| {
+            let value = write_property(prop, values.get(&prop.id))?;
+            Some((prop.name.clone(), value))
+        })
+        .collect()
+}
+
 /// The page `CopyTarget::Onto` fills, found in the index and read from disk under the lock.
 pub(crate) struct Onto {
     /// The page's file, its revision (the base of the write that fills it) and the keys it keeps.
@@ -467,7 +503,11 @@ pub(crate) fn onto_page(vault: &Vault, id: &PageId) -> Result<Onto, (RejectCode,
     let read = vault
         .read_page(&PageRef::Id(id.clone()))
         .map_err(|error| (RejectCode::Io, error.to_string()))?;
-    if !basa_core::template_commands::is_blank_page(&read.bytes) {
+    let row_of = meta
+        .parent_id
+        .as_ref()
+        .and_then(|parent| vault.index.state.pages.get(parent)?.database.as_ref());
+    if !basa_core::template_commands::is_blank_page(&read.bytes, row_of) {
         return Err(not_empty());
     }
     Ok(Onto {
@@ -705,6 +745,7 @@ fn locked(
     } else {
         Value::String(display.clone())
     };
+    let row_ids = root_row_ids(vault, onto.is_some(), new_id, key_parent.as_ref());
     let mut created: Vec<(Copy, Vec<u8>)> = Vec::new();
     for copy in copies {
         let mut set = Map::new();
@@ -719,6 +760,7 @@ fn locked(
         }
         let root = &copy.id == id;
         if root {
+            set.extend(row_ids.iter().cloned());
             set.insert("title".into(), title_key.clone());
             set.insert(
                 "order".into(),

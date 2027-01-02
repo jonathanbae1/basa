@@ -67,15 +67,13 @@ svg.page-link-icon { width: 1em; height: 1em; margin-right: 0.28em; vertical-ali
 .page-embed-body { display: block; }
 
 /* Tags, dates */
-.tag-chip { padding: 0 0.4em; border-radius: var(--r-pill); color: var(--on-fill); cursor: text; }
-.tag-brown { background-color: var(--c-brown-chip); color: var(--c-brown-chip-text); }
-.tag-orange { background-color: var(--c-orange-chip); color: var(--c-orange-chip-text); }
-.tag-yellow { background-color: var(--c-yellow-chip); color: var(--c-yellow-chip-text); }
-.tag-green { background-color: var(--c-green-chip); color: var(--c-green-chip-text); }
-.tag-blue { background-color: var(--c-blue-chip); color: var(--c-blue-chip-text); }
-.tag-purple { background-color: var(--c-purple-chip); color: var(--c-purple-chip-text); }
-.tag-pink { background-color: var(--c-pink-chip); color: var(--c-pink-chip-text); }
-.tag-red { background-color: var(--c-red-chip); color: var(--c-red-chip-text); }
+.tag-chip, .chip.tag-chip {
+  padding: 0 0.4em;
+  border-radius: var(--r-pill);
+  background-color: var(--c-purple-chip);
+  color: var(--c-purple-chip-text);
+}
+.tiptap .tag-chip { cursor: text; }
 .date-mention {
   display: inline-block;
   padding: 1px var(--sp-4);

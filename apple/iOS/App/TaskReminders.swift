@@ -201,7 +201,7 @@ final class TaskReminders {
         guard let task = same.first(where: { $0.index == UInt32(index) }) ?? (same.count == 1 ? same.first : nil) else {
             let done = vault.tasks().contains { $0.checked && subject(Self.info(of: $0)) == subject(info) }
             if done { return }
-            throw VaultError.WriteRefused(message: "This task is already done or has changed since its reminder. Open its page to check.")
+            throw VaultError.WriteRefused(message: String(localized: "This task is already done or has changed since its reminder. Open its page to check."))
         }
         try vault.apply([VaultHandle.command("task.setChecked", ["pageId": page, "index": task.index, "checked": true])],
                         bases: [page: revision])

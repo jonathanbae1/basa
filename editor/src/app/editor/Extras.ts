@@ -4,7 +4,7 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { KatexOptions } from 'katex';
 import { CODE_LANGUAGES } from 'virtual:basa-code-languages';
-import { resolveMediaPath, tagColor, vaultFileUrl } from '../../core/loader';
+import { resolveMediaPath, vaultFileUrl } from '../../core/loader';
 import type { ColorName } from '../../core/model';
 import { currentPagePath } from '../../host/workspace';
 import { getPreferences, resolvedTheme, setPreferences } from '../../host/preferences';
@@ -577,7 +577,7 @@ function scanTags(doc: PmNode, from: number, to: number): Decoration[] {
         if (child.marks.some(({ type }) => type.spec.code || type.name === 'link')) excluded = true;
       });
       if (!excluded) decorations.push(Decoration.inline(pos + 1 + start, pos + 1 + end, {
-        nodeName: 'span', class: `tag-chip tag-${tagColor(tag)}`, 'data-tag': tag,
+        nodeName: 'span', class: 'tag-chip', 'data-tag': tag,
       }));
     }
     return false;

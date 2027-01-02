@@ -237,7 +237,14 @@ button.db-tab:not(.is-active):hover { background: var(--hover); color: var(--tex
 
 /* ---- 3.17 Table ---- */
 
-.db-table-wrap { position: relative; overflow: auto; }
+.db-table-wrap {
+  position: relative;
+  overflow: auto;
+  scrollbar-color: var(--line-strong) var(--surface-code);
+}
+.db-table-wrap::-webkit-scrollbar:horizontal { height: 10px; }
+.db-table-wrap::-webkit-scrollbar-track:horizontal { background: var(--surface-code); }
+.db-table-wrap::-webkit-scrollbar-thumb:horizontal { background: var(--line-strong); border-radius: var(--r-pill); }
 .db-table { table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .db-table.is-filled { min-width: 100%; }
 .db-table th, .db-table td { padding: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); vertical-align: middle; text-align: left; text-overflow: ellipsis; }
@@ -501,6 +508,9 @@ label.field { cursor: default; }
 label.field-inline { cursor: default; }
 .db-panel-heading { display: block; margin: var(--sp-10) 0 var(--sp-2); color: var(--text-3); font-size: var(--fs-ui-xs); font-weight: 500; letter-spacing: 0.02em; }
 .db-rule { display: flex; align-items: center; gap: var(--sp-6); }
+.db-panel .field > .select-button { min-width: 0; width: 100%; }
+.db-panel .field > .select-button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.db-rule, .panel-popover) .select-button:focus-visible { border-color: var(--accent); outline: none; box-shadow: var(--shadow-ring); }
 .db-rule .filter-date { text-align: left; cursor: default; }
 .db-rule .filter-date .prop-empty { color: var(--text-3); }
 .db-prop-list { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
@@ -556,6 +566,7 @@ textarea.prop-input { padding-block: 0; border-block: 7px solid transparent; }
 .prop-empty { color: transparent; }
 .prop-select:is(:hover, :focus-visible):not(:disabled) .prop-empty { color: var(--text-3); }
 .prop-text { color: var(--text-2); font-size: var(--fs-ui-sm); }
+.prop-id { display: inline-block; max-width: 100%; padding: 1px var(--sp-8); border-radius: var(--r-pill); background: var(--surface-code); font-family: var(--font-mono); }
 .prop-check { display: inline-flex; align-items: center; gap: 3px; color: var(--text-2); font-size: var(--fs-ui-sm); }
 .prop-error { color: var(--danger); font-size: var(--fs-ui-sm); }
 .prop-computed { display: inline-flex; align-items: center; min-height: 34px; padding: 0 var(--sp-8); color: var(--text-2); }

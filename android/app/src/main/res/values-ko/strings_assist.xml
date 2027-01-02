@@ -294,6 +294,8 @@
     <string name="assist_edit_undo">실행 취소</string>
     <string name="assist_edit_mark_reviewed">검토 완료</string>
     <string name="assist_edit_hide">변경 사항 숨기기</string>
+    <string name="assist_edit_hide_title">이 변경 사항을 숨길까요?</string>
+    <string name="assist_edit_hide_body">페이지에는 변경이 남지만 기록이 삭제되어 더는 되돌릴 수 없습니다.</string>
     <string name="assist_edit_undo_title">이 변경 사항을 되돌릴까요?</string>
     <string name="assist_edit_undo_created_body">변경되지 않았다면 새 페이지가 휴지통으로 이동합니다.</string>
     <string name="assist_edit_undo_edited_body">이후 편집은 유지됩니다. 이 변경과 겹치면 아무것도 되돌려지지 않습니다.</string>

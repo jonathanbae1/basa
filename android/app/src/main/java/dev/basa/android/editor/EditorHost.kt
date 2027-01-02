@@ -48,12 +48,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import uniffi.basa_ffi.VaultException
 import uniffi.basa_ffi.FfiChangeEvent
 import uniffi.basa_ffi.PageSession
 
 class EditorException(message: String) : IOException(message)
 
 private const val IMPORT_WAIT_MS = 15_000L
+private const val RELOAD_RETRY_MS = 500L
 
 internal data class EditorFormatState(
     val focused: Boolean = false,
@@ -168,7 +170,7 @@ class EditorHost(
 
     private val state = EditState()
     private val bridge = EditorBridge(this)
-    private val queue = EditorQueue(workspace.scope, state, ::handleQueueFailure)
+    private val queue = EditorQueue(workspace.scope, state, workspace::message, ::handleQueueFailure)
     private val flushGate = Mutex()
     private val guards = HashSet<ReplyGuard>()
     private val answers = HashMap<Int, CompletableDeferred<Any?>>()
@@ -221,10 +223,14 @@ class EditorHost(
         verifiedDraft = state.verifiedDraft
     }
 
-    private fun handleQueueFailure(error: Throwable) {
+    /** A failed change is already shown as a save failure; other failures are reported and the page reloaded when idle. */
+    private fun handleQueueFailure(error: Throwable, lostChange: Boolean) {
         if (error is CancellationException) throw error
         if (released) return
-        state.saveFailure = workspace.message(error)
+        if (!lostChange) {
+            workspace.report(error)
+            if (state.needsReload) scheduleReloadRetry()
+        }
         publish()
     }
 
@@ -459,6 +465,9 @@ class EditorHost(
         return result
     }
 
+    /** The page's conflict copies as of the last load the editor was given. */
+    private var conflictCopies: Set<String> = emptySet()
+
     private fun validateLoad(load: JSONObject) {
         if (load.optString("type") != "loadPage" || load.optString("pageId") != pageId ||
             load.opt("revision") !is String || load.opt("doc") !is JSONObject || load.opt("readOnly") !is Boolean
@@ -471,6 +480,7 @@ class EditorHost(
         if (!value.isFinite() || value < 0.0 || value != value.toLong().toDouble()) {
             throw EditorException(appString(R.string.foundation_editor_malformed))
         }
+        conflictCopies = conflictCopiesOf(load)
     }
 
     private fun applyTextZoom() {
@@ -517,7 +527,7 @@ class EditorHost(
         } else {
             null
         }
-        queue.enqueue {
+        queue.enqueueChange {
             if (hold == null) {
                 throw EditorException(
                     appString(
@@ -628,8 +638,13 @@ class EditorHost(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                if (withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }) throw error
-                settleUnappliedPatches(replies.drop(index), active)
+                // The write is saved; only the editor's copy is behind, so the rest waits for a reload.
+                val live = withContext(Dispatchers.Main.immediate) { transportLive(generation, page) }
+                settleUnappliedPatches(replies.drop(if (live) index + 1 else index), active)
+                if (live) {
+                    state.needsReload = true
+                    workspace.report(error)
+                }
                 break
             }
         }
@@ -642,12 +657,12 @@ class EditorHost(
 
     internal fun enqueueExecute(message: JSONObject) {
         val hold = acceptMutation()
-        queue.enqueue {
+        queue.enqueueChange {
             if (hold == null) {
                 if (!withContext(Dispatchers.Main.immediate) { released }) {
                     throw EditorException(appString(R.string.foundation_editor_page_changed))
                 }
-                return@enqueue
+                return@enqueueChange
             }
             try {
                 executeMessage(message, hold)
@@ -780,6 +795,12 @@ class EditorHost(
         val hadFocus = target != null && withContext(Dispatchers.Main.immediate) {
             target.isFocused && !released && !workspace.navigator.navigating && workspace.navigator.sheet == null
         }
+        // Holding input clears focus, which ends a Hangul syllable half typed. The editor is asked first: it answers
+        // dirty while it composes or holds unsaved text, and the keyboard is then left alone until later.
+        if (hadFocus && !editorIdle()) {
+            scheduleReloadRetry()
+            return
+        }
         val captured = if (hadFocus) captureEditorFocus(target!!) else false
         var applied = false
         try {
@@ -798,6 +819,18 @@ class EditorHost(
                 }
             }
         }
+    }
+
+    private suspend fun editorIdle(): Boolean {
+        val reply = try {
+            send(JSONObject().put("type", "flush").put("pageId", pageId), 5_000L) as? JSONObject
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            workspace.report(error)
+            null
+        }
+        return reply != null && reply.opt("dirty") == false && reply.isNull("requestId")
     }
 
     private suspend fun captureEditorFocus(target: EditorWebView): Boolean {
@@ -975,13 +1008,18 @@ class EditorHost(
         if (released || reloadRetryScheduled || reloadRetries >= 20) return
         reloadRetryScheduled = true
         reloadRetries += 1
-        queue.enqueue {
-            reloadRetryScheduled = false
-            if (released || !state.needsReload || state.conflict != null || state.saveFailure != null || state.commandFailure != null) {
-                return@enqueue
+        workspace.scope.launch {
+            // A pause, so that a word being typed does not use up the retries at once.
+            delay(RELOAD_RETRY_MS)
+            if (released) return@launch
+            queue.enqueue {
+                reloadRetryScheduled = false
+                if (released || !state.needsReload || state.conflict != null || state.saveFailure != null || state.commandFailure != null) {
+                    return@enqueue
+                }
+                val active = session ?: return@enqueue
+                reloadWhenClean(active)
             }
-            val active = session ?: return@enqueue
-            reloadWhenClean(active)
         }
     }
 
@@ -1233,12 +1271,17 @@ class EditorHost(
             if (openPage != pageId || recoveryDraft != draft) return@enqueue
             try {
                 if (restore) {
+                    val known = conflictCopies
                     val load = workspace.perform {
                         editorObject(active.restoreKeptAsideAt(draft.savedAt, draft.digest))
                     }
                     validateLoad(load)
                     send(load)
+                    val added = conflictCopies - known
                     withContext(Dispatchers.Main.immediate) {
+                        if (added.isNotEmpty()) {
+                            workspace.notice(appString(R.string.foundation_restore_conflict, added.joinToString(", ")))
+                        }
                         recoveryDraft = null
                         state.saveFailure = null
                         state.commandFailure = null
@@ -1379,6 +1422,14 @@ class EditorHost(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
+                // "Use mine" met another change: the vault wrote a new copy, which is the one to resolve now.
+                val replaced = (error as? VaultException.WriteRefused)?.let { replacedConflictCopy(it.detail) }
+                if (replaced != null) {
+                    withContext(Dispatchers.Main.immediate) {
+                        state.replaceConflictCopy(current.request, replaced)
+                        publish()
+                    }
+                }
                 workspace.report(error)
             }
         }
@@ -1972,13 +2023,8 @@ class EditorHost(
     }
 
     internal fun handleLog(body: JSONObject) {
-        if (body.opt("level") == "error") {
-            val text = body.opt("text") as? String
-            if (text != null && text.startsWith("host message failed:")) {
-                state.saveFailure = text
-                publish()
-            }
-        }
+        // The message that failed also answers with its error, which its sender handles; this is only for diagnosis.
+        if (body.opt("level") == "error") android.util.Log.w("Basa", body.optString("text"))
     }
 
     internal fun handleTitleDraft(body: JSONObject) {
@@ -2234,7 +2280,7 @@ class EditorHost(
 
     internal fun requestFile(type: String, body: JSONObject, guard: ReplyGuard) {
         val accepted = setOf(
-            "storeFiles", "getFile", "saveFile", "copyImage", "fetchImage", "fetchLinkPreview",
+            "stageFile", "storeFiles", "getFile", "saveFile", "copyImage", "fetchImage", "fetchLinkPreview",
             "openVaultLink", "openHtmlFile", "fileExists", "pickFiles", "embedContent", "embedFolder",
         )
         if (type !in accepted) {
@@ -2244,7 +2290,8 @@ class EditorHost(
         val generation = viewGeneration
         workspace.scope.launch {
             try {
-                guard.answer(services.request(type, body, generation), null)
+                val live = { !released && viewGeneration == generation && workspace.navigator.current.id == visitId }
+                guard.answer(services.request(type, body, generation, live), null)
             } catch (error: CancellationException) {
                 guard.answer(null, appString(R.string.foundation_editor_unavailable))
                 throw error

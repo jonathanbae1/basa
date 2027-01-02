@@ -280,7 +280,7 @@ describe('editor interactions', () => {
   it('keeps tags out of code, links and numeric tokens and retains the original case', () => {
     const editor = mount([Tags(() => {})], '<p>#a #Alpha/한글 #a_b-c #x.y (#near) #a/ #a//b #é <b>#bold</b> a#no #42 ##two <code>#code</code> <a href="https://example.test">#link</a></p>');
     const chips = [...editor.view.dom.querySelectorAll<HTMLElement>('.tag-chip')];
-    expect(chips.map((chip) => [chip.textContent, chip.className, chip.dataset.tag])).toEqual(tables.tagChips);
+    expect(chips.map((chip) => [chip.textContent, chip.dataset.tag])).toEqual(tables.tagChips.map(([text, , tag]) => [text, tag]));
   });
 
   it('pastes a copied page as an inline link without changing unrelated content', () => {

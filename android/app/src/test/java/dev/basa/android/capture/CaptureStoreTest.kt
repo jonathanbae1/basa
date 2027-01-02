@@ -14,6 +14,11 @@ import org.junit.rules.TemporaryFolder
 class CaptureStoreTest {
     @get:Rule val temporary = TemporaryFolder()
 
+    @Test fun pageNamesAreJudgedAsTheVaultJudgesThem() {
+        for (name in listOf("a.md", "a.MD", "notes.m-d", "report.m_d", "board.can-vas")) assertTrue(name, isPageName(name))
+        for (name in listOf("a.txt", ".md", "md", "a.md.", "a.mdx")) assertFalse(name, isPageName(name))
+    }
+
     @Test fun titleUsesFirstNonblankLineAndFallback() {
         assertEquals("Note", captureTitle("  \n\t\n", "Note"))
         assertEquals("Task", captureTitle("", "Task"))

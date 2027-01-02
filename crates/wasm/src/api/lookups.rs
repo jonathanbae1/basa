@@ -52,6 +52,7 @@ pub fn constants(_: &Args) -> Res<Value> {
         PropType::Checkbox,
         PropType::Url,
         PropType::Relation,
+        PropType::Id,
     ]
     .into();
     let view_labels: Map<String, Value> = database::VIEW_LABELS

@@ -154,15 +154,16 @@ export function mountAudioControls(dom: HTMLElement, audio: HTMLAudioElement): (
 
   function load() {
     const url = audio.getAttribute('src');
-    // the length decides whether the file is decoded, so this waits until the player knows it
+    // Wait for the duration so streamed samples can be placed on the timeline.
     if (!visible || !url || url === asked || !(duration() > 0)) return;
     asked = url;
     const token = ++revision;
-    void loadWave(url, duration(), () => !dead && token === revision).then((next) => {
+    const show = (next: Peaks | null) => {
       if (dead || token !== revision || !next) return;
       peaks = next;
       redraw();
-    });
+    };
+    void loadWave(url, duration(), () => !dead && token === revision, show).then(show);
   }
   audio.addEventListener('durationchange', load);
   const source = new MutationObserver(() => {

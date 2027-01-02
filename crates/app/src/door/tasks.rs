@@ -309,6 +309,9 @@ fn apply_task_settings(
         };
     }
     if let Some(repeat) = arg_str(m, "repeat") {
+        if repeat == "none" {
+            task.repeat_day = None;
+        }
         task.repeat = if repeat == "none" {
             String::new()
         } else {

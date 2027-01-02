@@ -79,6 +79,11 @@ class MainActivity : AppCompatActivity() {
         app.workspace?.navigator?.save()?.let { outState.putBundle(KEY_NAV, it) }
     }
 
+    override fun onStart() {
+        super.onStart()
+        app.screen.started()
+    }
+
     override fun onResume() {
         super.onResume()
         if (resumed) return
@@ -119,13 +124,14 @@ class MainActivity : AppCompatActivity() {
             pauseFlush = null
             return
         }
+        app.screen.stopped()
         val flush = pauseFlush
         pauseFlush = null
         val workspace = app.workspace ?: return
         app.processScope.launch {
             try {
                 if (flush != null) flush.await() else workspace.flushEditor()
-                workspace.sync.foreground(false)
+                app.screen.ifHidden { workspace.sync.foreground(false) }
                 workspace.sync.leaving()
                 workspace.reminders.settle()
             } catch (error: CancellationException) {

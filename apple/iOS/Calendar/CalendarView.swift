@@ -3,22 +3,44 @@ import SwiftUI
 /// Events of this iPhone's calendars beside the vault's daily notes, dated pages and tasks.
 struct CalendarView: View {
     private enum Mode: String, CaseIterable, Identifiable {
-        case month, week, agenda
+        case month, week, day, agenda
         var id: String { rawValue }
         var title: LocalizedStringKey {
             switch self {
             case .month: "Month"
             case .week: "Week"
+            case .day: "Day"
             case .agenda: "Agenda"
             }
         }
-        var unit: Calendar.Component { self == .week ? .weekOfYear : .month }
+        var unit: Calendar.Component {
+            switch self {
+            case .week: .weekOfYear
+            case .day: .day
+            default: .month
+            }
+        }
+        var previous: LocalizedStringKey {
+            switch self {
+            case .week: "Previous week"
+            case .day: "Previous day"
+            default: "Previous month"
+            }
+        }
+        var next: LocalizedStringKey {
+            switch self {
+            case .week: "Next week"
+            case .day: "Next day"
+            default: "Next month"
+            }
+        }
     }
 
     @Environment(Workspace.self) private var workspace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("calendar.mode") private var mode = Mode.month
+    @AppStorage("calendar.hideTasks") private var hideTasks = false
     @State private var selected = Calendar.current.startOfDay(for: .now)
     @State private var agenda = CalendarAgenda()
     @State private var events: [CalendarEvent] = []
@@ -30,8 +52,10 @@ struct CalendarView: View {
 
     var body: some View {
         let days = visibleDays
-        let content = DayContents(events: events, agenda: agenda, personal: workspace.personal.tasks)
-        ScrollView {
+        var shown = agenda
+        if hideTasks { shown.removeTasks() }
+        let content = DayContents(events: events, agenda: shown, personal: hideTasks ? [] : workspace.personal.tasks)
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 header
                 Picker("View", selection: $mode) {
@@ -49,6 +73,9 @@ struct CalendarView: View {
                     weekdays
                     grid(days, content: content).gesture(paging)
                     ForEach(days, id: \.self) { CalendarDay(day: $0, content: content, sheet: $sheet) }
+                case .day:
+                    CalendarDayGrid(day: selected, content: content, sheet: $sheet)
+                        .simultaneousGesture(paging)
                 case .agenda:
                     let busy = days.filter { !content.items(on: TaskDate.day($0)).isEmpty }
                     ForEach(busy, id: \.self) { CalendarDay(day: $0, content: content, sheet: $sheet) }
@@ -108,6 +135,8 @@ struct CalendarView: View {
             (first, count) = (start, weeks * 7)
         case .week:
             (first, count) = (calendar.dateInterval(of: .weekOfYear, for: selected)?.start ?? selected, 7)
+        case .day:
+            (first, count) = (calendar.startOfDay(for: selected), 1)
         case .agenda:
             (first, count) = (calendar.startOfDay(for: .now), 60)
         }
@@ -122,14 +151,14 @@ struct CalendarView: View {
             Spacer(minLength: 8)
             if mode != .agenda {
                 Button { page(-1) } label: { ShellSymbol("chevron.backward") }
-                    .accessibilityLabel(mode == .week ? "Previous week" : "Previous month")
+                    .accessibilityLabel(mode.previous)
                 Button {
                     Feedback.selection()
                     withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { selected = calendar.startOfDay(for: .now) }
                 } label: { Text("Today").font(.subheadline.weight(.medium)).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                     .accessibilityIdentifier("calendar.today")
                 Button { page(1) } label: { ShellSymbol("chevron.forward") }
-                    .accessibilityLabel(mode == .week ? "Next week" : "Next month")
+                    .accessibilityLabel(mode.next)
             }
             Menu {
                 Button("New event", systemImage: "calendar.badge.plus") { sheet = .event(nil, day: newDay) }
@@ -141,6 +170,8 @@ struct CalendarView: View {
                 }
                 Button("Open daily note", systemImage: "note.text") { workspace.dailyNote(on: TaskDate.day(newDay)) }
                 Divider()
+                Toggle("Hide tasks", systemImage: "checkmark.circle", isOn: $hideTasks)
+                    .accessibilityIdentifier("calendar.hideTasks")
                 Button("Calendars…", systemImage: "list.bullet") { sources = true }
             } label: { ShellSymbol("plus") }
                 .accessibilityLabel("Add to calendar").accessibilityIdentifier("calendar.add")
@@ -256,7 +287,7 @@ enum DayItem: Identifiable {
     @MainActor func color(in events: CalendarEvents) -> Color {
         switch self {
         case let .event(event): events.color(of: event.calendarID)
-        case .page: Color("AccentColor")
+        case .page: Color.basaAccent
         case .task: .secondary
         }
     }
@@ -332,7 +363,7 @@ struct DayItemRow: View {
             .accessibilityHint(event.editable ? "Opens the event" : "Shows a read-only event")
         case let .page(page):
             Button { workspace.open(page.pageID) } label: {
-                line(page.title.isEmpty ? "Untitled" : page.title,
+                line(page.title.isEmpty ? String(localized: "Untitled") : page.title,
                      detail: page.first == page.last ? nil : "\(TaskDate.label(day: page.first, time: nil)) – \(TaskDate.label(day: page.last, time: nil))",
                      time: nil) { PageMark(icon: workspace.page(page.pageID)?.icon).frame(width: 44) }
             }
@@ -381,7 +412,7 @@ struct CalendarConnection: View {
     var body: some View {
         let events = workspace.events
         VStack(alignment: .leading, spacing: 8) {
-            Text(events.failure?.rawValue ?? "Connect your calendars to see events here and on Home. Event changes are saved in Calendar, not in your workspace.")
+            Text(verbatim: events.failure?.errorDescription ?? String(localized: "Connect your calendars to see events here and on Home. Event changes are saved in Calendar, not in your workspace."))
                 .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if events.failure?.inSettings == true {
                 Button("Open Settings") {
@@ -396,7 +427,7 @@ struct CalendarConnection: View {
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.card), in: .rect(cornerRadius: 14))
+        .background(Color.basaCard, in: .rect(cornerRadius: 14))
     }
 }
 
@@ -423,7 +454,7 @@ struct CalendarSourceList: View {
             }
             let accounts = Dictionary(grouping: events.calendars, by: \.account)
             ForEach(accounts.keys.sorted(), id: \.self) { account in
-                Section(account.isEmpty ? "Calendars" : account) {
+                Section(account.isEmpty ? String(localized: "Calendars") : account) {
                     ForEach(accounts[account] ?? []) { source in
                         Toggle(isOn: Binding(get: { !events.hidden.contains(source.id) }, set: { events.setHidden(source.id, !$0) })) {
                             Label { Text(source.title) } icon: {

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DatabaseDef, PropDef, ViewDef } from '../../../core/model';
 import { DatabaseView } from './DatabaseView';
-import { byLabel, byText, change, click, cleanup, createElement, labelled, lastDatabase, livePage, menuItem, mountDatabase, render } from './testkit';
+import { byLabel, byText, choose, click, cleanup, createElement, labelled, lastDatabase, livePage, menuItem, mountDatabase, render } from './testkit';
 import type { RowInput } from './testkit';
 
 beforeEach(() => localStorage.clear());
@@ -108,15 +108,14 @@ describe('a table of a database with sub-items', () => {
 });
 
 const field = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>('label.field')].find((label) => label.querySelector('span')?.textContent === name);
+  [...document.querySelectorAll<HTMLElement>('.db-panel .select-button')].find((button) => button.getAttribute('aria-label') === name);
 
 describe('the nested/flat setting', () => {
   it('is offered where the database has sub-items, and writes the view\'s subItems', async () => {
     const mounted = await open(table());
     await click(byText('button', 'Layout'));
-    const select = field('Sub-items')!.querySelector('select')!;
-    expect(select.value).toBe('nested');
-    await change(select, 'flat');
+    expect(field('Sub-items')!.textContent).toBe('Nested');
+    await choose('Sub-items', 'Flat');
     expect(lastDatabase(mounted).views[0]!.subItems).toBe('flat');
     expect(order()).toEqual(['c', 'a', 'b', 'd', 'e']);
   });

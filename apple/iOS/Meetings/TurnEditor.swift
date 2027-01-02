@@ -44,7 +44,7 @@ struct TurnEditor: View {
                         Button("Overlap") { name = "Overlap" }
                         let count = draft.content.transcript.count { $0.speaker == draft.line.speaker }
                         if count > 1 {
-                            Toggle("All \(count) turns by \(draft.line.speaker ?? "Unknown") in this meeting", isOn: $all)
+                            Toggle("All \(count) turns by \(draft.line.speaker ?? String(localized: "Unknown")) in this meeting", isOn: $all)
                         }
                     } footer: {
                         Text("Only speaker labels change. Notes and tasks stay as written.")
@@ -55,9 +55,9 @@ struct TurnEditor: View {
                     let next = draft.content.transcript[draft.id + 1]
                     Section {
                         Text("\(draft.line.clock)  \(draft.line.text)")
-                        Text("\(next.clock)  \(next.speaker ?? "Unknown"): \(next.text)")
+                        Text("\(next.clock)  \(next.speaker ?? String(localized: "Unknown")): \(next.text)")
                     } footer: {
-                        Text("Merge both turns under \(draft.line.speaker ?? "Unknown") and keep both times. Links to these turns will show Source unavailable.")
+                        Text("Merge both turns under \(draft.line.speaker ?? String(localized: "Unknown")) and keep both times. Links to these turns will show Source unavailable.")
                     }
                 }
             }

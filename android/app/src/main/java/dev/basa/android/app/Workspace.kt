@@ -329,15 +329,24 @@ class Workspace internal constructor(
 
     internal companion object {
         suspend fun open(application: BasaApplication, workspaceId: String, root: File, stateRoot: File): Workspace {
-            val (vault, key) = withContext(Dispatchers.IO) {
-                val opened = VaultHandle.openIn(root.path, stateRoot.path)
-                opened to opened.stateKey()
+            var vault: VaultHandle? = null
+            var workspace: Workspace? = null
+            try {
+                val key = withContext(Dispatchers.IO) {
+                    val opened = VaultHandle.openIn(root.path, stateRoot.path)
+                    vault = opened
+                    opened.stateKey()
+                }
+                val created = withContext(Dispatchers.Main.immediate) {
+                    Workspace(application, workspaceId, root, key, checkNotNull(vault)).also { workspace = it }
+                }
+                withContext(Dispatchers.IO) { created.startOnIo() }
+                return created
+            } catch (error: Throwable) {
+                // Nothing else holds a half-opened workspace: its scope, subscription and vault are closed here.
+                workspace?.retire() ?: vault?.close()
+                throw error
             }
-            val workspace = withContext(Dispatchers.Main.immediate) {
-                Workspace(application, workspaceId, root, key, vault)
-            }
-            withContext(Dispatchers.IO) { workspace.startOnIo() }
-            return workspace
         }
     }
 
@@ -633,6 +642,8 @@ class Workspace internal constructor(
         }
         if (existing != null) {
             existing.await()
+            // A screen may have appeared after the running activation decided the process had none.
+            application.screen.ifShown { sync.foreground(true) }
             return
         }
         try {
@@ -645,7 +656,7 @@ class Workspace internal constructor(
                 report(error)
             }
             calendar.resume()
-            sync.foreground(true)
+            application.screen.ifShown { sync.foreground(true) }
             reloadShared()
             var exchangeError: Throwable? = null
             try {
@@ -784,6 +795,9 @@ class Workspace internal constructor(
             persistFoundation("meetingNotesParent.$stateKey", valid)
         }
     }
+
+    private fun withFolderFiles(commands: List<JSONObject>): List<JSONObject> =
+        withPageFiles(commands) { page(it)?.hasFile != false }
 
     fun page(id: String?): FfiPageNode? = if (id == null) null else _pages.firstOrNull { it.id == id }
 
@@ -1068,7 +1082,7 @@ class Workspace internal constructor(
     }
 
     suspend fun execute(commands: List<JSONObject>, bases: Map<String, String?> = emptyMap()): JSONObject =
-        pageAction { perform { it.applyCommands(commands, bases) } }
+        pageAction { perform { it.applyCommands(withFolderFiles(commands), bases) } }
 
     suspend fun settle() {
         refresh()
@@ -1160,7 +1174,8 @@ class Workspace internal constructor(
             var primary: Throwable? = null
             try {
                 flushEditor()
-                perform { it.applyCommands(commands) }
+                val prepared = withFolderFiles(commands)
+                perform { it.applyCommands(prepared) }
                 success = true
             } catch (error: CancellationException) {
                 primary = error

@@ -234,7 +234,7 @@ describe('database gestures over the workspace reducer', () => {
     const model = mount();
     await show();
     await click(byText('.db-header', 'Status'));
-    await choose('Colour', 'Red');
+    await choose('Color', 'Red');
     expect(model.database().properties.find((prop) => prop.id === 'status')?.options[0]).toMatchObject({ id: 'o1', color: 'red' });
     await click(byLabel('Delete option Closed'));
     expect(model.database().properties.find((prop) => prop.id === 'status')?.options.map((option) => option.id)).toEqual(['o1']);

@@ -38,6 +38,22 @@ class NavigatorTest {
     }
 
     @Test
+    fun readingPositionsLeaveWithTheVisitsThatHeldThem() {
+        val machine = NavMachine(initialTab = Tab.Home)
+        repeat(100) { index ->
+            val visit = machine.commitPushPage("page-$index", null, null, fresh = false)
+            machine.putView(visit.id, NavView(scrollTop = index.toFloat()))
+        }
+        machine.commitBack()
+
+        val snapshot = machine.snapshot()
+        val held = (snapshot.stacks.values.flatten() + snapshot.futures.values.flatten()).map { it.id }.toSet()
+        assertTrue(snapshot.views.keys.all { it in held })
+        assertTrue(snapshot.views.size <= 33)
+        assertEquals(98f, snapshot.views[machine.current.id]?.scrollTop)
+    }
+
+    @Test
     fun successfulSwitchAndRestoreKeepsVisitWithLocation() = runBlocking {
         val machine = NavMachine(initialTab = Tab.Home)
         val pageVisit = machine.commitPushPage("page-one", "needle", "block-two", fresh = false)

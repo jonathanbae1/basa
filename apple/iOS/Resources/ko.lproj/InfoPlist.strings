@@ -1,0 +1,6 @@
+"NSLocalNetworkUsageDescription" = "로컬 네트워크의 Basa 허브나 선택한 모델에 연결합니다.";
+"NSCalendarsFullAccessUsageDescription" = "캘린더와 홈에 일정을 표시하고, 추가하거나 바꾼 일정을 저장합니다.";
+"NSCameraUsageDescription" = "페이지에 첨부할 사진이나 동영상을 촬영합니다.";
+"NSMicrophoneUsageDescription" = "첨부 파일과 녹음하기로 선택한 회의의 소리를 녹음합니다.";
+"NSSpeechRecognitionUsageDescription" = "녹음한 회의를 이 iPhone에서 글로 옮깁니다.";
+"NSPhotoLibraryUsageDescription" = "페이지에 첨부할 사진이나 동영상을 고릅니다.";

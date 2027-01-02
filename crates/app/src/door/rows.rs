@@ -69,7 +69,7 @@ impl Door {
             .map(|name| find_view(db, name))
             .transpose()?;
         let group_by = arg_str(m, "group_by")
-            .map(|name| group_property(db, name))
+            .map(|name| group_property(db, name, "group_by"))
             .transpose()?;
         let calculations = m
             .get("aggregate")
@@ -593,7 +593,7 @@ fn parse_match(
         None
     } else {
         let def = find_prop(db, name).ok_or_else(|| unknown_property(db, name))?;
-        if def.is_computed() {
+        if def.is_read_only() {
             return Err(computed_refusal(state, def));
         }
         Some(def.name.clone())
@@ -744,7 +744,10 @@ pub(super) fn property_schema(
         ),
     );
     s.insert("option_details".into(), json!(p.options));
-    s.insert("computed".into(), json!(p.is_computed()));
+    s.insert("computed".into(), json!(p.is_read_only()));
+    if let Some(prefix) = &p.prefix {
+        s.insert("prefix".into(), json!(prefix));
+    }
     if let Some(formula) = &p.formula {
         s.insert("formula".into(), json!(formula));
     }
@@ -980,7 +983,11 @@ fn property_error<'a>(
         .with("allowed_properties", json!(allowed.collect::<Vec<_>>()))
 }
 
-pub(super) fn group_property<'a>(db: &'a DatabaseDef, name: &str) -> Result<&'a str, Failure> {
+pub(super) fn group_property<'a>(
+    db: &'a DatabaseDef,
+    name: &str,
+    argument: &str,
+) -> Result<&'a str, Failure> {
     let prop = find_prop(db, name);
     if let Some(prop) = prop.filter(|p| can_group(p)) {
         return Ok(&prop.id);
@@ -999,7 +1006,7 @@ pub(super) fn group_property<'a>(db: &'a DatabaseDef, name: &str) -> Result<&'a 
     Err(property_error(
         reason,
         message,
-        "group_by",
+        argument,
         name,
         db.properties
             .iter()
@@ -1205,7 +1212,7 @@ pub(super) fn convert_properties(
             .with("name", name.as_str()));
         }
         let def = find_prop(db, name).ok_or_else(|| unknown_property(db, name))?;
-        if def.is_computed() {
+        if def.is_read_only() {
             return Err(computed_refusal(state, def));
         }
         // two spellings of one property ("Company" and "company") would leave the written value to key order
@@ -1233,9 +1240,14 @@ pub(super) fn convert_properties(
 /// `invalid`, `computed_property`: the door never writes a value the property computes. A reverse
 /// relation names the forward property and database to set instead.
 fn computed_refusal(state: &WorkspaceState, def: &PropDef) -> Failure {
+    let why = if def.kind == PropType::Id {
+        "assigned by Basa"
+    } else {
+        "computed"
+    };
     let mut failure = Failure::invalid(
         "computed_property",
-        format!("{} is computed and cannot be set", def.name),
+        format!("{} is {why} and cannot be set", def.name),
     )
     .with("name", def.name.as_str())
     .with("type", prop_type_str(def.kind));
@@ -1338,7 +1350,8 @@ fn property_to_frontmatter(def: &PropDef, value: &Value) -> Result<Value, Failur
         | PropType::Created
         | PropType::Edited
         | PropType::Rollup
-        | PropType::Button => unreachable!("refused as computed before this"),
+        | PropType::Button
+        | PropType::Id => unreachable!("refused as read-only before this"),
     }
 }
 

@@ -108,7 +108,7 @@ struct TodoEditor: View {
                         } label: {
                             HStack {
                                 PageMark(icon: workspace.page(id)?.icon)
-                                Text(workspace.page(id)?.title ?? "Page not found")
+                                Text(verbatim: workspace.page(id)?.title ?? String(localized: "Page not found"))
                             }.frame(minHeight: 44)
                         }.disabled(workspace.page(id) == nil)
                     }.onDelete { task.pages.remove(atOffsets: $0) }
@@ -139,7 +139,7 @@ struct TodoEditor: View {
                 Button("Delete task", role: .destructive) { save(nil) }
             }
             .navigationDestination(isPresented: $linking) {
-                PagePicker(title: "Link a page", excluded: Set(task.pages)) { task.pages.append($0); linking = false }
+                PagePicker(title: String(localized: "Link a page"), excluded: Set(task.pages)) { task.pages.append($0); linking = false }
             }
             .alert("Couldn’t save the task", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button("OK") { failure = nil }
@@ -147,7 +147,7 @@ struct TodoEditor: View {
         }
         .interactiveDismissDisabled(saving || changed)
         .holdsArrival(when: saving || changed)
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
     }
 
     /// The vault's rule moves the reminder along with the day and the time, and reopens the task, which a schedule
@@ -274,7 +274,7 @@ struct TaskLists: View {
             } message: { Text(failure ?? "") }
         }
         .interactiveDismissDisabled(saving)
-        .presentationBackground(Color(.canvas))
+        .presentationBackground(Color.basaCanvas)
     }
 
     private func commit() {

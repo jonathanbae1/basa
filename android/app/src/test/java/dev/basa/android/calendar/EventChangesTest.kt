@@ -150,6 +150,20 @@ class EventChangesTest {
     }
 
     @Test
+    fun movingAnAlreadyMovedOccurrenceWritesAnEndAndNoDuration() {
+        val exception = raw(eventId = "99", originalId = "42", originalInstanceTime = begin.toEpochMilli())
+        val event = projected(exception)
+        val start = begin.plusSeconds(7_200)
+        val draft = draftFromEvent(event).copy(start = start, end = start.plusSeconds(1_800))
+
+        val edit = planEventChange(event, exception, draft, draftZone(draft))
+
+        assertEquals(ChangeKind.UpdateException, edit.kind)
+        assertEquals(start.plusSeconds(1_800).toEpochMilli(), edit.values["dtend"])
+        assertTrue("duration" in edit.values && edit.values["duration"] == null)
+    }
+
+    @Test
     fun removingARecurringOccurrenceCancelsOnlyThatOccurrence() {
         val occurrence = raw(rrule = "FREQ=DAILY")
         val removal = planEventRemoval(occurrence)

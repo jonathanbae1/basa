@@ -11,10 +11,10 @@ extension VaultHandle {
         let reply = execute(requestJson: String(decoding: request, as: UTF8.self))
         guard let result = try JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any],
               let success = result["ok"] as? Bool else {
-            throw VaultError.Internal(message: "Unexpected response from the workspace.")
+            throw VaultError.Internal(message: String(localized: "Unexpected response from the workspace."))
         }
         guard success else {
-            throw VaultError.WriteRefused(message: result["error"] as? String ?? "The workspace refused the change.")
+            throw VaultError.WriteRefused(message: result["error"] as? String ?? String(localized: "The workspace refused the change."))
         }
         return result
     }
@@ -30,8 +30,9 @@ extension VaultHandle {
     func createDatabase(parentID: String?) throws -> String {
         let id = newPageID()
         try apply([Self.command("page.create", [
-            "id": id, "parentId": parentID as Any, "title": "Untitled database", "kind": "database",
-            "database": ["properties": [[String: Any]](), "views": [["id": newPageID(), "name": "Table", "type": "table"]]],
+            "id": id, "parentId": parentID as Any, "title": String(localized: "Untitled database"), "kind": "database",
+            "database": ["properties": [[String: Any]](),
+                         "views": [["id": newPageID(), "name": String(localized: "Table"), "type": "table"]]],
         ])])
         return id
     }

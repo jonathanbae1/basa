@@ -24,7 +24,8 @@ pub struct TokenEntry {
     /// A token for an agent: it may use the HTTP door and `/mcp`, not the sync routes.
     #[serde(default)]
     pub agent: bool,
-    /// The person gave this writer the schema grant: `add_property`, `update_property` and `save_view`.
+    /// The person gave this writer the schema grant: `create_database`, `add_property`, `update_property` and
+    /// `save_view`.
     /// Absent in a token file written before it existed, which means no grant.
     #[serde(default, skip_serializing_if = "is_false")]
     pub schema: bool,

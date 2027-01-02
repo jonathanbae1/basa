@@ -35,7 +35,7 @@ pub struct TurnEntry {
     pub icon: &'static str,
 }
 
-const fn entry(item: &SlashItem, icon: Option<&'static str>) -> TurnEntry {
+const fn entry(item: &SlashItem) -> TurnEntry {
     let SlashAction::Turn { target } = item.action else {
         panic!("turn entry needs a slash turn action");
     };
@@ -43,34 +43,31 @@ const fn entry(item: &SlashItem, icon: Option<&'static str>) -> TurnEntry {
         slash_id: item.id,
         title_key: item.title_key,
         target,
-        icon: match icon {
-            Some(icon) => icon,
-            None => item.icon,
-        },
+        icon: item.icon,
     }
 }
 
 static TARGETS: &[TurnEntry] = &[
-    entry(&slash::TEXT, None),
-    entry(&slash::H1, None),
-    entry(&slash::H2, None),
-    entry(&slash::H3, None),
-    entry(&slash::H4, Some("Heading4")),
-    entry(&slash::H5, Some("Heading5")),
-    entry(&slash::H6, Some("Heading6")),
-    entry(&slash::BULLET, None),
-    entry(&slash::ORDERED, None),
-    entry(&slash::TASK, None),
-    entry(&slash::CHECKLIST, None),
-    entry(&slash::TOGGLE, None),
-    entry(&slash::TOGGLE_H1, None),
-    entry(&slash::TOGGLE_H2, None),
-    entry(&slash::TOGGLE_H3, None),
-    entry(&slash::TOGGLE_H4, None),
-    entry(&slash::TOGGLE_H5, None),
-    entry(&slash::TOGGLE_H6, None),
-    entry(&slash::QUOTE, None),
-    entry(&slash::CODE, None),
+    entry(&slash::TEXT),
+    entry(&slash::H1),
+    entry(&slash::H2),
+    entry(&slash::H3),
+    entry(&slash::H4),
+    entry(&slash::H5),
+    entry(&slash::H6),
+    entry(&slash::BULLET),
+    entry(&slash::ORDERED),
+    entry(&slash::TASK),
+    entry(&slash::CHECKLIST),
+    entry(&slash::TOGGLE),
+    entry(&slash::TOGGLE_H1),
+    entry(&slash::TOGGLE_H2),
+    entry(&slash::TOGGLE_H3),
+    entry(&slash::TOGGLE_H4),
+    entry(&slash::TOGGLE_H5),
+    entry(&slash::TOGGLE_H6),
+    entry(&slash::QUOTE),
+    entry(&slash::CODE),
 ];
 
 pub fn turn_targets() -> &'static [TurnEntry] {

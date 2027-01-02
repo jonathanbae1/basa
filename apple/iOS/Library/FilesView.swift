@@ -72,7 +72,7 @@ struct FilesView: View {
                 }
             }
             .padding(.leading, 12)
-            .background(Color(.card), in: RoundedRectangle(cornerRadius: 13))
+            .background(Color.basaCard, in: RoundedRectangle(cornerRadius: 13))
             .listRowSeparator(.hidden)
             HStack {
                 Button { adding = true } label: {
@@ -144,7 +144,7 @@ struct FilesView: View {
                         if !file.folder.isEmpty {
                             Text(file.folder).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
                         }
-                        Text(file.removable ? "\(size) · On this iPhone" : size)
+                        Text(verbatim: file.removable ? String(localized: "\(size) · On this iPhone") : size)
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)

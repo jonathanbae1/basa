@@ -219,7 +219,6 @@ internal fun changedEventValues(
     draft: EventDraft,
     zone: ZoneId,
     endZone: ZoneId = zone,
-    useDuration: Boolean = false,
 ): Map<String, Any?> {
     val values = LinkedHashMap<String, Any?>()
     val title = draft.title.trim()
@@ -233,24 +232,15 @@ internal fun changedEventValues(
             val endDate = utcDate(draft.end.toEpochMilli())
             val days = ChronoUnit.DAYS.between(first, endDate).coerceAtLeast(1).toInt()
             values[Events.DTSTART] = utcMidnightMs(first)
-            if (useDuration) {
-                values[Events.DURATION] = "P${days}D"
-            } else {
-                values[Events.DTEND] = utcMidnightMs(first.plusDays(days.toLong()))
-                values[Events.DURATION] = null
-            }
+            values[Events.DTEND] = utcMidnightMs(first.plusDays(days.toLong()))
+            values[Events.DURATION] = null
             values[Events.ALL_DAY] = 1
             values[Events.EVENT_TIMEZONE] = "UTC"
             values[Events.EVENT_END_TIMEZONE] = "UTC"
         } else {
-            val seconds = ((draft.end.toEpochMilli() - draft.start.toEpochMilli()) / 1000L).coerceAtLeast(1L)
             values[Events.DTSTART] = draft.start.toEpochMilli()
-            if (useDuration) {
-                values[Events.DURATION] = "PT${seconds}S"
-            } else {
-                values[Events.DTEND] = draft.end.toEpochMilli()
-                values[Events.DURATION] = null
-            }
+            values[Events.DTEND] = draft.end.toEpochMilli()
+            values[Events.DURATION] = null
             values[Events.ALL_DAY] = 0
             val allDayChanged = draft.allDay != original.allDay
             val startChanged = allDayChanged || draft.start != original.start
@@ -329,11 +319,12 @@ internal fun planEventChange(
     zone: ZoneId,
     endZone: ZoneId = zone,
 ): ProviderChange = when {
+    // An exception row stores an end like any single event; a duration beside it is refused by the provider.
     raw.detached -> ProviderChange(
         kind = ChangeKind.UpdateException,
         eventId = raw.eventId,
         calendarId = raw.calendarId,
-        values = changedEventValues(original, draft, zone, endZone, useDuration = true),
+        values = changedEventValues(original, draft, zone, endZone),
     )
     raw.recurring -> ProviderChange(
         kind = ChangeKind.InsertException,
@@ -346,7 +337,7 @@ internal fun planEventChange(
         kind = ChangeKind.Update,
         eventId = raw.eventId,
         calendarId = raw.calendarId,
-        values = changedEventValues(original, draft, zone, endZone, useDuration = false),
+        values = changedEventValues(original, draft, zone, endZone),
     )
 }
 
@@ -478,6 +469,8 @@ internal class CalendarProvider(private val context: Context) {
             Instances.STATUS,
             Events._SYNC_ID,
             Events.ORIGINAL_SYNC_ID,
+            Events.ORGANIZER,
+            Events.GUESTS_CAN_MODIFY,
         )
         val selection = "${Instances.CALENDAR_ID} IN (${ids.joinToString(",") { "?" }})"
         val uri = Instances.CONTENT_URI.buildUpon()
@@ -523,8 +516,8 @@ internal class CalendarProvider(private val context: Context) {
             originalId = str(Instances.ORIGINAL_ID),
             originalInstanceTime = long(Instances.ORIGINAL_INSTANCE_TIME),
             status = int(Instances.STATUS),
-            organizer = null,
-            guestsCanModify = null,
+            organizer = str(Events.ORGANIZER),
+            guestsCanModify = int(Events.GUESTS_CAN_MODIFY),
             syncId = str(Events._SYNC_ID),
             originalSyncId = str(Events.ORIGINAL_SYNC_ID),
         )

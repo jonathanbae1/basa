@@ -4,7 +4,7 @@ import type { DatabaseDef, PropDef, ViewDef } from '../../../core/model';
 import { DatabaseView } from './DatabaseView';
 import { DRAG } from './Cards';
 import { prefsKey, readViewPrefs } from './viewPrefs';
-import { act, TEST_VAULT, byLabel, byText, change, click, cleanup, createElement, key, labelled, lastDatabase, livePage, mountDatabase, render } from './testkit';
+import { act, TEST_VAULT, byLabel, byText, choose, click, cleanup, createElement, key, labelled, lastDatabase, livePage, mountDatabase, render } from './testkit';
 import type { RowInput } from './testkit';
 
 beforeEach(() => localStorage.clear());
@@ -227,10 +227,9 @@ describe('sub-groups', () => {
   it('writes the sub-group property from the layout panel, and clears it with None', async () => {
     const mounted = await openLanes(board());
     await click(byText('button', 'Group'));
-    const select = [...document.querySelectorAll<HTMLElement>('label.field')].find((label) => label.querySelector('span')?.textContent === 'Sub-group by')!.querySelector('select')!;
-    await change(select, 'priority');
+    await choose('Sub-group by', 'Priority');
     expect(lastDatabase(mounted).views[0]!.subGroupBy).toBe('priority');
-    await change(select, '');
+    await choose('Sub-group by', 'None');
     expect('subGroupBy' in lastDatabase(mounted).views[0]!).toBe(false);
   });
 });

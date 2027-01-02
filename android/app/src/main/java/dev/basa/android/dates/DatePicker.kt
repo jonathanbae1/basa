@@ -90,8 +90,6 @@ fun DatePicker(
     val removable = request.slot in setOf(DateSlot.Due, DateSlot.PageDue, DateSlot.Reminder, DateSlot.Property)
     val hasTime = request.slot != DateSlot.Property
     val hasNoTimeChoice = request.slot == DateSlot.Due || request.slot == DateSlot.PageDue
-    val keepsTime = request.slot == DateSlot.Due || request.slot == DateSlot.PageDue ||
-        request.slot == DateSlot.Start || request.slot == DateSlot.End
     val scope = rememberCoroutineScope()
 
     var text by remember(request) { mutableStateOf("") }
@@ -203,7 +201,7 @@ fun DatePicker(
     fun adoptTextTime() {
         if (text.isNotBlank()) {
             val result = textResult
-            if (result != null && keepsTime) selectedTime = result.time
+            if (result != null && hasTime) selectedTime = result.time
             clearText()
         }
     }
@@ -232,7 +230,7 @@ fun DatePicker(
     fun selectDuration(minutes: Int) {
         if (text.isNotBlank()) {
             val result = textResult
-            if (result != null && keepsTime) selectedTime = result.time
+            if (result != null && hasTime) selectedTime = result.time
             clearText()
         }
         durationMinutes = minutes

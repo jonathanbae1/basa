@@ -104,6 +104,7 @@ targets:
       - Share
       - Shared/CaptureQueue.swift
       - Shared/CaptureComposer.swift
+      - Shared/Localization
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios.share
@@ -123,6 +124,7 @@ targets:
     sources:
       - Controls
       - Shared/OpenCaptureIntent.swift
+      - Shared/Localization
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.basa.ios.controls

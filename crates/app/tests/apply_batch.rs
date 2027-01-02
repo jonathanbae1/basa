@@ -1137,6 +1137,10 @@ fn keyed_calls(v: &TestVault, row: &str, restore_to: &str) -> Vec<(&'static str,
             json!({ "database": "Schema View.md", "base_revision": hash("Schema View.md"), "view": "Everything", "type": "table" }),
         ),
         (
+            "create_database",
+            json!({ "title": "Keyed base", "properties": [{ "name": "Item ID", "type": "id" }] }),
+        ),
+        (
             "apply_template",
             json!({ "template": "Templates/Meeting.md", "title": "Keyed meeting" }),
         ),

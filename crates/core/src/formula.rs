@@ -1455,7 +1455,7 @@ impl<'a> Formulas<'a> {
                 }
                 _ => Value::Empty,
             },
-            PropType::Text | PropType::Url => match stored {
+            PropType::Text | PropType::Url | PropType::Id => match stored {
                 PropValue::Text(t) if !t.is_empty() => Value::Text(t.clone()),
                 PropValue::Number(n) => Value::Text(n.to_string()),
                 _ => Value::Empty,

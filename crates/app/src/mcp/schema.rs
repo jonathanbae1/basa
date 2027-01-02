@@ -16,20 +16,22 @@ pub fn tools_list(include: impl Fn(&str) -> bool) -> Value {
     )
 }
 
-fn tool(spec: &ToolSpec) -> Value {
-    let properties: Map<String, Value> = spec
-        .signature
-        .args
+/// The closed object schema of `args`.
+pub(crate) fn object_schema(args: &[ArgSpec]) -> Value {
+    let properties: Map<String, Value> = args
         .iter()
         .map(|a| (a.name.to_string(), argument(a)))
         .collect();
-    let required: Vec<&str> = spec
-        .signature
-        .args
-        .iter()
-        .filter(|a| a.required)
-        .map(|a| a.name)
-        .collect();
+    let required: Vec<&str> = args.iter().filter(|a| a.required).map(|a| a.name).collect();
+    json!({
+        "type": "object",
+        "properties": properties,
+        "required": required,
+        "additionalProperties": false
+    })
+}
+
+fn tool(spec: &ToolSpec) -> Value {
     let annotations = match spec.effect {
         Effect::Read => json!({ "readOnlyHint": true }),
         effect => json!({
@@ -44,12 +46,7 @@ fn tool(spec: &ToolSpec) -> Value {
         "name": spec.signature.name,
         "title": spec.title,
         "description": format!("{description}\n\nExample arguments: {example}"),
-        "inputSchema": {
-            "type": "object",
-            "properties": properties,
-            "required": required,
-            "additionalProperties": false
-        },
+        "inputSchema": object_schema(spec.signature.args),
         "outputSchema": spec.output_schema(),
         "annotations": annotations
     })
@@ -375,6 +372,7 @@ mod tests {
                     assert_eq!(a["readOnlyHint"], true, "{name}");
                 }
                 "create_page"
+                | "create_database"
                 | "create_row"
                 | "append_to_page"
                 | "todays_note"
